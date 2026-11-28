@@ -42,6 +42,57 @@ Plán a výchozí stav: `docs/navrh-sdilene-ui.md`.
 - **Televize a hodinky dál berou výchozí modrou**: nastavení telefonu nevidí (vlastní sezení).
   Převzít volbu z telefonu by chtělo synchronizaci nastavení mezi zařízeními; zatím neřešeno.
 
+## Jak jsou udělané typy zpráv: sealed typy a úplné `when`, ne registr
+
+Druh zprávy není enum ani polymorfní registr, do kterého by se komponenty registrovaly a za
+běhu dohledávaly. Jsou to **uzavřené (sealed) typy a `when` bez `else`**, ve třech vrstvách:
+
+1. **Doména (`core`)**: `ChatMessage` je jedna `data class`; druh obsahu nesou pole `media:
+   MessageMedia?`, `poll`, `checklist`, `widget`, `article`, příznak `isService` a náš popis
+   `description: UiText?`. `MessageMedia` je `sealed interface` s ~19 podtypy (`Photo`, `Video`,
+   `Animation`, `Document`, `Audio`, `VoiceNote`, `VideoNote`, `Sticker`, `AnimatedEmoji`, `Dice`,
+   `Location`, `Contact`, `Call`, `PaidMedia`, `Product`, `Giveaway`, `Gift`, `Story`,
+   `Attachment`); `PaidPreview` a `DiceStake` jsou jen vnořené třídy, ne podtypy. Převod z TDLib
+   (`MessageContent.kt`) je `when` nad typy TDLib, neznámý obsah spadne do `else` s naším popisem.
+2. **Rozhodnutí (`ui-model`)**: `messageKind()` vrátí sealed `MessageKind` (fáze 7b) — JEDINÉ
+   místo, kde se rozhoduje, jaký blok ze zprávy vznikne. Vedle něj sdílená pravidla nad ním:
+   `messageCardParts` (fáze 8), `messageMeta` (7c), `conversationPlacements` (7a),
+   `phoneOnlyText` (9).
+3. **Kreslení (platforma)**: telefon v `messageItem()` udělá `when (kind)` a vybere blok
+   (`BubbleMessageItem`, `MediaMessageItem`…); bloky implementují `ConversationItem` a kreslí se
+   samy (`Content`), přílohy uvnitř bubliny jsou `when` nad `MessageMedia` (`Attachments.kt`).
+   Televize a hodinky mapují `when (kind)` na vlastní rozložení (`TvLayout`, holé / v bublině)
+   a `when (media)` rozhoduje, co kreslí a co dostane řádek „ukáže jen telefon"
+   (`phoneOnlyOnTv`, `phoneOnlyOnWear`).
+
+**Proč ne registr:**
+
+- **Úplnost hlídá kompilátor.** Nový podtyp `MessageMedia` nebo nový `MessageKind` neprojde
+  překladem, dokud každá platforma nerozhodne, jak ho ukáže. U registru by chybějící komponenta
+  byla tichý záchyt za běhu — přesně chyba z fáze 9 (příloha zmizela beze stopy).
+- **KMP nemá reflexi** na automatickou registraci a ruční registrace je jen další seznam, na
+  který jde zapomenout.
+- **Každá platforma kreslí stejný druh jinak** (fokus na televizi, malý displej na hodinkách),
+  takže jedna komponenta na druh by stejně musela mít tři podoby; sdílí se pravidla a díly
+  (`ui-model`, `ui-components`), ne celé komponenty.
+
+**Proč sealed, ne enum:** enum by dal stejnou úplnost `when`, ale **neunese data**. `MessageMedia`
+je nese celé (soubory, rozměry, délky) a `MessageKind.LargeEmoji` počet emoji; jiné případy jsou
+`data object`, takže se `MessageKind` chová skoro jako enum.
+
+**Výkon:** `when` nad enumem se na JVM přeloží na `tableswitch` podle pořadí (nejrychlejší
+možné větvení), `when` nad sealed typem na řadu kontrol `instanceof` — pro tucet případů jsou to
+jednotky nanosekund. Rozdíl je proti ceně kompozice a měření řádku (mikrosekundy až
+milisekundy) neměřitelný; registr by byl o hledání v mapě a virtuální volání pomalejší, taky
+zanedbatelně. Na výkonu tu záleží jinde: druh se počítá jednou v builderu seznamu (`remember`
+nad zprávami), ne v každém snímku, a `data object` / `data class` mají `equals`, takže je
+Compose vede jako stabilní a nezměněné položky přeskočí. Enum by se vyplatil jen tam, kde by se
+větvilo milionkrát za snímek — v konverzaci takové místo není.
+
+**Cena:** nový druh zprávy znamená projít několik `when` (nový případ v `MessageKind`, třída
+bloku a větev v `messageItem()` na telefonu, větve na televizi a hodinkách) — kompilátor je ale
+všechny vyjmenuje.
+
 ## Pravidla zpráv (`ui-model`)
 
 Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model` a mají testy na JVM.
