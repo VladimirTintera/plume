@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation
 
 import eu.tintera.plume.resources.music_note_24dp
+import eu.tintera.plume.ui.model.formatDuration
 import androidx.compose.material3.ShapeDefaults
 import eu.tintera.plume.core.telegram.sendableTogether
 import androidx.compose.foundation.background
@@ -615,15 +616,6 @@ private fun VideoBadge(durationSeconds: Int, modifier: Modifier = Modifier) {
             color = Color.White,
         )
     }
-}
-
-/** „0:42", „12:05", „1:02:03". */
-internal fun formatDuration(seconds: Int): String {
-    val total = seconds.coerceAtLeast(0)
-    val hours = total / 3600
-    val minutes = total / 60 % 60
-    val rest = (total % 60).toString().padStart(2, '0')
-    return if (hours > 0) "$hours:${minutes.toString().padStart(2, '0')}:$rest" else "$minutes:$rest"
 }
 
 private val PHOTO_ITEM_WIDTH = 120.dp

@@ -1,6 +1,10 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.Image
+import eu.tintera.plume.ui.model.hasSpoiler
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.chatTitle
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.ui.model.kind
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
@@ -104,7 +108,7 @@ fun ConversationScreen(chatId: Long, playerOpen: Boolean, playingMessage: Long?,
     val state = rememberConversationState(chatId, startAt = startAt)
     val conversations = koinInject<ConversationRepository>()
     val info by produceState<ChatInfo?>(null, chatId) { value = conversations.chatInfo(chatId).getOrNull() }
-    val title = chatTitle(chatId, info?.title.orEmpty(), savedMessagesChatId())
+    val title = chatTitle(chatId, info?.title.orEmpty())
 
     val interactions = remember { MessageInteractions() }
     MessageInteractionDialogs(state, interactions, title)
@@ -132,8 +136,8 @@ fun ConversationScreen(chatId: Long, playerOpen: Boolean, playingMessage: Long?,
 /** Hlavička konverzace a feedu kanálu: avatar a název, vpravo [trailing] (nápověda feedu). */
 @Composable
 fun ChatHeader(chatId: Long, info: ChatInfo?, trailing: @Composable () -> Unit = {}) {
-    val savedMessagesId = savedMessagesChatId()
-    val title = info?.let { chatTitle(chatId, it.title, savedMessagesId) }.orEmpty()
+    val savedMessagesId = LocalSavedMessagesChatId.current
+    val title = info?.let { chatTitle(chatId, it.title) }.orEmpty()
     Row(
         Modifier.fillMaxWidth().padding(start = SAFE_HORIZONTAL, end = SAFE_HORIZONTAL, top = SAFE_VERTICAL, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -929,11 +933,7 @@ internal fun MessageVideo(
     }
 }
 
-internal fun Int.asDuration(): String = if (this >= 3600) {
-    "%d:%02d:%02d".format(this / 3600, this % 3600 / 60, this % 60)
-} else {
-    "%d:%02d".format(this / 60, this % 60)
-}
+internal fun Int.asDuration(): String = formatDuration(this)
 
 private val BUBBLE_SHAPE = RoundedCornerShape(20.dp)
 private val BUBBLE_RING_SHAPE = focusRingShape(20.dp)

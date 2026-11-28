@@ -61,8 +61,8 @@ import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.RollingNumber
 import eu.tintera.plume.ui.components.avatarShape
-import eu.tintera.plume.core.ui.chatTitle
-import eu.tintera.plume.core.ui.isSavedMessages
+import eu.tintera.plume.ui.components.chatTitle
+import eu.tintera.plume.ui.components.isSavedMessages
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.ui.WithTooltip
 import eu.tintera.plume.core.telegram.ChatSummary

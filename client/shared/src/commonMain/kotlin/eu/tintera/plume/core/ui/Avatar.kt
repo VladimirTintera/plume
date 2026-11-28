@@ -1,6 +1,8 @@
 package eu.tintera.plume.core.ui
 
 import androidx.compose.foundation.background
+import eu.tintera.plume.ui.components.isSavedMessages
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size

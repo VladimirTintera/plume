@@ -42,6 +42,33 @@ Plán a výchozí stav: `docs/navrh-sdilene-ui.md`.
 - **Televize a hodinky dál berou výchozí modrou**: nastavení telefonu nevidí (vlastní sezení).
   Převzít volbu z telefonu by chtělo synchronizaci nastavení mezi zařízeními; zatím neřešeno.
 
+## Pravidla zpráv (`ui-model`)
+
+Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model` a mají testy na JVM.
+
+- **`delivery`** (stav doručení z ukazatele přečtení na chatu): dokud ukazatel neznáme, odeslaná
+  zpráva stav nemá. Hodinky začínaly s nulou a fajfky po otevření chatu přeskakovaly z jedné na
+  dvě. `previewDelivery` pro seznam chatů (Uložené bez stavu, kanál bez „přečteno").
+- **`continuesBlockOf` a `TIME_DIVIDER_GAP_SECONDS`** (blok bublin končí po hodině, předělem
+  dne a u servisního oznámení z obou stran). Hodinky končily blok po deseti minutách.
+- **`formatDuration`**: hodiny („1:02:03"), záporná délka je nula, bez `String.format` (jen JVM,
+  číslice podle jazyka). Hodinky hodiny neuměly („62:03"), televize měla dvě vlastní kopie
+  (ty dnes jen volají sdílenou).
+- **`summaryText` / `describeText` / `maskSpoilers`**: zpráva jedním řádkem (citace, nadpis
+  nabídky, pruh připnutých, náhled chatu na TV) — vlastní text se zamaskovaným spoilerem
+  a bílými znaky jako jednou mezerou, jinak `description`, jinak popis přílohy. Hodinky u fotky
+  bez popisku nechaly prázdno, televize u souboru psala „Soubor" a u polohy „nepodporováno",
+  telefon v pruhu připnutých ukazoval spoiler čitelně.
+- **`toggled`** (optimistické přepnutí reakce): telefon a televize měly totéž dvakrát.
+- **`chatTitle`, `isSavedMessages`, `LocalSavedMessagesChatId`** jsou v `ui-components`
+  (potřebují Compose): telefon je poskytuje ve shellu po účtech, televize a hodinky v kořeni
+  z `ChatRepository.savedMessagesChatId`.
+- **Jak se pravidlo kreslí, zůstává na platformě** (hodinky dál píšou „Odesílá se" slovem místo
+  času, fajfku kreslí jen u odeslané a přečtené).
+- **Ještě v kopiích:** alba (`groupAlbums` vs. `albums` / `channelPosts` na TV, vázané na typy
+  řádků telefonu), odkazy Telegramu (`isTelegramLink` vs. `isTelegramUrl`, liší se schématem)
+  a texty ankety — patří k jejich komponentám (fáze 4).
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu
@@ -88,3 +115,7 @@ Plán a výchozí stav: `docs/navrh-sdilene-ui.md`.
   (kanál zaoblený čtverec, skupina sušenka, člověk kruh), Uložené zprávy záložku na `primary`.
 - **Widget na ploše jen přeložený**, na zařízení neověřený.
 - **iOS a desktop jen přeložené.**
+- **28. 11. 2026, fáze 3 na emulátorech**: hodinky (dvojitá fajfka u přečtené odchozí zprávy,
+  bloky v Notifikátorovi), televize (náhled chatu jedním řádkem, Uložené zprávy svým jménem
+  z `LocalSavedMessagesChatId`). Bliknutí fajfek po otevření chatu kryje test
+  (`MessageRulesTest`), na zařízení ho vyvolat nešlo (chat bez čerstvé odchozí zprávy).

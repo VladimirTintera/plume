@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation.items
 
 import androidx.compose.animation.AnimatedVisibility
+import eu.tintera.plume.ui.model.Delivery
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Row

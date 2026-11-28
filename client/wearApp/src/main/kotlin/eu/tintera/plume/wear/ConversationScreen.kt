@@ -1,6 +1,12 @@
 package eu.tintera.plume.wear
 
 import androidx.lifecycle.viewmodel.compose.viewModel
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.chatTitle
+import eu.tintera.plume.ui.model.formatDuration
+import eu.tintera.plume.ui.model.summaryText
+import eu.tintera.plume.ui.model.delivery
+import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
@@ -171,8 +177,8 @@ fun ConversationScreen(
     // Název a fotka podle id, ne z hlavního seznamu: chat může být otevřený z archivu nebo
     // ze složky Telegramu a v hlavním seznamu by chyběl.
     val appearance by remember(chatId) { chats.appearance(chatId) }.collectAsState(null)
-    val savedMessagesId = savedMessagesChatId()
-    val title = chatTitle(chatId, appearance?.title.orEmpty(), savedMessagesId)
+    val savedMessagesId = LocalSavedMessagesChatId.current
+    val title = chatTitle(chatId, appearance?.title.orEmpty())
 
     // Zprávy a odběry patří ViewModelu položky navigace: přežije nabídku nad zprávou i nahrávání
     // (jinak se po návratu konverzace načetla znovu a sjela dolů), viz ConversationViewModel.
@@ -406,7 +412,7 @@ private fun MessageList(
     header: ChatHeader,
     messages: List<ChatMessage>,
     quoted: Map<Long, ChatMessage?>,
-    lastReadOutboxId: Long,
+    lastReadOutboxId: Long?,
     history: HistoryScroll,
     voice: VoiceNotes,
     replies: ReplyActions,
@@ -483,7 +489,9 @@ private fun MessageList(
                     message,
                     joinsPrevious = joinsPrevious,
                     joinsNext = joinsNext,
-                    delivery = message.delivery(lastReadOutboxId),
+                    // Pravidlo z :client:ui-model jako na telefonu; dokud ukazatel přečtení neznáme, fajfka
+                    // žádná (dřív jedna a po chvíli dvě). Odesílání a nezdar nesou slova místo času.
+                    delivery = message.delivery(lastReadOutboxId)?.takeIf { it == Delivery.Sent || it == Delivery.Read },
                     chatTitle = title,
                     quote = replyTo?.let { id -> messages.firstOrNull { it.id == id } ?: quoted[id] },
                     voice = VoiceNoteState(
@@ -761,20 +769,6 @@ private fun ReactionsAndStatus(
     }
 }
 
-/** Stav odeslané zprávy, který už server zná; odesílání a nezdar nesou slova místo času. */
-private enum class Delivery { Sent, Read }
-
-/**
- * Doručeno, nebo přečteno — jako na telefonu z posuvného ukazatele na chatu
- * ([ConversationViewModel.lastReadOutboxId]), ne ze zprávy. Příchozí a dosud neodeslaná nic.
- */
-private fun ChatMessage.delivery(lastReadOutboxId: Long): Delivery? = when {
-    !isOutgoing || isService -> null
-    sendState != null && sendState != SendState.Sent -> null
-    id <= lastReadOutboxId -> Delivery.Read
-    else -> Delivery.Sent
-}
-
 /**
  * Fajfka za časem: jedna = odesláno, dvě = přečteno. Rozlišuje je tvar, ne barva — akcent na
  * odchozí (tónové) bublině kontrast nezaručuje (CLAUDE.md), proto barva času.
@@ -939,7 +933,7 @@ private fun ReplyQuote(quote: ChatMessage, chatTitle: String, inOutgoing: Boolea
             Text(name, style = MaterialTheme.typography.labelSmall, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(
-            previewText(quote),
+            quote.summaryText().resolve(),
             style = MaterialTheme.typography.labelSmall,
             color = if (inOutgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -972,13 +966,6 @@ private fun linkedText(text: String, entities: List<MessageEntity>, linkColor: C
             )
         }
     }
-
-/** Zpráva jedním řádkem: text, a když není, emoji z přílohy nebo popis obsahu („Fotka"). */
-@Composable
-private fun previewText(message: ChatMessage): String {
-    val emoji = (message.media as? MessageMedia.AnimatedEmoji)?.emoji ?: (message.media as? MessageMedia.Dice)?.emoji
-    return message.text.ifEmpty { emoji ?: message.description?.resolve().orEmpty() }
-}
 
 @Composable
 private fun CenteredNote(text: String, modifier: Modifier = Modifier) {

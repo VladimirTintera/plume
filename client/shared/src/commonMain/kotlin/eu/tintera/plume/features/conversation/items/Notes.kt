@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation.items
 
 import eu.tintera.plume.features.conversation.glassRim
+import eu.tintera.plume.ui.model.TIME_DIVIDER_GAP_SECONDS
 import eu.tintera.plume.resources.conversation_jump_to_date
 import eu.tintera.plume.resources.cake_24dp
 import eu.tintera.plume.resources.add_photo_alternate_24dp

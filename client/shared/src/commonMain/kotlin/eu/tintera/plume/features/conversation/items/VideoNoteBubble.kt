@@ -37,7 +37,7 @@ import eu.tintera.plume.core.ui.rememberFileState
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.video.VideoSurface
 import eu.tintera.plume.core.video.rememberVideoPlayer
-import eu.tintera.plume.features.conversation.formatDuration
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.content_video_note
 import eu.tintera.plume.resources.play_arrow_24dp

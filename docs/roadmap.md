@@ -441,10 +441,10 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
   a tvarem v bitmapě.
 - [x] **Fáze 2: téma** (28. 11. 2026) — `ThemeColor`, seedy a styl palety v `ui-tokens`
   (`plumeDynamicScheme`), telefon, `TvColors` a `WearColors` z nich.
-- [ ] **Fáze 3: pravidla do `ui-model`** — doručení (hodinky blikají z jedné fajfky na dvě,
-  `lastReadOutboxId = 0`), `formatDuration` (hodinky bez hodin), bloky zpráv (hodinky po
-  10 minutách), alba, popis zprávy do citace a náhledu, texty ankety, odkazy Telegramu, přepnutí
-  reakce, `chatTitle`.
+- [x] **Fáze 3: pravidla do `ui-model`** (28. 11. 2026) — doručení, `formatDuration`, bloky
+  zpráv, zpráva jedním řádkem se zamaskovaným spoilerem, přepnutí reakce, `chatTitle`.
+- [ ] **Alba, odkazy Telegramu a texty ankety** — ještě v kopiích (TV `albums` / `channelPosts`
+  a `isTelegramUrl`, hodinky `pollKind` / `restrictionText`); s komponentami ve fázi 4.
 - [ ] **Fáze 4: kreslené komponenty** — lem příběhů (TV má port), vlnovka, odznak nepřečtených
   (99+ / 999+ / bez stropu), fajfky, citace.
 - [ ] **Fáze 5: text s entitami** — stavba `AnnotatedString` (TV `RichText.kt` vs. telefon).

@@ -1,6 +1,7 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.layout.Arrangement
+import eu.tintera.plume.ui.model.summaryText
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -128,7 +129,7 @@ fun MessageMenuScreen(chatId: Long, messageId: Long, onDone: () -> Unit) {
         return
     }
     val message = data.message
-    val preview = message?.let { previewOf(it) }.orEmpty()
+    val preview = message?.summaryText()?.resolve().orEmpty()
     val chosen = message?.reactions?.filter { it.isChosen }?.map { it.emoji }?.toSet().orEmpty()
     val canDelete = message?.isOutgoing == true && (data.actions.canDeleteForAll || data.actions.canDeleteForSelf)
 
@@ -237,9 +238,3 @@ private fun ReactionRow(reactions: List<String>, chosen: Set<String>, onReact: (
     }
 }
 
-/** Začátek zprávy pro nadpis nabídky a citaci v zadávání: text, emoji z přílohy, nebo popis. */
-@Composable
-private fun previewOf(message: ChatMessage): String {
-    val emoji = (message.media as? MessageMedia.AnimatedEmoji)?.emoji ?: (message.media as? MessageMedia.Dice)?.emoji
-    return message.text.ifEmpty { emoji ?: message.description?.resolve().orEmpty() }
-}

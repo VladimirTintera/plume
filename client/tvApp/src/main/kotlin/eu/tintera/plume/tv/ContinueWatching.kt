@@ -1,6 +1,8 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.Image
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.chatTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,7 +98,7 @@ fun ContinueWatchingPane(
     val chats = koinInject<ChatRepository>()
     val conversations = koinInject<ConversationRepository>()
     val store = koinInject<TvVideoPositions>()
-    val savedMessagesId = savedMessagesChatId()
+    val savedMessagesId = LocalSavedMessagesChatId.current
     // Načtené zprávy; `null` = zpráva není nebo v ní video není.
     val loaded = remember { mutableStateMapOf<VideoSource, WatchingItem?>() }
     LaunchedEffect(positions) {
@@ -133,7 +135,7 @@ fun ContinueWatchingPane(
         items(items, key = { it.position.key }) { item ->
             WatchingCard(
                 item = item,
-                title = chatTitle(item.source.chatId, item.chatTitle, savedMessagesId),
+                title = chatTitle(item.source.chatId, item.chatTitle),
                 onClick = {
                     lastPlayed = item.position.key
                     onPlay(item.request)
@@ -147,7 +149,7 @@ fun ContinueWatchingPane(
         Dialog(onDismissRequest = { menuFor = null }, properties = WideDialog) {
             DialogPanel {
                 Text(
-                    chatTitle(item.source.chatId, item.chatTitle, savedMessagesId),
+                    chatTitle(item.source.chatId, item.chatTitle),
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

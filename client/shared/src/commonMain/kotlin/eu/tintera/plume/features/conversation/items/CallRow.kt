@@ -25,7 +25,7 @@ import eu.tintera.plume.core.telegram.isFailure
 import eu.tintera.plume.core.telegram.title
 import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.features.conversation.formatDuration
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.call_made_24dp
 import eu.tintera.plume.resources.call_missed_24dp

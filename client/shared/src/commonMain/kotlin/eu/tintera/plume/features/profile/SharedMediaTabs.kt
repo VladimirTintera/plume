@@ -34,7 +34,7 @@ import eu.tintera.plume.resources.profile_shared_music_pause
 import eu.tintera.plume.resources.music_note_24dp
 import eu.tintera.plume.resources.pause_24dp
 import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.features.conversation.formatDuration
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.core.audio.VoiceKey
 import eu.tintera.plume.core.audio.VoicePlayback
 import org.koin.compose.koinInject
@@ -122,7 +122,7 @@ import eu.tintera.plume.core.ui.rememberSharedElementClip
 import eu.tintera.plume.core.ui.sharedElementClipArea
 import eu.tintera.plume.core.ui.sharedNavElement
 import eu.tintera.plume.core.ui.sharedNavText
-import eu.tintera.plume.core.ui.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.core.ui.chatAvatarKey
 import eu.tintera.plume.core.ui.chatTitleKey
 import eu.tintera.plume.core.ui.fileSizeText

@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation.items
 
 import eu.tintera.plume.features.conversation.ConversationState
+import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.features.conversation.Typing
 import eu.tintera.plume.features.conversation.NoticeMenu
 import eu.tintera.plume.core.telegram.SelfDestructType

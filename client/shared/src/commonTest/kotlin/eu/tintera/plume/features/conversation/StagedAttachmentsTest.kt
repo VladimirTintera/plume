@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation
 
 import eu.tintera.plume.core.telegram.sendableTogether
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.core.telegram.AttachmentMode
 import eu.tintera.plume.core.telegram.ContentAccess
 import eu.tintera.plume.core.telegram.OutgoingAttachment

@@ -1,6 +1,7 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.Canvas
+import eu.tintera.plume.ui.model.formatDuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer

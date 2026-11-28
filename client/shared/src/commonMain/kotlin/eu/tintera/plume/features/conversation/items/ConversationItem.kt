@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation.items
 
 import eu.tintera.plume.core.telegram.ServiceOpen
+import eu.tintera.plume.ui.model.TIME_DIVIDER_GAP_SECONDS
 
 import eu.tintera.plume.core.telegram.PendingChecklistMark
 
@@ -329,12 +330,6 @@ internal data class TimeDividerItem(val timestamp: Int, override val key: String
         TimeDivider(timestamp, Modifier.animateItem().gathered(key, scope))
     }
 }
-
-/**
- * Jak dlouhá pauza mezi dvěma zprávami téhož dne vyžaduje časový předěl. Hodina: souvislý
- * rozhovor zůstane bez přerušení, nová dávka zpráv (ráno, odpoledne, večer) dostane svůj čas.
- */
-internal const val TIME_DIVIDER_GAP_SECONDS = 60 * 60
 
 /** Předěl „Nepřečtené zprávy". V seznamu je nejvýš jeden. */
 internal data object UnreadDividerItem : ConversationItem {

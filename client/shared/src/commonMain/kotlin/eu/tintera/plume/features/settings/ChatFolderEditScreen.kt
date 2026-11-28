@@ -84,9 +84,9 @@ import eu.tintera.plume.core.ui.PickerSelection
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.PickerSection
 import eu.tintera.plume.ui.components.avatarShape
-import eu.tintera.plume.core.ui.chatTitle
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.core.ui.groupItemShape
-import eu.tintera.plume.core.ui.isSavedMessages
+import eu.tintera.plume.ui.components.isSavedMessages
 import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_24dp

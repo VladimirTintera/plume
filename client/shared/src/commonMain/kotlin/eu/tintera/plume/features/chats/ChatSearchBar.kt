@@ -107,8 +107,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.clip
-import eu.tintera.plume.core.ui.chatTitle
-import eu.tintera.plume.core.ui.isSavedMessages
+import eu.tintera.plume.ui.components.chatTitle
+import eu.tintera.plume.ui.components.isSavedMessages
 import eu.tintera.plume.resources.chats_search_archived
 import eu.tintera.plume.resources.chats_search_clear_recent
 import eu.tintera.plume.resources.chats_search_people

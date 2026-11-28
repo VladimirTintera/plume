@@ -2434,35 +2434,6 @@ class ConversationViewModel(
     }
 }
 
-/**
- * Spočítá, jak budou reakce vypadat po přepnutí. Reakce, která klesne na nulu, ze seznamu zmizí —
- * čip s nulou by vypadal jako chyba.
- */
-internal fun List<MessageReaction>.toggled(emoji: String, add: Boolean): List<MessageReaction> {
-    val existing = firstOrNull { it.emoji == emoji }
-
-    return when {
-        // Vlastní avatar u nově přidané reakce zatím neznáme — dorazí se serverovým updatem
-        // o chvíli později. Optimisticky se ukáže jen počet, což je lepší než čekat na data.
-        existing == null && add ->
-            this + MessageReaction(emoji, count = 1, isChosen = true)
-
-        existing == null -> this
-
-        add -> map {
-            if (it.emoji == emoji) it.copy(count = it.count + 1, isChosen = true) else it
-        }
-
-        else -> mapNotNull {
-            when {
-                it.emoji != emoji -> it
-                it.count <= 1 -> null
-                else -> it.copy(count = it.count - 1, isChosen = false)
-            }
-        }
-    }
-}
-
 /** Doba, po kterou se drží klíč sdíleného prvku po přistání v bublině. */
 internal const val FLIGHT_DURATION_MS = 450L
 

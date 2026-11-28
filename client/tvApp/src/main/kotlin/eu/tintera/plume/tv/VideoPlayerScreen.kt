@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import androidx.media3.common.util.UnstableApi
+import eu.tintera.plume.ui.model.formatDuration
 import androidx.annotation.OptIn
 import android.net.Uri
 import android.view.KeyEvent as AndroidKeyEvent
@@ -732,13 +733,7 @@ internal fun FileState.currentPath(): String? = when (this) {
 }
 
 /** Čas přehrávání: `m:ss`, u hodinových videí `h:mm:ss`. */
-private fun Long.asClock(): String {
-    val total = (this / 1000).coerceAtLeast(0)
-    val h = total / 3600
-    val m = (total % 3600) / 60
-    val s = total % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
-}
+private fun Long.asClock(): String = formatDuration((this / 1000).toInt())
 
 private fun androidx.compose.ui.text.TextStyle.tabularNums() = copy(fontFeatureSettings = "tnum")
 

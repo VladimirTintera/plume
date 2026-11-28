@@ -109,7 +109,7 @@ import eu.tintera.plume.core.navigation.ArchiveChatInsightsRoute
 import eu.tintera.plume.features.chatinsights.ChatInsightsScreen
 import eu.tintera.plume.core.navigation.ArchiveChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
-import eu.tintera.plume.core.ui.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.core.ui.LocalArticleMediaFlight
 import eu.tintera.plume.core.ui.LocalPollMediaFlight
 import eu.tintera.plume.core.ui.LocalSharedMediaFlight

@@ -136,7 +136,7 @@ import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.HideSystemBars
 import eu.tintera.plume.core.ui.statusBarArea
 import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.features.conversation.formatDuration
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.call_24dp
 import eu.tintera.plume.resources.call_answer

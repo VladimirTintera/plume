@@ -1,6 +1,8 @@
 package eu.tintera.plume.tv
 
 import android.view.KeyEvent as AndroidKeyEvent
+import eu.tintera.plume.ui.model.hasSpoiler
+import eu.tintera.plume.ui.model.maskSpoilers
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background

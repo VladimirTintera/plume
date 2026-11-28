@@ -75,7 +75,7 @@ import eu.tintera.plume.core.ui.rememberUploadProgress
 import eu.tintera.plume.core.ui.sharedNavElement
 import eu.tintera.plume.features.conversation.AudioContent
 import eu.tintera.plume.features.conversation.VoiceNoteContent
-import eu.tintera.plume.features.conversation.formatDuration
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.features.conversation.photoFrame
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.core.ui.BlurredThumbnail

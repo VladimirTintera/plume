@@ -34,7 +34,7 @@ import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.features.auth.CodeField
 import eu.tintera.plume.features.auth.resendLabel
 import eu.tintera.plume.features.auth.supportingText
-import eu.tintera.plume.features.conversation.formatDuration
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.auth_change_number
 import eu.tintera.plume.resources.auth_headline_code

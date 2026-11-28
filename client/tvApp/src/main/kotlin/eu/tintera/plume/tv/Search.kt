@@ -1,6 +1,9 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.background
+import eu.tintera.plume.ui.model.maskSpoilers
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.layout.Arrangement
@@ -315,7 +318,7 @@ private fun SearchList(
     onOpen: (Long) -> Unit,
     onOpenMessage: (chatId: Long, messageId: Long) -> Unit,
 ) {
-    val savedMessagesId = savedMessagesChatId()
+    val savedMessagesId = LocalSavedMessagesChatId.current
     val returnFocus = remember { FocusRequester() }
     val keys = sections.flatMap { section -> section.items.map { it.key } }
     val returnKey = state.lastKey?.takeIf { it in keys }
@@ -368,7 +371,7 @@ private fun SearchList(
 @Composable
 private fun SearchRow(item: SearchItem, savedMessagesId: Long?, onClick: () -> Unit, modifier: Modifier) {
     val chat = item.chat
-    val title = chatTitle(chat.id, chat.title, savedMessagesId)
+    val title = chatTitle(chat.id, chat.title)
     ListItem(
         selected = false,
         onClick = onClick,

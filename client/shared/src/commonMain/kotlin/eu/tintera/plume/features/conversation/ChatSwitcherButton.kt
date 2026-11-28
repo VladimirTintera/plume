@@ -45,8 +45,8 @@ import eu.tintera.plume.core.ui.grouped
 import eu.tintera.plume.core.ui.onSecondaryClick
 import eu.tintera.plume.core.ui.RollingNumber
 import eu.tintera.plume.ui.components.avatarShape
-import eu.tintera.plume.core.ui.chatTitle
-import eu.tintera.plume.core.ui.isSavedMessages
+import eu.tintera.plume.ui.components.chatTitle
+import eu.tintera.plume.ui.components.isSavedMessages
 import eu.tintera.plume.core.ui.MenuPopupProperties
 import eu.tintera.plume.core.ui.longPress
 import eu.tintera.plume.core.ui.tabularNumbers

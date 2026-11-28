@@ -36,7 +36,7 @@ import eu.tintera.plume.resources.flag_24dp
 import eu.tintera.plume.resources.logout_24dp
 import androidx.compose.animation.AnimatedVisibility
 import eu.tintera.plume.core.ui.SheetActionRow
-import eu.tintera.plume.core.ui.chatTitle
+import eu.tintera.plume.ui.components.chatTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row

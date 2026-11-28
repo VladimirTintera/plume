@@ -1,6 +1,9 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.background
+import eu.tintera.plume.ui.model.maskSpoilers
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.focusGroup
@@ -322,7 +325,7 @@ private fun ChatList(
     onOpen: (Long) -> Unit,
     stories: StoryRow?,
 ) {
-    val savedMessagesId = savedMessagesChatId()
+    val savedMessagesId = LocalSavedMessagesChatId.current
     // Řada příběhů je první položka seznamu; indexy chatů jsou o ni posunuté.
     val header = if (stories != null) 1 else 0
     val focus = remember { FocusRequester() }
@@ -426,7 +429,7 @@ private fun ChatRow(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    val title = chatTitle(chat.id, chat.title, savedMessagesId)
+    val title = chatTitle(chat.id, chat.title)
     // „Píše…" odebírá každý viditelný řádek sám; odběr skončí s řádkem, který odjede z obrazovky.
     val typing by remember(chat.id) { repository.typing(chat.id) }.collectAsState(null)
     // Sloupec jako na telefonu: dnes hodina, pak „včera", den v týdnu a krátké datum („26. 11.").

@@ -1,6 +1,9 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.animation.Crossfade
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.chatTitle
+import eu.tintera.plume.ui.model.summaryText
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.animation.core.tween
@@ -170,8 +173,8 @@ fun ChatPreviewBackdrop(preview: ChatPreviewData?) {
 @Composable
 fun ChatPreview(chat: ChatSummary?, preview: ChatPreviewData?, modifier: Modifier) {
     if (chat == null) return
-    val savedMessagesId = savedMessagesChatId()
-    val title = chatTitle(chat.id, chat.title, savedMessagesId)
+    val savedMessagesId = LocalSavedMessagesChatId.current
+    val title = chatTitle(chat.id, chat.title)
     Column(modifier, verticalArrangement = Arrangement.Bottom) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ChatAvatar(chatId = chat.id, title = title, photoFileId = chat.avatarFileId, size = 64.dp, savedMessages = chat.id == savedMessagesId, shape = chat.kind.avatarShape())
@@ -207,7 +210,7 @@ private fun PreviewMessage(message: ChatMessage, chatTitle: String) {
             )
         }
         Text(
-            message.previewText(),
+            message.summaryText().resolve(),
             style = MaterialTheme.typography.bodyLarge,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -215,14 +218,6 @@ private fun PreviewMessage(message: ChatMessage, chatTitle: String) {
     }
 }
 
-/** Text zprávy, a když žádný nemá, náš popis obsahu („Fotka", „Video"). */
-@Composable
-private fun ChatMessage.previewText(): String =
-    // Odstavce do jednoho řádku: náhled má na zprávu dva řádky a prázdný řádek by je snědl.
-    // Spoiler zamaskovaný: náhled kreslí holý text a odkrýt ho tu nejde.
-    maskSpoilers(text, entities).ifEmpty { description?.resolve().orEmpty() }.replace(WHITESPACE, " ").trim()
-
-private val WHITESPACE = Regex("\\s+")
 
 /** Pozadí stačí v polovičním rozlišení 1080p: je pod přechodem a dekódovaná fotka nezabere 8 MB. */
 private const val BACKDROP_PX = 540

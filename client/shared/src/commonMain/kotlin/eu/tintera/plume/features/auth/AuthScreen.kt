@@ -88,7 +88,7 @@ import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.ui.waitUiText
-import eu.tintera.plume.features.conversation.formatDuration
+import eu.tintera.plume.ui.model.formatDuration
 import androidx.compose.material3.LocalTextStyle
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.auth_proxy

@@ -72,9 +72,10 @@ class ConversationViewModel(
     /**
      * Ukazatel „protějšek přečetl až sem" (`lastReadOutboxMessageId` z TDLib): odchozí zprávy
      * s menším nebo rovným id jsou přečtené. Přečtení není ve zprávě, ale na chatu — proto
-     * zvlášť, ne v [messages].
+     * zvlášť, ne v [messages]. `null`, dokud ho neznáme: s nulou na začátku ukázala každá
+     * odeslaná zpráva po otevření chatu jednu fajfku a po chvíli dvě.
      */
-    var lastReadOutboxId by mutableStateOf(0L)
+    var lastReadOutboxId by mutableStateOf<Long?>(null)
         private set
 
     /**
@@ -126,11 +127,11 @@ class ConversationViewModel(
             }
             launch {
                 // Ukazatel jen roste; update i počáteční čtení můžou dorazit v libovolném pořadí.
-                conversations.readOutboxUpdates(chatId).collect { lastReadOutboxId = maxOf(lastReadOutboxId, it) }
+                conversations.readOutboxUpdates(chatId).collect { lastReadOutboxId = maxOf(lastReadOutboxId ?: it, it) }
             }
             launch {
                 conversations.chatInfo(chatId)
-                    .onSuccess { lastReadOutboxId = maxOf(lastReadOutboxId, it.lastReadOutboxMessageId) }
+                    .onSuccess { info -> lastReadOutboxId = maxOf(lastReadOutboxId ?: info.lastReadOutboxMessageId, info.lastReadOutboxMessageId) }
                     .onFailure { logger.w(it) { "Stav přečtení chatu $chatId se na hodinkách nenačetl." } }
             }
             launch {

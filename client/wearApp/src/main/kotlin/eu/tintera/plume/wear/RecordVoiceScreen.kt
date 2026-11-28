@@ -1,6 +1,7 @@
 package eu.tintera.plume.wear
 
 import android.Manifest
+import eu.tintera.plume.ui.model.formatDuration
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -165,5 +166,3 @@ fun RecordVoiceScreen(chatId: Long, onDone: () -> Unit) {
     FailureConfirmation(visible = sent == false, text = stringResource(Res.string.wear_confirm_not_sent), onDismiss = onDone)
 }
 
-/** Délka „0:07"; číslice textem pro uživatele nejsou, překlad nepotřebují. */
-internal fun formatDuration(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)

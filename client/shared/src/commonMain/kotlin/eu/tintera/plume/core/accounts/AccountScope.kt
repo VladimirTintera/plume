@@ -16,7 +16,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.tintera.plume.core.telegram.CallRepository
 import eu.tintera.plume.core.telegram.ChatRepository
-import eu.tintera.plume.core.ui.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.core.ui.LocalSharedElementGeneration
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
