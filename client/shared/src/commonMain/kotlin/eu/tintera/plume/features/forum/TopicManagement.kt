@@ -64,6 +64,7 @@ import eu.tintera.plume.resources.forum_topic_color
 import eu.tintera.plume.resources.forum_topic_create
 import eu.tintera.plume.resources.forum_topic_delete
 import eu.tintera.plume.resources.forum_topic_delete_body
+import eu.tintera.plume.resources.forum_bot_topic_delete_body
 import eu.tintera.plume.resources.forum_topic_delete_title
 import eu.tintera.plume.resources.forum_topic_hide_general
 import eu.tintera.plume.resources.forum_topic_mute
@@ -353,10 +354,16 @@ private val ICON_GRID_MAX_HEIGHT = 216.dp
 
 /** Smazání tématu: nevratné a pro všechny, i se zprávami — to musí věta říct. */
 @Composable
-internal fun DeleteTopicDialog(topic: ForumTopic, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun DeleteTopicDialog(
+    topic: ForumTopic,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    /** Téma v chatu s botem: „u všech členů" by tam nesedělo, jsou jen dva — uživatel a bot. */
+    inBotChat: Boolean = false,
+) {
     ConfirmDialog(
         title = stringResource(Res.string.forum_topic_delete_title, topic.name),
-        text = stringResource(Res.string.forum_topic_delete_body),
+        text = stringResource(if (inBotChat) Res.string.forum_bot_topic_delete_body else Res.string.forum_topic_delete_body),
         confirmLabel = stringResource(Res.string.forum_topic_delete),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
