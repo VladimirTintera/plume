@@ -2,6 +2,7 @@ package eu.tintera.plume.features.videochat
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import eu.tintera.plume.core.calls.CallAudioOutput
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
@@ -79,6 +80,9 @@ class VideoChatViewModel(
     fun microphoneDenied() {
         _notice.value = UiText(Res.string.video_chat_microphone_denied)
     }
+
+    /** Kam jde zvuk videochatu. */
+    fun setOutput(output: CallAudioOutput) = session.setOutput(output)
 
     fun leave() = session.leave()
 }

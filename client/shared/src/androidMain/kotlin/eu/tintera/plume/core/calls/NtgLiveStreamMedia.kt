@@ -138,8 +138,11 @@ class NtgLiveStreamMedia(
                         }
                     }
                 }
-                // Bez soupravy a sluchátek z reproduktoru, ne ze sluchátka u ucha.
-                router = CallAudioRouter(audio, fallback = CallAudioOutput.Speaker).also { it.start { _, _ -> } }
+                // Bez soupravy a sluchátek z reproduktoru, ne ze sluchátka u ucha. Změny
+                // zařízení chodí z hlavního vlákna, hostitel stav jen zapíše.
+                router = CallAudioRouter(audio, fallback = CallAudioOutput.Speaker).also { router ->
+                    router.start { available, current -> host.onOutputs(available, current) }
+                }
                 val payload = instance.createCall(callId)
                 // Jen příjem: v režimu PLAYBACK je slot `microphone` zvuk OSTATNÍCH (viz
                 // NtgCallMedia), kamera a obrazovka vysílajícího jdou nám jako EXTERNAL.
@@ -204,6 +207,10 @@ class NtgLiveStreamMedia(
                 }
             }.onFailure { logger.w(it) { "Mikrofon nejde ${if (on) "zapnout" else "vypnout"}." } }
         }
+    }
+
+    override fun setOutput(callId: Long, output: CallAudioOutput) {
+        worker.execute { if (this.callId == callId) router?.select(output) }
     }
 
     override fun stop(callId: Long) {

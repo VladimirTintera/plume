@@ -405,7 +405,7 @@ private fun CallScreen(
                     }
                     ongoing -> Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                         // Jediný výstup (desktop: vybírá systém) není co přepínat.
-                        if (call.outputs.size > 1) AudioOutputButton(call, calls, Modifier.weight(1f))
+                        if (call.outputs.size > 1) AudioOutputButton(call.outputs, call.output, calls::setOutput, Modifier.weight(1f))
                         if (calls.supportsVideo) LabeledButton(stringResource(Res.string.call_camera), Modifier.weight(1f)) {
                             FilledIconToggleButton(
                                 checked = call.camera,
@@ -755,17 +755,24 @@ private fun CallPictureInPictureContent(call: ActiveCall, modifier: Modifier) {
  * Kam jde zvuk. Jen sluchátko a reproduktor = přepínač „Reproduktor" (nejčastější případ,
  * jedno ťuknutí). S připojenou soupravou nebo sluchátky výběr z nabídky — přepínač by
  * nevěděl, kam se má vrátit; popisek pak říká, kam zvuk jde teď.
+ *
+ * Společné pro hovor ve dvou a videochat; kreslí se jen s víc než jedním výstupem.
  */
 @Composable
-private fun AudioOutputButton(call: ActiveCall, calls: CallRepository, modifier: Modifier = Modifier) {
+internal fun AudioOutputButton(
+    outputs: List<CallAudioOutput>,
+    current: CallAudioOutput,
+    onSelect: (CallAudioOutput) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // Přepínač stačí jen na dvojici sluchátko telefonu ↔ reproduktor (Android bez soupravy);
     // desktop má výstupů víc a pojmenovaných (reproduktory počítače, monitoru, sluchátka).
-    val toggle = call.outputs.all { it.name == null && (it.kind == CallAudioOutput.Kind.Earpiece || it.kind == CallAudioOutput.Kind.Speaker) }
+    val toggle = outputs.all { it.name == null && (it.kind == CallAudioOutput.Kind.Earpiece || it.kind == CallAudioOutput.Kind.Speaker) }
     if (toggle) {
         LabeledButton(stringResource(Res.string.call_speaker), modifier) {
             FilledIconToggleButton(
-                checked = call.output.kind == CallAudioOutput.Kind.Speaker,
-                onCheckedChange = { on -> calls.setOutput(if (on) CallAudioOutput.Speaker else CallAudioOutput.Earpiece) },
+                checked = current.kind == CallAudioOutput.Kind.Speaker,
+                onCheckedChange = { on -> onSelect(if (on) CallAudioOutput.Speaker else CallAudioOutput.Earpiece) },
                 shapes = IconButtonDefaults.toggleableShapes(),
                 modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
             ) {
@@ -775,7 +782,7 @@ private fun AudioOutputButton(call: ActiveCall, calls: CallRepository, modifier:
         return
     }
     var open by remember { mutableStateOf(false) }
-    val currentLabel = outputLabel(call.output)
+    val currentLabel = outputLabel(current)
     LabeledButton(currentLabel, modifier) {
         Box {
             FilledTonalIconButton(
@@ -784,7 +791,7 @@ private fun AudioOutputButton(call: ActiveCall, calls: CallRepository, modifier:
                 modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
             ) {
                 Icon(
-                    painterResource(outputIcon(call.output)),
+                    painterResource(outputIcon(current)),
                     contentDescription = stringResource(Res.string.call_audio_output, currentLabel),
                     modifier = Modifier.size(IconButtonDefaults.mediumIconSize),
                 )
@@ -793,18 +800,18 @@ private fun AudioOutputButton(call: ActiveCall, calls: CallRepository, modifier:
                 expanded = open,
                 onDismiss = { open = false },
                 groups = listOf(
-                    call.outputs.map { output ->
+                    outputs.map { output ->
                         MenuAction(
                             label = outputLabel(output),
                             icon = outputIcon(output),
-                            trailing = if (output == call.output) {
+                            trailing = if (output == current) {
                                 { Icon(painterResource(Res.drawable.check_24dp), contentDescription = null) }
                             } else {
                                 null
                             },
                             onClick = {
                                 open = false
-                                calls.setOutput(output)
+                                onSelect(output)
                             },
                         )
                     },

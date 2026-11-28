@@ -2214,8 +2214,8 @@ průchodu (opakované přeposlání po částečném selhání) je opravená zvl
   zvonící obrazovce i v notifikaci hovoru, „Zavolat zpět" u notifikace zmeškaného hovoru
   (`docs/poznatky/hovory.md`, „Zavolat zpět a odmítnutí se zprávou"). Zbývá ověřit na telefonu,
   hodinkách a v Android Auto.
-- **Výběr výstupu zvuku ve videochatu** (S). Hovor ve dvou ho má (`AudioOutputButton`),
-  videochat ne (`VideoChatScreen.kt`) — sluchátko / reproduktor / Bluetooth.
+- ~~**Výběr výstupu zvuku ve videochatu**~~ — hotovo (`docs/poznatky/hovory.md`, „Videochat na
+  poslech"). Zbývá ověřit sluchem na telefonu, i se soupravou.
 - ~~**Historie hovorů: smazat jeden hovor, sloučit opakované**~~ — hotovo: opakované po sobě
   jsou jeden řádek s počtem, podržení nabídne smazání řádku (`docs/poznatky/hovory.md`,
   „Historie hovorů").

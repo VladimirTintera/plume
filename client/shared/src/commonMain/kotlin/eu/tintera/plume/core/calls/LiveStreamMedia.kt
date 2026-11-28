@@ -26,6 +26,13 @@ interface LiveStreamMedia {
      */
     fun setMicrophone(callId: Long, on: Boolean) = Unit
 
+    /**
+     * Kam jde zvuk ([LiveStreamHost.onOutputs] hlásí, co je k dispozici). Výslovná volba platí,
+     * dokud se nepřipojí souprava nebo sluchátka, nebo dokud vybrané zařízení nezmizí — stejně
+     * jako v hovoru ve dvou (`CallAudioRouter`).
+     */
+    fun setOutput(callId: Long, output: CallAudioOutput) = Unit
+
     fun stop(callId: Long)
 }
 
@@ -47,4 +54,7 @@ interface LiveStreamHost {
 
     /** Přišel první snímek obrazu (`true`), nebo obraz zmizel. */
     fun onVideo(active: Boolean)
+
+    /** Výstupy zvuku k dispozici a ten, kam zvuk jde teď; po každé změně zařízení znovu. */
+    fun onOutputs(available: List<CallAudioOutput>, current: CallAudioOutput) = Unit
 }

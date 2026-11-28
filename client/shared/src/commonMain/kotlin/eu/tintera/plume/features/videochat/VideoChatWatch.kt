@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.videochat
 
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.core.calls.CallAudioOutput
 import eu.tintera.plume.core.calls.CallConnection
 import eu.tintera.plume.core.calls.LiveStreamHost
 import eu.tintera.plume.core.calls.LiveStreamMedia
@@ -36,6 +37,10 @@ data class VideoChatState(
     val isRtmp: Boolean = false,
     /** Vlastní mikrofon je v přenosu zapnutý (mluvím). */
     val micOn: Boolean = false,
+    /** Kam jde zvuk; bez soupravy a sluchátek reproduktor (videochat se nedrží u ucha). */
+    val output: CallAudioOutput = CallAudioOutput.Speaker,
+    /** Výstupy k dispozici; s jediným se výběr nekreslí. */
+    val outputs: List<CallAudioOutput> = emptyList(),
 ) {
     /** Já mezi účastníky; dokud se seznam nedočte, `null`. */
     val me: VideoChatParticipant? get() = participants.firstOrNull { it.isCurrentUser }
@@ -62,6 +67,8 @@ data class VideoChatState(
  * - **Mluví se jen s mikrofonem v přenosu** ([setMuted]): napřed svolení serveru
  *   (`toggleGroupCallParticipantIsMuted`), pak mikrofon do přenosu. Ztlumí-li mě správce,
  *   mikrofon jde z přenosu pryč sám.
+ * - **Výstup zvuku vede přenos** ([setOutput]); stav jen zrcadlí, co přenos hlásí, takže
+ *   po připojení soupravy ukáže soupravu, i když byl vybraný reproduktor.
  *
  * Odchod z hovoru jde přes [appScope], jako u živého příběhu: zavřená obrazovka už svůj
  * scope nemá a server by posluchače jinak počítal, dokud ho sám nevyhodí.
@@ -159,6 +166,12 @@ class VideoChatWatch(
         return repository.setHandRaised(id, me.id, raised)
     }
 
+    /** Sluchátko telefonu, reproduktor, sluchátka nebo souprava; potvrdí to až hlášení přenosu. */
+    fun setOutput(output: CallAudioOutput) {
+        val id = watching ?: return
+        media.setOutput(id.toLong(), output)
+    }
+
     private fun microphone(id: Int, on: Boolean) {
         if (_state.value?.micOn == on) return
         _state.update { it?.copy(micOn = on) }
@@ -222,6 +235,12 @@ class VideoChatWatch(
                     active && current.phase == VideoChatPhase.Connecting -> current.copy(hasVideo = true, phase = VideoChatPhase.Live)
                     else -> current.copy(hasVideo = active)
                 }
+            }
+        }
+
+        override fun onOutputs(available: List<CallAudioOutput>, current: CallAudioOutput) {
+            _state.update { state ->
+                if (state == null || watching != groupCallId) state else state.copy(output = current, outputs = available)
             }
         }
 
