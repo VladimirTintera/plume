@@ -450,6 +450,27 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   `AnimatedEmojies` a videosamolepka z `PandaVideo` (`sendSticker`) náhledem. Statická samolepka
   neověřená (dekóduje ji tentýž `BitmapFactory`, WebP umí).
 
+## Alba
+
+- **Album fotek a videí je jedna karta s mřížkou** (`AlbumGrid`, `AlbumTile`), ne bublina na
+  každou fotku. Dřív hodinky alba neseskupovaly vůbec a album deseti fotek bylo deset bublin
+  pod sebou. Seskupuje `groupAlbums` z `:client:ui-model` (jako telefon a televize)
+  v `conversationEntries`; položka nese `album` (od nejstarší) a `message` — zprávu s popiskem,
+  jinak první, ke které se vztahuje odpověď a nabídka. Klíč položky je nejstarší zpráva alba.
+- **Album souborů nebo hudby hodinky neseskupují** — jejich řádky se v bublině kreslí po jedné
+  zprávě, takže zůstávají samostatné bubliny.
+- **Mřížka má nejvýš čtyři dlaždice po dvou**, u lichého počtu je poslední přes celou šířku
+  (poměr 2 : 1), při víc fotkách nese čtvrtá „+N" na ztmavení z pozadí hodinek (Wear M3 roli
+  `scrim` nemá). Na kulatém displeji víc dlaždic nedává smysl; dlaždice je čtverec ořezaný na
+  střed (`ContentScale.Crop`), kdežto samostatná fotka drží poměr stran.
+- **Dlaždice se načítá a otevírá jako fotka v bublině** (minináhled hned, zmenšená varianta po
+  stažení, ťuknutí otevře prohlížeč sdíleným prvkem). Skrytá fotka nebo video (spoiler,
+  citlivé, mizející) zůstane jen plochou.
+- **Karta alba má anatomii jako ostatní** (fáze 8 v `sdilene-ui.md`): mřížka je kotva od kraje ke
+  kraji, popisek tělo pod ní, metadata (`messageMeta` nad celým albem) pod kartou.
+- Ověřeno 28. 11. 2026 na `Plume_Wear` v Notifikátorovi (album pěti fotek od testovacího bota):
+  mřížka 2 × 2 s „+1", popisek v téže kartě, ťuknutí na dlaždici otevře fotku přes celý displej.
+
 ## Ankety a kvízy
 
 - **Hlasování v bublině** (`MessagePoll`, `ChatMessage.poll`): druh ankety, otázka, odpovědi,
