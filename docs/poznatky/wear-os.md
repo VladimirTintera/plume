@@ -213,8 +213,9 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   fotky (`avatarFileId`) se dekóduje mimo hlavní vlákno rovnou zmenšená (`rememberFileBitmap`)
   — hodinky mají málo paměti. Barvy dává `WearTheme` (`LocalPlumeColors` z aktivního schématu,
   tedy i z ciferníku). Hlavička konverzace zná druh z `ChatAppearance.kind`.
-- **Uložené zprávy svým jménem a se záložkou** (`savedMessagesChatId` z `ChatRepository`,
-  `chatTitle` v `SavedMessages.kt` a `ChatAvatar(savedMessages = true)`): v TDLib nesou jméno
+- **Uložené zprávy svým jménem a se záložkou** (`LocalSavedMessagesChatId` z
+  `ChatRepository.savedMessagesChatId`, poskytuje `WearTheme`; `chatTitle` a
+  `ChatAvatar(savedMessages = true)` z `:client:ui-components`, jako na telefonu a televizi): v TDLib nesou jméno
   a fotku vlastního účtu a hodinky je tak ukazovaly — jako chat se sebou samým (nahlásil
   uživatel z Pixel Watch). Platí v seznamu, v hlavičce konverzace i na dlaždici s chaty, kde je
   záložka prostředek Androidu (`ic_saved_messages`) v `onTileResourcesRequest` a fotka účtu se
@@ -289,7 +290,9 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   první zprávy: dočtením starší historie téhož dne by se první zpráva změnila a seznam by ztratil
   kotvu. Den počítá `java.time` (hodinky jsou jen Android; `localDate()` z `core` vrací typ
   kotlinx-datetime, který `wearApp` na classpath nemá). Po sobě jdoucí zprávy téhož odesílatele
-  a strany ve stejném dni bez pauzy nad 10 minut tvoří blok: odstup seznamu je 2 dp a začátek
+  a strany ve stejném dni bez pauzy na časový předěl tvoří blok (`continuesBlockOf` z
+  `:client:ui-model`, hodina jako na telefonu; do 28. 11. 2026 deset minut, takže tatáž
+  konverzace měla na hodinkách jiné bloky): odstup seznamu je 2 dp a začátek
   bloku si přidá 2 dp navíc, roh na straně odesílatele se tam, kde zprávy navazují, stáhne na
   4 dp a jméno ve skupině je jen u první. Ověřeno na emulátoru 2026-10-24 v chatu Notifikátora
   („Today", „Yesterday", bloky zpráv bota).
@@ -297,7 +300,9 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   popis pro čtečku z `conversation_delivery_*`). Přečtení je posuvný ukazatel na chatu
   (`ChatInfo.lastReadOutboxMessageId` při otevření, pak `readOutboxUpdates`), ne stav zprávy —
   drží ho `ConversationViewModel.lastReadOutboxId` a jen roste, protože počáteční čtení a update
-  můžou přijít v libovolném pořadí. Odesílání a nezdar zůstávají slovy místo času. Fajfky
+  můžou přijít v libovolném pořadí. **Dokud ho neznáme, je `null` a fajfka žádná** (pravidlo
+  `delivery` z `:client:ui-model`): s nulou na začátku ukázala každá odeslaná zpráva po otevření
+  chatu jednu fajfku a po chvíli dvě. Odesílání a nezdar zůstávají slovy místo času. Fajfky
   rozlišuje tvar, ne barva (akcent na odchozí bublině kontrast nezaručuje). U samolepky a kolečka
   u spodního okraje fajfku ořízne kulatý displej — řádek končí u pravého kraje položky.
 - **Navigace** `SwipeDismissableNavHost` (`compose-navigation`): zpět tahem doprava jako všude na
@@ -736,7 +741,7 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 - **Dlaždice „Poznámka" a komplikace** (`QuickNoteTileService`, `QuickNoteComplicationService`,
   ikona `ic_quick_note`) otevřou `QuickNoteActivity`: rovnou systémové zadávání bez rychlých
   odpovědí (`rememberReplyInput(label, quickReplies = false, onCancel)`), text se pošle do
-  Uložených zpráv (`savedMessagesChatId`), „Uloženo" a aktivita se zavře. Zavření zadávání bez
+  Uložených zpráv (`LocalSavedMessagesChatId`), „Uloženo" a aktivita se zavře. Zavření zadávání bez
   textu ji zavře hned. Komplikace umí `MONOCHROMATIC_IMAGE` (jen ikona) i `SHORT_TEXT` („Pozn.").
 - **Vlastní aktivita, ne cesta v aplikaci**, ve vlastní úloze a mimo nedávné (`taskAffinity`,
   `excludeFromRecents`): z dlaždice se nemá otevřít seznam chatů a po uložení se má uživatel

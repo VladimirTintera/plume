@@ -1,6 +1,8 @@
 package eu.tintera.plume.wear
 
 import eu.tintera.plume.core.accounts.Accounts
+import eu.tintera.plume.core.telegram.ChatRepository
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.ui.components.BitmapFileImageLoader
 import eu.tintera.plume.ui.components.LocalFileImageLoader
@@ -110,10 +112,13 @@ fun WearTheme(content: @Composable () -> Unit) {
     // Sdílené komponenty (avatar z :client:ui-components) čtou barvy a fotky odsud, ne z Wear
     // M3: stejná komponenta běží na telefonu a televizi s jiným tématem.
     val plumeColors = remember(colorScheme) { colorScheme.toPlumeColors() }
+    val savedMessagesId by koinInject<ChatRepository>().savedMessagesChatId.collectAsState()
     MaterialTheme(colorScheme = colorScheme) {
         CompositionLocalProvider(
             LocalPlumeColors provides plumeColors,
             LocalFileImageLoader provides FileImages,
+            // Uložené zprávy svým jménem a se záložkou (chatTitle, isSavedMessages), jako na telefonu.
+            LocalSavedMessagesChatId provides savedMessagesId,
         ) {
             AppScaffold { content() }
         }

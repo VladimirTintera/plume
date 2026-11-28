@@ -59,7 +59,7 @@ import eu.tintera.plume.core.ui.contextClickable
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.standaloneName
 import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.features.conversation.formatDuration
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.features.conversation.items.rememberSpoilerBlurStyle
 import eu.tintera.plume.features.conversation.items.spoilerBlur
 import eu.tintera.plume.resources.Res

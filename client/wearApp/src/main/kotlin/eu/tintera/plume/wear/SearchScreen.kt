@@ -1,6 +1,8 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.layout.Box
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.layout.Column
@@ -74,7 +76,7 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
     var query by rememberSaveable { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<List<Found>?>(null) }
     var contacts by remember { mutableStateOf<List<ChatSummary>?>(null) }
-    val savedMessagesId = savedMessagesChatId()
+    val savedMessagesId = LocalSavedMessagesChatId.current
     val savedTitle = stringResource(Res.string.saved_messages)
 
     suspend fun loadContacts(): List<ChatSummary> = contacts ?: chats.contacts()
@@ -140,7 +142,7 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
                 }
                 else -> items(shown.orEmpty()) { found ->
                     val chat = found.chat
-                    val title = chatTitle(chat.id, chat.title, savedMessagesId)
+                    val title = chatTitle(chat.id, chat.title)
                     Button(
                         onClick = { onOpen(chat.id) },
                         icon = { ChatAvatar(chatId = chat.id, title = title, photoFileId = chat.avatarFileId, size = AVATAR, savedMessages = chat.id == savedMessagesId, shape = chat.kind.avatarShape()) },

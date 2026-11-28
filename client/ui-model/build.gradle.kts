@@ -41,6 +41,8 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            // Testovací zprávy (testMessage).
+            implementation(projects.client.coreTesting)
         }
     }
 }

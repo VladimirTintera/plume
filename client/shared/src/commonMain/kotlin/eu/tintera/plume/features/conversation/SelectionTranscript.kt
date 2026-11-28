@@ -4,7 +4,7 @@ import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.resolveNow
-import eu.tintera.plume.features.conversation.items.describeText
+import eu.tintera.plume.ui.model.describeText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.date_numeric
 import kotlinx.datetime.TimeZone

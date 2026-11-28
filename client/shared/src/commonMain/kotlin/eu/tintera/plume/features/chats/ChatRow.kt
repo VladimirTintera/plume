@@ -58,8 +58,8 @@ import eu.tintera.plume.resources.chats_unread_poll_vote
 import eu.tintera.plume.resources.chats_unread_mention
 import eu.tintera.plume.resources.chats_awaiting_reply
 import eu.tintera.plume.resources.reply_24dp
-import eu.tintera.plume.core.ui.isSavedMessages
-import eu.tintera.plume.core.ui.chatTitle
+import eu.tintera.plume.ui.components.isSavedMessages
+import eu.tintera.plume.ui.components.chatTitle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue

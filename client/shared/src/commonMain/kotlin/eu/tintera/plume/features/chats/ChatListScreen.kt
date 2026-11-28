@@ -58,8 +58,8 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import eu.tintera.plume.core.ui.ReportDrawnWhen
 import eu.tintera.plume.core.ui.resolveNow
-import eu.tintera.plume.core.ui.isSavedMessages
-import eu.tintera.plume.core.ui.chatTitle
+import eu.tintera.plume.ui.components.isSavedMessages
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.core.telegram.isPrivate
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

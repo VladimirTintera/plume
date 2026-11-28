@@ -16,7 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.ui.LocalPanesSideBySide
-import eu.tintera.plume.core.ui.chatTitle
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.clear_history_all_text

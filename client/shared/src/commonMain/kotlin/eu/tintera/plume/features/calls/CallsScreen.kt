@@ -62,7 +62,7 @@ import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.features.conversation.formatDuration
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.features.conversation.items.icon
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.arrow_back_24dp

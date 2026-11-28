@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.background
+import eu.tintera.plume.ui.model.summaryText
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -97,7 +98,6 @@ import eu.tintera.plume.resources.tv_delete_for_me
 import eu.tintera.plume.resources.tv_edit_failed
 import eu.tintera.plume.resources.tv_edit_save
 import eu.tintera.plume.resources.tv_edit_title
-import eu.tintera.plume.resources.tv_message_unsupported
 import eu.tintera.plume.resources.tv_message_you
 import eu.tintera.plume.resources.tv_reply_hint
 import eu.tintera.plume.resources.tv_reply_send
@@ -584,7 +584,8 @@ fun QuoteContent(message: ChatMessage, chatTitle: String) {
         }
         Spacer(Modifier.height(2.dp))
         Text(
-            message.text.ifEmpty { message.description?.resolve() ?: mediaLabel(message) }.replace('\n', ' '),
+            // Jeden řádek jako na telefonu a hodinkách: popis přílohy, spoiler zamaskovaný.
+            message.summaryText().resolve(),
             style = MaterialTheme.typography.bodyMedium,
             color = color.copy(alpha = 0.8f),
             maxLines = 1,
@@ -632,21 +633,3 @@ fun ReactionChips(reactions: List<MessageReaction>, contentColor: Color) {
 /** Kolik rychlých reakcí nabídka ukáže; víc se do řady na televizi nevejde. */
 private const val MAX_QUICK_REACTIONS = 7
 
-/**
- * Co je zpráva bez textu a bez popisu (`description` mají jen popisné a servisní zprávy):
- * „Fotka", „Video zpráva"… jako náhled v seznamu chatů. Dřív citace fotky nebo alba říkala
- * „Tuhle zprávu zatím ukáže jen telefon", přestože ji televize ukáže.
- */
-@Composable
-private fun mediaLabel(message: ChatMessage): String = when (val media = message.media) {
-    is MessageMedia.Photo -> stringResource(Res.string.media_photo)
-    is MessageMedia.Video -> stringResource(Res.string.media_video)
-    is MessageMedia.VideoNote -> stringResource(Res.string.content_video_note)
-    is MessageMedia.VoiceNote -> stringResource(Res.string.conversation_voice_message)
-    is MessageMedia.Audio -> listOfNotNull(media.performer, media.title).filter { it.isNotBlank() }.joinToString(" – ")
-        .ifBlank { stringResource(Res.string.content_audio) }
-    is MessageMedia.Animation -> stringResource(Res.string.content_gif)
-    is MessageMedia.Document -> stringResource(Res.string.content_file)
-    is MessageMedia.Sticker -> stringResource(Res.string.media_sticker)
-    else -> stringResource(Res.string.tv_message_unsupported)
-}

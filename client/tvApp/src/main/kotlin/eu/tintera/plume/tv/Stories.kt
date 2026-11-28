@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import androidx.media3.common.util.UnstableApi
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.annotation.OptIn
@@ -141,7 +142,7 @@ class StoryRow(
 
 @Composable
 fun StoryRowContent(row: StoryRow, modifier: Modifier = Modifier) {
-    val savedMessagesId = savedMessagesChatId()
+    val savedMessagesId = LocalSavedMessagesChatId.current
     val returnFocus = remember { FocusRequester() }
     LaunchedEffect(row.overlayOpen) {
         if (!row.overlayOpen && row.lastOpened != null) runCatching { returnFocus.requestFocus() }
@@ -608,7 +609,7 @@ private fun StoryVideo(video: MessageMedia.Video, paused: Boolean, onProgress: (
 /** Hlavička na kartě: dílky průběhu (jeden na příběh autora), pod nimi avatar, jméno a čas. */
 @Composable
 private fun StoryHeader(poster: ActiveStories, index: Int, progress: Float, postedAt: Int) {
-    val savedMessagesId = savedMessagesChatId()
+    val savedMessagesId = LocalSavedMessagesChatId.current
     val own = poster.chatId == savedMessagesId
     val title = if (own) stringResource(Res.string.my_stories_title) else poster.title
     Column(

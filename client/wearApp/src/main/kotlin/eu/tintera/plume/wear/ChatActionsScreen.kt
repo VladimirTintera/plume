@@ -1,6 +1,8 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.layout.Spacer
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,7 +75,7 @@ fun ChatActionsScreen(chatId: Long, onDone: () -> Unit) {
     val main by chats.chats(ChatFolder.Main).collectAsState()
     val archive by chats.chats(ChatFolder.Archive).collectAsState()
     val chat = listOf(main, archive).firstNotNullOfOrNull { list -> (list as? ChatListState.Ready)?.chats?.firstOrNull { it.id == chatId } }
-    val savedMessagesId = savedMessagesChatId()
+    val savedMessagesId = LocalSavedMessagesChatId.current
     val scope = rememberCoroutineScope()
     var failed by remember { mutableStateOf(false) }
     val run: (suspend () -> Result<Unit>) -> Unit = { action ->
@@ -92,7 +94,7 @@ fun ChatActionsScreen(chatId: Long, onDone: () -> Unit) {
     if (chat == null) return
     val isSaved = chat.id == savedMessagesId
     val unread = chat.unreadCount > 0 || chat.isMarkedAsUnread
-    val title = chatTitle(chat.id, chat.title, savedMessagesId)
+    val title = chatTitle(chat.id, chat.title)
 
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()

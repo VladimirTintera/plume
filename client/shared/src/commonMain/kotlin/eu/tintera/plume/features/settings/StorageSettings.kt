@@ -67,9 +67,9 @@ import eu.tintera.plume.core.telegram.OTHER_CHATS
 import eu.tintera.plume.core.telegram.StorageCategory
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.ui.components.avatarShape
-import eu.tintera.plume.core.ui.chatTitle
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.core.ui.fileSizeText
-import eu.tintera.plume.core.ui.isSavedMessages
+import eu.tintera.plume.ui.components.isSavedMessages
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res

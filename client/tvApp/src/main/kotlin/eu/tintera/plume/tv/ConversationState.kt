@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.runtime.Composable
+import eu.tintera.plume.ui.model.toggled
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -263,7 +264,7 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     }
 
     private fun applyReaction(messageId: Long, emoji: String, add: Boolean) {
-        messages = messages?.map { if (it.id == messageId) it.copy(reactions = toggled(it.reactions, emoji, add)) else it }
+        messages = messages?.map { if (it.id == messageId) it.copy(reactions = it.reactions.toggled(emoji, add)) else it }
     }
 
     /**
@@ -393,14 +394,3 @@ fun rememberConversationState(chatId: Long, threadRootId: Long? = null, startAt:
     return state
 }
 
-/** Reakce po přidání nebo odebrání [emoji] přihlášeným uživatelem (počty i příznak „moje"). */
-internal fun toggled(reactions: List<MessageReaction>, emoji: String, add: Boolean): List<MessageReaction> {
-    val existing = reactions.firstOrNull { it.emoji == emoji }
-    return when {
-        add && existing == null -> reactions + MessageReaction(emoji, count = 1, isChosen = true)
-        add -> reactions.map { if (it.emoji == emoji) it.copy(count = it.count + 1, isChosen = true) else it }
-        existing == null -> reactions
-        existing.count <= 1 -> reactions.filterNot { it.emoji == emoji }
-        else -> reactions.map { if (it.emoji == emoji) it.copy(count = it.count - 1, isChosen = false) else it }
-    }
-}

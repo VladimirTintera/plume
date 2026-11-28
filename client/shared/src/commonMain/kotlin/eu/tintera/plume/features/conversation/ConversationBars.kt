@@ -40,7 +40,7 @@ import eu.tintera.plume.core.telegram.SharePhoneBar
 import eu.tintera.plume.core.telegram.SpamBar
 import eu.tintera.plume.core.telegram.SponsoredMessage
 import eu.tintera.plume.core.telegram.VideoChatInfo
-import eu.tintera.plume.core.ui.chatTitle
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.features.conversation.items.MessageAction
 import eu.tintera.plume.features.conversation.items.SoundingVideoNote
 import eu.tintera.plume.features.conversation.items.mapUrl

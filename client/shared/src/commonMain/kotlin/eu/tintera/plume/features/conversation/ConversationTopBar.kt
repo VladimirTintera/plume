@@ -48,7 +48,7 @@ import eu.tintera.plume.core.ui.SecureScreen
 import eu.tintera.plume.core.ui.VerificationBadge
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.chatAvatarKey
-import eu.tintera.plume.core.ui.chatTitle
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.core.ui.chatTitleKey
 import eu.tintera.plume.core.ui.describe
 import eu.tintera.plume.core.ui.label

@@ -1,6 +1,7 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.shape.CircleShape
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.ui.components.rememberFileBitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi

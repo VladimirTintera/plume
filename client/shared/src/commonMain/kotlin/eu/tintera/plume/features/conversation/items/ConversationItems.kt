@@ -1,6 +1,10 @@
 package eu.tintera.plume.features.conversation.items
 
 import eu.tintera.plume.core.ai.VOICE_SUMMARY_MIN_SECONDS
+import eu.tintera.plume.ui.model.TIME_DIVIDER_GAP_SECONDS
+import eu.tintera.plume.ui.model.continuesBlockOf
+import eu.tintera.plume.ui.model.delivery
+import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.core.ai.EXPLAIN_MIN_CHARS
 import eu.tintera.plume.features.conversation.firstUnreadId
 import androidx.compose.foundation.layout.Spacer
@@ -136,13 +140,13 @@ private fun buildItems(state: ConversationState): List<ConversationItem> {
         } else {
             // Za předělem dne i časovým předělem začíná nový blok, i když píše tentýž člověk.
             val olderInGroup = older.takeIf { !startsDay && !startsTimeGap }
-            val continuesBelow = rows.getOrNull(index - 1)?.display.continues(message)
+            val continuesBelow = rows.getOrNull(index - 1)?.display.continuesBlockOf(message)
             val delivery = message.delivery(state.lastReadOutboxMessageId)
 
             val frame = MessageFrameData(
                 key = key,
                 message = message,
-                continuesAbove = olderInGroup != null && message.continues(olderInGroup),
+                continuesAbove = olderInGroup != null && message.continuesBlockOf(olderInGroup),
                 continuesBelow = continuesBelow,
                 /*
                  * Tvář odesílatele u POSLEDNÍ zprávy jeho bloku: blok se čte shora a tvář ho
@@ -369,40 +373,7 @@ internal fun menuActions(message: ChatMessage, isPinned: Boolean, customEmoji: B
     add(MessageMenuAction.Delete)
 }
 
-/**
- * Skutečný stav doručení odchozí zprávy; `null` u příchozí.
- *
- * „Přečteno" není ve zprávě, ale na chatu (`lastReadOutboxMessageId`): posuvný ukazatel, pod
- * který spadají všechny odchozí zprávy s menším id. Dokud ukazatel neznáme (`null`), je stav
- * odeslané zprávy neznámý taky — odesílá se a selhání se poznají ze zprávy samotné.
- */
-internal fun ChatMessage.delivery(lastReadOutboxMessageId: Long?): Delivery? = sendState?.let { sendState ->
-    when {
-        sendState == SendState.Failed -> Delivery.Failed
-        sendState == SendState.Sending -> Delivery.Sending
-        // Ukazatel ještě nedorazil: „odesláno" by mohlo být „přečteno" a za chvíli zmizet.
-        lastReadOutboxMessageId == null -> null
-        id <= lastReadOutboxMessageId -> Delivery.Read
-        else -> Delivery.Sent
-    }
-}
 
-/**
- * Navazuje tahle (novější) zpráva na [older] ve stejném bloku?
- *
- * Stejná strana, stejný odesílatel, stejný den a bez pauzy na časový předěl. Servisní oznámení
- * blok přeruší — kreslí se na střed a tvář nad ním by visela ve vzduchu. Přerušuje ho **z obou stran**: dřív se hlídala jen
- * novější zpráva, takže bublina pod oznámením měla stažené nároží, jako by na něj navazovala.
- */
-private fun ChatMessage?.continues(older: ChatMessage): Boolean =
-    this != null &&
-        !isService &&
-        !older.isService &&
-        isOutgoing == older.isOutgoing &&
-        senderId == older.senderId &&
-        timestamp.isSameDayAs(older.timestamp) &&
-        // Mezi nimi by stál časový předěl, a ten blok ukončuje stejně jako předěl dne.
-        timestamp - older.timestamp < TIME_DIVIDER_GAP_SECONDS
 
 /**
  * Tvář odesílatele vedle bubliny ve skupině.

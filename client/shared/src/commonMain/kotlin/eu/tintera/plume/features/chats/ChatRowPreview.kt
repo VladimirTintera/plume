@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.chats
 
 import androidx.compose.foundation.layout.fillMaxSize
+import eu.tintera.plume.ui.model.previewDelivery as deliveryInPreview
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.MaterialTheme
@@ -17,8 +18,8 @@ import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.SendState
 import eu.tintera.plume.core.ui.BlurredThumbnail
 import eu.tintera.plume.core.ui.RemoteImage
-import eu.tintera.plume.core.ui.isSavedMessages
-import eu.tintera.plume.features.conversation.items.Delivery
+import eu.tintera.plume.ui.components.isSavedMessages
+import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.sender_you
 import org.jetbrains.compose.resources.stringResource
@@ -41,25 +42,11 @@ internal fun ChatSummary.previewSender(): String? = when {
 }
 
 /**
- * Stav doručení vlastní poslední zprávy, jak ho kreslí pod bublinou konverzace, nebo `null`.
- *
- * Uložené zprávy ho nemají (nikdo jiný je nečte) a kanál jen hodiny a vykřičník: „přečteno"
- * tam nic neříká, protože čtenářů je víc a každý jindy.
+ * Stav doručení vlastní poslední zprávy, jak ho kreslí pod bublinou konverzace, nebo `null`
+ * (pravidlo `previewDelivery` v `:client:ui-model`: Uložené zprávy bez stavu, kanál bez „přečteno").
  */
 @Composable
-internal fun ChatSummary.previewDelivery(): Delivery? {
-    if (!lastMessageOutgoing || isSavedMessages(id)) return null
-    return when (lastMessageSendState) {
-        SendState.Sending -> Delivery.Sending
-        SendState.Failed -> Delivery.Failed
-        SendState.Sent -> when {
-            kind == ChatKind.Channel -> null
-            lastMessageRead -> Delivery.Read
-            else -> Delivery.Sent
-        }
-        null -> null
-    }
-}
+internal fun ChatSummary.previewDelivery(): Delivery? = deliveryInPreview(isSavedMessages = isSavedMessages(id))
 
 /** Klíč inline obsahu s obrázkem v náhledu; v jednom řádku je nejvýš jeden. */
 internal const val PREVIEW_THUMBNAIL_KEY = "chat-preview-thumbnail"

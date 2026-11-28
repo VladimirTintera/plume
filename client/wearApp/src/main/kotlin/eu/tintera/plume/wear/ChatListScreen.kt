@@ -1,6 +1,8 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.layout.Spacer
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -123,7 +125,7 @@ private fun ChatList(
     onFolders: (() -> Unit)?,
 ) {
     val state = rememberTransformingLazyColumnState()
-    val savedMessagesId = savedMessagesChatId()
+    val savedMessagesId = LocalSavedMessagesChatId.current
     // Položky se u okraje displeje zmenšují (M3 Expressive), viz transformedItem.
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = state) { contentPadding ->
@@ -185,7 +187,7 @@ private fun ChatCard(
         onLongClick = onLongClick,
         onLongClickLabel = stringResource(Res.string.wear_chat_actions),
         title = {
-            val title = chatTitle(chat.id, chat.title, savedMessagesId)
+            val title = chatTitle(chat.id, chat.title)
             ChatAvatar(chatId = chat.id, title = title, photoFileId = chat.avatarFileId, size = AVATAR_SIZE, savedMessages = chat.id == savedMessagesId, shape = chat.kind.avatarShape())
             Spacer(Modifier.width(6.dp))
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)

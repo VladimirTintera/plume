@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation
 
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.ui.model.toggled
 import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.telegram.MessageReaction
 import eu.tintera.plume.core.telegram.QuickReaction

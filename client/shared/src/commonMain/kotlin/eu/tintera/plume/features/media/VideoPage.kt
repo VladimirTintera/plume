@@ -175,7 +175,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import eu.tintera.plume.resources.picture_in_picture_alt_24dp
 import eu.tintera.plume.resources.media_picture_in_picture
-import eu.tintera.plume.features.conversation.formatDuration
+import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.resources.Res
 import kotlinx.coroutines.flow.Flow
 import eu.tintera.plume.resources.media_fullscreen_exit

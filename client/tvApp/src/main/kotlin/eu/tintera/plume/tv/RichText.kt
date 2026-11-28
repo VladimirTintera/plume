@@ -78,24 +78,3 @@ private fun MessageEntityType.spanStyle(content: Color, accent: Color, spoilersR
 private fun inSpoiler(entities: List<MessageEntity>, start: Int, end: Int): Boolean =
     entities.any { it.type == MessageEntityType.Spoiler && it.offset <= start && it.offset + it.length >= end }
 
-/** Je v textu spoiler, který by se musel odkrýt. */
-fun List<MessageEntity>.hasSpoiler(): Boolean = any { it.type == MessageEntityType.Spoiler }
-
-/**
- * Text s nahrazeným obsahem spoilerů ([SPOILER_MASK] za každý znak kromě mezer) — pro místa, kde
- * se text kreslí bez stylů (karta příspěvku ve feedu, náhled chatu). Bez toho by tam spoiler
- * byl čitelný.
- */
-fun maskSpoilers(text: String, entities: List<MessageEntity>): String {
-    if (!entities.hasSpoiler()) return text
-    val chars = text.toCharArray()
-    for (entity in entities) {
-        if (entity.type != MessageEntityType.Spoiler) continue
-        val start = entity.offset.coerceIn(0, chars.size)
-        val end = (entity.offset + entity.length).coerceIn(start, chars.size)
-        for (i in start until end) if (!chars[i].isWhitespace()) chars[i] = SPOILER_MASK
-    }
-    return String(chars)
-}
-
-private const val SPOILER_MASK = '▒'

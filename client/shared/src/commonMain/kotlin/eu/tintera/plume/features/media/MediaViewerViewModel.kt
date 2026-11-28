@@ -46,7 +46,7 @@ import eu.tintera.plume.core.telegram.SelfDestructType
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.features.conversation.PendingDelete
-import eu.tintera.plume.features.conversation.toggled
+import eu.tintera.plume.ui.model.toggled
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.sticker_prepare_failed
 import eu.tintera.plume.core.stickers.StickerMaker

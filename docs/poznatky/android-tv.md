@@ -179,7 +179,8 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
 - **Spoiler je nečitelný blok (průhledné písmo na podkladu), první OK na zprávě ho odkryje**;
   teprve další OK dělá, co zpráva umí (médium, skok na citaci). V detailu příspěvku stejně.
   Jiná barva písma místo průhledné by obsah vyzradila.
-- **Kde se text kreslí holý, spoiler se zamaskuje znaky „▒"** (`maskSpoilers`): řádek seznamu
+- **Kde se text kreslí holý, spoiler se zamaskuje znaky „▒"** (`maskSpoilers` z `:client:ui-model`,
+  totéž dělá `summaryText` pro jeden řádek zprávy na všech platformách): řádek seznamu
   chatů, náhled zaostřeného chatu, výsledky hledání a karta příspěvku ve feedu. Bez toho by
   tam spoiler byl čitelný, přestože ho bublina skrývá.
 - Vlastní emoji se kreslí jako obrázek (viz „Vlastní emoji"), datum a čas textem od pisatele.
@@ -758,8 +759,9 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   a emoji, vlastní emoji obrázkem jako v čipech. Řádky jsou zaostřitelné jen kvůli rolování.
   V kanálu server seznam nedá (reakce jsou anonymní) — dialog to řekne větou; tlačítko se
   neschovává, zpráva sama neví, v jakém chatu leží.
-- **Citace zprávy bez textu říká, co to je** („Fotka", „Video zpráva", „Hlasová zpráva"…,
-  `mediaLabel`). `description` mají jen popisné a servisní zprávy, takže citace fotky nebo alba
+- **Citace zprávy bez textu říká, co to je** („Fotka", jméno souboru, „Hlasová zpráva"…,
+  `summaryText` / `describeText` z `:client:ui-model`, stejný řádek jako telefon a hodinky; dřív
+  vlastní `mediaLabel` se „Soubor" místo jména a „nepodporováno" u polohy, kontaktu a ankety). `description` mají jen popisné a servisní zprávy, takže citace fotky nebo alba
   v nabídce a v dialozích ukazovala „Tuhle zprávu zatím ukáže jen telefon", přestože ji
   televize ukáže (všimnuto při ověřování reakcí na albu).
 - **Nabídka i odpověď jsou `Dialog`** (vlastní okno): fokus z nich šipkou neuteče na zprávy pod

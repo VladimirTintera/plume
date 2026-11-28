@@ -1,11 +1,9 @@
 package eu.tintera.plume.wear
 
 import eu.tintera.plume.core.telegram.ChatMessage
+import eu.tintera.plume.ui.model.continuesBlockOf
 import java.time.Instant
 import java.time.ZoneId
-
-/** Pauza, po které další zpráva téhož odesílatele začne nový blok (jako časový předěl na telefonu). */
-private const val GROUP_GAP_SECONDS = 10 * 60
 
 /** Položka konverzace na hodinkách: předěl dne, nebo zpráva se svým místem v bloku. */
 sealed interface ConversationEntry {
@@ -21,7 +19,7 @@ sealed interface ConversationEntry {
 
     /**
      * Zpráva. [joinsPrevious] / [joinsNext]: navazuje na starší / novější zprávu ve stejném bloku
-     * (stejný odesílatel a strana, stejný den, bez dlouhé pauzy) — podle toho se kreslí těsněji,
+     * (stejný odesílatel a strana, stejný den, bez pauzy na časový předěl) — podle toho se kreslí těsněji,
      * se staženým rohem a bez opakovaného jména.
      */
     data class Message(val message: ChatMessage, val joinsPrevious: Boolean, val joinsNext: Boolean) : ConversationEntry {
@@ -32,15 +30,9 @@ sealed interface ConversationEntry {
 /** Zprávy (od nejstarší) proložené předěly dní a s informací o blocích. */
 fun conversationEntries(messages: List<ChatMessage>, zone: ZoneId = ZoneId.systemDefault()): List<ConversationEntry> {
     val days = messages.map { Instant.ofEpochSecond(it.timestamp.toLong()).atZone(zone).toLocalDate().toEpochDay() }
-    fun joins(newer: Int, older: Int): Boolean {
-        val a = messages[newer]
-        val b = messages[older]
-        return !a.isService && !b.isService &&
-            a.isOutgoing == b.isOutgoing &&
-            a.senderId == b.senderId &&
-            days[newer] == days[older] &&
-            a.timestamp - b.timestamp < GROUP_GAP_SECONDS
-    }
+    // Blok jako na telefonu (`continuesBlockOf` z :client:ui-model): stejný odesílatel a strana,
+    // stejný den, pauza kratší než časový předěl (hodina; hodinky dřív končily po deseti minutách).
+    fun joins(newer: Int, older: Int): Boolean = messages[newer].continuesBlockOf(messages[older])
     return buildList {
         messages.forEachIndexed { index, message ->
             if (index == 0 || days[index] != days[index - 1]) add(ConversationEntry.Day(message.timestamp, days[index]))

@@ -1,6 +1,8 @@
 package eu.tintera.plume.features.conversation.items
 
 import eu.tintera.plume.core.ui.orText
+import eu.tintera.plume.ui.model.describeText
+import eu.tintera.plume.ui.model.summaryText
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.resolve
 import org.jetbrains.compose.resources.painterResource
@@ -303,52 +305,14 @@ private fun QuoteLines(message: ChatMessage, partnerName: String?, accent: Color
 }
 
 /**
- * Zpráva v jednom řádku (pruh připnutých, naplánované zprávy): vlastní text, jinak náš popis
- * (anketa, servisní oznámení), jinak popis přílohy.
+ * Zpráva v jednom řádku (pruh připnutých, naplánované zprávy) — `summaryText` z `:client:ui-model`,
+ * stejný řádek jako na televizi a hodinkách (spoiler zamaskovaný).
  */
 @Composable
-internal fun ChatMessage.summaryLine(): String =
-    text.ifBlank { description?.resolve() ?: media.describe() }.replace('\n', ' ')
+internal fun ChatMessage.summaryLine(): String = summaryText().resolve()
 
 @Composable
 internal fun MessageMedia?.describe(): String = describeText().resolve()
-
-/**
- * Popis přílohy jako [UiText] — i mimo kompozici, kde se překládá `resolveNow` (kopírování výběru
- * s časem a jménem).
- */
-internal fun MessageMedia?.describeText(): UiText = when (this) {
-    is MessageMedia.Photo -> UiText(Res.string.media_photo)
-    is MessageMedia.Attachment -> label
-    // Vedle náhledu samolepky stojí její emoji (bez náhledu je to jediné, co o ní víme).
-    is MessageMedia.Sticker -> emoji.orText(Res.string.media_sticker)
-    is MessageMedia.AnimatedEmoji -> UiText.Raw(emoji)
-    is MessageMedia.Dice -> UiText.Raw(label)
-    is MessageMedia.VoiceNote -> UiText(Res.string.conversation_voice_message)
-    is MessageMedia.Video -> UiText(Res.string.media_video)
-    is MessageMedia.Animation -> UiText(Res.string.content_gif)
-    is MessageMedia.VideoNote -> UiText(Res.string.content_video_note)
-    is MessageMedia.Audio -> UiText.Raw(listOfNotNull(performer, title).joinToString(" – "))
-    is MessageMedia.Document -> UiText.Raw(fileName)
-    is MessageMedia.Location -> title?.let(UiText::Raw)
-        ?: UiText(if (isLive) Res.string.content_live_location else Res.string.content_location)
-    is MessageMedia.Call -> UiText(outcome.title(isVideo, isGroup, isActive))
-    is MessageMedia.Contact -> UiText(Res.string.content_contact, name.ifBlank { phone })
-    is MessageMedia.PaidMedia -> UiText(Res.string.content_paid)
-    is MessageMedia.Giveaway -> UiText(
-        if (results == null) Res.string.content_giveaway else Res.string.content_giveaway_winners,
-    )
-    is MessageMedia.Gift -> UiText(Res.string.content_gift)
-    is MessageMedia.Story -> UiText(Res.string.content_story)
-    is MessageMedia.Product -> UiText(
-        when (kind) {
-            ProductKind.Invoice -> Res.string.content_invoice
-            ProductKind.Game -> Res.string.content_game
-        },
-        title,
-    )
-    null -> UiText.Raw("")
-}
 
 /** Náhled přílohy v citaci — zhruba výška jména a řádku textu. */
 private val QUOTE_THUMBNAIL_SIZE = 36.dp

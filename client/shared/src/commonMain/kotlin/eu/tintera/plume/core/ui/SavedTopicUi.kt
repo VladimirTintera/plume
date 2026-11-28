@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.ui
 
 import androidx.compose.runtime.Composable
+import eu.tintera.plume.ui.components.isSavedMessages
 import eu.tintera.plume.ui.components.avatarShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp

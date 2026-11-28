@@ -2,7 +2,7 @@ package eu.tintera.plume.features.conversation
 
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveable
-import eu.tintera.plume.core.ui.chatTitle
+import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.resources.clear_history_all_text
 import eu.tintera.plume.resources.clear_history_all_topic_text
 import eu.tintera.plume.resources.conversation_fallback_title

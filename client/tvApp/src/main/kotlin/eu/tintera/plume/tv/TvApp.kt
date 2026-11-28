@@ -1,6 +1,8 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.layout.Box
+import eu.tintera.plume.core.telegram.ChatRepository
+import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.ui.components.BitmapFileImageLoader
 import eu.tintera.plume.ui.components.LocalFileImageLoader
@@ -80,9 +82,12 @@ fun TvTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = TvColors.scheme, typography = tvTypography()) {
         // Sdílené komponenty (avatar z :client:ui-components) čtou barvy a fotky odsud, ne
         // z tv-material: stejná komponenta běží na telefonu a hodinkách s jiným tématem.
+        val savedMessagesId by koinInject<ChatRepository>().savedMessagesChatId.collectAsState()
         CompositionLocalProvider(
             LocalPlumeColors provides TvColors.plume,
             LocalFileImageLoader provides FileImages,
+            // Uložené zprávy svým jménem a se záložkou (chatTitle, isSavedMessages), jako na telefonu.
+            LocalSavedMessagesChatId provides savedMessagesId,
         ) {
             TvSurface(content)
         }

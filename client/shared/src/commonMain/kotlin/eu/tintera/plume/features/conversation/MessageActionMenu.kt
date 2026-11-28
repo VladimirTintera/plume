@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import eu.tintera.plume.core.ui.asDayLabel
 import eu.tintera.plume.core.ui.asTimeOfDay
-import eu.tintera.plume.features.conversation.items.Delivery
+import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.features.conversation.items.MenuSlot
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.arrow_back_24dp

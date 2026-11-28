@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation.items
 
 import eu.tintera.plume.core.ai.ScamKind
+import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.features.conversation.ContextFinding
 
 import eu.tintera.plume.resources.menu_reply

@@ -68,8 +68,9 @@ shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravid
    tón a tvar do bitmapy. Viz `docs/poznatky/sdilene-ui.md`.
 2. **Téma** — hotovo: `ThemeColor`, seedy a styl palety v `ui-tokens` (`plumeDynamicScheme`),
    telefon, `TvColors` i `WearColors` z nich; barvy telefonu beze změny (`PlumePaletteTest`).
-3. **Pravidla do `ui-model`:** doručení, délky, bloky a alba, popis zprávy do citace a náhledu,
-   texty ankety, odkazy Telegramu, přepnutí reakce, `chatTitle`. Opraví bliknutí fajfek, délky
-   bez hodin a bloky po 10 minutách na hodinkách.
+3. **Pravidla do `ui-model`** — hotovo: doručení, délky, bloky zpráv, zpráva jedním řádkem
+   (popis přílohy, maskování spoileru), přepnutí reakce; `chatTitle` a id Uložených zpráv do
+   `ui-components`. Opraveno bliknutí fajfek, délky bez hodin a bloky po 10 minutách na
+   hodinkách. Alba, odkazy Telegramu a texty ankety přešly do fáze 4 k jejich komponentám.
 4. **Kreslené komponenty:** lem příběhů, vlnovka, odznaky (`RollingNumber`), fajfky, citace.
 5. **Text s entitami** (stavba `AnnotatedString`): největší a nejrizikovější kus, proto naposled.

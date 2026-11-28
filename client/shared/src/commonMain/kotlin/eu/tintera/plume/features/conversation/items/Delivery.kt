@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation.items
 
 import org.jetbrains.compose.resources.StringResource
+import eu.tintera.plume.ui.model.Delivery
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -46,8 +47,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Stav doručení tak, jak se kreslí — čtyři stavy, každý s vlastní ikonou, popisem a barvou. */
-/** Stav doručení odchozí zprávy, jak ho ukazuje odznak pod bublinou a hlavička nabídky. */
-internal enum class Delivery { Sending, Sent, Read, Failed }
 
 /**
  * Odznak se stavem doručení POD bublinou.
