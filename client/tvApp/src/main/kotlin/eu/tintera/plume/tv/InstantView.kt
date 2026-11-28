@@ -1,5 +1,7 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.hostOf
+import eu.tintera.plume.ui.model.siteLabel
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -51,7 +53,6 @@ import eu.tintera.plume.resources.instant_view_failed
 import eu.tintera.plume.resources.instant_view_mark
 import eu.tintera.plume.resources.tv_instant_view_partial
 import eu.tintera.plume.resources.tv_instant_view_read
-import java.net.URI
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -71,7 +72,8 @@ fun LinkPreviewCard(preview: LinkPreview, content: Color, accent: Color, modifie
             .background(content.copy(alpha = 0.08f))
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
-        val site = preview.siteName?.takeIf { it.isNotBlank() } ?: hostOf(preview.url)
+        // Název webu, a když ho server nepošle, doména (`siteLabel` z :client:ui-model).
+        val site = preview.siteLabel()
         if (site != null) Text(site, style = MaterialTheme.typography.labelLarge, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
         preview.title?.takeIf { it.isNotBlank() }?.let {
             Text(it, style = MaterialTheme.typography.titleSmall, color = content, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -221,7 +223,6 @@ private fun ArticleMedia(media: MessageMedia, caption: String) {
     Spacer(Modifier.height(16.dp))
 }
 
-private fun hostOf(url: String): String? = runCatching { URI(url).host?.removePrefix("www.") }.getOrNull()
 
 /** Šířka sloupce na čtení (jako `ContentWidth.Reading` na telefonu). */
 private val ARTICLE_WIDTH = 900.dp

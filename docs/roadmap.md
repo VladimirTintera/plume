@@ -463,8 +463,8 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
   stažené rohy bublin v bloku a soustředný prstenec fokusu.
 - [x] **Alba na hodinkách** (28. 11. 2026) — jedna karta s mřížkou místo bubliny na každou fotku.
 - [x] **Televize kreslí samolepku, polohu, kontakt a hovor** (28. 11. 2026).
-- [ ] **Další návrhy (28. 11. 2026):** náhled odkazu na
-  hodinkách, sdílené pravidlo autora a řádku citace, testy převodu na platformu pro televizi
+- [x] **Náhled odkazu na hodinkách** (28. 11. 2026) — karta s webem a nadpisem, sdílený `siteLabel`.
+- [ ] **Další návrhy (28. 11. 2026):** sdílené pravidlo autora a řádku citace, testy převodu na platformu pro televizi
   a hodinky (případně snímkové testy bublin).
 - [ ] **Nálezy z průzkumu:** hodinky vynechávají reakce vlastními emoji (ověřeno v kódu, filtr
   `customEmojiIdOf` v `MessageMetaRow`; obrázek z TDLib tam nakreslit neumí); neověřené: na

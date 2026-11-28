@@ -362,6 +362,14 @@ v `docs/navrh-sdilene-ui.md`.
   účtu začíná jménem „Pixel 7 Pro" u první zprávy, další jdou bez jména se staženými rohy vlevo,
   vlastní „Archiv test 1/2" se staženými rohy vpravo, prstenec je sleduje.
 
+## Popisek webu v náhledu odkazu
+
+- **`siteLabel` (`ui-model`)**: název webu od serveru (`siteName`), a když chybí, doména z adresy
+  bez „www." (`hostOf`, čtená z textu adresy — `commonMain` nemá `java.net.URI`). Dřív doménu
+  jako zálohu měla jen televize (vlastní `hostOf` přes `URI`), telefon nad nadpisem nechal
+  prázdno a hodinky náhled neměly vůbec. Teď ji berou všechny tři; adresa bez tečky v doméně
+  (`tg://…`) popisek nemá.
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu

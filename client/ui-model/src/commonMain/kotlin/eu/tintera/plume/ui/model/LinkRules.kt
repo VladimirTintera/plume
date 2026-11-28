@@ -1,5 +1,7 @@
 package eu.tintera.plume.ui.model
 
+import eu.tintera.plume.core.telegram.LinkPreview
+
 /**
  * Vypadá text jako odkaz na Telegram? Hrubé síto pro přečtený QR kód: co odkaz doopravdy
  * znamená, rozhodne až TDLib (`getInternalLinkType`). Tady se jen nepustí dál QR kód Wi-Fi,
@@ -23,3 +25,21 @@ fun isTelegramLink(text: String): Boolean {
 
 /** `t.me` a jeho starší podoby; subdoména (`jmeno.t.me`) je veřejný chat. */
 private val TELEGRAM_HOSTS = setOf("t.me", "telegram.me", "telegram.dog")
+
+/**
+ * Popisek webu v náhledu odkazu: název, který pošle server (`siteName`), a když chybí, doména
+ * z adresy bez „www." — telefon, televize i hodinky. Dřív doménu jako zálohu měla jen televize
+ * a telefon nad nadpisem nechal prázdno. `null`, když nejde ani jedno.
+ *
+ * Doména se čte z textu adresy, ne přes `java.net.URI` (to `commonMain` nemá a nezná ani adresy
+ * s nezakódovanými znaky, které servery posílají).
+ */
+fun LinkPreview.siteLabel(): String? = siteName?.takeIf { it.isNotBlank() } ?: hostOf(url)
+
+/** Doména z adresy bez schématu, přihlášení, portu a „www."; `null`, když v ní žádná není. */
+fun hostOf(url: String): String? {
+    val afterScheme = url.substringAfter("://", missingDelimiterValue = url)
+    val authority = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+    val host = authority.substringAfterLast('@').substringBefore(':').removePrefix("www.")
+    return host.takeIf { it.isNotBlank() && '.' in it }
+}
