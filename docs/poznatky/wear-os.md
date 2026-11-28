@@ -521,6 +521,19 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   ťuknutí na odkaz → „Telefon není dostupný" (emulátor bez telefonu). Otevření v telefonu
   neověřené.
 
+## Náhled odkazu
+
+- **Pod textem karta s webem a nadpisem** (`LinkPreviewCard`), dřív náhled na hodinkách nebyl
+  vůbec a zpráva s odkazem byla jen text. Web je `siteLabel` z `:client:ui-model` (název od
+  serveru, jinak doména bez „www.", jako telefon a televize), pod ním nadpis, a když ho stránka
+  nemá, popis; dva řádky.
+- **Obrázek náhledu se nestahuje** — displej je malý a šla by data; ťuknutí na kartu otevře
+  odkaz v telefonu, stejně jako odkaz v textu.
+- **Akcent jen v příchozí bublině**, v odchozí barva popředí bubliny (kontrast `primary` na
+  `primaryContainer` M3 nezaručuje, CLAUDE.md).
+- Ověřeno 28. 11. 2026 na `Plume_Wear` v Notifikátorovi (zpráva s odkazem na telegra.ph): karta
+  „Telegraph · Telegraph API" v odchozí bublině.
+
 ## Tlačítka botů
 
 - **Klávesnice bota pod zprávou** (`MessageBotKeyboard`, `ChatMessage.keyboard`): všechna

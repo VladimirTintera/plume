@@ -1,5 +1,7 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.siteLabel
+import eu.tintera.plume.core.telegram.LinkPreview
 import eu.tintera.plume.resources.wear_album_more
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.aspectRatio
@@ -702,8 +704,10 @@ private fun MessageBubble(
             message.text.isNotEmpty()
         )
     val keyboard = message.keyboard
+    // Náhled odkazu (dřív na hodinkách vůbec nebyl, zpráva s odkazem byla jen text).
+    val linkPreview = message.linkPreview
     val hasHeader = quote != null || sender != null || origins.isNotEmpty()
-    val hasBody = phoneOnly || document != null || location != null || contact != null || call != null || poll != null || voiceNote != null || showsText || keyboard != null
+    val hasBody = phoneOnly || linkPreview != null || document != null || location != null || contact != null || call != null || poll != null || voiceNote != null || showsText || keyboard != null
     val header: @Composable () -> Unit = {
         if (hasHeader) {
             Column(Modifier.fillMaxWidth()) {
@@ -778,6 +782,7 @@ private fun MessageBubble(
                         color = textColor,
                     )
                 }
+                linkPreview?.let { LinkPreviewCard(it, outgoing, onOpenLink) }
                 keyboard?.let { MessageBotKeyboard(it, pressing, onBotButton) }
             }
         }
@@ -1141,3 +1146,31 @@ private const val ALBUM_TILES = 4
 
 /** Spára mezi dlaždicemi alba. */
 private val ALBUM_GAP = 2.dp
+
+/**
+ * Náhled odkazu pod textem: web (název, jinak doména — `siteLabel` z :client:ui-model, jako
+ * telefon a televize) a nadpis, a když ho stránka nemá, popis. Obrázek náhledu se na hodinkách
+ * nestahuje (displej je malý a šly by data); celý článek otevře ťuknutí v telefonu, stejně jako
+ * odkaz v textu.
+ */
+@Composable
+private fun LinkPreviewCard(preview: LinkPreview, outgoing: Boolean, onOpenLink: (String) -> Unit) {
+    val content = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    // Akcent na tónové bublině kontrast nezaručuje (CLAUDE.md): v odchozí barva popředí bubliny.
+    val accent = if (outgoing) content else MaterialTheme.colorScheme.primary
+    val site = preview.siteLabel()
+    val headline = preview.title?.takeIf { it.isNotBlank() } ?: preview.description?.takeIf { it.isNotBlank() }
+    if (site == null && headline == null) return
+    Column(
+        Modifier
+            .padding(top = 4.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(content.copy(alpha = 0.08f))
+            .clickable { onOpenLink(preview.url) }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+    ) {
+        site?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        headline?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = content, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+    }
+}
