@@ -478,6 +478,41 @@ ho mezi nedávná.
   pilulky se zachytit nepovedlo ani se zpomalenými animacemi, viděl jsem jen začátek a konec.
   Česká „srdce" po této změně vyzkoušená není. Nic se neodeslalo.
 
+### Smajlíky na emoji
+
+Textový smajlík napsaný do pole se nahradí emoji: `:) ` → `🙂 ` (`EmoticonReplacer`,
+`EmoticonInputTransformation`, tabulka `EMOTICONS`, testy `EmoticonsTest`). Vypíná se v Nastavení
+→ Chaty → „Nahrazovat smajlíky za emoji" (`AppSettings.replaceEmoticons`, výchozí zapnuto jako
+v Telegram Desktop, synchronizuje se se skupinou chování).
+
+- **Nahrazuje se, až když za smajlík přijde oddělovač** (mezera, nový řádek, `,.!?`). Dřív nejde
+  poznat, jestli psaní pokračuje (`:-` → `:-)`, `<` → `<3`).
+- **Smajlík je celé „slovo" od mezery** (nebo začátku textu) po oddělovač. `Ahoj:)` ani `https://`
+  tak nic nenahradí a tabulka může zůstat prostá mapa bez výjimek.
+- **V tabulce jen jisté případy.** `8)` a `B)` se pletou s číslovaným seznamem, `D:` s písmenem
+  a `:))` s uzavírací závorkou: „(díky :))" by ztratilo závorku. Tabulka je vlastní, ne klíčová
+  slova emoji z TDLib — jestli `getKeywordEmojis` smajlíky jako `:)` zná, ověřené není.
+- **Backspace hned po nahrazení vrátí text** (smaže oddělovač a místo emoji vrátí smajlík) a vrácený
+  smajlík pak nenahradí ani další mezera. Tak jde napsat `:P` bez vypínání celé volby. Stav
+  „co vrátit" platí jen pro úpravu hned následující; **úprava se stejným textem i kurzorem ho
+  nezahodí** — softwarová klávesnice může po mezeře poslat úpravu bez změny textu (uzavření
+  skládání slova) a vrácení by pak nezabralo. Že to Gboard dělá, ověřené není; je to pojistka.
+  Pohyb kurzoru stav zahodí.
+- **Nahrazuje `InputTransformation` pole, ne `ComposerDraft.update`.** Úprava v konceptu by do pole
+  dorazila až přes `rememberSyncedTextFieldState` o snímek později a písmeno napsané mezitím by
+  nahrazení přepsalo zpátky. Transformace navíc běží jen nad vstupem od uživatele: vložený text,
+  koncept z TDLib ani úprava zprávy se nepřepisují.
+- **Smajlík na konci zprávy se nahradí při odeslání** (`ComposerDraft.sending`, odesílací cesty
+  berou `sending`, ne `composed`). „díky :)" odeslané Enterem mezeru za smajlíkem nikdy nedostane.
+  Koncept (`composed`) zůstává, jak je napsaný, a vrácený smajlík se neodešle jako emoji.
+- **V kódu se nenahrazuje**: formát Code / CodeBlock přes smajlík, nebo lichý počet `` ` `` před
+  ním (kód psaný ručně).
+- **Ověřeno na emulátoru** (Android 16, hardwarová klávesnice přes `adb shell input text`):
+  nahrazení po mezeře, vrácení backspacem, ponechání po další mezeře, odeslání se smajlíkem na konci
+  (do Notifikátoru, v bublině „Ahoj :) a 😉"), vypnutá volba nic nenahradí, řádek v Nastavení.
+  **Softwarová klávesnice (Gboard, `commitText`) ověřená není** — emulátor s hardwarovou klávesnicí
+  ukazuje jen plovoucí lištu Gboardu. Desktop a iOS jen přeložené.
+
 ## Výběr samolepek
 
 Tlačítko se samolepkou ve vstupním poli otevře bottom sheet: záložky Nedávné, Oblíbené
