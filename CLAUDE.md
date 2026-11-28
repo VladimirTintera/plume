@@ -358,7 +358,8 @@ a nepřijde jediná další odpověď ani update. Spolknout ji proto nejde, mus�
   plné údaje TDLib update sám neposlal (restart bez sondy prošel), Plume ho dnes nevolá — past
   by ale sklapla první obrazovce komunit. `Community.photo` (náhled) je nullable a v pořádku.
   Obcházka doplní prázdnou `chatPhoto` (`id` 0, bez velikostí); s ní `getCommunityFullInfo`
-  na desktopu vrátil celé údaje.
+  na desktopu vrátil celé údaje. Nahlášené jako
+  [g000sha256/tdl-coroutines#197](https://github.com/g000sha256/tdl-coroutines/issues/197).
 - **Obcházka: odpověď se opraví dřív, než ji wrapper dostane** (`TdlibJsonRepair`, testy
   `TdlibJsonRepairTest` nad dřívějším řádkem `gift.background` i nad skutečnou tabulkou).
   Tabulka „typ → chybějící pole → výchozí objekt" doplní pole, které TDLib vynechal. Odpověď
