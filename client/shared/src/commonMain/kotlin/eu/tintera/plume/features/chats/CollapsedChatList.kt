@@ -211,14 +211,15 @@ internal fun CollapsedChatList(
                 LocalListPaneToggle.current?.let { ListPaneToggleButton(it, collapsed = true, tooltipPosition = TooltipAnchorPosition.Right) }
                 account()
                 CreateButton(onNewChat = onNewChat, onNewGroup = onNewGroup, onNewChannel = onNewChannel, onNewStory = onNewStory)
-                // Lupa v pilulce: barva pole hledání plného seznamu (`surfaceContainerHigh`, výchozí
-                // `SearchBar`), do kterého při rozbalení přeletí. Holá ikona na ploše sloupce se četla
-                // jako popisek, ne jako tlačítko.
+                // Lupa na kulaté ploše v barvě pole hledání plného seznamu (`surfaceContainerHigh`,
+                // výchozí `SearchBar`), do kterého při rozbalení přeletí. Holá ikona na ploše sloupce se
+                // četla jako popisek, ne jako tlačítko. Ne tónové tlačítko (`secondaryContainer`): vedle
+                // FAB by byly dva barevné bloky a splývalo by s avatary skupin; ne široká pilulka:
+                // protažená v úzkém sloupci působila nepřirozeně.
                 IconButton(
                     onClick = onSearch,
                     shapes = IconButtonDefaults.shapes(),
                     colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                    modifier = Modifier.size(IconButtonDefaults.smallContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide)),
                 ) {
                     Icon(painterResource(Res.drawable.search_24dp), contentDescription = stringResource(Res.string.chats_search), modifier = Modifier.collapseFlight("search"))
                 }
