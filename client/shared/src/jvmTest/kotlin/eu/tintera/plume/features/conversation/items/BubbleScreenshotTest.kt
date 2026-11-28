@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.size
@@ -57,7 +58,7 @@ class BubbleScreenshotTest {
     fun groupChat() = assertConversation(
         name = "bubbles-group",
         info = info(isGroup = true),
-        height = 470.dp,
+        height = 510.dp,
         message(6, outgoing = true, text = "Thanks, both of you", replyTo = 4),
         message(5, senderId = 3, sender = "Petr Svoboda", text = "This was shared in another chat", forwardedFrom = "Plume news"),
         message(4, senderId = 3, sender = "Petr Svoboda", text = "I can bring the projector"),
@@ -102,7 +103,13 @@ class BubbleScreenshotTest {
     private fun Conversation(state: ConversationState, height: Dp) {
         val items = remember(state) { conversationItems(state).filterNot { it is DayDividerItem || it is TimeDividerItem } }
         val scope = remember { StillItemScope(CHAT_ID) }
-        LazyColumn(Modifier.size(width = WIDTH, height = height), reverseLayout = true) {
+        // Rozestup uvnitř skupiny dává na obrazovce seznam (`ConversationContent`), ne bublina —
+        // bez něj by na sebe bubliny jednoho bloku na snímku dosedly.
+        LazyColumn(
+            Modifier.size(width = WIDTH, height = height),
+            reverseLayout = true,
+            verticalArrangement = Arrangement.spacedBy(MESSAGE_SPACING),
+        ) {
             items(items, key = { it.key }, contentType = { it.contentType }) { item -> ConversationItemContent(item, scope) }
         }
     }
