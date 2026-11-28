@@ -93,7 +93,10 @@ internal suspend fun StoryMusicChoice.prepare(storyVideo: StoryVideo): StoryMusi
     }
     return StoryMusicDraft(
         path = path,
-        title = audio.title?.takeIf { it.isNotBlank() },
+        // Bez názvu v souboru jméno souboru (bez přípony), jak ho ukazuje i editor: s prázdným
+        // názvem server hudbu vede bezejmenně a štítek v příběhu říkal jen „Hudba" (ověřeno).
+        title = audio.title?.takeIf { it.isNotBlank() }
+            ?: audio.path.substringAfterLast('/').substringBeforeLast('.').takeIf { it.isNotBlank() },
         performer = audio.performer?.takeIf { it.isNotBlank() },
         durationSeconds = ceil(segmentMs / 1000.0).toInt(),
     )

@@ -392,6 +392,18 @@ class StoryComposerViewModelTest {
         assertNotNull(viewModel.state.value.error)
     }
 
+    /** Skladba bez názvu v souboru jde se jménem souboru — jinak by ji server vedl bezejmenně. */
+    @Test
+    fun skladbaBezNazvuJdeSeJmenemSouboru() = runTest {
+        val repository = Posting()
+        val viewModel = StoryComposerViewModel("foto.jpg", isVideo = false, repository = repository, storyPhoto = Renderer(), storyVideo = Videos())
+        viewModel.chooseMusic(OutgoingAttachment.Audio(path = "/cache/zkusebni-pisen.m4a", title = null, performer = null, durationSeconds = 20, cover = null))
+        viewModel.post()
+        advanceUntilIdle()
+
+        assertEquals("zkusebni-pisen", repository.drafts.single().music?.title)
+    }
+
     @Test
     fun souborKteryNeniSkladbaSeOdmitne() = runTest {
         val viewModel = StoryComposerViewModel("foto.jpg", isVideo = false, repository = Posting(), storyPhoto = Renderer(), storyVideo = Videos())
