@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.videochat
 
+import eu.tintera.plume.core.calls.CallAudioOutput
 import eu.tintera.plume.core.calls.LiveStreamMedia
 import eu.tintera.plume.core.telegram.VideoChatRepository
 import kotlinx.coroutines.CoroutineScope
@@ -92,4 +93,8 @@ class VideoChatSession(
 
     suspend fun setHandRaised(raised: Boolean): Result<Unit> =
         watch?.setHandRaised(raised) ?: Result.failure(IllegalStateException("No video chat"))
+
+    fun setOutput(output: CallAudioOutput) {
+        watch?.setOutput(output)
+    }
 }

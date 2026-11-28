@@ -2,6 +2,7 @@ package eu.tintera.plume.features.videochat
 
 import eu.tintera.plume.core.calls.CallConnection
 import eu.tintera.plume.core.calls.LiveStreamHost
+import eu.tintera.plume.core.calls.CallAudioOutput
 import eu.tintera.plume.core.calls.LiveStreamMedia
 import eu.tintera.plume.core.telegram.LiveVideo
 import eu.tintera.plume.core.telegram.LiveVideoQuality
@@ -70,6 +71,7 @@ class VideoChatWatchTest {
         val added = mutableListOf<String>()
         val removed = mutableListOf<String>()
         val microphone = mutableListOf<Boolean>()
+        val outputs = mutableListOf<CallAudioOutput>()
 
         override fun start(callId: Long, host: LiveStreamHost) {
             started += callId
@@ -86,6 +88,10 @@ class VideoChatWatchTest {
 
         override fun setMicrophone(callId: Long, on: Boolean) {
             microphone += on
+        }
+
+        override fun setOutput(callId: Long, output: CallAudioOutput) {
+            outputs += output
         }
 
         override fun stop(callId: Long) {
@@ -265,5 +271,30 @@ class VideoChatWatchTest {
         assertTrue(media.microphone.isEmpty(), "bez svolení serveru mikrofon nesvítí")
         assertTrue(!watch.state.value!!.micOn)
         watch.stop()
+    }
+
+    @Test
+    fun outputFollowsWhatMediaReports() = runTest {
+        val repository = FakeRepository()
+        val media = FakeMedia()
+        val watch = watch(repository, media)
+        watch.watch(5)
+        advanceUntilIdle()
+        assertEquals(CallAudioOutput.Speaker, watch.state.value?.output, "bez hlášení reproduktor")
+        val host = media.host!!
+        val buds = CallAudioOutput(CallAudioOutput.Kind.Bluetooth, "Buds")
+        host.onOutputs(listOf(CallAudioOutput.Earpiece, CallAudioOutput.Speaker, buds), buds)
+        assertEquals(buds, watch.state.value?.output)
+        assertEquals(3, watch.state.value?.outputs?.size)
+
+        watch.setOutput(CallAudioOutput.Speaker)
+        assertEquals(listOf(CallAudioOutput.Speaker), media.outputs, "volba jde přenosu")
+        assertEquals(buds, watch.state.value?.output, "stav čeká na potvrzení od přenosu")
+
+        watch.stop()
+        host.onOutputs(listOf(CallAudioOutput.Speaker), CallAudioOutput.Speaker)
+        assertNull(watch.state.value, "hlášení po odchodu stav neoživí")
+        watch.setOutput(CallAudioOutput.Earpiece)
+        assertEquals(1, media.outputs.size, "bez videochatu se nic nevolá")
     }
 }

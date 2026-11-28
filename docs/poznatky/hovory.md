@@ -1236,6 +1236,20 @@ ztlumil správce, zvednutím ruky (viz „Mluvení a zvednutá ruka" níž). Kam
   režim zvuku.
 - **Konec videochatu za poslechu** (`updateGroupCall`, `isActive = false`) zastaví přenos
   a obrazovka řekne „Videochat skončil" (ověřeno: konec od správce, zvuk se uvolní).
+- **Výstup zvuku se vybírá jako v hovoru ve dvou** (`AudioOutputButton` z `CallOverlay`,
+  přepínač „Reproduktor", nebo se soupravou či sluchátky nabídka). Vede ho `CallAudioRouter`
+  v `NtgLiveStreamMedia`, ne Telecom — videochat do Telecomu přihlášený není, a router v přenosu
+  byl odjakživa, jen jeho hlášení končilo v prázdné lambdě. Výchozí výstup je reproduktor
+  (`fallback`), připojená souprava ho přebije. Stav (`VideoChatState.output` / `outputs`) jen
+  zrcadlí hlášení přenosu: volba se ukáže, až ji router potvrdí, takže nedostupný výstup
+  tlačítko vrátí na to, kam zvuk opravdu jde.
+  - **Emulátor tlačítko neukáže**: `availableCommunicationDevices` tam hlásí jen reproduktor
+    (bez sluchátka u ucha), a s jediným výstupem se výběr nekreslí — stejně jako na tabletu
+    u hovoru ve dvou. Na emulátoru (`Plume_Barvy`, 28. 11. 2026, videochat založený sondou)
+    se proto ověřovalo s dočasně přidanou falešnou soupravou ve hlášení: nabídka s fajfkou,
+    a volba došla až k systému (`setCommunicationRouteForClient … from API:
+    setCommunicationDevice()` od Plume ve chvíli ťuknutí). **Přepnutí sluchem na telefonu
+    a se skutečnou soupravou ověřené NENÍ.**
 
 ### Videochat na pozadí
 

@@ -53,6 +53,8 @@ import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.grouped
 import eu.tintera.plume.core.ui.resolveNow
+import eu.tintera.plume.core.calls.CallAudioOutput
+import eu.tintera.plume.features.calls.AudioOutputButton
 import eu.tintera.plume.features.calls.HangUpButton
 import eu.tintera.plume.features.calls.LabeledButton
 import eu.tintera.plume.resources.Res
@@ -152,6 +154,7 @@ fun VideoChatScreen(viewModel: VideoChatViewModel, onBack: () -> Unit) {
                     onMuted = viewModel::setMuted,
                     onHandRaised = viewModel::setHandRaised,
                     onMicrophoneDenied = viewModel::microphoneDenied,
+                    onOutput = viewModel::setOutput,
                     onLeave = {
                         viewModel.leave()
                         onBack()
@@ -237,7 +240,8 @@ private fun VideoChatContent(state: VideoChatState, modifier: Modifier = Modifie
 
 /**
  * Ovládání dole, jako v hovoru ve dvou: mikrofon (nebo zvednutá ruka, když mě správce
- * ztlumil) a odchod. Mikrofon se napřed zeptá na oprávnění; zamítnutí jen ohlásí.
+ * ztlumil), výstup zvuku a odchod. Mikrofon se napřed zeptá na oprávnění; zamítnutí jen
+ * ohlásí. Výstup se kreslí jen s víc než jedním (tablet bez sluchátka má jen reproduktor).
  */
 @Composable
 private fun VideoChatControls(
@@ -245,6 +249,7 @@ private fun VideoChatControls(
     onMuted: (Boolean) -> Unit,
     onHandRaised: (Boolean) -> Unit,
     onMicrophoneDenied: () -> Unit,
+    onOutput: (CallAudioOutput) -> Unit,
     onLeave: () -> Unit,
 ) {
     val microphone = rememberCallMicrophonePermission()
@@ -293,6 +298,7 @@ private fun VideoChatControls(
                 }
             }
         }
+        if (state.outputs.size > 1) AudioOutputButton(state.outputs, state.output, onOutput, Modifier.weight(1f))
         val leave = stringResource(Res.string.video_chat_leave)
         LabeledButton(leave, Modifier.weight(1f)) {
             HangUpButton(leave, large = false, wide = true, onClick = onLeave)
