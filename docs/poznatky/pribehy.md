@@ -363,13 +363,16 @@ hudbu… / Změnit hudbu…** (sheet) a **Odebrat hudbu** (`postStory(music = �
   material3 1.13 zastaralá. Na emulátoru navíc tah z levého kraje vedle jezdce posuvník nebral
   (`input swipe` z x jezdce), tah ze stopy a ťuknutí do ní ano — při ověřování začínat tah na stopě.
 - **Výměna fotky nebo videa hudbu nemění** (editor v režimu úprav blok Hudba neukazuje).
+- **Skladba bez názvu v souboru jde se jménem souboru** (bez přípony). S prázdným názvem ji
+  server vedl bezejmenně a štítek v příběhu říkal jen „Hudba" (ověřeno na emulátoru).
 - **Ověřeno na emulátoru (Fold)**: sheet u vlastního archivovaného příběhu účtu VT (⋮ → Add
   music…), výběr 115s skladby, „Clip 0:00 – 1:00", ťuknutí do stopy → „0:27 – 1:27", tah
   tam i zpět, náhled (`AudioTrack` `state:started`) a jeho zastavení posunem, odebrání skladby,
-  zavření bez uložení. **Neověřeno**: skutečné zveřejnění s hudbou a uložení přes `editStoryMusic`
-  (oba testovací účty narazí u nového příběhu na „needs Telegram Premium" a uložení by měnilo
-  zveřejněný obsah — chce souhlas uživatele), ořez na zařízení (`clipAudio` běží až při
-  uložení), iOS a desktop.
+  zavření bez uložení. **Se souhlasem uživatele i uložení**: Transformer vyřízl minutu
+  (`story-music.m4a`, AAC 645 kB), `editStoryMusic` prošel, po novém otevření hudba ze serveru
+  hrála se štítkem, pak „Odebrat hudbu" a po dalším otevření hudba nebyla. **Neověřeno**:
+  zveřejnění NOVÉHO příběhu s hudbou (oba testovací účty narazí na „needs Telegram Premium"),
+  iOS a desktop.
 
 ## Reakce a odpověď
 
