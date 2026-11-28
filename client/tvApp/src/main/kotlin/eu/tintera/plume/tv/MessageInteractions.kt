@@ -1,5 +1,11 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.components.ReactionChip
+import eu.tintera.plume.ui.components.ReactionChipMetrics
+import androidx.tv.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import eu.tintera.plume.ui.model.summaryText
 import androidx.compose.foundation.border
@@ -607,28 +613,47 @@ fun QuoteCard(message: ChatMessage, chatTitle: String, modifier: Modifier = Modi
 }
 
 /**
- * Reakce pod zprávou jako čipy (emoji a počet), moje zvýrazněná. Vlastní emoji jako obrázek
- * ([ReactionText]). Řádky se zalomí, když se nevejdou.
+ * Reakce pod zprávou na ploše konverzace: sdílený čip z `:client:ui-components` (kolečko
+ * s emoji, počet jako odznak až od dvou, vlastní reakce kroužkem a odznakem v `primary`, výplň
+ * neutrální), jako na telefonu. Dřív pilulka s plnou `primary` pro vlastní reakci — stavěná do
+ * bubliny; na ploše a vedle barevných emoji byla zbytečně hlučná. Vlastní emoji jako obrázek
+ * ([ReactionEmoji]). Řádky se zalomí, když se nevejdou; čipy nejsou zaostřitelné (detail je
+ * v nabídce nad zprávou).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ReactionChips(reactions: List<MessageReaction>, contentColor: Color) {
-    val shown = reactions
-    if (shown.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        shown.forEach { reaction ->
-            val container = if (reaction.isChosen) MaterialTheme.colorScheme.primary else contentColor.copy(alpha = 0.12f)
-            val content = if (reaction.isChosen) MaterialTheme.colorScheme.onPrimary else contentColor
-            ReactionText(
-                reaction.emoji,
-                reaction.count,
-                content,
-                MaterialTheme.typography.labelLarge.tabular(),
-                Modifier.clip(RoundedCornerShape(50)).background(container).padding(horizontal = 10.dp, vertical = 4.dp),
-            )
+fun ReactionChips(reactions: List<MessageReaction>, modifier: Modifier = Modifier) {
+    if (reactions.isEmpty()) return
+    val emojiColor = MaterialTheme.colorScheme.onSurface
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        reactions.forEach { reaction ->
+            key(reaction.emoji) {
+                ReactionChip(
+                    count = reaction.count,
+                    chosen = reaction.isChosen,
+                    onClick = null,
+                    countStyle = MaterialTheme.typography.labelMedium.tabular(),
+                    metrics = TV_REACTION_CHIP,
+                ) {
+                    // Jednobarevné vlastní emoji se tónuje barvou popředí čipu.
+                    CompositionLocalProvider(LocalContentColor provides emojiColor) {
+                        ReactionEmoji(reaction.emoji, TV_REACTION_CHIP.emojiStyle)
+                    }
+                }
+            }
         }
     }
 }
+
+/** Čip reakce na televizi: větší než na telefonu (30 dp), čte se ze tří metrů. */
+private val TV_REACTION_CHIP = ReactionChipMetrics(
+    chip = 40.dp,
+    badgeRoom = 9.dp,
+    selectedRing = 2.dp,
+    badgeHorizontalPadding = 6.dp,
+    badgeVerticalPadding = 1.dp,
+    emojiSize = 20.sp,
+)
 
 /** Kolik rychlých reakcí nabídka ukáže; víc se do řady na televizi nevejde. */
 private const val MAX_QUICK_REACTIONS = 7
