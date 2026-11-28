@@ -937,6 +937,22 @@ Gemma 4 se zvukovým vstupem (`OnDeviceAi.transcribe`, `LiteRtOnDeviceAi`). Tla�
   `isOnDeviceRecognitionAvailable` vrací `false`. Ověřeno jen, že se bez podpory přepis
   nenabídne a nic nespadne, a že přepis Gemmou po změně běží dál. **Na skutečném telefonu
   bez Gemmy neověřené** (roura, segmenty, čeština).
+- **Jazyk řeči podle chatu** (`getSpeechRecognitionLanguages`, TDLib 1.8.70;
+  `ConversationRepository.speechLanguages`, testy v `OnDeviceTranscriptionTest`): server vrací
+  1–3 IETF tagy („en-US") nejpravděpodobnějších jazyků hlasovek v chatu. Gemma dostane do
+  promptu první z nich (celý tag), systémový rozpoznávač první, který má telefon NAINSTALOVANÝ
+  (primární subtag, „en-US" → „en"), jinak jazyk aplikace. Česká aplikace s anglicky mluvícím
+  kamarádem tak nepřepisuje angličtinu jako češtinu. Hodinky jazyky nezjišťují (přepis na jejich
+  žádost jde jazykem aplikace).
+  - **Účtu bez Premium server metodu odmítá — a pomalu.** Sondou na emulátoru (Notifikátor,
+    chat Pixel 7 Pro i `chat_id = 0`) vrátilo každé volání „Too Many Requests: retry after 32",
+    pokaždé stejné číslo (i po 100 s) a pokaždé až po **~31,6 s**. Nejde tedy o skutečný limit,
+    na který by stačilo počkat. Proto se na jazyky čeká nejvýš 3 s (`LANGUAGES_TIMEOUT`), dotaz
+    běží souběžně se stažením souboru a po první chybě nebo vypršení se v procesu už neptá
+    (`languagesUnavailable`) — jinak by každý přepis stál půl minuty. Úspěšná odpověď se pamatuje
+    po chatech.
+  - **Skutečnou odpověď (jazyky) jsme neviděli** — chce nejspíš účet s Premium. Formát tagů je
+    z dokumentace (`td_api.tl`), převod na primární subtag snese i „pt_BR" a velká písmena.
 - **Zvuk modelu jako v Gallery**: WAV 16 kHz mono 16 bit, kusy po 30 s (`AudioClips`), každý kus
   vlastní konverzací, text se skládá za sebe. Dekóduje systém (`MediaExtractor` + `MediaCodec`):
   hlasovka OGG/Opus, kolečko MP4/AAC; převzorkování lineárně, kanály průměrem.

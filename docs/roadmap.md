@@ -960,7 +960,11 @@ stejně jako záložky. Co zbývá:
   peněženka TON (`wallet`, spadá pod „Vědomě mimo") a widget na desktopu.
 - ~~**Přepis zvuku ze souboru** (`recognizeSpeechInFile`)~~ — hotovo: náhled hlasovky jde
   přepsat a poslat jako text (`docs/poznatky/zvuk.md`, „Nahrávání"). Zbývá ověřit skutečný
-  přepis (chce Premium nebo zkušební přepisy) a jazyk hlasovky (`getSpeechRecognitionLanguages`).
+  přepis (chce Premium nebo zkušební přepisy).
+- ~~**Jazyk hlasovky** (`getSpeechRecognitionLanguages`)~~ — hotovo: přepis v telefonu (Gemma
+  i systém) bere jazyk chatu (`docs/poznatky/prohlizec-medii.md`, „Přepis v telefonu"). Účtu bez
+  Premium server metodu odmítá, takže zbývá ověřit skutečnou odpověď s Premium a přepis cizího
+  jazyka na telefonu s Gemmou nebo staženým jazykem rozpoznávače.
 - ~~**Oprava přepisu modelem od serveru** (`fixRecognizedTextWithAi`)~~ — hotovo („Opravit
   pomocí AI" pod přepisem; `docs/poznatky/prohlizec-medii.md`, „Oprava přepisu modelem
   Telegramu"). Zbývá `fixRecognizedRichMessageWithAi` (přepis jako formátovaná zpráva —

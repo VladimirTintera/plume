@@ -314,6 +314,13 @@ interface ConversationRepository {
     suspend fun recognizeSpeechInFile(path: String, onPartial: (String) -> Unit = {}): Result<String> =
         Result.failure(UnsupportedOperationException())
 
+    /**
+     * Nejpravděpodobnější jazyky řeči v hlasovkách chatu [chatId] (`getSpeechRecognitionLanguages`,
+     * TDLib 1.8.70): 1–3 IETF tagy („cs-CZ"), od nejpravděpodobnějšího. Pro přepis v telefonu,
+     * který jinak předpokládá jazyk aplikace.
+     */
+    suspend fun speechLanguages(chatId: Long): Result<List<String>> = Result.failure(UnsupportedOperationException())
+
     /** Reakce a počty příspěvku, které se u zprávy změnily. Klíč je `messageId`. */
     fun interactionUpdates(chatId: Long): Flow<MessageInteractions>
 

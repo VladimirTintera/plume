@@ -157,7 +157,14 @@ internal class ConversationPlayback(
 
     /** Přepis v telefonu (Gemma nebo systém), sdílený s přepisem pro hodinky. */
     private val onDeviceTranscription = localTranscripts?.let {
-        OnDeviceTranscription(settings, fileRepository, it, onDeviceAi, speechToText)
+        OnDeviceTranscription(
+            settings,
+            fileRepository,
+            it,
+            onDeviceAi,
+            speechToText,
+            speechLanguages = repository::speechLanguages,
+        )
     }
 
     /**
