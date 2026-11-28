@@ -83,6 +83,15 @@ s nadpisem a větou vlevo, formulář vpravo (`AuthLayout`, `StageHeader` v `Aut
 - **QR kód ve dvou sloupcích nepřeroste výšku okna** (`AuthLayout.qrMaxSize`): je to celý pravý
   sloupec a kus kódu pod okrajem by nešel naskenovat. V jednom sloupci zůstává strop 280 dp
   a roluje se.
+- **Dva sloupce jen nad formulářem** (`AuthStage.hasForm`). Čekací a koncové kroky
+  (`Connecting`, `LoggingOut`, `Failed`, registrace, `Ready`) mají vpravo prázdno, nanejvýš
+  `LoadingIndicator`, a zůstávají v jednom sloupci uprostřed. Bylo to vidět při KAŽDÉM studeném
+  startu na rozloženém Foldu, i přihlášeného uživatele: kořen aplikace ukazuje přihlášení, dokud
+  TDLib nehlásí `Ready`, takže „Connecting" stálo vlevo s uvítacím tvarem a vpravo osamocený
+  indikátor — dva přelévající se tvary vedle sebe přes prázdnou plochu. `Ready` patří mezi ně
+  proto, že ho obrazovka dostane ještě během prolnutí do aplikace a přepnutí rozvržení by
+  uprostřed odchodu poskočilo. Nový uživatel tak při přechodu z „Connecting" na číslo přejde
+  z jednoho sloupce do dvou (uvítací tvar se přitom přehraje znovu, je v kompozici jinde).
 - **Obě poloviny mají vlastní `AnimatedContent` nad týmž `AuthView`** se stejným `contentKey`
   a přechodem, takže se krok vymění vlevo i vpravo naráz.
 - **Ověřeno na emulátoru** (Plume_A14, odhlášený): telefon naležato anglicky i česky (číslo,
