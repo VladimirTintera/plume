@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.Audio
 import dev.g000sha256.tdl.dto.File
 import dev.g000sha256.tdl.dto.FormattedText
 import dev.g000sha256.tdl.dto.LocalFile
@@ -35,7 +36,7 @@ class StoryTest {
         remote = RemoteFile("", "", false, false, 0),
     )
 
-    private fun story(content: StoryContent, caption: String = "", date: Int = 0) = Story(
+    private fun story(content: StoryContent, caption: String = "", date: Int = 0, music: Audio? = null) = Story(
         id = 5,
         posterChatId = -100,
         posterId = null,
@@ -62,11 +63,38 @@ class StoryTest {
         content = content,
         areas = emptyArray(),
         caption = FormattedText(caption, emptyArray()),
-        music = null,
+        music = music,
         albumIds = intArrayOf(),
     )
 
     private val message = MessageStory(storyPosterChatId = -100, storyId = 5, viaMention = true)
+
+    private val photoContent = StoryContentPhoto(
+        Photo(hasStickers = false, minithumbnail = null, sizes = arrayOf(PhotoSize("x", file(31), 720, 1280, intArrayOf()))),
+    )
+
+    /** Hudba příběhu (TDLib 1.8.70) jde do domény se souborem, názvem a interpretem. */
+    @Test
+    fun hudbaPribehuNeseSouborNazevAInterpreta() = runTest {
+        val music = Audio(
+            duration = 30,
+            title = "Píseň",
+            performer = "Kapela",
+            fileName = "song.mp3",
+            mimeType = "audio/mpeg",
+            albumCoverMinithumbnail = null,
+            albumCoverThumbnail = null,
+            externalAlbumCovers = emptyArray(),
+            audio = file(77),
+        )
+        val withMusic = message.toMedia(story(photoContent, music = music), senderName).music
+
+        assertEquals(77, withMusic?.fileId)
+        assertEquals("Píseň", withMusic?.title)
+        assertEquals("Kapela", withMusic?.performer)
+        assertEquals(30, withMusic?.durationSeconds)
+        assertNull(message.toMedia(story(photoContent), senderName).music)
+    }
 
     @Test
     fun pribehSFotkouNeseFotkuAutoraAPopisek() = runTest {

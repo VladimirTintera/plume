@@ -125,7 +125,7 @@ private val audioAttributes = AudioAttributes.Builder()
     .build()
 
 @Composable
-actual fun rememberVideoPlayer(): VideoPlayer {
+actual fun rememberVideoPlayer(audioFocus: Boolean): VideoPlayer {
     val context = LocalContext.current
     val player = remember {
         VideoPlayer(
@@ -133,7 +133,7 @@ actual fun rememberVideoPlayer(): VideoPlayer {
                 // Fokus drží [VideoAudioFocus], ne ExoPlayer — ten si říká o trvalý a drží ho i v pauze.
                 .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ false)
                 .build(),
-            context.getSystemService(AudioManager::class.java),
+            context.getSystemService(AudioManager::class.java).takeIf { audioFocus },
         )
     }
     DisposableEffect(player) { onDispose { player.release() } }

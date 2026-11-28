@@ -3191,6 +3191,11 @@ sealed interface MessageMedia {
          * dál poslat nejde. Plní ho jen prohlížeč příběhů ([StoryRepository.story]).
          */
         val link: String? = null,
+        /**
+         * Hudba k příběhu (`Story.music`, TDLib 1.8.70): úsek skladby do 60 s, který hraje spolu
+         * s příběhem; `null` = bez hudby.
+         */
+        val music: MessageMedia.Audio? = null,
     ) : MessageMedia
 }
 

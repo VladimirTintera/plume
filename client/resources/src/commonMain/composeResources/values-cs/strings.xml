@@ -3863,6 +3863,7 @@
     <string name="story_from">Příběh od %1$s</string>
     <string name="story_mention">V příběhu tě zmínili</string>
     <string name="story_unavailable">Příběh už není k&#160;dispozici</string>
+    <string name="story_music">Hudba</string>
     <string name="story_live">Živé vysílání</string>
     <string name="story_live_unsupported">Živé vysílání jde zatím sledovat jen v oficiální aplikaci Telegramu.</string>
     <string name="story_live_badge">ŽIVĚ</string>

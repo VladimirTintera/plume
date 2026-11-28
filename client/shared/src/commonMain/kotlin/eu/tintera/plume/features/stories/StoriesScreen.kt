@@ -647,7 +647,9 @@ private fun StoryCard(
             onAlbums = menu.onAlbums.takeIf { story != null && story.isOwn && story.canBeAddedToAlbum },
             own = menu.own,
             share = menu.share,
-            sound = if (isVideo) StorySound(playback.muted, playback.onToggleMuted) else null,
+            // Zvuk má video i fotka s hudbou; ztlumení platí pro obojí.
+            sound = if (isVideo || story?.music != null && story.live == null) StorySound(playback.muted, playback.onToggleMuted) else null,
+            music = story?.music?.takeIf { story.live == null },
         )
 
         val caption = story?.caption.orEmpty()
@@ -757,6 +759,10 @@ private fun BoxScope.StoryContent(
             }
             if (player != null && path != null) {
                 VideoSurface(player, Modifier.fillMaxSize())
+                // Hudba hraje s videem a bez vlastního audio focusu (viz `StoryMusic`).
+                story.music?.let { music ->
+                    StoryMusic(music, restart, muted, audioFocus = false, shouldPlay = { player.isPlaying })
+                }
                 LaunchedEffect(player, muted) { player.setMuted(muted) }
                 LaunchedEffect(player, path, restart) {
                     player.load(path, muted = currentMuted)
@@ -810,17 +816,34 @@ private fun BoxScope.StoryContent(
             if (active) {
                 // Fotka se počítá od chvíle, kdy je vidět; text bez obsahu hned.
                 val ready = photo == null || rememberFileState(photo.fullFileId) is FileState.Ready
-                LaunchedEffect(story.storyId, ready, restart) {
-                    if (!ready) return@LaunchedEffect
-                    var elapsed = 0L
-                    var last = withFrameMillis { it }
-                    while (elapsed < PHOTO_DURATION_MS) {
-                        val now = withFrameMillis { it }
-                        if (!currentPaused && !screenReader) elapsed += now - last
-                        last = now
-                        onProgress(elapsed.toFloat() / PHOTO_DURATION_MS)
+                val music = story.music?.takeIf { photo != null }
+                // Hudba, která nehraje (desktop, soubor nejde stáhnout), vrátí fotce šest vteřin.
+                var musicUnavailable by remember(story.storyId, restart) { mutableStateOf(false) }
+                if (music != null && !musicUnavailable) {
+                    // Fotka s hudbou stojí, dokud hudba hraje; průběh i konec dává hudba.
+                    StoryMusic(
+                        music = music,
+                        restart = restart,
+                        muted = muted,
+                        audioFocus = true,
+                        shouldPlay = { ready && !currentPaused },
+                        onProgress = onProgress,
+                        onFinished = { if (!screenReader) finish() },
+                        onUnavailable = { musicUnavailable = true },
+                    )
+                } else {
+                    LaunchedEffect(story.storyId, ready, restart) {
+                        if (!ready) return@LaunchedEffect
+                        var elapsed = 0L
+                        var last = withFrameMillis { it }
+                        while (elapsed < PHOTO_DURATION_MS) {
+                            val now = withFrameMillis { it }
+                            if (!currentPaused && !screenReader) elapsed += now - last
+                            last = now
+                            onProgress(elapsed.toFloat() / PHOTO_DURATION_MS)
+                        }
+                        finish()
                     }
-                    finish()
                 }
             }
         }
@@ -848,8 +871,10 @@ private fun BoxScope.StoryHeader(
     own: OwnStoryMenu?,
     /** Poslat dál a odkaz; `null`, když příběh dál poslat nejde. */
     share: StoryShare?,
-    /** Ztlumení u videa; `null` u fotky a živého příběhu. */
+    /** Ztlumení u videa a u fotky s hudbou; `null` u fotky bez hudby a živého příběhu. */
     sound: StorySound?,
+    /** Hudba příběhu — štítek pod jménem autora; `null` = bez hudby. */
+    music: MessageMedia.Audio?,
 ) {
     Column(
         Modifier
@@ -910,6 +935,7 @@ private fun BoxScope.StoryHeader(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
+                music?.let { StoryMusicLabel(it, color = ON_SCRIM.copy(alpha = SECONDARY_ALPHA)) }
             }
             // Skrýt do archivu / vrátit z něj. `canBeArchived` platí jen v hlavním seznamu —
             // u skrytého autora je `false`, a vrátit ho jít musí. Vlastní příběhy nejdou ani jedno.

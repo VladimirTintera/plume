@@ -250,7 +250,7 @@ private class ActiveStream(
 }
 
 @Composable
-actual fun rememberVideoPlayer(): VideoPlayer {
+actual fun rememberVideoPlayer(audioFocus: Boolean): VideoPlayer {
     val player = remember { VideoPlayer() }
     DisposableEffect(player) {
         onDispose {

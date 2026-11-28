@@ -403,7 +403,7 @@ actual class VideoPlayer internal constructor() {
 }
 
 @Composable
-actual fun rememberVideoPlayer(): VideoPlayer {
+actual fun rememberVideoPlayer(audioFocus: Boolean): VideoPlayer {
     val player = remember { VideoPlayer() }
     // Přehrávač v okénku obrazu v obraze uvolní až okénko (DesktopPip).
     DisposableEffect(player) { onDispose { if (player.heldByPip) player.orphaned = true else player.release() } }
