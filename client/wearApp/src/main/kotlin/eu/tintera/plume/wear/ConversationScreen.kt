@@ -20,6 +20,7 @@ import eu.tintera.plume.ui.model.summaryText
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.showsSenderName
 import eu.tintera.plume.ui.model.phoneOnlyText
 import eu.tintera.plume.resources.smartphone_24dp
 import eu.tintera.plume.ui.model.MessageMeta
@@ -667,9 +668,9 @@ private fun MessageBubble(
         }
         return
     }
-    // Jméno odesílatele jen tam, kde z chatu není jasné (skupiny) — v soukromém chatu je to název —
-    // a jen u první zprávy bloku, další bubliny téhož člověka se pod ní řadí bez něj.
-    val sender = message.senderName?.takeIf { !outgoing && it != chatTitle && !joinsPrevious }
+    // Jméno odesílatele jen tam, kde ho `core` vyplní (cizí zpráva ve skupině), a jen u první zprávy
+    // bloku — pravidlo `showsSenderName` z :client:ui-model, totéž jako telefon a televize.
+    val sender = message.senderName?.takeIf { message.showsSenderName(joinsOlder = joinsPrevious) }
     // Anatomie karty jako na telefonu a televizi (`MessageCardParts` z :client:ui-model): hlavička
     // (citace v tónovém dílu, jméno, značky původu), kotva (fotka nebo video od kraje ke kraji, bez
     // vlastního zaoblení — ořezává celá karta) a tělo (soubor, poloha, hlasovka, text…). Dřív byla

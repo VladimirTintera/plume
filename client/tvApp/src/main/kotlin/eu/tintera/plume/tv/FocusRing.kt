@@ -62,6 +62,12 @@ internal fun Modifier.focusRing(focused: Boolean, ringShape: Shape): Modifier {
 /** Tvar prstence kolem zprávy se zaoblením [cornerRadius]: rohy soustředné s jejími. */
 internal fun focusRingShape(cornerRadius: Dp) = RoundedCornerShape(cornerRadius + FOCUS_RING_GAP + FOCUS_RING_WIDTH / 2)
 
+/** Totéž pro zprávu s různými rohy (bublina v bloku se staženými rohy): každý roh soustředný. */
+internal fun focusRingShape(topStart: Dp, topEnd: Dp, bottomEnd: Dp, bottomStart: Dp): RoundedCornerShape {
+    val outset = FOCUS_RING_GAP + FOCUS_RING_WIDTH / 2
+    return RoundedCornerShape(topStart + outset, topEnd + outset, bottomEnd + outset, bottomStart + outset)
+}
+
 /** Mezera mezi okrajem zprávy a prstencem. */
 private val FOCUS_RING_GAP = 3.dp
 
