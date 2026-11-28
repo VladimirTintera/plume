@@ -362,6 +362,13 @@ v `docs/navrh-sdilene-ui.md`.
   účtu začíná jménem „Pixel 7 Pro" u první zprávy, další jdou bez jména se staženými rohy vlevo,
   vlastní „Archiv test 1/2" se staženými rohy vpravo, prstenec je sleduje.
 
+## Text počtu v čipu reakce
+
+- **`ReactionChip(countText = …)`**: telefon nechává celé číslo (výchozí), televize a hodinky
+  posílají zkrácený zápis (`compactCountText`, „4,7 tis."). Televize ho měla ve vlastní pilulce
+  před sdílením čipu (fáze 6) a se sdíleným čipem o něj přišla; u kanálů s tisíci reakcemi
+  odznak přerůstal čip.
+
 ## Popisek webu v náhledu odkazu
 
 - **`siteLabel` (`ui-model`)**: název webu od serveru (`siteName`), a když chybí, doména z adresy

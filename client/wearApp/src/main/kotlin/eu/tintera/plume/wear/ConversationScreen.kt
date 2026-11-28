@@ -1,5 +1,14 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.ui.compactCountText
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.key
+import eu.tintera.plume.core.telegram.CustomEmojiRepository
+import eu.tintera.plume.core.telegram.CustomEmoji
 import eu.tintera.plume.ui.model.quoteLine
 import eu.tintera.plume.ui.model.quoteAuthor
 import eu.tintera.plume.ui.model.siteLabel
@@ -826,8 +835,7 @@ private fun MessageBubble(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MessageMetaRow(meta: MessageMeta, sendState: SendState?) {
-    // Vlastní emoji v reakci hodinky nakreslit neumí (obrázek z TDLib), zůstávají vynechané.
-    val reactions = meta.reactions.filter { customEmojiIdOf(it.emoji) == null }
+    val reactions = meta.reactions
     val status = when (sendState) {
         SendState.Sending -> stringResource(Res.string.wear_message_sending)
         SendState.Failed -> stringResource(Res.string.wear_message_failed)
@@ -849,10 +857,13 @@ private fun MessageMetaRow(meta: MessageMeta, sendState: SendState?) {
                 count = reaction.count,
                 chosen = reaction.isChosen,
                 onClick = null,
-                countStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                // Odznak menším písmem a zkráceně („4,7 tis."): `labelSmall` hodinek je na odznak velké
+                // a u kanálu čtyřmístný počet zakryl horní půlku emoji.
+                countStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 10.sp, fontFeatureSettings = "tnum"),
                 metrics = WEAR_REACTION_CHIP,
+                countText = compactCountText(reaction.count),
             ) {
-                Text(reaction.emoji, style = WEAR_REACTION_CHIP.emojiStyle)
+                ReactionEmoji(reaction.emoji)
             }
         }
         if (meta.edited) {
@@ -867,7 +878,54 @@ private fun MessageMetaRow(meta: MessageMeta, sendState: SendState?) {
 }
 
 /** Čip reakce na hodinkách: menší než na telefonu (30 dp), bez stínu na černé ploše. */
-private val WEAR_REACTION_CHIP = ReactionChipMetrics(chip = 24.dp, badgeRoom = 6.dp, elevation = 0.dp, emojiSize = 12.sp)
+private val WEAR_REACTION_CHIP = ReactionChipMetrics(
+    chip = 24.dp,
+    // Víc místa nad kolečkem: odznak s počtem leží nad ním, ne přes emoji.
+    badgeRoom = 8.dp,
+    elevation = 0.dp,
+    badgeVerticalPadding = 0.dp,
+    emojiSize = 12.sp,
+    customEmojiSize = 16.dp,
+)
+
+/**
+ * Emoji reakce v čipu. Vlastní emoji (prémiová reakce) jako statický obrázek z TDLib
+ * (`CustomEmojiRepository`, `stillFileId`: `.webp` nebo náhled animace — animace hodinky
+ * nepřehrávají, jako televize), dokud se nestáhne náhradní emoji, za které stojí (zná ho až
+ * repository; reakce nese jen id, proto do té doby hvězdička). Dřív hodinky reakce vlastními emoji
+ * vynechávaly úplně a čip chyběl.
+ */
+@Composable
+private fun ReactionEmoji(emoji: String) {
+    val customId = customEmojiIdOf(emoji)
+    if (customId == null) {
+        Text(emoji, style = WEAR_REACTION_CHIP.emojiStyle)
+        return
+    }
+    // Klíč podle id: `produceState` s klíči restartuje jen producenta a hodnota by zůstala
+    // z minulého emoji (recyklovaná položka seznamu).
+    key(customId) {
+        val repository = koinInject<CustomEmojiRepository>()
+        val custom by produceState<CustomEmoji?>(null) { value = repository.customEmoji(customId) }
+        val sizePx = with(LocalDensity.current) { WEAR_REACTION_CHIP.customEmojiSize.roundToPx() }
+        val image = custom?.stillFileId?.let { rememberPhotoBitmap(it, sizePx) }
+        if (image != null) {
+            Image(
+                image,
+                contentDescription = custom?.emoji,
+                contentScale = ContentScale.Fit,
+                // Jednobarevné emoji (`needsRepainting`) dostane barvu popředí, jinak by bylo neviditelné.
+                colorFilter = if (custom?.tinted == true) ColorFilter.tint(MaterialTheme.colorScheme.onSurface) else null,
+                modifier = Modifier.size(WEAR_REACTION_CHIP.customEmojiSize),
+            )
+        } else {
+            Text(custom?.emoji ?: CUSTOM_REACTION_FALLBACK, style = WEAR_REACTION_CHIP.emojiStyle)
+        }
+    }
+}
+
+/** Náhradní znak vlastního emoji v reakci, dokud repository neřekne, za které emoji stojí. */
+private const val CUSTOM_REACTION_FALLBACK = "⭐"
 
 /**
  * Soubor: ikona, jméno a velikost místo slova „Soubor". Otevřít ho na hodinkách nejde (prohlížeče

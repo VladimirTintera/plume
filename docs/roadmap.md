@@ -467,8 +467,8 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
 - [x] **Autor a řádek citace** (28. 11. 2026) — sdílené `quoteAuthor` a `quoteLine`.
 - [x] **Testy převodu na platformu pro televizi a hodinky** (28. 11. 2026) — `TvMappingTest`, `WearMappingTest` v `check`.
 - [ ] **Snímkové testy bublin** (Roborazzi, Paparazzi) — zvážit podle počtu vizuálních regresí.
-- [ ] **Nálezy z průzkumu:** hodinky vynechávají reakce vlastními emoji (ověřeno v kódu, filtr
-  `customEmojiIdOf` v `MessageMetaRow`; obrázek z TDLib tam nakreslit neumí); neověřené: na
+- [x] **Reakce vlastními emoji na hodinkách** (28. 11. 2026) — obrázek z `CustomEmojiRepository`, zkrácený počet v odznaku.
+- [ ] **Nálezy z průzkumu (neověřené):** na
   telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`
   na telefonu možná drží náhled předchozího videa (`produceState` s `value != null`).
 
