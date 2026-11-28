@@ -62,6 +62,23 @@ class PaneBand internal constructor() {
 
     /** Šířka akcí na konci lišty scény; tolik místa si na svém konci nechají hlavičky ([PaneBandActions]). */
     internal var actionsWidth by mutableStateOf(0.dp)
+
+    /** Výška obsahu hlavičky konverzace POD řádkem s akcemi ([PaneBandRowBelow]). */
+    internal var belowActions by mutableStateOf(0.dp)
+}
+
+/**
+ * Hlavička konverzace má pod řádkem s názvem ještě [height] obsahu (záložky témat). Akce v pásu
+ * ([PaneBandEnd]) pak zůstanou v řádku s názvem — jinak sedí ve spodním řádku lišty, tedy
+ * vedle záložek. Mimo pás nedělá nic.
+ */
+@Composable
+fun PaneBandRowBelow(height: Dp) {
+    val band = LocalPaneBand.current ?: return
+    DisposableEffect(band, height) {
+        band.belowActions = height
+        onDispose { band.belowActions = 0.dp }
+    }
 }
 
 /** Pás hlavičky scény; `null` mimo shell (bublina konverzace, náhledy). */
@@ -148,7 +165,7 @@ fun PaneBandEnd(band: PaneBand, rowHeight: Dp, endClearance: Dp, modifier: Modif
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(bottom = PANE_HEADER_GAP)
+                .padding(bottom = PANE_HEADER_GAP + band.belowActions)
                 .height(TopAppBarDefaults.TopAppBarExpandedHeight)
                 .padding(end = TOP_APP_BAR_END_PADDING + endClearance)
                 .onSizeChanged { band.actionsWidth = with(density) { it.width.toDp() } - endClearance },

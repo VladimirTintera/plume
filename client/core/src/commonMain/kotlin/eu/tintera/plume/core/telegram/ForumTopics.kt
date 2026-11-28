@@ -172,8 +172,8 @@ enum class ForumLayout {
     List,
 
     /**
-     * Záložky témat nahoře v chatu (jako přímé zprávy kanálu). Plume je nekreslí: skupina se
-     * otevře jedním proudem zpráv, protože TDLib jí dává `viewAsTopics = false`.
+     * Záložky témat nahoře v konverzaci, pod hlavičkou (`TopicTabsRow`), se záložkou „Vše".
+     * TDLib skupině dává `viewAsTopics = false`, takže se otevírá konverzací — tam záložky patří.
      */
     Tabs,
 

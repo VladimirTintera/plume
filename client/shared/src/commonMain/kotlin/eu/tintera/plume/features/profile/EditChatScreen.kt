@@ -527,17 +527,11 @@ fun EditChatScreen(
                                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                                 )
                             }
-                            // Záložky nahoře Plume nekreslí, takže se nenabízejí; skupina, která je
-                            // má z jiné aplikace, je ve výběru uvidí, aby výběr nelhal.
                             if (viewModel.isForum) {
                                 val layout = viewModel.forumLayout
                                 ChoiceRow(
                                     headline = stringResource(Res.string.edit_chat_forum_layout),
-                                    options = buildList {
-                                        add(ForumLayout.List)
-                                        add(ForumLayout.Sidebar)
-                                        if (layout == ForumLayout.Tabs) add(ForumLayout.Tabs)
-                                    },
+                                    options = listOf(ForumLayout.List, ForumLayout.Tabs, ForumLayout.Sidebar),
                                     selected = layout,
                                     label = { stringResource(it.labelResource()) },
                                     onSelect = viewModel::chooseForumLayout,

@@ -990,7 +990,8 @@ stejně jako záložky. Co zbývá:
 - ~~**Témata jako boční panel** (`Supergroup.hasForumSidebar`)~~ — hotovo: konverzace skupiny
   s pruhem „Vše" a témat po straně, volba v úpravě skupiny (`docs/poznatky/typy-zprav.md`,
   „Panel témat po straně"). Zbývá ověřit skupinu s víc tématy, desktop a iOS; nabídka nad
-  tématem a „Nové téma" v panelu; záložky nahoře (`hasForumTabs`) dál jako proud zpráv.
+  tématem a „Nové téma" v panelu; ~~záložky nahoře (`hasForumTabs`)~~ — hotovo (lišta záložek pod hlavičkou,
+  `docs/poznatky/typy-zprav.md`, „Záložky témat nahoře"; ověřit víc témat, desktop a iOS).
 - ~~**Boti s tématy** (`UserTypeBot.hasTopics`, `hasTopicSidebar`)~~ — hotovo: chat s botem se
   otevírá panelem nebo seznamem témat podle bota, seznam má nahoře „Všechny zprávy"
   (`docs/poznatky/typy-zprav.md`, „Témata v chatu s botem"). Seznam i panel ověřené na emulátoru

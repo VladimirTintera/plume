@@ -1,5 +1,12 @@
 package eu.tintera.plume.features.conversation
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import eu.tintera.plume.core.adaptive.PaneBandRowBelow
+import eu.tintera.plume.features.forum.TopicTabsRow
+import eu.tintera.plume.features.forum.LocalTopicTabs
 import eu.tintera.plume.core.adaptive.paneHeaderContainerColor
 import androidx.compose.material3.TopAppBarDefaults
 import eu.tintera.plume.core.accounts.rememberConversationAccount
@@ -80,7 +87,9 @@ import eu.tintera.plume.features.profile.chatActionsViewModel
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
 
 /**
- * Hlavička konverzace: výběr zpráv, hledání, nebo název chatu s avatarem, podtitulem a akcemi.
+ * Hlavička konverzace: výběr zpráv, hledání, nebo název chatu s avatarem, podtitulem a akcemi,
+ * a pod ní záložky témat, když je skupina má nahoře ([LocalTopicTabs]). Záložky patří k hlavičce:
+ * Scaffold je tak změří s ní a seznam se odsadí sám, bez dalšího pruhu nad zprávami.
  *
  * Stav spojení si čte sama — v těle [ConversationScreen] by jeho změna skládala celou obrazovku.
  */
@@ -92,6 +101,32 @@ internal fun ConversationTopBar(
     /** Obsah chatu se neukazuje (omezený, nepotvrzený citlivý) — není co shrnout ani hledat. */
     chatHidden: Boolean,
     /** Shrnutí modelem v zařízení; `null` = nenabízet. */
+    onSummary: (() -> Unit)?,
+) {
+    val topicTabs = LocalTopicTabs.current
+    if (topicTabs == null) {
+        ConversationHeaderRow(state, viewModel, navigation, chatHidden, onSummary)
+        return
+    }
+    // Akce v pásu scény (široká plocha) patří k řádku s názvem, ne k záložkám pod ním.
+    var tabsHeight by remember { mutableStateOf(0.dp) }
+    PaneBandRowBelow(tabsHeight)
+    val density = LocalDensity.current
+    Column {
+        ConversationHeaderRow(state, viewModel, navigation, chatHidden, onSummary)
+        Box(Modifier.onSizeChanged { tabsHeight = with(density) { it.height.toDp() } }) {
+            TopicTabsRow(topicTabs, containerColor = paneHeaderContainerColor())
+        }
+    }
+}
+
+/** Řádek hlavičky bez záložek témat ([ConversationTopBar]). */
+@Composable
+private fun ConversationHeaderRow(
+    state: ConversationState,
+    viewModel: ConversationViewModel,
+    navigation: ConversationNavigation,
+    chatHidden: Boolean,
     onSummary: (() -> Unit)?,
 ) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()

@@ -523,8 +523,8 @@ a `topicActions` (`ForumTopics.kt`, testy `TopicManagementTest`).
 - **Zapnout témata smí jen vlastník** (`EditableChat.canToggleForum`) a diskusní skupina kanálu
   je mít nemůže. Základní skupině se přepínač nabízí, zapnutí ji ale napřed převede na
   supergroupu (viz „Převod základní skupiny"). Pod přepínačem je výběr **Zobrazení témat**
-  (Seznam / Panel po straně, viz „Panel témat po straně"); záložky nahoře se nenabízejí, protože
-  je Plume nekreslí — skupina, která je má z jiné aplikace, je ve výběru uvidí jako třetí volbu.
+  (Seznam / Záložky nahoře / Panel po straně, viz „Panel témat po straně" a „Záložky témat
+  nahoře").
 - **Ověřeno na emulátoru** v testovací skupině „Plume test pozvánek" (zapnutím témat): zapnutí,
   založení tématu se zelenou ikonou a jeho otevření, připnutí, uzavření, ztlumení, přejmenování,
   hledání, skrytí a vrácení obecného tématu, smazání s potvrzením, anglicky i česky.
@@ -555,7 +555,7 @@ testy `ForumLayoutTest`) a mění se živě s `UpdateSupergroup`.
   (`ChatManager::toggle_channel_is_forum`: „the server always sets forum_tabs together with
   forum_sidebar") a TDLib to v `td_api` schová. `viewAsTopics` se ale počítá z interního
   `is_forum_tabs`, takže skupina s panelem má `viewAsTopics = false` a otevírá se konverzací —
-  přesně tam panel patří. Záložky NAHOŘE (`hasForumTabs`) Plume dál nekreslí.
+  přesně tam panel patří. Záložky NAHOŘE (`hasForumTabs`) viz „Záložky témat nahoře".
 - **Výběr tématu je stav položky navigace, ne nová položka.** Výměna položky v zásobníku by na
   telefonu odjela sdílenou osou i s panelem. Zpět proto zavře celou skupinu. Skok na zprávu
   a obnovená poloha z routy platí jen pro téma, se kterým se položka otevřela.
@@ -677,6 +677,35 @@ jako ve skupině (`inForumTopic`).
   Smazat, Upravit zůstává a přejmenování projde (a zpět). **Neověřené:** iOS a desktop. Téma otevřené z notifikace přečtení dřív nehlásilo — opraveno, viz „Hlášení přečtení
   a indexy" v `konverzace-pohyb.md`. Otevření z notifikace bez tématu vede do konverzace — stejně jako
   u skupiny (`AppNavigation.openChat`).
+
+#### Záložky témat nahoře
+
+Druhé rozložení se záložkami (`Supergroup.hasForumTabs`; oficiální klienti „minimalistická lišta
+nahoře"): konverzace skupiny má pod hlavičkou standardní záložky M3 s podtržením
+(`PrimaryScrollableTabRow`, `TopicTabsRow` v `features/forum/TopicTabs.kt`) — „Vše" a témata
+s ikonou a počtem nepřečtených. Návrh vybraný ze čtyř variant (podtržené záložky, ikona nad
+názvem, panel po straně, výběr v hlavičce); čipy uživatel nechtěl.
+
+- **Všechno kromě kreslení je z panelu po straně**: týž rámeček položky (`TopicSidebarFrame`),
+  týž výběr a úložiště ViewModelů v `TopicSidebarHolder`, týž `ForumTopicsViewModel`. Jen místo
+  panelu rámeček podá hlavičce konverzace stav lišty přes `LocalTopicTabs`.
+- **Lišta je SOUČÁST HLAVIČKY** (`ConversationTopBar` = řádek hlavičky + lišta), ne další pruh
+  nad seznamem: Scaffold ji změří spolu s hlavičkou a seznam se odsadí sám. `ConversationScreen`
+  (hranice registrů) se nezměnil — proto lokál, ne parametr. Na široké ploše leží lišta i s
+  hlavičkou nad kartou (`Panes.headerOutside`).
+- **Akce v pásu scény zůstávají v řádku s názvem** (`PaneBandRowBelow`): pás je kreslí ve
+  spodním řádku lišty scény a s vyšší hlavičkou sjely vedle záložek. Konverzace pásu hlásí
+  změřenou výšku lišty a ten akce zvedne.
+- **Posun lišty a stránkování drží rámeček** (`rememberTopicTabs`), ne hlavička, která se
+  s každým tématem skládá znovu. Lišta není líná: další stránka témat se dočte, když dojede ke
+  konci (`ScrollState`). Vybrané téma, které ještě není načtené, nemá podtržení.
+- **Výchozí M3 hodnoty upravené dvě**: okraj u kraje (52 → 8 dp, záložky mají začínat pod textem
+  hlavičky) a nejmenší šířka záložky (90 → 48 dp, na „Vše" zbytečná).
+- **Ověřeno na emulátoru** (Pixel 10 Pro Fold, „Plume test pozvánek" přepnutá na záložky
+  a vrácená na Seznam): lišta pod hlavičkou na široké ploše i na telefonu, výběr General
+  (hlavička tématu, podtržení), akce vpravo v řádku s názvem, výběr přežije složení Foldu.
+  **Neověřeno:** víc témat a odznaky (skupina má jen General), rolování a dočítání dlouhé
+  lišty, desktop, iOS.
 
 #### Cesty do tématu
 
