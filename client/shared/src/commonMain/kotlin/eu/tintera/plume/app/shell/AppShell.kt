@@ -216,6 +216,7 @@ import eu.tintera.plume.features.chats.SearchMorph
 import eu.tintera.plume.core.adaptive.ListPaneAnchor
 import eu.tintera.plume.core.navigation.ChatSearchRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
+import eu.tintera.plume.features.forum.TopicSidebarFrame
 import eu.tintera.plume.core.navigation.ForumTopicsRoute
 import eu.tintera.plume.core.navigation.SavedTopicsRoute
 import eu.tintera.plume.core.navigation.DirectTopicsRoute
@@ -1245,112 +1246,123 @@ private fun shellEntryProvider(
         ColoredChatContainer(route.chatId, fromList = remember(route) { chatsStack.liesOnChatList(route) }, onBack = { chatsStack.pop(route) }) {
             val settings = koinInject<AppSettings>()
             val sideBySide = LocalPanesSideBySide.current
-            ConversationScreen(
-                // Klíč MUSÍ obsahovat chatId. ViewModel se cachuje podle klíče, takže
-                // konstantní klíč znamená, že druhá otevřená konverzace dostane ViewModel
-                // té první — i se zprávami. Koin navíc u cachované instance ignoruje
-                // nové `parameters`, takže se to neprojeví ani chybou, jen špatným obsahem.
-                viewModel = koinViewModel(
-                    key = "conversation-${route.chatId}-${route.messageId}-${route.threadId}-${route.topicId}-${route.savedTopicId}-${route.directTopicId}-${route.restoreMessageId}",
-                    parameters = {
-                        parametersOf(route.chatId, route.messageId, route.threadId, route.topicId, route.savedTopicId, route.directTopicId, route.restoreMessageId)
-                    },
-                ),
-                navigation = ConversationNavigation(
-                    // Odebírá SVOU položku, ne poslední — viz `pop`. Vedle seznamu zavře celou větev nad ním.
-                    onBack = { chatsStack.closeConversation(route, list = chatsStack.mainListBelow(route), sideBySide = sideBySide) },
-                    onChatGone = { chatsStack.closeChat(route.slot, route.chatId) },
-                    onOpenMedia = { messageId ->
-                        chatsStack.add(MediaRoute(slot, route.chatId, messageId))
-                    },
-                    onOpenMediaAt = { messageId, seconds ->
-                        chatsStack.add(MediaRoute(slot, route.chatId, messageId, startSeconds = seconds))
-                    },
-                    onOpenPollMedia = { messageId, index ->
-                        chatsStack.add(MediaRoute(slot, route.chatId, messageId, pollMedia = index))
-                    },
-                    onOpenArticleMedia = { messageId, index ->
-                        chatsStack.add(MediaRoute(slot, route.chatId, messageId, articleMedia = index))
-                    },
-                    onOpenSponsoredMedia = { messageId ->
-                        chatsStack.add(MediaRoute(slot, route.chatId, messageId, sponsored = true))
-                    },
-                    onOpenStory = { story ->
-                        chatsStack.add(MediaRoute(slot, story.posterChatId, messageId = 0, storyId = story.storyId))
-                    },
-                    onOpenVideoChat = { groupCallId -> chatsStack.openVideoChat(slot, route.chatId, groupCallId) },
-                    onForward = { messageIds ->
-                        chatsStack.add(ForwardRoute(slot, route.chatId, messageIds))
-                    },
-                    onReplyElsewhere = { messageId -> chatsStack.add(ReplyElsewhereRoute(slot, route.chatId, messageId)) },
-                    // Zmínka i odkaz otevře chat NAD touhle konverzací (ne místo ní), takže zpět vede sem.
-                    // Odkaz na zprávu nese její id a konverzace na ni po otevření skočí.
-                    // Komentáře jsou vlákno diskusní skupiny nad kanálem, téma jde rovnou do tématu
-                    // a skupina s tématy do seznamu témat (`openTarget`).
-                    // Na široké ploše jdou komentáře do bočního sloupce vedle kanálu (`openCommentsBeside`).
-                    onOpenChat = { target -> chatsStack.openTarget(slot, target, archive = false, from = route, beside = twoPane) },
-                    onSearch = { query -> navigation.openSearch(slot, query, keepConversation = twoPane) },
-                    onOpenProfile = { chatsStack.toggleProfile(route, ChatProfileRoute(slot, route.chatId), sideBySide = wide) },
-                    // Kalendář zpráv jako třetí panel (na telefonu přes celou obrazovku) — tam, kde jde
-                    // skok na datum (ne vlákno komentářů, ne téma skupiny).
-                    onOpenCalendar = if (route.threadId == null && route.topicId == null) {
-                        { anchor ->
-                            chatsStack.toggleCalendar(
-                                route,
-                                ChatCalendarRoute(slot, route.chatId, savedTopicId = route.savedTopicId, directTopicId = route.directTopicId, anchor = anchor),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    onOpenUserProfile = { chatId -> chatsStack.add(ChatProfileRoute(slot, chatId)) },
-                    onOpenPostStatistics = { messageId -> chatsStack.addOnce(PostStatisticsRoute(slot, route.chatId, messageId)) },
-                    // Statistika chatu jen nad celým chatem, ne nad vláknem nebo tématem.
-                    onOpenInsights = if (route.threadId == null && route.topicId == null && route.savedTopicId == null && route.directTopicId == null) {
-                        { chatsStack.addOnce(ChatInsightsRoute(slot, route.chatId)) }
-                    } else {
-                        null
-                    },
-                    onOpenPlaces = if (route.threadId == null && route.topicId == null && route.savedTopicId == null && route.directTopicId == null) {
-                        { chatsStack.addOnce(ChatPlacesRoute(slot, route.chatId)) }
-                    } else {
-                        null
-                    },
-                    onCreatePoll = { request -> chatsStack.add(pollComposerRoute(slot, route.chatId, request)) },
-                    onCreateChecklist = { request -> chatsStack.add(checklistComposerRoute(slot, route.chatId, request)) },
-                    onOpenWebApp = { request -> chatsStack.add(webAppRoute(slot, route.chatId, request, archive = false)) },
-                    onOpenBotShare = { request -> chatsStack.add(botShareRoute(slot, route.chatId, request)) },
-                    onAddBotToGroup = { link -> chatsStack.add(AddBotToGroupRoute(slot, link.url, link.botChatId, link.asAdmin)) },
-                    onOpenScreen = { screen -> navigation.openScreen(slot, screen, twoPane) },
-                    onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
-                    onSwitchInline = { pick -> chatsStack.add(pick.toRoute(slot)) },
-                    onAddMembers = { chatsStack.addOnce(AddMembersRoute(slot, route.chatId)) },
-                    onShareContact = { userId -> chatsStack.addOnce(ShareContactRoute(slot, userId)) },
-                    onEditChat = { chatsStack.addOnce(EditChatRoute(slot, route.chatId)) },
-                    onOpenJoinRequests = { chatsStack.addOnce(JoinRequestsRoute(slot, route.chatId)) },
-                    // Uložené zprávy po chatech: volba se pamatuje a seznam témat nahradí konverzaci.
-                    onViewAsChats = {
-                        settings.setSavedMessagesAsChats(true)
-                        chatsStack.openSavedTopics(slot, route.chatId)
-                    },
-                    // Skupina s tématy otevřená jako zprávy: volbu uloží ViewModel, seznam témat nahradí konverzaci.
-                    onViewAsTopics = { chatsStack.openForum(slot, route.chatId) },
-                    // Spravované přímé zprávy kanálu: konverzaci nahradí seznam vláken na TÉMŽE místě.
-                    onViewAsDirectTopics = { chatsStack.replaceRoute(route, DirectTopicsRoute(slot, route.chatId)) },
-                    onSwitchChat = rememberSwitchChat(navigation),
-                    // Spojený chat jiným účtem: táž konverzace na TÉMŽE místě (bez skoku na zprávu
-                    // z hledání) a seznam ji tím účtem otevře příště. Jiné id (Uložené zprávy) =
-                    // jiná konverzace, téma Uložených zpráv z prvního účtu tam nepatří.
-                    onSwitchAccount = { target, chatId, position ->
-                        sharedChats.prefer(chatId, target)
-                        // Téma Uložených zpráv: id témat patří účtu, takže seznam témat druhého
-                        // účtu místo celé větve (`switchSavedTopicsBelow`).
-                        if (route.savedTopicId == null || !chatsStack.switchSavedTopicsBelow(route, target, chatId)) {
-                            chatsStack.replaceRoute(route, route.switchedTo(target, chatId, position))
-                        }
-                    },
-                ),
-            )
+            // Skupina s panelem témat po straně: téma se vybírá v panelu, ne v zásobníku.
+            TopicSidebarFrame(
+                chatId = route.chatId,
+                initialTopicId = route.topicId,
+                enabled = route.threadId == null && route.savedTopicId == null && route.directTopicId == null && !route.beside,
+            ) { topicId, topicViewModels ->
+                // Skok na zprávu a obnovená poloha patří tématu, se kterým se položka otevřela.
+                val jumpTo = route.messageId.takeIf { topicId == route.topicId }
+                val restoreTo = route.restoreMessageId.takeIf { topicId == route.topicId }
+                ConversationScreen(
+                    // Klíč MUSÍ obsahovat chatId. ViewModel se cachuje podle klíče, takže
+                    // konstantní klíč znamená, že druhá otevřená konverzace dostane ViewModel
+                    // té první — i se zprávami. Koin navíc u cachované instance ignoruje
+                    // nové `parameters`, takže se to neprojeví ani chybou, jen špatným obsahem.
+                    viewModel = koinViewModel(
+                        viewModelStoreOwner = topicViewModels,
+                        key = "conversation-${route.chatId}-${jumpTo}-${route.threadId}-${topicId}-${route.savedTopicId}-${route.directTopicId}-${restoreTo}",
+                        parameters = {
+                            parametersOf(route.chatId, jumpTo, route.threadId, topicId, route.savedTopicId, route.directTopicId, restoreTo)
+                        },
+                    ),
+                    navigation = ConversationNavigation(
+                        // Odebírá SVOU položku, ne poslední — viz `pop`. Vedle seznamu zavře celou větev nad ním.
+                        onBack = { chatsStack.closeConversation(route, list = chatsStack.mainListBelow(route), sideBySide = sideBySide) },
+                        onChatGone = { chatsStack.closeChat(route.slot, route.chatId) },
+                        onOpenMedia = { messageId ->
+                            chatsStack.add(MediaRoute(slot, route.chatId, messageId))
+                        },
+                        onOpenMediaAt = { messageId, seconds ->
+                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, startSeconds = seconds))
+                        },
+                        onOpenPollMedia = { messageId, index ->
+                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, pollMedia = index))
+                        },
+                        onOpenArticleMedia = { messageId, index ->
+                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, articleMedia = index))
+                        },
+                        onOpenSponsoredMedia = { messageId ->
+                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, sponsored = true))
+                        },
+                        onOpenStory = { story ->
+                            chatsStack.add(MediaRoute(slot, story.posterChatId, messageId = 0, storyId = story.storyId))
+                        },
+                        onOpenVideoChat = { groupCallId -> chatsStack.openVideoChat(slot, route.chatId, groupCallId) },
+                        onForward = { messageIds ->
+                            chatsStack.add(ForwardRoute(slot, route.chatId, messageIds))
+                        },
+                        onReplyElsewhere = { messageId -> chatsStack.add(ReplyElsewhereRoute(slot, route.chatId, messageId)) },
+                        // Zmínka i odkaz otevře chat NAD touhle konverzací (ne místo ní), takže zpět vede sem.
+                        // Odkaz na zprávu nese její id a konverzace na ni po otevření skočí.
+                        // Komentáře jsou vlákno diskusní skupiny nad kanálem, téma jde rovnou do tématu
+                        // a skupina s tématy do seznamu témat (`openTarget`).
+                        // Na široké ploše jdou komentáře do bočního sloupce vedle kanálu (`openCommentsBeside`).
+                        onOpenChat = { target -> chatsStack.openTarget(slot, target, archive = false, from = route, beside = twoPane) },
+                        onSearch = { query -> navigation.openSearch(slot, query, keepConversation = twoPane) },
+                        onOpenProfile = { chatsStack.toggleProfile(route, ChatProfileRoute(slot, route.chatId), sideBySide = wide) },
+                        // Kalendář zpráv jako třetí panel (na telefonu přes celou obrazovku) — tam, kde jde
+                        // skok na datum (ne vlákno komentářů, ne téma skupiny).
+                        onOpenCalendar = if (route.threadId == null && topicId == null) {
+                            { anchor ->
+                                chatsStack.toggleCalendar(
+                                    route,
+                                    ChatCalendarRoute(slot, route.chatId, savedTopicId = route.savedTopicId, directTopicId = route.directTopicId, anchor = anchor),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        onOpenUserProfile = { chatId -> chatsStack.add(ChatProfileRoute(slot, chatId)) },
+                        onOpenPostStatistics = { messageId -> chatsStack.addOnce(PostStatisticsRoute(slot, route.chatId, messageId)) },
+                        // Statistika chatu jen nad celým chatem, ne nad vláknem nebo tématem.
+                        onOpenInsights = if (route.threadId == null && topicId == null && route.savedTopicId == null && route.directTopicId == null) {
+                            { chatsStack.addOnce(ChatInsightsRoute(slot, route.chatId)) }
+                        } else {
+                            null
+                        },
+                        onOpenPlaces = if (route.threadId == null && topicId == null && route.savedTopicId == null && route.directTopicId == null) {
+                            { chatsStack.addOnce(ChatPlacesRoute(slot, route.chatId)) }
+                        } else {
+                            null
+                        },
+                        onCreatePoll = { request -> chatsStack.add(pollComposerRoute(slot, route.chatId, request)) },
+                        onCreateChecklist = { request -> chatsStack.add(checklistComposerRoute(slot, route.chatId, request)) },
+                        onOpenWebApp = { request -> chatsStack.add(webAppRoute(slot, route.chatId, request, archive = false)) },
+                        onOpenBotShare = { request -> chatsStack.add(botShareRoute(slot, route.chatId, request)) },
+                        onAddBotToGroup = { link -> chatsStack.add(AddBotToGroupRoute(slot, link.url, link.botChatId, link.asAdmin)) },
+                        onOpenScreen = { screen -> navigation.openScreen(slot, screen, twoPane) },
+                        onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
+                        onSwitchInline = { pick -> chatsStack.add(pick.toRoute(slot)) },
+                        onAddMembers = { chatsStack.addOnce(AddMembersRoute(slot, route.chatId)) },
+                        onShareContact = { userId -> chatsStack.addOnce(ShareContactRoute(slot, userId)) },
+                        onEditChat = { chatsStack.addOnce(EditChatRoute(slot, route.chatId)) },
+                        onOpenJoinRequests = { chatsStack.addOnce(JoinRequestsRoute(slot, route.chatId)) },
+                        // Uložené zprávy po chatech: volba se pamatuje a seznam témat nahradí konverzaci.
+                        onViewAsChats = {
+                            settings.setSavedMessagesAsChats(true)
+                            chatsStack.openSavedTopics(slot, route.chatId)
+                        },
+                        // Skupina s tématy otevřená jako zprávy: volbu uloží ViewModel, seznam témat nahradí konverzaci.
+                        onViewAsTopics = { chatsStack.openForum(slot, route.chatId) },
+                        // Spravované přímé zprávy kanálu: konverzaci nahradí seznam vláken na TÉMŽE místě.
+                        onViewAsDirectTopics = { chatsStack.replaceRoute(route, DirectTopicsRoute(slot, route.chatId)) },
+                        onSwitchChat = rememberSwitchChat(navigation),
+                        // Spojený chat jiným účtem: táž konverzace na TÉMŽE místě (bez skoku na zprávu
+                        // z hledání) a seznam ji tím účtem otevře příště. Jiné id (Uložené zprávy) =
+                        // jiná konverzace, téma Uložených zpráv z prvního účtu tam nepatří.
+                        onSwitchAccount = { target, chatId, position ->
+                            sharedChats.prefer(chatId, target)
+                            // Téma Uložených zpráv: id témat patří účtu, takže seznam témat druhého
+                            // účtu místo celé větve (`switchSavedTopicsBelow`).
+                            if (route.savedTopicId == null || !chatsStack.switchSavedTopicsBelow(route, target, chatId)) {
+                                chatsStack.replaceRoute(route, route.switchedTo(target, chatId, position))
+                            }
+                        },
+                    ),
+                )
+            }
         }
     }
 
@@ -1751,84 +1763,95 @@ private fun shellEntryProvider(
         val sharedChats = koinInject<SharedChats>()
         ColoredChatContainer(route.chatId, fromList = remember(route) { chatsStack.liesOnChatList(route) }, onBack = { chatsStack.pop(route) }) {
             val sideBySide = LocalPanesSideBySide.current
-            ConversationScreen(
-                viewModel = koinViewModel(
-                    key = "conversation-${route.chatId}-${route.messageId}-${route.threadId}-${route.topicId}-${route.directTopicId}-${route.restoreMessageId}",
-                    // Pátý parametr (téma Uložených zpráv) v archivu není — Uložené archivovat nejdou.
-                    parameters = {
-                        parametersOf(route.chatId, route.messageId, route.threadId, route.topicId, null, route.directTopicId, route.restoreMessageId)
-                    },
-                ),
-                navigation = ConversationNavigation(
-                    onBack = { chatsStack.closeConversation(route, list = ArchiveRoute, sideBySide = sideBySide) },
-                    onChatGone = { chatsStack.closeChat(route.slot, route.chatId) },
-                    onOpenMedia = { messageId ->
-                        chatsStack.add(MediaRoute(slot, route.chatId, messageId))
-                    },
-                    onOpenMediaAt = { messageId, seconds ->
-                        chatsStack.add(MediaRoute(slot, route.chatId, messageId, startSeconds = seconds))
-                    },
-                    onOpenPollMedia = { messageId, index ->
-                        chatsStack.add(MediaRoute(slot, route.chatId, messageId, pollMedia = index))
-                    },
-                    onOpenArticleMedia = { messageId, index ->
-                        chatsStack.add(MediaRoute(slot, route.chatId, messageId, articleMedia = index))
-                    },
-                    onOpenSponsoredMedia = { messageId ->
-                        chatsStack.add(MediaRoute(slot, route.chatId, messageId, sponsored = true))
-                    },
-                    onOpenStory = { story ->
-                        chatsStack.add(MediaRoute(slot, story.posterChatId, messageId = 0, storyId = story.storyId))
-                    },
-                    onOpenVideoChat = { groupCallId -> chatsStack.openVideoChat(slot, route.chatId, groupCallId) },
-                    onForward = { messageIds ->
-                        chatsStack.add(ForwardRoute(slot, route.chatId, messageIds))
-                    },
-                    onReplyElsewhere = { messageId -> chatsStack.add(ReplyElsewhereRoute(slot, route.chatId, messageId)) },
-                    onOpenChat = { target -> chatsStack.openTarget(slot, target, archive = true, from = route, beside = twoPane) },
-                    onSearch = { query -> navigation.openSearch(slot, query, keepConversation = false) },
-                    onOpenProfile = { chatsStack.toggleProfile(route, ArchiveChatProfileRoute(slot, route.chatId), sideBySide = wide) },
-                    onOpenCalendar = if (route.threadId == null && route.topicId == null) {
-                        { anchor ->
-                            chatsStack.toggleCalendar(route, ArchiveChatCalendarRoute(slot, route.chatId, directTopicId = route.directTopicId, anchor = anchor))
-                        }
-                    } else {
-                        null
-                    },
-                    onOpenUserProfile = { chatId -> chatsStack.add(ArchiveChatProfileRoute(slot, chatId)) },
-                    onOpenPostStatistics = { messageId -> chatsStack.addOnce(ArchivePostStatisticsRoute(slot, route.chatId, messageId)) },
-                    onOpenInsights = if (route.threadId == null && route.topicId == null && route.directTopicId == null) {
-                        { chatsStack.addOnce(ArchiveChatInsightsRoute(slot, route.chatId)) }
-                    } else {
-                        null
-                    },
-                    onOpenPlaces = if (route.threadId == null && route.topicId == null && route.directTopicId == null) {
-                        { chatsStack.addOnce(ArchiveChatPlacesRoute(slot, route.chatId)) }
-                    } else {
-                        null
-                    },
-                    onUnarchived = { chatsStack.moveConversationToMain(route.slot, route.chatId) },
-                    onCreatePoll = { request -> chatsStack.add(pollComposerRoute(slot, route.chatId, request)) },
-                    onCreateChecklist = { request -> chatsStack.add(checklistComposerRoute(slot, route.chatId, request)) },
-                    onOpenWebApp = { request -> chatsStack.add(webAppRoute(slot, route.chatId, request, archive = true)) },
-                    onOpenBotShare = { request -> chatsStack.add(botShareRoute(slot, route.chatId, request)) },
-                    onAddBotToGroup = { link -> chatsStack.add(AddBotToGroupRoute(slot, link.url, link.botChatId, link.asAdmin)) },
-                    onOpenScreen = { screen -> navigation.openScreen(slot, screen, twoPane = false) },
-                    onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
-                    onSwitchInline = { pick -> chatsStack.add(pick.toRoute(slot)) },
-                    onAddMembers = { chatsStack.addOnce(AddMembersRoute(slot, route.chatId)) },
-                    onShareContact = { userId -> chatsStack.addOnce(ShareContactRoute(slot, userId)) },
-                    onEditChat = { chatsStack.addOnce(ArchiveEditChatRoute(slot, route.chatId)) },
-                    onOpenJoinRequests = { chatsStack.addOnce(ArchiveJoinRequestsRoute(slot, route.chatId)) },
-                    onViewAsTopics = { chatsStack.openArchiveForum(slot, route.chatId) },
-                    onViewAsDirectTopics = { chatsStack.replaceRoute(route, ArchiveDirectTopicsRoute(slot, route.chatId)) },
-                    onSwitchChat = rememberSwitchChat(navigation),
-                    onSwitchAccount = { target, chatId, position ->
-                        sharedChats.prefer(chatId, target)
-                        chatsStack.replaceRoute(route, route.copy(slot = target, chatId = chatId, messageId = null, restoreMessageId = position))
-                    },
-                ),
-            )
+            // Skupina s panelem témat po straně: téma se vybírá v panelu, ne v zásobníku.
+            TopicSidebarFrame(
+                chatId = route.chatId,
+                initialTopicId = route.topicId,
+                enabled = route.threadId == null && route.directTopicId == null && !route.beside,
+            ) { topicId, topicViewModels ->
+                // Skok na zprávu a obnovená poloha patří tématu, se kterým se položka otevřela.
+                val jumpTo = route.messageId.takeIf { topicId == route.topicId }
+                val restoreTo = route.restoreMessageId.takeIf { topicId == route.topicId }
+                ConversationScreen(
+                    viewModel = koinViewModel(
+                        viewModelStoreOwner = topicViewModels,
+                        key = "conversation-${route.chatId}-${jumpTo}-${route.threadId}-${topicId}-${route.directTopicId}-${restoreTo}",
+                        // Pátý parametr (téma Uložených zpráv) v archivu není — Uložené archivovat nejdou.
+                        parameters = {
+                            parametersOf(route.chatId, jumpTo, route.threadId, topicId, null, route.directTopicId, restoreTo)
+                        },
+                    ),
+                    navigation = ConversationNavigation(
+                        onBack = { chatsStack.closeConversation(route, list = ArchiveRoute, sideBySide = sideBySide) },
+                        onChatGone = { chatsStack.closeChat(route.slot, route.chatId) },
+                        onOpenMedia = { messageId ->
+                            chatsStack.add(MediaRoute(slot, route.chatId, messageId))
+                        },
+                        onOpenMediaAt = { messageId, seconds ->
+                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, startSeconds = seconds))
+                        },
+                        onOpenPollMedia = { messageId, index ->
+                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, pollMedia = index))
+                        },
+                        onOpenArticleMedia = { messageId, index ->
+                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, articleMedia = index))
+                        },
+                        onOpenSponsoredMedia = { messageId ->
+                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, sponsored = true))
+                        },
+                        onOpenStory = { story ->
+                            chatsStack.add(MediaRoute(slot, story.posterChatId, messageId = 0, storyId = story.storyId))
+                        },
+                        onOpenVideoChat = { groupCallId -> chatsStack.openVideoChat(slot, route.chatId, groupCallId) },
+                        onForward = { messageIds ->
+                            chatsStack.add(ForwardRoute(slot, route.chatId, messageIds))
+                        },
+                        onReplyElsewhere = { messageId -> chatsStack.add(ReplyElsewhereRoute(slot, route.chatId, messageId)) },
+                        onOpenChat = { target -> chatsStack.openTarget(slot, target, archive = true, from = route, beside = twoPane) },
+                        onSearch = { query -> navigation.openSearch(slot, query, keepConversation = false) },
+                        onOpenProfile = { chatsStack.toggleProfile(route, ArchiveChatProfileRoute(slot, route.chatId), sideBySide = wide) },
+                        onOpenCalendar = if (route.threadId == null && topicId == null) {
+                            { anchor ->
+                                chatsStack.toggleCalendar(route, ArchiveChatCalendarRoute(slot, route.chatId, directTopicId = route.directTopicId, anchor = anchor))
+                            }
+                        } else {
+                            null
+                        },
+                        onOpenUserProfile = { chatId -> chatsStack.add(ArchiveChatProfileRoute(slot, chatId)) },
+                        onOpenPostStatistics = { messageId -> chatsStack.addOnce(ArchivePostStatisticsRoute(slot, route.chatId, messageId)) },
+                        onOpenInsights = if (route.threadId == null && topicId == null && route.directTopicId == null) {
+                            { chatsStack.addOnce(ArchiveChatInsightsRoute(slot, route.chatId)) }
+                        } else {
+                            null
+                        },
+                        onOpenPlaces = if (route.threadId == null && topicId == null && route.directTopicId == null) {
+                            { chatsStack.addOnce(ArchiveChatPlacesRoute(slot, route.chatId)) }
+                        } else {
+                            null
+                        },
+                        onUnarchived = { chatsStack.moveConversationToMain(route.slot, route.chatId) },
+                        onCreatePoll = { request -> chatsStack.add(pollComposerRoute(slot, route.chatId, request)) },
+                        onCreateChecklist = { request -> chatsStack.add(checklistComposerRoute(slot, route.chatId, request)) },
+                        onOpenWebApp = { request -> chatsStack.add(webAppRoute(slot, route.chatId, request, archive = true)) },
+                        onOpenBotShare = { request -> chatsStack.add(botShareRoute(slot, route.chatId, request)) },
+                        onAddBotToGroup = { link -> chatsStack.add(AddBotToGroupRoute(slot, link.url, link.botChatId, link.asAdmin)) },
+                        onOpenScreen = { screen -> navigation.openScreen(slot, screen, twoPane = false) },
+                        onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
+                        onSwitchInline = { pick -> chatsStack.add(pick.toRoute(slot)) },
+                        onAddMembers = { chatsStack.addOnce(AddMembersRoute(slot, route.chatId)) },
+                        onShareContact = { userId -> chatsStack.addOnce(ShareContactRoute(slot, userId)) },
+                        onEditChat = { chatsStack.addOnce(ArchiveEditChatRoute(slot, route.chatId)) },
+                        onOpenJoinRequests = { chatsStack.addOnce(ArchiveJoinRequestsRoute(slot, route.chatId)) },
+                        onViewAsTopics = { chatsStack.openArchiveForum(slot, route.chatId) },
+                        onViewAsDirectTopics = { chatsStack.replaceRoute(route, ArchiveDirectTopicsRoute(slot, route.chatId)) },
+                        onSwitchChat = rememberSwitchChat(navigation),
+                        onSwitchAccount = { target, chatId, position ->
+                            sharedChats.prefer(chatId, target)
+                            chatsStack.replaceRoute(route, route.copy(slot = target, chatId = chatId, messageId = null, restoreMessageId = position))
+                        },
+                    ),
+                )
+            }
         }
     }
 

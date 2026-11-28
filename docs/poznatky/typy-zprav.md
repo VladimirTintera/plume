@@ -522,8 +522,9 @@ a `topicActions` (`ForumTopics.kt`, testy `TopicManagementTest`).
   ještě není načtené. Rozepsaný dotaz další znak zahodí (`transformLatest`), jako hledání chatů.
 - **Zapnout témata smí jen vlastník** (`EditableChat.canToggleForum`) a diskusní skupina kanálu
   je mít nemůže. Základní skupině se přepínač nabízí, zapnutí ji ale napřed převede na
-  supergroupu (viz „Převod základní skupiny"). `hasForumTabs` (záložky místo seznamu) posíláme
-  `false`.
+  supergroupu (viz „Převod základní skupiny"). Pod přepínačem je výběr **Zobrazení témat**
+  (Seznam / Panel po straně, viz „Panel témat po straně"); záložky nahoře se nenabízejí, protože
+  je Plume nekreslí — skupina, která je má z jiné aplikace, je ve výběru uvidí jako třetí volbu.
 - **Ověřeno na emulátoru** v testovací skupině „Plume test pozvánek" (zapnutím témat): zapnutí,
   založení tématu se zelenou ikonou a jeho otevření, připnutí, uzavření, ztlumení, přejmenování,
   hledání, skrytí a vrácení obecného tématu, smazání s potvrzením, anglicky i česky.
@@ -540,6 +541,56 @@ a `topicActions` (`ForumTopics.kt`, testy `TopicManagementTest`).
   omezení zakládání nechávalo. **Správce bez vlastnictví ověřený** (s „Spravovat témata", bez
   mazání: Připnout / Přejmenovat / Uzavřít, Smazat ne; přejmenování prošlo). **Neověřeno**:
   vypnutí témat, iOS.
+
+#### Panel témat po straně
+
+Vlastník může témata ukazovat **panelem po straně konverzace** (`Supergroup.hasForumSidebar`,
+TDLib 1.8.70; oficiální klienti „větší panel po straně"). Plume pak konverzaci skupiny kreslí
+se svislým pruhem vlevo: „Vše" (celý chat) a témata s ikonou a odznakem nepřečtených
+(`TopicSidebarFrame` v `features/forum/TopicSidebar.kt`, zapojený v položkách konverzace
+v `AppShell`). Rozložení nese `ForumRepository.layoutUpdates` → `ForumLayout` (`forumLayout`,
+testy `ForumLayoutTest`) a mění se živě s `UpdateSupergroup`.
+
+- **Panel je varianta ZÁLOŽEK, ne seznamu.** Server s panelem nastavuje i `forum_tabs`
+  (`ChatManager::toggle_channel_is_forum`: „the server always sets forum_tabs together with
+  forum_sidebar") a TDLib to v `td_api` schová. `viewAsTopics` se ale počítá z interního
+  `is_forum_tabs`, takže skupina s panelem má `viewAsTopics = false` a otevírá se konverzací —
+  přesně tam panel patří. Záložky NAHOŘE (`hasForumTabs`) Plume dál nekreslí.
+- **Výběr tématu je stav položky navigace, ne nová položka.** Výměna položky v zásobníku by na
+  telefonu odjela sdílenou osou i s panelem. Zpět proto zavře celou skupinu. Skok na zprávu
+  a obnovená poloha z routy platí jen pro téma, se kterým se položka otevřela.
+- **ViewModel tématu žije jen po dobu výběru**: konverzace odebírá updaty a po každém navštíveném
+  tématu by jedna zůstala běžet. Úložiště témat drží ViewModel položky (`TopicSidebarHolder`)
+  a při výběru jiného tématu, i návratu na výchozí, ostatní vyprázdní. Téma, se kterým se
+  položka otevřela, má ViewModel v úložišti položky — kdyby rozložení dorazilo až po prvním
+  snímku, nenačítala by se konverzace znovu. Vedlejší ViewModely konverzace (shrnutí, návrhy
+  odpovědí) mají klíč podle chatu a jsou tématům společné.
+- **Úložiště tématu jde jen hlavnímu ViewModelu** (`koinViewModel(viewModelStoreOwner = …)`),
+  `LocalViewModelStoreOwner` se nepřepisuje — viz „Vlastní úložiště ViewModelů pod položkou"
+  v `docs/poznatky/navigace.md`. Napoprvé to skončilo konverzací zakládanou desetkrát za vteřinu.
+- **Rozložení i výběr drží ViewModel položky, ne `remember`/`rememberSaveable`.** Rozložení
+  čtené znovu od `null` po návratu z profilu na první snímek ukázalo téma položky a úklid
+  vybrané téma zahodil. `rememberSaveable` s výběrem nepřežil rozložení Foldu (položka přešla
+  do jiné scény a uložený stav se nevrátil), ViewModel položky ano.
+- **Panel stojí vedle CELÉ konverzace**, i vedle její hlavičky: hlavička je částí
+  `ConversationScreen`, která je v dexu na hraně registrů. Na široké ploše je hlavička nad kartou
+  (`Panes.headerOutside`) a panel leží v kartě; na telefonu je hlavička vpravo od pruhu. Panel si
+  bere systémové lišty a výřez (`systemBars ∪ displayCutout`), konverzaci vedle něj začátek okna
+  zkonzumuje; semaforům na Macu dělá místo panel, ne hlavička (`LocalWindowControlsClearance`
+  zmenšené o šířku pruhu).
+- **Pruh je `NavigationRailItem` v `LazyColumn`** (80 dp, výchozí barvy M3), data dává tentýž
+  `ForumTopicsViewModel` jako seznam témat (stránky, změny po tématech, pořadí připnutých). Do
+  úzkého pruhu se tři odznaky nevejdou: počet nepřečtených (strop 999), bez něj tečka za zmínku
+  nebo reakci. Nabídka nad tématem a „Nové téma" v panelu NEJSOU — správa zůstává v seznamu
+  témat (⋮ → Zobrazit jako témata).
+- **Ověřeno na emulátoru** (Pixel 10 Pro Fold, „Plume test pozvánek" přepnutá v úpravě skupiny
+  a pak vrácená na Seznam): panel se objeví i zmizí živě po změně v úpravě skupiny, výběr General
+  a zpět na „Vše" (ViewModel tématu vznikne jednou a s návratem se uvolní, ověřeno logem
+  v `init`/`onCleared`), profil nad konverzací a zpět, složení a rozložení Foldu s vybraným
+  tématem. **Neověřeno:** skupina s víc tématy a odznaky (testovací skupina má jen General),
+  desktop (semafory nad panelem), iOS.
+- **Boti s tématy** (`UserTypeBot.hasTopics`, `hasTopicSidebar`) panel nemají — témata v chatu
+  s botem Plume neumí vůbec (roadmapa).
 
 #### Cesty do tématu
 

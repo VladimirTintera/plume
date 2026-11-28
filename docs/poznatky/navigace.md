@@ -961,6 +961,22 @@ Dřív byl zásobník jeden pro celou aplikaci a přepnutí ho srovnalo na koře
 - Vybraná sekce přežije zabití procesu (`rememberSaveable` podle názvu `TopLevelDestination`),
   zásobníky taky (`rememberNavBackStack`).
 
+### Vlastní úložiště ViewModelů pod položkou
+
+Kde část obrazovky potřebuje ViewModely s kratším životem než položka navigace (konverzace
+tématu v panelu témat, `TopicSidebarFrame`), drží je vlastní `ViewModelStore` v ViewModelu
+položky a předává se **jen tomu ViewModelu, kterému patří** — `koinViewModel(viewModelStoreOwner
+= …)`. `LocalViewModelStoreOwner` se pod položkou nepřepisuje.
+
+- **S poskytovatelem pod sebou četla funkce nad ním při samostatném přeskládání
+  `LocalViewModelStoreOwner` toho poskytovatele**, ne položky (Compose 1.13, `GapComposer`;
+  zásobník volání ze sondy: přeskládání `TopicSidebarFrame` z `NavEntry.Content`). Úložiště
+  témat se tak založilo v úložišti tématu z minulého kola, s ním nová konverzace, ta vyvolala
+  další přeskládání — desetkrát za vteřinu, dokud uživatel téma nezměnil. Přesun čtení výš
+  nestačil: četla ho i funkce, která poskytovatele skládá.
+- **`AccountViewModels` (`AccountScope`) má tentýž vzor** a zatím nezlobí — přeskládává se
+  zřídka a čte jen nad sebou. Kdyby ViewModely účtu začaly vznikat dokola, je to první podezřelý.
+
 ### Pozice scrollu po návratu
 
 Odrolovaný seznam po návratu z podstránky uskočil (Nastavení dolů → O aplikaci → zpět: o 74 dp,

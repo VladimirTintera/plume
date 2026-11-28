@@ -3,6 +3,7 @@ package eu.tintera.plume.core.telegram
 import eu.tintera.plume.core.ui.UiText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Téma ve skupině s tématy (fórum). Skupina je pak seznam témat a každé téma vlastní konverzace
@@ -148,10 +149,46 @@ interface ForumRepository {
     suspend fun setGeneralHidden(chatId: Long, hidden: Boolean): Result<Unit>
 
     /**
-     * Zapne nebo vypne témata ve skupině. Smí jen vlastník supergroupy, a diskusní skupina
-     * kanálu témata mít nemůže.
+     * Zapne nebo vypne témata ve skupině, se zapnutými i jejich rozložení ([layout]). Smí jen
+     * vlastník supergroupy, a diskusní skupina kanálu témata mít nemůže.
      */
-    suspend fun setForum(chatId: Long, forum: Boolean): Result<Unit>
+    suspend fun setForum(chatId: Long, forum: Boolean, layout: ForumLayout = ForumLayout.List): Result<Unit>
+
+    /**
+     * Jak skupina ukazuje témata: napřed jednou, pak po každé změně supergroupy (správce
+     * rozložení i témata přepíná za běhu). `null` = chat skupina s tématy není.
+     */
+    fun layoutUpdates(chatId: Long): Flow<ForumLayout?> = flowOf(null)
+}
+
+/**
+ * Rozložení témat ve skupině, jak ho zvolil vlastník (`Supergroup.hasForumTabs`,
+ * `hasForumSidebar`, TDLib 1.8.70). Oficiální klienti podle něj kreslí seznam témat, nebo
+ * konverzaci se záložkami témat nahoře či v panelu po straně.
+ */
+enum class ForumLayout {
+    /** Seznam témat, téma se otevírá jako konverzace (původní rozložení). */
+    List,
+
+    /**
+     * Záložky témat nahoře v chatu (jako přímé zprávy kanálu). Plume je nekreslí: skupina se
+     * otevře jedním proudem zpráv, protože TDLib jí dává `viewAsTopics = false`.
+     */
+    Tabs,
+
+    /** Panel témat po straně konverzace, se záložkou „Vše" pro celý chat (`TopicSidebarFrame`). */
+    Sidebar,
+}
+
+/**
+ * Rozložení z příznaků supergroupy. TDLib slibuje, že boční panel vylučuje záložky; server
+ * sám nastavuje `forum_tabs` spolu s panelem a TDLib to skrývá, takže panel má přednost.
+ */
+fun forumLayout(isForum: Boolean, hasForumTabs: Boolean, hasForumSidebar: Boolean): ForumLayout? = when {
+    !isForum -> null
+    hasForumSidebar -> ForumLayout.Sidebar
+    hasForumTabs -> ForumLayout.Tabs
+    else -> ForumLayout.List
 }
 
 /**

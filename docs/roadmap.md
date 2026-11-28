@@ -977,8 +977,12 @@ stejně jako záložky. Co zbývá:
   pomocí AI" pod přepisem; `docs/poznatky/prohlizec-medii.md`, „Oprava přepisu modelem
   Telegramu"). Zbývá `fixRecognizedRichMessageWithAi` (přepis jako formátovaná zpráva —
   Plume přepis ukazuje jako holý text, nemá kam ho dát) a ověřit kolečko a iOS.
-- **Témata jako boční panel** (`Supergroup.hasForumSidebar`, `UserTypeBot.hasTopicSidebar`) —
-  dnes se ukazují jako seznam jako ostatní fóra.
+- ~~**Témata jako boční panel** (`Supergroup.hasForumSidebar`)~~ — hotovo: konverzace skupiny
+  s pruhem „Vše" a témat po straně, volba v úpravě skupiny (`docs/poznatky/typy-zprav.md`,
+  „Panel témat po straně"). Zbývá ověřit skupinu s víc tématy, desktop a iOS; nabídka nad
+  tématem a „Nové téma" v panelu; záložky nahoře (`hasForumTabs`) dál jako proud zpráv. **Boti
+  s tématy** (`UserTypeBot.hasTopics`, `hasTopicSidebar`, `MessageTopicForum` v chatu s botem)
+  Plume neumí vůbec — chat s takovým botem ukazuje všechna vlákna v jednom proudu.
 - ~~**Hudba v příběhu** (`Story.music`)~~ — hotovo: prohlížeč ji přehrává a ukazuje skladbu
   (`docs/poznatky/pribehy.md`, „Hudba příběhu"). ~~Hudba k vlastnímu
   příběhu~~ — hotovo (blok Hudba v novém příběhu, ⋮ u zveřejněného; `docs/poznatky/pribehy.md`,

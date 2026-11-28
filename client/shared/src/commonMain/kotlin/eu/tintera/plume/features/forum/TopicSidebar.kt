@@ -1,0 +1,304 @@
+package eu.tintera.plume.features.forum
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRailDefaults
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import eu.tintera.plume.core.adaptive.LocalWindowControlsClearance
+import eu.tintera.plume.core.telegram.ForumLayout
+import eu.tintera.plume.core.telegram.ForumRepository
+import eu.tintera.plume.core.telegram.ForumTopic
+import eu.tintera.plume.core.ui.ForumTopicIcon
+import eu.tintera.plume.core.ui.tabularNumbers
+import eu.tintera.plume.ui.model.unreadBadgeText
+import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.forum_24dp
+import eu.tintera.plume.resources.forum_filled_24dp
+import eu.tintera.plume.resources.forum_sidebar_all
+import eu.tintera.plume.resources.forum_sidebar_label
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+/**
+ * Konverzace skupiny s tématy, která má zvolený **panel témat po straně**
+ * ([ForumLayout.Sidebar], `Supergroup.hasForumSidebar`): vlevo svislý pruh se záložkou „Vše"
+ * (celý chat) a tématy, vpravo konverzace vybraného tématu ([content]).
+ *
+ * - **Výběr je stav téhle položky navigace, ne nová položka.** Výměna položky v zásobníku by
+ *   na telefonu odjela sdílenou osou i s panelem; panel má stát a měnit se jen konverzace.
+ *   Zpět proto zavře celou skupinu, jako z kterékoli jiné konverzace.
+ * - **ViewModel tématu žije jen po dobu výběru** ([rememberTopicViewModels]): konverzace odebírá
+ *   updaty, a kdyby po každém navštíveném tématu jedna zůstala, běžely by všechny naráz.
+ *   Výjimkou je téma, se kterým se položka otevřela — to má ViewModel v úložišti položky,
+ *   aby se konverzace nenačítala znovu, když rozložení dorazí až po prvním snímku.
+ * - **Panel stojí vedle CELÉ konverzace**, i vedle její hlavičky: hlavička je částí
+ *   `ConversationScreen` a vsunout pruh pod ni by znamenalo sahat do obrazovky, která je
+ *   v dexu na hraně registrů (CLAUDE.md, „Obrazovka konverzace je rozdělená do částí").
+ *
+ * Mimo fórum s panelem ([enabled] `false`, nebo jiné rozložení) jen zavolá [content] s tématem
+ * položky a nic nepřidá.
+ */
+@Composable
+fun TopicSidebarFrame(
+    chatId: Long,
+    /** Téma, se kterým se položka otevřela; `null` = celý chat. */
+    initialTopicId: Int?,
+    /** Smí tu panel být? Ne u vlákna komentářů, Uložených zpráv, přímých zpráv kanálu a v bočním sloupci. */
+    enabled: Boolean,
+    /**
+     * Konverzace tématu. [viewModels] je úložiště, do kterého patří její ViewModel
+     * (`koinViewModel(viewModelStoreOwner = …)`); mimo panel je to úložiště položky navigace.
+     */
+    content: @Composable (topicId: Int?, viewModels: ViewModelStoreOwner) -> Unit,
+) {
+    val entryOwner = checkNotNull(LocalViewModelStoreOwner.current) { "Úložiště ViewModelů chybí." }
+    if (!enabled) {
+        content(initialTopicId, entryOwner)
+        return
+    }
+    val forums = koinInject<ForumRepository>()
+    // Rozložení drží ViewModel položky: po návratu (profil nad konverzací) je známé hned. Čtené
+    // znovu od `null` by na první snímek ukázalo téma položky a úklid by vybrané téma zahodil.
+    val holder = viewModel(entryOwner, key = "$TOPIC_SIDEBAR_KEY-$chatId") { TopicSidebarHolder(forums, chatId, initialTopicId) }
+    val layout by holder.layout.collectAsState()
+    // Výběr taky: `rememberSaveable` rozložení Foldu nepřežil (položka přešla do jiné scény
+    // a uložený stav se nevrátil), ViewModel položky ano.
+    var selected by holder.selected
+    val sidebar = layout == ForumLayout.Sidebar
+    // Správce může panel vypnout za běhu; pak zbude konverzace, se kterou se položka otevřela.
+    val shown = if (sidebar) selected else initialTopicId
+    val clearance = LocalWindowControlsClearance.current
+    // Zpátky na téma položky: konverzace jiného tématu už nejsou vidět, jejich ViewModely pryč.
+    LaunchedEffect(holder, shown, layout) { if (layout != null && shown == initialTopicId) holder.keepOnly(initialTopicId) }
+    Row(Modifier.fillMaxSize()) {
+        if (sidebar) {
+            TopicSidebar(chatId = chatId, selected = selected, onSelect = { selected = it })
+        }
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                // Začátek okna (výřez naležato) odsadil panel; konverzace vedle něj ho už nemá.
+                .then(if (sidebar) Modifier.consumeWindowInsets(SidebarInsets.only(WindowInsetsSides.Start)) else Modifier),
+        ) {
+            // Semafory na Macu leží nad panelem, ne nad hlavičkou konverzace — ta jim místo nedělá.
+            val inner = if (sidebar) clearance.copy(start = (clearance.start - SIDEBAR_WIDTH).coerceAtLeast(0.dp)) else clearance
+            CompositionLocalProvider(LocalWindowControlsClearance provides inner) {
+                if (shown == initialTopicId) {
+                    content(initialTopicId, entryOwner)
+                } else {
+                    key(shown) { content(shown, rememberTopicViewModels(holder, shown)) }
+                }
+            }
+        }
+    }
+}
+
+/** Svislý pruh: „Vše", pak témata v pořadí seznamu témat; stránkuje jako seznam. */
+@Composable
+private fun TopicSidebar(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit) {
+    // Tentýž ViewModel jako seznam témat: stránky, změny po tématech, řazení připnutých.
+    val viewModel: ForumTopicsViewModel = koinViewModel(key = "forum-sidebar-$chatId", parameters = { parametersOf(chatId) })
+    val state by viewModel.state.collectAsState()
+    val listState = rememberLazyListState()
+    val clearance = LocalWindowControlsClearance.current
+    val label = stringResource(Res.string.forum_sidebar_label)
+
+    // Vybrané téma z odkazu může ležet hluboko — po první stránce se na něj panel posune.
+    LaunchedEffect(state.loading) {
+        if (state.loading) return@LaunchedEffect
+        val index = state.topics.indexOfFirst { it.id == selected }
+        if (index >= 0 && listState.firstVisibleItemIndex == 0) listState.scrollToItem(index + 1)
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo.let { (it.visibleItemsInfo.lastOrNull()?.index ?: 0) >= it.totalItemsCount - LOAD_MORE_THRESHOLD } }
+            .distinctUntilChanged()
+            .filter { it }
+            .collect { viewModel.loadMore() }
+    }
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier
+            .width(SIDEBAR_WIDTH)
+            .fillMaxHeight()
+            .background(NavigationRailDefaults.ContainerColor)
+            .windowInsetsPadding(SidebarInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Start + WindowInsetsSides.Bottom))
+            .padding(top = if (clearance.start > 0.dp) clearance.height else 0.dp)
+            .semantics { contentDescription = label }
+            .selectableGroup(),
+    ) {
+        item(key = "all") {
+            val isSelected = selected == null
+            NavigationRailItem(
+                selected = isSelected,
+                onClick = { onSelect(null) },
+                icon = {
+                    Icon(
+                        painterResource(if (isSelected) Res.drawable.forum_filled_24dp else Res.drawable.forum_24dp),
+                        contentDescription = null,
+                    )
+                },
+                label = { SidebarLabel(stringResource(Res.string.forum_sidebar_all)) },
+                modifier = Modifier.padding(vertical = ITEM_GAP),
+            )
+        }
+        items(state.topics, key = { it.id }) { topic ->
+            NavigationRailItem(
+                selected = selected == topic.id,
+                onClick = { onSelect(topic.id) },
+                icon = {
+                    BadgedBox(badge = { TopicSidebarBadge(topic) }) {
+                        ForumTopicIcon(icon = topic.icon, name = topic.name, isGeneral = topic.isGeneral, size = TOPIC_ICON)
+                    }
+                },
+                label = { SidebarLabel(topic.name) },
+                modifier = Modifier.padding(vertical = ITEM_GAP),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SidebarLabel(text: String) {
+    Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+}
+
+/**
+ * Počet nepřečtených, a bez něj tečka za zmínku nebo reakci — do úzkého pruhu se tři odznaky
+ * seznamu témat nevejdou. Ztlumené téma má odznak neutrální, jako v seznamu.
+ */
+@Composable
+private fun TopicSidebarBadge(topic: ForumTopic) {
+    val muted = topic.isMuted
+    val container = if (muted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
+    val contentColor = if (muted) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
+    when {
+        topic.unreadCount > 0 -> Badge(containerColor = container, contentColor = contentColor) {
+            Text(unreadBadgeText(topic.unreadCount, MAX_BADGE), style = LocalTextStyle.current.tabularNumbers())
+        }
+        topic.unreadMentionCount > 0 || topic.unreadReactionCount > 0 ->
+            Badge(containerColor = MaterialTheme.colorScheme.primary, modifier = Modifier.size(BADGE_DOT))
+    }
+}
+
+/**
+ * Úložiště ViewModelů jednoho tématu, které se při výběru jiného tématu vyprázdní
+ * ([TopicSidebarHolder.keepOnly]). Drží ho ViewModel položky navigace, takže přežije i odchod
+ * položky z kompozice (profil nad konverzací na telefonu).
+ *
+ * **Úložiště se předává jen hlavnímu ViewModelu konverzace, `LocalViewModelStoreOwner` se
+ * nepřepisuje.** S poskytovatelem pod sebou četl `TopicSidebarFrame` při samostatném přeskládání
+ * jako úložiště položky to tématové z minulého kola: každé kolo založilo nová úložiště o patro
+ * hlouběji a s nimi novou konverzaci, dokola, desetkrát za vteřinu (ověřeno sondou na
+ * emulátoru, Compose 1.13 s `GapComposer`). Vedlejší ViewModely konverzace (návrhy odpovědí,
+ * shrnutí) mají klíč podle chatu a jsou tématům společné.
+ */
+@Composable
+private fun rememberTopicViewModels(holder: TopicSidebarHolder, topicId: Int?): ViewModelStoreOwner {
+    val owner = remember(holder, topicId) {
+        object : ViewModelStoreOwner {
+            override val viewModelStore: ViewModelStore = holder.store(topicId)
+        }
+    }
+    LaunchedEffect(holder, topicId) { holder.keepOnly(topicId) }
+    return owner
+}
+
+/** Stav panelu, který patří položce navigace: rozložení skupiny a úložiště ViewModelů témat. */
+private class TopicSidebarHolder(forums: ForumRepository, chatId: Long, initialTopicId: Int?) : ViewModel() {
+
+    val layout: StateFlow<ForumLayout?> = forums.layoutUpdates(chatId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Vybrané téma v panelu; `null` = „Vše". */
+    val selected = mutableStateOf(initialTopicId)
+
+    private val stores = mutableMapOf<Int?, ViewModelStore>()
+
+    fun store(topicId: Int?): ViewModelStore = stores.getOrPut(topicId) { ViewModelStore() }
+
+    /** Zahodí ViewModely všech témat kromě [topicId] — jejich konverzace už nejsou vidět. */
+    fun keepOnly(topicId: Int?) {
+        stores.keys.filter { it != topicId }.forEach { stores.remove(it)?.clear() }
+    }
+
+    override fun onCleared() {
+        stores.values.forEach { it.clear() }
+        stores.clear()
+    }
+}
+
+/** Okraje okna, které panel u kraje obrazovky odsadí: lišty a výřez. */
+private val SidebarInsets: WindowInsets
+    @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/** Šířka navigačního pruhu M3. */
+private val SIDEBAR_WIDTH = 80.dp
+
+/** Ikona tématu v indikátoru pruhu (32 dp vysokém) — o kus větší než ikona 24 dp, emoji jsou drobná. */
+private val TOPIC_ICON = 28.dp
+
+private val ITEM_GAP = 6.dp
+
+private val BADGE_DOT = 8.dp
+
+/** Do pruhu širokého 80 dp se čtyřmístné číslo nad ikonou nevejde (strop jako na televizi). */
+private const val MAX_BADGE = 999
+
+private const val LOAD_MORE_THRESHOLD = 5
+
+private const val TOPIC_SIDEBAR_KEY = "topic-sidebar"

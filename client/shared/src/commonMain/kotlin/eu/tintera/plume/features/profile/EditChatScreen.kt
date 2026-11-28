@@ -19,6 +19,13 @@ import eu.tintera.plume.resources.group_24dp
 import eu.tintera.plume.resources.history_24dp
 import eu.tintera.plume.core.ui.SaveActionButton
 import eu.tintera.plume.core.ui.GroupedColumn
+import eu.tintera.plume.core.ui.ChoiceRow
+import eu.tintera.plume.core.telegram.ForumLayout
+import eu.tintera.plume.resources.edit_chat_forum_layout
+import eu.tintera.plume.resources.forum_layout_list
+import eu.tintera.plume.resources.forum_layout_sidebar
+import eu.tintera.plume.resources.forum_layout_tabs
+import org.jetbrains.compose.resources.StringResource
 import eu.tintera.plume.core.ui.FormTextField
 import eu.tintera.plume.core.ui.ConfirmDialog
 import eu.tintera.plume.resources.event_log_row_help
@@ -520,6 +527,22 @@ fun EditChatScreen(
                                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                                 )
                             }
+                            // Záložky nahoře Plume nekreslí, takže se nenabízejí; skupina, která je
+                            // má z jiné aplikace, je ve výběru uvidí, aby výběr nelhal.
+                            if (viewModel.isForum) {
+                                val layout = viewModel.forumLayout
+                                ChoiceRow(
+                                    headline = stringResource(Res.string.edit_chat_forum_layout),
+                                    options = buildList {
+                                        add(ForumLayout.List)
+                                        add(ForumLayout.Sidebar)
+                                        if (layout == ForumLayout.Tabs) add(ForumLayout.Tabs)
+                                    },
+                                    selected = layout,
+                                    label = { stringResource(it.labelResource()) },
+                                    onSelect = viewModel::chooseForumLayout,
+                                )
+                            }
                         }
                     }
 
@@ -821,3 +844,10 @@ private fun ModerationGroup(moderation: MemberModeration, onOpen: (banned: Boole
 private const val TITLE_MAX_LENGTH = 128
 private const val DESCRIPTION_MAX_LENGTH = 255
 private val AVATAR_SIZE = 96.dp
+
+/** Název rozložení témat ve výběru. */
+private fun ForumLayout.labelResource(): StringResource = when (this) {
+    ForumLayout.List -> Res.string.forum_layout_list
+    ForumLayout.Sidebar -> Res.string.forum_layout_sidebar
+    ForumLayout.Tabs -> Res.string.forum_layout_tabs
+}
