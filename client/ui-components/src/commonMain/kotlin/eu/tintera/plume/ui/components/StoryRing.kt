@@ -1,6 +1,7 @@
-package eu.tintera.plume.core.ui
+package eu.tintera.plume.ui.components
 
 import androidx.compose.runtime.Immutable
+import eu.tintera.plume.core.telegram.ActiveStories
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -26,13 +27,27 @@ import kotlin.math.min
 data class StoryRingState(val total: Int, val unread: Int, val closeFriends: Boolean = false)
 
 /**
+ * Stav lemu z aktivních příběhů autora. [quiet] = autor je skrytý a ukazuje se mimo archiv: lem
+ * jen tenký a šedý, jako by bylo zhlédnuté — příběhy jdou otevřít, ale nevolají.
+ */
+fun ActiveStories.storyRingState(quiet: Boolean = false): StoryRingState = StoryRingState(
+    total = stories.size,
+    unread = if (quiet) 0 else unreadCount,
+    closeFriends = !quiet && hasUnreadForCloseFriends,
+)
+
+/**
  * Lem kolem avataru, který autor má příběhy. **Jde po tvaru avataru** (kruh, sušenka, čtverec),
  * ne po kruhu — tvar nese druh chatu a lem ho nesmí přebít. S víc příběhy se rozdělí na dílky,
  * od horního středu po směru hodinových ručiček, nejstarší první: zhlédnuté jsou tenké
  * v [readColor], nezhlédnuté (nejnovější, tedy na konci) v [unreadColor].
  *
  * Kreslí se VEN z rozměru avataru ([gap] + [width]), takže rozvržení řádku se nemění — okolí
- * musí mít aspoň tolik místa (řádek chatu má 12 dp nahoře i dole).
+ * musí mít aspoň tolik místa (řádek chatu má 12 dp nahoře i dole). Záporná [gap] = `-width`
+ * položí lem dovnitř okraje plochy (televize: zaostřitelná plocha v řadě příběhů je větší než
+ * avatar a lem leží na jejím kraji).
+ *
+ * Telefon i televize kreslí týmž algoritmem; barvy dává platforma (role jejího tématu).
  */
 fun Modifier.storyRing(
     ring: StoryRingState?,

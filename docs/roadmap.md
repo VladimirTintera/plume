@@ -445,8 +445,9 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
   zpráv, zpráva jedním řádkem se zamaskovaným spoilerem, přepnutí reakce, `chatTitle`.
 - [ ] **Alba, odkazy Telegramu a texty ankety** — ještě v kopiích (TV `albums` / `channelPosts`
   a `isTelegramUrl`, hodinky `pollKind` / `restrictionText`); s komponentami ve fázi 4.
-- [ ] **Fáze 4: kreslené komponenty** — lem příběhů (TV má port), vlnovka, odznak nepřečtených
-  (99+ / 999+ / bez stropu), fajfky, citace.
+- [x] **Fáze 4: kreslené komponenty** (28. 11. 2026) — lem příběhů, vlnovka, ikona stavu doručení.
+- [ ] **Fáze 4b** — odznak nepřečtených (99+ / 999+ / bez stropu, `RollingNumber` bez material3),
+  citace.
 - [ ] **Fáze 5: text s entitami** — stavba `AnnotatedString` (TV `RichText.kt` vs. telefon).
 - [ ] **Neověřené nálezy z průzkumu:** hodinky prý vynechávají reakce vlastními emoji; na
   telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`

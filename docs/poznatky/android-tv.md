@@ -57,8 +57,10 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
   přeposlání, výběr chatu spořiče a řada a prohlížeč příběhů (i zaostřená plocha v řadě má tvar
   autora). Odesílatel (reakce) zůstává kulatý jako na telefonu. Avatar se NEmorfuje: tvar
   nese druh, ne stav — fokus má prstenec a zvětšení.
-- **Lem příběhů jde po tvaru avataru**, ne po kruhu (`storyRingSegments`, port `storyRing`
-  z telefonu): obrys tvaru přes `PathMeasure`, horní střed se hledá vzorkováním (každý tvar
+- **Lem příběhů jde po tvaru avataru**, ne po kruhu (`storyRing` z `:client:ui-components`,
+  týž jako na telefonu; do 28. 11. 2026 port `storyRingSegments`). V řadě příběhů leží na kraji
+  zaostřitelné plochy (záporná mezera `gap = -width`), v řádku a hlavičce kolem avataru. Příběh
+  jen pro blízké přátele má nezhlédnuté dílky v `tertiary` jako na telefonu: obrys tvaru přes `PathMeasure`, horní střed se hledá vzorkováním (každý tvar
   začíná obrys jinde) a dílky jdou po směru hodinových ručiček. Ověřeno na emulátoru
   s podstrčenými příběhy u skupiny i soukromých chatů.
 - **Čas u chatu je krátký sloupec jako na telefonu** (`asRelativeTime` z `core`: dnes hodina,
@@ -585,7 +587,7 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   vezme přehrávači hudby (pozastaví se). Živé vysílání televize neumí: věta a po 6 s dál, stejně
   jako příběh, který už není.
 - **Lem u avataru v řádku chatu a v hlavičce konverzace** (`Modifier.storyRing`, kreslení
-  společné s řadou příběhů v `storyRingSegments` / `drawStoryRing`). Kreslí se VEN z plochy
+  společné s řadou příběhů i s telefonem: `storyRing` z `:client:ui-components`). Kreslí se VEN z plochy
   avataru (`drawWithCache` před ořezem), takže řádek s lemem i bez něj má stejnou výšku. Jen ukazatel — OK na řádku
   otevře chat, příběhy se otevírají z řady nad seznamem. Uložené zprávy lem nemají (záložka
   místo fotky účtu, „Moje příběhy" jsou v řadě).

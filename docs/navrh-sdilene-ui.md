@@ -72,5 +72,7 @@ shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravid
    (popis přílohy, maskování spoileru), přepnutí reakce; `chatTitle` a id Uložených zpráv do
    `ui-components`. Opraveno bliknutí fajfek, délky bez hodin a bloky po 10 minutách na
    hodinkách. Alba, odkazy Telegramu a texty ankety přešly do fáze 4 k jejich komponentám.
-4. **Kreslené komponenty:** lem příběhů, vlnovka, odznaky (`RollingNumber`), fajfky, citace.
+4. **Kreslené komponenty** — hotovo: lem příběhů, vlnovka, ikona stavu doručení.
+   **4b:** odznak nepřečtených (`RollingNumber`), citace, a pravidla alb, odkazů Telegramu
+   a textů ankety.
 5. **Text s entitami** (stavba `AnnotatedString`): největší a nejrizikovější kus, proto naposled.

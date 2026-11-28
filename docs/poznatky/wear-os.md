@@ -575,9 +575,10 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   („Rozpoznávání v zařízení systém nemá") → „Nepodařilo se přepsat" a ikona zůstala. **Úspěšné
   cesty neověřené** — server s Premium, telefon na Pixel Watch se spárovaným telefonem (oba
   z interního testu kvůli podpisu), rozpoznávač na skutečných hodinkách.
-- **Vlna a průběh** (`VoiceNoteRow`): sloupce z `waveform` zprávy, kolik se jich do šířky vejde,
-  převzorkované `resampleWaveform` z `core` (totéž co telefon); bez dat rovná čára, ticho
-  nejnižším sloupcem. Během přehrávání se vlna zleva vybarvuje a místo délky běží uplynulý čas —
+- **Vlna a průběh** (`VoiceNoteRow`): sloupce z `waveform` zprávy, kolik se jich do šířky vejde
+  (dílek 3,5 dp), převzorkované `resampleWaveform` z `core` a kreslené sdíleným `Waveform`
+  z `:client:ui-components` (jako telefon a televize: sloupec 60 % dílku, nejnižší stejně
+  vysoký jako široký; bez dat řada teček). Během přehrávání se vlna zleva vybarvuje a místo délky běží uplynulý čas —
   dřív byla jen délka a nebylo poznat, kolik zbývá. **`MediaPlayer` průběh neohlašuje**, čte se
   po snímcích (`withFrameMillis`) jen u hrající hlasovky; `duration` a `currentPosition` až po
   přípravě (`prepared` ve `VoicePlayback`), před ní hlásí chybu stavu. Barvy z popředí bubliny

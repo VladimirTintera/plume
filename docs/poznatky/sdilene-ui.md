@@ -69,6 +69,24 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
   řádků telefonu), odkazy Telegramu (`isTelegramLink` vs. `isTelegramUrl`, liší se schématem)
   a texty ankety — patří k jejich komponentám (fáze 4).
 
+## Kreslené komponenty (fáze 4)
+
+- **Lem příběhů** (`storyRing`, `StoryRingState`, `ActiveStories.storyRingState(quiet)`):
+  telefon a televize měly týž algoritmus dvakrát (dílky od horního středu, mezera 0,08 dílku,
+  nejvýš 0,45). Barvy dává platforma: telefon `outlineVariant` pro zhlédnuté, televize tlumené
+  popředí (tv-material `outlineVariant` nemá). **Záporná mezera `gap = -width` položí lem
+  dovnitř** okraje plochy — tak ho kreslí řada příběhů na televizi.
+- **Vlnovka** (`Waveform`): jedna kresba (sloupec 60 % dílku, nejnižší stejně vysoký jako široký,
+  nezahraná část `alpha 0.35`). Hodinky si počet sloupců spočítají ze šířky (`BoxWithConstraints`)
+  a převzorkují `resampleWaveform`. Dřív: hodinky pevné 2dp sloupce s prahem ticha, televize
+  pevná 3dp mezera, 15% nejnižší výška a nezahraná část 0.5.
+- **Ikona stavu doručení** (`DeliveryIcon`, popisek `Delivery.label` v `ui-model`): telefon ji
+  obaluje animací pod bublinou, hodinky dávají fajfku za čas. Popis pro čtečku jde vypnout
+  (`described = false`), kde stav říká už bublina.
+- **Ještě v kopiích (fáze 4b):** odznak nepřečtených (`RollingNumber` stojí na `Text` z material3,
+  strop 99+ / 999+ / bez stropu má být parametr), citace (TV a hodinky ji kreslí jinak kvůli
+  fokusu a místu) a pravidla alb, odkazů Telegramu a textů ankety.
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu
@@ -119,3 +137,6 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
   bloky v Notifikátorovi), televize (náhled chatu jedním řádkem, Uložené zprávy svým jménem
   z `LocalSavedMessagesChatId`). Bliknutí fajfek po otevření chatu kryje test
   (`MessageRulesTest`), na zařízení ho vyvolat nešlo (chat bez čerstvé odchozí zprávy).
+- **28. 11. 2026, fáze 4 na emulátorech**: hodinky (vlna hlasovky ze sdíleného `Waveform`,
+  fajfka u přečtené odchozí zprávy). Na televizi testovací účet neměl aktivní příběhy ani
+  hlasovku — lem příběhů a vlna na TV jsou jen přeložené.

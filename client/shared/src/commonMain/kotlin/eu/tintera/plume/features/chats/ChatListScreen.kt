@@ -142,7 +142,7 @@ import eu.tintera.plume.features.report.ReportHost
 import eu.tintera.plume.core.telegram.AccountInfo
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.StoryRingState
+import eu.tintera.plume.ui.components.storyRingState
 import eu.tintera.plume.features.stories.StoryStack
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.ChatFolder
@@ -1370,12 +1370,7 @@ internal fun LazyItemScope.ChatListItem(
                 stories = rows.storyRings[chat.id]?.let {
                     // Skrytý autor se mimo archiv nehlásí: lem jen tenký a šedý,
                     // jako by bylo zhlédnuté — příběhy jdou otevřít, ale nevolají.
-                    val quiet = it.isHidden && rows.viewModel.folder != ChatFolder.Archive
-                    StoryRingState(
-                        total = it.stories.size,
-                        unread = if (quiet) 0 else it.unreadCount,
-                        closeFriends = !quiet && it.hasUnreadForCloseFriends,
-                    )
+                    it.storyRingState(quiet = it.isHidden && rows.viewModel.folder != ChatFolder.Archive)
                 },
             ),
             shape = shape,

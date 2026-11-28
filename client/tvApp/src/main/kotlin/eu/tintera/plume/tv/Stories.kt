@@ -1,6 +1,9 @@
 package eu.tintera.plume.tv
 
 import androidx.media3.common.util.UnstableApi
+import eu.tintera.plume.ui.components.StoryRingState
+import eu.tintera.plume.ui.components.storyRingState
+import eu.tintera.plume.ui.components.storyRing
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
@@ -41,22 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -105,9 +98,6 @@ import eu.tintera.plume.resources.stories_stack
 import eu.tintera.plume.resources.story_live_unsupported
 import eu.tintera.plume.resources.story_unavailable
 import java.io.File
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -191,113 +181,27 @@ fun StoryRowContent(row: StoryRow, modifier: Modifier = Modifier) {
 /** Avatar s lemem: dílek na příběh, od horního středu po směru hodinových ručiček, nejstarší první. */
 @Composable
 private fun StoryAvatar(poster: ActiveStories, title: String, shape: Shape) {
-    val unread = MaterialTheme.colorScheme.primary
-    val read = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+    val ring = poster.storyRingState()
     Box(
         Modifier
             .padding(4.dp)
             .size(STORY_AVATAR + 12.dp)
-            .drawWithCache {
-                val stroke = 3.dp.toPx()
-                val segments = storyRingSegments(poster, shape, stroke, inset = 0f)
-                onDrawBehind { drawStoryRing(segments, unread, read, stroke) }
-            },
+            // Lem na kraji zaostřitelné plochy (záporná mezera = dovnitř), sdílený s telefonem.
+            .storyRing(
+                ring = ring,
+                shape = shape,
+                unreadColor = ringUnreadColor(ring, onInverse = false),
+                readColor = ringReadColor(onInverse = false),
+                gap = -STORY_ROW_RING,
+                width = STORY_ROW_RING,
+                readWidth = STORY_ROW_RING * READ_SHARE,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         // Vlastní příběh má fotku účtu (u Uložených zpráv by ChatAvatar dal záložku).
         ChatAvatar(chatId = poster.chatId, title = title, photoFileId = poster.avatarFileId, size = STORY_AVATAR, savedMessages = false, shape = shape)
     }
 }
-
-/**
- * Dílky lemu příběhů jako cesty, druhá hodnota říká, jestli je příběh zhlédnutý. **Lem jde po
- * tvaru avataru** ([shape]: kruh, sušenka, čtverec), ne po kruhu — tvar nese druh chatu a lem ho
- * nesmí přebít (jako `storyRing` na telefonu, `core/ui/StoryRing.kt` v `:client:shared`).
- * Dílek na příběh, od horního středu po směru hodinových ručiček, nejstarší první. [inset] > 0
- * kreslí dovnitř okraje plochy, záporný ven z ní (lem kolem avataru v řádku chatu, který nesmí
- * měnit jeho velikost).
- */
-internal fun CacheDrawScope.storyRingSegments(
-    poster: ActiveStories,
-    shape: Shape,
-    stroke: Float,
-    inset: Float,
-): List<Pair<Path, Boolean>> {
-    val edge = inset + stroke / 2
-    val outline = shape.createOutline(Size(size.width - 2 * edge, size.height - 2 * edge), layoutDirection, this)
-    val path = Path().apply {
-        addOutline(outline)
-        translate(Offset(edge, edge))
-    }
-    val measure = PathMeasure().apply { setPath(path, false) }
-    val length = measure.length
-    if (length <= 0f) return emptyList()
-    val seen = poster.stories.ifEmpty { listOf(null) }.map { it == null || it.id <= poster.maxReadStoryId }
-
-    // Začátek obrysu se u každého tvaru liší (RoundRect začíná vlevo nahoře, polygon jinde),
-    // proto se horní střed hledá vzorkováním.
-    val samples = 128
-    var start = 0f
-    var best = Float.MAX_VALUE
-    for (i in 0 until samples) {
-        val distance = length * i / samples
-        val point = measure.getPosition(distance)
-        val score = abs(point.x - size.width / 2) + abs(point.y - edge)
-        if (score < best) {
-            best = score
-            start = distance
-        }
-    }
-    // Po směru hodinových ručiček = nahoře doprava. Obrys může jít i obráceně.
-    val ahead = measure.getPosition((start + length / samples) % length)
-    val direction = if (ahead.x >= measure.getPosition(start).x) 1f else -1f
-
-    val count = seen.size
-    val step = length / count
-    // Kulaté konce dílek prodlouží o polovinu tloušťky na každé straně; mezera to musí unést.
-    val gap = if (count == 1) 0f else min(stroke + RING_GAP_FRACTION * step, step * RING_MAX_GAP_SHARE)
-    return seen.mapIndexed { index, read ->
-        val segment = Path()
-        if (count == 1) {
-            measure.getSegment(0f, length, segment, true)
-            segment.close()
-        } else {
-            val from = start + direction * (index * step + gap / 2)
-            val to = start + direction * ((index + 1) * step - gap / 2)
-            addRingArc(measure, length, min(from, to), max(from, to), segment)
-        }
-        segment to read
-    }
-}
-
-/** Nakreslí dílky z [storyRingSegments]: nezhlédnuté v [unread], zhlédnuté tenčí v [read]. */
-internal fun DrawScope.drawStoryRing(segments: List<Pair<Path, Boolean>>, unread: Color, read: Color, stroke: Float) {
-    segments.forEach { (segment, seen) ->
-        drawPath(
-            segment,
-            color = if (seen) read else unread,
-            style = Stroke(width = if (seen) stroke * 0.6f else stroke, cap = StrokeCap.Round),
-        )
-    }
-}
-
-/** Úsek obrysu mezi dvěma vzdálenostmi, i přes konec cesty (obrys je uzavřený). */
-private fun addRingArc(measure: PathMeasure, length: Float, from: Float, to: Float, into: Path) {
-    val a = ((from % length) + length) % length
-    val b = a + (to - from)
-    if (b <= length) {
-        measure.getSegment(a, b, into, true)
-    } else {
-        measure.getSegment(a, length, into, true)
-        measure.getSegment(0f, b - length, into, false)
-    }
-}
-
-/** Mezera mezi dílky jako podíl jednoho dílku (navíc k tloušťce čáry). */
-private const val RING_GAP_FRACTION = 0.08f
-
-/** Mezera nesmí sníst víc než tuhle část dílku — u desítek příběhů by z lemu zbyly tečky. */
-private const val RING_MAX_GAP_SHARE = 0.45f
 
 /**
  * Lem příběhů KOLEM avataru chatu [chatId] (v řádku seznamu, v hlavičce konverzace), když má
@@ -324,18 +228,48 @@ fun Modifier.storyRing(
     if (savedMessages) return this
     val active by koinInject<StoryRepository>().active.collectAsState()
     val poster = active[chatId]?.takeIf { it.stories.isNotEmpty() } ?: return this
+    val ring = poster.storyRingState()
+    // Kreslení a dílky jsou sdílené s telefonem (`storyRing` z :client:ui-components).
+    return storyRing(
+        ring = ring,
+        shape = shape,
+        unreadColor = ringUnreadColor(ring, onInverse),
+        readColor = ringReadColor(onInverse),
+        gap = RING_GAP,
+        width = RING_STROKE,
+        readWidth = RING_STROKE * READ_SHARE,
+    )
+}
+
+/**
+ * Barva nezhlédnutých dílků: `primary`, u příběhu jen pro blízké přátele `tertiary` (jako
+ * telefon a zelený kroužek oficiální aplikace); na inverzní ploše jejich inverzní protějšek.
+ */
+@Composable
+private fun ringUnreadColor(ring: StoryRingState, onInverse: Boolean): Color {
     val colors = MaterialTheme.colorScheme
-    val unread = if (onInverse) colors.inversePrimary else colors.primary
-    val read = (if (onInverse) colors.inverseOnSurface else colors.onSurfaceVariant).copy(alpha = 0.45f)
-    return drawWithCache {
-        val stroke = RING_STROKE.toPx()
-        val segments = storyRingSegments(poster, shape, stroke, inset = -(RING_GAP.toPx() + stroke))
-        onDrawBehind { drawStoryRing(segments, unread, read, stroke) }
+    return when {
+        onInverse -> colors.inversePrimary
+        ring.closeFriends -> colors.tertiary
+        else -> colors.primary
     }
+}
+
+/** Zhlédnuté dílky: tlumené popředí plochy (tv-material nemá `outlineVariant` jako telefon). */
+@Composable
+private fun ringReadColor(onInverse: Boolean): Color {
+    val colors = MaterialTheme.colorScheme
+    return (if (onInverse) colors.inverseOnSurface else colors.onSurfaceVariant).copy(alpha = 0.45f)
 }
 
 private val RING_STROKE = 2.5.dp
 private val RING_GAP = 3.dp
+
+/** Lem v řadě příběhů nad seznamem: silnější, leží na kraji zaostřitelné plochy. */
+private val STORY_ROW_RING = 3.dp
+
+/** Zhlédnutý dílek je tenčí. */
+private const val READ_SHARE = 0.6f
 
 /**
  * Prohlížeč příběhů ovladačem. Příběh stojí uprostřed na výšku (9 : 16), autoři i jejich příběhy

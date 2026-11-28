@@ -1,6 +1,8 @@
 package eu.tintera.plume.wear
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import eu.tintera.plume.ui.components.Waveform
 import eu.tintera.plume.ui.model.formatDuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,9 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.FilledTonalIconButton
@@ -58,12 +57,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val WAVE_HEIGHT = 20.dp
-private val BAR_WIDTH = 2.dp
-private val BAR_GAP = 1.5.dp
-private val BAR_MIN = 2.dp
+/** Dílek jednoho sloupce vlny (sloupec 60 %, zbytek mezera). */
+private val BAR_STEP = 3.5.dp
 
-/** Hodnota pod tímhle zlomkem se kreslí jako nejnižší sloupec — u ticha by jinak vlna zmizela. */
-private const val SILENCE = 0.08f
 
 /**
  * Hlasovka v bublině: přehrát/zastavit, vlna z dat zprávy (`waveform`, co Telegram ke hlasovce
@@ -116,7 +112,7 @@ fun VoiceNoteRow(
         }
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            Waveform(voice.waveform, played = if (playing) played else 0f, playedColor = playedColor, restColor = restColor)
+            VoiceWaveform(voice.waveform, played = if (playing) played else 0f, playedColor = playedColor, restColor = restColor)
             Text(
                 formatDuration(if (playing) elapsed else voice.durationSeconds),
                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
@@ -168,28 +164,16 @@ private fun TranscriptText(transcript: SpeechTranscript?, failure: TranscribeFai
 }
 
 /**
- * Sloupce vlny přes celou šířku: kolik se jich vejde, tolik se z dat převzorkuje
- * (`resampleWaveform` z `core`, totéž co na telefonu). Bez dat (stará hlasovka) rovná čára.
+ * Sloupce vlny přes celou šířku: kolik se jich vejde (dílek [BAR_STEP]), tolik se z dat
+ * převzorkuje (`resampleWaveform` z `core`); kreslí je sdílený `Waveform` z
+ * :client:ui-components jako na telefonu a televizi. Bez dat (stará hlasovka) řada teček.
  */
 @Composable
-private fun Waveform(values: List<Int>, played: Float, playedColor: Color, restColor: Color) {
-    Canvas(Modifier.fillMaxWidth().height(WAVE_HEIGHT)) {
-        val step = (BAR_WIDTH + BAR_GAP).toPx()
-        val bars = ((size.width + BAR_GAP.toPx()) / step).toInt().coerceAtLeast(1)
-        val levels = if (values.isEmpty()) List(bars) { 0f } else resampleWaveform(values, bars)
-        val barWidth = BAR_WIDTH.toPx()
-        val minHeight = BAR_MIN.toPx()
-        val radius = CornerRadius(barWidth / 2)
-        levels.forEachIndexed { index, level ->
-            val height = if (level < SILENCE) minHeight else maxOf(minHeight, level * size.height)
-            val x = index * step
-            drawRoundRect(
-                color = if ((index + 0.5f) / bars <= played) playedColor else restColor,
-                topLeft = Offset(x, (size.height - height) / 2),
-                size = Size(barWidth, height),
-                cornerRadius = radius,
-            )
-        }
+private fun VoiceWaveform(values: List<Int>, played: Float, playedColor: Color, restColor: Color) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(WAVE_HEIGHT)) {
+        val count = (maxWidth / BAR_STEP).toInt().coerceAtLeast(1)
+        val bars = remember(values, count) { resampleWaveform(values, count) }
+        Waveform(bars, progress = played, played = playedColor, unplayed = restColor, modifier = Modifier.fillMaxSize())
     }
 }
 
