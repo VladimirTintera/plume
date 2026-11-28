@@ -11,6 +11,7 @@ import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.ui.model.summaryText
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.Delivery
+import eu.tintera.plume.ui.model.readBadgeItems
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
@@ -423,6 +424,12 @@ private fun MessageList(
     // odvezlo od zprávy, na kterou reagoval.
     // Předěly dní a bloky zpráv téhož odesílatele (ConversationEntries).
     val entries = remember(messages) { conversationEntries(messages) }
+    // „Přečteno" jen u nejnovější zprávy, když je moje (pravidlo `readBadgeItems` z :client:ui-model,
+    // jako telefon a televize): dvojitá fajfka u celé historie nic neříkala. Seznam jde od nejstarší,
+    // pravidlo chce od nejnovější.
+    val readBadges = remember(messages) {
+        readBadgeItems(messages.asReversed()) { listOf(it) }.mapTo(HashSet()) { it.id }
+    }
     val lastId = messages.lastOrNull()?.id
     LaunchedEffect(lastId) {
         if (lastId != history.scrolledToId) {
@@ -483,7 +490,9 @@ private fun MessageList(
                     joinsNext = joinsNext,
                     // Pravidlo z :client:ui-model jako na telefonu; dokud ukazatel přečtení neznáme, fajfka
                     // žádná (dřív jedna a po chvíli dvě). Odesílání a nezdar nesou slova místo času.
-                    delivery = message.delivery(lastReadOutboxId)?.takeIf { it == Delivery.Sent || it == Delivery.Read },
+                    // Dvě fajfky jen u zprávy z `readBadges`, u ostatních přečtených nic.
+                    delivery = message.delivery(lastReadOutboxId)
+                        ?.takeIf { it == Delivery.Sent || (it == Delivery.Read && message.id in readBadges) },
                     chatTitle = title,
                     quote = replyTo?.let { id -> messages.firstOrNull { it.id == id } ?: quoted[id] },
                     voice = VoiceNoteState(
