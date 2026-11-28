@@ -70,6 +70,7 @@ import dev.g000sha256.tdl.dto.MessageAnimation
 import dev.g000sha256.tdl.dto.MessageDocument
 import dev.g000sha256.tdl.dto.MessageAudio
 import dev.g000sha256.tdl.dto.MessageVoiceNote
+import dev.g000sha256.tdl.dto.MessageWidget
 import dev.g000sha256.tdl.dto.MessagePaidMedia
 import dev.g000sha256.tdl.dto.ReplyMarkupShowKeyboard
 import dev.g000sha256.tdl.dto.ReplyMarkupForceReply
@@ -3483,6 +3484,7 @@ class TdlConversationRepository(
                     },
                 )
             },
+            widget = (content as? MessageWidget)?.toChatWidget(),
             externalReply = externalReply(replyTo, chatId),
         ).let { message -> restrictionText?.let(message::restricted) ?: message }
     }
@@ -4500,6 +4502,7 @@ internal fun MessageContent.quotableText(): FormattedText? = when (this) {
     is MessageAudio -> caption
     is MessageVoiceNote -> caption
     is MessagePaidMedia -> caption
+    is MessageWidget -> caption
     else -> null
 }
 

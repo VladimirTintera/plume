@@ -3,6 +3,7 @@ package eu.tintera.plume.features.conversation.items
 import eu.tintera.plume.core.telegram.ServiceOpen
 
 import eu.tintera.plume.core.telegram.PendingChecklistMark
+import eu.tintera.plume.features.widget.WidgetHost
 
 import eu.tintera.plume.core.ai.ScamKind
 import eu.tintera.plume.features.conversation.ContextFinding
@@ -103,6 +104,7 @@ internal interface ConversationItemScope {
     val menuHost: ItemMenuHost
     val motion: ItemMotion
     val chat: ItemChat
+    val widgets: ItemWidgets
 
     /** Jediná cesta akcí ze zprávy ven (viz [MessageAction]). */
     fun onAction(messageId: Long, action: MessageAction)
@@ -236,6 +238,20 @@ internal interface ItemMotion {
      * člověk má ve skupině tvář u každého bloku zpráv a o jeden klíč by se přetahovaly všechny.
      */
     fun isProfileFlight(messageId: Long): Boolean
+}
+
+/** HTML widgety ve zprávách. Část [ConversationItemScope]. */
+@Stable
+internal interface ItemWidgets {
+    /** Chat, ve kterém zprávy jsou — origin widgetu a paměť jeho výšky jsou na chat a zprávu. */
+    val chatId: Long
+
+    /**
+     * Kdo widgetům obstará dotazy, odkazy a schránku; `null` = widget tu neběží a kreslí se
+     * místo něj karta. Kopie zprávy v nabídce ho nemá: druhé WebView by spustilo kód bota
+     * podruhé (i s dotazy na pozadí) a nabídka je na chvíli.
+     */
+    fun host(): WidgetHost?
 }
 
 /** Stav chatu, který bloky čtou: průběh stahování, hledání, práva psát, nastavení reakcí, výběr textu, čekající tlačítka bota a úkoly. Část [ConversationItemScope]. */

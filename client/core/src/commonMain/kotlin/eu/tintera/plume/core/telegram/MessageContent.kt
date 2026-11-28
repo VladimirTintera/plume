@@ -149,6 +149,7 @@ import dev.g000sha256.tdl.dto.MessageVenue
 import dev.g000sha256.tdl.dto.MessageVideo
 import dev.g000sha256.tdl.dto.MessageVideoNote
 import dev.g000sha256.tdl.dto.MessageVoiceNote
+import dev.g000sha256.tdl.dto.MessageWidget
 import dev.g000sha256.tdl.dto.Photo
 import dev.g000sha256.tdl.dto.PhotoSize
 import dev.g000sha256.tdl.dto.MessageGiveaway
@@ -296,6 +297,7 @@ import eu.tintera.plume.resources.content_location
 import eu.tintera.plume.resources.content_paid
 import eu.tintera.plume.resources.content_poll
 import eu.tintera.plume.resources.content_story
+import eu.tintera.plume.resources.content_widget
 import eu.tintera.plume.resources.content_unsupported
 import eu.tintera.plume.resources.content_venue
 import eu.tintera.plume.resources.content_video_note
@@ -584,6 +586,8 @@ private fun MessageContent.describe(isChannelPost: Boolean): UiText? = when (thi
     // Článek složený z bloků (TDLib 15). Kreslit ho neumíme, jeho text ano — prázdný je jen
     // článek ze samých obrázků.
     is MessageRichMessage -> message.blocks.plainText().orText(Res.string.content_rich_message)
+    // Widget od bota: popisek nese smysl (Bot API to po botech chce), bez něj aspoň slovo.
+    is MessageWidget -> caption.text.orText(Res.string.content_widget)
 
     // Klient je starší než server. Doslovný název typu by uživateli neřekl nic; v aplikaci
     // dostane „neumíme zobrazit", v notifikaci „Nová zpráva" — stejně jako neznámý typ.
@@ -729,6 +733,10 @@ internal suspend fun Message.captionBody(
     // Mapa s názvem místa pod sebou; „Poloha" jako text by ji jen popisovala podruhé.
     is MessageLocation, is MessageLiveLocation, is MessageVenue -> MessageBody.Empty
     is MessagePaidMedia -> content.caption.toBody()
+    // Widget je příloha a popisek pod ní (nebo nad ní) je text zprávy jako u fotky. Bez popisku
+    // zůstane popis „Widget" pro citaci, připnutou zprávu a místa, kde se widget nekreslí.
+    is MessageWidget -> content.caption.toBody().takeIf { it.text.isNotBlank() }
+        ?: MessageBody(text = "", description = previewText())
     // Článek jako text s formátováním; ze samých obrázků je prázdný, pak zůstane náš popis.
     is MessageRichMessage -> (fullArticle ?: content.message).articleBody(hideSensitive)
         .takeIf { it.text.isNotBlank() }

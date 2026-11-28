@@ -1,0 +1,269 @@
+package eu.tintera.plume.features.widget
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import eu.tintera.plume.core.telegram.ChatWidget
+import eu.tintera.plume.core.telegram.WidgetQueryResult
+import eu.tintera.plume.core.telegram.WidgetViewer
+import eu.tintera.plume.core.ui.confirm
+import eu.tintera.plume.core.ui.reject
+import eu.tintera.plume.core.ui.threshold
+import eu.tintera.plume.core.ui.tick
+import eu.tintera.plume.core.webview.WebAppViewController
+import eu.tintera.plume.core.webview.WidgetWebView
+import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.widgets_24dp
+import eu.tintera.plume.resources.message_widget_unsupported_text
+import eu.tintera.plume.resources.message_widget_unsupported_title
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Běžící widget: WebView s dokumentem ([widgetDocument]), most ([WidgetBridge]) a hostitel
+ * ([WidgetHost]). Výška podle widgetu, nebo podle obsahu.
+ *
+ * - **Do stránky se doručuje až po startu skriptu** (`boot`); dřívější `evaluateJavascript`
+ *   by se ztratil. Při startu (i po novém WebView, třeba po změně motivu) dostane stránka
+ *   aktuální motiv, stav a aktivitu, takže dokument nemusí nést poslední hodnoty.
+ * - **Dokument se skládá jednou** (na kód, účet a tmavý motiv). Stav a motiv jdou událostmi —
+ *   nový dokument by znamenal nové WebView a widget by přišel o rozdělanou práci.
+ * - **Sdílený stav se dotazuje jen u sdíleného widgetu, který o to požádal, a jen v popředí**
+ *   (`watchPublicData`), v periodě od serveru.
+ */
+@Composable
+internal fun WidgetFrame(
+    widget: ChatWidget,
+    chatId: Long,
+    messageId: Long,
+    isForward: Boolean,
+    host: WidgetHost,
+    theme: WidgetTheme,
+    onLongPress: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accountId by host.accountId.collectAsState()
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val active = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
+    val heightKey = remember(chatId, messageId) { WidgetHeights.key(chatId, messageId) }
+    var contentHeight by remember(heightKey) { mutableStateOf(WidgetHeights[heightKey]) }
+    val height = widgetHeight(widget.height, contentHeight)
+
+    val viewer by produceState<ViewerState>(ViewerState.Loading, widget.canSendQueries) {
+        value = ViewerState.Loaded(if (widget.canSendQueries) host.viewer() else null)
+    }
+    val account = accountId
+    val loadedViewer = viewer as? ViewerState.Loaded
+    if (account == null || loadedViewer == null) {
+        Box(modifier.height(height))
+        return
+    }
+
+    val chatType = remember(host) { host.chatType() }
+    val bridge = remember(messageId) { WidgetBridge(widget, chatType, isForward) }
+    SideEffect { bridge.widget = widget }
+    val controller = remember(messageId) { WebAppViewController() }
+    var booted by remember(messageId) { mutableStateOf(false) }
+    var watching by remember(messageId) { mutableStateOf(false) }
+    var polledPublicData by remember(messageId) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val currentTheme by rememberUpdatedState(theme)
+    val currentWidget by rememberUpdatedState(widget)
+    val currentActive by rememberUpdatedState(active)
+
+    fun publicData() = polledPublicData ?: currentWidget.publicData
+
+    val document = remember(widget.html, account, theme.isDark, loadedViewer) {
+        widgetDocument(
+            html = widget.html,
+            init = WidgetInit(
+                theme = theme,
+                publicData = widget.publicData,
+                chatData = widget.chatData,
+                chatType = chatType,
+                isForward = isForward,
+                viewer = loadedViewer.viewer,
+                active = active,
+            ),
+        )
+    }
+
+    fun send(payload: JsonObject) {
+        if (booted) controller.run(deliver(payload))
+    }
+
+    WidgetWebView(
+        document = document,
+        origin = widgetOrigin(account, chatId, messageId),
+        dark = theme.isDark,
+        active = active,
+        controller = controller,
+        onMessage = { raw ->
+            when (val command = bridge.handle(raw)) {
+                null, WidgetCommand.Ready -> Unit
+                WidgetCommand.Boot -> {
+                    booted = true
+                    send(themePayload(currentTheme))
+                    send(statePayload(publicData(), currentWidget.chatData))
+                    send(activePayload(currentActive))
+                }
+                is WidgetCommand.Resize -> {
+                    val measured = command.height.toInt()
+                    contentHeight = measured
+                    WidgetHeights[heightKey] = measured
+                }
+                is WidgetCommand.Request -> scope.launch {
+                    val result = host.query(messageId, command.data)
+                    bridge.requestFinished()
+                    send(
+                        when (result) {
+                            is WidgetQueryResult.Answer -> answerPayload(command.id, result.data)
+                            is WidgetQueryResult.Error -> errorPayload(command.id, result.code)
+                        },
+                    )
+                }
+                is WidgetCommand.Reject -> send(errorPayload(command.id, command.code))
+                is WidgetCommand.CopyText -> host.copyText(command.text)
+                is WidgetCommand.OpenLink -> host.openLink(command.url)
+                is WidgetCommand.OpenTelegramLink -> host.openTelegramLink(command.url)
+                is WidgetCommand.Haptic -> when (command.kind) {
+                    WidgetHaptic.Light, WidgetHaptic.Selection -> haptics.tick()
+                    WidgetHaptic.Strong -> haptics.threshold()
+                    WidgetHaptic.Success -> haptics.confirm()
+                    WidgetHaptic.Failure -> haptics.reject()
+                }
+                is WidgetCommand.WatchPublicData -> watching = command.on
+            }
+        },
+        onTap = bridge::onTap,
+        onLongPress = onLongPress,
+        // Ťuknutí na odkaz `<a href>` je gesto uživatele samo o sobě; otevírá se jako openLink.
+        onLink = { url ->
+            when {
+                isTelegramLink(url) -> host.openTelegramLink(url)
+                isAllowedLink(url) -> host.openLink(url)
+            }
+        },
+        modifier = modifier.height(height),
+    )
+
+    LaunchedEffect(theme) { send(themePayload(theme)) }
+    LaunchedEffect(widget.publicData, widget.chatData) {
+        // Úprava zprávy nese čerstvý stav; dotazovaný ji nepřebije.
+        polledPublicData = null
+        send(statePayload(widget.publicData, widget.chatData))
+    }
+    LaunchedEffect(active) { send(activePayload(active)) }
+    LaunchedEffect(watching, active, widget.isShared, booted) {
+        if (!watching || !active || !widget.isShared || !booted) return@LaunchedEffect
+        while (true) {
+            val state = host.publicData(messageId)
+            if (state != null && state.data != publicData()) {
+                polledPublicData = state.data
+                send(statePayload(state.data, currentWidget.chatData))
+            }
+            delay((state?.pollPeriodSeconds ?: DEFAULT_POLL_SECONDS).coerceAtLeast(MIN_POLL_SECONDS) * 1000L)
+        }
+    }
+}
+
+/**
+ * Místo widgetu tam, kde neběží: desktop bez WebView a kopie zprávy v nabídce. Výška jako
+ * u běžícího widgetu, aby kopie v nabídce seděla na místo zprávy.
+ */
+@Composable
+internal fun WidgetPlaceholder(
+    widget: ChatWidget,
+    chatId: Long,
+    messageId: Long,
+    explain: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val height = widgetHeight(widget.height, WidgetHeights[WidgetHeights.key(chatId, messageId)])
+    val muted = LocalContentColor.current.copy(alpha = 0.7f)
+    Box(modifier.height(height).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Icon(painterResource(Res.drawable.widgets_24dp), contentDescription = null, tint = muted, modifier = Modifier.size(24.dp))
+            Column {
+                Text(stringResource(Res.string.message_widget_unsupported_title), style = MaterialTheme.typography.titleSmall)
+                if (explain) {
+                    Text(stringResource(Res.string.message_widget_unsupported_text), style = MaterialTheme.typography.bodySmall, color = muted)
+                }
+            }
+        }
+    }
+}
+
+/** Výška widgetu: pevná od bota, nebo podle obsahu; vždycky 50–600 (Bot API). */
+internal fun widgetHeight(fixed: Int, measured: Int?): Dp {
+    val value = if (fixed > 0) fixed else measured ?: PLACEHOLDER_HEIGHT
+    return value.coerceIn(MIN_HEIGHT, MAX_HEIGHT).dp
+}
+
+/**
+ * Změřené výšky widgetů v paměti procesu: složení položky při scrollu zpátky začne na výšce
+ * z minula, ne na zástupné, a seznam neposkočí. Bot API: „remembered per message".
+ * Jen hlavní vlákno.
+ */
+internal object WidgetHeights {
+    private const val MAX_ENTRIES = 256
+    private val heights = LinkedHashMap<String, Int>()
+
+    fun key(chatId: Long, messageId: Long): String = "$chatId/$messageId"
+
+    operator fun get(key: String): Int? = heights[key]
+
+    operator fun set(key: String, value: Int) {
+        heights.remove(key)
+        heights[key] = value
+        if (heights.size > MAX_ENTRIES) heights.remove(heights.keys.first())
+    }
+}
+
+private sealed interface ViewerState {
+    data object Loading : ViewerState
+
+    data class Loaded(val viewer: WidgetViewer?) : ViewerState
+}
+
+private const val MIN_HEIGHT = 50
+private const val MAX_HEIGHT = 600
+private const val PLACEHOLDER_HEIGHT = 120
+private const val DEFAULT_POLL_SECONDS = 30
+private const val MIN_POLL_SECONDS = 5

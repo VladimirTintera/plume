@@ -272,7 +272,9 @@ private fun messageItem(
     val preview = message.linkPreview
     val poll = message.poll
     val checklist = message.checklist
+    val widget = message.widget
     return when {
+        widget != null -> WidgetMessageItem(frame, widget = widget, quoted = quoted, partnerName = partnerName)
         poll != null -> PollMessageItem(frame, poll = poll, quoted = quoted, partnerName = partnerName)
         checklist != null -> ChecklistMessageItem(frame, checklist = checklist, quoted = quoted, partnerName = partnerName)
         emojiCount > 0 -> LargeEmojiMessageItem(frame, emojiCount)

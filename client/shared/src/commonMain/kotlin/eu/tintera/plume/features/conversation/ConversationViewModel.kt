@@ -106,6 +106,8 @@ import eu.tintera.plume.core.telegram.isTrustedSponsorUrl
 import eu.tintera.plume.core.telegram.StickerItem
 import eu.tintera.plume.core.telegram.StickerRepository
 import eu.tintera.plume.core.ui.TextClipboard
+import eu.tintera.plume.core.telegram.WidgetRepository
+import eu.tintera.plume.features.widget.WidgetHost
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.UrlOpener
 import eu.tintera.plume.features.conversation.items.MessageAction
@@ -308,6 +310,8 @@ class ConversationViewModel(
      * skupině ([SharedChats.readUpTo]). Bez něj se čte jen tímhle účtem.
      */
     private val sharedChats: SharedChats? = null,
+    /** HTML widgety ve zprávách (dotazy na bota, sdílený stav); bez nich widget dotazy neprojdou. */
+    widgetRepository: WidgetRepository? = null,
 ) : ViewModel() {
 
     /** Hledání místa pro sponku → Poloha (sheet [PlacePickerHost]). */
@@ -687,6 +691,18 @@ class ConversationViewModel(
     )
     fun openConfirmedLink() = links.openConfirmedLink()
     fun dismissLink() = links.dismissLink()
+
+    /** Widgety ve zprávách — viz [ConversationWidgets]. Bubliny ho dostávají přes `ItemWidgets`. */
+    val widgetHost: WidgetHost = ConversationWidgets(
+        chatId = chatId,
+        state = _state,
+        scope = viewModelScope,
+        repository = widgetRepository,
+        accountId = chatRepository.savedMessagesChatId,
+        openTelegramLinkInApp = { url -> links.openLink(url) },
+        copyToClipboard = clipboard::copy,
+        clipboardConfirmsCopy = clipboard.confirmsCopy,
+    )
     fun confirmExternalLogin(allowWriteAccess: Boolean) = links.confirmExternalLogin(allowWriteAccess)
     fun dismissExternalLogin() = links.dismissExternalLogin()
     fun joinInvite() = links.joinInvite()

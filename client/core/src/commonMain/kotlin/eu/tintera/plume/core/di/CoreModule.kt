@@ -105,12 +105,14 @@ import eu.tintera.plume.core.telegram.TdlTopicDrafts
 import eu.tintera.plume.core.telegram.ThreadDrafts
 import eu.tintera.plume.core.telegram.TdlVideoChatRepository
 import eu.tintera.plume.core.telegram.TdlWebAppRepository
+import eu.tintera.plume.core.telegram.TdlWidgetRepository
 import eu.tintera.plume.core.telegram.TelegramClientHolder
 import eu.tintera.plume.core.telegram.TelegramPaths
 import eu.tintera.plume.core.telegram.TelegramSession
 import eu.tintera.plume.core.telegram.TopicDrafts
 import eu.tintera.plume.core.telegram.VideoChatRepository
 import eu.tintera.plume.core.telegram.WebAppRepository
+import eu.tintera.plume.core.telegram.WidgetRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -343,6 +345,8 @@ internal fun accountModule(slot: AccountSlot): Module = module {
     }
 
     single<WebAppRepository> { TdlWebAppRepository(holder = get()) }
+
+    single<WidgetRepository> { TdlWidgetRepository(holder = get()) }
 
     // Eagerně: v konstruktoru se přihlašuje k `fileUpdates` a průběh stahování chodí pro všechny
     // soubory. Při líné konstrukci by se ztratily updaty k souborům, jejichž stahování už běží.

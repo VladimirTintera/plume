@@ -1425,6 +1425,10 @@
     <string name="content_giveaway">Soutěž</string>
     <string name="content_giveaway_winners">Výherci soutěže</string>
     <string name="content_rich_message">Článek</string>
+    <string name="content_widget">Widget</string>
+    <string name="message_widget_unsupported_title">Interaktivní widget</string>
+    <string name="message_widget_unsupported_text">Widgety Plume na tomhle zařízení zatím spustit neumí.</string>
+    <string name="message_widget_text_copied">Zkopírováno: %1$s</string>
     <string name="content_shared_chat">Sdílený chat</string>
     <string name="content_shared_users">Sdílení uživatelé</string>
     <string name="content_suggested_birthdate">Návrh data narození</string>

@@ -1855,6 +1855,8 @@ data class ChatMessage(
     val poll: ChatPoll? = null,
     /** Seznam úkolů; popis „Seznam úkolů: název" nese [description] pro místa, kde se kreslit nedá. */
     val checklist: ChatChecklist? = null,
+    /** HTML widget od bota ([ChatWidget]); popisek je v [text] jako u fotky. */
+    val widget: ChatWidget? = null,
     /**
      * Obsah server tady nedovolí ukázat (omezení podle země nebo platformy); [text] pak nese
      * důvod od serveru a příloha ani náhled nejsou. Viz `restricted`.
