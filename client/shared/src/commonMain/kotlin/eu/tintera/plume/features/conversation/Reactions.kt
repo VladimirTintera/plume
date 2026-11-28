@@ -17,17 +17,13 @@ import androidx.compose.material3.toShape
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -54,19 +50,16 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -80,6 +73,10 @@ import eu.tintera.plume.core.ui.CustomEmojiIcon
 import eu.tintera.plume.core.ui.FaceStack
 import eu.tintera.plume.core.ui.grouped
 import eu.tintera.plume.core.ui.tabularNumbers
+import eu.tintera.plume.ui.components.ReactionChip as SharedReactionChip
+import eu.tintera.plume.ui.components.ReactionChipMetrics
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.flag_24dp
@@ -216,7 +213,7 @@ private fun ReactorsLabel(senders: List<SenderInfo>, atStart: Boolean, modifier:
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = REACTION_ELEVATION,
+            shadowElevation = PhoneReactionChip.elevation,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -285,20 +282,13 @@ private fun ReactionChips(
 }
 
 /**
- * Jeden čip reakce: kolečko s emoji a počtem jako malým odznakem v rohu.
- *
- * Kolečko, ne kapsle s číslem vedle emoji: čip leží PŘES nároží bubliny, takže musí být co
- * nejmenší a kulatý tvar na to sedí líp než pilulka. Počet je proto odznak přes pravý horní roh,
- * ne další prvek v řádku — tak to dělá Google Messages.
+ * Jeden čip reakce — kresba je sdílená (`ReactionChip` z `:client:ui-components`: kolečko,
+ * odznak počtu až od dvou, neutrální výplň, vlastní reakce kroužkem a odznakem v `primary`).
+ * Telefon k ní přidává jen to, co patří řádku u bubliny: povyskočení při změně počtu
+ * a u nepřečtené reakce, výbuch za nově přidanou vlastní reakcí a animované vlastní emoji.
  *
  * Profilovky těch, kdo reagovali, tu byly a jsou pryč — čip s nimi byl široký, takže se jich
  * vedle sebe vešlo pár, a stejně ukazovaly jen několik posledních. Kdo reagoval, teď říká detail.
- *
- * **Počet se vypisuje až od dvou.** U jediné reakce je číslo „1" šum; že tam někdo je, říká
- * samotný čip.
- *
- * Vlastní reakce se odliší barvou a lehkým zvětšením. Barva jede bez bounce — overshoot u barvy
- * se ořízne a působí jako bliknutí, ne jako pružnost.
  */
 @Composable
 private fun ReactionChip(
@@ -311,40 +301,6 @@ private fun ReactionChip(
 ) {
     val chosen = reaction.isChosen
 
-    val scale by animateFloatAsState(
-        targetValue = if (chosen) 1.06f else 1f,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "reaction-scale",
-    )
-    /*
-     * Výplň je NEUTRÁLNÍ i u vlastní reakce. Emoji od Telegramu jsou kreslená se stíny a přechody
-     * a na tónované ploše (`primaryContainer`) splývala — žlutý palec na světle modré nebyl skoro
-     * k poznání. Nejčitelnější je na nejsvětlejší (v tmavém režimu nejtmavší) roli.
-     * Vlastní reakci proto nese kroužek a odznak počtu, ne podbarvení.
-     */
-    val container = MaterialTheme.colorScheme.surfaceContainerLowest
-    val selection by animateColorAsState(
-        targetValue = if (chosen) MaterialTheme.colorScheme.primary else Color.Transparent,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "reaction-selection",
-    )
-    val badgeContainer by animateColorAsState(
-        targetValue = if (chosen) MaterialTheme.colorScheme.primary else container,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "reaction-badge-container",
-    )
-    val badgeContent = if (chosen) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-
-    /*
-     * Místo pro odznak si vyhradí obálka, odznak z čipu NEČOUHÁ.
-     *
-     * Řádek reakcí se posouvá do strany a posouvatelný kontejner si obsah ořezává na svoje
-     * hranice — odznak zavěšený mimo kolečko by se tím uřízl.
-     */
     /*
      * Změna počtu čip krátce POVYSKOČÍ — někdo právě zareagoval. Jen při změně, ne při prvním
      * složení (při scrollu by pulzovalo všechno, co najede na obrazovku).
@@ -390,87 +346,48 @@ private fun ReactionChip(
     }
     val burstColor = MaterialTheme.colorScheme.primary
     val burstShape = MaterialShapes.SoftBurst.toShape()
+    val emojiColor = MaterialTheme.colorScheme.onSurface
 
-    Box(Modifier.graphicsLayer { scaleX = scale * pulse.value; scaleY = scale * pulse.value }) {
-        Surface(
-            shape = CircleShape,
-            color = container,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            /*
-             * Lem v barvě pozadí konverzace: čip vypadá, jako by byl z bubliny vykrojený, a od ní
-             * se odliší v obou režimech (tak to dělají Google Zprávy). Mimo bublinu by ale lem na
-             * stejném pozadí zmizel, proto k němu ještě drobný stín ([REACTION_ELEVATION]).
-             */
-            border = BorderStroke(REACTION_RING, MaterialTheme.colorScheme.surface),
-            shadowElevation = REACTION_ELEVATION,
-            modifier = Modifier
-                .padding(top = REACTION_BADGE_ROOM, end = REACTION_BADGE_ROOM)
-                .size(REACTION_CHIP_SIZE),
-        ) {
-            Box(
-                // Klikání je až uvnitř `Surface`, takže ho tvar ořízne — jinak by vlnka přetekla
-                // přes kulaté nároží čipu.
-                Modifier
-                    .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                    // Kroužek vlastní reakce UVNITŘ lemu v barvě pozadí: na odchozí `primary`
-                    // bublině by jinak splynul s ní, takhle ho od ní lem odděluje.
-                    .padding(REACTION_RING)
-                    .border(REACTION_SELECTED_RING, selection, CircleShape)
-                    // Za kroužkem i za emoji; průběh se čte až při kreslení, nic se nerekomponuje.
-                    // Uvnitř kolečka, ne přes něj: řádek reakcí se posouvá a ořezává na svoje
-                    // hranice, takže výbuch přesahující čip by se uřízl.
-                    .drawBehind {
-                        val p = burst.value
-                        if (p <= 0f || p >= 1f) return@drawBehind
-                        val grown = BURST_START_SCALE + (1f - BURST_START_SCALE) * (p / BURST_GROW_PART).coerceAtMost(1f)
-                        val alpha = BURST_ALPHA * (1f - ((p - BURST_GROW_PART) / (1f - BURST_GROW_PART)).coerceIn(0f, 1f))
-                        withTransform({
-                            rotate(BURST_TURN_DEGREES * p)
-                            scale(grown, grown)
-                        }) {
-                            drawOutline(burstShape.createOutline(size, layoutDirection, this), burstColor.copy(alpha = alpha))
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                // Emoji záměrně mimo typografickou škálu: role jako `labelLarge` míří na výšku
-                // písmen, ale u emoji je nosná celá kresba, takže ve stejné velikosti působí menší.
-                // Výška řádku = velikost písma, zarovnaná na střed a oříznutá: jinak nese text nad
-                // kresbou rezervu řádku a emoji sedí v kolečku o kus níž.
-                val customId = customEmojiIdOf(reaction.emoji)
-                if (customId != null) {
-                    CustomEmojiIcon(customId, size = CUSTOM_EMOJI_CHIP_SIZE)
-                } else {
-                    Text(text = reaction.emoji, style = CENTERED_EMOJI)
-                }
+    SharedReactionChip(
+        count = reaction.count,
+        chosen = chosen,
+        onClick = onClick,
+        countStyle = MaterialTheme.typography.labelSmall.tabularNumbers(),
+        metrics = PhoneReactionChip,
+        modifier = Modifier.graphicsLayer { scaleX = pulse.value; scaleY = pulse.value },
+        // Za kroužkem i za emoji; průběh se čte až při kreslení, nic se nerekomponuje. Uvnitř
+        // kolečka, ne přes něj: řádek reakcí se posouvá a ořezává na svoje hranice, takže výbuch
+        // přesahující čip by se uřízl.
+        decoration = Modifier.drawBehind {
+            val p = burst.value
+            if (p <= 0f || p >= 1f) return@drawBehind
+            val grown = BURST_START_SCALE + (1f - BURST_START_SCALE) * (p / BURST_GROW_PART).coerceAtMost(1f)
+            val alpha = BURST_ALPHA * (1f - ((p - BURST_GROW_PART) / (1f - BURST_GROW_PART)).coerceIn(0f, 1f))
+            withTransform({
+                rotate(BURST_TURN_DEGREES * p)
+                scale(grown, grown)
+            }) {
+                drawOutline(burstShape.createOutline(size, layoutDirection, this), burstColor.copy(alpha = alpha))
             }
-        }
-
-        if (reaction.count > 1) {
-            Surface(
-                shape = CircleShape,
-                color = badgeContainer,
-                contentColor = badgeContent,
-                border = BorderStroke(REACTION_RING, MaterialTheme.colorScheme.surface),
-                shadowElevation = REACTION_ELEVATION,
-                modifier = Modifier.align(Alignment.TopEnd),
-            ) {
-                Text(
-                    text = reaction.count.toString(),
-                    style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                )
+        },
+    ) {
+        // Barva popředí čipu: jednobarevné vlastní emoji se jí tónuje.
+        CompositionLocalProvider(LocalContentColor provides emojiColor) {
+            val customId = customEmojiIdOf(reaction.emoji)
+            if (customId != null) {
+                CustomEmojiIcon(customId, size = PhoneReactionChip.customEmojiSize)
+            } else {
+                Text(text = reaction.emoji, style = PhoneReactionChip.emojiStyle)
             }
         }
     }
 }
 
-/** Průměr kolečka s emoji. */
-private val REACTION_CHIP_SIZE = 30.dp
+/** Rozměry čipu na telefonu — výchozí sdíleného čipu. */
+private val PhoneReactionChip = ReactionChipMetrics()
 
 /** Kolik místa si čip nechá nahoře a vpravo na odznak s počtem. */
-internal val REACTION_BADGE_ROOM = 7.dp
+internal val REACTION_BADGE_ROOM = PhoneReactionChip.badgeRoom
 
 /** Jak dlouho zůstane nepřečtená reakce zvýrazněná (a popisek s tím, kdo reagoval). */
 private const val REACTOR_HIGHLIGHT_MS = 4_000L
@@ -500,36 +417,6 @@ private val REACTOR_LABEL_MAX_WIDTH = 180.dp
  */
 private const val CHIP_POP_DAMPING = 0.45f
 
-/** Lem čipu v barvě pozadí — odděluje ho od bubliny, na které leží. */
-private val REACTION_RING = 2.dp
-
-/**
- * Drobný stín čipu. Lem v barvě `surface` odděluje čip od bubliny, ale mimo ni leží na pozadí
- * konverzace (`background` = `surface`) a zmizí — bílý čip na skoro bílé ploše splýval.
- * Stín se musí vejít do [REACTION_SHADOW_ROOM], jinak ho posouvatelný řádek uřízne.
- */
-private val REACTION_ELEVATION = 1.dp
-
-/** Kroužek, kterým se odliší vlastní reakce. */
-private val REACTION_SELECTED_RING = 1.5.dp
-
-/**
- * Vlastní emoji v čipu. Větší než písmo obyčejného emoji ([CENTERED_EMOJI]): to je bez rezervy
- * řádku, kdežto obrázek vlastního emoji má kolem kresby vlastní okraj.
- */
-private val CUSTOM_EMOJI_CHIP_SIZE = 18.dp
-
-/** Emoji v čipu: výška řádku rovná písmu, na střed, bez rezervy nad kresbou. */
-private val CENTERED_EMOJI = TextStyle(
-    // Menší než kolečko o dost, aby kolem kresby zůstal vzduch.
-    fontSize = 14.sp,
-    lineHeight = 14.sp,
-    lineHeightStyle = LineHeightStyle(
-        alignment = LineHeightStyle.Alignment.Center,
-        trim = LineHeightStyle.Trim.Both,
-    ),
-)
-
 /**
  * Místo kolem čipů uvnitř posouvatelného řádku, který obsah ořezává. Stín už čipy nemají, ale
  * zvětšení při náběhu a pulzu by se bez rezervy na okraji uřízlo stejně.
@@ -540,7 +427,7 @@ internal val REACTION_SHADOW_ROOM = 3.dp
  * Výška řádku reakcí: čip, místo na odznak počtu a na stín. Podle ní si zpráva nechá místo pod
  * sebou. Musí být deklarovaná ZA svými sčítanci — top-level `val` se inicializují v pořadí.
  */
-internal val REACTION_ROW_HEIGHT = REACTION_CHIP_SIZE + REACTION_BADGE_ROOM + REACTION_SHADOW_ROOM * 2
+internal val REACTION_ROW_HEIGHT = PhoneReactionChip.height + REACTION_SHADOW_ROOM * 2
 
 
 /**

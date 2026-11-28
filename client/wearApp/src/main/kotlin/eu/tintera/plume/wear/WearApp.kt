@@ -140,6 +140,10 @@ private fun ColorScheme.toPlumeColors() = PlumeColors(
     onTertiaryContainer = onTertiaryContainer,
     errorContainer = errorContainer,
     onErrorContainer = onErrorContainer,
+    // Hodinky `surface` ani `surfaceContainerLowest` nemají: plocha je černé pozadí (OLED).
+    surface = background,
+    onSurface = onSurface,
+    surfaceContainerLowest = background,
 )
 
 /** Android 13+ se na notifikace ptá za běhu; hodinky se zeptají jednou, hned po přihlášení. */

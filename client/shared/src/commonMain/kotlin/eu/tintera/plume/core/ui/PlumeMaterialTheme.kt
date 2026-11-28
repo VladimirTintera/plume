@@ -49,4 +49,7 @@ fun ColorScheme.toPlumeColors(): PlumeColors = PlumeColors(
     onTertiaryContainer = onTertiaryContainer,
     errorContainer = errorContainer,
     onErrorContainer = onErrorContainer,
+    surface = surface,
+    onSurface = onSurface,
+    surfaceContainerLowest = surfaceContainerLowest,
 )

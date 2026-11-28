@@ -40,6 +40,10 @@ internal object TvColors {
             onTertiaryContainer = scheme.onTertiaryContainer,
             errorContainer = scheme.errorContainer,
             onErrorContainer = scheme.onErrorContainer,
+            surface = scheme.surface,
+            onSurface = scheme.onSurface,
+            // tv-material stupně `surfaceContainer*` nemá, z palety je vezme rovnou.
+            surfaceContainerLowest = phone.surfaceContainerLowest,
         )
     }
 

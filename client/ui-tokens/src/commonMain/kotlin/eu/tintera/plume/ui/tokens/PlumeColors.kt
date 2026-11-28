@@ -29,6 +29,14 @@ data class PlumeColors(
     val onTertiaryContainer: Color,
     val errorContainer: Color,
     val onErrorContainer: Color,
+    /** Plocha konverzace — lem čipu reakce v její barvě (čip „vykrojený" z bubliny). */
+    val surface: Color,
+    val onSurface: Color,
+    /**
+     * Nejsvětlejší (v tmavém motivu nejtmavší) plocha — výplň čipu reakce, na které jsou
+     * barevná emoji nejčitelnější. Hodinky ji nemají a dávají `background`.
+     */
+    val surfaceContainerLowest: Color,
 )
 
 /**
