@@ -649,8 +649,12 @@ jako ve skupině (`inForumTopic`).
   avatar), založení tématu s otevřením, zpráva do tématu (v seznamu jako poslední zpráva tématu),
   nabídka nad tématem bez Uzavřít, připnutí a odepnutí, „Zobrazit jako zprávy" (celý proud),
   zpráva bez tématu, řádek „Všechny zprávy" a zpět. Testovací téma „Plume test vlakna" zůstává.
-  **Neověřené:** panel po straně u bota, smazání tématu, bot bez svolení zakládat, odpověď bota
-  do tématu, iOS a desktop. Otevření z notifikace bez tématu vede do konverzace — stejně jako
+  **Panel ověřený tamtéž** (po zapnutí v BotFatheru): pruh „Vše" a téma, výběr tématu, zpráva
+  z panelu skončí v tématu, „Vše" ukáže celý proud, zpět do seznamu chatů. **Zapnutí panelu se
+  živě neprojevilo**: ani po šesti minutách ho nehlásil `getMe`, ani aplikace (`UpdateUser`
+  nepřišel); po restartu aplikace ho TDLib znal hned. Vypadá to na šíření změny na serveru,
+  ne na Plume — živou změnu `layoutUpdates` tak ověřenou nemáme. **Neověřené:** smazání tématu,
+  bot bez svolení zakládat, odpověď bota do tématu, iOS a desktop. Otevření z notifikace bez tématu vede do konverzace — stejně jako
   u skupiny (`AppNavigation.openChat`).
 
 #### Cesty do tématu
