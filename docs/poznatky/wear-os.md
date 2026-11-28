@@ -481,15 +481,19 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 
 ## Odkazy v textu
 
-- **Odkaz ve zprávě se otevře v telefonu** (`linkedText`: `LinkAnnotation.Clickable` nad entitami
-  `MessageEntityType.Link` — holá adresa, odkaz pod textem, e-mail i telefon). Stejná cesta jako
+- **Odkaz ve zprávě se otevře v telefonu** (`buildMessageText` z `:client:ui-components`
+  s `TextLinkHandlers(onLink)` — holá adresa, odkaz pod textem, e-mail i telefon). Stejná cesta jako
   tlačítko bota (`openOnPhone`, potvrzení jen po úspěchu, jinak „Telefon není dostupný").
   Ťuknutí na odkaz si vezme odkaz, ne bublinu (výběr reakce se neotevře).
 - **Barva**: v příchozí bublině `primary`, v odchozí barva popředí bubliny
   (`onPrimaryContainer`) — `primary` na `primaryContainer` kontrast nezaručuje; odlišení nese
   podtržení v obou.
-- **Zmínky, tagy, příkazy botů a formátování zůstávají obyčejným textem**: na hodinkách by neměly
-  kam vést a modrý text bez akce je horší než černý.
+- **Zmínky, tagy a příkazy botů zůstávají obyčejným textem**: na hodinkách by neměly kam vést
+  a modrý text bez akce je horší než černý (sdílená stavba: neklikatelná zmínka bez
+  `markInertEntities` styl nedostane).
+- **Formátování a spoiler jako na telefonu** (od 28. 11. 2026, sdílená stavba textu): tučné,
+  kurzíva, přeškrtnutí, kód, menší citace. **Spoiler je zakrytý** plnou plochou v barvě textu
+  a odkryje se ťuknutím, celá zpráva naráz — dřív byl v textu zprávy čitelný.
 - **Ověřeno na emulátoru 2026-10-24**: zpráva od bota s holou adresou a `<a href>` (oba podtržené),
   ťuknutí na odkaz → „Telefon není dostupný" (emulátor bez telefonu). Otevření v telefonu
   neověřené.

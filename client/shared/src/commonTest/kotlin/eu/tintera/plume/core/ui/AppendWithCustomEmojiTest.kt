@@ -1,6 +1,9 @@
 package eu.tintera.plume.core.ui
 
 import androidx.compose.ui.text.buildAnnotatedString
+import eu.tintera.plume.ui.components.INLINE_CONTENT_TAG
+import eu.tintera.plume.ui.components.customEmojiKey
+import eu.tintera.plume.ui.components.customEmojiRanges
 import eu.tintera.plume.core.telegram.MessageEntity
 import eu.tintera.plume.core.telegram.MessageEntityType
 import kotlin.test.Test

@@ -1,22 +1,21 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.runtime.Composable
+import eu.tintera.plume.ui.components.customEmojiRanges
+import eu.tintera.plume.ui.components.buildMessageText
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import eu.tintera.plume.core.telegram.MessageEntity
-import eu.tintera.plume.core.telegram.MessageEntityType
 
 /**
  * Text zprávy s formátováním z entit (tučné, kurzíva, podtržení, přeškrtnutí, kód, citace,
  * odkazy, zmínky, tagy) jako na telefonu. Dřív byl na televizi všechno holý text — i spoiler
  * byl rovnou čitelný.
+ *
+ * Stavba je sdílená s telefonem a hodinkami (`buildMessageText` z `:client:ui-components`):
  *
  * - **Odkazy a zmínky jen vypadají jako odkaz** ([accent]); otevírat je televize neumí (ovladač
  *   by musel vybírat mezi odkazy v textu). Kde je [accent] stejný jako text (odchozí bublina:
@@ -38,43 +37,20 @@ fun rememberRichText(
     spoilersRevealed: Boolean,
 ): AnnotatedString = remember(text, entities, content, accent, spoilersRevealed) {
     if (entities.isEmpty()) return@remember AnnotatedString(text)
-    buildAnnotatedString {
-        append(text)
-        for (entity in entities) {
-            val start = entity.offset.coerceIn(0, text.length)
-            val end = (entity.offset + entity.length).coerceIn(start, text.length)
-            if (start == end) continue
-            // Vlastní emoji: značka vloženého obsahu nad náhradním znakem (CustomEmoji.kt);
-            // obrázek dosadí `Text` s `rememberCustomEmojiContent`. Ve spoileru ne — prozradil by ho.
-            val type = entity.type
-            if (type is MessageEntityType.CustomEmoji && (spoilersRevealed || !inSpoiler(entities, start, end))) {
-                addStringAnnotation(INLINE_CONTENT_TAG, customEmojiKey(type.id), start, end)
-            }
-            val style = entity.type.spanStyle(content, accent, spoilersRevealed) ?: continue
-            addStyle(style, start, end)
-        }
-    }
+    buildMessageText(
+        text = text,
+        entities = entities,
+        linkColor = accent,
+        overlayColor = content,
+        spoilersRevealed = spoilersRevealed,
+        // Klikat v textu ovladačem nejde: odkaz a zmínku otevře OK na zprávě, tady jen vypadají
+        // jako odkaz.
+        markInertEntities = true,
+        // Citace jako dřív na televizi: jemný podklad a kurzíva (telefon kreslí pás zvlášť).
+        quoteStyle = SpanStyle(background = content.copy(alpha = QUOTE_BACKGROUND_ALPHA), fontStyle = FontStyle.Italic),
+        customEmoji = customEmojiRanges(text, entities, spoilersRevealed),
+    )
 }
 
-private fun MessageEntityType.spanStyle(content: Color, accent: Color, spoilersRevealed: Boolean): SpanStyle? {
-    val underlineLinks = accent == content
-    return when (this) {
-        MessageEntityType.Bold -> SpanStyle(fontWeight = FontWeight.Bold)
-        MessageEntityType.Italic -> SpanStyle(fontStyle = FontStyle.Italic)
-        MessageEntityType.Underline -> SpanStyle(textDecoration = TextDecoration.Underline)
-        MessageEntityType.Strikethrough -> SpanStyle(textDecoration = TextDecoration.LineThrough)
-        is MessageEntityType.Code -> SpanStyle(fontFamily = FontFamily.Monospace, background = content.copy(alpha = 0.12f))
-        is MessageEntityType.Quote -> SpanStyle(background = content.copy(alpha = 0.08f), fontStyle = FontStyle.Italic)
-        is MessageEntityType.Link -> SpanStyle(color = accent, textDecoration = TextDecoration.Underline)
-        is MessageEntityType.Mention, is MessageEntityType.MentionUser, is MessageEntityType.Hashtag,
-        is MessageEntityType.BotCommand, is MessageEntityType.MediaTimestamp,
-        -> SpanStyle(color = accent, textDecoration = if (underlineLinks) TextDecoration.Underline else null)
-        MessageEntityType.Spoiler -> if (spoilersRevealed) null else SpanStyle(color = Color.Transparent, background = content.copy(alpha = 0.35f))
-        is MessageEntityType.CustomEmoji, is MessageEntityType.DateTime -> null
-    }
-}
-
-/** Leží úsek [start]–[end] uvnitř spoileru? */
-private fun inSpoiler(entities: List<MessageEntity>, start: Int, end: Int): Boolean =
-    entities.any { it.type == MessageEntityType.Spoiler && it.offset <= start && it.offset + it.length >= end }
-
+/** Podklad citace z barvy textu bubliny. */
+private const val QUOTE_BACKGROUND_ALPHA = 0.08f

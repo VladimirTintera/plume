@@ -1,6 +1,8 @@
 package eu.tintera.plume.wear
 
 import androidx.lifecycle.viewmodel.compose.viewModel
+import eu.tintera.plume.ui.components.TextLinkHandlers
+import eu.tintera.plume.ui.components.buildMessageText
 import eu.tintera.plume.ui.components.DeliveryIcon
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
@@ -19,13 +21,6 @@ import eu.tintera.plume.resources.conversation_forwarded
 import eu.tintera.plume.resources.conversation_edited
 import eu.tintera.plume.core.ui.fileSizeText
 import androidx.compose.ui.text.font.FontStyle
-import eu.tintera.plume.core.telegram.MessageEntityType
-import eu.tintera.plume.core.telegram.MessageEntity
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.Color
 import eu.tintera.plume.resources.wear_phone_unavailable
@@ -708,8 +703,24 @@ private fun MessageBubble(
                 // `primary` na `primaryContainer` kontrast nezaručuje (CLAUDE.md). Odlišení nese
                 // podtržení v obou.
                 val linkColor = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
+                // Spoiler se odkryje ťuknutím, celá zpráva naráz (jako na telefonu); recyklovaná
+                // položka seznamu začíná zase zakrytá.
+                var spoilersRevealed by remember(message.id) { mutableStateOf(false) }
+                val rich = remember(message.text, message.entities, linkColor, textColor, spoilersRevealed) {
+                    // Formátování jako na telefonu a televizi (`buildMessageText` z :client:ui-components).
+                    // Klikat jde jen na odkaz (otevře se v telefonu) a zakrytý spoiler; zmínka ani tag
+                    // by na hodinkách neměly kam vést a zůstávají obyčejným textem.
+                    buildMessageText(
+                        text = message.text,
+                        entities = message.entities,
+                        linkColor = linkColor,
+                        overlayColor = textColor,
+                        spoilersRevealed = spoilersRevealed,
+                        handlers = TextLinkHandlers(onLink = onOpenLink, onSpoiler = { spoilersRevealed = true }),
+                    )
+                }
                 Text(
-                    if (message.text.isNotEmpty()) linkedText(message.text, message.entities, linkColor, onOpenLink) else AnnotatedString(text),
+                    if (message.text.isNotEmpty()) rich else AnnotatedString(text),
                     style = if (emoji != null && message.text.isEmpty()) MaterialTheme.typography.displaySmall else MaterialTheme.typography.bodyMedium,
                     color = textColor,
                 )
@@ -932,31 +943,6 @@ private fun ReplyQuote(quote: ChatMessage, chatTitle: String, inOutgoing: Boolea
         )
     }
 }
-
-/**
- * Text zprávy s klikatelnými odkazy (`MessageEntityType.Link`, i e-mail a telefon). Ťuknutí
- * odkaz otevře v telefonu ([onOpenLink]) — web se na hodinkách neotevírá. Ostatní entity
- * (zmínky, tagy, formátování) zůstávají obyčejným textem: zmínka ani tag by na hodinkách
- * neměly kam vést a modrý text bez akce je horší než černý.
- */
-private fun linkedText(text: String, entities: List<MessageEntity>, linkColor: Color, onOpenLink: (String) -> Unit): AnnotatedString =
-    buildAnnotatedString {
-        append(text)
-        entities.forEach { entity ->
-            val link = entity.type as? MessageEntityType.Link ?: return@forEach
-            val start = entity.offset.coerceIn(0, text.length)
-            val end = (entity.offset + entity.length).coerceIn(start, text.length)
-            if (start == end) return@forEach
-            addLink(
-                LinkAnnotation.Clickable(
-                    tag = link.url,
-                    styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
-                ) { onOpenLink(link.url) },
-                start,
-                end,
-            )
-        }
-    }
 
 @Composable
 private fun CenteredNote(text: String, modifier: Modifier = Modifier) {

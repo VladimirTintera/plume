@@ -1,6 +1,10 @@
 package eu.tintera.plume.core.ui
 
 import androidx.compose.ui.unit.dp
+import eu.tintera.plume.ui.components.dateTimeRanges
+import eu.tintera.plume.ui.components.customEmojiRanges
+import eu.tintera.plume.ui.components.TextLinkHandlers
+import eu.tintera.plume.ui.components.buildMessageText
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.geometry.Size
@@ -32,24 +36,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.ParagraphStyle
-import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.format_quote_24dp
@@ -355,223 +350,6 @@ data class QuoteBlockStyle(
     }
 }
 
-/** Co dělá ťuknutí na úsek textu: odkaz, zmínku (hashtag, příkaz, čas) a zakrytý spoiler. */
-private data class TextLinkHandlers(
-    val onLink: (String) -> Unit,
-    val onEntity: (MessageEntityType) -> Unit,
-    val onSpoiler: () -> Unit,
-)
-
-/**
- * Poskládá text se styly.
- *
- * Rozsahy se **ořezávají do délky textu**. Server posílá platné hodnoty, ale `addStyle` mimo
- * rozsah je pád kvůli jedné zprávě a to je příliš vysoká cena za důvěru v cizí data.
- */
-private fun buildMessageText(
-    text: String,
-    entities: List<MessageEntity>,
-    commandsClickable: Boolean,
-    timestampsClickable: Boolean,
-    /** `null` = citace se odsazuje `padding`em celého textu, ne odstavcem. */
-    quoteIndent: TextUnit?,
-    highlights: List<IntRange>,
-    highlightColor: Color,
-    linkColor: Color,
-    overlayColor: Color,
-    spoilersRevealed: Boolean,
-    handlers: TextLinkHandlers,
-    customEmoji: List<Pair<IntRange, Long>>,
-    dates: List<Pair<IntRange, String>>,
-): AnnotatedString = buildAnnotatedString {
-    append(text)
-
-    customEmoji.forEach { (range, id) ->
-        addStringAnnotation(INLINE_CONTENT_TAG, customEmojiKey(id), range.first, range.last + 1)
-    }
-    dates.forEach { (range, key) ->
-        addStringAnnotation(INLINE_CONTENT_TAG, key, range.first, range.last + 1)
-    }
-
-    entities.forEach { entity ->
-        val start = entity.offset.coerceIn(0, text.length)
-        val end = (entity.offset + entity.length).coerceIn(start, text.length)
-        if (start == end) return@forEach
-
-        when (val type = entity.type) {
-            is MessageEntityType.Link -> addLink(
-                url = LinkAnnotation.Url(
-                    url = type.url,
-                    styles = TextLinkStyles(
-                        style = SpanStyle(
-                            color = linkColor,
-                            textDecoration = TextDecoration.Underline,
-                        ),
-                    ),
-                    // Vlastní posluchač schválně: bez něj by odkaz otevíral `LocalUriHandler`
-                    // a my bychom neměli kam vložit obsluhu interních `t.me` odkazů.
-                    linkInteractionListener = { handlers.onLink(type.url) },
-                ),
-                start = start,
-                end = end,
-            )
-
-            /*
-             * Zmínka a hashtag: barva odkazu, ale bez podtržení. Podtržení zůstává adresám, které
-             * odvedou z aplikace; tohle vede dovnitř, jako v ostatních klientech. VÝJIMKA je
-             * odchozí bublina: barva odkazu je tam barva textu (na `primary` jiná nejde), takže
-             * bez podtržení by zmínka nebyla k poznání.
-             */
-            // Příkaz bota tam, kde není komu ho poslat, zůstane obyčejným textem.
-            is MessageEntityType.Mention, is MessageEntityType.MentionUser, is MessageEntityType.Hashtag,
-            is MessageEntityType.BotCommand, is MessageEntityType.MediaTimestamp -> if (
-                when (type) {
-                    is MessageEntityType.BotCommand -> commandsClickable
-                    is MessageEntityType.MediaTimestamp -> timestampsClickable
-                    else -> true
-                }
-            ) addLink(
-                clickable = LinkAnnotation.Clickable(
-                    tag = ENTITY_TAG,
-                    styles = TextLinkStyles(
-                        style = SpanStyle(
-                            color = linkColor,
-                            textDecoration = if (linkColor == overlayColor) TextDecoration.Underline else null,
-                        ),
-                    ),
-                    linkInteractionListener = { handlers.onEntity(type) },
-                ),
-                start = start,
-                end = end,
-            )
-
-            MessageEntityType.Bold ->
-                addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
-
-            MessageEntityType.Italic ->
-                addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
-
-            MessageEntityType.Underline ->
-                addStyle(SpanStyle(textDecoration = TextDecoration.Underline), start, end)
-
-            MessageEntityType.Strikethrough ->
-                addStyle(SpanStyle(textDecoration = TextDecoration.LineThrough), start, end)
-
-            // Podklad pod kódem se odvozuje z barvy textu, ne ze `surface` role — v odchozí
-            // bublině je pozadí `primary` a světlý obdélník by z kódu udělal cizí těleso.
-            is MessageEntityType.Code -> addStyle(
-                SpanStyle(
-                    fontFamily = FontFamily.Monospace,
-                    background = overlayColor.copy(alpha = CODE_BACKGROUND_ALPHA),
-                ),
-                start,
-                end,
-            )
-
-            /*
-             * Citace se PODKLÁDÁ v `drawQuoteBlocks`, ne stylem písma — podklad ve `SpanStyle`
-             * je hranatý obdélník po řádcích. Ze stylu si bere jen odsazení: `ParagraphStyle`
-             * rozdělí text na odstavce přesně na hranicích citace a odsadí všechny její řádky.
-             *
-             * Odsazuje se jen zleva. `ParagraphStyle` odsazení zprava nemá, takže odstup od
-             * pravého okraje nese přesah pásu ([QUOTE_BLEED]) — viz `drawQuoteBlocks`.
-             */
-            is MessageEntityType.Quote -> {
-                addStyle(SpanStyle(fontSize = QUOTE_FONT_SCALE.em), start, end)
-                if (quoteIndent != null) {
-                    addStyle(
-                        ParagraphStyle(textIndent = TextIndent(firstLine = quoteIndent, restLine = quoteIndent)),
-                        start,
-                        end,
-                    )
-                }
-            }
-
-            // Nahrazuje se inline obsahem, viz `customEmojiRanges` a `dateTimeRanges`.
-            is MessageEntityType.CustomEmoji, is MessageEntityType.DateTime -> Unit
-
-            MessageEntityType.Spoiler -> if (spoilersRevealed) {
-                // Po odkrytí zůstane jen jemný podklad, aby bylo poznat, co bylo skryté.
-                addStyle(
-                    SpanStyle(background = overlayColor.copy(alpha = CODE_BACKGROUND_ALPHA)),
-                    start,
-                    end,
-                )
-            } else {
-                /*
-                 * Zakrytý spoiler musí být OPRAVDU nečitelný.
-                 *
-                 * Průhledný text pod plnou plochou; obarvit ho jinak by obsah vyzradilo, což je
-                 * přesně to, čemu se spoiler vyhýbá. Kliknutí musí být `LinkAnnotation`, ne
-                 * `Modifier.clickable` — to by platilo pro celou zprávu, ne jen pro skrytý úsek.
-                 */
-                addLink(
-                    clickable = LinkAnnotation.Clickable(
-                        tag = SPOILER_TAG,
-                        styles = TextLinkStyles(
-                            style = SpanStyle(color = Color.Transparent, background = overlayColor),
-                        ),
-                        linkInteractionListener = { handlers.onSpoiler() },
-                    ),
-                    start = start,
-                    end = end,
-                )
-            }
-        }
-    }
-
-    // Až ZA entitami, aby barva zvýraznění přebila styl pod ní (kód, odkaz). Podklad kreslí
-    // `drawHighlightPills` — podklad ve `SpanStyle` zaoblit nejde.
-    if (highlightColor.isSpecified) highlights.forEach { addStyle(SpanStyle(color = highlightColor), it.first, it.last + 1) }
-}
-
-/**
- * Úseky textu, které se nahradí vlastním emoji, s jeho id.
- *
- * Mimo ty v zakrytém spoileru (obrázek by skryté prozradil) a mimo prázdné a neplatné rozsahy —
- * inline obsah nad prázdným úsekem by `Text` nevykreslil a nad úsekem za koncem textu spadl.
- */
-internal fun customEmojiRanges(
-    text: String,
-    entities: List<MessageEntity>,
-    spoilersRevealed: Boolean,
-): List<Pair<IntRange, Long>> = inlineRanges(text, entities, spoilersRevealed) {
-    (it as? MessageEntityType.CustomEmoji)?.id
-}
-
-/**
- * Úseky textu, místo kterých se ukáže datum a čas v místním pásmu — se stejnými výjimkami jako
- * vlastní emoji: v zakrytém spoileru ne (datum by skryté prozradilo) a prázdné úseky ne.
- */
-internal fun dateTimeRanges(
-    text: String,
-    entities: List<MessageEntity>,
-    spoilersRevealed: Boolean,
-): List<Pair<IntRange, MessageEntityType.DateTime>> = inlineRanges(text, entities, spoilersRevealed) {
-    it as? MessageEntityType.DateTime
-}
-
-private inline fun <T : Any> inlineRanges(
-    text: String,
-    entities: List<MessageEntity>,
-    spoilersRevealed: Boolean,
-    select: (MessageEntityType) -> T?,
-): List<Pair<IntRange, T>> {
-    val hidden = if (spoilersRevealed) {
-        emptyList()
-    } else {
-        entities.filter { it.type == MessageEntityType.Spoiler }.map { it.offset until it.offset + it.length }
-    }
-    return entities.mapNotNull { entity ->
-        val value = select(entity.type) ?: return@mapNotNull null
-        val start = entity.offset.coerceIn(0, text.length)
-        val end = (entity.offset + entity.length).coerceIn(start, text.length)
-        if (start == end) return@mapNotNull null
-        if (hidden.any { start in it }) return@mapNotNull null
-        (start until end) to value
-    }
-}
-
 private fun dateTimeKey(index: Int): String = "date-time:$index"
 
 /**
@@ -630,14 +408,6 @@ private fun DrawScope.drawQuoteBlocks(
 /** Odsazení textu citace zleva; ve žlábku, který tím vznikne, stojí uvozovky. */
 private val QUOTE_INDENT = 20.dp
 
-/**
- * O kolik je písmo citace menší než okolní text.
- *
- * V `em`, ne v `sp`: platí pro každý styl, ve kterém se zpráva kreslí. Kurzíva by byla
- * zřetelnější, jenže projekt kurzivní řez nemá (v `composeResources/font/` jsou jen přímé),
- * takže by ji platforma dopočítala sklonem — a to je u víceřádkové citace vidět.
- */
-private const val QUOTE_FONT_SCALE = 0.94f
 
 private val QUOTE_ICON_SIZE = 14.dp
 
@@ -714,10 +484,3 @@ internal fun visibleHighlights(
     }
 }
 
-/** Jak výrazný je podklad kódu a odkrytého spoileru. Dost na odlišení, málo na křik. */
-private const val CODE_BACKGROUND_ALPHA = 0.15f
-
-private const val SPOILER_TAG = "spoiler"
-
-/** Značka klikatelné zmínky a hashtagu; obsluhu nese posluchač, značka jen odliší typ anotace. */
-private const val ENTITY_TAG = "entity"

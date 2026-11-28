@@ -1,6 +1,9 @@
 package eu.tintera.plume.core.ui
 
 import androidx.compose.foundation.layout.Box
+import eu.tintera.plume.ui.components.INLINE_CONTENT_TAG
+import eu.tintera.plume.ui.components.customEmojiKey
+import eu.tintera.plume.ui.components.customEmojiRanges
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -162,15 +165,6 @@ fun customEmojiInlineContent(ids: Collection<Long>): Map<String, InlineTextConte
             ),
         ) { alternate -> CustomEmojiImage(id = id, fallback = alternate) }
     }
-
-internal fun customEmojiKey(id: Long): String = "custom-emoji:$id"
-
-/**
- * Značka, podle které `Text` pozná inline obsah. Veřejná konstanta v Compose není (je `internal`),
- * `appendInlineContent` ji ale přidává přesně takhle — a jinak než přes ni se inline obsah na
- * úsek UŽ PŘIPOJENÉHO textu dát nedá: offsety entit se nesmí posunout.
- */
-internal const val INLINE_CONTENT_TAG = "androidx.compose.foundation.text.inlineContent"
 
 /** Vlastní emoji je o kus větší než písmo — tak velký je glyf obyčejného emoji i s rezervou. */
 private const val CUSTOM_EMOJI_SIZE = 1.2f

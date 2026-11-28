@@ -1,6 +1,9 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.Image
+import eu.tintera.plume.ui.components.customEmojiKey
+import eu.tintera.plume.ui.components.customEmojiIdFromKey
+import eu.tintera.plume.ui.components.INLINE_CONTENT_TAG
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
@@ -28,20 +31,8 @@ import eu.tintera.plume.core.ui.compactCountText
 import org.koin.compose.koinInject
 
 /**
- * Značka vloženého obsahu v [AnnotatedString] — tatáž, jakou píše `appendInlineContent`.
- * Přidává se nad PŮVODNÍ úsek textu (náhradní emoji), takže se offsety ostatních entit nehnou:
- * `Text` s `inlineContent` úsek s touhle značkou nahradí obrázkem, bez obrázku zůstane náhrada.
- */
-internal const val INLINE_CONTENT_TAG = "androidx.compose.foundation.text.inlineContent"
-
-private const val CUSTOM_EMOJI_PREFIX = "custom-emoji:"
-
-/** Klíč vloženého obsahu pro vlastní emoji [id] (v [rememberRichText] i v čipech reakcí). */
-internal fun customEmojiKey(id: Long) = "$CUSTOM_EMOJI_PREFIX$id"
-
-/**
  * Obrázky vlastních emoji pro `Text(inlineContent = …)`: jeden záznam na každé emoji v [text]
- * (podle značek z [customEmojiKey]). Emoji je čtverec velký jako písmo (1,2 em, jako telefon),
+ * (podle značek z `customEmojiKey` ze `:client:ui-components`, tatáž jako na telefonu). Emoji je čtverec velký jako písmo (1,2 em, jako telefon),
  * svisle na středu řádku.
  *
  * **Jen statický obrázek** (`CustomEmoji.stillFileId`: `.webp` nebo náhled animace): animované
@@ -53,12 +44,12 @@ internal fun customEmojiKey(id: Long) = "$CUSTOM_EMOJI_PREFIX$id"
 fun rememberCustomEmojiContent(text: AnnotatedString): Map<String, InlineTextContent> {
     val keys = remember(text) {
         text.getStringAnnotations(INLINE_CONTENT_TAG, 0, text.length)
-            .filter { it.item.startsWith(CUSTOM_EMOJI_PREFIX) }
+            .filter { customEmojiIdFromKey(it.item) != null }
             .associate { it.item to text.substring(it.start, it.end) }
     }
     if (keys.isEmpty()) return emptyMap()
     return keys.mapValues { (key, fallback) ->
-        val id = key.removePrefix(CUSTOM_EMOJI_PREFIX).toLong()
+        val id = customEmojiIdFromKey(key) ?: 0L
         InlineTextContent(Placeholder(EMOJI_SIZE, EMOJI_SIZE, PlaceholderVerticalAlign.TextCenter)) {
             CustomEmojiImage(id, fallback)
         }
