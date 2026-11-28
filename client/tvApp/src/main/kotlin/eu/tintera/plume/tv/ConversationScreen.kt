@@ -10,6 +10,11 @@ import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.conversationPlacements
 import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.MessageOrigin
+import eu.tintera.plume.ui.model.origins
+import eu.tintera.plume.ui.components.SameWidthStack
+import eu.tintera.plume.ui.components.originText
+import eu.tintera.plume.resources.smart_toy_24dp
 import eu.tintera.plume.ui.model.MessageMeta
 import eu.tintera.plume.ui.model.messageMeta
 import eu.tintera.plume.ui.model.messageKind
@@ -30,8 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.tv.material3.Icon
-import eu.tintera.plume.resources.conversation_forwarded
-import eu.tintera.plume.resources.conversation_forwarded_from
 import eu.tintera.plume.resources.forward_24dp
 import eu.tintera.plume.resources.media_play
 import eu.tintera.plume.resources.play_arrow_24dp
@@ -509,7 +512,8 @@ internal fun MessageRow(
     val container = if (outgoing) colors.primaryContainer else TvColors.surfaces.containerHigh
     val content = if (outgoing) colors.onPrimaryContainer else colors.onSurfaceVariant
     val sender = message.senderName?.takeIf { !outgoing && it != chatTitle }
-    val forwarded = forwardLabel(message)
+    // Značky původu (přeposlání, „přes @bot“) sdílené s telefonem a hodinkami (`origins` z :client:ui-model).
+    val origins = message.origins()
     // Odkazy a zmínky v barvě motivu; v odchozí bublině `primary` na `primaryContainer` kontrast
     // nemá, tam je barva textu a odliší je podtržení (rememberRichText).
     val accent = if (outgoing) content else colors.primary
@@ -599,10 +603,10 @@ internal fun MessageRow(
             // Vybraná položka alba se ukazuje jen na zaostřeném albu.
             val selected = albumPick?.index?.takeIf { focused && isAlbum }
             MessageWithMeta(shownMeta, outgoing, focused) {
-                if (captioned.text.isBlank() && quote == null && forwarded == null) {
+                if (captioned.text.isBlank() && quote == null && origins.isEmpty()) {
                     BareMedia(album, sender, focused, selected)
                 } else {
-                    MediaCard(album, richCaption, sender, forwarded, quote, chatTitle, container, content, focused, selected)
+                    MediaCard(album, richCaption, sender, origins, quote, chatTitle, container, content, focused, selected)
                 }
             }
         }
@@ -644,8 +648,8 @@ internal fun MessageRow(
                         Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.primary)
                         Spacer(Modifier.height(4.dp))
                     }
-                    if (forwarded != null) {
-                        ForwardedLabel(forwarded, content)
+                    if (origins.isNotEmpty()) {
+                        OriginLabels(origins, content)
                         Spacer(Modifier.height(6.dp))
                     }
                     val isAudio = message.media is MessageMedia.VoiceNote || message.media is MessageMedia.Audio
@@ -782,18 +786,21 @@ private fun BareMedia(album: List<ChatMessage>, sender: String?, focused: Boolea
 }
 
 /**
- * Snímek s popiskem nebo citací: JEDNA karta v barvě bubliny — nahoře citace, pod ní snímek od
- * kraje ke kraji (bez vlastního zaoblení, ořezává karta) a pod ním popisek. Čas a reakce jsou
- * mimo kartu ([MessageWithMeta]).
- * Popisek má přesně šířku snímku (`IntrinsicSize.Min`: snímek má pevnou šířku, text jen
- * nejdelší slovo), jinak by se dlouhý roztáhl vedle úzké fotky.
+ * Snímek s popiskem, citací nebo značkou původu: JEDNA karta v barvě bubliny (anatomie karty,
+ * `MessageCardParts` z :client:ui-model) — nahoře hlavička (citace v tónovém dílu, jméno, značky
+ * původu), pod ní snímek od kraje ke kraji (bez vlastního zaoblení, ořezává karta) a pod ním
+ * popisek. Čas a reakce jsou mimo kartu ([MessageWithMeta]).
+ *
+ * Hlavička a popisek mají přesně šířku snímku (`SameWidthStack` z :client:ui-components, jako
+ * telefon a hodinky), jinak by se dlouhý popisek roztáhl vedle úzké fotky. Dřív to tu dělalo
+ * `IntrinsicSize.Min`, které stálo na tom, že snímek má pevnou šířku.
  */
 @Composable
 private fun MediaCard(
     album: List<ChatMessage>,
     caption: AnnotatedString,
     sender: String?,
-    forwarded: String?,
+    origins: List<MessageOrigin>,
     quote: ChatMessage?,
     chatTitle: String,
     container: Color,
@@ -802,48 +809,51 @@ private fun MediaCard(
     selected: Int?,
 ) {
     val colors = MaterialTheme.colorScheme
-    val message = album.first()
-    Column(
-        Modifier
-            .width(IntrinsicSize.Min)
+    SameWidthStack(
+        modifier = Modifier
             .focusRing(focused, BUBBLE_RING_SHAPE)
             .clip(BUBBLE_SHAPE)
             .background(container),
-    ) {
-        if (quote != null) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(colors.tertiaryContainer)
-                    .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
-            ) {
-                if (sender != null) {
-                    Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.onTertiaryContainer)
-                    Spacer(Modifier.height(6.dp))
+        above = {
+            Column(Modifier.fillMaxWidth()) {
+                if (quote != null) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(colors.tertiaryContainer)
+                            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+                    ) {
+                        if (sender != null) {
+                            Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.onTertiaryContainer)
+                            Spacer(Modifier.height(6.dp))
+                        }
+                        QuoteContent(quote, chatTitle)
+                    }
+                } else if (sender != null) {
+                    Text(
+                        sender,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.primary,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (origins.isNotEmpty()) 0.dp else 8.dp),
+                    )
                 }
-                QuoteContent(quote, chatTitle)
+                if (origins.isNotEmpty()) {
+                    OriginLabels(origins, content, Modifier.padding(start = 16.dp, end = 16.dp, top = if (sender != null && quote == null) 4.dp else 12.dp, bottom = 8.dp))
+                }
             }
-        } else if (sender != null) {
-            Text(
-                sender,
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.primary,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (forwarded != null) 0.dp else 8.dp),
-            )
-        }
-        if (forwarded != null) {
-            ForwardedLabel(forwarded, content, Modifier.padding(start = 16.dp, end = 16.dp, top = if (sender != null && quote == null) 4.dp else 12.dp, bottom = 8.dp))
-        }
-        VisualMedia(album, selected = selected)
-        if (caption.isNotBlank()) {
-            Text(
-                caption,
-                style = MaterialTheme.typography.bodyLarge,
-                color = content,
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
-            )
-        }
-    }
+        },
+        anchor = { VisualMedia(album, selected = selected) },
+        below = {
+            if (caption.isNotBlank()) {
+                Text(
+                    caption,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = content,
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
+                )
+            }
+        },
+    )
 }
 
 /**
@@ -1049,21 +1059,23 @@ private const val ALBUM_TILES = 4
 private const val LOAD_AHEAD = 8
 
 /**
- * „Přeposláno od …" nad obsahem přeposlané zprávy; bez známého jména jen „Přeposlaná zpráva"
- * (smazaný účet, chat, který TDLib nezná). `null` u zprávy, která přeposlaná není.
+ * Značky původu nad obsahem: „Přeposláno od **Jana**“, „přes **@gif**“ (text se jménem tučně
+ * sdílený s telefonem a hodinkami, `originText` z :client:ui-components), ztlumené, s ikonou.
  */
 @Composable
-private fun forwardLabel(message: ChatMessage): String? {
-    val origin = message.forwardOrigin ?: return null
-    return origin.name?.let { stringResource(Res.string.conversation_forwarded_from, it) } ?: stringResource(Res.string.conversation_forwarded)
-}
-
-@Composable
-private fun ForwardedLabel(text: String, content: Color, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(Res.drawable.forward_24dp), contentDescription = null, tint = content.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = content.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun OriginLabels(origins: List<MessageOrigin>, content: Color, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        origins.forEach { origin ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val icon = when (origin) {
+                    is MessageOrigin.Forwarded -> Res.drawable.forward_24dp
+                    is MessageOrigin.ViaBot -> Res.drawable.smart_toy_24dp
+                }
+                Icon(painterResource(icon), contentDescription = null, tint = content.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(originText(origin), style = MaterialTheme.typography.labelLarge, color = content.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 

@@ -1,4 +1,4 @@
-package eu.tintera.plume.features.conversation.items
+package eu.tintera.plume.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * [anchor] a nad ním [above], pod ním [below] — oba v PŘESNĚ jeho šířce: hlavička a popisek holého
- * snímku, přepis pod kolečkem.
+ * snímku, přepis pod kolečkem — na telefonu, televizi i hodinkách (karta zprávy, `MessageCardParts`).
  *
  * - **Šířku dává [anchor]**, díly se do ní zalomí; karta tak nemá roztřepený okraj a dlouhý
  *   popisek se neroztáhne vedle zúžené fotky.
@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
  * `WithBelowMessage` (tlačítka bota) je jiné pravidlo — tlačítka smějí být širší než zpráva.
  */
 @Composable
-internal fun SameWidthStack(
+fun SameWidthStack(
     anchor: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     above: @Composable () -> Unit = {},

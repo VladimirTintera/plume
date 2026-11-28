@@ -100,3 +100,11 @@ shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravid
    - **7c: metadata jako jeden objekt a hodinky mimo bublinu** — hotovo (`messageMeta`; tvar bubliny zůstal po platformě, viz `sdilene-ui.md`). Čas, „upraveno", doručení
      a reakce; na hodinkách čas jako předěl po pauze a v nabídce zprávy, pod bublinou reakce
      sdíleným čipem, „upraveno" a doručení. Tvar bubliny v bloku (stažené rohy) do `ui-components`.
+8. **Anatomie karty zprávy** — hotovo (`messageCardParts`, `originText`, `SameWidthStack` v `ui-components`). Telefon skládá vnitřek bubliny jako kartu: hlavička (jméno,
+   značka původu, citace v tónovém dílu), kotva (médium od kraje ke kraji, ořezává celá karta)
+   a tělo (popisek, text), díly přesně v šířce média (`SameWidthStack`). Televize má tutéž
+   anatomii ve vlastní kopii (šířka popisku přes `IntrinsicSize`), hodinky ne (citace s proužkem,
+   přeposlání kurzívou, fotka odsazená v rámečku). Sdílí se díly karty a text značky původu
+   (`ui-model`, `ui-components`) a rozložení se stejnou šířkou (`SameWidthStack` do
+   `ui-components`); kresba dílů (barvy, odsazení, písmo) zůstává po platformě. Viditelná změna
+   jen na hodinkách.

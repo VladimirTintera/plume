@@ -237,6 +237,28 @@ v `docs/navrh-sdilene-ui.md`.
   `ui-components`: telefon má vlastní měnící se tvar (`MessageFrame`), televize bloky nekreslí
   (pevný tvar), takže by sdílený tvar bral jen jeden klient.
 
+## Anatomie karty zprávy (fáze 8)
+
+- **Karta má tři díly, na všech třech klientech**: hlavička (citace v tónovém dílu, jméno
+  odesílatele, značky původu), kotva (fotka nebo video od kraje ke kraji, bez vlastního
+  zaoblení — ořezává celá karta) a tělo (popisek, text, řádky souboru, polohy, hlasovky).
+  Hlavička a tělo leží přesně v šířce snímku (`SameWidthStack`, teď v `ui-components`), takže
+  zpráva působí jako jedna karta, ne fotka v rámečku. Telefon to měl první (`CardHeader`,
+  `QuotePart`, `MediaMessageItem`), televize ve vlastní kopii, hodinky vůbec.
+- **Sdílí se díly a text, ne kresba**: `messageCardParts` / `MessageCardParts` (`ui-model`,
+  citace a značky, `hasHeader` — má-li karta hlavičku, patří do ní i jméno), `origins()`
+  (přeposlání a „přes @bot" v pořadí kreslení) a `originText` (`ui-components`, jméno tučně
+  přes zástupný znak v šabloně, aby pořadí slov zůstalo na překladu; dřív na telefonu, televize
+  a hodinky skládaly větu bez řezu). Ikony, barvy tónového dílu a odsazení jsou platformy.
+- **Televize** bere `SameWidthStack` místo `IntrinsicSize.Min` (to stálo na tom, že snímek má
+  pevnou šířku) a nově ukazuje i „přes @bot" — snímek s ní je karta, jako na telefonu.
+- **Hodinky**: citace je tónový díl karty (`tertiaryContainer`, jméno odesílatele nad ní), ne
+  řádek s proužkem; značky původu s ikonou a tučným jménem místo kurzívy; fotka a video od kraje
+  ke kraji (`MessagePhoto(shape = RectangleShape)`), hlavička a tělo v šířce snímku. Bez snímku
+  je karta obyčejný sloupec hlavička + tělo. Tělo bez obsahu (fotka bez popisku) nemá ani okraj,
+  aby snímek dosedl na spodní hranu karty.
+- **Telefon se nezměnil**: `ForwardLabel` a `ViaBotLabel` jen berou text z `originText`.
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu

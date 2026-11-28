@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.shape.CircleShape
 import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.ui.components.rememberFileBitmap
@@ -58,8 +59,8 @@ fun MessageMedia.shownPhoto(): MessageMedia.Photo? =
  * „Výšku obrázku nepočítej `aspectRatio`" v CLAUDE.md.
  */
 @Composable
-fun MessagePhoto(photo: MessageMedia.Photo, modifier: Modifier = Modifier) {
-    MessageImage(photo.fileId, photo.minithumbnail, photo.width, photo.height, onClick = null, modifier = modifier, opensViewer = true)
+fun MessagePhoto(photo: MessageMedia.Photo, modifier: Modifier = Modifier, shape: Shape = PHOTO_SHAPE) {
+    MessageImage(photo.fileId, photo.minithumbnail, photo.width, photo.height, onClick = null, modifier = modifier, opensViewer = true, shape = shape)
 }
 
 /**
@@ -69,8 +70,8 @@ fun MessagePhoto(photo: MessageMedia.Photo, modifier: Modifier = Modifier) {
  * (reakce), ne náhledu.
  */
 @Composable
-fun MessageVideo(video: MessageMedia.Video, modifier: Modifier = Modifier) {
-    MessageImage(video.thumbnailFileId, video.minithumbnail, video.width, video.height, onClick = null, modifier = modifier) {
+fun MessageVideo(video: MessageMedia.Video, modifier: Modifier = Modifier, shape: Shape = PHOTO_SHAPE) {
+    MessageImage(video.thumbnailFileId, video.minithumbnail, video.width, video.height, onClick = null, modifier = modifier, shape = shape) {
         Row(
             Modifier
                 .align(Alignment.BottomStart)
@@ -95,6 +96,8 @@ private fun MessageImage(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     opensViewer: Boolean = false,
+    /** Ořez snímku; v kartě zprávy `RectangleShape` — kraje ořezává celá karta. */
+    shape: Shape = PHOTO_SHAPE,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -114,7 +117,7 @@ private fun MessageImage(
         Box(
             Modifier
                 .size(width, height)
-                .clip(PHOTO_SHAPE)
+                .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .then(if (click != null) Modifier.clickable(onClick = click) else Modifier),
         ) {

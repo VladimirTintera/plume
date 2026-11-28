@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.components.SameWidthStack
 import eu.tintera.plume.ui.model.hasOriginLabel
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
