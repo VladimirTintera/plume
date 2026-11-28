@@ -640,6 +640,21 @@ jako ve skupině (`inForumTopic`).
   seznamu; prázdný seznam nabízí totéž tlačítkem). Zpráva poslaná bez tématu nové vlákno
   NEZALOŽÍ a zůstane mimo témata, stejně jako celá historie z doby před zapnutím vláken —
   bez řádku by byla vidět jen přes ⋮ → Zobrazit jako zprávy. Panel to má jako „Vše".
+- **Přečtení se mezi tématem a chatem u bota NEPROPISUJE — Plume ho hlásí oběma.** TDLib
+  `viewMessages` se zdrojem historie chatu posune jen chat (`read_dialog_inbox`), se zdrojem
+  tématu jen téma (`read_forum_topic_messages` → `messages.readDiscussion`), a server u bota
+  druhou stranu nedopočítá (ve skupině s tématy ano). Ověřeno na emulátoru: odpověď bota
+  přečtená ve „Vše" nechala tématu v panelu i seznamu odznak 1, přečtená v tématu nechala
+  odznak 1 chatu v seznamu chatů. Proto `markRead` u chatu s botem s tématy hlásí ve „Vše"
+  zprávy i jejich tématům (`viewedByTopic`, testy `ViewedByTopicTest`; téma jen s vlastními
+  zprávami se vynechá) a v tématu i chatu. Daň druhého směru: chat se přečte po nejnovější
+  zhlédnutou zprávu, takže starší nepřečtené z jiného tématu chat přestane počítat (odznak
+  toho tématu zůstane). Po opravě ověřeno oběma směry — oba odznaky zmizí.
+- **Odpověď bota do tématu** (Bot API `sendMessage` s `message_thread_id` = id tématu, to je
+  číslo na konci odkazu `t.me/<bot>/<id>` z „Kopírovat odkaz") přijde živě: v seznamu jako
+  poslední zpráva tématu s odznakem, v panelu odznak u tématu, v tématu bublina, notifikace.
+  Náhled v seznamu má předponu „Notifikator:" jako ve skupině, i když jiný odesílatel než bot
+  a uživatel v chatu není.
 - **Bot API `getMe` zapnutí vláken hlásí pozdě.** Po zapnutí Threaded Mode v BotFatheru (mini
   aplikace BotFathera → bot → Bot Settings; v nastavení přes příkazy v chatu ta volba není)
   vracel `getMe` ještě minuty `has_topics_enabled: false`, zatímco TDLib v aplikaci už bota
@@ -656,8 +671,8 @@ jako ve skupině (`inForumTopic`).
   ne na Plume — živou změnu `layoutUpdates` tak ověřenou nemáme. **Smazání ověřené** (téma
   „Plume test smazani" založené a smazané z nabídky v seznamu): zmizí ze seznamu i z panelu a ve
   „Vše" po něm nezůstane ani servisní zpráva; potvrzení u bota říká „u vás i u bota", ne „u všech
-  členů" (`DeleteTopicDialog(inBotChat)`). **Neověřené:** bot bez svolení zakládat, odpověď bota
-  do tématu, iOS a desktop. Otevření z notifikace bez tématu vede do konverzace — stejně jako
+  členů" (`DeleteTopicDialog(inBotChat)`). **Neověřené:** bot bez svolení zakládat, iOS
+  a desktop. Téma otevřené z notifikace přečtení nehlásí (zásobník v `roadmap-konverzace.md`). Otevření z notifikace bez tématu vede do konverzace — stejně jako
   u skupiny (`AppNavigation.openChat`).
 
 #### Cesty do tématu

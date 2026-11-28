@@ -2418,6 +2418,48 @@ class TdlConversationRepository(
         )
             .toResult()
             .map { }
+            .onSuccess {
+                when {
+                    forumTopicId != null -> markBotChatRead(chatId, messageIds)
+                    directTopicId == null -> markBotTopicsRead(chatId, messageIds)
+                }
+            }
+
+    /**
+     * Téma v chatu s botem: přečtení se ohlásí i chatu. TDLib se zdrojem tématu posune jen
+     * téma (`read_forum_topic_messages`) a server chat nedopočítá — ověřeno na emulátoru: po
+     * přečtení odpovědi bota v tématu zůstal chatu v seznamu chatů odznak 1 (ve skupině s
+     * tématy server chat dopočítá sám). Daň: chat se přečte až po nejnovější zhlédnutou
+     * zprávu, takže starší nepřečtené z JINÉHO tématu chat přestane počítat; odznak toho tématu
+     * zůstane. Zaseknutý odznak chatu, který zmizí až ve „Vše", je horší.
+     */
+    private suspend fun markBotChatRead(chatId: Long, messageIds: List<Long>) {
+        val chat = client.getChat(chatId = chatId).toResult().getOrNull() ?: return
+        if (client.chatBot(chat)?.hasTopics != true) return
+        client.viewMessages(chatId = chatId, messageIds = messageIds.toLongArray(), source = MessageSourceChatHistory(), forceRead = true)
+            .toResult()
+            .onFailure { logger.w(it) { "Přečtení chatu $chatId z tématu se nepodařilo ohlásit." } }
+    }
+
+    /**
+     * Celý chat s botem s tématy („Vše", „Všechny zprávy"): přečtené zprávy z témat se ohlásí
+     * i tématům. TDLib se zdrojem historie chatu posune jen chat (`read_dialog_inbox`), téma
+     * ne, a server to tématu nedopočítá — ověřeno na emulátoru: odpověď bota přečtená ve „Vše"
+     * nechala u tématu v panelu i seznamu odznak 1. Jen u bota: ve skupině s tématy to
+     * ověřené není a každé ohlášení navíc je dotaz na server.
+     */
+    private suspend fun markBotTopicsRead(chatId: Long, messageIds: List<Long>) {
+        val chat = client.getChat(chatId = chatId).toResult().getOrNull() ?: return
+        if (client.chatBot(chat)?.hasTopics != true) return
+        val messages = client.getMessages(chatId = chatId, messageIds = messageIds.toLongArray())
+            .toResult().getOrNull()?.messages?.filterNotNull() ?: return
+        val byTopic = viewedByTopic(messages.map { ViewedMessage(it.id, (it.topicId as? MessageTopicForum)?.forumTopicId, it.isOutgoing) })
+        byTopic.forEach { (topicId, ids) ->
+            client.viewMessages(chatId = chatId, messageIds = ids.toLongArray(), source = MessageSourceForumTopicHistory(), forceRead = true)
+                .toResult()
+                .onFailure { logger.w(it) { "Přečtení tématu $topicId v chatu $chatId se nepodařilo ohlásit." } }
+        }
+    }
 
     override suspend fun markThreadRead(chatId: Long, messageIds: List<Long>): Result<Unit> =
         client.viewMessages(
