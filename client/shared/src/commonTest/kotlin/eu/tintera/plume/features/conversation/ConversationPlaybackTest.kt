@@ -8,7 +8,12 @@ import eu.tintera.plume.core.audio.VoiceKey
 import eu.tintera.plume.core.audio.VoicePlayback
 import eu.tintera.plume.core.audio.VoicePlayerControl
 import eu.tintera.plume.core.audio.VoiceSpeed
+import eu.tintera.plume.core.settings.StoredTranscript
 import eu.tintera.plume.core.settings.UnimplementedAppSettings
+import eu.tintera.plume.core.telegram.AiTextRepository
+import eu.tintera.plume.core.telegram.FixedDraft
+import eu.tintera.plume.core.telegram.SpeechTranscript
+import eu.tintera.plume.core.telegram.TextStyleOption
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.SelfDestructType
@@ -120,12 +125,29 @@ class ConversationPlaybackTest {
     private class FakeChats(premium: Boolean) : UnimplementedChatRepository() {
         override val isPremium: StateFlow<Boolean> = MutableStateFlow(premium)
         override val speechTrial: StateFlow<SpeechTrial?> = MutableStateFlow(null)
+        override val savedMessagesChatId: StateFlow<Long?> = MutableStateFlow(ACCOUNT)
     }
 
     private class FakeSettings(discreet: Boolean) : UnimplementedAppSettings() {
         override val discreetReading: StateFlow<Boolean> = MutableStateFlow(discreet)
         override val onDeviceAiEnabled: StateFlow<Boolean> = MutableStateFlow(false)
         override val onDeviceAiModels: StateFlow<AiModels> = MutableStateFlow(AiModels())
+        override val storedTranscripts = MutableStateFlow<List<StoredTranscript>>(emptyList())
+        override fun setStoredTranscripts(transcripts: List<StoredTranscript>) {
+            storedTranscripts.value = transcripts
+        }
+    }
+
+    /** Oprava přepisu od serveru: zapisuje, co dostala, a vrací [result]. */
+    private class FakeAiText(var result: Result<String> = Result.success("Ahoj, jak se máš?")) : AiTextRepository {
+        val fixed = mutableListOf<String>()
+        override val styles: StateFlow<List<TextStyleOption>> = MutableStateFlow(emptyList())
+        override suspend fun fix(text: String): Result<FixedDraft> = error("fix")
+        override suspend fun compose(text: String, styleName: String, translateTo: String, addEmojis: Boolean): Result<String> = error("compose")
+        override suspend fun fixTranscript(text: String): Result<String> {
+            fixed += text
+            return result
+        }
     }
 
     private val player = FakePlayer()
@@ -137,6 +159,8 @@ class ConversationPlaybackTest {
         state: MutableStateFlow<ConversationState>,
         discreet: Boolean = false,
         premium: Boolean = true,
+        aiText: AiTextRepository? = null,
+        transcripts: LocalTranscripts? = null,
     ) = ConversationPlayback(
         slot = TEST_SLOT,
         chatId = TEST_CHAT,
@@ -150,9 +174,10 @@ class ConversationPlaybackTest {
         voicePlayer = player,
         musicQueue = music,
         fileRepository = object : UnimplementedFileRepository() {},
-        localTranscripts = null,
+        localTranscripts = transcripts,
         onDeviceAi = null,
         speechToText = null,
+        aiText = aiText,
         openLink = { openedLinks += it },
         logger = testLogger,
     )
@@ -410,5 +435,63 @@ class ConversationPlaybackTest {
 
         assertEquals(listOf("stop"), music.calls)
         assertEquals(listOf("stop"), player.calls)
+    }
+
+    private fun transcribedVoice(id: Long, text: String) = voice(id).copy(
+        media = MessageMedia.VoiceNote(
+            fileId = id.toInt(),
+            durationSeconds = 5,
+            waveform = emptyList(),
+            isListened = true,
+            transcript = SpeechTranscript.Done(text),
+        ),
+    )
+
+    @Test
+    fun opravenyPrepisJdeDoUlozisteAPrebijePrepisOdServeru() = runTest {
+        val state = testState(transcribedVoice(1, "ahoj jak se mas"))
+        val ai = FakeAiText()
+        val transcripts = LocalTranscripts(FakeSettings(discreet = false), FakeChats(premium = true))
+        val playback = playback(state, aiText = ai, transcripts = transcripts)
+
+        playback.fixTranscript(1)
+        advanceUntilIdle()
+
+        assertEquals(listOf("ahoj jak se mas"), ai.fixed)
+        assertEquals(SpeechTranscript.Done("Ahoj, jak se máš?", fixedByAi = true), transcripts.get(TEST_CHAT, 1))
+        // Opravený se znovu neopravuje.
+        playback.fixTranscript(1)
+        advanceUntilIdle()
+        assertEquals(1, ai.fixed.size)
+    }
+
+    @Test
+    fun vTajnemChatuSePrepisNeopravuje() = runTest {
+        val state = testState(transcribedVoice(1, "ahoj"))
+        state.value = state.value.copy(info = testChatInfo().copy(isSecret = true))
+        val ai = FakeAiText()
+        val playback = playback(state, aiText = ai, transcripts = LocalTranscripts(FakeSettings(false), FakeChats(true)))
+
+        playback.fixTranscript(1)
+        advanceUntilIdle()
+
+        assertTrue(ai.fixed.isEmpty(), "text z tajného chatu nesmí na server")
+    }
+
+    @Test
+    fun nepovedenaOpravaDaHlaskuAPrepisNecha() = runTest {
+        val state = testState(transcribedVoice(1, "ahoj"))
+        val transcripts = LocalTranscripts(FakeSettings(false), FakeChats(true))
+        val playback = playback(state, aiText = FakeAiText(Result.failure(IllegalStateException("AICOMPOSE_FLOOD_PREMIUM"))), transcripts = transcripts)
+
+        playback.fixTranscript(1)
+        advanceUntilIdle()
+
+        assertNotNull(state.value.notice)
+        assertNull(transcripts.get(TEST_CHAT, 1))
+    }
+
+    private companion object {
+        const val ACCOUNT = 99L
     }
 }

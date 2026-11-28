@@ -941,9 +941,10 @@ stejně jako záložky. Co zbývá:
 - **Přepis zvuku ze souboru** (`recognizeSpeechInFile`, OGG/Opus do 1 MB, pravidla Premium jako
   u `recognizeSpeech`; výsledek přes `updateSpeechRecognitionInFile`) a jazyk hlasovky
   (`getSpeechRecognitionLanguages`) — šlo by pro náhled vlastní hlasovky před odesláním.
-- **Oprava přepisu modelem od serveru** (`fixRecognizedTextWithAi`,
-  `fixRecognizedRichMessageWithAi`) — doplní interpunkci a opraví chyby přepisu hlasovky;
-  patří k „Úpravy textu od Telegramu" (`docs/poznatky/ai-v-zarizeni.md`).
+- ~~**Oprava přepisu modelem od serveru** (`fixRecognizedTextWithAi`)~~ — hotovo („Opravit
+  pomocí AI" pod přepisem; `docs/poznatky/prohlizec-medii.md`, „Oprava přepisu modelem
+  Telegramu"). Zbývá `fixRecognizedRichMessageWithAi` (přepis jako formátovaná zpráva —
+  Plume přepis ukazuje jako holý text, nemá kam ho dát) a ověřit kolečko a iOS.
 - **Témata jako boční panel** (`Supergroup.hasForumSidebar`, `UserTypeBot.hasTopicSidebar`) —
   dnes se ukazují jako seznam jako ostatní fóra.
 - **Hudba v příběhu** (`Story.music`, `editStoryMusic`) — prohlížeč příběhů ji nepřehrává.

@@ -882,6 +882,32 @@ a `TranscribeOffer` (`core/telegram/SpeechRecognition.kt`, testy `TranscribeOffe
   **Skutečný přepis ověřený NENÍ** — chce účet s Premium. Hlasovku i kolečko posílá testovací
   bot (`sendVoice` s m4a z `say -v Zuzana`, `sendVideoNote` se záznamem obrazovky emulátoru).
 
+### Oprava přepisu modelem Telegramu
+
+Pod hotovým přepisem (od serveru i z telefonu) je „Opravit pomocí AI": model Telegramu
+(`fixRecognizedTextWithAi`, TDLib 1.8.70; `AiTextRepository.fixTranscript`) doplní diakritiku,
+interpunkci a opraví chyby rozpoznání. Logika `ConversationPlayback.fixTranscript`, tlačítko
+a štítek `TranscriptFixRow` v `items/Transcript.kt`, testy v `ConversationPlaybackTest`
+a `LocalTranscriptsTest`.
+
+- **Opravený přepis jde do `LocalTranscripts`** s `SpeechTranscript.Done.fixedByAi` (uloží se
+  i příznak, `StoredTranscript.fixedByAi`, starší záznamy ho nemají → `false`). Přepis od
+  serveru ve zprávě zůstává — měnit ho nejde — a opravený ho při kreslení přebije
+  (`rememberTranscript`). Přežije odchod z chatu i restart (ověřeno `am force-stop`).
+- **Opravený nese štítek „Opravila AI Telegramu"**: text už není doslova to, co rozpoznávač
+  slyšel, a čtenář to má vědět. Opravený se znovu neopravuje.
+- **Ne v tajném chatu** (TDLib to zakazuje — text odchází na server) a ne v kopii zprávy
+  v nabídce (`InertItemScope`, akce kopie nikam nevedou). Jen na ťuknutí.
+- **Bez Premium funguje taky**, jen omezený počet krát: pak `AICOMPOSE_FLOOD_PREMIUM` a hláška
+  o Premium (`userMessage`, tatáž jako u úprav textu). Ověřeno na testovacím účtu bez Premium
+  (669883193): oprava prošla.
+- **Ověřeno na emulátoru (Pixel 10 Pro Fold)** sondou: hlasovka od testovacího bota
+  (`say -v Zuzana`, `sendVoice`), přepis podstrčený v `VoiceNote.toMedia` (server účtu bez Premium
+  nepřepíše), ťuknutí → indikátor → „Ahoj, posílám ti hlasovku na zkoušku. Sejdeme se zítra
+  v deset u hlavního nádraží a pak půjdeme na oběd." z textu bez diakritiky a interpunkce;
+  po restartu zůstal. **Neověřeno**: kolečko (stejná cesta přes `rememberTranscript`), přepis
+  z telefonu, vyčerpání bezplatných oprav, iOS.
+
 ### Přepis v telefonu
 
 Bez Premium (a bez zkušebních přepisů) přepíše hlasovku nebo kolečko **model v telefonu** —

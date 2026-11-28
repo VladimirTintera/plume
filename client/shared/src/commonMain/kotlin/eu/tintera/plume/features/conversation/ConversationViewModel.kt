@@ -107,6 +107,7 @@ import eu.tintera.plume.core.telegram.StickerItem
 import eu.tintera.plume.core.telegram.StickerRepository
 import eu.tintera.plume.core.ui.TextClipboard
 import eu.tintera.plume.core.telegram.WidgetRepository
+import eu.tintera.plume.core.telegram.AiTextRepository
 import eu.tintera.plume.features.widget.WidgetHost
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.UrlOpener
@@ -312,6 +313,8 @@ class ConversationViewModel(
     private val sharedChats: SharedChats? = null,
     /** HTML widgety ve zprávách (dotazy na bota, sdílený stav); bez nich widget dotazy neprojdou. */
     widgetRepository: WidgetRepository? = null,
+    /** Oprava přepisu hlasovky modelem Telegramu; bez ní se „Opravit" u přepisu nenabízí. */
+    private val aiText: AiTextRepository? = null,
 ) : ViewModel() {
 
     /** Hledání místa pro sponku → Poloha (sheet [PlacePickerHost]). */
@@ -456,6 +459,7 @@ class ConversationViewModel(
         localTranscripts = localTranscripts,
         onDeviceAi = onDeviceAi,
         speechToText = speechToText,
+        aiText = aiText,
         openLink = { links.openLink(it) },
         logger = logger,
     )
@@ -2396,6 +2400,7 @@ class ConversationViewModel(
             }
             MessageAction.CycleVoiceSpeed -> voicePlayer.cycleSpeed()
             MessageAction.Transcribe -> playback.transcribe(messageId)
+            MessageAction.FixTranscript -> playback.fixTranscript(messageId)
             MessageAction.DownloadSpeechLanguage -> playback.downloadSpeechLanguage(messageId)
             is MessageAction.SeekVoice -> playback.seekVoice(messageId, action.fraction)
             // Výměnu přílohy dovoluje server zprávu po zprávě; ví to jen nabídka, která se právě zavírá.

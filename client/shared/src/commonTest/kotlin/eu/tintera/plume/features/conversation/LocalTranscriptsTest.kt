@@ -45,6 +45,18 @@ class LocalTranscriptsTest {
         assertEquals(SpeechTranscript.Done("Ahoj"), restarted.get(1, 10))
     }
 
+    /** Přepis opravený modelem Telegramu si příznak nese i přes restart. */
+    @Test
+    fun opravenyPrepisSiPriznakPamatuje() = transcriptsTest { path, scope ->
+        val settings = DataStoreAppSettings(createSettingsDataStore(path), scope)
+        LocalTranscripts(settings, FakeChatRepository()).set(1, 10, SpeechTranscript.Done("Ahoj.", fixedByAi = true))
+        withTimeout(WAIT_MS) { settings.storedTranscripts.first { it.isNotEmpty() } }
+
+        val restarted = LocalTranscripts(settings, FakeChatRepository())
+        val state = withTimeout(WAIT_MS) { restarted.state.first { it.isNotEmpty() } }
+        assertEquals(SpeechTranscript.Done("Ahoj.", fixedByAi = true), state[1L to 10L])
+    }
+
     /** Rozpracovaný v paměti přebíjí uložený (opakovaný přepis téže zprávy). */
     @Test
     fun pametPrebijiUlozeny() = transcriptsTest { path, scope ->

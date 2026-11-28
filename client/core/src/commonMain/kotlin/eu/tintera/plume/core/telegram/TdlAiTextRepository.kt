@@ -57,6 +57,11 @@ class TdlAiTextRepository(
                 )
             }
 
+    override suspend fun fixTranscript(text: String): Result<String> =
+        client.fixRecognizedTextWithAi(text = FormattedText(text = text, entities = emptyArray()))
+            .toResult()
+            .map { it.text }
+
     override suspend fun compose(text: String, styleName: String, translateTo: String, addEmojis: Boolean): Result<String> =
         client.composeTextWithAi(
             text = FormattedText(text = text, entities = emptyArray()),

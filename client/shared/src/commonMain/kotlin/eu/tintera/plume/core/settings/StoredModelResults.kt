@@ -13,6 +13,11 @@ data class StoredTranscript(
     val messageId: Long,
     val text: String,
     val savedAt: Long,
+    /**
+     * Přepis opravil model Telegramu (`fixRecognizedTextWithAi`) — ukládá se i oprava přepisu
+     * od serveru. Výchozí `false`: starší záznamy pole nemají.
+     */
+    val fixedByAi: Boolean = false,
 )
 
 /** Hotový popis fotky z modelu v telefonu, uložený v [AppSettings]. [accountId] drží účty od sebe. */

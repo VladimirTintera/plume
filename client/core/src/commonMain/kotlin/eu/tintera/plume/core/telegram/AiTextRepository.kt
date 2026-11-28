@@ -21,6 +21,12 @@ interface AiTextRepository {
     suspend fun fix(text: String): Result<FixedDraft>
 
     /**
+     * Opraví PŘEPIS řeči (`fixRecognizedTextWithAi`, TDLib 1.8.70): chyby rozpoznání
+     * a interpunkci. Jiné volání než [fix] — model ví, že jde o mluvené slovo, a změny nevyznačuje.
+     */
+    suspend fun fixTranscript(text: String): Result<String>
+
+    /**
      * Přepíše text: stylem [styleName] ([TextStyleOption.name]; prázdný = styl nechat), přeloží
      * ho do jazyka [translateTo] (kód jako u překladu zpráv; prázdný = nepřekládat) a s [addEmojis]
      * do něj doplní emoji. Volby jdou kombinovat, server je vyřídí jedním dotazem.
