@@ -213,8 +213,11 @@ fun MyQrCodeSheet(onDismiss: () -> Unit, viewModel: MyQrCodeViewModel = koinView
                  * dovolí výška, a zbytek se roluje vedle něj.
                  */
                 val qrSize = (maxHeight - 48.dp).coerceIn(QR_MIN_SIZE, QR_MAX_SIZE)
+                // Profil a tlačítka na střed výšky kódu: nahoře u horní hrany pod nimi zbylo prázdno
+                // a dvojice vedle sebe nepůsobila jako celek.
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
                 ) {
                     qrCode(Modifier.size(qrSize))
