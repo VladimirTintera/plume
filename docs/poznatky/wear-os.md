@@ -154,7 +154,9 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 - `ChatRepository.chats()` jako na telefonu; repository seznam po přihlášení načte sama.
   Karta: fotka chatu a název, náhled poslední zprávy (`UiText.resolve()`), v rohu odznak
   nepřečtených, a když nic nečeká, čas poslední zprávy (dnes hodina, jinak datum).
-- **Odznak nepřečtených** (`UnreadBadge`): vyplněná pilulka s počtem v `primary`, nad 99 „99+".
+- **Odznak nepřečtených** (`UnreadBadge`): vyplněná pilulka s počtem v `primary`, nad 99 „99+"
+  (`unreadBadgeText` z `:client:ui-model`); počet se přetáčí jako na telefonu (`RollingNumber`
+  z `:client:ui-components`).
   Holé číslo v rohu karty splývalo s časem u ostatních chatů a nepřečtený chat nebyl na první
   pohled vidět. Ztlumený chat má odznak tlumený (`surfaceContainerHigh`), ručně označený jako
   nepřečtený bez počtu jen tečku. Ověřeno na emulátoru 2026-10-24 (chat služby Telegram s 1).

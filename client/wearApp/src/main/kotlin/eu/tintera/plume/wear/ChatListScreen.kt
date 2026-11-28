@@ -1,6 +1,8 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.layout.Spacer
+import eu.tintera.plume.ui.model.unreadBadgeText
+import eu.tintera.plume.ui.components.RollingNumber
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.components.avatarShape
@@ -245,11 +247,12 @@ private fun UnreadBadge(count: Int, muted: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         if (count > 0) {
-            Text(
-                if (count > MAX_BADGE) "$MAX_BADGE+" else count.toString(),
+            // Přetáčí se jako na telefonu (RollingNumber z :client:ui-components), strop 99+.
+            RollingNumber(
+                count,
                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = content,
-                maxLines = 1,
+                format = { unreadBadgeText(it, maxCount = MAX_BADGE) },
             )
         }
     }

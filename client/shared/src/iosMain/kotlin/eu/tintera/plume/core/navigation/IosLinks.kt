@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.navigation
 
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.ui.model.isTelegramLink
 import org.koin.core.Koin
 
 /**

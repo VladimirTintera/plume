@@ -1,6 +1,10 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.layout.Arrangement
+import eu.tintera.plume.core.ui.resolve
+import eu.tintera.plume.ui.model.restrictionText
+import eu.tintera.plume.ui.model.votesText
+import eu.tintera.plume.ui.model.subtitleText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,24 +35,12 @@ import androidx.wear.compose.material3.OutlinedButton
 import androidx.wear.compose.material3.Text
 import eu.tintera.plume.core.telegram.ChatPoll
 import eu.tintera.plume.core.telegram.PollAnswer
-import eu.tintera.plume.core.telegram.PollRestriction
 import eu.tintera.plume.core.telegram.QuizMark
 import eu.tintera.plume.core.telegram.quizMark
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.poll_kind_anonymous
-import eu.tintera.plume.resources.poll_kind_anonymous_quiz
-import eu.tintera.plume.resources.poll_kind_closed
-import eu.tintera.plume.resources.poll_kind_public
-import eu.tintera.plume.resources.poll_kind_quiz
-import eu.tintera.plume.resources.poll_no_votes
 import eu.tintera.plume.resources.poll_percent
-import eu.tintera.plume.resources.poll_restricted_country
-import eu.tintera.plume.resources.poll_restricted_membership
-import eu.tintera.plume.resources.poll_restricted_other
 import eu.tintera.plume.resources.poll_results_hidden
 import eu.tintera.plume.resources.poll_vote_button
-import eu.tintera.plume.resources.poll_votes
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -66,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 fun MessagePoll(poll: ChatPoll, outgoing: Boolean, onVote: (List<Int>) -> Unit) {
     val onBubble = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(pollKind(poll), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        Text(poll.subtitleText(nowSeconds = System.currentTimeMillis() / 1000).resolve(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         Text(poll.question, style = MaterialTheme.typography.titleSmall, color = onBubble)
         when {
             poll.isVoting -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -91,8 +83,7 @@ fun MessagePoll(poll: ChatPoll, outgoing: Boolean, onVote: (List<Int>) -> Unit) 
             Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(
-            if (poll.totalVoters > 0) pluralStringResource(Res.plurals.poll_votes, poll.totalVoters, poll.totalVoters)
-            else stringResource(Res.string.poll_no_votes),
+            poll.votesText().resolve(),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -152,29 +143,11 @@ private fun ResultRow(poll: ChatPoll, option: PollAnswer, onBubble: Color) {
     }
 }
 
+/**
+ * Proč hlasovat nejde (`restrictionText` z :client:ui-model, jako na telefonu), a po hlasování,
+ * že výsledky přijdou až po skončení — na hodinkách bez dalšího řádku, kam by to šlo napsat.
+ */
 @Composable
-private fun pollKind(poll: ChatPoll): String = stringResource(
-    when {
-        poll.isClosed -> Res.string.poll_kind_closed
-        poll.quiz != null && poll.isAnonymous -> Res.string.poll_kind_anonymous_quiz
-        poll.quiz != null -> Res.string.poll_kind_quiz
-        poll.isAnonymous -> Res.string.poll_kind_anonymous
-        else -> Res.string.poll_kind_public
-    },
-)
-
-/** Proč hlasovat nejde (omezení serveru), nebo že výsledky přijdou až po skončení. */
-@Composable
-private fun restrictionText(poll: ChatPoll): String? = when {
-    // Uzavřenou ukazuje druh ankety, neodeslanou (vlastní odesílanou) nic — tam se hlasovat nečeká.
-    poll.restriction != null && poll.restriction != PollRestriction.Closed &&
-        poll.restriction != PollRestriction.NotSent && !poll.hasVoted && !poll.isClosed -> stringResource(
-        when (poll.restriction) {
-            PollRestriction.MembershipRequired -> Res.string.poll_restricted_membership
-            PollRestriction.CountryRestricted -> Res.string.poll_restricted_country
-            else -> Res.string.poll_restricted_other
-        },
-    )
-    poll.hasVoted && !poll.canSeeResults -> stringResource(Res.string.poll_results_hidden)
-    else -> null
-}
+private fun restrictionText(poll: ChatPoll): String? =
+    poll.restrictionText?.let { stringResource(it) }
+        ?: stringResource(Res.string.poll_results_hidden).takeIf { poll.hasVoted && !poll.canSeeResults }

@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.navigation.LinkOpenRequests
-import eu.tintera.plume.core.navigation.isTelegramLink
+import eu.tintera.plume.ui.model.isTelegramLink
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.userMessage

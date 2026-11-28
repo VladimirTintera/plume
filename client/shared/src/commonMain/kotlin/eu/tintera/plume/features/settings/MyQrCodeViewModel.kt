@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.tintera.plume.core.files.MediaSharer
 import eu.tintera.plume.core.navigation.LinkOpenRequests
-import eu.tintera.plume.core.navigation.isTelegramLink
+import eu.tintera.plume.ui.model.isTelegramLink
 import eu.tintera.plume.core.telegram.AccountInfo
 import eu.tintera.plume.core.telegram.AccountRepository
 import eu.tintera.plume.core.telegram.ContactLink

@@ -73,6 +73,7 @@ shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravid
    `ui-components`. Opraveno bliknutí fajfek, délky bez hodin a bloky po 10 minutách na
    hodinkách. Alba, odkazy Telegramu a texty ankety přešly do fáze 4 k jejich komponentám.
 4. **Kreslené komponenty** — hotovo: lem příběhů, vlnovka, ikona stavu doručení.
-   **4b:** odznak nepřečtených (`RollingNumber`), citace, a pravidla alb, odkazů Telegramu
-   a textů ankety.
+   **4b** — hotovo: `RollingNumber` bez material3 (odznaky na TV a hodinkách se přetáčejí,
+   strop jako parametr), pružiny v `PlumeMotion`, pravidla alb, odkazů Telegramu a textů ankety.
+   Citace zůstává po platformě (rozložení), její pravidla sdílená jsou.
 5. **Text s entitami** (stavba `AnnotatedString`): největší a nejrizikovější kus, proto naposled.

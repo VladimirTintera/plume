@@ -40,6 +40,8 @@ kotlin {
             implementation(libs.compose.runtime)
             // `api`: Color, FontFamily a TextStyle jsou v API tokenů.
             api(libs.compose.ui)
+            // `api`: pružiny PlumeMotion (FiniteAnimationSpec) jsou v API tokenů.
+            api(libs.compose.animation)
             implementation(libs.compose.resources)
             // Fonty (Figtree, Bricolage Grotesque) v `Res`.
             implementation(projects.client.resources)

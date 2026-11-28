@@ -26,6 +26,8 @@ kotlin {
 
 dependencies {
     implementation(projects.client.shared)
+    // Rozpoznání odkazu Telegramu (isTelegramLink) pro intent zvenčí; pravidla UI jsou v ui-model.
+    implementation(projects.client.uiModel)
 
     implementation(libs.androidx.activity.compose)
 

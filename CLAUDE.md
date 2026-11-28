@@ -550,7 +550,8 @@ a splývajících ploch vznikají skoro vždy z ohýbání standardu, ne z jeho 
 - **Rozhoduje se z CÍLOVÝCH barev, ne z právě animovaných.** Barva bubliny se při zvýraznění
   prolíná; kdyby se kontrast počítal z okamžité hodnoty, přepnul by akcent uprostřed přechodu
   skokem. Výsledek se pak prolíná spolu s ní (`bubble-accent` v `MessageFrame`).
-- **Animace nechávej na `MotionScheme`** (`AppMotion` v `app/root/presentation/theme/Motion.kt`).
+- **Animace nechávej na `MotionScheme`** (`AppMotion` v `app/root/presentation/theme/Motion.kt`,
+  hodnoty pružin v `PlumeMotion` z `:client:ui-tokens`, které berou i sdílené komponenty na TV a hodinkách).
   Spatial specy mají jemný bounce (dampingRatio 0.6–0.78), effects specy bounce nemají — overshoot
   u alphy/barvy se ořízne do [0,1] a působí jako bliknutí.
   **I přechody `AnimatedVisibility` / `AnimatedContent`** — `fadeIn()` nebo `expandVertically()`
@@ -603,7 +604,8 @@ a splývajících ploch vznikají skoro vždy z ohýbání standardu, ne z jeho 
   (`checkedIconColor` / `uncheckedIconColor`), ikona je dekorace bez popisu — stav čte čtečka
   z řádku (`toggleable(role = Switch)`). Vypnutý jezdec s ikonou je větší než prázdný; M3 to
   tak má. Ověřeno na emulátoru ve světlém i tmavém motivu (Vzhled, Notifikace).
-- **Počty se přetáčejí** (`RollingNumber` v `core/ui`): odznak nepřečtených v seznamu chatů,
+- **Počty se přetáčejí** (`RollingNumber` z `:client:ui-components`, na telefonu obal v `core/ui`
+  s písmem a barvou z M3; i odznaky na TV a hodinkách se stropem přes `unreadBadgeText`): odznak nepřečtených v seznamu chatů,
   počet u složky a u archivu v menu účtu, odznaky zmínek a reakcí v konverzaci i „N nových
   zpráv" na tlačítku dolů. Přetočí se jen změněné číslice, párované ODZADU (9 → 10 přetočí
   jednotky, desítky naskočí); roste-li číslo, přijíždějí zdola. Směr se bere z celého čísla,

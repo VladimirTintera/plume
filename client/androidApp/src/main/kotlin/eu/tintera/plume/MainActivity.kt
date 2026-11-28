@@ -19,7 +19,7 @@ import eu.tintera.plume.core.calls.CallRequests
 import eu.tintera.plume.core.navigation.ChatOpenRequests
 import eu.tintera.plume.core.telegram.CallRepository
 import eu.tintera.plume.core.navigation.LinkOpenRequests
-import eu.tintera.plume.core.navigation.isTelegramLink
+import eu.tintera.plume.ui.model.isTelegramLink
 import eu.tintera.plume.core.notifications.NotificationIntents
 import eu.tintera.plume.core.share.ShareIntake
 import eu.tintera.plume.core.ui.KeyboardShortcutOverview

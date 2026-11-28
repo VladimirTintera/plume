@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.Image
+import eu.tintera.plume.ui.model.groupAlbums
 import eu.tintera.plume.ui.model.hasSpoiler
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
@@ -333,19 +334,8 @@ private sealed interface Entry {
     data class Message(val album: List<ChatMessage>, override val key: Any) : Entry
 }
 
-/** Po sobě jdoucí zprávy (od nejstarší) složené do alb; zpráva mimo album je album o jedné zprávě. */
-internal fun albums(messages: List<ChatMessage>): List<List<ChatMessage>> {
-    val groups = mutableListOf<MutableList<ChatMessage>>()
-    for (message in messages) {
-        val last = groups.lastOrNull()
-        if (last != null && message.mediaAlbumId != 0L && last.first().mediaAlbumId == message.mediaAlbumId) {
-            last += message
-        } else {
-            groups += mutableListOf(message)
-        }
-    }
-    return groups
-}
+/** Sousední zprávy téhož alba v jedné bublině (`groupAlbums` z :client:ui-model, jako telefon). */
+internal fun albums(messages: List<ChatMessage>): List<List<ChatMessage>> = groupAlbums(messages)
 
 /** Zprávy od nejnovější, s předělem dne za poslední (v čase první) zprávou každého dne. */
 private fun conversationEntries(messages: List<ChatMessage>, keyOf: (Long) -> Long): List<Entry> {

@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.widget
 
 import eu.tintera.plume.core.accounts.AccountSlot
+import eu.tintera.plume.ui.model.unreadBadgeText
 import androidx.glance.unit.ColorProvider
 import eu.tintera.plume.ui.components.avatarMaskDrawable
 import eu.tintera.plume.ui.model.avatarTone
@@ -301,7 +302,7 @@ private fun UnreadBadge(count: Int, quiet: Boolean = false) {
             .padding(horizontal = 7.dp),
     ) {
         Text(
-            text = if (count > MAX_BADGE) "$MAX_BADGE+" else count.toString(),
+            text = unreadBadgeText(count, maxCount = MAX_BADGE),
             style = TextStyle(
                 color = if (quiet) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onPrimary,
                 fontSize = 12.sp,
