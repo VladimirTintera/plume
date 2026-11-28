@@ -23,8 +23,11 @@ interface WidgetHost {
      */
     val accountId: StateFlow<Long?>
 
-    /** Druh chatu pro `TelegramWidget.chatType`; `null` = neznámý. */
-    fun chatType(): WidgetChatType?
+    /**
+     * Druh chatu pro `TelegramWidget.chatType` a pro pravidla dotazů na pozadí; `null`, dokud
+     * konverzace nenačte informace o chatu — widget do té doby počká.
+     */
+    val chatType: StateFlow<WidgetChatType?>
 
     suspend fun viewer(): WidgetViewer?
 

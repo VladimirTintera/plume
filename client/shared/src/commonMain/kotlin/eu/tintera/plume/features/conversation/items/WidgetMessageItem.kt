@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -67,6 +69,16 @@ internal data class WidgetMessageItem(
                     .clip(shape)
                     .background(bubbleColor),
             ) {
+                CardContent(hasHeader, hasCaption)
+            }
+        }
+    }
+
+    @Composable
+    private fun MessageBodyScope.CardContent(hasHeader: Boolean, hasCaption: Boolean) {
+        // Karta místo widgetu (nabídka, desktop) kreslí ikonu a text barvou popředí bubliny.
+        CompositionLocalProvider(LocalContentColor provides onBubbleColor) {
+            Column {
                 if (hasHeader) {
                     quoted?.let { QuotePart(it, partnerName) }
                     CardHeader(withName = true)
@@ -114,8 +126,8 @@ internal data class WidgetMessageItem(
         val dark = colors.surface.luminance() < DARK_LUMINANCE
         val fontSize = messageTextStyle().fontSize.value
         val error = accentOn(background = bubbleColor, accent = colors.error, fallback = onBubbleColor)
-        val theme = remember(bubbleColor, onBubbleColor, accent, insetColor, error, dark, fontSize) {
-            widgetTheme(WidgetColors(bubbleColor, onBubbleColor, accent, insetColor, error), dark, fontSize)
+        val theme = remember(bubbleColor, onBubbleColor, accent, error, dark, fontSize) {
+            widgetTheme(WidgetColors(bubbleColor, onBubbleColor, accent, error), dark, fontSize)
         }
         val haptics = LocalHapticFeedback.current
         WidgetFrame(

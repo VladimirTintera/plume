@@ -117,8 +117,14 @@ actual fun WidgetWebView(
                             return true
                         }
 
-                        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse =
-                            WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                        // Hlavní rámec je sám dokument widgetu (`loadDataWithBaseURL` ho načítá jako
+                        // požadavek na `data:`) — ten projít musí; jinam ho nepustí `shouldOverrideUrlLoading`.
+                        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                            if (request.isForMainFrame) {
+                                null
+                            } else {
+                                WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                            }
                     }
                     val gestures = GestureDetector(
                         context,

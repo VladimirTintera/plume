@@ -861,3 +861,93 @@ nese náhled v seznamu chatů, citace i notifikace. Pravidlo je čistá funkce `
   „Odmítnutý hovor" (odmítnutý z notifikace) a „Zmeškaný hovor" (volající zavěsil), volající
   u obou „Cancelled call" — tak to pravidlo `callOutcome` chce, odchozí nedovolaný je vždycky
   zrušený.
+
+### Widgety ve zprávách
+
+HTML widget od bota (`MessageWidget`, TDLib 1.8.70, Bot API 10.4): jeden HTML soubor s inline
+CSS a JS, který se kreslí přímo v bublině. `ChatMessage.widget` (`ChatWidget`), popisek je
+`text` jako u fotky; kreslí `WidgetMessageItem`, běh řídí `features/widget/` (`WidgetFrame`,
+most `WidgetBridge`, dokument `WidgetDocument`, motiv `WidgetTheme`), WebView je
+`core/webview/WidgetWebView` a volání na server `WidgetRepository` v `core`. Oficiální návod:
+[core.telegram.org/bots/widgets](https://core.telegram.org/bots/widgets).
+
+- **Oficiální klienti widget NESPOUŠTĚJÍ ve WebView**, ale v QuickJS nad vlastním DOM a layoutem
+  s povolenou podmnožinou HTML/CSS (profil 1) a s tvrdými limity (300 ms CPU za vteřinu, 8 MB,
+  2000 uzlů). Plume bere WebView — vlastní sandbox by byl projekt na měsíce. Důsledky:
+  WebView umí VÍC, než profil dovoluje (widget může vypadat jinak než v Telegramu), a limity
+  nevynutíme; renderer WebView je ale oddělený proces se sandboxem prohlížeče.
+- **Síť je zavřená třikrát**: CSP v dokumentu (`default-src 'none'`, obrázky a písma jen
+  `data:`), WebView samo (Android `blockNetworkLoads` a prázdná 403 pro každý požadavek mimo
+  hlavní rámec, obě platformy ruší každou navigaci) a skript `TelegramWidget` přepíše `fetch`,
+  `XMLHttpRequest`, `WebSocket`… na `NetworkDisabledError`, jak to Bot API popisuje. Ověřeno
+  sondou: `fetch` hodí `NetworkDisabledError`, `<img src="https://…">` se nenačte (CSP v logu).
+  - **`shouldInterceptRequest` NESMÍ odmítnout hlavní rámec**: `loadDataWithBaseURL` načítá
+    dokument jako požadavek na `data:` a s 403 pro všechno ukázalo WebView „Webpage not
+    available". Hlavní rámec hlídá `shouldOverrideUrlLoading`.
+- **Dokument**: naše hlavička (CSP, výchozí styl, skript) PŘED HTML od bota a jeho `<!DOCTYPE>`
+  pryč — cokoli před doctype přepne stránku do quirks módu. Meta CSP před `<html>` od bota
+  parser posadí do `<head>`, kde platí. Data vložená do `<script>` se escapují (`</` → `<\/`,
+  U+2028/2029), jinak by stav od bota s `</script>` dokument rozbil.
+- **Origin je na účet, chat a zprávu** (`https://w<účet>-c<chat>-m<zpráva>.widget.plume.invalid`):
+  Web Storage widgetu je tak „na zprávu" (Bot API) a dva účty se nepotkají ani v chatu se
+  stejným botem (id chatu = id bota, id zpráv se opakují). Proto ani profily WebView nejsou
+  potřeba.
+- **Pravidla hlídá APLIKACE, ne skript** (`WidgetBridge`, testy `WidgetBridgeTest`). Kód bota
+  běží v téže stránce a most umí volat napřímo:
+  - **Ťuknutí hlásí WebView z dotyků** (Android `GestureDetector` nad `setOnTouchListener`,
+    který nic nespotřebuje; iOS gesture recognizery se souběžným rozpoznáváním), ne stránka.
+    Jedno ťuknutí odemkne jedno volání (`request`, `copyText`, `openLink`, `openTelegramLink`),
+    a jen do 3 s: na emulátoru přišla zpráva ze stránky 600 ms po zvednutí prstu a s vteřinovým
+    oknem jednou nestihla (odkaz se neotevřel).
+  - **Dotaz bez ťuknutí** jen v soukromém chatu, u originálu a s `canSendBackgroundQueries`,
+    nejvýš jednou za 5 s; jeden dotaz naráz (`BUSY`); délky a tvar adres podle Bot API.
+  - **Peněženka TON se odmítá** (`wallet: null`, dotaz s `wallet: true` → `NOT_ALLOWED`) —
+    `request(…, {wallet: true})` by uživateli bez peněženky jednu ZALOŽIL.
+- **`chatType` přijde s informacemi o chatu**, chvíli po prvních zprávách. Widget na něj počká
+  (`WidgetHost.chatType` je tok): s hodnotou z první kompozice měl widget `chatType: null`
+  a dotaz na pozadí v soukromém chatu neprošel (ověřeno sondou).
+- **Most, ovladač a příznak startu patří JEDNOMU dokumentu** (`remember(document)`). Změna
+  motivu znamená nové WebView (`prefers-color-scheme` čte Android z motivu kontextu při
+  vytvoření) a `onRelease` starého proběhne až po `factory` nového — sdílený ovladač tím přišel
+  o spojení s novou stránkou, doručování se tiše zahazovalo a widget zůstal v barvách
+  z okamžiku přepnutí (bílý text na světlé bublině).
+- **`prefers-color-scheme` je motiv CHATU** (Bot API): Android `ContextThemeWrapper`
+  (`Theme_DeviceDefault` / `_Light`, od Androidu 13 ho WebView bere z `isLightTheme`)
+  a vypnuté algoritmické ztmavení, iOS `overrideUserInterfaceStyle`. Ověřeno přepnutím
+  `cmd uimode night` (`media: dark`).
+- **Barvy jsou z bubliny** (`themeParams`, `--tg-theme-*`): pozadí bublina, text její popředí,
+  tlačítko a odkaz akcent bubliny. **Druhá plocha je bublina tónovaná popředím**, ne
+  `insetColor`: widgety na ni píšou `text_color` a `tertiaryContainer` byl v odchozí bublině
+  světlý — bílý text nebyl vidět.
+- **Výška**: pevná od bota, jinak podle obsahu (`ResizeObserver` → zpráva `size`), vždy
+  50–600; změřená se pamatuje v procesu (`WidgetHeights`), aby položka při scrollu zpátky
+  nezačínala na zástupné výšce. Čas v bublině není, takže `contentSafeAreaInset` je nula.
+- **Gesta**: svislý tah po widgetu posouvá konverzaci (WebView bez rolovatelného obsahu tah
+  nevezme — ověřeno). Podržení otevře nabídku nad zprávou; vlastní podržení WebView (výběr,
+  nabídka odkazu) je vypnuté. Jemné dělení podle `touch-action` (vodorovný tah widgetu) není.
+- **Kopie zprávy v nabídce widget NESPOUŠTÍ** (`ItemWidgets.host() == null`): druhé WebView by
+  pustilo kód bota podruhé i s dotazy na pozadí. Je tam karta stejné výšky — stejná jako na
+  desktopu, který WebView nemá.
+- **`openLink` se potvrzuje vždycky** (`ConversationDialog.ConfirmLink`, celá adresa), ne přes
+  `ConversationLinks.openLink`: ten se nejdřív ptá serveru na přihlášení a web, který ho nechce,
+  otevře bez potvrzení. `openTelegramLink` jde cestou odkazů ve zprávách.
+- **Stav**: `chatData` a statický `publicData` přichází úpravou zprávy (`updateMessageContent`),
+  sdílený `publicData` dotazem `getWidgetPublicData`, jen když o to widget požádal
+  (`watchPublicData`), je na obrazovce a aplikace v popředí, v periodě od serveru.
+- **Bot API widgety běžným botům NEPUSTÍ** (od 13. 11. 2026 po hlášení o spouštění kódu bez
+  ťuknutí): `sendWidget` testovacího bota vrátí `INPUT_MEDIA_WIDGET_NOT_ALLOWED`. Skutečnou
+  zprávu s widgetem si tedy nevyrobíme.
+  - **Ověřuje se sondou** (necommituje se): v `toChatMessageContent` udělat ze zprávy
+    `#widget1` v Uložených `ChatWidget` s testovacím HTML (motiv, `request`, `copyText`,
+    `openLink`, růst výšky, haptika, `fetch` a obrázek z webu, `localStorage`). Dotaz projde
+    TDLib až na server a vrátí `MESSAGE_ID_INVALID` → widget dostane `FAILED`; to stačí
+    na ověření cesty.
+  - **Ověřeno na emulátoru (Pixel 10 Pro Fold, Android 17)**: vykreslení s popiskem, motiv
+    z odchozí bubliny, výška podle obsahu i růst, `viewer`, `chatType: private`, dotaz po
+    ťuknutí i na pozadí až na server, potvrzení odkazu, haptika (`constant=23` pro
+    `impactOccurred('medium')`), podržení → nabídka s kartou místo widgetu, scroll přes widget,
+    tmavý režim, zablokovaná síť. **Neověřeno**: iOS (jen přeložené), skutečný widget ze
+    serveru, sdílený widget a dotazování jeho stavu, kopírování (Android 13+ ukazuje vlastní
+    okénko), Web Storage přes restart aplikace (jednou přežil, jednou byl prázdný).
+  - **Na Foldu nehledat Uložené přes hledání a ťuknutí podle výpisu**: výsledky se po načtení
+    sponzorovaného chatu přeskládají a ťuknutí dvakrát otevřelo reklamu (skutečný účet).

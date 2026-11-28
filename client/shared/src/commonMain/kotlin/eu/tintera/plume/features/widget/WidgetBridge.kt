@@ -134,8 +134,13 @@ internal class WidgetBridge(
     }
 
     companion object {
-        /** Ťuknutí odemyká volání jen chvíli — obsluha kliknutí ho musí zavolat hned. */
-        const val TAP_WINDOW_MS = 1_000L
+        /**
+         * Ťuknutí odemyká volání jen chvíli — obsluha kliknutí ho má zavolat hned. Okno je
+         * schválně volné: na emulátoru přišla zpráva ze stránky až 600 ms po zvednutí prstu
+         * (a s vteřinovým oknem občas nestihla). Zneužít to nejde — ťuknutí je pořád jedno
+         * na volání a hlásí ho WebView, ne stránka.
+         */
+        const val TAP_WINDOW_MS = 3_000L
 
         /** Dotaz na pozadí nejvýš jednou za 5 s (Bot API). */
         const val BACKGROUND_INTERVAL_MS = 5_000L

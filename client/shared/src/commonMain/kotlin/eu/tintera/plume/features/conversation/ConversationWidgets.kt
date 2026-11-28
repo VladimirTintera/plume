@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation
 
 import eu.tintera.plume.core.ui.UiText
+import eu.tintera.plume.core.telegram.ChatInfo
 import eu.tintera.plume.core.telegram.WidgetErrorCode
 import eu.tintera.plume.core.telegram.WidgetPublicState
 import eu.tintera.plume.core.telegram.WidgetQueryResult
@@ -12,6 +13,10 @@ import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.message_widget_text_copied
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -41,15 +46,17 @@ internal class ConversationWidgets(
 
     private var cachedViewer: WidgetViewer? = null
 
-    override fun chatType(): WidgetChatType? {
-        val info = state.value.info ?: return null
-        return when {
-            info.isChannel -> WidgetChatType.Channel
-            // Základní skupinu od supergroupy `ChatInfo` nerozliší; základních skupin skoro není
-            // (první úprava je převede) a widgety ve skupinách server zatím nepustí vůbec.
-            info.isGroup -> WidgetChatType.Supergroup
-            else -> WidgetChatType.Private
-        }
+    override val chatType: StateFlow<WidgetChatType?> = state
+        .map { it.info?.widgetChatType() }
+        .distinctUntilChanged()
+        .stateIn(scope, SharingStarted.Eagerly, state.value.info?.widgetChatType())
+
+    private fun ChatInfo.widgetChatType(): WidgetChatType = when {
+        isChannel -> WidgetChatType.Channel
+        // Základní skupinu od supergroupy `ChatInfo` nerozliší; základních skupin skoro není
+        // (první úprava je převede) a widgety ve skupinách server zatím nepustí vůbec.
+        isGroup -> WidgetChatType.Supergroup
+        else -> WidgetChatType.Private
     }
 
     override suspend fun viewer(): WidgetViewer? =
