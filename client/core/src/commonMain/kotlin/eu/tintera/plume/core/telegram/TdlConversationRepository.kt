@@ -3351,10 +3351,22 @@ class TdlConversationRepository(
      */
     private suspend fun Message.toChatMessage(isGroup: Boolean): ChatMessage {
         val overlay = ephemeralContent
-        val message = (if (overlay != null) withEphemeralContent(overlay) else this).toChatMessageContent(isGroup)
+        val message = (if (overlay != null) withEphemeralContent(overlay) else this).toChatMessageContent(isGroup).withEmojiCount()
         val receiver = receiverId?.plainId()
         if (overlay == null && receiver == null) return message
         return message.copy(ephemeral = ephemeralOf(receiver, replacesOriginal = overlay != null))
+    }
+
+    /**
+     * Doplní [ChatMessage.emojiOnlyCount]. TDLib se ptá jen u textu, který emoji být může
+     * ([mayBeOnlyEmoji]) — u běžné věty by dotaz za každou zprávu historie byl zbytečný.
+     * Samostatná funkce, ne pole v [toChatMessageContent] (obří suspend funkce, viz [externalReply]).
+     */
+    private suspend fun ChatMessage.withEmojiCount(): ChatMessage {
+        if (!mayBeOnlyEmoji(text, entities)) return this
+        val ranges = client.getTextEmojiRanges(text = text).toResult().getOrNull()?.ranges ?: return this
+        val count = emojiOnlyCount(text, ranges.map { it.offset to it.length })
+        return if (count > 0) copy(emojiOnlyCount = count) else this
     }
 
     /** Komu mizející zpráva patří: `receiverName` jen u cizího příjemce (vlastní příkaz botovi). */

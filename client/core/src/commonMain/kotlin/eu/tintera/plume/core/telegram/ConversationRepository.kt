@@ -1733,6 +1733,13 @@ data class ChatMessage(
      */
     val entities: List<MessageEntity>,
     /**
+     * Kolik emoji je v [text], když v něm **není nic jiného** (jen mezery a vlastní emoji); jinak 0.
+     * Spočítá ho TDLib (`getTextEmojiRanges`, [emojiOnlyCount]), protože zná celý Unicode —
+     * i klávesové emoji (1️⃣) a nová emoji, která by vlastní tabulka rozsahů minula. Podle něj
+     * se zpráva kreslí velká a bez bubliny (`messageKind` v `:client:ui-model`).
+     */
+    val emojiOnlyCount: Int = 0,
+    /**
      * Náš popis zprávy, která vlastní text nemá — servisní oznámení („Skupina X vytvořena"),
      * „Anketa: otázka", „Tenhle typ zprávy zatím neumíme zobrazit". [text] je pak prázdný.
      *

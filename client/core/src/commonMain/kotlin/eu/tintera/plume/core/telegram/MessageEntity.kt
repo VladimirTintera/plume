@@ -7,8 +7,8 @@ package eu.tintera.plume.core.telegram
  * kód. Bez nich je z odkazu jen text, na který se nedá kliknout.
  *
  * **[offset] i [length] jsou v UTF-16 jednotkách**, tedy přesně v tom, čím indexuje Kotlin
- * `String`. Žádný přepočet se nedělá; zároveň se s nimi nesmí míchat počítání shluků emoji
- * (`emojiClusterCount`), které jde po grafémech.
+ * `String`. Žádný přepočet se nedělá; zároveň se s nimi nesmí míchat počítání emoji
+ * ([ChatMessage.emojiOnlyCount]), které jde po celých emoji.
  *
  * Rozsahy se **můžou vnořovat** (tučný text uvnitř odkazu), ale nesmí se křížit. Vykreslení s tím
  * počítá tak, že každý rozsah jen přidá svůj styl na daný úsek — vnoření tím vznikne samo.
@@ -132,3 +132,34 @@ sealed interface DateTimeFormat {
 
 /** Podrobnost části data nebo času: vynechat, krátce („17. 3. 22", „22:45"), dlouze („17. března 2022", „22:45:00"). */
 enum class DateTimePrecision { None, Short, Long }
+
+/**
+ * Může [text] být jen pár emoji? Krátký, bez písmen a bez formátování kromě vlastních emoji.
+ * Jen síto před dotazem na TDLib ([emojiOnlyCount]): co projde, rozhodne TDLib.
+ */
+internal fun mayBeOnlyEmoji(text: String, entities: List<MessageEntity>): Boolean =
+    text.isNotBlank() &&
+        text.length <= MAX_EMOJI_ONLY_TEXT &&
+        text.none { it in 'a'..'z' || it in 'A'..'Z' } &&
+        entities.all { it.type is MessageEntityType.CustomEmoji }
+
+/**
+ * Počet emoji v [text], když v něm mimo emoji ([ranges] od `getTextEmojiRanges`: začátek a délka
+ * v UTF-16) nejsou než mezery; jinak 0. „👍 👍" jsou dvě emoji, „👍 ok" žádné.
+ */
+internal fun emojiOnlyCount(text: String, ranges: List<Pair<Int, Int>>): Int {
+    if (ranges.isEmpty()) return 0
+    var position = 0
+    for ((offset, length) in ranges.sortedBy { it.first }) {
+        if (offset < position || length <= 0 || offset + length > text.length) return 0
+        if (!text.substring(position, offset).isBlank()) return 0
+        position = offset + length
+    }
+    return if (text.substring(position).isBlank()) ranges.size else 0
+}
+
+/**
+ * Delší text se na emoji neptá: velká se kreslí nanejvýš tři (`MAX_LARGE_EMOJI`) a jedno emoji
+ * má i se spojkami (rodina, vlajka regionu) kolem patnácti jednotek UTF-16.
+ */
+private const val MAX_EMOJI_ONLY_TEXT = 64

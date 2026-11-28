@@ -7,6 +7,8 @@ fun testMessage(
     outgoing: Boolean = false,
     album: Long = 0L,
     reactions: List<MessageReaction> = emptyList(),
+    /** Kolik emoji tvoří celý text ([ChatMessage.emojiOnlyCount]); v aplikaci ho počítá TDLib. */
+    emojiOnlyCount: Int = 0,
 ) = ChatMessage(
     id = id,
     isOutgoing = outgoing,
@@ -15,6 +17,7 @@ fun testMessage(
     senderId = 7L,
     text = text,
     entities = emptyList(),
+    emojiOnlyCount = emojiOnlyCount,
     media = null,
     linkPreview = null,
     reactions = reactions,

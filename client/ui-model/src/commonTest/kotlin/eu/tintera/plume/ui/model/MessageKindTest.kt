@@ -34,11 +34,13 @@ class MessageKindTest {
 
     @Test
     fun párEmojiJeVelkéBezBubliny() {
-        assertEquals(MessageKind.LargeEmoji(2), messageKind(testMessage(1, text = "👍🙂")))
+        assertEquals(MessageKind.LargeEmoji(2), messageKind(testMessage(1, text = "👍🙂", emojiOnlyCount = 2)))
         // Nad stropem je to odstavec, ne gesto.
-        assertEquals(MessageKind.Bubble, messageKind(testMessage(1, text = "👍👍👍👍")))
+        assertEquals(MessageKind.Bubble, messageKind(testMessage(1, text = "👍👍👍👍", emojiOnlyCount = 4)))
         // Citace je údaj navíc — vynutí bublinu.
-        assertEquals(MessageKind.Bubble, messageKind(testMessage(1, text = "👍").copy(replyToMessageId = 9)))
+        assertEquals(MessageKind.Bubble, messageKind(testMessage(1, text = "👍", emojiOnlyCount = 1).copy(replyToMessageId = 9)))
+        // Text, ve kterém TDLib emoji jako celý text nenašla, je bublina.
+        assertEquals(MessageKind.Bubble, messageKind(testMessage(1, text = "👍")))
     }
 
     @Test
@@ -52,7 +54,10 @@ class MessageKindTest {
 
     @Test
     fun albumZEmojiJePořádAlbum() {
-        val album = listOf(testMessage(1, text = "🙂", album = 3).copy(media = photo), testMessage(2, text = "", album = 3).copy(media = photo))
+        val album = listOf(
+            testMessage(1, text = "🙂", album = 3, emojiOnlyCount = 1).copy(media = photo),
+            testMessage(2, text = "", album = 3).copy(media = photo),
+        )
         assertEquals(MessageKind.BareMedia, messageKind(album[0], album))
     }
 
