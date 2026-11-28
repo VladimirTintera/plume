@@ -370,6 +370,19 @@ v `docs/navrh-sdilene-ui.md`.
   prázdno a hodinky náhled neměly vůbec. Teď ji berou všechny tři; adresa bez tečky v doméně
   (`tg://…`) popisek nemá.
 
+## Autor a řádek citace
+
+- **`quoteAuthor` (`ui-model`)**: u vlastní zprávy „Vy" (`sender_you`), ve skupině jméno, které
+  nese zpráva, v soukromém chatu protějšek (název chatu — zpráva tam jméno nenese), jinak
+  „Odpověď". Dřív televize psala „Ty" (vlastní `tv_message_you`, i v náhledu chatu), hodinky měly
+  vlastní `wear_message_you` a obě bez zálohy „Odpověď" (prázdný název dal prázdné jméno). Oba
+  vlastní texty zmizely, televize píše „Vy" i v náhledu chatu.
+- **`quoteLine` (`ui-model`)**: úryvek, který odpovídající vybral (`replyQuote` ODPOVĚDI, ne
+  citované zprávy), jinak citovaná zpráva jedním řádkem (`summaryText`). Úryvek dřív bral jen
+  telefon; televize a hodinky ukázaly začátek celé zprávy, i když se citovala věta z jejího konce.
+- **Telefon si nechal vlastní text citace** (celý text s vlastními emoji místo jednoho řádku
+  `summaryText`) a zástupnou „Smazanou zprávu"; ze sdíleného bere autora.
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu

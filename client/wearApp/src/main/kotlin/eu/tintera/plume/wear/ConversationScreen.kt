@@ -1,5 +1,7 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.quoteLine
+import eu.tintera.plume.ui.model.quoteAuthor
 import eu.tintera.plume.ui.model.siteLabel
 import eu.tintera.plume.core.telegram.LinkPreview
 import eu.tintera.plume.resources.wear_album_more
@@ -57,7 +59,6 @@ import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.AlertDialog
 import androidx.compose.ui.platform.LocalContext
 import eu.tintera.plume.resources.wear_confirm_vote_failed
-import eu.tintera.plume.resources.wear_message_you
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
@@ -713,7 +714,7 @@ private fun MessageBubble(
             Column(Modifier.fillMaxWidth()) {
                 if (quote != null) {
                     // Citace je horní, tónový díl karty; jméno odesílatele (je-li) v něm, jako na telefonu.
-                    QuotePart(quote, sender, chatTitle)
+                    QuotePart(quote, sender, chatTitle, snippet = message.replyQuote)
                 } else if (sender != null) {
                     Text(
                         sender,
@@ -978,10 +979,11 @@ private fun MessageCall(call: MessageMedia.Call, outgoing: Boolean) {
  * počítat s barvou bubliny; tónový díl má vlastní plochu i popředí.
  */
 @Composable
-private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String) {
+private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String, snippet: String?) {
     val colors = MaterialTheme.colorScheme
-    // V soukromém chatu zpráva odesílatele nenese — je to protějšek, tedy název chatu.
-    val name = if (quote.isOutgoing) stringResource(Res.string.wear_message_you) else quote.senderName ?: chatTitle
+    // Autor a řádek citace: pravidla `quoteAuthor` a `quoteLine` z :client:ui-model (jako telefon
+    // a televize); [snippet] je úryvek, který odpovídající vybral.
+    val name = quote.quoteAuthor(chatTitle).resolve()
     Column(
         Modifier
             .fillMaxWidth()
@@ -1002,7 +1004,7 @@ private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String) {
             )
         }
         Text(
-            quote.summaryText().resolve(),
+            quote.quoteLine(snippet).resolve(),
             style = MaterialTheme.typography.labelSmall,
             color = colors.onTertiaryContainer.copy(alpha = 0.8f),
             maxLines = 1,

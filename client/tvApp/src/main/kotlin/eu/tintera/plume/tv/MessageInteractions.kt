@@ -1,5 +1,7 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.quoteLine
+import eu.tintera.plume.ui.model.quoteAuthor
 import eu.tintera.plume.ui.components.ReactionChip
 import eu.tintera.plume.ui.components.ReactionChipMetrics
 import androidx.tv.material3.LocalContentColor
@@ -104,7 +106,6 @@ import eu.tintera.plume.resources.tv_delete_for_me
 import eu.tintera.plume.resources.tv_edit_failed
 import eu.tintera.plume.resources.tv_edit_save
 import eu.tintera.plume.resources.tv_edit_title
-import eu.tintera.plume.resources.tv_message_you
 import eu.tintera.plume.resources.tv_reply_hint
 import eu.tintera.plume.resources.tv_reply_send
 import eu.tintera.plume.resources.tv_reply_title
@@ -575,11 +576,10 @@ internal fun DialogPanel(content: @Composable ColumnScope.() -> Unit) {
  * tónované ploše").
  */
 @Composable
-fun QuoteContent(message: ChatMessage, chatTitle: String) {
-    val sender = when {
-        message.isOutgoing -> stringResource(Res.string.tv_message_you)
-        else -> message.senderName ?: chatTitle
-    }
+fun QuoteContent(message: ChatMessage, chatTitle: String, snippet: String? = null) {
+    // Autor a řádek citace: pravidla `quoteAuthor` a `quoteLine` z :client:ui-model (jako telefon
+    // a hodinky); [snippet] je úryvek, který odpovídající vybral (`replyQuote` odpovědi).
+    val sender = message.quoteAuthor(chatTitle).resolve()
     val color = MaterialTheme.colorScheme.onTertiaryContainer
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -590,8 +590,8 @@ fun QuoteContent(message: ChatMessage, chatTitle: String) {
         }
         Spacer(Modifier.height(2.dp))
         Text(
-            // Jeden řádek jako na telefonu a hodinkách: popis přílohy, spoiler zamaskovaný.
-            message.summaryText().resolve(),
+            // Jeden řádek jako na telefonu a hodinkách: úryvek, jinak popis přílohy, spoiler zamaskovaný.
+            message.quoteLine(snippet).resolve(),
             style = MaterialTheme.typography.bodyMedium,
             color = color.copy(alpha = 0.8f),
             maxLines = 1,
