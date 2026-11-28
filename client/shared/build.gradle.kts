@@ -549,3 +549,19 @@ compose.resources {
 plumeLicenses {
     platform = "ios"
 }
+
+/**
+ * Snímkové testy (`eu.tintera.plume.screenshots` v jvmTest, viz `docs/poznatky/sdilene-ui.md`,
+ * „Snímkové testy"). Referenční snímky jsou vstup testu, jinak by po jejich výměně Gradle hlásil
+ * test jako aktuální. `-Pscreenshots.record` reference přepíše (jen na Linuxu),
+ * `-Pscreenshots.verify` vynutí porovnání i mimo Linux.
+ */
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    // Strom, ne `inputs.dir`: adresář bez jediné reference (nová větev) by `inputs.dir` shodil.
+    inputs.files(layout.projectDirectory.dir("src/jvmTest/screenshots").asFileTree)
+        .withPropertyName("screenshotGoldens")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    for (flag in listOf("screenshots.record", "screenshots.verify")) {
+        if (providers.gradleProperty(flag).isPresent) systemProperty(flag, "true")
+    }
+}

@@ -466,7 +466,9 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
 - [x] **Náhled odkazu na hodinkách** (28. 11. 2026) — karta s webem a nadpisem, sdílený `siteLabel`.
 - [x] **Autor a řádek citace** (28. 11. 2026) — sdílené `quoteAuthor` a `quoteLine`.
 - [x] **Testy převodu na platformu pro televizi a hodinky** (28. 11. 2026) — `TvMappingTest`, `WearMappingTest` v `check`.
-- [ ] **Snímkové testy bublin** (Roborazzi, Paparazzi) — zvážit podle počtu vizuálních regresí.
+- [x] **Pilot snímkových testů** (28. 11. 2026) — sdílené komponenty v jvmTest `:client:shared`, reference z Linuxu (CI).
+- [ ] **Snímkové testy bubliny telefonu** — `MessageBox` s náhražkou `ConversationItemScope`, nad pilotem.
+- [ ] **Snímkové testy televize a hodinek** (Robolectric + Roborazzi) — až se pilot osvědčí.
 - [x] **Reakce vlastními emoji na hodinkách** (28. 11. 2026) — obrázek z `CustomEmojiRepository`, zkrácený počet v odznaku.
 - [ ] **Nálezy z průzkumu (neověřené):** na
   telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`
