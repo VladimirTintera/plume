@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.components.messageTimeLabel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.tintera.plume.ui.components.TextLinkHandlers
 import eu.tintera.plume.ui.components.buildMessageText
@@ -18,7 +19,6 @@ import eu.tintera.plume.core.speech.SystemSpeechToText
 import eu.tintera.plume.resources.description_24dp
 import eu.tintera.plume.resources.conversation_forwarded_from
 import eu.tintera.plume.resources.conversation_forwarded
-import eu.tintera.plume.resources.conversation_edited
 import eu.tintera.plume.core.ui.fileSizeText
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.AnnotatedString
@@ -620,10 +620,8 @@ private fun MessageBubble(
     val status = when (message.sendState) {
         SendState.Sending -> stringResource(Res.string.wear_message_sending)
         SendState.Failed -> stringResource(Res.string.wear_message_failed)
-        // „upraveno" k času, jako na telefonu — u zprávy, kterou někdo přepsal, to mění význam.
-        SendState.Sent, null -> message.timestamp.asTimeOfDay().let { time ->
-            if (message.isEdited) "${stringResource(Res.string.conversation_edited)} $time" else time
-        }
+        // „upraveno" k času (sdílený štítek, jako na televizi) — u přepsané zprávy to mění význam.
+        SendState.Sent, null -> messageTimeLabel(message)
     }
     Box(modifier.fillMaxWidth(), contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(

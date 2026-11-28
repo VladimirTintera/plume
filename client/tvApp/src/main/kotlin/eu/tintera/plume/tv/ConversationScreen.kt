@@ -9,6 +9,7 @@ import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.ui.model.kind
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
+import eu.tintera.plume.ui.components.messageTimeLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -17,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.tv.material3.Icon
-import eu.tintera.plume.resources.conversation_edited
 import eu.tintera.plume.resources.conversation_forwarded
 import eu.tintera.plume.resources.conversation_forwarded_from
 import eu.tintera.plume.resources.forward_24dp
@@ -81,7 +81,6 @@ import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.RevealedSpoilers
 import eu.tintera.plume.core.ui.asDayLabel
-import eu.tintera.plume.core.ui.asTimeOfDay
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import java.time.Instant
@@ -496,7 +495,7 @@ internal fun MessageRow(
                 }
                 SelfDestructNotice(content)
                 Text(
-                    timeLabel(message),
+                    messageTimeLabel(message),
                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = content.copy(alpha = 0.7f),
                     modifier = Modifier.align(Alignment.End),
@@ -615,7 +614,7 @@ internal fun MessageRow(
                     ReactionChips(it.reactions, content)
                 }
                 Text(
-                    timeLabel(message),
+                    messageTimeLabel(message),
                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = content.copy(alpha = 0.7f),
                     modifier = Modifier.align(Alignment.End),
@@ -651,7 +650,7 @@ private fun BareMedia(album: List<ChatMessage>, sender: String?, focused: Boolea
         ) {
             VisualMedia(album, timeOnMedia = true, selected = selected)
             Text(
-                timeLabel(message),
+                messageTimeLabel(message),
                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = Color.White,
                 modifier = Modifier
@@ -728,7 +727,7 @@ private fun MediaCard(
                 ReactionChips(it.reactions, content)
             }
             Text(
-                timeLabel(message),
+                messageTimeLabel(message),
                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = content.copy(alpha = 0.7f),
                 modifier = Modifier.align(Alignment.End),
@@ -935,13 +934,6 @@ private const val ALBUM_TILES = 4
 
 /** Kolik zpráv před nejstarší načtenou se dočítá další stránka. */
 private const val LOAD_AHEAD = 8
-
-/** Čas pod zprávou; upravená má před ním „upraveno", jako na telefonu (`MessageFrame`). */
-@Composable
-internal fun timeLabel(message: ChatMessage): String {
-    val time = message.timestamp.asTimeOfDay()
-    return if (message.isEdited) "${stringResource(Res.string.conversation_edited)} $time" else time
-}
 
 /**
  * „Přeposláno od …" nad obsahem přeposlané zprávy; bez známého jména jen „Přeposlaná zpráva"

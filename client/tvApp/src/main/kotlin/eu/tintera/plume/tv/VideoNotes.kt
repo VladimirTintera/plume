@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.components.messageTimeLabel
 import android.net.Uri
 import android.view.TextureView
 import androidx.compose.foundation.Image
@@ -178,7 +179,7 @@ fun VideoNoteBubble(message: ChatMessage, note: MessageMedia.VideoNote, sender: 
             )
         }
         Spacer(Modifier.height(6.dp))
-        Text(timeLabel(message), style = MaterialTheme.typography.labelSmall.tabular(), color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+        Text(messageTimeLabel(message), style = MaterialTheme.typography.labelSmall.tabular(), color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
         message.reactions.takeIf { it.isNotEmpty() }?.let {
             Spacer(Modifier.height(6.dp))
             ReactionChips(it, colors.onSurface)
