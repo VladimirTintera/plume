@@ -335,7 +335,8 @@ hlášení pádů.
 
 **`tdl-coroutines` si nullabilitu pole odvozuje JEN z textu dokumentace** (`td_api.tl`: „be null",
 „pass null"; generátor `TdlGenerator.isNullable`). Povinné objektové pole čte `getValue`, takže
-když ho TDLib vynechá, vyletí `NoSuchElementException: Key … is missing in the map` na vlákně
+když ho TDLib vynechá, vyletí `NoSuchElementException: Key … is missing in the map` (od 18.0.0
+`IllegalArgumentException: Required value … is missing`) na vlákně
 `TDL-Receiver-Thread` — a **shodí celý proces**. Přijímací smyčka (`TdlEngine`) je `launch` bez
 ošetření chyb a engine je `lazy` na celý proces: i kdyby se výjimka spolkla, smyčka už skončila
 a nepřijde jediná další odpověď ani update. Spolknout ji proto nejde, musí se jí předejít.
@@ -349,11 +350,20 @@ a nepřijde jediná další odpověď ani update. Spolknout ji proto nejde, mus�
   Autor opravil dokumentaci v TDLib 1.8.69 (tdlib/td#3761) a **od wrapperu 17.0.0 je pole
   nullable** (`deserializeGift` čte `getObjectNullable`) — na všech platformách, i na iOS.
   Řádek z tabulky obcházky proto zmizel; mechanismus zůstává pro další případ.
+- **Známý případ: `communityFullInfo.photo`** (wrapper 18.0.0, TDLib 1.8.70). Komunita bez
+  fotky přijde v `updateCommunityFullInfo` (i v odpovědi na `getCommunityFullInfo`) BEZ pole
+  `photo`; wrapper ho čte `getObject` a vyhodí `IllegalArgumentException: Required value
+  'photo' is missing`. Ověřeno pádem ladicího desktopu 2026-11-28 hned po `createCommunity` na
+  testovacím účtu (komunita „Plume test komunita", id 1093171477912, na …527). Bez dotazu na
+  plné údaje TDLib update sám neposlal (restart bez sondy prošel), Plume ho dnes nevolá — past
+  by ale sklapla první obrazovce komunit. `Community.photo` (náhled) je nullable a v pořádku.
+  Obcházka doplní prázdnou `chatPhoto` (`id` 0, bez velikostí); s ní `getCommunityFullInfo`
+  na desktopu vrátil celé údaje.
 - **Obcházka: odpověď se opraví dřív, než ji wrapper dostane** (`TdlibJsonRepair`, testy
-  `TdlibJsonRepairTest` nad tabulkou s dřívějším řádkem `gift.background`). Tabulka „typ →
-  chybějící pole → výchozí objekt" doplní pole, které TDLib vynechal. **Dnes je prázdná**
-  a odpověď projde bez jediného hledání; s řádkem se odpověď bez známého typu neparsuje
-  (hledá se podřetězec `"@type":"<typ>"`), oprava nikdy nevyhodí.
+  `TdlibJsonRepairTest` nad dřívějším řádkem `gift.background` i nad skutečnou tabulkou).
+  Tabulka „typ → chybějící pole → výchozí objekt" doplní pole, které TDLib vynechal. Odpověď
+  bez známého typu se neparsuje (hledá se podřetězec `"@type":"<typ>"`), oprava nikdy nevyhodí;
+  s prázdnou tabulkou by odpověď prošla bez jediného hledání.
   **Do tabulky patří jen pole ověřená pádem nebo zdrojem TDLib**, ne preventivně.
 - **Na Androidu ji zapojuje instrumentace bajtkódu** (plugin `plume.tdlib-android`,
   `TdlibReceiveHookFactory` v `build-logic/…/Tdlib.kt`, `AsmClassVisitorFactory`,
@@ -370,7 +380,8 @@ a nepřijde jediná další odpověď ani update. Spolknout ji proto nejde, mus�
   (`docs/poznatky/desktop.md`, „Hook TdlibJsonRepair na JVM").
 - **iOS obcházku NEMÁ** (`tdlibJsonRepairWired = false`): Kotlin/Native klib přepsat nejde.
   Další pole téhož druhu by tam aplikaci shazovalo, dokud ho neopraví wrapper (dárek bez
-  pozadí opravil 17.0.0).
+  pozadí opravil 17.0.0). **Komunita bez fotky tam dnes shodí aplikaci**, jakmile se zeptá na
+  plné údaje komunity — obrazovka komunit na iOS počká na opravu ve wrapperu.
 - **Kandidáti téhož druhu** (sken zdroje TDLib 1.8.67: `nullptr` do konstruktoru, dokumentace
   o null mlčí; za běhu neověřené, aplikace je nevolá): `product_info` u
   `starTransactionTypeBotInvoicePurchase/Sale` — u `…BotSubscriptionPurchase/Sale` je od
