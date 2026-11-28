@@ -925,6 +925,32 @@ zpráva `MessageUnpaidMessagesAllowedByLink` má větu. Co zbývá:
   profilu (`setProfileShareTheme`), stažení a vklad sběratelského dárku do TON
   (`withdrawUpgradedGift`, `getUpgradedGiftDepositInfo`; spadá pod „Vědomě mimo").
 
+**Co přinesl wrapper 18.0.0 (TDLib 1.8.70)** — rozdíl zdrojových jarů 17.0.0 a 18.0.0
+(28. 11. 2026): 1076 → 1099 funkcí, žádná neubyla; 21 nových typů, jeden ubyl
+(`InputStoryAreaTypeFoundVenue`, aplikace ho nevolala). Wrapper je nově publikovaný z Kotlinu
+2.3.21 (dřív 2.4.21), takže Kotlin projektu přestal být vynucený. Při bumpu opravené jen
+`toggleSupergroupIsForum(hasForumSidebar = false)` — témata jako boční panel aplikace neukazuje,
+stejně jako záložky. Co zbývá:
+
+- **Widgety ve zprávách** (`MessageWidget`: HTML s daty od bota, šířka a výška, popisek;
+  `getWidgetPublicData`, `answerWidgetQuery` je pro boty). Dnes taková zpráva skončí jako
+  „neumíme zobrazit" a **přijde i o popisek** — aspoň popisek (`caption`) by šel ukázat hned,
+  vykreslení HTML by chtělo WebView jako mini aplikace.
+- **Přepis zvuku ze souboru** (`recognizeSpeechInFile`, OGG/Opus do 1 MB, pravidla Premium jako
+  u `recognizeSpeech`; výsledek přes `updateSpeechRecognitionInFile`) a jazyk hlasovky
+  (`getSpeechRecognitionLanguages`) — šlo by pro náhled vlastní hlasovky před odesláním.
+- **Oprava přepisu modelem od serveru** (`fixRecognizedTextWithAi`,
+  `fixRecognizedRichMessageWithAi`) — doplní interpunkci a opraví chyby přepisu hlasovky;
+  patří k „Úpravy textu od Telegramu" (`docs/poznatky/ai-v-zarizeni.md`).
+- **Témata jako boční panel** (`Supergroup.hasForumSidebar`, `UserTypeBot.hasTopicSidebar`) —
+  dnes se ukazují jako seznam jako ostatní fóra.
+- **Hudba v příběhu** (`Story.music`, `editStoryMusic`) — prohlížeč příběhů ji nepřehrává.
+- **Komunity dál dozrávají** (`getJoinedCommunities`, `addCommunityChat`, žádosti o přidání
+  chatu, `setCommunityNotificationSettings`, `toggleCommunityAreChatsCollapsed`, vyloučení člena)
+  — oblast zůstává otevřená (viz „Novinky TDLib" níž).
+- **Drobnosti:** `getTextEmojiRanges` (pozice emoji v textu synchronně — mohlo by nahradit vlastní
+  hledání velkých emoji, ale chce volání přes `core`).
+
 **Co uživatele zablokuje nebo vypadá jako chyba** — přednostně:
 
 - ~~**Přihlášení s e-mailovým kódem.**~~ — hotovo (zadání adresy, kód, oprava adresy, reset

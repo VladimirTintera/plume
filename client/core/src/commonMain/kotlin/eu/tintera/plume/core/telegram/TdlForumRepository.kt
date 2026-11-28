@@ -133,6 +133,8 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
             isForum = forum,
             // Témata jako záložky nahoře v chatu — aplikace je ukazuje jako seznam.
             hasForumTabs = false,
+            // Ani boční panel témat (TDLib 1.8.70) — tentýž důvod.
+            hasForumSidebar = false,
         ).toResult().getOrThrow()
     }
 
