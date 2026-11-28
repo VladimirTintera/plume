@@ -114,6 +114,8 @@ import eu.tintera.plume.core.ui.confirm
 import eu.tintera.plume.features.conversation.items.ConversationItemScope
 import eu.tintera.plume.features.conversation.items.ItemMotion
 import eu.tintera.plume.features.conversation.items.ItemPlayback
+import eu.tintera.plume.features.conversation.items.ItemWidgets
+import eu.tintera.plume.features.widget.WidgetHost
 import eu.tintera.plume.features.conversation.items.bubbleColorFor
 import eu.tintera.plume.features.conversation.items.MenuAnchor
 import eu.tintera.plume.features.conversation.items.slot
@@ -689,6 +691,11 @@ private fun MaybeSelectable(
 /** Scope kopie zprávy v nabídce: čte všechno jako seznam, ale akce nikam neposílá. */
 private class InertItemScope(scope: ConversationItemScope) : ConversationItemScope by scope {
     override fun onAction(messageId: Long, action: MessageAction) = Unit
+
+    // Widget v kopii neběží (druhé spuštění kódu bota); místo něj karta.
+    override val widgets: ItemWidgets = object : ItemWidgets by scope.widgets {
+        override fun host(): WidgetHost? = null
+    }
 
     // Kolečko se zvukem kreslí jen jedna plocha (bublina, nebo dock); kopie hraje potichu.
     override val playback: ItemPlayback = object : ItemPlayback by scope.playback {

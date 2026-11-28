@@ -714,6 +714,7 @@ fun appAccountModule() = module {
             gifs = get(),
             liveStoriesSupported = getOrNull<LiveStreamMedia>() != null,
             sharedChats = get(),
+            widgetRepository = get(),
         )
     }
 

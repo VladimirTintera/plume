@@ -1395,6 +1395,10 @@
     <string name="content_giveaway">Giveaway</string>
     <string name="content_giveaway_winners">Giveaway winners</string>
     <string name="content_rich_message">Article</string>
+    <string name="content_widget">Widget</string>
+    <string name="message_widget_unsupported_title">Interactive widget</string>
+    <string name="message_widget_unsupported_text">Plume can't run widgets on this device yet.</string>
+    <string name="message_widget_text_copied">Copied: %1$s</string>
     <string name="content_shared_chat">Shared chat</string>
     <string name="content_shared_users">Shared users</string>
     <string name="content_suggested_birthdate">Suggested birthday</string>

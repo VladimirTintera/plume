@@ -42,6 +42,8 @@ import eu.tintera.plume.features.conversation.items.ItemMotion
 import eu.tintera.plume.features.conversation.items.ItemMenuHost
 import eu.tintera.plume.features.conversation.items.ItemInsights
 import eu.tintera.plume.features.conversation.items.ItemPlayback
+import eu.tintera.plume.features.conversation.items.ItemWidgets
+import eu.tintera.plume.features.widget.WidgetHost
 import eu.tintera.plume.features.conversation.items.MenuAnchor
 import eu.tintera.plume.features.conversation.items.MessageAction
 import eu.tintera.plume.features.conversation.items.MessageMenuAction
@@ -203,6 +205,12 @@ internal class ScreenItemScope(
         override fun gatherAlpha(key: Any): Float = jumpTransition.alphaOf(key)
 
         override fun isProfileFlight(messageId: Long): Boolean = profileFlight.value == messageId
+    }
+
+    override val widgets: ItemWidgets = object : ItemWidgets {
+        override val chatId: Long get() = viewModel.chatId
+
+        override fun host(): WidgetHost = viewModel.widgetHost
     }
 
     override val chat: ItemChat = object : ItemChat {
