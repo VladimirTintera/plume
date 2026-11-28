@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -49,6 +50,18 @@ class TdlCommunityRepository(
         .map { all -> all.values.filter { it.isMember }.sortedBy { it.name.lowercase() } }
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    /** Chaty komunit z plných údajů (odpověď i `updateCommunityFullInfo`), pro [collapsed]. */
+    private val fullChats = MutableStateFlow<Map<Long, Set<Long>>>(emptyMap())
+
+    override val collapsed: StateFlow<Map<Long, CollapsedCommunity>> = combine(known, fullChats) { all, chats ->
+        all.values
+            .filter { it.isMember && it.areChatsCollapsed }
+            .mapNotNull { info ->
+                chats[info.id]?.takeIf { it.isNotEmpty() }?.let { CollapsedCommunity(info.id, info.name, info.photoFileId, it) }
+            }
+            .associateBy { it.id }
+    }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
     init {
         scope.launch {
             holder.updates { communityUpdates }.collect { update ->
@@ -61,12 +74,32 @@ class TdlCommunityRepository(
                 notificationSettings.update {
                     it + (update.communityId to update.communityFullInfo.notificationSettings)
                 }
+                fullChats.update { it + (update.communityId to update.communityFullInfo.chats.map { chat -> chat.chatId }.toSet()) }
             }
+        }
+        /*
+         * Sbalená komunita potřebuje znát své chaty, a ty nesou jen plné údaje. Čtou se jednou
+         * pro každou nově sbalenou komunitu; další změny pošle `updateCommunityFullInfo`.
+         */
+        scope.launch {
+            known.map { all -> all.values.filter { it.isMember && it.areChatsCollapsed }.map { it.id to it.photoFileId } }
+                .distinctUntilChanged()
+                .collect { communities ->
+                    communities.filter { (id, _) -> id !in fullChats.value }.forEach { (id, photo) ->
+                        // Na iOS plné údaje komunity bez fotky shodí aplikaci (wrapper, viz CLAUDE.md,
+                        // „Odpovědi TDLib, které wrapper nerozebere") — taková komunita zůstane rozbalená.
+                        if (!tdlibJsonRepairWired && photo == null) return@forEach
+                        client.getCommunityFullInfo(communityId = id).toResult()
+                            .onSuccess { full -> fullChats.update { it + (id to full.chats.map { chat -> chat.chatId }.toSet()) } }
+                            .onFailure { logger.w(it) { "Chaty sbalené komunity $id se nepodařilo načíst." } }
+                    }
+                }
         }
         scope.launch {
             holder.replaced.collect {
                 known.value = emptyMap()
                 notificationSettings.value = emptyMap()
+                fullChats.value = emptyMap()
             }
         }
         scope.launch {
@@ -88,6 +121,7 @@ class TdlCommunityRepository(
     override suspend fun details(communityId: Long): Result<CommunityDetails> =
         client.getCommunityFullInfo(communityId = communityId).toResult().map { full ->
             notificationSettings.update { it + (communityId to full.notificationSettings) }
+            fullChats.update { it + (communityId to full.chats.map { chat -> chat.chatId }.toSet()) }
             CommunityDetails(
                 chats = full.chats.mapNotNull { chat(it.chatId, isHidden = it.isHidden) },
                 administratorCount = full.administratorCount,
@@ -145,6 +179,9 @@ class TdlCommunityRepository(
         ).toResult().map { }
     }
 
+    override suspend fun setChatsCollapsed(communityId: Long, collapsed: Boolean): Result<Unit> =
+        client.toggleCommunityAreChatsCollapsed(communityId = communityId, areChatsCollapsed = collapsed).toResult().map { }
+
     override suspend fun delete(communityId: Long): Result<Unit> =
         client.deleteCommunity(communityId = communityId).toResult().map {
             known.update { it - communityId }
@@ -183,6 +220,7 @@ class TdlCommunityRepository(
             role = role,
             canChangeInfo = creator || rights?.canChangeInfo == true,
             canEditChats = creator || rights?.canEditChatList == true,
+            areChatsCollapsed = areChatsCollapsed,
         )
     }
 

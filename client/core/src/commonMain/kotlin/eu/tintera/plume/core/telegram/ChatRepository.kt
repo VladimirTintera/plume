@@ -920,6 +920,12 @@ data class ChatSummary(
      * ní a id chatu samo o účtu nic neříká (soukromý chat má v obou účtech totéž id).
      */
     val slot: AccountSlot? = null,
+    /**
+     * Položka za komunitu, jejíž chaty jsou v seznamu sbalené ([CommunityInfo.areChatsCollapsed]).
+     * [id] je pak umělé (`communityRowId` ve `features/chats`) a nesmí se s ním zacházet jako
+     * s chatem: ťuknutí otevře komunitu, tahy, výběr ani nabídka chatu se nenabízejí.
+     */
+    val community: CollapsedCommunity? = null,
 ) {
     /** Nepřečteno = nepřečtené zprávy NEBO ruční příznak. Obojí se v seznamu chová stejně. */
     val hasUnread: Boolean get() = unreadCount > 0 || isMarkedAsUnread

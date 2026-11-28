@@ -60,7 +60,8 @@ internal fun chatSwipeEffect(
     /** Chat právě spí (odložený, ještě se nevynořil). */
     snoozed: Boolean = false,
 ): ChatSwipeEffect? {
-    if (chat.sponsor != null) return null
+    // Sponzorovaný chat a položka sbalené komunity (ta chatem není) tah nemají.
+    if (chat.sponsor != null || chat.community != null) return null
     return when (action) {
         ChatSwipeAction.None -> null
         ChatSwipeAction.Archive -> when {

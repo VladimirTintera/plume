@@ -58,6 +58,11 @@ class FakeCommunityRepository(
 
     override suspend fun setMuted(communityId: Long, muted: Boolean): Result<Unit> = record("mute $communityId $muted")
 
+    override val collapsed = MutableStateFlow<Map<Long, CollapsedCommunity>>(emptyMap())
+
+    override suspend fun setChatsCollapsed(communityId: Long, collapsed: Boolean): Result<Unit> =
+        record("collapse $communityId $collapsed")
+
     override suspend fun delete(communityId: Long): Result<Unit> = record("delete $communityId")
 
     private fun record(call: String): Result<Unit> {

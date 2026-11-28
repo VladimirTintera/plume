@@ -503,9 +503,7 @@ fun ChatListScreen(
                             sources = if (merged) sources else emptyList(),
                             listAccount = listAccount,
                             selected = selectedChatId?.let { id -> (selectedChatSlot ?: screenAccount.slot) to id },
-                            onOpen = { slot, chat ->
-                                if (chat.opensAsTopics) navigation.onAccountForumClick(slot, chat.id) else navigation.onAccountChatClick(slot, chat.id)
-                            },
+                            onOpen = { slot, chat -> navigation.openRow(slot, chat) },
                         ),
                         onSearch = {
                             expandListPane?.invoke()
@@ -643,9 +641,7 @@ fun ChatListScreen(
                                 MergedChatListContent(
                                     sources = sources,
                                     selectedChat = selectedChatId?.let { id -> selectedChatSlot?.let { it to id } },
-                                    onOpen = { slot, chat ->
-                                        if (chat.opensAsTopics) navigation.onAccountForumClick(slot, chat.id) else navigation.onAccountChatClick(slot, chat.id)
-                                    },
+                                    onOpen = { slot, chat -> navigation.openRow(slot, chat) },
                                     onOpenStories = navigation.onOpenStories,
                                     storiesSlot = screenAccount.slot,
                                     padding = padding,
@@ -665,6 +661,7 @@ fun ChatListScreen(
                                     selectedChatSlot = selectedChatSlot,
                                     onChatClick = if (otherAccount) { id -> navigation.onAccountChatClick(listAccount.slot, id) } else navigation.onChatClick,
                                     onForumClick = if (otherAccount) { id -> navigation.onAccountForumClick(listAccount.slot, id) } else navigation.onForumClick,
+                                    onCommunityClick = { id -> navigation.onOpenCommunity(listAccount.slot, id) },
                                     onOpenStories = navigation.onOpenStories.takeUnless { otherAccount },
                                     padding = padding,
                                     scrollToChat = anchorScroll ?: scrollToChat,
@@ -1034,6 +1031,8 @@ internal fun ChatListContent(
     onForumClick: (Long) -> Unit,
     padding: PaddingValues,
     empty: @Composable BoxScope.() -> Unit,
+    /** Položka sbalené komunity (`ChatSummary.community`); id komunity, ne chatu. */
+    onCommunityClick: (Long) -> Unit = {},
     scrollToChat: Long? = null,
     onScrolledToChat: () -> Unit = {},
     headerItemCount: Int = 0,
@@ -1042,7 +1041,8 @@ internal fun ChatListContent(
     onOpenStories: ((Long) -> Unit)? = null,
     header: LazyListScope.() -> Unit = {},
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    // Seznam se sbalenými komunitami (jedna položka za komunitu, viz `collapseCommunities`).
+    val state by viewModel.shownState.collectAsStateWithLifecycle()
     val storyRings by viewModel.storyRings.collectAsStateWithLifecycle()
     // Start je hotový, až seznam ukazuje chaty (nebo že žádné nejsou), ne s prvním snímkem.
     ReportDrawnWhen { state !is ChatListState.Loading }
@@ -1133,7 +1133,12 @@ internal fun ChatListContent(
         sponsored = { it.sponsor != null },
         onOpen = { chat ->
             shortcutTarget = chat.id
-            if (chat.opensAsTopics) onForumClick(chat.id) else onChatClick(chat.id)
+            val community = chat.community
+            when {
+                community != null -> onCommunityClick(community.id)
+                chat.opensAsTopics -> onForumClick(chat.id)
+                else -> onChatClick(chat.id)
+            }
         },
     )
 
@@ -1274,8 +1279,17 @@ internal fun ChatListContent(
                             rows = rows,
                             chat = chat,
                             position = GroupPosition(index, group.size, groupIndex),
-                            selected = chat.id == selectedChatId && (selectedChatSlot == null || selectedChatSlot == LocalAccount.current.slot),
-                            onOpen = { if (it.opensAsTopics) onForumClick(it.id) else onChatClick(it.id) },
+                            // Komunita je vybraná, když je vedle otevřený některý z jejích chatů.
+                            selected = (chat.id == selectedChatId || chat.community?.chatIds?.contains(selectedChatId) == true) &&
+                                (selectedChatSlot == null || selectedChatSlot == LocalAccount.current.slot),
+                            onOpen = {
+                                val community = it.community
+                                when {
+                                    community != null -> onCommunityClick(community.id)
+                                    it.opensAsTopics -> onForumClick(it.id)
+                                    else -> onChatClick(it.id)
+                                }
+                            },
                             onOpenStories = onOpenStories,
                         )
                     }
@@ -1380,13 +1394,18 @@ internal fun LazyItemScope.ChatListItem(
             interactionSource = interaction,
             accent = rows.chatColors[chat.id]?.let(rows.chatAccents::get),
             onClick = {
-                if (!selecting) rows.viewModel.opened(chat.id)
+                if (!selecting && chat.community == null) rows.viewModel.opened(chat.id)
                 if (selecting) rows.viewModel.toggleSelected(chat) else onOpen(chat)
             },
             // Ve výběru i dlouhý stisk jen přepíná — nabídka nad jedním chatem
             // by z výběru vytrhla.
             onLongClick = {
-                if (selecting) rows.viewModel.toggleSelected(chat) else rows.sheets.actions = chat
+                when {
+                    selecting -> rows.viewModel.toggleSelected(chat)
+                    // Položka komunity chatem není — nabídka chatu by mířila na umělé id.
+                    chat.community != null -> onOpen(chat)
+                    else -> rows.sheets.actions = chat
+                }
             },
             // Ve výběru avatar přepíná výběr jako zbytek řádku.
             onAvatarClick = onOpenStories

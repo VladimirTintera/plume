@@ -963,6 +963,7 @@ private fun shellEntryProvider(
                 onOpenContinueWatching = { if (chatsStack.lastOrNull() !is ContinueWatchingRoute) chatsStack.add(ContinueWatchingRoute(slot)) },
                 onOpenGallery = { if (chatsStack.lastOrNull() !is GalleryRoute) chatsStack.add(GalleryRoute(slot)) },
                 onOpenCommunities = { if (chatsStack.lastOrNull() !is CommunitiesRoute) chatsStack.add(CommunitiesRoute(slot)) },
+                onOpenCommunity = { communitySlot, communityId -> chatsStack.openCommunity(communitySlot, communityId) },
                 onOpenDrafts = { navigation.openSheet(ChatsRoute, DraftsRoute(slot)) },
                 onOpenBookmarks = { navigation.openSheet(ChatsRoute, BookmarksRoute(slot)) },
                 onOpenMyQrCode = { navigation.openSheet(ChatsRoute, MyQrCodeRoute) },

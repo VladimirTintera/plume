@@ -395,7 +395,7 @@ internal fun MergedChatListContent(
     header: LazyListScope.() -> Unit = {},
 ) {
     val rowGaps = LocalChatRowGaps.current
-    val states = sources.map { source -> key(source.account.slot) { source.viewModel.state.collectAsStateWithLifecycle().value } }
+    val states = sources.map { source -> key(source.account.slot) { source.viewModel.shownState.collectAsStateWithLifecycle().value } }
     val contexts = sources.map { source -> key(source.account.slot) { rememberRowsContext(source, rowGaps) } }
     val hidden = sources.map { source -> key(source.account.slot) { source.viewModel.hiddenSavedMessagesChatId.collectAsStateWithLifecycle().value } }
 

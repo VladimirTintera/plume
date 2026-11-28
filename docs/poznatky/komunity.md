@@ -26,6 +26,40 @@ vzorech Plume (list panel jako Fotky a videa, bloky řádků, `ConfirmDialog`).
   `ConversationNavEvent.OpenCommunity` → `ConversationNavigation.onOpenCommunity`). „Odebrán
   z komunity" id komunity nenese, takže nikam nevede.
 
+## Sbalení v seznamu chatů
+
+Komunita může mít chaty v seznamu chatů **sbalené do jedné položky** („Sbalit chaty v seznamu
+chatů" v detailu, `toggleCommunityAreChatsCollapsed`, `Community.areChatsCollapsed`). Volba
+patří účtu a server ji rozešle i ostatním zařízením.
+
+- **TDLib dává jen příznak, položku skládá klient.** Žádný „seznam s komunitou" není: chaty
+  v `ChatPosition` zůstávají, jak jsou. `ChatsViewModel.shownState` je `state` prohnaný
+  `collapseCommunities` (`features/chats/CommunityRows.kt`, testy `CommunityRowsTest`); kreslí
+  ho všechny tři seznamy (jeden účet, víc účtů, sbalený panel). Výběr, triáž, karty a akce
+  pracují dál se `state`, kde jsou chaty jednotlivě.
+- **Položka je `ChatSummary` s `community`** a umělým id (`communityRowId`, u dna `Long`, kam
+  žádné id chatu nesahá). Stojí na místě nejvýš položeného chatu komunity (je-li připnutý, je
+  mezi připnutými), náhled je jeho poslední zpráva s názvem chatu místo odesílatele, nepřečtené
+  a zmínky jsou součet, ztlumená je jen celá. Ťuknutí i podržení otevře detail komunity
+  (`ChatListNavigation.onOpenCommunity`, `openRow`); tah, výběr ani nabídka chatu ji neberou
+  (`chatSwipeEffect`, `isSelectable`). Je vybraná, když je vedle otevřený některý z jejích chatů.
+- **Chaty komunity nesou jen plné údaje**, takže `TdlCommunityRepository.collapsed` je jednou
+  přečte (`getCommunityFullInfo`) pro každou nově sbalenou komunitu a dál je bere z
+  `updateCommunityFullInfo`. Dokud je nezná, chaty se ukazují jednotlivě.
+- **Na iOS se komunita bez fotky nesbalí**: plné údaje bez fotky tam aplikaci shodí (viz „Pravidla
+  a pasti"), takže se o ně repository neřekne (`tdlibJsonRepairWired`, `photoFileId == null`).
+- **Jen hlavní seznam a jeho složky**, archiv zůstává po chatech. Podle TDLib rozbalená komunita
+  zmizí ze všech složek — co to znamená pro sbalenou komunitu ve složce (je tam jako položka?),
+  ověřené není; Plume ji ve složce sbalí z chatů, které v ní jsou.
+- **Spojená společná skupina** (režim Všechny účty): když jeden účet komunitu sbalí a druhý ne,
+  ukázal společný seznam jen položku komunity — chat se do ní u obou „schoval". Nevadí, ale ví
+  se o tom.
+- **Ověřeno na emulátoru** (Pixel 10 Pro Fold, testovací účet VT jako vlastník „Plume test
+  komunita"): zapnutí sbalení, položka komunity místo „Plume test moderace" v režimu Všechny
+  účty i v seznamu jednoho účtu, ťuknutí otevře detail, vypnutí vrátí chat zpátky (volba
+  vrácená). **Neověřeno:** komunita s víc chaty a nepřečtenými, složky, sbalený panel, desktop
+  a iOS.
+
 ## Navigace
 
 - **Seznam i detail jsou `Panes.list()`.** Na široké ploše nahradí seznam chatů a chat
@@ -57,8 +91,8 @@ vzorech Plume (list panel jako Fotky a videa, bloky řádků, `ConfirmDialog`).
   `getChat` selže a název by nebylo odkud vzít.
 - **Co zatím chybí**: počet členů komunity, správa správců (`CommunityAdministratorRights`),
   vyhazování (`toggleCommunityMemberIsBanned`), fotka komunity (`setCommunityPhoto`), skryté
-  chaty při přidání (`isHidden`), sbalení chatů komunity v seznamu (`areChatsCollapsed`)
-  a hledání zpráv v komunitě (`SearchMessagesChatTypeFilterCommunity`) zatím nejsou.
+  chaty při přidání (`isHidden`) a hledání zpráv v komunitě (`SearchMessagesChatTypeFilterCommunity`)
+  zatím nejsou. Správce povýšit ani seznam členů vypsat TDLib neumí (funkce na to není).
 
 ## Ověření
 
