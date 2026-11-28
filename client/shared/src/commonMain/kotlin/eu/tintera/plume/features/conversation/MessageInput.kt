@@ -335,6 +335,7 @@ internal fun MessageInput(
         draft = value
         if (changed) field.onDraftChanged(composer.composed)
     }
+    val emoticons = remember(composer) { EmoticonInputTransformation(composer) }
     val formatting = FormattingTransformation(
         formats = composer.formats,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -743,11 +744,12 @@ internal fun MessageInput(
                             val sendable = !voiceActive && !attachments.preparing &&
                                 (draft.text.isNotBlank() || withAttachments || editing?.message?.editKind() == ComposerEdit.Caption)
                             if (event.type == KeyEventType.KeyDown && sendable) {
-                                send.onSend(composer.composed, SendOptions())
+                                send.onSend(composer.sending, SendOptions())
                                 draft = TextFieldValue()
                             }
                             true
                         },
+                    inputTransformation = emoticons,
                     outputTransformation = formatting,
                     onTextLayout = { result -> fieldLayout = result() },
                     textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
@@ -762,7 +764,7 @@ internal fun MessageInput(
                     ),
                     // Jediná akce klávesnice je Odeslat (`imeAction`), takže handler nemusí rozlišovat.
                     onKeyboardAction = {
-                        send.onSend(composer.composed, SendOptions())
+                        send.onSend(composer.sending, SendOptions())
                         draft = TextFieldValue()
                     },
                     decorator = { innerTextField ->
@@ -1104,7 +1106,7 @@ internal fun MessageInput(
                                     hintScope.launch { recordHint.show() }
                                 }
                                 else -> {
-                                    send.onSend(composer.composed, SendOptions())
+                                    send.onSend(composer.sending, SendOptions())
                                     draft = TextFieldValue()
                                 }
                             }
@@ -1241,7 +1243,7 @@ internal fun MessageInput(
                         } else listOfNotNull(
                             MenuAction(stringResource(Res.string.conversation_send_silent), Res.drawable.notifications_off_24dp) {
                                 sendMenuOpen = false
-                                send.onSend(composer.composed, SendOptions(silent = true))
+                                send.onSend(composer.sending, SendOptions(silent = true))
                                 draft = TextFieldValue()
                             }.takeIf { send.menu.silent },
                             MenuAction(stringResource(Res.string.conversation_send_schedule), Res.drawable.schedule_send_24dp) {
@@ -1250,7 +1252,7 @@ internal fun MessageInput(
                             }.takeIf { send.menu.schedule },
                             MenuAction(stringResource(Res.string.conversation_send_when_online), Res.drawable.online_prediction_24dp) {
                                 sendMenuOpen = false
-                                send.onSend(composer.composed, SendOptions(schedule = MessageSchedule.WhenOnline))
+                                send.onSend(composer.sending, SendOptions(schedule = MessageSchedule.WhenOnline))
                                 draft = TextFieldValue()
                             }.takeIf { send.menu.whenOnline },
                             MenuAction(stringResource(Res.string.conversation_send_effect), Res.drawable.auto_awesome_24dp) {
@@ -1259,7 +1261,7 @@ internal fun MessageInput(
                             }.takeIf { send.menu.effects },
                             MenuAction(stringResource(Res.string.suggested_post_send), Res.drawable.campaign_24dp) {
                                 sendMenuOpen = false
-                                send.onSend(composer.composed, SendOptions(suggestPost = true))
+                                send.onSend(composer.sending, SendOptions(suggestPost = true))
                                 draft = TextFieldValue()
                             }.takeIf { send.menu.suggestPost },
                             MenuAction(stringResource(Res.string.conversation_send_rewrite), Res.drawable.edit_note_24dp) {

@@ -2108,6 +2108,8 @@
     <string name="settings_links">Odkazy</string>
     <string name="settings_skip_silence">Přeskakovat ticho</string>
     <string name="settings_skip_silence_summary">Zkrátí pauzy v hlasovkách a audiu, hlas se přitom nezrychlí.</string>
+    <string name="settings_replace_emoticons">Nahrazovat smajlíky za emoji</string>
+    <string name="settings_replace_emoticons_summary">Z :) a mezery bude 🙂. Backspace hned potom vrátí text.</string>
     <string name="settings_open_links_in_app">Otevírat odkazy v aplikaci</string>
     <string name="settings_open_links_in_app_summary">Webové stránky se otevřou v Plume. Odkaz, který umí jiná aplikace, jde do ní.</string>
     <string name="settings_quick_reaction">Rychlá reakce</string>

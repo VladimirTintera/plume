@@ -99,6 +99,7 @@ import eu.tintera.plume.resources.settings_search_kw_text_size
 import eu.tintera.plume.resources.settings_search_kw_theme
 import eu.tintera.plume.resources.settings_search_kw_two_step
 import eu.tintera.plume.resources.settings_sensitive_content
+import eu.tintera.plume.resources.settings_replace_emoticons
 import eu.tintera.plume.resources.settings_skip_silence
 import eu.tintera.plume.resources.settings_strip_tracking_params
 import eu.tintera.plume.resources.settings_swipe_left
@@ -202,6 +203,7 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = buildList {
         Res.string.settings_open_links_in_app,
         Res.string.settings_telegram_links,
         Res.string.settings_skip_silence,
+        Res.string.settings_replace_emoticons,
     ).forEach { add(SettingsSearchEntry(it, section(chats))) }
 
     val appearance = SettingsSection.Appearance

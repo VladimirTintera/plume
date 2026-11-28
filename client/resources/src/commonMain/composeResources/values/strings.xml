@@ -2043,6 +2043,8 @@
     <string name="settings_links">Links</string>
     <string name="settings_skip_silence">Skip silence</string>
     <string name="settings_skip_silence_summary">Shortens pauses in voice messages and audio without speeding up the voice.</string>
+    <string name="settings_replace_emoticons">Replace emoticons with emoji</string>
+    <string name="settings_replace_emoticons_summary">Type :) and a space to get 🙂. Backspace right after brings the text back.</string>
     <string name="settings_open_links_in_app">Open links in the app</string>
     <string name="settings_open_links_in_app_summary">Web pages open inside Plume. Links another app can handle still go to it.</string>
     <string name="settings_quick_reaction">Quick reaction</string>

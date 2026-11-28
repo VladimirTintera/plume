@@ -645,7 +645,7 @@ internal fun ConversationDialogs(
                 when (target) {
                     ScheduleTarget.Draft -> {
                         haptics.confirm()
-                        viewModel.send(composer.composed, SendOptions(schedule = schedule))
+                        viewModel.send(composer.sending, SendOptions(schedule = schedule))
                         draft = TextFieldValue()
                     }
                     ScheduleTarget.Voice -> {
@@ -682,7 +682,7 @@ internal fun ConversationDialogs(
             onPick = { effect ->
                 sheets.effectPicker = false
                 haptics.confirm()
-                viewModel.send(composer.composed, SendOptions(effectId = effect.id))
+                viewModel.send(composer.sending, SendOptions(effectId = effect.id))
                 draft = TextFieldValue()
             },
             onDismiss = { sheets.effectPicker = false },

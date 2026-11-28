@@ -22,6 +22,8 @@ import eu.tintera.plume.resources.settings_on_this_day_summary
 import eu.tintera.plume.resources.history_24dp
 import eu.tintera.plume.resources.settings_open_links_in_app_summary
 import eu.tintera.plume.resources.headphones_24dp
+import eu.tintera.plume.resources.settings_replace_emoticons
+import eu.tintera.plume.resources.settings_replace_emoticons_summary
 import eu.tintera.plume.resources.settings_skip_silence
 import eu.tintera.plume.resources.settings_skip_silence_summary
 import org.koin.compose.koinInject
@@ -64,6 +66,7 @@ import eu.tintera.plume.resources.folder_24dp
 import eu.tintera.plume.resources.emoji_sets_row_help
 import eu.tintera.plume.resources.emoji_sets_title
 import eu.tintera.plume.resources.mood_24dp
+import eu.tintera.plume.resources.emoji_language_24dp
 import eu.tintera.plume.resources.sticker_24dp
 import eu.tintera.plume.resources.sticker_sets_row_help
 import eu.tintera.plume.resources.sticker_sets_title
@@ -130,6 +133,7 @@ internal fun ChatsSettings(
         OnThisDayRow()
         MessageContextRow()
         if (skipSilenceSupported) SkipSilenceRow()
+        ReplaceEmoticonsRow()
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = { Icon(painterResource(Res.drawable.sticker_24dp), contentDescription = null) },
@@ -155,6 +159,20 @@ internal fun ChatsSettings(
         TelegramLinksRow()
     }
 
+}
+
+/** Textové smajlíky ve zprávě nahradit emoji (`EmoticonReplacer`). */
+@Composable
+private fun ReplaceEmoticonsRow() {
+    val settings = koinInject<AppSettings>()
+    val enabled by settings.replaceEmoticons.collectAsStateWithLifecycle()
+    SwitchListItem(
+        headline = stringResource(Res.string.settings_replace_emoticons),
+        checked = enabled,
+        supporting = stringResource(Res.string.settings_replace_emoticons_summary),
+        icon = Res.drawable.emoji_language_24dp,
+        onCheckedChange = settings::setReplaceEmoticons,
+    )
 }
 
 /** Pruh „Před rokem" nad konverzací (`ConversationOnThisDay`). */

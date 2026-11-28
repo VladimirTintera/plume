@@ -416,6 +416,15 @@ interface AppSettings {
     fun setSkipSilence(enabled: Boolean)
 
     /**
+     * Textový smajlík napsaný do zprávy se nahradí emoji (`:)` a mezera → 🙂), viz
+     * `EmoticonReplacer`. Výchozí `true`, jako v Telegram Desktop.
+     */
+    val replaceEmoticons: StateFlow<Boolean>
+
+    /** Zapne nebo vypne nahrazování smajlíků. Neblokuje. */
+    fun setReplaceEmoticons(enabled: Boolean)
+
+    /**
      * `versionCode` aktualizace, jejíž kartu uživatel v seznamu chatů zavřel. Tatáž verze se
      * znovu nenabízí, další vydaná ano — `versionCode` se zvedá při každém releasu.
      */
@@ -1229,6 +1238,16 @@ class DataStoreAppSettings(
         }
     }
 
+    override val replaceEmoticons: StateFlow<Boolean> = value(true) { preferences ->
+        preferences[REPLACE_EMOTICONS] ?: true
+    }
+
+    override fun setReplaceEmoticons(enabled: Boolean) {
+        scope.launch {
+            edit { preferences -> preferences[REPLACE_EMOTICONS] = enabled }
+        }
+    }
+
     override val dismissedUpdateVersionCode: StateFlow<Int?> = value(null) { preferences ->
         preferences[DISMISSED_UPDATE_VERSION_CODE]
     }
@@ -1579,6 +1598,7 @@ class DataStoreAppSettings(
                 SyncedKey.Text(VIDEO_SPEED),
                 SyncedKey.Flag(SKIP_SILENCE),
                 SyncedKey.Flag(DOUBLE_TAP_REACTION),
+                SyncedKey.Flag(REPLACE_EMOTICONS),
                 SyncedKey.Flag(ON_THIS_DAY),
                 SyncedKey.Flag(OPEN_LINKS_IN_APP),
                 SyncedKey.Flag(STRIP_TRACKING_PARAMETERS),
@@ -1642,6 +1662,7 @@ class DataStoreAppSettings(
         val VOICE_SPEED = stringPreferencesKey("voice_speed")
         val VIDEO_SPEED = stringPreferencesKey("video_speed")
         val SKIP_SILENCE = booleanPreferencesKey("skip_silence")
+        val REPLACE_EMOTICONS = booleanPreferencesKey("replace_emoticons")
         val DISMISSED_UPDATE_VERSION_CODE = intPreferencesKey("dismissed_update_version_code")
         val TRANSLATION_LANGUAGE = stringPreferencesKey("translation_language")
         val SEEN_GESTURE_HINTS = stringPreferencesKey("seen_gesture_hints")

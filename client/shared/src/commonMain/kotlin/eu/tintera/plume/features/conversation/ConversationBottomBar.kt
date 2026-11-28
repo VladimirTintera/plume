@@ -375,6 +375,9 @@ internal fun ConversationBottomBar(
             },
         )
     }
+    // Smajlík napsaný do pole se nahradí emoji (`EmoticonInputTransformation`), když to uživatel nevypnul.
+    val replaceEmoticons by koinInject<AppSettings>().replaceEmoticons.collectAsStateWithLifecycle()
+    SideEffect { composer.replaceEmoticons = replaceEmoticons }
     // Vlastní textové zkratky (`/adr` u kurzoru → uložený text). V chatu s příkazy bota mají
     // přednost, jen když nějaká zkratka napsanému odpovídá; samotné „/" tam patří příkazům.
     val shortcuts by koinInject<AppSettings>().textShortcuts.collectAsStateWithLifecycle()
