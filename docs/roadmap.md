@@ -1089,7 +1089,10 @@ stejně jako záložky. Co zbývá:
   „Sdílená média v profilu"). Zbývá ověřit podobné kanály. Hlasovky jsou taky
   (vlastní záložka s přehráváním).
 
-**Novinky TDLib, na které se zatím nesáhlo:** komunity (`createCommunity`), ~~mizející
+**Novinky TDLib, na které se zatím nesáhlo:** komunity (`createCommunity`; na testovacím účtu …527 je od 2026-11-28
+komunita „Plume test komunita“ s „Plume test moderace“, server je podporuje; plné údaje bez fotky
+shazovaly wrapper 18.0.0, obchází `TdlibJsonRepair`, na iOS zatím ne — viz CLAUDE.md, „Odpovědi TDLib,
+které wrapper nerozebere“; zbývá nahlásit autorovi wrapperu), ~~mizející
 zprávy botů (`sendEphemeralMessage`, `ephemeralContent`)~~ (hotovo, `docs/poznatky/boti.md`,
 „Mizející zprávy botů"; zbývá ověřit média, téma skupiny a iOS), živé příběhy. ~~AI úpravy textu od serveru
 (`composeTextWithAi`, `fixTextWithAi`, styly psaní)~~ — hotovo v sheetu „Zkontrolovat

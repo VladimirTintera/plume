@@ -11,8 +11,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * Mechanismus opravy nad tabulkou, kterou měla do wrapperu 17.0.0 (`gift.background`): skutečná
- * tabulka je dnes prázdná, ale oprava se má chovat stejně, až do ní přibude další pole.
+ * Mechanismus opravy nad tabulkou, kterou měla do wrapperu 17.0.0 (`gift.background`), a skutečná
+ * tabulka (`communityFullInfo.photo` od wrapperu 18.0.0).
  */
 class TdlibJsonRepairTest {
 
@@ -104,9 +104,46 @@ class TdlibJsonRepairTest {
         assertEquals("giftBackground", gift.getValue("background").jsonObject.getValue("@type").jsonPrimitive.content)
     }
 
-    /** S prázdnou tabulkou projde i dárek bez pozadí netknutý — wrapper ho od 17.0.0 přečte sám. */
+    /** Dárek bez pozadí skutečná tabulka neopravuje — wrapper ho od 17.0.0 přečte sám. */
     @Test
-    fun prazdnaTabulkaNicNeopravuje() {
+    fun skutecnaTabulkaDarekNeopravuje() {
         assertSame(availableGifts, TdlibJsonRepair.repair(availableGifts))
+    }
+
+    // Tvar updatu, se kterým wrapper 18.0.0 shodil desktop po založení komunity bez fotky.
+    private val communityFullInfoWithoutPhoto =
+        """{"@type":"updateCommunityFullInfo","community_id":"1093171477912","community_full_info":""" +
+            """{"@type":"communityFullInfo","chats":[{"@type":"communityChat","chat_id":-1003947595419,""" +
+            """"can_view_history":true,"is_hidden":false}],"administrator_count":1,"banned_count":0,""" +
+            """"add_chat_request_count":0,"notification_settings":{"@type":"chatNotificationSettings"}},""" +
+            """"@client_id":1}"""
+
+    @Test
+    fun komunitaBezFotkyDostanePrazdnouFotku() {
+        val info = Json.parseToJsonElement(TdlibJsonRepair.repair(communityFullInfoWithoutPhoto))
+            .jsonObject.getValue("community_full_info").jsonObject
+
+        val photo = info.getValue("photo").jsonObject
+        assertEquals("chatPhoto", photo.getValue("@type").jsonPrimitive.content)
+        // Pole, která wrapper u chatPhoto čte jako povinná: id, added_date, sizes.
+        assertEquals("0", photo.getValue("id").jsonPrimitive.content)
+        assertEquals("0", photo.getValue("added_date").jsonPrimitive.content)
+        assertEquals(0, photo.getValue("sizes").jsonArray.size)
+        // Zbytek zůstane, jak ho TDLib poslal.
+        assertEquals("1", info.getValue("administrator_count").jsonPrimitive.content)
+        assertEquals(1, info.getValue("chats").jsonArray.size)
+    }
+
+    @Test
+    fun komunitaSFotkouSeNeprepisuje() {
+        val json = """{"@type":"communityFullInfo","photo":{"@type":"chatPhoto","id":"5","added_date":1,"sizes":[]}}"""
+        assertSame(json, TdlibJsonRepair.repair(json))
+    }
+
+    /** `community` (bez full info) fotku nullable má a opravou neprochází. */
+    @Test
+    fun komunitaBezFullInfoSeNeopravuje() {
+        val json = """{"@type":"updateCommunity","community":{"@type":"community","id":"1","name":"x"}}"""
+        assertSame(json, TdlibJsonRepair.repair(json))
     }
 }
