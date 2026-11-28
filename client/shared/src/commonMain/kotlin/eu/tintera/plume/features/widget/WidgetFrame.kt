@@ -83,27 +83,16 @@ internal fun WidgetFrame(
     val viewer by produceState<ViewerState>(ViewerState.Loading, widget.canSendQueries) {
         value = ViewerState.Loaded(if (widget.canSendQueries) host.viewer() else null)
     }
+    // Druh chatu přijde s informacemi o chatu, chvíli po prvních zprávách. Bez něj by widget
+    // dostal `chatType: null` a dotazy na pozadí by neprošly ani v soukromém chatu s botem.
+    val chatType by host.chatType.collectAsState()
     val account = accountId
     val loadedViewer = viewer as? ViewerState.Loaded
-    if (account == null || loadedViewer == null) {
+    val knownChatType = chatType
+    if (account == null || loadedViewer == null || knownChatType == null) {
         Box(modifier.height(height))
         return
     }
-
-    val chatType = remember(host) { host.chatType() }
-    val bridge = remember(messageId) { WidgetBridge(widget, chatType, isForward) }
-    SideEffect { bridge.widget = widget }
-    val controller = remember(messageId) { WebAppViewController() }
-    var booted by remember(messageId) { mutableStateOf(false) }
-    var watching by remember(messageId) { mutableStateOf(false) }
-    var polledPublicData by remember(messageId) { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val haptics = LocalHapticFeedback.current
-    val currentTheme by rememberUpdatedState(theme)
-    val currentWidget by rememberUpdatedState(widget)
-    val currentActive by rememberUpdatedState(active)
-
-    fun publicData() = polledPublicData ?: currentWidget.publicData
 
     val document = remember(widget.html, account, theme.isDark, loadedViewer) {
         widgetDocument(
@@ -112,13 +101,31 @@ internal fun WidgetFrame(
                 theme = theme,
                 publicData = widget.publicData,
                 chatData = widget.chatData,
-                chatType = chatType,
+                chatType = knownChatType,
                 isForward = isForward,
                 viewer = loadedViewer.viewer,
                 active = active,
             ),
         )
     }
+
+    // Most, ovladač, start i sledování patří JEDNOMU dokumentu (jedné stránce). Při novém WebView
+    // (změna motivu) proběhne `onRelease` starého až po `factory` nového: sdílený ovladač by tím
+    // přišel o spojení s novou stránkou a všechno doručování by se tiše zahazovalo (ověřeno na
+    // emulátoru — po přepnutí do tmavého režimu zůstaly barvy z okamžiku přepnutí).
+    val bridge = remember(document) { WidgetBridge(widget, knownChatType, isForward) }
+    SideEffect { bridge.widget = widget }
+    val controller = remember(document) { WebAppViewController() }
+    var booted by remember(document) { mutableStateOf(false) }
+    var watching by remember(document) { mutableStateOf(false) }
+    var polledPublicData by remember(messageId) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val currentTheme by rememberUpdatedState(theme)
+    val currentWidget by rememberUpdatedState(widget)
+    val currentActive by rememberUpdatedState(active)
+
+    fun publicData() = polledPublicData ?: currentWidget.publicData
 
     fun send(payload: JsonObject) {
         if (booted) controller.run(deliver(payload))

@@ -13,7 +13,6 @@ class WidgetDocumentTest {
             background = Color(0xFF112233),
             content = Color.White,
             accent = Color(0xFFABCDEF),
-            inset = Color(0xFF223344),
             error = Color.Red,
         ),
         dark = true,

@@ -932,10 +932,13 @@ zpráva `MessageUnpaidMessagesAllowedByLink` má větu. Co zbývá:
 `toggleSupergroupIsForum(hasForumSidebar = false)` — témata jako boční panel aplikace neukazuje,
 stejně jako záložky. Co zbývá:
 
-- **Widgety ve zprávách** (`MessageWidget`: HTML s daty od bota, šířka a výška, popisek;
-  `getWidgetPublicData`, `answerWidgetQuery` je pro boty). Dnes taková zpráva skončí jako
-  „neumíme zobrazit" a **přijde i o popisek** — aspoň popisek (`caption`) by šel ukázat hned,
-  vykreslení HTML by chtělo WebView jako mini aplikace.
+- ~~**Widgety ve zprávách** (`MessageWidget`)~~ — hotovo: WebView se sandboxem na Androidu
+  a iOS, most `TelegramWidget` (profil 1), desktop a kopie v nabídce kreslí kartu s popiskem
+  (`docs/poznatky/typy-zprav.md`, „Widgety ve zprávách"). Zbývá: ověřit iOS a skutečný widget
+  ze serveru (Telegram je běžným botům zatím nepouští), sdílený widget a dotazování jeho stavu
+  (jeden dotaz na sdílený widget místo jednoho na zprávu), kotva změny výšky
+  (`setResizeAnchor('bottom')` se přijme, ale nic nemění), vodorovné tahy podle `touch-action`,
+  peněženka TON (`wallet`, spadá pod „Vědomě mimo") a widget na desktopu.
 - **Přepis zvuku ze souboru** (`recognizeSpeechInFile`, OGG/Opus do 1 MB, pravidla Premium jako
   u `recognizeSpeech`; výsledek přes `updateSpeechRecognitionInFile`) a jazyk hlasovky
   (`getSpeechRecognitionLanguages`) — šlo by pro náhled vlastní hlasovky před odesláním.

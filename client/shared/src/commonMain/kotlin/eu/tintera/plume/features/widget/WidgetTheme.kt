@@ -15,7 +15,12 @@ import kotlinx.serialization.json.put
  * **Barvy jsou z BUBLINY, ne z celé aplikace** (Bot API: „derive variables from the bubble
  * palette") — widget leží v bublině a v odchozí je plocha `primary`. Pozadí je barva bubliny,
  * text její popředí, odkaz a tlačítko akcent bubliny (ten v odchozí bublině nese barvu popředí,
- * viz `MessageBodyScope.accent`), druhá plocha tónovaná plocha vloženého obsahu.
+ * viz `MessageBodyScope.accent`).
+ *
+ * **Druhá plocha (`secondary_bg_color`) je bublina tónovaná jejím popředím**, ne tónovaná plocha
+ * vloženého obsahu (`insetColor`): widgety píšou na druhou plochu `text_color`, jako mini
+ * aplikace. `tertiaryContainer` je v odchozí bublině světlý a bílý text na něm nebyl vidět
+ * (ověřeno na emulátoru).
  */
 @Immutable
 internal data class WidgetTheme(
@@ -36,14 +41,13 @@ internal data class WidgetColors(
     val background: Color,
     val content: Color,
     val accent: Color,
-    /** Tónovaná plocha vloženého obsahu (`insetColor`) — `secondary_bg_color`. */
-    val inset: Color,
     val error: Color,
 )
 
 internal fun widgetTheme(colors: WidgetColors, dark: Boolean, fontSizeSp: Float): WidgetTheme {
     val hint = colors.content.copy(alpha = HINT_ALPHA).compositeOver(colors.background)
     val separator = colors.content.copy(alpha = SEPARATOR_ALPHA).compositeOver(colors.background)
+    val secondary = colors.content.copy(alpha = SECONDARY_ALPHA).compositeOver(colors.background)
     val params = linkedMapOf(
         "bg_color" to colors.background.hex(),
         "text_color" to colors.content.hex(),
@@ -51,7 +55,7 @@ internal fun widgetTheme(colors: WidgetColors, dark: Boolean, fontSizeSp: Float)
         "link_color" to colors.accent.hex(),
         "button_color" to colors.accent.hex(),
         "button_text_color" to colors.background.hex(),
-        "secondary_bg_color" to colors.inset.hex(),
+        "secondary_bg_color" to secondary.hex(),
         "accent_text_color" to colors.accent.hex(),
         "subtitle_text_color" to hint.hex(),
         "destructive_text_color" to colors.error.hex(),
@@ -91,3 +95,4 @@ private fun Float.formatPx(): String = if (this % 1f == 0f) toInt().toString() e
 
 private const val HINT_ALPHA = 0.7f
 private const val SEPARATOR_ALPHA = 0.12f
+private const val SECONDARY_ALPHA = 0.1f
