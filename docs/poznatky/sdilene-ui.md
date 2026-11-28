@@ -126,8 +126,8 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
   položkou se selektorem zpráv** — telefon má řádky konverzace (`MessageRow`), televize skupiny
   z `groupAlbums`, hodinky jednotlivé zprávy; společný typ položky neexistuje a vyrábět
   ho kvůli jednomu pravidlu by bylo víc než to pravidlo. O straně a servisnosti rozhoduje první
-  zpráva položky (album je od jednoho odesílatele). Telefon si nechal obal `readBadgeRows`
-  a testy, že se odznak váže na klíč alba (nejstarší zpráva).
+  zpráva položky (album je od jednoho odesílatele). Od fáze 7a ho volá `conversationPlacements`
+  (viz níž); telefon má obal `rowPlacements` a testy, že se odznak váže na klíč alba (nejstarší zpráva).
 - **Hodinky pravidlo převzaly** (28. 11. 2026, napřed vědomě ne: fajfka je u nich v řádku
   s časem, takže místo nestojí). Uživatel chtěl jedno chování všude: dvojitá fajfka jen
   u nejnovější zprávy, když je moje (`readBadgeItems` nad `messages.asReversed()`, seznam hodinek
@@ -161,6 +161,32 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
 - **Jméno sdíleného čipu se srazí s telefonním obalem** (`ReactionChip` v `features`): telefon
   ho importuje s aliasem `SharedReactionChip`. Bez aliasu to přeložit jde (explicitní import má
   přednost před balíčkem a přetížení se rozliší podle parametrů), jen se to nedá číst.
+
+## Skladba konverzace (fáze 7a)
+
+Plán celé fáze 7 (skladba konverzace, druh a díly zprávy, metadata jako jeden objekt)
+v `docs/navrh-sdilene-ui.md`.
+
+- **`conversationPlacements` (`ui-model`) říká o každé položce, kde stojí mezi sousedy**:
+  začíná den, začíná časový předěl, navazuje na starší / novější v bloku, hlásí „přečteno".
+  Dřív to telefon počítal v `conversationItems()`, televize v `Entry` a hodinky
+  v `ConversationEntry`, každá jinak (hodinky začínaly předěl dne podle `java.time`, televize
+  porovnávala dny nejstarších zpráv alb, telefon den nejstarší zprávy řádku s nejnovější zprávou
+  staršího řádku).
+- **Výsledek je seznam míst, ne seznam položek s předěly.** Předěly si platformy skládají samy,
+  protože se liší pořadím (telefon a televize obrácený seznam, předěl ZA zprávou; hodinky od
+  nejstarší) i klíči (telefon `DayDividerItem.keyFor`, televize a hodinky číslo dne). Společný
+  typ položky s předěly by musel nést klíče a pořadí všech tří.
+- **Generické nad položkou se selektorem zpráv** jako `readBadgeItems`: telefon `MessageRow`,
+  televize skupina alba (od nejstarší, proto `asReversed()`), hodinky jedna zpráva. Seznam jde
+  od nejnovější; hodinky a televize drží zprávy od nejstarší a předají `asReversed()` (pohled,
+  ne kopie).
+- **Telefon beze změny chování**: vzorce jsou ty jeho (den a pauza od nejstarší zprávy řádku
+  k nejnovější zprávě staršího, blok `continuesBlockOf` nad nejnovějšími, za předělem nový blok).
+  Kryje to `ConversationItemsTest` beze změny a `ConversationLayoutTest` v `ui-model`.
+- **Televize a hodinky časový předěl zatím NEKRESLÍ**, jen ho mají v datech: televize ukazuje čas
+  u zaostřené zprávy a bloky nekreslí (pevný tvar bubliny), hodinky mají čas v bublině. Kreslit
+  ho mají hodinky v 7c, až čas z bubliny vyjde.
 
 ## Obrázky: `FileImageLoader`
 

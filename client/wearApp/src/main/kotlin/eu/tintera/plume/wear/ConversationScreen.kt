@@ -11,7 +11,6 @@ import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.ui.model.summaryText
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.Delivery
-import eu.tintera.plume.ui.model.readBadgeItems
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
@@ -424,12 +423,6 @@ private fun MessageList(
     // odvezlo od zprávy, na kterou reagoval.
     // Předěly dní a bloky zpráv téhož odesílatele (ConversationEntries).
     val entries = remember(messages) { conversationEntries(messages) }
-    // „Přečteno" jen u nejnovější zprávy, když je moje (pravidlo `readBadgeItems` z :client:ui-model,
-    // jako telefon a televize): dvojitá fajfka u celé historie nic neříkala. Seznam jde od nejstarší,
-    // pravidlo chce od nejnovější.
-    val readBadges = remember(messages) {
-        readBadgeItems(messages.asReversed()) { listOf(it) }.mapTo(HashSet()) { it.id }
-    }
     val lastId = messages.lastOrNull()?.id
     LaunchedEffect(lastId) {
         if (lastId != history.scrolledToId) {
@@ -482,7 +475,7 @@ private fun MessageList(
                     DayDivider(entry.timestamp, Modifier.transformedItem(this, spec).animateItem(motion.fadeIn, motion.placement, motion.fadeOut))
                     return@items
                 }
-                val (message, joinsPrevious, joinsNext) = entry as ConversationEntry.Message
+                val (message, joinsPrevious, joinsNext, readBadge) = entry as ConversationEntry.Message
                 val replyTo = message.replyToMessageId
                 MessageBubble(
                     message,
@@ -490,9 +483,10 @@ private fun MessageList(
                     joinsNext = joinsNext,
                     // Pravidlo z :client:ui-model jako na telefonu; dokud ukazatel přečtení neznáme, fajfka
                     // žádná (dřív jedna a po chvíli dvě). Odesílání a nezdar nesou slova místo času.
-                    // Dvě fajfky jen u zprávy z `readBadges`, u ostatních přečtených nic.
+                    // Dvě fajfky jen u nejnovější vlastní zprávy (`readBadge`, pravidlo jako telefon
+                    // a televize), u ostatních přečtených nic.
                     delivery = message.delivery(lastReadOutboxId)
-                        ?.takeIf { it == Delivery.Sent || (it == Delivery.Read && message.id in readBadges) },
+                        ?.takeIf { it == Delivery.Sent || (it == Delivery.Read && readBadge) },
                     chatTitle = title,
                     quote = replyTo?.let { id -> messages.firstOrNull { it.id == id } ?: quoted[id] },
                     voice = VoiceNoteState(

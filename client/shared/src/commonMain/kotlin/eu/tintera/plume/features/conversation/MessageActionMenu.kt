@@ -313,7 +313,7 @@ private fun moreRows(levels: MenuLevels<MenuItem>): List<List<MenuRow>> =
  *
  * V bublině čas není a tahem doleva se k němu čtečka obrazovky nedostane, takže tohle je jediná
  * cesta, která funguje pro každého. Odznak doručení je pod bublinou jen u některých zpráv (viz
- * `readBadgeRows`) a odkrýt ho ťuknutím čtečka neumí — tady ho tedy má vždycky.
+ * `rowPlacements`) a odkrýt ho ťuknutím čtečka neumí — tady ho tedy má vždycky.
  */
 @Composable
 private fun headerText(timestamp: Int, delivery: Delivery?): String {

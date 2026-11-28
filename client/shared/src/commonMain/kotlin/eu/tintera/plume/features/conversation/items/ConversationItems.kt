@@ -1,8 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
 import eu.tintera.plume.core.ai.VOICE_SUMMARY_MIN_SECONDS
-import eu.tintera.plume.ui.model.TIME_DIVIDER_GAP_SECONDS
-import eu.tintera.plume.ui.model.continuesBlockOf
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.core.ai.EXPLAIN_MIN_CHARS
@@ -22,12 +20,11 @@ import eu.tintera.plume.core.ui.emojiClusterCount
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.content_expired_photo
 import eu.tintera.plume.resources.content_expired_video
-import eu.tintera.plume.core.ui.isSameDayAs
 import eu.tintera.plume.features.conversation.ConversationState
 import eu.tintera.plume.features.conversation.copyableText
 import eu.tintera.plume.features.conversation.groupAlbums
 import eu.tintera.plume.features.conversation.composerEdit
-import eu.tintera.plume.features.conversation.readBadgeRows
+import eu.tintera.plume.features.conversation.rowPlacements
 import eu.tintera.plume.features.conversation.showsLinkPreviewCard
 import eu.tintera.plume.features.conversation.showsQuote
 import eu.tintera.plume.features.conversation.showsBareMedia
@@ -86,7 +83,9 @@ private fun buildItems(state: ConversationState): List<ConversationItem> {
     // Citace se hledá v mapě, ne průchodem seznamu: v každé bublině by to bylo kvadratické.
     val byId = state.messages.associateBy { it.id }
 
-    val readBadgeKeys = readBadgeRows(rows, state.readReceiptFor).mapTo(HashSet()) { state.keyOf(it.oldest) }
+    // Místo řádku mezi sousedy (den, časový předěl, blok, odznak přečtení): pravidlo z :client:ui-model,
+    // totéž jako na televizi a hodinkách.
+    val placements = rowPlacements(rows, state.readReceiptFor)
 
     // Předěl nepřečtených stojí nad první nepřečtenou PŘÍCHOZÍ zprávou (viz [firstUnreadId]).
     val firstUnread = firstUnreadId(state.messages, state.unreadBoundaryId)
@@ -108,22 +107,19 @@ private fun buildItems(state: ConversationState): List<ConversationItem> {
     rows.forEachIndexed { index, row ->
         val message = row.display
         val key = state.keyOf(row.oldest)
-        // Seznam jde od nejnovější, takže starší soused je o index VÝŠ a novější o index níž.
-        val olderRow = rows.getOrNull(index + 1)
-        val older = olderRow?.display
+        val placement = placements[index]
 
         /*
-         * Začíná touhle zprávou nový den? U nejstarší načtené zprávy (`older == null`) se datum
-         * ukáže taky — jakmile se dotáhne starší stránka, předěl se posune nahoru.
+         * Začíná touhle zprávou nový den? U nejstarší načtené zprávy se datum ukáže taky —
+         * jakmile se dotáhne starší stránka, předěl se posune nahoru.
          */
-        val startsDay = older == null || !older.timestamp.isSameDayAs(row.oldest.timestamp)
+        val startsDay = placement.startsDay
 
         /*
          * Po pauze aspoň hodinu dostane zpráva nad sebe čas (v bublině není). Na přelomu dne ho
          * nese předěl dne, takže dva předěly nad sebou nevzniknou.
          */
-        val startsTimeGap = !startsDay && olderRow != null &&
-            row.oldest.timestamp - olderRow.newest.timestamp >= TIME_DIVIDER_GAP_SECONDS
+        val startsTimeGap = placement.startsTimeGap
 
         /*
          * Hranici nepřečtených drží ViewModel z okamžiku otevření chatu, takže se předěl
@@ -138,15 +134,15 @@ private fun buildItems(state: ConversationState): List<ConversationItem> {
         } else if (message.isService) {
             ServiceMessageItem(key = key, message = message, menu = noticeMenu)
         } else {
-            // Za předělem dne i časovým předělem začíná nový blok, i když píše tentýž člověk.
-            val olderInGroup = older.takeIf { !startsDay && !startsTimeGap }
-            val continuesBelow = rows.getOrNull(index - 1)?.display.continuesBlockOf(message)
+            // Za předělem dne i časovým předělem začíná nový blok, i když píše tentýž člověk
+            // (počítá `conversationPlacements`).
+            val continuesBelow = placement.joinsNewer
             val delivery = message.delivery(state.lastReadOutboxMessageId)
 
             val frame = MessageFrameData(
                 key = key,
                 message = message,
-                continuesAbove = olderInGroup != null && message.continuesBlockOf(olderInGroup),
+                continuesAbove = placement.joinsOlder,
                 continuesBelow = continuesBelow,
                 /*
                  * Tvář odesílatele u POSLEDNÍ zprávy jeho bloku: blok se čte shora a tvář ho
@@ -160,7 +156,7 @@ private fun buildItems(state: ConversationState): List<ConversationItem> {
                     else -> SenderAvatar.Shown
                 },
                 delivery = delivery,
-                badge = delivery?.takeIf { it != Delivery.Read || key in readBadgeKeys },
+                badge = delivery?.takeIf { it != Delivery.Read || placement.readBadge },
                 highlighted = state.highlightedMessageId?.let(row::contains) == true,
                 searchFocused = state.search?.current?.let(row::contains) == true,
                 reactionsOpenable = info?.isChannel != true,

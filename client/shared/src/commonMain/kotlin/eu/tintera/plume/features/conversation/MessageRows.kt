@@ -2,7 +2,8 @@ package eu.tintera.plume.features.conversation
 
 import eu.tintera.plume.core.ui.highlightRanges
 import eu.tintera.plume.ui.model.groupAlbums as albumGroups
-import eu.tintera.plume.ui.model.readBadgeItems
+import eu.tintera.plume.ui.model.ConversationPlacement
+import eu.tintera.plume.ui.model.conversationPlacements
 import eu.tintera.plume.core.telegram.SpeechTranscript
 import eu.tintera.plume.core.telegram.LinkPreview
 import eu.tintera.plume.core.telegram.ChatMessage
@@ -63,12 +64,12 @@ internal class MessageRow(val messages: List<ChatMessage>) {
 }
 
 /**
- * Položky, u kterých se hlásí „přečteno" — pravidlo `readBadgeItems` z `:client:ui-model`
- * (nejnovější neservisní zpráva, jen když je moje, plus vyžádaná [revealedMessageId]), totéž
- * jako na televizi a hodinkách. [rows] jde od nejnovější.
+ * Místa řádků konverzace mezi sousedy — `conversationPlacements` z `:client:ui-model` (začátek dne,
+ * časový předěl, navazování v bloku, odznak „přečteno" i vyžádaný [revealedMessageId]), totéž
+ * jako na televizi a hodinkách. [rows] jde od nejnovější, výsledek ve stejném pořadí.
  */
-internal fun readBadgeRows(rows: List<MessageRow>, revealedMessageId: Long? = null): List<MessageRow> =
-    readBadgeItems(rows, revealedMessageId) { it.messages }
+internal fun rowPlacements(rows: List<MessageRow>, revealedMessageId: Long? = null): List<ConversationPlacement> =
+    conversationPlacements(rows, revealedMessageId) { it.messages }
 
 /**
  * Spojí sousední zprávy téhož alba do jedné položky (pravidlo `groupAlbums` z `:client:ui-model`,

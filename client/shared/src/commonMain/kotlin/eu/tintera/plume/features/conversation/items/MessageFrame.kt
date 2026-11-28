@@ -188,7 +188,7 @@ internal data class MessageFrameData(
     val avatar: SenderAvatar,
     /** Skutečný stav doručení — ukazuje ho nabídka nad zprávou. `null` u příchozí zprávy. */
     val delivery: Delivery?,
-    /** Co ukazuje odznak pod zprávou; „přečteno" jen u vybraných zpráv (viz [readBadgeRows]). */
+    /** Co ukazuje odznak pod zprávou; „přečteno" jen u vybraných zpráv (viz `rowPlacements`). */
     val badge: Delivery?,
     /** Krátce po skoku (citace, výsledek hledání) — zpráva, na kterou se skočilo. */
     val highlighted: Boolean,

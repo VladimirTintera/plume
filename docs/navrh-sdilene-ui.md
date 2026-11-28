@@ -82,3 +82,21 @@ shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravid
    generické nad položkou platformy), štítek času s „upraveno" a čip reakce bez material3
    (`ReactionChip`, rozměry jako parametr). Televize s nimi kreslí metadata mimo bublinu jako
    telefon; rozložení (čas vedle zaostřené zprávy) zůstává po platformě.
+7. **Skladba zprávy napříč platformami** — telefon, televize i hodinky řeší nad stejnou
+   `ChatMessage` stejné otázky každá svým kódem. Telefon je má nejpromyšlenější
+   (`conversationItems()`, `messageItem()` jako „jediné místo, kde se rozhoduje"), televize
+   a hodinky chudší kopie. Rozdělení jako dosud: pravidla do `ui-model`, kresba do
+   `ui-components`, rozložení zůstává po platformě. Telefon se nepřestavuje zevnitř, jen místo
+   vlastních výpočtů volá sdílené (jako dřív `readBadgeRows` nad `readBadgeItems`). Každá část jeden PR:
+   - **7a: skladba konverzace** — hotovo (`conversationPlacements`). Místo položky mezi sousedy: začátek dne, časový předěl po
+     pauze, navazování na starší a novější zprávu v bloku, odznak přečtení. Generické nad
+     položkou platformy (řádek telefonu, skupina alba na TV, zpráva na hodinkách). Dřív tři
+     kopie (`conversationItems` na telefonu, `Entry` na TV, `ConversationEntry` na hodinkách).
+   - **7b: druh a díly zprávy** — uzavřený typ (servisní, velká emoji, samolepka, kolečko, holé
+     médium, karta s médiem, náhled odkazu, anketa, bublina…) a díly (jméno odesílatele, značka
+     přeposlání, citace, vynucená karta). Platforma dělá `when` a kompilátor ukáže, který druh
+     neumí; co nezvládne, kreslí vědomě jako bublinu. Dnes `messageItem()` na telefonu, řetěz
+     `if` v `MessageRow` na TV, `MessageBubble` na hodinkách.
+   - **7c: metadata jako jeden objekt a hodinky mimo bublinu** — čas, „upraveno", doručení
+     a reakce; na hodinkách čas jako předěl po pauze a v nabídce zprávy, pod bublinou reakce
+     sdíleným čipem, „upraveno" a doručení. Tvar bubliny v bloku (stažené rohy) do `ui-components`.
