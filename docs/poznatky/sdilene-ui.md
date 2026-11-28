@@ -124,15 +124,17 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
 - **Odznak „přečteno"** (`readBadgeItems` v `ui-model`, testy v `MessageRulesTest`): nejnovější
   neservisní zpráva, jen když je moje, plus vyžádaná (telefon ťuknutím). **Generické nad
   položkou se selektorem zpráv** — telefon má řádky konverzace (`MessageRow`), televize skupiny
-  z `groupAlbums`, hodinky by měly jednotlivé zprávy; společný typ položky neexistuje a vyrábět
+  z `groupAlbums`, hodinky jednotlivé zprávy; společný typ položky neexistuje a vyrábět
   ho kvůli jednomu pravidlu by bylo víc než to pravidlo. O straně a servisnosti rozhoduje první
   zpráva položky (album je od jednoho odesílatele). Telefon si nechal obal `readBadgeRows`
   a testy, že se odznak váže na klíč alba (nejstarší zpráva).
-- **Hodinky pravidlo NEPŘEVZALY** (vědomě): fajfka je u nich v řádku s časem uvnitř bubliny,
-  takže místo nestojí, a „přečteno" u každé zprávy na malém displeji neruší tolik jako řada
-  odznaků pod bublinami. Kdyby se to mělo sjednotit, je to jeden řádek (`readBadgeItems`
-  nad `messages.asReversed()`), ale změní to chování hodinek a patří to do poznámky k vydání
-  s `units: wear`.
+- **Hodinky pravidlo převzaly** (28. 11. 2026, napřed vědomě ne: fajfka je u nich v řádku
+  s časem, takže místo nestojí). Uživatel chtěl jedno chování všude: dvojitá fajfka jen
+  u nejnovější zprávy, když je moje (`readBadgeItems` nad `messages.asReversed()`, seznam hodinek
+  jde od nejstarší), u ostatních přečtených nic; jednoduchá fajfka „odesláno" zůstává u každé.
+  Ověřeno na emulátoru `Plume_Wear` v Notifikátorovi: odchozí zpráva, po které přišla hlasovka
+  od bota, fajfky ztratila. Dvojitá fajfka u nejnovější vlastní zprávy na zařízení neověřená
+  (na povoleném chatu nebyla), pokrývá ji `MessageRulesTest`.
 - **`messageTimeLabel`** („upraveno 14:05") pro televizi a hodinky. Telefon ho nevolá: čas
   u zprávy nemá a „upraveno" kreslí samostatně. **Televize ho v konverzaci taky už nevolá** —
   „upraveno" je pod bublinou trvale a čas vedle ní jen při fokusu, takže je rozdělila; zbývá

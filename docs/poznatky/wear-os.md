@@ -298,7 +298,9 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   bloku si přidá 2 dp navíc, roh na straně odesílatele se tam, kde zprávy navazují, stáhne na
   4 dp a jméno ve skupině je jen u první. Ověřeno na emulátoru 2026-10-24 v chatu Notifikátora
   („Today", „Yesterday", bloky zpráv bota).
-- **Stav doručení** za časem odchozí zprávy: fajfka odesláno, dvojitá přečteno (`DeliveryIcon`,
+- **Stav doručení** za časem odchozí zprávy: fajfka odesláno, dvojitá přečteno jen u nejnovější
+  zprávy, když je moje (`readBadgeItems`, jako telefon a televize; viz „Pravidla zpráv"
+  v `sdilene-ui.md`) (`DeliveryIcon`,
   popis pro čtečku z `conversation_delivery_*`). Přečtení je posuvný ukazatel na chatu
   (`ChatInfo.lastReadOutboxMessageId` při otevření, pak `readOutboxUpdates`), ne stav zprávy —
   drží ho `ConversationViewModel.lastReadOutboxId` a jen roste, protože počáteční čtení a update
