@@ -33,7 +33,7 @@ data class ChatSelection(val ids: Set<Long>) {
  * Vybrat jde jen chat, se kterým akce lišty něco udělají: sponzorovaný chat (od proxy, oznámení)
  * uživatelův není a má vlastní nabídku.
  */
-fun ChatSummary.isSelectable(): Boolean = sponsor == null
+fun ChatSummary.isSelectable(): Boolean = sponsor == null && community == null
 
 /**
  * Co lišta výběru udělá. Každá akce je přepínač podle stavu VŠECH vybraných — stejně jako

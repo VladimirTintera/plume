@@ -5114,6 +5114,9 @@
     <string name="community_hidden_chat">Hidden from members</string>
     <string name="community_notifications">Notifications</string>
     <string name="community_mute">Mute notifications</string>
+    <string name="community_chat_list">Chat list</string>
+    <string name="community_collapse">Collapse chats in the chat list</string>
+    <string name="community_collapse_hint">The community's chats show as one entry, on all your devices.</string>
     <string name="community_rename">Rename</string>
     <string name="community_rename_title">Rename community</string>
     <string name="community_name">Name</string>

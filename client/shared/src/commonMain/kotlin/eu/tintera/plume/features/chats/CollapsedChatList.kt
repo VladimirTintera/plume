@@ -177,7 +177,7 @@ internal fun CollapsedChatList(
     onShowCards: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val state by viewModel.shownState.collectAsStateWithLifecycle()
     val hiddenSavedMessagesChatId by viewModel.hiddenSavedMessagesChatId.collectAsStateWithLifecycle()
     val snoozes by viewModel.snoozeState.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
@@ -270,10 +270,11 @@ internal fun CollapsedChatList(
                                 },
                                 // Ve výběru i podržení jen přepíná — nabídka nad jedním chatem by z výběru vytrhla.
                                 onLongClick = {
-                                    if (selecting) {
-                                        if (chat.isSelectable()) viewModel.toggleSelected(chat)
-                                    } else {
-                                        sheets.actions = chat
+                                    when {
+                                        selecting -> if (chat.isSelectable()) viewModel.toggleSelected(chat)
+                                        // Položka sbalené komunity chatem není — podržení ji jen otevře.
+                                        chat.community != null -> accounts.onOpen(listSlot, chat)
+                                        else -> sheets.actions = chat
                                     }
                                 },
                                 modifier = Modifier.animateItem(),
@@ -323,7 +324,7 @@ internal data class CollapsedAccounts(
 @Composable
 private fun MergedCollapsedChats(accounts: CollapsedAccounts, listState: LazyListState, anchorKey: Any?) {
     val sources = accounts.sources
-    val states = sources.map { source -> key(source.account.slot) { source.viewModel.state.collectAsStateWithLifecycle().value } }
+    val states = sources.map { source -> key(source.account.slot) { source.viewModel.shownState.collectAsStateWithLifecycle().value } }
     val hidden = sources.map { source -> key(source.account.slot) { source.viewModel.hiddenSavedMessagesChatId.collectAsStateWithLifecycle().value } }
     val due = sources.map { source -> key(source.account.slot) { source.viewModel.snoozeState.collectAsStateWithLifecycle().value.due } }
     val saved = sources.map { source -> key(source.account.slot) { source.viewModel.savedMessagesChatId.collectAsStateWithLifecycle().value } }
@@ -359,7 +360,7 @@ private fun MergedCollapsedChats(accounts: CollapsedAccounts, listState: LazyLis
                     selected = merged.isOpen(sources, accounts.selected),
                     selectionMark = null,
                     onClick = { accounts.onOpen(slot, merged.chat) },
-                    onLongClick = { source.sheets.actions = merged.chat },
+                    onLongClick = { if (merged.chat.community != null) accounts.onOpen(slot, merged.chat) else source.sheets.actions = merged.chat },
                     accounts = merged.accounts(sources) ?: listOfNotNull(source.info?.let(::BadgeAccount)),
                     modifier = Modifier.animateItem(),
                 )

@@ -95,6 +95,15 @@ class CommunityViewModel(
         act(done = null) { repository.setMuted(communityId, muted) }
     }
 
+    /**
+     * Sbalí chaty komunity v seznamu chatů do jedné položky, nebo je rozbalí. Přepínač se pohne
+     * hned; skutečný stav pak přijde s `updateCommunity`.
+     */
+    fun setChatsCollapsed(collapsed: Boolean) {
+        _state.update { state -> state.copy(info = state.info?.copy(areChatsCollapsed = collapsed)) }
+        act(done = null) { repository.setChatsCollapsed(communityId, collapsed) }
+    }
+
     fun removeChat(chatId: Long) = act(done = Res.string.community_chat_removed) { repository.removeChat(communityId, chatId) }
 
     /** Otevřený výběr chatu: chaty, které jde přidat, kromě těch, které už v komunitě jsou. */

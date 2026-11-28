@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.telegram.ChatSummary
+import eu.tintera.plume.core.telegram.opensAsTopics
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.telegram.AppScreen
 
@@ -44,6 +46,8 @@ data class ChatListNavigation(
     val onOpenGallery: () -> Unit = {},
     /** Menu účtu → Komunity (položka jen tehdy, když je účet v nějaké komunitě). */
     val onOpenCommunities: () -> Unit = {},
+    /** Položka sbalené komunity v seznamu chatů (`ChatSummary.community`): detail komunity v účtu. */
+    val onOpenCommunity: (AccountSlot, Long) -> Unit = { _, _ -> },
     /** Menu účtu → Koncepty, Záložky a Můj QR kód: sheety jako navigační destinace (`SheetRoute`). */
     val onOpenDrafts: () -> Unit = {},
     val onOpenBookmarks: () -> Unit = {},
@@ -74,3 +78,16 @@ data class ChatListNavigation(
     /** Nový příběh z vybrané fotky nebo videa (cesta, je to video?); `null` = položka v „+" není. */
     val onComposeStory: ((String, Boolean) -> Unit)? = null,
 )
+
+/**
+ * Otevře řádek seznamu chatů v účtu [slot]: položku sbalené komunity jako komunitu, skupinu
+ * s tématy seznamem témat, jinak konverzaci.
+ */
+internal fun ChatListNavigation.openRow(slot: AccountSlot, chat: ChatSummary) {
+    val community = chat.community
+    when {
+        community != null -> onOpenCommunity(slot, community.id)
+        chat.opensAsTopics -> onAccountForumClick(slot, chat.id)
+        else -> onAccountChatClick(slot, chat.id)
+    }
+}

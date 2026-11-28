@@ -49,6 +49,7 @@ import eu.tintera.plume.core.telegram.ChatFolderMembership
 import eu.tintera.plume.core.telegram.ChatFolderRepository
 import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.core.telegram.ChatRepository
+import eu.tintera.plume.core.telegram.CommunityRepository
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.MessageEntity
 import eu.tintera.plume.core.telegram.RecommendedChatFolder
@@ -142,6 +143,8 @@ class ChatsViewModel(
     private val slot: AccountSlot? = null,
     /** „Označit jako přečtené" u společné skupiny přečte i ostatní účty v ní; bez něj jen tenhle. */
     private val sharedChats: SharedChats? = null,
+    /** Sbalené komunity jako jedna položka seznamu ([shownState]); bez nich chaty jednotlivě. */
+    communities: CommunityRepository? = null,
 ) : ViewModel() {
 
     private val logger = Logger.withTag("Chats")
@@ -192,6 +195,20 @@ class ChatsViewModel(
         pendingDeletes?.pending ?: flowOf(emptySet()),
     ) { state, pending -> state.without(pending) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, repository.chats(shownFolder.value).value)
+
+    /**
+     * Seznam, jak ho kreslí obrazovka: [state] se sbalenými komunitami ([collapseCommunities]).
+     * Jen v hlavním seznamu a jeho složkách — archiv zůstává po chatech. Výběr, triáž, karty
+     * a akce pracují se [state], kde jsou chaty jednotlivě; položka komunity chatem není.
+     */
+    val shownState: StateFlow<ChatListState> =
+        if (communities == null || folder != ChatFolder.Main) {
+            state
+        } else {
+            combine(state, communities.collapsed) { list, collapsed ->
+                if (list is ChatListState.Ready && collapsed.isNotEmpty()) list.copy(chats = collapseCommunities(list.chats, collapsed)) else list
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, state.value)
+        }
 
     /**
      * Chaty čekající na odpověď (chat → id poslední zprávy, nad kterou to model řekl; viz

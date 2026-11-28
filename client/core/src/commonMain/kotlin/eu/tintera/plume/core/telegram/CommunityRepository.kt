@@ -45,7 +45,29 @@ interface CommunityRepository {
 
     /** Smaže komunitu; chaty zůstanou, jen přestanou patřit do komunity. Smí jen zakladatel. */
     suspend fun delete(communityId: Long): Result<Unit>
+
+    /**
+     * Komunity, jejichž chaty se v seznamu chatů sbalí do jedné položky
+     * ([CommunityInfo.areChatsCollapsed]), i s chaty, které do nich patří. Komunita se tu objeví,
+     * až jsou její chaty známé (plné údaje) — do té doby se chaty ukazují jednotlivě.
+     */
+    val collapsed: StateFlow<Map<Long, CollapsedCommunity>>
+
+    /**
+     * Sbalí chaty komunity v seznamu chatů do jedné položky, nebo je rozbalí
+     * (`toggleCommunityAreChatsCollapsed`). Volba patří účtu a server ji rozešle ostatním
+     * zařízením; rozbalená komunita zmizí ze všech složek (dokumentace TDLib).
+     */
+    suspend fun setChatsCollapsed(communityId: Long, collapsed: Boolean): Result<Unit>
 }
+
+/** Komunita sbalená v seznamu chatů ([CommunityRepository.collapsed]) a její chaty. */
+data class CollapsedCommunity(
+    val id: Long,
+    val name: String,
+    val photoFileId: Int?,
+    val chatIds: Set<Long>,
+)
 
 enum class CommunityRole { Creator, Administrator, Member, Left, Banned }
 
@@ -58,6 +80,8 @@ data class CommunityInfo(
     val canChangeInfo: Boolean,
     /** Smí přidávat a odebírat chaty a vyřizovat žádosti (zakladatel, správce s tím právem). */
     val canEditChats: Boolean,
+    /** Chaty komunity jsou v seznamu chatů sbalené do jedné položky ([CommunityRepository.collapsed]). */
+    val areChatsCollapsed: Boolean = false,
 ) {
     val isMember: Boolean
         get() = role == CommunityRole.Creator || role == CommunityRole.Administrator || role == CommunityRole.Member

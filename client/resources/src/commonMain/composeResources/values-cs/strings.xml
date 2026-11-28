@@ -5310,6 +5310,9 @@
     <string name="community_hidden_chat">Skrytý před členy</string>
     <string name="community_notifications">Oznámení</string>
     <string name="community_mute">Ztlumit oznámení</string>
+    <string name="community_chat_list">Seznam chatů</string>
+    <string name="community_collapse">Sbalit chaty v seznamu chatů</string>
+    <string name="community_collapse_hint">Chaty komunity budou v seznamu jako jedna položka, na všech tvých zařízeních.</string>
     <string name="community_rename">Přejmenovat</string>
     <string name="community_rename_title">Přejmenovat komunitu</string>
     <string name="community_name">Název</string>

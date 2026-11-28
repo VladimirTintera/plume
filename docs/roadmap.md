@@ -1146,7 +1146,8 @@ stejně jako záložky. Co zbývá:
   (vlastní záložka s přehráváním).
 
 **Novinky TDLib, na které se zatím nesáhlo:** ~~komunity (`createCommunity`)~~ (první verze hotová,
-`docs/poznatky/komunity.md`; zbývá správa správců, fotka, sbalení v seznamu chatů, hledání v komunitě
+`docs/poznatky/komunity.md`; ~~sbalení v seznamu chatů~~ hotovo; zbývá fotka, skryté chaty,
+návrhy chatů od členů, vyloučení člena, hledání v komunitě (správce povýšit TDLib neumí)
 a iOS bez pádu na komunitě bez fotky — g000sha256/tdl-coroutines#197), ~~mizející
 zprávy botů (`sendEphemeralMessage`, `ephemeralContent`)~~ (hotovo, `docs/poznatky/boti.md`,
 „Mizející zprávy botů"; zbývá ověřit média, téma skupiny a iOS), živé příběhy. ~~AI úpravy textu od serveru

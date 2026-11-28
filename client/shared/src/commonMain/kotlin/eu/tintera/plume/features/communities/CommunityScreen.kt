@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.communities
 
+import eu.tintera.plume.resources.community_collapse_hint
+import eu.tintera.plume.resources.community_collapse
+import eu.tintera.plume.resources.community_chat_list
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -220,6 +223,7 @@ fun CommunityScreen(
                         sheet = CommunitySheet.Requests
                     },
                     onMutedChange = viewModel::setMuted,
+                    onCollapsedChange = viewModel::setChatsCollapsed,
                 )
             }
         }
@@ -309,6 +313,7 @@ private fun CommunityContent(
     onAddChat: () -> Unit,
     onOpenRequests: () -> Unit,
     onMutedChange: (Boolean) -> Unit,
+    onCollapsedChange: (Boolean) -> Unit,
 ) {
     Column(
         Modifier
@@ -363,6 +368,16 @@ private fun CommunityContent(
         GroupTitle(stringResource(Res.string.community_notifications))
         GroupedColumn {
             SwitchListItem(stringResource(Res.string.community_mute), checked = muted, onCheckedChange = onMutedChange)
+        }
+        Spacer(Modifier.height(8.dp))
+        GroupTitle(stringResource(Res.string.community_chat_list))
+        GroupedColumn {
+            SwitchListItem(
+                headline = stringResource(Res.string.community_collapse),
+                checked = info.areChatsCollapsed,
+                supporting = stringResource(Res.string.community_collapse_hint),
+                onCheckedChange = onCollapsedChange,
+            )
         }
     }
 }

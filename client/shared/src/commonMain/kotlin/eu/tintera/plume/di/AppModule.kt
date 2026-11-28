@@ -486,6 +486,7 @@ fun appAccountModule() = module {
             shareTargets = get(),
             slot = get(),
             sharedChats = get(),
+            communities = get(),
         )
     }
     // Hledání v seznamu chatů (docs/navrh-hledani.md); dřív součást ChatsViewModel.
