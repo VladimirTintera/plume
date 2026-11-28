@@ -1,5 +1,14 @@
 package eu.tintera.plume.features.stories
 
+import co.touchlab.kermit.Logger
+import eu.tintera.plume.resources.story_music_too_long_here
+import eu.tintera.plume.resources.story_music_saved
+import eu.tintera.plume.resources.story_music_removed
+import eu.tintera.plume.resources.story_music_not_audio
+import eu.tintera.plume.resources.story_music_failed
+import eu.tintera.plume.core.ui.UnsupportedStoryVideo
+import eu.tintera.plume.core.ui.StoryVideo
+import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.stories.StoriesState
 import eu.tintera.plume.core.stories.StoryKey
 import eu.tintera.plume.core.stories.next
@@ -76,7 +85,11 @@ class StoriesViewModel(
     /** Přehrávání živých příběhů; `null` = platforma je neumí (prohlížeč to řekne větou). */
     liveRepository: LiveStoryRepository? = null,
     liveMedia: LiveStreamMedia? = null,
+    /** Úsek skladby pro hudbu vlastního příběhu ([StoryVideo.clipAudio]); bez něj jen skladba do minuty. */
+    private val storyVideo: StoryVideo? = null,
 ) : ViewModel() {
+
+    private val logger = Logger.withTag("Stories")
 
     private val liveWatch = if (liveRepository != null && liveMedia != null) {
         LiveStoryWatch(liveRepository, liveMedia, viewModelScope, appScope) {
@@ -545,6 +558,82 @@ class StoriesViewModel(
         }
     }
 
+    private val _musicEdit = MutableStateFlow<StoryMusicEdit?>(null)
+
+    /** Hudba vlastního příběhu, která se právě mění (sheet); `null` = zavřený. */
+    val musicEdit: StateFlow<StoryMusicEdit?> = _musicEdit.asStateFlow()
+
+    fun openMusicEdit(key: StoryKey) {
+        if (_state.value.pages[key]?.canBeEdited == true) _musicEdit.value = StoryMusicEdit(key)
+    }
+
+    fun closeMusicEdit() {
+        if (_musicEdit.value?.saving != true) _musicEdit.value = null
+    }
+
+    /**
+     * Skladba z výběru zvukových souborů. Co skladba není, a skladba delší než minuta tam, kde
+     * úsek vyříznout nejde (desktop), se odmítne hned.
+     */
+    fun chooseMusic(picked: OutgoingAttachment) {
+        val edit = _musicEdit.value ?: return
+        val choice = (picked as? OutgoingAttachment.Audio)?.let { StoryMusicChoice(it) }
+        when {
+            choice == null -> _notice.value = UiText(Res.string.story_music_not_audio)
+            choice.needsClip && storyVideo?.clipsAudio != true -> _notice.value = UiText(Res.string.story_music_too_long_here)
+            else -> _musicEdit.value = edit.copy(choice = choice)
+        }
+    }
+
+    fun setMusicStart(startMs: Long) = _musicEdit.update { edit -> edit?.copy(choice = edit.choice?.withStart(startMs)) }
+
+    /** Zahodí vybranou skladbu v sheetu (hudba příběhu zůstává, dokud se neuloží jiná). */
+    fun clearMusicChoice() = _musicEdit.update { it?.copy(choice = null) }
+
+    /** Uloží vybranou hudbu (`editStoryMusic`) a příběh dočte znovu — nová hudba má nový soubor. */
+    fun saveMusic() {
+        val edit = _musicEdit.value ?: return
+        val choice = edit.choice ?: return
+        if (edit.saving) return
+        _musicEdit.value = edit.copy(saving = true)
+        viewModelScope.launch {
+            val draft = runCatching { choice.prepare(storyVideo ?: UnsupportedStoryVideo) }
+                .onFailure { logger.w(it) { "Hudbu k příběhu se nepodařilo připravit" } }
+                .getOrNull()
+            val result = draft?.let { repository.editMusic(edit.key.posterChatId, edit.key.storyId, it) }
+            _musicEdit.value = null
+            when {
+                draft == null -> _notice.value = UiText(Res.string.story_music_failed)
+                result?.isSuccess == true -> {
+                    _notice.value = UiText(Res.string.story_music_saved)
+                    reload(edit.key)
+                }
+                else -> _notice.value = result?.exceptionOrNull()?.userMessage(Res.string.story_manage_failed)
+                    ?: UiText(Res.string.story_manage_failed)
+            }
+        }
+    }
+
+    /** Odebere hudbu příběhu (`editStoryMusic` bez hudby); zmizí hned a při chybě se vrátí. */
+    fun removeMusic(key: StoryKey) {
+        val story = _state.value.pages[key] ?: return
+        if (story.music == null || !story.canBeEdited) return
+        updatePage(key) { it.copy(music = null) }
+        viewModelScope.launch {
+            repository.editMusic(key.posterChatId, key.storyId, null)
+                .onSuccess { _notice.value = UiText(Res.string.story_music_removed) }
+                .onFailure { failure ->
+                    updatePage(key) { it.copy(music = story.music) }
+                    _notice.value = failure.userMessage(Res.string.story_manage_failed)
+                }
+        }
+    }
+
+    private suspend fun reload(key: StoryKey) {
+        val fresh = repository.story(key.posterChatId, key.storyId)
+        _state.update { state -> if (key !in state.pages) state else state.copy(pages = state.pages + (key to fresh)) }
+    }
+
     /** Nová viditelnost; přepne se hned a při chybě vrátí. */
     fun setAudience(audience: StoryAudience) {
         val sheet = _audience.value ?: return
@@ -737,3 +826,6 @@ data class StoryAlbumsState(
 
 /** Příběhy alba [albumId] k seřazení; `null` = načítají se. */
 data class AlbumStoriesOrder(val albumId: Int, val stories: List<MessageMedia.Story>? = null)
+
+/** Změna hudby zveřejněného příběhu [key]: vybraná skladba ([choice], zatím žádná) a ukládání. */
+data class StoryMusicEdit(val key: StoryKey, val choice: StoryMusicChoice? = null, val saving: Boolean = false)

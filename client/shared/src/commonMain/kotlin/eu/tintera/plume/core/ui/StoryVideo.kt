@@ -21,6 +21,18 @@ interface StoryVideo {
      * vezme nejvýš [STORY_VIDEO_MAX_SECONDS] s od [startMs] a vrátí cestu k MP4.
      */
     suspend fun render(path: String, fill: Boolean, startMs: Long = 0): RenderedStoryVideo
+
+    /**
+     * Umí platforma vyříznout úsek skladby ([clipAudio])? Desktop ne — tam jde k příběhu jen
+     * skladba do minuty, ta se posílá celá.
+     */
+    val clipsAudio: Boolean get() = false
+
+    /**
+     * Úsek skladby [path] od [startMs] dlouhý nejvýš [lengthMs] jako M4A (AAC) — hudba k příběhu
+     * smí mít nejvýš minutu (`STORY_MUSIC_MAX_SECONDS`). Vrací cestu k novému souboru.
+     */
+    suspend fun clipAudio(path: String, startMs: Long, lengthMs: Long): String = error("Úsek skladby tady vyříznout nejde.")
 }
 
 data class RenderedStoryVideo(

@@ -1,6 +1,8 @@
 package eu.tintera.plume.features.stories
 
 import eu.tintera.plume.core.telegram.ActiveStories
+import eu.tintera.plume.core.telegram.OutgoingAttachment
+import eu.tintera.plume.core.telegram.StoryMusicDraft
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.StoryAudience
 import eu.tintera.plume.core.telegram.StoryDraft
@@ -34,6 +36,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -101,9 +104,14 @@ class StoryComposerViewModelTest {
         }
     }
 
-    private class Videos(val durationMs: Long = 30_000, val audio: Boolean = true) : StoryVideo {
+    private class Videos(val durationMs: Long = 30_000, val audio: Boolean = true, override val clipsAudio: Boolean = true) : StoryVideo {
         val fills = mutableListOf<Boolean>()
         val starts = mutableListOf<Long>()
+        val clips = mutableListOf<Pair<Long, Long>>()
+        override suspend fun clipAudio(path: String, startMs: Long, lengthMs: Long): String {
+            clips += startMs to lengthMs
+            return "$path.clip.m4a"
+        }
         override val supported = true
         override suspend fun durationMs(path: String) = durationMs
         override suspend fun frame(path: String, atMs: Long, edge: Int) = if (atMs == 0L) "$path.frame.jpg" else "$path.frame-$atMs.jpg"
@@ -329,6 +337,67 @@ class StoryComposerViewModelTest {
         viewModel.saveCloseFriends(setOf(1L, 2L))
         advanceUntilIdle()
         assertEquals(setOf(1L), viewModel.state.value.closeFriends)
+        assertNotNull(viewModel.state.value.error)
+    }
+
+    private fun song(seconds: Int) = OutgoingAttachment.Audio(
+        path = "pisen.mp3",
+        title = "Píseň",
+        performer = "Kapela",
+        durationSeconds = seconds,
+        cover = null,
+    )
+
+    @Test
+    fun kratkaSkladbaJdeKPribehuCela() = runTest {
+        val repository = Posting()
+        val videos = Videos()
+        val viewModel = StoryComposerViewModel("foto.jpg", isVideo = false, repository = repository, storyPhoto = Renderer(), storyVideo = videos)
+        viewModel.chooseMusic(song(45))
+        viewModel.post()
+        advanceUntilIdle()
+
+        assertEquals(StoryMusicDraft("pisen.mp3", "Píseň", "Kapela", 45), repository.drafts.single().music)
+        assertTrue(videos.clips.isEmpty())
+    }
+
+    @Test
+    fun zDlouheSkladbyJdeMinutaOdVybranehoMista() = runTest {
+        val repository = Posting()
+        val videos = Videos()
+        val viewModel = StoryComposerViewModel("foto.jpg", isVideo = false, repository = repository, storyPhoto = Renderer(), storyVideo = videos)
+        viewModel.chooseMusic(song(200))
+        viewModel.setMusicStart(500_000) // za koncem — stáhne se na poslední minutu
+        assertEquals(140_000, viewModel.state.value.music?.startMs)
+        viewModel.setMusicStart(30_000)
+        viewModel.post()
+        advanceUntilIdle()
+
+        assertEquals(listOf(30_000L to 60_000L), videos.clips)
+        assertEquals(StoryMusicDraft("pisen.mp3.clip.m4a", "Píseň", "Kapela", 60), repository.drafts.single().music)
+    }
+
+    @Test
+    fun dlouhaSkladbaSeTamKdeOrezNejdeOdmitneHned() = runTest {
+        val viewModel = StoryComposerViewModel(
+            "foto.jpg",
+            isVideo = false,
+            repository = Posting(),
+            storyPhoto = Renderer(),
+            storyVideo = Videos(clipsAudio = false),
+        )
+        viewModel.chooseMusic(song(200))
+
+        assertNull(viewModel.state.value.music)
+        assertNotNull(viewModel.state.value.error)
+    }
+
+    @Test
+    fun souborKteryNeniSkladbaSeOdmitne() = runTest {
+        val viewModel = StoryComposerViewModel("foto.jpg", isVideo = false, repository = Posting(), storyPhoto = Renderer(), storyVideo = Videos())
+        viewModel.chooseMusic(OutgoingAttachment.Document("dopis.pdf"))
+
+        assertNull(viewModel.state.value.music)
         assertNotNull(viewModel.state.value.error)
     }
 }

@@ -962,9 +962,10 @@ stejně jako záložky. Co zbývá:
 - **Témata jako boční panel** (`Supergroup.hasForumSidebar`, `UserTypeBot.hasTopicSidebar`) —
   dnes se ukazují jako seznam jako ostatní fóra.
 - ~~**Hudba v příběhu** (`Story.music`)~~ — hotovo: prohlížeč ji přehrává a ukazuje skladbu
-  (`docs/poznatky/pribehy.md`, „Hudba příběhu"). Zbývá přidat hudbu k vlastnímu příběhu
-  (`postStory(music = …)`, `editStoryMusic`, úsek do 60 s), ověřit fotku s hudbou a iOS,
-  a televize.
+  (`docs/poznatky/pribehy.md`, „Hudba příběhu"). ~~Hudba k vlastnímu
+  příběhu~~ — hotovo (blok Hudba v novém příběhu, ⋮ u zveřejněného; `docs/poznatky/pribehy.md`,
+  „Hudba k vlastnímu příběhu"). Zbývá ověřit skutečné zveřejnění s hudbou a ořez na zařízení,
+  fotku s hudbou, iOS a televizi.
 - **Komunity dál dozrávají** (`getJoinedCommunities`, `addCommunityChat`, žádosti o přidání
   chatu, `setCommunityNotificationSettings`, `toggleCommunityAreChatsCollapsed`, vyloučení člena)
   — oblast zůstává otevřená (viz „Novinky TDLib" níž).

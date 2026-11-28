@@ -109,6 +109,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import eu.tintera.plume.core.ui.SwitchListItem
+import eu.tintera.plume.core.ui.rememberAttachmentPicker
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
 
@@ -130,6 +131,11 @@ fun StoryComposerScreen(
     val currentOnPosted by rememberUpdatedState(onPosted)
     // Otevřený výběr lidí: pro „Vybraní lidé", nebo úprava seznamu blízkých přátel.
     var picking by rememberSaveable { mutableStateOf<AudienceChoice?>(null) }
+    // Hudba k příběhu: systémový výběr zvukových souborů (jako hudba do profilu).
+    val musicPicker = rememberAttachmentPicker(
+        onPicked = { picked -> picked.firstOrNull()?.let(viewModel::chooseMusic) },
+        onError = viewModel::showError,
+    )
 
     LaunchedEffect(state.posted) { if (state.posted) currentOnPosted() }
     LaunchedEffect(state.error) {
@@ -285,6 +291,14 @@ fun StoryComposerScreen(
 
                 // Úprava mění jen obsah a popisek; viditelnost a ostatní volby má příběh svoje.
                 if (viewModel.edit != null) return@Column
+
+                StoryMusicEditor(
+                    choice = state.music,
+                    enabled = !state.posting,
+                    onPick = musicPicker::pickAudio,
+                    onRemove = viewModel::removeMusic,
+                    onStartChange = viewModel::setMusicStart,
+                )
 
                 if (state.posters.isNotEmpty()) {
                     Text(

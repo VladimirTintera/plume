@@ -973,6 +973,7 @@ fun appAccountModule() = module {
             quickReaction = get(),
             liveRepository = get(),
             liveMedia = getOrNull(),
+            storyVideo = get(),
         )
     }
 

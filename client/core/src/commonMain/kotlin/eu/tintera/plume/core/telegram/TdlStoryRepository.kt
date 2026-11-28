@@ -2,6 +2,7 @@ package eu.tintera.plume.core.telegram
 
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlThrowable
+import dev.g000sha256.tdl.dto.InputAudio
 import dev.g000sha256.tdl.dto.OptionValueInteger
 import dev.g000sha256.tdl.dto.CanPostStoryResult
 import dev.g000sha256.tdl.dto.CanPostStoryResultActiveStoryLimitExceeded
@@ -270,6 +271,12 @@ class TdlStoryRepository(
             }
     }.onFailure { logger.w(it) { "getChatsToPostStories" } }
 
+    override suspend fun editMusic(posterChatId: Long, storyId: Int, music: StoryMusicDraft?): Result<Unit> =
+        client.editStoryMusic(storyPosterChatId = posterChatId, storyId = storyId, music = music?.toInput())
+            .toResult()
+            .onFailure { logger.w(it) { "editStoryMusic $posterChatId/$storyId" } }
+            .map { }
+
     override suspend fun editCover(posterChatId: Long, storyId: Int, coverSeconds: Double): Result<Unit> =
         client.editStoryCover(storyPosterChatId = posterChatId, storyId = storyId, coverFrameTimestamp = coverSeconds)
             .toResult()
@@ -320,6 +327,7 @@ class TdlStoryRepository(
             activePeriod = STORY_ACTIVE_PERIOD,
             isPostedToChatPage = draft.keepOnProfile,
             protectContent = draft.protectContent,
+            music = draft.music?.toInput(),
         ).toResult()
             .onFailure { logger.w(it) { "postStory" } }
             .map { }
@@ -608,3 +616,12 @@ private const val NOT_FOUND = 404
 
 /** Prohlížeč na příběh čeká, ale ne donekonečna: bez spojení TDLib na síť čeká mlčky. */
 private val STORY_FETCH_TIMEOUT = 10.seconds
+
+/** Hudba příběhu pro TDLib; obálka alba se neposílá (server si ji najde sám, jako u skladby). */
+private fun StoryMusicDraft.toInput() = InputAudio(
+    audio = InputFileLocal(path = path),
+    albumCoverThumbnail = null,
+    duration = durationSeconds,
+    title = title.orEmpty(),
+    performer = performer.orEmpty(),
+)

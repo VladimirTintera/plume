@@ -13,6 +13,11 @@ import androidx.compose.material3.IconToggleButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.contentDescription
 import eu.tintera.plume.core.ui.rememberScreenReaderEnabled
+import eu.tintera.plume.resources.music_note_24dp
+import eu.tintera.plume.resources.music_off_24dp
+import eu.tintera.plume.resources.story_music_remove_menu
+import eu.tintera.plume.resources.story_music_add_menu
+import eu.tintera.plume.resources.story_music_change
 import eu.tintera.plume.resources.media_mute
 import eu.tintera.plume.resources.media_photo
 import eu.tintera.plume.resources.media_unmute
@@ -189,6 +194,12 @@ fun StoriesScreen(
     val albumsSheet by viewModel.albums.collectAsStateWithLifecycle()
     val audienceSheet by viewModel.audience.collectAsStateWithLifecycle()
     val captionEdit by viewModel.captionEdit.collectAsStateWithLifecycle()
+    val musicEdit by viewModel.musicEdit.collectAsStateWithLifecycle()
+    // Hudba k vlastnímu příběhu: systémový výběr zvukových souborů (jako hudba do profilu).
+    val musicPicker = rememberAttachmentPicker(
+        onPicked = { picked -> picked.firstOrNull()?.let(viewModel::chooseMusic) },
+        onError = { },
+    )
     val pickingPeople by viewModel.pickingPeople.collectAsStateWithLifecycle()
     val pinned by viewModel.pinned.collectAsStateWithLifecycle()
     val storyVideoSupported = koinInject<StoryVideo>().supported
@@ -327,6 +338,9 @@ fun StoriesScreen(
                         replacePicker.pickMedia()
                     }.takeIf { story.canBeEdited },
                     onAudience = { viewModel.openAudience(key) }.takeIf { story.audience != null },
+                    onEditMusic = { viewModel.openMusicEdit(key) }.takeIf { story.canBeEdited },
+                    hasMusic = story.music != null,
+                    onRemoveMusic = { viewModel.removeMusic(key) }.takeIf { story.canBeEdited && story.music != null },
                     onToggleProfile = { viewModel.setOnProfile(key, !story.isOnProfile) }.takeIf { story.canToggleOnProfile },
                     onProfile = story.isOnProfile,
                     // Připnout jde jen příběh, který v profilu je.
@@ -378,7 +392,7 @@ fun StoriesScreen(
                         active = active,
                         // Seznam diváků přes příběh — příběh pod ním stojí.
                         paused = dragging || viewers != null || reportWizard != null || albumsSheet != null ||
-                            audienceSheet != null || captionEdit != null || replaceKey != null || covered,
+                            audienceSheet != null || captionEdit != null || musicEdit != null || replaceKey != null || covered,
                         restart = state.restart,
                         muted = muted,
                         onToggleMuted = { muted = !muted },
@@ -414,6 +428,17 @@ fun StoriesScreen(
                 onChoose = viewModel::setAudience,
                 onDismiss = viewModel::closeAudience,
                 onPickPeople = viewModel::pickPeople,
+            )
+        }
+
+        musicEdit?.let { edit ->
+            StoryMusicSheet(
+                edit = edit,
+                onPick = musicPicker::pickAudio,
+                onRemoveChoice = viewModel::clearMusicChoice,
+                onStartChange = viewModel::setMusicStart,
+                onSave = viewModel::saveMusic,
+                onDismiss = viewModel::closeMusicEdit,
             )
         }
 
@@ -976,6 +1001,10 @@ private fun BoxScope.StoryHeader(
                 own?.onReplaceMedia?.let { action(stringResource(Res.string.story_replace_media), Res.drawable.add_photo_alternate_24dp, it) },
                 own?.onEditCover?.let { action(stringResource(Res.string.story_cover_menu), Res.drawable.image_24dp, it) },
                 own?.onAudience?.let { action(stringResource(Res.string.story_audience_menu), Res.drawable.visibility_24dp, it) },
+                own?.onEditMusic?.let {
+                    action(stringResource(if (own.hasMusic) Res.string.story_music_change else Res.string.story_music_add_menu), Res.drawable.music_note_24dp, it)
+                },
+                own?.onRemoveMusic?.let { action(stringResource(Res.string.story_music_remove_menu), Res.drawable.music_off_24dp, it) },
             )
             val ownProfile = listOfNotNull(
                 own?.onToggleProfile?.let {
@@ -1130,6 +1159,10 @@ internal class OwnStoryMenu(
     val onEditCover: (() -> Unit)?,
     val onReplaceMedia: (() -> Unit)?,
     val onAudience: (() -> Unit)?,
+    /** Přidat nebo změnit hudbu ([hasMusic] říká, co nabídka napíše). */
+    val onEditMusic: (() -> Unit)?,
+    val hasMusic: Boolean,
+    val onRemoveMusic: (() -> Unit)?,
     val onToggleProfile: (() -> Unit)?,
     val onProfile: Boolean,
     val onTogglePin: (() -> Unit)?,

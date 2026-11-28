@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.StoryAudience
 import eu.tintera.plume.core.telegram.StoryDraft
 import eu.tintera.plume.core.telegram.StoryMedia
@@ -26,6 +27,9 @@ import eu.tintera.plume.resources.story_audience_pick_someone
 import eu.tintera.plume.resources.story_close_friends_empty
 import eu.tintera.plume.resources.story_close_friends_failed
 import eu.tintera.plume.resources.story_close_friends_saving
+import eu.tintera.plume.resources.story_music_failed
+import eu.tintera.plume.resources.story_music_not_audio
+import eu.tintera.plume.resources.story_music_too_long_here
 import eu.tintera.plume.resources.story_post_failed
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -63,6 +67,8 @@ data class StoryComposerState(
     val poster: StoryPoster? = null,
     /** Za vybraný kanál to teď nejde (boosty…); věta pro uživatele, `null` = jde. */
     val posterDenied: UiText? = null,
+    /** Hudba k příběhu a odkud z ní hrát; `null` = bez hudby. Jen u nového příběhu. */
+    val music: StoryMusicChoice? = null,
 )
 
 /**
@@ -227,7 +233,30 @@ class StoryComposerViewModel(
 
     fun setAllowScreenshots(allow: Boolean) = _state.update { it.copy(allowScreenshots = allow) }
 
+    /**
+     * Skladba z výběru zvukových souborů. Co skladba není (desktop vybírá obyčejný soubor),
+     * a skladba delší než minuta tam, kde úsek vyříznout nejde, se odmítne větou hned —
+     * ne až při zveřejnění.
+     */
+    fun chooseMusic(picked: OutgoingAttachment) {
+        val audio = picked as? OutgoingAttachment.Audio
+        val choice = audio?.let { StoryMusicChoice(it) }
+        val error = when {
+            choice == null -> Res.string.story_music_not_audio
+            choice.needsClip && !storyVideo.clipsAudio -> Res.string.story_music_too_long_here
+            else -> null
+        }
+        _state.update { if (error != null) it.copy(error = UiText(error)) else it.copy(music = choice) }
+    }
+
+    fun removeMusic() = _state.update { it.copy(music = null) }
+
+    fun setMusicStart(startMs: Long) = _state.update { it.copy(music = it.music?.withStart(startMs)) }
+
     fun errorShown() = _state.update { it.copy(error = null) }
+
+    /** Hláška zvenku (výběr skladby se nepovedl). */
+    fun showError(message: UiText) = _state.update { it.copy(error = message) }
 
     fun post() {
         val current = _state.value
@@ -281,6 +310,16 @@ class StoryComposerViewModel(
                 _state.update { it.copy(posting = false, error = UiText(Res.string.story_post_failed)) }
                 return@launch
             }
+            // Hudba jen u nového příběhu; výměna média hudbu příběhu nemění.
+            val music = current.music?.takeIf { edit == null }?.let { choice ->
+                runCatching { choice.prepare(storyVideo) }
+                    .onFailure { logger.w(it) { "Hudbu k příběhu se nepodařilo připravit" } }
+                    .getOrElse { failure ->
+                        val message = if (failure is StoryMusicTooLong) Res.string.story_music_too_long_here else Res.string.story_music_failed
+                        _state.update { it.copy(posting = false, error = UiText(message)) }
+                        return@launch
+                    }
+            }
             val result = if (edit != null) {
                 repository.replaceMedia(edit.posterChatId, edit.storyId, rendered, current.caption)
             } else {
@@ -292,6 +331,7 @@ class StoryComposerViewModel(
                         keepOnProfile = current.keepOnProfile,
                         protectContent = !current.allowScreenshots,
                         posterChatId = current.poster?.chatId,
+                        music = music,
                     ),
                 )
             }
