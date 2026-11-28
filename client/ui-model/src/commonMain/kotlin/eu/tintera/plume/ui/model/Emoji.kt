@@ -1,10 +1,11 @@
 package eu.tintera.plume.ui.model
 
 /**
- * Kolik emoji je ve zprávě, když v ní **není nic jiného** — jinak 0.
+ * Kolik emoji je v textu, když v něm **není nic jiného** — jinak 0. Nad [max] se vrací 0.
  *
- * Slouží k rozhodnutí, jestli se zpráva vykreslí velká a bez bubliny. Nad [max] se vrací 0:
- * dvacet emoji v řadě už je odstavec, ne gesto, a ve velké sazbě by zabral půl obrazovky.
+ * Pro text, který se teprve píše (hledání samolepek podle emoji, návrh samolepky k emoji), kde
+ * se rozhoduje hned při psaní a na TDLib se čekat nedá. **Zprávy počítá TDLib**
+ * (`ChatMessage.emojiOnlyCount`, `getTextEmojiRanges`) — zná celý Unicode.
  *
  * **Počítají se shluky, ne kódové body.** Jedna rodina (👨‍👩‍👧) je pět kódových bodů spojených
  * ZWJ a jedna vlajka (🇨🇿) dva regionální indikátory — pro uživatele jsou to jednotlivé emoji

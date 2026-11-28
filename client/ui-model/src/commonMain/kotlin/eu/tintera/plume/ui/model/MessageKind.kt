@@ -69,7 +69,8 @@ fun messageKind(message: ChatMessage, album: List<ChatMessage>? = null, threadRo
     // Citace i značka přeposlání jsou údaj navíc a obsah s údajem navíc je karta: bublinu si
     // vynutí, jako popisek u fotky (holý text vedle samolepky by od ní odplul).
     val card = message.needsCard(threadRootId)
-    val emojiCount = if (album != null || media != null || card) 0 else message.text.emojiClusterCount(MAX_LARGE_EMOJI)
+    // Kolik emoji v textu je, spočítala TDLib při převodu zprávy (`ChatMessage.emojiOnlyCount`).
+    val emojiCount = if (album != null || media != null || card) 0 else message.emojiOnlyCount.takeIf { it <= MAX_LARGE_EMOJI } ?: 0
     val preview = message.linkPreview
     return when {
         message.widget != null -> MessageKind.Widget

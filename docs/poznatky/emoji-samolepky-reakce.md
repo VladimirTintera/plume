@@ -13,6 +13,19 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
   kolem nich nemá co ohraničovat: samolepka má vlastní tvar s průhledností a velká emoji jsou
   obrázek samy o sobě. Barva popředí pak musí patřit PLOŠE, ne bublině, která tam není —
   `onPrimaryContainer` na průhledném pozadí je nečitelný.
+- **Kolik emoji zpráva má, počítá TDLib** (`getTextEmojiRanges`, TDLib 1.8.70) při převodu
+  zprávy v `core` → `ChatMessage.emojiOnlyCount`; `messageKind` (`:client:ui-model`) jen čte
+  počet a strop tří (`MAX_LARGE_EMOJI`). Testy `EmojiOnlyCountTest` (core), `MessageKindTest`.
+  - **Dřív to byla vlastní tabulka rozsahů** (`emojiClusterCount`) a minula klávesová emoji
+    (1️⃣, #️⃣ — číslice a `#` jsou ASCII) i emoji z novějších revizí Unicode. Sondou na
+    emulátoru TDLib vrátila jedno emoji pro 1️⃣, #️⃣, rodinu se ZWJ (8 jednotek UTF-16), vlajku,
+    👍🏽, ❤ i ❤️ a © s variačním znakem i bez něj; „👍 👍" dvě.
+  - **TDLib se ptá jen u textu, který emoji být může** (`mayBeOnlyEmoji`: do 64 jednotek UTF-16,
+    bez písmen, formátování jen vlastní emoji). Dotaz za každou zprávu historie by byl zbytečný.
+    Volá se v malé funkci nad `toChatMessage`, ne uvnitř obří `toChatMessageContent` (suspend
+    volání v ní už jednou rozbilo ART, viz `externalReply`).
+  - **`emojiClusterCount` zůstává pro text, který se píše** (hledání samolepek podle emoji,
+    návrh samolepky k emoji) — tam se rozhoduje hned při psaní a na TDLib se čekat nedá.
 - **Samotné emoji NENÍ textová zpráva.** Telegram ho posílá jako `MessageAnimatedEmoji`
   s animovanou podobou navíc, takže padalo do větve `else` a v bublině z něj bylo slovo „Zpráva".
 - **Animované emoji s `.tgs` je příloha** (`MessageMedia.AnimatedEmoji`), kreslí se stejnou

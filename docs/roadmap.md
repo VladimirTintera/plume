@@ -1001,8 +1001,9 @@ stejně jako záložky. Co zbývá:
 - **Komunity dál dozrávají** (`getJoinedCommunities`, `addCommunityChat`, žádosti o přidání
   chatu, `setCommunityNotificationSettings`, `toggleCommunityAreChatsCollapsed`, vyloučení člena)
   — oblast zůstává otevřená (viz „Novinky TDLib" níž).
-- **Drobnosti:** `getTextEmojiRanges` (pozice emoji v textu synchronně — mohlo by nahradit vlastní
-  hledání velkých emoji, ale chce volání přes `core`).
+- ~~**Drobnosti:** `getTextEmojiRanges`~~ — hotovo: velká emoji ve zprávách počítá TDLib
+  (`docs/poznatky/emoji-samolepky-reakce.md`, „Emoji a samolepky"); vlastní tabulka zůstala jen
+  pro psaný text.
 
 **Co uživatele zablokuje nebo vypadá jako chyba** — přednostně:
 

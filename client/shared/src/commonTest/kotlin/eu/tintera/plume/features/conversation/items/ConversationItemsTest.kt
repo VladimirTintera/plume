@@ -48,6 +48,8 @@ class ConversationItemsTest {
         media: MessageMedia? = null,
         linkPreview: LinkPreview? = null,
         forwardOrigin: ForwardOrigin? = null,
+        /** Kolik emoji tvoří celý text; v aplikaci ho počítá TDLib (`ChatMessage.emojiOnlyCount`). */
+        emojiOnlyCount: Int = 0,
     ) = ChatMessage(
         id = id,
         isOutgoing = isOutgoing,
@@ -56,6 +58,7 @@ class ConversationItemsTest {
         senderId = senderId,
         text = text,
         entities = emptyList(),
+        emojiOnlyCount = emojiOnlyCount,
         media = media,
         linkPreview = linkPreview,
         reactions = emptyList(),
@@ -497,14 +500,14 @@ class ConversationItemsTest {
 
     @Test
     fun parEmojiJeVelkychBezBubliny() {
-        val item = assertIs<LargeEmojiMessageItem>(single(message(1, text = "🙂🙂")))
+        val item = assertIs<LargeEmojiMessageItem>(single(message(1, text = "🙂🙂", emojiOnlyCount = 2)))
         assertEquals(2, item.emojiCount)
     }
 
     @Test
     fun emojiVOdpovediSiBublinuDrzi() {
         // Citace se bez pozadí ztratí.
-        assertIs<BubbleMessageItem>(single(message(1, text = "🙂", replyToMessageId = 99)))
+        assertIs<BubbleMessageItem>(single(message(1, text = "🙂", replyToMessageId = 99, emojiOnlyCount = 1)))
     }
 
     @Test
@@ -528,7 +531,7 @@ class ConversationItemsTest {
         // Značka přeposlání je údaj navíc — obsah s údajem navíc je karta, jako fotka s popiskem.
         val origin = ForwardOrigin.User(userId = 5, name = "Jana")
         assertIs<BubbleMessageItem>(single(message(1, text = "", media = sticker, forwardOrigin = origin)))
-        assertIs<BubbleMessageItem>(single(message(1, text = "🙂", forwardOrigin = origin)))
+        assertIs<BubbleMessageItem>(single(message(1, text = "🙂", forwardOrigin = origin, emojiOnlyCount = 1)))
     }
 
     @Test
