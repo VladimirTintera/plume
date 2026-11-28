@@ -209,6 +209,34 @@ v `docs/navrh-sdilene-ui.md`.
   (`expect viewerUnsupportedFormats`), takže do `ui-model` nepatří; bere si odtud jen
   `documentFormat`.
 
+## Metadata zprávy jako jeden objekt a hodinky mimo bublinu (fáze 7c)
+
+- **Obecné pravidlo pro všechny klienty: bublina nese obsah, metadata leží mimo ni na ploše**
+  (čas, „upraveno", stav doručení, reakce). Telefon to měl první, televize od fáze 6, hodinky od
+  7c. CO se ukáže, říká `messageMeta` (`ui-model`, `MessageMeta`); JAK, rozhoduje platforma podle
+  ovládání: telefon čas odkrývá tahem, televize ho ukazuje u zaostřené zprávy, hodinky v předělech.
+- **`messageMeta` nad zprávami položky** (samostatná zpráva, nebo album v libovolném pořadí): čas
+  nejnovější zprávy, „upraveno" u kterékoli, „nejhorší" stav doručení alba (dřív `albumDelivery`
+  jen na televizi), odznak s pravidlem „přečteno jen s `readBadge`" a reakce zprávy, na kterou se
+  reagovalo. Telefon si ho zatím nebere: jeho `MessageRow.display` skládá stav alba i s důvodem
+  nezdaru (`sendFailure`) a rám drží `delivery` a `badge` zvlášť — výměna by nic nezjednodušila.
+- **Hodinky: čas v bublině není.** Nesou ho předěly: předěl dne s časem první zprávy dne („Dnes ·
+  11:15", `wear_day_time`) a časový předěl po hodinové pauze (`startsTimeGap` z 7a). Odkrýt čas
+  tahem jako telefon hodinky nemůžou (tah do strany je systémové zpět), fokus jako televize nemají.
+  Přesný čas jedné zprávy je v nabídce po ťuknutí, pod náhledem.
+- **Hodinky: pod bublinou jen to, co něco říká** (`MessageMetaRow`): reakce sdíleným čipem
+  (`ReactionChip`, 24 dp bez stínu), „upraveno", „Odesílání…" / „Neodesláno" a fajfka. **Fajfka
+  i „odesláno" jen u nejnovější vlastní zprávy** — telefon dává „odesláno" pod každou, ale ukazatel
+  přečtení jen roste, takže jedna fajfka dole říká o starších zprávách totéž a na malém displeji by
+  každá stála řádek. U většiny zpráv tak pod bublinou není nic a bublina ztratila řádek s časem.
+- **Prázdná bublina na hodinkách**: zpráva bez textu, jejíž obsah TDLib vrací jako `MessageBody.Empty`
+  (fotka se spoilerem, citlivá nebo mizející, GIF, hra, faktura…), neměla popis, a když přílohu
+  hodinky nenakreslily, zůstala bublina jen s časem (dvě testovací fotky bota v Notifikátorovi).
+  Teď spadne na popis přílohy (`describeText`), jako náhled chatu.
+- **Tvar bubliny v bloku zůstal po platformě**, přestože to plán fáze 7 navrhoval do
+  `ui-components`: telefon má vlastní měnící se tvar (`MessageFrame`), televize bloky nekreslí
+  (pevný tvar), takže by sdílený tvar bral jen jeden klient.
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu

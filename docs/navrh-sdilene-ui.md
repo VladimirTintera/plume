@@ -97,6 +97,6 @@ shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravid
      přeposlání, citace, vynucená karta). Platforma dělá `when` a kompilátor ukáže, který druh
      neumí; co nezvládne, kreslí vědomě jako bublinu. Dnes `messageItem()` na telefonu, řetěz
      `if` v `MessageRow` na TV, `MessageBubble` na hodinkách.
-   - **7c: metadata jako jeden objekt a hodinky mimo bublinu** — čas, „upraveno", doručení
+   - **7c: metadata jako jeden objekt a hodinky mimo bublinu** — hotovo (`messageMeta`; tvar bubliny zůstal po platformě, viz `sdilene-ui.md`). Čas, „upraveno", doručení
      a reakce; na hodinkách čas jako předěl po pauze a v nabídce zprávy, pod bublinou reakce
      sdíleným čipem, „upraveno" a doručení. Tvar bubliny v bloku (stažené rohy) do `ui-components`.

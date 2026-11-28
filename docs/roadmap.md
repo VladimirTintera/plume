@@ -451,10 +451,11 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
   v `ui-model`, generické nad položkou platformy), štítek času s „upraveno" (`messageTimeLabel`)
   a čip reakce bez material3 (`ReactionChip`, rozměry jako parametr) v `ui-components`.
   Rozložení zůstává po platformě; televize s nimi kreslí metadata mimo bublinu (Android TV, bod 15).
-- [ ] **Fáze 7: skladba zprávy napříč platformami** (plán v `docs/navrh-sdilene-ui.md`) —
+- [x] **Fáze 7: skladba zprávy napříč platformami** (28. 11. 2026) (plán v `docs/navrh-sdilene-ui.md`) —
   7a skladba konverzace (předěly, bloky, odznak přečtení; hotovo, `conversationPlacements`), 7b druh a díly zprávy (hotovo, `messageKind`), 7c metadata
-  jako jeden objekt a hodinky s metadaty mimo bublinu.
-- [ ] **Neověřené nálezy z průzkumu:** hodinky prý vynechávají reakce vlastními emoji; na
+  jako jeden objekt a hodinky s metadaty mimo bublinu (hotovo, `messageMeta`).
+- [ ] **Nálezy z průzkumu:** hodinky vynechávají reakce vlastními emoji (ověřeno v kódu, filtr
+  `customEmojiIdOf` v `MessageMetaRow`; obrázek z TDLib tam nakreslit neumí); neověřené: na
   telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`
   na telefonu možná drží náhled předchozího videa (`produceState` s `value != null`).
 

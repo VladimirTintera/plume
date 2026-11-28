@@ -18,6 +18,14 @@ sealed interface ConversationEntry {
     }
 
     /**
+     * Časový předěl po pauze aspoň hodinu ve stejném dni (`startsTimeGap`, jako na telefonu). Čas
+     * v bublině na hodinkách není, takže ho nesou předěly; klíč je id zprávy pod ním.
+     */
+    data class Time(val timestamp: Int, val messageId: Long) : ConversationEntry {
+        override val key: Any get() = "time-$messageId"
+    }
+
+    /**
      * Zpráva. [joinsPrevious] / [joinsNext]: navazuje na starší / novější zprávu ve stejném bloku
      * (stejný odesílatel a strana, stejný den, bez pauzy na časový předěl) — podle toho se kreslí
      * těsněji, se staženým rohem a bez opakovaného jména. [readBadge]: hlásí „přečteno".
@@ -37,7 +45,8 @@ sealed interface ConversationEntry {
  *
  * Místo zprávy mezi sousedy (den, blok, odznak přečtení) počítá `conversationPlacements`
  * z :client:ui-model, totéž jako telefon a televize; hodinky jen z výsledku skládají položky
- * od nejstarší. Časový předěl hodinky zatím nekreslí, jen podle něj končí blok.
+ * od nejstarší. Čas v bublině není (metadata mimo bublinu), takže ho nesou předěly: předěl dne
+ * s časem první zprávy a časový předěl po hodinové pauze.
  */
 fun conversationEntries(messages: List<ChatMessage>, zone: ZoneId = ZoneId.systemDefault()): List<ConversationEntry> {
     // Pravidlo chce seznam od nejnovější, hodinky ho drží od nejstarší.
@@ -49,6 +58,7 @@ fun conversationEntries(messages: List<ChatMessage>, zone: ZoneId = ZoneId.syste
                 val epochDay = Instant.ofEpochSecond(message.timestamp.toLong()).atZone(zone).toLocalDate().toEpochDay()
                 add(ConversationEntry.Day(message.timestamp, epochDay))
             }
+            if (placement.startsTimeGap) add(ConversationEntry.Time(message.timestamp, message.id))
             add(
                 ConversationEntry.Message(
                     message,
