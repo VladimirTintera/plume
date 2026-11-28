@@ -1209,3 +1209,25 @@ Do Play z téhož tagu jako telefon a hodinky, track `tv:internal`, za repo prom
   `am start -n eu.tintera.plume/eu.tintera.plume.tv.MainActivity --el eu.tintera.plume.tv.CHAT_ID 8875105705`
   (Notifikátor) — do testovacího chatu se neťuká přes seznam, ten se mezi snímkem a stiskem
   přeskládá.
+
+## Samolepka, poloha, kontakt a hovor
+
+- **Televize je kreslí sama**, dřív dostaly jen řádek „… · ukáže jen telefon" (fáze 9
+  v `sdilene-ui.md`). Samolepka bez bubliny (`TvLayout.Sticker`, 180 dp, prstenec fokusu po
+  zaobleném čtverci), v bublině menší (140 dp), když si bublinu vynutila citace nebo přeposlání.
+  Poloha, kontakt a hovor jsou řádek s ikonou v bublině (`TvAttachmentRow`, `AttachmentRow`):
+  poloha s názvem místa a adresou (bez adresy souřadnice s tečkou), kontakt s avatarem, jménem
+  a číslem, hovor s ikonou podle výsledku (zmeškaný a odmítnutý v chybové barvě) a délkou.
+- **Samolepka je statický obrázek** (`rememberImage`): WebP rovnou (`fileId`), animovaná (TGS)
+  a videosamolepka náhledem (`thumbnailFileId`); do stažení emoji. **Citlivou samolepku televize
+  odkrýt neumí**, ta zůstává v bublině s řádkem „ukáže jen telefon".
+- **Pod nakresleným řádkem se popis přílohy nepíše znovu** jako text (`drawnRow`), jinak by pod
+  kontaktem stálo ještě „Kontakt: Jana".
+- Ověřeno 28. 11. 2026 na `Plume_TV` v Notifikátorovi (samolepka WebP a kontakt od testovacího
+  bota): samolepka bez bubliny, kontakt s avatarem „PT", jménem a číslem. Poloha jen zčásti
+  (řádek s adresou na okraji snímku), hovor a citlivá samolepka neověřené (bot je poslat neumí).
+- **Pozor při zkoušení na skutečném účtu**: seznam chatů se za běhu přeskládá, když komukoli
+  přijde zpráva. Šipka „o řádek dolů na Notifikátor" pak zaostří cizí chat a OK ho otevře.
+  Testovací chat otevírat intentem (`am start … --el eu.tintera.plume.tv.CHAT_ID <id>`); když už
+  šipkami, ověřovat ZAOSTŘENÝ řádek (prvek s `focused="true"` ve výpisu `uiautomator`), ne jen
+  to, že je text někde na obrazovce.

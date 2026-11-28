@@ -323,7 +323,8 @@ v `docs/navrh-sdilene-ui.md`.
   dokud se nerozhodne. `PaidPreview` a `DiceStake` podtypy `MessageMedia` nejsou (jen vnořené
   třídy), do `when` nepatří — překladač to hlásí jako „Check for instance is always false".
 - **Televize** dřív u řady druhů psala obecné „Tuhle zprávu zatím ukáže jen telefon"; teď
-  konkrétně (poloha s názvem místa, kontakt se jménem, druh hovoru, samolepka s emoji). Animované
+  konkrétně. Samolepku, polohu, kontakt a hovor od té doby kreslí sama (viz „Samolepka, poloha,
+  kontakt a hovor" v `android-tv.md`), řádek zůstal u citlivé samolepky. Animované
   emoji a kostka jsou znakem (`describeText`), řádek nepotřebují. Obecná věta zůstala jen jako
   poslední záloha pro obsah bez textu i popisu. Anketa, seznam úkolů a widget mají řádek
   (hlasovat a odškrtávat jde jen na telefonu).
