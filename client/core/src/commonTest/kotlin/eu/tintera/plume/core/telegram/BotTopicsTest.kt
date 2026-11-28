@@ -113,3 +113,29 @@ class BotTopicsTest {
         viewAsTopics = viewAsTopics,
     )
 }
+
+/** Přečtení celého chatu rozdělené po tématech ([viewedByTopic]). */
+class ViewedByTopicTest {
+
+    @Test
+    fun zpravyPoTematech() {
+        val viewed = listOf(
+            ViewedMessage(id = 10, topicId = 357, isOutgoing = false),
+            ViewedMessage(id = 11, topicId = 400, isOutgoing = false),
+            ViewedMessage(id = 12, topicId = 357, isOutgoing = true),
+            ViewedMessage(id = 13, topicId = null, isOutgoing = false),
+        )
+        assertEquals(mapOf(357 to listOf(10L, 12L), 400 to listOf(11L)), viewedByTopic(viewed))
+    }
+
+    /** Téma jen s vlastními zprávami nic nepřečteného nemá; dotaz by byl navíc. */
+    @Test
+    fun temaJenSVlastnimiZpravamiSeNehlasi() {
+        assertEquals(emptyMap(), viewedByTopic(listOf(ViewedMessage(id = 1, topicId = 357, isOutgoing = true))))
+    }
+
+    @Test
+    fun zpravyMimoTemataSeTematumNehlasi() {
+        assertEquals(emptyMap(), viewedByTopic(listOf(ViewedMessage(id = 1, topicId = null, isOutgoing = false))))
+    }
+}

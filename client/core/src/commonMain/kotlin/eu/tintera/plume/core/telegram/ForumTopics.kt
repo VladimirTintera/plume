@@ -343,3 +343,18 @@ fun List<ForumTopic>.withPage(page: List<ForumTopic>, pinnedOrder: List<Int> = e
     val known = mapTo(HashSet()) { it.id }
     return (this + page.filterNot { it.id in known }).sortedTopics(pinnedOrder)
 }
+
+/** Zpráva ohlášená jako zhlédnutá: id, téma (`null` = mimo témata) a jestli je vlastní. */
+internal data class ViewedMessage(val id: Long, val topicId: Int?, val isOutgoing: Boolean)
+
+/**
+ * Zhlédnuté zprávy celého chatu rozdělené po tématech, aby se přečtení dalo ohlásit i tématům
+ * (TDLib ohlášení každého tématu chce zvlášť: „All messages must be from the same forum topic").
+ * Téma jen s vlastními zprávami se vynechá — nepřečteného v něm nic není a dotaz na server by
+ * byl zbytečný. Zprávy mimo témata se tématům nehlásí vůbec.
+ */
+internal fun viewedByTopic(messages: List<ViewedMessage>): Map<Int, List<Long>> =
+    messages.filter { it.topicId != null }
+        .groupBy { it.topicId!! }
+        .filterValues { group -> group.any { !it.isOutgoing } }
+        .mapValues { (_, group) -> group.map { it.id } }
