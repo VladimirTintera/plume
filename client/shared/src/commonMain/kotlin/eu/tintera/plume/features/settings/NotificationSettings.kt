@@ -77,7 +77,7 @@ import eu.tintera.plume.core.telegram.NotificationException
 import eu.tintera.plume.core.telegram.NotificationScope
 import eu.tintera.plume.core.telegram.ScopeSettings
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res

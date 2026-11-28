@@ -71,7 +71,7 @@ import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.appendWithCustomEmoji
 import eu.tintera.plume.core.ui.asRelativeTime
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.chatTitle
 import eu.tintera.plume.core.ui.customEmojiInlineContent
 import eu.tintera.plume.core.ui.isSavedMessages

@@ -94,7 +94,7 @@ import eu.tintera.plume.resources.forum_24dp
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.ChatTypeSection
 import eu.tintera.plume.features.channellimit.PublicLinkLimitSheet
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.PhotoCropOverlay
 import eu.tintera.plume.core.ui.rememberAttachmentPicker
 import eu.tintera.plume.core.ui.resolve

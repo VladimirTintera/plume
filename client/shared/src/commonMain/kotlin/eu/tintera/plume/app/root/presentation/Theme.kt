@@ -1,6 +1,9 @@
 package eu.tintera.plume.app.root.presentation
 
 import eu.tintera.plume.core.ui.RootOverlayHost
+import eu.tintera.plume.core.ui.CoilFileImageLoader
+import eu.tintera.plume.ui.components.LocalFileImageLoader
+import eu.tintera.plume.core.ui.PlumeMaterialTheme
 import eu.tintera.plume.core.ui.DarkSystemBarsRequests
 import eu.tintera.plume.core.ui.LocalBackgroundBlurAllowed
 import eu.tintera.plume.core.ui.LocalDarkSystemBars
@@ -8,7 +11,6 @@ import eu.tintera.plume.core.ui.rememberBackgroundBlurAllowed
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -95,7 +97,7 @@ fun AppTheme(
     // přebarvuje systém a volat ho v každém snímku přechodu nemá smysl.
     WindowTitleBarAppearance(isDark, background = target.surfaceContainer, content = target.onSurface)
 
-    MaterialExpressiveTheme(
+    PlumeMaterialTheme(
         colorScheme = colorScheme,
         motionScheme = AppMotion,
         typography = appTypography(),
@@ -107,6 +109,8 @@ fun AppTheme(
                 LocalDarkSystemBars provides darkSystemBars,
                 LocalIsDarkTheme provides isDark,
                 LocalAppColorScheme provides target,
+                // Fotky pro sdílené komponenty (avatar z :client:ui-components).
+                LocalFileImageLoader provides CoilFileImageLoader,
             ) {
                 // Bubliny z kořene kompozice, mimo měření obrazovek — viz WithTooltip.
                 RootOverlayHost(content)

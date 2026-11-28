@@ -1,8 +1,10 @@
 package eu.tintera.plume.wear
 
 import android.content.Context
+import eu.tintera.plume.ui.components.decodeSampledBitmap
+import eu.tintera.plume.ui.components.avatarPhotoBitmap
+import eu.tintera.plume.core.telegram.ChatKind
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.core.content.edit
 import androidx.wear.tiles.TileService
 import co.touchlab.kermit.Logger
@@ -44,6 +46,8 @@ data class RecentChat(
     val avatarPath: String?,
     /** Uložené zprávy: dlaždice je ukáže svým jménem a záložkou, ne jménem a fotkou účtu. */
     val savedMessages: Boolean = false,
+    /** Druh chatu — tvar avataru jako v aplikaci (`avatarShape` z `:client:ui-components`). */
+    val kind: ChatKind = ChatKind.Private,
 )
 
 /**
@@ -74,6 +78,8 @@ sealed interface RecentChatsState {
                             preview = item.optString("preview").takeIf { item.has("preview") },
                             avatarPath = item.optString("avatar").takeIf { item.has("avatar") },
                             savedMessages = item.optBoolean("saved"),
+                            // Stav zapsaný starší verzí druh nemá: kruh, dokud se nepřepíše.
+                            kind = ChatKind.entries.firstOrNull { it.name == item.optString("kind") } ?: ChatKind.Private,
                         )
                     },
                 )
@@ -95,6 +101,7 @@ sealed interface RecentChatsState {
                                 .apply { chat.preview?.let { put("preview", it) } }
                                 .apply { chat.avatarPath?.let { put("avatar", it) } }
                                 .put("saved", chat.savedMessages)
+                                .put("kind", chat.kind.name)
                         },
                     ),
                 )
@@ -113,8 +120,8 @@ sealed interface RecentChatsState {
  *
  * - **Chaty jsou začátek hlavního seznamu** — připnuté, pak podle poslední zprávy, tedy totéž,
  *   co uživatel vidí nahoře v aplikaci. Vlastní pořadí by se s aplikací rozcházelo.
- * - **Fotky jsou miniatury připravené při zápisu** (`filesDir/tile/avatars/<fileId>.png`,
- *   [AVATAR_PX]), jako u widgetu telefonu: dlaždice se kreslí bez TDLib a plná fotka by do
+ * - **Fotky jsou miniatury připravené při zápisu** (`filesDir/tile/avatars/<fileId>_<druh>.png`,
+ *   [AVATAR_PX], už oříznuté do tvaru avataru podle druhu chatu), jako u widgetu telefonu: dlaždice se kreslí bez TDLib a plná fotka by do
  *   popisu dlaždice nepatřila. Na stažení se čeká nejvýš [AVATAR_TIMEOUT] — dlaždice s iniciálou
  *   je lepší než dlaždice, která se neobnoví. Jméno podle `fileId`: nová fotka chatu má nové id.
  * - **Zapisuje se jen v jasných stavech** a po vteřině klidu (viz [UnreadCountPublisher]).
@@ -154,7 +161,7 @@ class RecentChatsPublisher(
     }
 
     /** Co z chatu dlaždice ukazuje; změna čehokoli jiného (online stav, koncept…) ji neobnoví. */
-    private fun ChatSummary.tileKey() = listOf(id, title, unreadCount, lastMessagePreview, avatarFileId)
+    private fun ChatSummary.tileKey() = listOf(id, title, unreadCount, lastMessagePreview, avatarFileId, kind)
 
     private suspend fun ChatSummary.toRecent(saved: Boolean) = RecentChat(
         id = id,
@@ -163,19 +170,22 @@ class RecentChatsPublisher(
         // Dlaždice má na náhled jeden řádek; zalomení z víceřádkové zprávy by ho uťalo hned za prvním.
         preview = lastMessagePreview?.resolveNow()?.replace(Regex("\\s+"), " ")?.trim(),
         // Uložené zprávy mají záložku, fotka účtu se pro ně nestahuje.
-        avatarPath = avatarFileId?.takeUnless { saved }?.let { avatar(it) },
+        avatarPath = avatarFileId?.takeUnless { saved }?.let { avatar(it, kind) },
         savedMessages = saved,
+        kind = kind,
     )
 
-    private suspend fun avatar(fileId: Int): String? {
-        val target = File(avatarDir(), "$fileId.png")
+    private suspend fun avatar(fileId: Int, kind: ChatKind): String? {
+        // Druh ve jménu: tvar je v miniatuře zapečený.
+        val target = File(avatarDir(), "${fileId}_${kind.name.lowercase()}.png")
         if (target.exists()) return target.path
         val source = withTimeoutOrNull(AVATAR_TIMEOUT) {
             files.file(fileId).first { it is FileState.Ready } as FileState.Ready
         } ?: return null
         return withContext(Dispatchers.IO) {
             runCatching {
-                val bitmap = decodeSquare(source.path, AVATAR_PX) ?: return@runCatching null
+                val photo = decodeSampledBitmap(source.path, AVATAR_PX) ?: return@runCatching null
+                val bitmap = avatarPhotoBitmap(photo, kind, AVATAR_PX)
                 target.parentFile?.mkdirs()
                 target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 target.path
@@ -196,21 +206,11 @@ class RecentChatsPublisher(
         data class Top(val chats: List<ChatSummary>, val savedMessagesId: Long?) : Input
     }
 
-    private companion object {
-        const val MAX_CHATS = 3
-        const val AVATAR_PX = 96
-        val AVATAR_TIMEOUT = 5.seconds
-    }
-}
+    companion object {
+        private const val MAX_CHATS = 3
 
-/** Čtverec ze středu obrázku, zmenšený na [sizePx]; dekóduje se rovnou zmenšený (mocninou dvou). */
-private fun decodeSquare(path: String, sizePx: Int): Bitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(path, bounds)
-    var sample = 1
-    while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= sizePx) sample *= 2
-    val decoded = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
-    val side = minOf(decoded.width, decoded.height)
-    val square = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
-    return Bitmap.createScaledBitmap(square, sizePx, sizePx, true)
+        /** Strana miniatury i podkladu pod iniciály ([RecentChatsTileService]). */
+        const val AVATAR_PX = 96
+        private val AVATAR_TIMEOUT = 5.seconds
+    }
 }

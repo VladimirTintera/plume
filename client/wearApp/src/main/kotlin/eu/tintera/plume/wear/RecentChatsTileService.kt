@@ -1,6 +1,12 @@
 package eu.tintera.plume.wear
 
 import android.graphics.BitmapFactory
+import androidx.wear.protolayout.types.LayoutColor
+import eu.tintera.plume.ui.model.avatarTone
+import eu.tintera.plume.ui.model.avatarInitials
+import eu.tintera.plume.ui.model.AvatarTone
+import eu.tintera.plume.ui.components.avatarMaskDrawable
+import eu.tintera.plume.core.telegram.ChatKind
 import androidx.concurrent.futures.SuspendToFutureAdapter
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.DeviceParametersBuilders.DeviceParameters
@@ -84,6 +90,18 @@ class RecentChatsTileService : TileService() {
                         .build(),
                 )
             }
+            // Podklad pod iniciály v tvaru avataru, obarví ho dlaždice (barva z ciferníku). Prostředek
+            // Androidu, ne vložený obrázek: ten renderer netónuje (podklad zůstal bílý).
+            chats.filter { !it.savedMessages }.map { it.kind }.distinct().forEach { kind ->
+                resources.addIdToImageMapping(
+                    maskId(kind),
+                    ResourceBuilders.ImageResource.Builder()
+                        .setAndroidResourceByResId(
+                            ResourceBuilders.AndroidImageResourceByResId.Builder().setResourceId(kind.avatarMaskDrawable()).build(),
+                        )
+                        .build(),
+                )
+            }
             chats.forEach { chat ->
                 val path = chat.avatarPath ?: return@forEach
                 val bytes = runCatching { File(path).readBytes() }.getOrNull() ?: return@forEach
@@ -142,30 +160,45 @@ class RecentChatsTileService : TileService() {
     }
 
     /**
-     * Miniatura z prostředků dlaždice, a když není (chat bez fotky, nestažená), iniciála na barvách
-     * motivu. Kolečko je o [AVATAR_INSET_DP] menší než slot: slot měří knihovna z ŠÍŘKY displeje
+     * Avatar jako v aplikaci (`ChatAvatar` z `:client:ui-components`): miniatura z prostředků
+     * dlaždice už oříznutá do tvaru podle druhu chatu, a když není (chat bez fotky, nestažená),
+     * iniciály ([avatarInitials]) na barvě z id chatu ([avatarTone]) v témže tvaru — podklad je
+     * bílý vektorový tvar (`avatarMaskDrawable`) obarvený z motivu, ProtoLayout jiný ořez než
+     * kruh a zaoblení neumí. Kolečko je o [AVATAR_INSET_DP] menší než slot: slot měří knihovna z ŠÍŘKY displeje
      * (19,6 %), kdežto řádky se dělí o výšku hlavního slotu, a na emulátoru (227 dp) z kolečka
      * plného slotu tlačítko uřízlo vršek a spodek.
      */
     @Suppress("DEPRECATION") // Varianta s ImageResource chce ProtoLayoutScope, viz KDoc třídy.
     private fun MaterialScope.avatar(chat: RecentChat): LayoutElement {
-        val photo = chat.avatarPath?.takeIf { File(it).exists() }?.let { avatarImage(avatarId(it)) }
-        val circle = photo ?: run {
-            // Rozměr dává tlačítko (obal avataru), iniciála nebo záložka ho jen vyplní.
-            val content = if (chat.savedMessages) {
-                icon(SAVED_MESSAGES_ICON, tintColor = colorScheme.onPrimaryContainer)
-            } else {
-                val initial = chat.title.firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty()
-                text(initial.layoutString, typography = Typography.LABEL_MEDIUM, color = colorScheme.onPrimaryContainer)
-            }
-            box(
-                content,
+        // Bez ořezu: tvar je v miniatuře, výchozí kruh by sušence skupiny uřízl laloky.
+        val photo = chat.avatarPath?.takeIf { File(it).exists() }?.let { avatarImage(avatarId(it), modifier = LayoutModifier) }
+        val avatar = photo ?: when {
+            // Rozměr dává tlačítko (obal avataru), záložka nebo iniciály ho jen vyplní.
+            chat.savedMessages -> box(
+                icon(SAVED_MESSAGES_ICON, tintColor = colorScheme.onPrimary),
                 width = expand(),
                 height = expand(),
-                modifier = LayoutModifier.background(colorScheme.primaryContainer).clip(shapes.full),
+                modifier = LayoutModifier.background(colorScheme.primary).clip(shapes.full),
             )
+            else -> {
+                val (container, content) = toneColors(avatarTone(chat.id))
+                box(
+                    icon(maskId(chat.kind), width = expand(), height = expand(), tintColor = container),
+                    text(avatarInitials(chat.title).layoutString, typography = Typography.LABEL_MEDIUM, color = content),
+                    width = expand(),
+                    height = expand(),
+                )
+            }
         }
-        return box(circle, width = expand(), height = expand(), modifier = LayoutModifier.padding(AVATAR_INSET_DP))
+        return box(avatar, width = expand(), height = expand(), modifier = LayoutModifier.padding(AVATAR_INSET_DP))
+    }
+
+    /** Plocha a popředí avataru bez fotky pro [tone], z motivu dlaždice (jako `fillFor` v aplikaci). */
+    private fun MaterialScope.toneColors(tone: AvatarTone): Pair<LayoutColor, LayoutColor> = when (tone) {
+        AvatarTone.Primary -> colorScheme.primaryContainer to colorScheme.onPrimaryContainer
+        AvatarTone.Secondary -> colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
+        AvatarTone.Tertiary -> colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
+        AvatarTone.Error -> colorScheme.errorContainer to colorScheme.onErrorContainer
     }
 
     private class Row(val chat: RecentChat, val title: String, val secondary: String?)
@@ -212,12 +245,15 @@ class RecentChatsTileService : TileService() {
         /** Jméno prostředku podle souboru (fileId): nová fotka chatu je nový prostředek. */
         fun avatarId(path: String) = "avatar-${File(path).nameWithoutExtension}"
 
+        /** Podklad pod iniciály v tvaru avataru [kind] mezi prostředky dlaždice. */
+        fun maskId(kind: ChatKind) = "avatar-mask-${kind.name.lowercase()}"
+
         /** Záložka Uložených zpráv mezi prostředky dlaždice (`R.drawable.ic_saved_messages`). */
         const val SAVED_MESSAGES_ICON = "saved-messages"
 
         fun resourcesVersion(state: RecentChatsState): String =
             (state as? RecentChatsState.Chats)?.chats
-                ?.mapNotNull { chat -> if (chat.savedMessages) SAVED_MESSAGES_ICON else chat.avatarPath?.let(::avatarId) }
+                ?.map { chat -> if (chat.savedMessages) SAVED_MESSAGES_ICON else chat.avatarPath?.let(::avatarId) ?: maskId(chat.kind) }
                 ?.joinToString(",")?.hashCode()?.toString() ?: "0"
     }
 }

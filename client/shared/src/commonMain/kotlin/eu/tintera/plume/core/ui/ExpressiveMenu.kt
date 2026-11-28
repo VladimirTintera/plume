@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.remember
-import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -473,5 +472,5 @@ fun menuGroupShape(index: Int, count: Int): MenuGroupShapes =
 fun MenuColors(content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val menu = remember(scheme) { scheme.copy(surfaceContainerLow = scheme.surfaceContainerHighest) }
-    MaterialExpressiveTheme(colorScheme = menu, content = content)
+    PlumeMaterialTheme(colorScheme = menu, content = content)
 }

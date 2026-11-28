@@ -57,7 +57,7 @@ import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.sender_you
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.graphics.Shape
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.highlightRanges
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutLinearInEasing

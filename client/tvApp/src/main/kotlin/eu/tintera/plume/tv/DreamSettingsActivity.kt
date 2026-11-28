@@ -1,6 +1,8 @@
 package eu.tintera.plume.tv
 
 import android.os.Bundle
+import eu.tintera.plume.ui.components.avatarShape
+import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -94,6 +96,8 @@ private fun DreamSettingsScreen(selected: Long?, onSelect: (Long?) -> Unit) {
         ) {
             item(key = "saved") {
                 DreamChoice(
+                    // Uložené zprávy mají záložku, barvu z id avatar nepotřebuje.
+                    chatId = 0L,
                     title = stringResource(Res.string.saved_messages),
                     avatarFileId = null,
                     savedMessages = true,
@@ -105,6 +109,7 @@ private fun DreamSettingsScreen(selected: Long?, onSelect: (Long?) -> Unit) {
             }
             items(ready.chats.filter { it.id != savedMessagesId }, key = { it.id }) { chat ->
                 DreamChoice(
+                    chatId = chat.id,
                     title = chat.title,
                     avatarFileId = chat.avatarFileId,
                     savedMessages = false,
@@ -119,6 +124,7 @@ private fun DreamSettingsScreen(selected: Long?, onSelect: (Long?) -> Unit) {
 
 @Composable
 private fun DreamChoice(
+    chatId: Long,
     title: String,
     avatarFileId: Int?,
     savedMessages: Boolean,
@@ -131,7 +137,7 @@ private fun DreamChoice(
         selected = checked,
         onClick = onClick,
         modifier = modifier,
-        leadingContent = { ChatAvatar(fileId = avatarFileId, title = title, size = 40.dp, savedMessages = savedMessages, shape = kind.avatarShape()) },
+        leadingContent = { ChatAvatar(chatId = chatId, title = title, photoFileId = avatarFileId, size = 40.dp, savedMessages = savedMessages, shape = kind.avatarShape()) },
         headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingContent = if (checked) {
             { Icon(painterResource(Res.drawable.check_24dp), contentDescription = null) }

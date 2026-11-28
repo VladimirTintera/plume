@@ -368,6 +368,9 @@ kotlin {
             // Vrstva kolem TDLib (client/core). `api`: její typy (repository, ChatMessage…) jsou
             // v API shared a vstupní body je potřebují taky.
             api(projects.client.core)
+            // Sdílené komponenty pro všechny klienty (avatar…) a jejich barvy a písmo;
+            // televize a hodinky berou totéž (docs/navrh-sdilene-ui.md).
+            implementation(projects.client.uiComponents)
             // Model v zařízení (poskytovatelé, stahování, engine) z knihovny ai-engine
             // (submodul external/ai-engine, :ai-core). `api`: jeho typy (OnDeviceAi, ModelVariant…) nesou ViewModely
             // i nastavení a iOS framework ho exportuje do Swiftu.

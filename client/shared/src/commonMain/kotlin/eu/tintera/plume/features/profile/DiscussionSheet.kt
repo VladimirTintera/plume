@@ -39,7 +39,7 @@ import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.LinkedChat
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.edit_chat_discussion
 import eu.tintera.plume.resources.edit_chat_discussion_confirm

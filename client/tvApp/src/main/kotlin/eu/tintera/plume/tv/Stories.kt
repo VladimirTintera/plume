@@ -1,6 +1,8 @@
 package eu.tintera.plume.tv
 
 import androidx.media3.common.util.UnstableApi
+import eu.tintera.plume.ui.components.avatarShape
+import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.annotation.OptIn
 import android.net.Uri
 import android.view.KeyEvent as AndroidKeyEvent
@@ -202,7 +204,7 @@ private fun StoryAvatar(poster: ActiveStories, title: String, shape: Shape) {
         contentAlignment = Alignment.Center,
     ) {
         // Vlastní příběh má fotku účtu (u Uložených zpráv by ChatAvatar dal záložku).
-        ChatAvatar(fileId = poster.avatarFileId, title = title, size = STORY_AVATAR, savedMessages = false, shape = shape)
+        ChatAvatar(chatId = poster.chatId, title = title, photoFileId = poster.avatarFileId, size = STORY_AVATAR, savedMessages = false, shape = shape)
     }
 }
 
@@ -629,7 +631,7 @@ private fun StoryHeader(poster: ActiveStories, index: Int, progress: Float, post
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ChatAvatar(fileId = poster.avatarFileId, title = title, size = 32.dp, shape = poster.kind.avatarShape())
+            ChatAvatar(chatId = poster.chatId, title = title, photoFileId = poster.avatarFileId, size = 32.dp, shape = poster.kind.avatarShape())
             Spacer(Modifier.width(10.dp))
             Text(title, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (postedAt > 0) {

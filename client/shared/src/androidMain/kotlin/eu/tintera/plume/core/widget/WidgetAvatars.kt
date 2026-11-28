@@ -1,41 +1,41 @@
 package eu.tintera.plume.core.widget
 
 import eu.tintera.plume.core.accounts.AccountSlot
+import eu.tintera.plume.core.telegram.ChatKind
+import eu.tintera.plume.ui.components.avatarPhotoBitmap
+import eu.tintera.plume.ui.components.decodeSampledBitmap
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.BitmapShader
-import android.graphics.Canvas
-import android.graphics.Matrix
-import android.graphics.Paint
-import android.graphics.Shader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import kotlin.math.max
 
 /**
- * Kulaté miniatury fotek chatů pro widget (`filesDir/widget/avatars/<fileId>.png`).
+ * Miniatury fotek chatů pro widget v tvaru avataru podle druhu chatu, jako v aplikaci
+ * (`filesDir/widget/avatars/<fileId>_<druh>.png`, ořez `avatarPhotoBitmap` z
+ * `:client:ui-components`).
  *
  * **Připravují se při zápisu podkladů, ne při kreslení.** Launcher widget překresluje často
  * a dvanáct dekódování plné fotky (stovky kB) by to brzdilo; miniatura 128 px je pár kB
- * a ořez do kruhu je v ní už hotový — Glance obrázek do kruhu oříznout neumí.
+ * a ořez do tvaru je v ní už hotový — Glance obrázek do tvaru oříznout neumí.
  *
  * Soubor se jmenuje podle `fileId` (u dalších účtů se slotem, `fileId` je číslo jednoho klienta):
- * nová fotka chatu má nové id, takže stará miniatura se nikdy nepoužije omylem. Nepoužívané se po každém zápisu smažou ([prune]).
+ * nová fotka chatu má nové id, takže stará miniatura se nikdy nepoužije omylem; druh ve jménu,
+ * protože tvar je v miniatuře zapečený. Nepoužívané se po každém zápisu smažou ([prune]).
  */
 internal object WidgetAvatars {
 
     private fun directory(context: Context) = File(context.filesDir, "widget/avatars")
 
     /** Miniatura fotky [sourcePath] s id [fileId]; vytvoří ji, když ještě není. `null` = nejde. */
-    suspend fun thumbnail(context: Context, slot: AccountSlot, fileId: Int, sourcePath: String): String? = withContext(Dispatchers.IO) {
-        val name = if (slot.isPrimary) "$fileId" else "${slot.id}_$fileId"
+    suspend fun thumbnail(context: Context, slot: AccountSlot, fileId: Int, sourcePath: String, kind: ChatKind): String? = withContext(Dispatchers.IO) {
+        val shape = kind.name.lowercase()
+        val name = if (slot.isPrimary) "${fileId}_$shape" else "${slot.id}_${fileId}_$shape"
         val target = File(directory(context), "$name.png")
         if (target.exists()) return@withContext target.absolutePath
         runCatching {
-            val bitmap = decodeSampled(sourcePath, EDGE) ?: return@runCatching null
-            val round = circle(bitmap, EDGE)
+            val bitmap = decodeSampledBitmap(sourcePath, EDGE) ?: return@runCatching null
+            val round = avatarPhotoBitmap(bitmap, kind, EDGE)
             target.parentFile?.mkdirs()
             val temp = File(target.parentFile, "$name.png.tmp")
             temp.outputStream().use { round.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -49,31 +49,6 @@ internal object WidgetAvatars {
         directory(context).listFiles()?.forEach { file -> if (file.absolutePath !in keep) file.delete() }
     }
 
-    /** Dekóduje fotku zmenšenou rovnou při čtení (`inSampleSize`) — plnou velikost netřeba. */
-    private fun decodeSampled(path: String, edge: Int): Bitmap? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(path, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sample = 1
-        while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= edge) sample *= 2
-        return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
-    }
-
-    /** Středový čtverec fotky v kruhu o průměru [edge]. */
-    private fun circle(source: Bitmap, edge: Int): Bitmap {
-        val output = Bitmap.createBitmap(edge, edge, Bitmap.Config.ARGB_8888)
-        val scale = edge.toFloat() / minOf(source.width, source.height)
-        val matrix = Matrix().apply {
-            setScale(scale, scale)
-            postTranslate((edge - source.width * scale) / 2, (edge - source.height * scale) / 2)
-        }
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
-        }
-        Canvas(output).drawCircle(edge / 2f, edge / 2f, max(edge, 1) / 2f, paint)
-        return output
-    }
-
-    /** Průměr miniatury v pixelech — widget ji kreslí na 40 dp, tedy do ~120 px. */
+    /** Strana miniatury v pixelech — widget ji kreslí na 40 dp, tedy do ~120 px. */
     private const val EDGE = 128
 }

@@ -1,6 +1,9 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.Image
+import eu.tintera.plume.ui.model.kind
+import eu.tintera.plume.ui.components.avatarShape
+import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -136,8 +139,9 @@ fun ChatHeader(chatId: Long, info: ChatInfo?, trailing: @Composable () -> Unit =
     ) {
         val shape = (info?.kind ?: ChatKind.Private).avatarShape()
         ChatAvatar(
-            fileId = info?.avatarFileId,
+            chatId = chatId,
             title = title,
+            photoFileId = info?.avatarFileId,
             size = 56.dp,
             savedMessages = chatId == savedMessagesId,
             shape = shape,

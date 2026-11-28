@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vygenerováno z polygonu avataru (avatarMaskPathData), hlídá AvatarMaskVectorsTest. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24.0,12.0 C24.0,13.241 23.806,14.483 23.417,15.678 C22.641,18.069 21.127,20.152 19.093,21.63 C17.06,23.107 14.611,23.903 12.097,23.903 C9.583,23.903 7.134,23.107 5.101,21.63 C3.067,20.152 1.554,18.069 0.777,15.678 C0.0,13.288 0.0,10.712 0.777,8.322 C1.554,5.931 3.067,3.848 5.101,2.37 C7.134,0.893 9.583,0.097 12.097,0.097 C14.611,0.097 17.06,0.893 19.093,2.37 C21.127,3.848 22.641,5.931 23.417,8.322 C23.806,9.517 24.0,10.759 24.0,12.0 Z" />
+</vector>

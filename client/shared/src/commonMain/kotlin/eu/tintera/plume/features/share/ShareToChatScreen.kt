@@ -124,7 +124,7 @@ import eu.tintera.plume.core.ui.rememberEmbeddedMediaSelection
 import eu.tintera.plume.core.ui.MEDIA_PAGE_VERTICAL_GAP
 import eu.tintera.plume.core.ui.MediaCarousel
 import eu.tintera.plume.core.ui.MediaPageLayout
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.features.conversation.AttachmentModeSheet
 import eu.tintera.plume.features.conversation.getAttachmentModeIcon

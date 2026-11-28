@@ -1,6 +1,8 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.layout.Box
+import eu.tintera.plume.ui.components.avatarShape
+import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -141,7 +143,7 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
                     val title = chatTitle(chat.id, chat.title, savedMessagesId)
                     Button(
                         onClick = { onOpen(chat.id) },
-                        icon = { ChatAvatar(fileId = chat.avatarFileId, title = title, size = AVATAR, savedMessages = chat.id == savedMessagesId) },
+                        icon = { ChatAvatar(chatId = chat.id, title = title, photoFileId = chat.avatarFileId, size = AVATAR, savedMessages = chat.id == savedMessagesId, shape = chat.kind.avatarShape()) },
                         label = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         secondaryLabel = when {
                             found.isNewContact -> { { Text(stringResource(Res.string.wear_search_contact)) } }

@@ -1,6 +1,13 @@
 package eu.tintera.plume.wear
 
 import eu.tintera.plume.core.accounts.Accounts
+import eu.tintera.plume.core.telegram.FileRepository
+import eu.tintera.plume.ui.components.BitmapFileImageLoader
+import eu.tintera.plume.ui.components.LocalFileImageLoader
+import eu.tintera.plume.ui.tokens.PlumeColors
+import eu.tintera.plume.ui.tokens.LocalPlumeColors
+import androidx.wear.compose.material3.ColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -100,10 +107,35 @@ fun WearApp(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
 fun WearTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val colorScheme = remember(context) { dynamicColorScheme(context) ?: WearColors.compose }
+    // Sdílené komponenty (avatar z :client:ui-components) čtou barvy a fotky odsud, ne z Wear
+    // M3: stejná komponenta běží na telefonu a televizi s jiným tématem.
+    val plumeColors = remember(colorScheme) { colorScheme.toPlumeColors() }
     MaterialTheme(colorScheme = colorScheme) {
-        AppScaffold { content() }
+        CompositionLocalProvider(
+            LocalPlumeColors provides plumeColors,
+            LocalFileImageLoader provides FileImages,
+        ) {
+            AppScaffold { content() }
+        }
     }
 }
+
+/** Fotky pro sdílené komponenty: dekódování bitmapy, Coil hodinky nemají. */
+private val FileImages = BitmapFileImageLoader { koinInject<FileRepository>() }
+
+/** Role Wear M3 schématu, které čtou sdílené komponenty. */
+private fun ColorScheme.toPlumeColors() = PlumeColors(
+    primary = primary,
+    onPrimary = onPrimary,
+    primaryContainer = primaryContainer,
+    onPrimaryContainer = onPrimaryContainer,
+    secondaryContainer = secondaryContainer,
+    onSecondaryContainer = onSecondaryContainer,
+    tertiaryContainer = tertiaryContainer,
+    onTertiaryContainer = onTertiaryContainer,
+    errorContainer = errorContainer,
+    onErrorContainer = onErrorContainer,
+)
 
 /** Android 13+ se na notifikace ptá za běhu; hodinky se zeptají jednou, hned po přihlášení. */
 @Composable

@@ -60,7 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.RollingNumber
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.chatTitle
 import eu.tintera.plume.core.ui.isSavedMessages
 import eu.tintera.plume.core.ui.tabularNumbers

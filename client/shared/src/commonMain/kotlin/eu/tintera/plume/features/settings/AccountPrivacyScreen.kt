@@ -49,7 +49,7 @@ import eu.tintera.plume.core.ui.ChatPicker
 import eu.tintera.plume.core.ui.PickerSearch
 import eu.tintera.plume.core.ui.PickerSelection
 import eu.tintera.plume.core.ui.PickerSection
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.core.ui.toggle
 import androidx.compose.ui.platform.LocalHapticFeedback

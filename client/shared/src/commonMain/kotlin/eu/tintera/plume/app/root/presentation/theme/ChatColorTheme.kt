@@ -1,7 +1,7 @@
 package eu.tintera.plume.app.root.presentation.theme
 
 import eu.tintera.plume.features.lockedchats.LockedChatGate
-import androidx.compose.material3.MaterialExpressiveTheme
+import eu.tintera.plume.core.ui.PlumeMaterialTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -57,7 +57,7 @@ fun ChatColorTheme(color: ThemeColor?, content: @Composable () -> Unit) {
     val animated = animateColorScheme(target, animationSpec = { AppMotion.defaultEffectsSpec<Color>() })
     // Profil a seznam témat jsou stránky s bloky řádků; plochu si nese jen konverzace.
     val scheme = if (LocalListPage.current) remember(animated) { animated.asListPage() } else animated
-    // Písmo, tvary i pohyb zůstávají z nadřazeného tématu; `MaterialExpressiveTheme` bere jen,
+    // Písmo, tvary i pohyb zůstávají z nadřazeného tématu; `PlumeMaterialTheme` bere jen,
     // co se mu předá.
-    MaterialExpressiveTheme(colorScheme = scheme, content = content)
+    PlumeMaterialTheme(colorScheme = scheme, content = content)
 }

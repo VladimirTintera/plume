@@ -47,11 +47,12 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
   **Immersive list** (řada karet a velký náhled na pozadí, který sleduje fokus) je podle návodu
   pro pár vybraných položek (novinky, populární), ne pro dlouhý seznam — na chaty se nehodí.
   Karty v řadách jsou pro vizuální katalog (objevování kanálů, feed příspěvků).
-- **Tvar avataru nese druh chatu jako na telefonu** (`ChatKind.avatarShape()` v `ChatAvatar.kt`):
-  člověk kruh, skupina čtyřlaločná sušenka (`MaterialShapes.Cookie4Sided`), kanál zaoblený
-  čtverec (`MaterialShapes.Square`). `MaterialShapes` dává `material3`, kterou televize má kvůli
-  `LoadingIndicator`; telefonní `avatarShape` ve `:client:shared` je pro televizi mimo dosah,
-  proto kopie se stejným mapováním (při změně na telefonu změnit obě). Tvar dostane avatar
+- **Avatar je sdílený s telefonem a hodinkami** (`ChatAvatar` a `avatarShape` z
+  `:client:ui-components`, `docs/poznatky/sdilene-ui.md`): dvě iniciály na tónu z id chatu,
+  Uložené zprávy na `primary`. Barvy mu dává `TvTheme` (`LocalPlumeColors` z `TvColors.plume`)
+  a fotky `BitmapFileImageLoader`. Dřív tu byla kopie s jednou iniciálou na `primaryContainer`.
+- **Tvar avataru nese druh chatu jako na telefonu**: člověk kruh, skupina čtyřlaločná sušenka,
+  kanál zaoblený čtverec. Tvar dostane avatar
   všude, kde se ví druh chatu: seznam, náhled, hlavička konverzace a feedu kanálu, hledání,
   přeposlání, výběr chatu spořiče a řada a prohlížeč příběhů (i zaostřená plocha v řadě má tvar
   autora). Odesílatel (reakce) zůstává kulatý jako na telefonu. Avatar se NEmorfuje: tvar
@@ -1013,9 +1014,8 @@ byla zpráva na místě), telefon tím netrpí.
 Stav uvnitř `produceState` je `remember` BEZ klíčů; klíče jen znovu spustí producenta. Kdo
 čte obrázek podle `fileId` a hlídá `if (value == null)`, ukáže po změně klíče pořád ten první:
 náhled chatu i pozadí tak měly fotku prvního zaostřeného chatu u všech dalších. Producent musí
-hodnotu vynulovat sám (`rememberImage` v `ChatAvatar.kt`). **Hodinky to mají taky**
-(`ChatAvatar.kt` ve `wearApp`: při změně na `null` zůstane stará fotka) — v seznamu bez klíčů
-položek se to může projevit cizím avatarem u recyklované karty; neověřené.
+hodnotu zahodit (dnes `rememberFileBitmap` z `:client:ui-components` přes `key(fileId)`,
+společně s hodinkami — `docs/poznatky/sdilene-ui.md`).
 
 ## Lint
 

@@ -50,7 +50,7 @@ import eu.tintera.plume.resources.autosave_exceptions_clear_confirm
 import eu.tintera.plume.resources.autosave_exceptions_clear_text
 import eu.tintera.plume.resources.autosave_exceptions_clear_title
 import eu.tintera.plume.resources.delete_sweep_24dp
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.chatTitle
 import eu.tintera.plume.core.ui.fileSizeText
 import eu.tintera.plume.core.ui.resolveNow

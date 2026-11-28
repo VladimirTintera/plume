@@ -36,7 +36,7 @@ import eu.tintera.plume.core.ui.LinkQrSheet
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.PhotoCropOverlay
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.rememberAttachmentPicker
 import eu.tintera.plume.features.calls.rememberVideoCallsSupported
 import eu.tintera.plume.features.settings.BirthdatePickerDialog

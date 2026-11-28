@@ -1,6 +1,8 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.background
+import eu.tintera.plume.ui.components.avatarShape
+import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -440,8 +442,9 @@ private fun ChatRow(
         leadingContent = {
             val shape = chat.kind.avatarShape()
             ChatAvatar(
-                fileId = chat.avatarFileId,
+                chatId = chat.id,
                 title = title,
+                photoFileId = chat.avatarFileId,
                 size = AVATAR_SIZE,
                 savedMessages = chat.id == savedMessagesId,
                 shape = shape,

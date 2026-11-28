@@ -1486,13 +1486,16 @@ nabídky widgetů launcheru.
   formátuje systém (`DateFormat.getBestDateTimePattern`), počítá se v kompozici.
 - **Intent řádku nese chatId i v datech** (`plume-widget://chat/<id>`), jinak by se intenty řádků
   podle `filterEquals` slily a všechny by otevřely týž chat.
-- **Fotky chatů jsou kulaté miniatury připravené při zápisu podkladů** (`WidgetAvatars`,
-  `filesDir/widget/avatars/<fileId>.png`, 128 px). Launcher widget překresluje často a dvanáct
-  dekódování plné fotky by ho brzdilo; Glance navíc obrázek do kruhu oříznout neumí, takže je
+- **Fotky chatů jsou miniatury v tvaru avataru připravené při zápisu podkladů** (`WidgetAvatars`,
+  `filesDir/widget/avatars/<fileId>_<druh>.png`, 128 px; tvar podle druhu chatu jako v aplikaci,
+  `avatarPhotoBitmap` z `:client:ui-components`). Launcher widget překresluje často a dvanáct
+  dekódování plné fotky by ho brzdilo; Glance navíc obrázek do tvaru oříznout neumí, takže je
   ořez hotový v souboru. Fotku stáhne TDLib, pokud ještě není (je malá), čeká se na ni nejvýš
   5 s — widget s iniciálou je lepší než widget, který se neobnoví. Jméno podle `fileId`: nová
   fotka chatu má nové id, stará miniatura se nepoužije omylem; nepoužívané se po zápisu smažou.
-  Chat bez fotky má iniciálu na `primaryContainer`. Barvy z `GlanceTheme` (Android 12+ z tapety).
+  Chat bez fotky má iniciály (`avatarInitials`) na tónu z id chatu v témže tvaru: bílý tvar
+  (vektorový `avatarMaskDrawable`) obarvený `ColorFilter.tint` z `GlanceTheme` (Android 12+ z tapety) a text
+  přes něj — Glance jiný ořez než zaoblení neumí. Viz `docs/poznatky/sdilene-ui.md`.
 - **Uložené zprávy se záložkou a svým jménem**, ne fotkou a jménem účtu — jako v seznamu chatů.
   Objeví se jen připnuté (`widgetChats`); na zařízení to ověřené není (testovací účet je
   nepřipíná a připnutí by se propsalo na všechna zařízení).

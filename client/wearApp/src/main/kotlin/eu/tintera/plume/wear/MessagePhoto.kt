@@ -1,6 +1,7 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.shape.CircleShape
+import eu.tintera.plume.ui.components.rememberFileBitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.fadeIn
@@ -24,8 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,11 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import eu.tintera.plume.core.telegram.FileRepository
-import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.MessageMedia
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 /**
@@ -197,28 +192,13 @@ fun MessageMedia.shownVideo(): MessageMedia.Video? =
 /** Samolepka, kterou hodinky ukážou; citlivá zůstává slovem (odkrytí ťuknutím hodinky nemají). */
 fun MessageMedia.shownSticker(): MessageMedia.Sticker? = (this as? MessageMedia.Sticker)?.takeUnless { it.isSensitive }
 
-/** Stáhne soubor ([FileRepository.file] stažení spustí sám) a dekóduje ho zmenšený na [targetPx]. */
+/**
+ * Stáhne soubor a dekóduje ho zmenšený na [targetPx] (`rememberFileBitmap` z
+ * `:client:ui-components`, totéž načítání jako televize; při změně souboru hned `null`).
+ */
 @Composable
-fun rememberPhotoBitmap(fileId: Int, targetPx: Int): ImageBitmap? {
-    val files = koinInject<FileRepository>()
-    // `key`, ne klíče `produceState`: ty restartují jen producenta a hodnota by zůstala
-    // z minulého souboru (viz ChatAvatar). Dekóduje se jednou, po prvním `Ready`.
-    return key(fileId, targetPx) {
-        produceState<ImageBitmap?>(initialValue = null) {
-            val ready = files.file(fileId).first { it is FileState.Ready } as FileState.Ready
-            value = withContext(Dispatchers.IO) { decodeScaled(ready.path, targetPx) }
-        }.value
-    }
-}
-
-/** Dekóduje obrázek zmenšený (mocninou dvou) tak, aby kratší strana byla aspoň [targetPx]. */
-fun decodeScaled(path: String, targetPx: Int): ImageBitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(path, bounds)
-    var sample = 1
-    while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= targetPx) sample *= 2
-    return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
-}
+fun rememberPhotoBitmap(fileId: Int, targetPx: Int): ImageBitmap? =
+    rememberFileBitmap(koinInject<FileRepository>(), fileId, targetPx)
 
 private const val MAX_HEIGHT_RATIO = 1.25f
 

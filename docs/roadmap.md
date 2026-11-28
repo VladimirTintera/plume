@@ -430,6 +430,30 @@ Poznatky v `docs/poznatky/desktop.md`. Co chybí, zhruba podle důležitosti:
   (`docs/poznatky/navigace.md`, „Klávesové zkratky"), pamatovaná velikost okna, ikona
   v oznamovací oblasti a jedna instance (`docs/poznatky/desktop.md`).
 
+## Sdílené UI pro všechny klienty
+
+Plán a výchozí stav v `docs/navrh-sdilene-ui.md`, poučení v `docs/poznatky/sdilene-ui.md`.
+Komponenty se stejným účelem měly na telefonu, TV, hodinkách, dlaždici a widgetu vlastní kopie
+s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
+
+- [x] **Fáze 1: moduly a avatar** (28. 11. 2026) — `ui-tokens`, `ui-model`, `ui-components`,
+  `ChatAvatar` a `avatarShape` všude, hodinky s tvary podle druhu, widget a dlaždice s iniciálami
+  a tvarem v bitmapě.
+- [ ] **Fáze 2: téma** — `ThemeColor`, seed a styl palety do `ui-tokens`, `TvColors` a
+  `WearColors` z nich (dnes natvrdo zkopírovaná modrá).
+- [ ] **Fáze 3: pravidla do `ui-model`** — doručení (hodinky blikají z jedné fajfky na dvě,
+  `lastReadOutboxId = 0`), `formatDuration` (hodinky bez hodin), bloky zpráv (hodinky po
+  10 minutách), alba, popis zprávy do citace a náhledu, texty ankety, odkazy Telegramu, přepnutí
+  reakce, `chatTitle`.
+- [ ] **Fáze 4: kreslené komponenty** — lem příběhů (TV má port), vlnovka, odznak nepřečtených
+  (99+ / 999+ / bez stropu), fajfky, citace.
+- [ ] **Fáze 5: text s entitami** — stavba `AnnotatedString` (TV `RichText.kt` vs. telefon).
+- [ ] **Neověřené nálezy z průzkumu:** hodinky prý vynechávají reakce vlastními emoji; na
+  telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`
+  na telefonu možná drží náhled předchozího videa (`produceState` s `value != null`).
+
+---
+
 ## Rozdělení `:client:shared`: vrstva kolem TDLib do `:client:core`
 
 **Hotovo** (24. 10. 2026, kroky 1–3c níž, každý vlastní PR). Zbývá jen to, co potřebuje Wear OS.

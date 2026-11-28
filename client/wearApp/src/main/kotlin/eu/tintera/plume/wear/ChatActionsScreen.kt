@@ -1,6 +1,8 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.layout.Spacer
+import eu.tintera.plume.ui.components.avatarShape
+import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -101,7 +103,7 @@ fun ChatActionsScreen(chatId: Long, onDone: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                     transformation = SurfaceTransformation(spec),
                 ) {
-                    ChatAvatar(fileId = chat.avatarFileId, title = title, size = 20.dp, savedMessages = isSaved)
+                    ChatAvatar(chatId = chat.id, title = title, photoFileId = chat.avatarFileId, size = 20.dp, savedMessages = isSaved, shape = chat.kind.avatarShape())
                     Spacer(Modifier.width(6.dp))
                     Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

@@ -81,6 +81,8 @@ android {
 
 dependencies {
     implementation(projects.client.core)
+    // Sdílené komponenty jako na telefonu a televizi (avatar…), docs/navrh-sdilene-ui.md.
+    implementation(projects.client.uiComponents)
 
     implementation(project.dependencies.platform(libs.koin.bom))
     implementation(libs.koin.android)

@@ -1,6 +1,8 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.background
+import eu.tintera.plume.ui.components.avatarShape
+import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -372,7 +374,7 @@ private fun SearchRow(item: SearchItem, savedMessagesId: Long?, onClick: () -> U
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         leadingContent = {
-            ChatAvatar(fileId = chat.avatarFileId, title = title, size = SEARCH_AVATAR, savedMessages = chat.id == savedMessagesId, shape = chat.kind.avatarShape())
+            ChatAvatar(chatId = chat.id, title = title, photoFileId = chat.avatarFileId, size = SEARCH_AVATAR, savedMessages = chat.id == savedMessagesId, shape = chat.kind.avatarShape())
         },
         headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = when (item) {

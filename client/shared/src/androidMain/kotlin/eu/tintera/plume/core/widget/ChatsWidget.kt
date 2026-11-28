@@ -1,6 +1,11 @@
 package eu.tintera.plume.core.widget
 
 import eu.tintera.plume.core.accounts.AccountSlot
+import androidx.glance.unit.ColorProvider
+import eu.tintera.plume.ui.components.avatarMaskDrawable
+import eu.tintera.plume.ui.model.avatarTone
+import eu.tintera.plume.ui.model.avatarInitials
+import eu.tintera.plume.ui.model.AvatarTone
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -200,17 +205,20 @@ private fun ChatRow(context: Context, chat: WidgetChat, time: String?) {
 }
 
 /**
- * Fotka chatu (miniatura už oříznutá do kruhu, viz `WidgetAvatars`), u Uložených zpráv záložka,
- * jinak iniciála. Miniatura je pár kB, dekódování v kompozici widgetu nic nestojí.
+ * Avatar jako v aplikaci (`ChatAvatar` z `:client:ui-components`): fotka (miniatura už oříznutá
+ * do tvaru podle druhu chatu, viz `WidgetAvatars`), u Uložených zpráv záložka, jinak iniciály
+ * ([avatarInitials]) na barvě z id chatu ([avatarTone]) v témže tvaru — podklad je bílý
+ * vektorový tvar (`avatarMaskDrawable`) obarvený z motivu widgetu, Glance jiný ořez než zaoblení neumí. Miniatura je pár kB,
+ * dekódování v kompozici widgetu nic nestojí.
  */
 @Composable
 private fun ChatAvatar(chat: WidgetChat) {
     val bitmap = remember(chat.avatar) { chat.avatar?.let { runCatching { BitmapFactory.decodeFile(it) }.getOrNull() } }
-    val modifier = GlanceModifier.size(AVATAR_SIZE).cornerRadius(AVATAR_SIZE / 2)
+    val modifier = GlanceModifier.size(AVATAR_SIZE)
     when {
         chat.savedMessages -> Box(
             contentAlignment = Alignment.Center,
-            modifier = modifier.background(GlanceTheme.colors.primary),
+            modifier = modifier.cornerRadius(AVATAR_SIZE / 2).background(GlanceTheme.colors.primary),
         ) {
             Image(
                 provider = ImageProvider(R.drawable.ic_widget_saved_messages),
@@ -224,15 +232,32 @@ private fun ChatAvatar(chat: WidgetChat) {
             contentDescription = null,
             modifier = modifier,
         )
-        else -> Box(
-            contentAlignment = Alignment.Center,
-            modifier = modifier.background(GlanceTheme.colors.primaryContainer),
-        ) {
-            Text(
-                text = initial(chat.title),
-                style = TextStyle(color = GlanceTheme.colors.onPrimaryContainer, fontSize = 16.sp, fontWeight = FontWeight.Medium),
-            )
+        else -> {
+            val (container, content) = toneColors(avatarTone(chat.id))
+            Box(contentAlignment = Alignment.Center, modifier = modifier) {
+                Image(
+                    provider = ImageProvider(chat.kind.avatarMaskDrawable()),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(container),
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+                Text(
+                    text = avatarInitials(chat.title),
+                    style = TextStyle(color = content, fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                )
+            }
         }
+    }
+}
+
+/** Plocha a popředí avataru bez fotky pro [tone], z motivu widgetu (jako `fillFor` v aplikaci). */
+@Composable
+private fun toneColors(tone: AvatarTone): Pair<ColorProvider, ColorProvider> = with(GlanceTheme.colors) {
+    when (tone) {
+        AvatarTone.Primary -> primaryContainer to onPrimaryContainer
+        AvatarTone.Secondary -> secondaryContainer to onSecondaryContainer
+        AvatarTone.Tertiary -> tertiaryContainer to onTertiaryContainer
+        AvatarTone.Error -> errorContainer to onErrorContainer
     }
 }
 
@@ -291,14 +316,6 @@ private fun Message(text: String, context: Context) {
     Box(contentAlignment = Alignment.Center, modifier = GlanceModifier.fillMaxSize().clickable(openApp(context))) {
         Text(text = text, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp))
     }
-}
-
-/** První písmeno názvu (i složené z víc znaků, třeba emoji), velké. */
-private fun initial(title: String): String {
-    val trimmed = title.trim()
-    if (trimmed.isEmpty()) return "?"
-    val end = if (trimmed[0].isHighSurrogate() && trimmed.length > 1) 2 else 1
-    return trimmed.substring(0, end).uppercase()
 }
 
 /**
