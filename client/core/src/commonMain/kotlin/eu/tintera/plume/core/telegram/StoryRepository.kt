@@ -153,6 +153,13 @@ interface StoryRepository {
      */
     suspend fun postTargets(): Result<List<StoryPoster>> = Result.success(emptyList())
 
+    /**
+     * Vymění hudbu zveřejněného příběhu (`editStoryMusic`); `null` ji odebere. Jen u příběhu, který
+     * jde upravit (`canBeEdited`).
+     */
+    suspend fun editMusic(posterChatId: Long, storyId: Int, music: StoryMusicDraft?): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
+
     /** Nová obálka videa zveřejněného příběhu (`editStoryCover`): snímek v čase [coverSeconds]. */
     suspend fun editCover(posterChatId: Long, storyId: Int, coverSeconds: Double): Result<Unit> =
         Result.failure(UnsupportedOperationException())
@@ -224,7 +231,23 @@ data class StoryDraft(
     val protectContent: Boolean,
     /** Za koho: kanál nebo skupina z [StoryRepository.postTargets]; `null` = vlastní účet. */
     val posterChatId: Long? = null,
+    /** Hudba k příběhu; `null` = bez hudby. */
+    val music: StoryMusicDraft? = null,
 )
+
+/**
+ * Hudba k vlastnímu příběhu (`InputAudio`): soubor [path] je už úsek do [STORY_MUSIC_MAX_SECONDS]
+ * (TDLib delší nevezme). Název a interpret jdou se souborem, server je smí nahradit.
+ */
+data class StoryMusicDraft(
+    val path: String,
+    val title: String?,
+    val performer: String?,
+    val durationSeconds: Int,
+)
+
+/** Nejdelší hudba k příběhu (`postStory`, `editStoryMusic`: „up to 60 seconds long"). */
+const val STORY_MUSIC_MAX_SECONDS = 60
 
 /** Kanál nebo skupina, za kterou jde zveřejnit příběh. */
 data class StoryPoster(val chatId: Long, val title: String, val avatarFileId: Int?, val kind: ChatKind)

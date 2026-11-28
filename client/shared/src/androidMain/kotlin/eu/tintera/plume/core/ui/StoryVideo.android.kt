@@ -73,6 +73,31 @@ class AndroidStoryVideo(
         return RenderedStoryVideo(path = target.absolutePath, durationSeconds = lengthMs / 1000.0, hasAudio = hasAudio)
     }
 
+    override val clipsAudio: Boolean = true
+
+    /**
+     * Úsek skladby přes Transformer: tentýž `ClippingConfiguration` jako u videa, obraz pryč
+     * (`setRemoveVideo` — obálka alba v MP3 by se jinak brala jako video) a zvuk do AAC v MP4
+     * kontejneru (`.m4a`), jak ho Telegram přehraje všude.
+     */
+    override suspend fun clipAudio(path: String, startMs: Long, lengthMs: Long): String {
+        val item = MediaItem.Builder()
+            .setUri(Uri.fromFile(File(path)))
+            .setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(startMs.coerceAtLeast(0))
+                    .setEndPositionMs(startMs.coerceAtLeast(0) + lengthMs.coerceAtLeast(1))
+                    .build(),
+            )
+            .build()
+        val edited = EditedMediaItem.Builder(item).setRemoveVideo(true).build()
+        val composition = Composition.Builder(EditedMediaItemSequence.Builder(edited).build()).build()
+        val directory = File(context.cacheDir, "$OUTGOING_DIRECTORY/${UUID.randomUUID()}").apply { mkdirs() }
+        val target = File(directory, "story-music.m4a")
+        exportVideo(context, composition, target, audioMimeType = MimeTypes.AUDIO_AAC)
+        return target.absolutePath
+    }
+
     private fun probe(path: String): Pair<Long, Boolean> {
         val retriever = MediaMetadataRetriever()
         try {

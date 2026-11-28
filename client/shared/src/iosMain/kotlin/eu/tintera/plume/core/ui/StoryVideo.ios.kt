@@ -7,10 +7,12 @@ import kotlin.math.min
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import kotlinx.coroutines.suspendCancellableCoroutine
+import platform.AVFoundation.AVAssetExportPresetAppleM4A
 import platform.AVFoundation.AVAssetExportPresetHEVCHighestQuality
 import platform.AVFoundation.AVAssetExportSession
 import platform.AVFoundation.AVAssetExportSessionStatusCompleted
 import platform.AVFoundation.AVAssetTrack
+import platform.AVFoundation.AVFileTypeAppleM4A
 import platform.AVFoundation.AVFileTypeMPEG4
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
@@ -24,6 +26,7 @@ import platform.AVFoundation.duration
 import platform.AVFoundation.insertTimeRange
 import platform.AVFoundation.naturalSize
 import platform.AVFoundation.preferredTransform
+import platform.AVFoundation.setTimeRange
 import platform.AVFoundation.setVideoComposition
 import platform.AVFoundation.tracksWithMediaType
 import platform.CoreGraphics.CGAffineTransformConcat
@@ -122,6 +125,32 @@ class IosStoryVideo(private val profileVideo: ProfileVideo) : StoryVideo {
             durationSeconds = CMTimeGetSeconds(composition.duration),
             hasAudio = audioTrack != null,
         )
+    }
+
+    override val clipsAudio: Boolean = true
+
+    /** Úsek skladby: export předvolbou Apple M4A (AAC) s `timeRange`, bez kompozice. */
+    override suspend fun clipAudio(path: String, startMs: Long, lengthMs: Long): String {
+        val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)
+        val target = outgoingPath("story-music.m4a")
+        val session = AVAssetExportSession(asset = asset, presetName = AVAssetExportPresetAppleM4A)
+            ?: error("Export zvuku nejde založit.")
+        session.outputURL = NSURL.fileURLWithPath(target)
+        session.outputFileType = AVFileTypeAppleM4A
+        session.setTimeRange(
+            CMTimeRangeMake(
+                CMTimeMake(value = startMs.coerceAtLeast(0), timescale = 1000),
+                CMTimeMake(value = lengthMs.coerceAtLeast(1), timescale = 1000),
+            ),
+        )
+        val completed = suspendCancellableCoroutine { continuation ->
+            session.exportAsynchronouslyWithCompletionHandler {
+                continuation.resume(session.status == AVAssetExportSessionStatusCompleted)
+            }
+            continuation.invokeOnCancellation { session.cancelExport() }
+        }
+        check(completed) { "Úsek skladby se nepodařilo vyříznout." }
+        return target
     }
 
     private companion object {

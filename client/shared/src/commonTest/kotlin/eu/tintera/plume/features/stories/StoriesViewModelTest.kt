@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.stories
 
+import eu.tintera.plume.core.telegram.OutgoingAttachment
+import eu.tintera.plume.core.telegram.StoryMusicDraft
 import eu.tintera.plume.core.stories.StoryKey
 import eu.tintera.plume.core.telegram.ActiveStories
 import eu.tintera.plume.core.telegram.ChatKind
@@ -48,6 +50,8 @@ class StoriesViewModelTest {
         val own: Boolean = false,
         var failManage: Boolean = false,
         val storyReactions: List<String> = emptyList(),
+        /** Příběh má hudbu. */
+        val withMusic: Boolean = false,
     ) : StoryRepository {
         override suspend fun availableReactions() = Result.success(storyReactions)
         override val active: StateFlow<Map<Long, ActiveStories>> = MutableStateFlow(
@@ -82,7 +86,15 @@ class StoriesViewModelTest {
             canBeEdited = own,
             audience = StoryAudience.Contacts.takeIf { own },
             canToggleOnProfile = own,
+            music = if (withMusic) TEST_MUSIC else null,
         )
+
+        val musicEdits = mutableListOf<StoryMusicDraft?>()
+
+        override suspend fun editMusic(posterChatId: Long, storyId: Int, music: StoryMusicDraft?): Result<Unit> {
+            musicEdits += music
+            return manage()
+        }
 
         val audiences = mutableListOf<StoryAudience>()
         val onProfile = mutableListOf<Boolean>()
@@ -598,4 +610,61 @@ class StoriesViewModelTest {
         assertNull(viewModel.audience.value)
         assertNull(viewModel.pinned.value[7])
     }
+
+    /** Odebrání hudby zmizí hned a pošle `editStoryMusic` bez hudby. */
+    @Test
+    fun musicIsRemoved() = runTest {
+        val repository = FakeStories(own = true, withMusic = true)
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+        viewModel.removeMusic(key)
+        assertNull(viewModel.state.value.pages[key]?.music)
+        advanceUntilIdle()
+        assertEquals(listOf<StoryMusicDraft?>(null), repository.musicEdits)
+    }
+
+    /** Nepovedené odebrání hudbu vrátí. */
+    @Test
+    fun failedMusicRemovalIsReverted() = runTest {
+        val repository = FakeStories(own = true, failManage = true, withMusic = true)
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+        viewModel.removeMusic(key)
+        advanceUntilIdle()
+        assertEquals(TEST_MUSIC, viewModel.state.value.pages[key]?.music)
+    }
+
+    /** Nová hudba z krátké skladby jde celá a sheet se po uložení zavře. */
+    @Test
+    fun chosenMusicIsSaved() = runTest {
+        val repository = FakeStories(own = true)
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+        viewModel.openMusicEdit(key)
+        viewModel.chooseMusic(OutgoingAttachment.Audio(path = "pisen.mp3", title = "Píseň", performer = null, durationSeconds = 20, cover = null))
+        viewModel.saveMusic()
+        advanceUntilIdle()
+
+        assertEquals(listOf<StoryMusicDraft?>(StoryMusicDraft("pisen.mp3", "Píseň", null, 20)), repository.musicEdits)
+        assertNull(viewModel.musicEdit.value)
+    }
+
+    /** Cizí příběh hudbu měnit nedovolí. */
+    @Test
+    fun foreignStoryMusicCannotBeEdited() = runTest {
+        val viewModel = viewModel(FakeStories(withMusic = true))
+        advanceUntilIdle()
+        viewModel.openMusicEdit(key)
+        assertNull(viewModel.musicEdit.value)
+    }
 }
+
+private val TEST_MUSIC = MessageMedia.Audio(
+    fileId = 77,
+    title = "Píseň",
+    performer = "Kapela",
+    fileName = "pisen.mp3",
+    mimeType = "audio/mpeg",
+    durationSeconds = 30,
+    sizeBytes = 0,
+)

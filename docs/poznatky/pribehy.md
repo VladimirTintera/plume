@@ -18,6 +18,7 @@ Skladba:
 | ViewModel prohlížeče | `features/stories/StoriesViewModel.kt` |
 | Prohlížeč | `features/stories/StoriesScreen.kt`, routa `StoriesRoute` |
 | Hudba příběhu (přehrávání, štítek) | `features/stories/StoryMusic.kt` |
+| Hudba k vlastnímu příběhu (výběr, úsek, sheet) | `features/stories/StoryMusicEditor.kt`, ořez `StoryVideo.clipAudio` |
 | Hromádka v pilulce | `features/stories/StoryStack.kt` |
 | Lišta s odpovědí a reakcemi, lišta vlastního příběhu, velké emoji, hlášení | `features/stories/StoryReplyBar.kt` |
 | Nový příběh (obrazovka, výběr lidí) | `features/stories/StoryComposerScreen.kt`, `StoryComposerViewModel.kt`, routa `StoryComposerRoute` |
@@ -339,6 +340,36 @@ do 60 s, který hraje spolu s fotkou nebo videem. Přehrává ji `StoryMusic`, p
   při podržení `state:paused`, po puštění zase `started`. **Neověřeno**: fotka s hudbou
   (žádnou vlastní fotku v příběhu účty nemají), skutečný příběh s hudbou od serveru, iOS,
   televize (prohlížeč příběhů v `tvApp` hudbu nehraje).
+
+### Hudba k vlastnímu příběhu
+
+Nový příběh má pod popiskem blok **Hudba** a u zveřejněného vlastního příběhu je v ⋮ **Přidat
+hudbu… / Změnit hudbu…** (sheet) a **Odebrat hudbu** (`postStory(music = …)`, `editStoryMusic`;
+`StoryRepository.post` se `StoryDraft.music`, `StoryRepository.editMusic`). Testy v
+`StoryComposerViewModelTest` a `StoriesViewModelTest`.
+
+- **Skladba se vybírá systémovým výběrem zvukových souborů** (`AttachmentPicker.pickAudio`, jako
+  hudba do profilu); vrací `OutgoingAttachment.Audio` s názvem, interpretem a délkou. Co skladba
+  není (desktop vybírá obyčejný soubor), se odmítne větou hned.
+- **TDLib bere hudbu nejvýš 60 s** („The music can be up to 60 seconds long"). Z delší skladby se
+  vybírá úsek posuvníkem (`StoryMusicChoice`: `segmentMs`, `maxStartMs`) a před odesláním se
+  vyřízne (`StoryVideo.clipAudio`): Android Media3 Transformer (`ClippingConfiguration`,
+  `setRemoveVideo` — obálka alba v MP3 by se brala jako video, AAC do `.m4a`), iOS
+  `AVAssetExportSession` s předvolbou Apple M4A a `timeRange` (v K/N setter `setTimeRange`
+  z kategorie, `timeRange =` se nepřeloží). **Desktop ořez neumí** (`clipsAudio = false`) —
+  vezme jen skladbu do minuty a delší odmítne hned při výběru.
+- **Náhled hraje VYBRANÝ úsek** (od začátku úseku nejvýš minutu), posun úseku ho zastaví.
+- **Posuvník je varianta se stavem** (`SliderState`, jako `SizeSlider`): `Slider(value)` je od
+  material3 1.13 zastaralá. Na emulátoru navíc tah z levého kraje vedle jezdce posuvník nebral
+  (`input swipe` z x jezdce), tah ze stopy a ťuknutí do ní ano — při ověřování začínat tah na stopě.
+- **Výměna fotky nebo videa hudbu nemění** (editor v režimu úprav blok Hudba neukazuje).
+- **Ověřeno na emulátoru (Fold)**: sheet u vlastního archivovaného příběhu účtu VT (⋮ → Add
+  music…), výběr 115s skladby, „Clip 0:00 – 1:00", ťuknutí do stopy → „0:27 – 1:27", tah
+  tam i zpět, náhled (`AudioTrack` `state:started`) a jeho zastavení posunem, odebrání skladby,
+  zavření bez uložení. **Neověřeno**: skutečné zveřejnění s hudbou a uložení přes `editStoryMusic`
+  (oba testovací účty narazí u nového příběhu na „needs Telegram Premium" a uložení by měnilo
+  zveřejněný obsah — chce souhlas uživatele), ořez na zařízení (`clipAudio` běží až při
+  uložení), iOS a desktop.
 
 ## Reakce a odpověď
 
