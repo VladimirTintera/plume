@@ -699,6 +699,12 @@ class TdlConversationRepository(
         }
     }
 
+    override suspend fun speechLanguages(chatId: Long): Result<List<String>> =
+        client.getSpeechRecognitionLanguages(chatId = chatId)
+            .toResult()
+            .map { languages -> languages.languageCodes.filter { it.isNotBlank() } }
+            .onFailure { logger.w(it) { "Jazyky řeči v chatu $chatId nejde zjistit." } }
+
     override suspend fun clickAnimatedEmoji(chatId: Long, messageId: Long): Result<Int?> =
         client.clickAnimatedEmojiMessage(chatId = chatId, messageId = messageId)
             .toResult()

@@ -17,12 +17,21 @@ import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.OnDeviceFix
 import eu.tintera.plume.core.telegram.SpeechTranscript
 import eu.tintera.plume.core.telegram.platformLanguageCode
+import kotlin.concurrent.Volatile
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val logger = Logger.withTag("OnDeviceTranscription")
+
+/** Běžná odpověď serveru přijde do vteřiny; déle se na jazyky nečeká. */
+private val LANGUAGES_TIMEOUT = 3.seconds
 
 /**
  * Přepis hlasovky nebo kolečka v telefonu, když ho server nedá (bez Premium a zkušebních
@@ -39,7 +48,42 @@ class OnDeviceTranscription(
     private val local: LocalTranscripts,
     private val onDeviceAi: OnDeviceAi?,
     private val speechToText: SpeechToText?,
+    /**
+     * Jazyky řeči v hlasovkách chatu od serveru (`ConversationRepository.speechLanguages`);
+     * `null` = neznámé (hodinky), pak se předpokládá jazyk aplikace.
+     */
+    private val speechLanguages: (suspend (chatId: Long) -> Result<List<String>>)? = null,
+    /** Jak dlouho nanejvýš čekat na jazyky od serveru; potom se přepisuje jazykem aplikace. */
+    private val languagesTimeout: Duration = LANGUAGES_TIMEOUT,
 ) {
+    /**
+     * Jazyky chatů od serveru, jednou na chat — mění se zřídka a ptát se u každé hlasovky je
+     * zbytečné. Neměnná mapa místo zámku: přepisy běží souběžně (`appScope`) a souběh znamená
+     * nanejvýš jeden dotaz navíc, ne poškozenou kolekci.
+     */
+    @Volatile
+    private var chatLanguages = emptyMap<Long, List<String>>()
+
+    /**
+     * Server jazyky nedal (chyba nebo vypršel čas) — do konce procesu se už neptá. Účtu bez
+     * Premium vrací `getSpeechRecognitionLanguages` u každého chatu „Too Many Requests: retry
+     * after 32", a to až po ~32 s; ptát se znovu by jen zdrželo každý další přepis.
+     */
+    @Volatile
+    private var languagesUnavailable = false
+
+    private suspend fun languagesOf(chatId: Long): List<String> {
+        chatLanguages[chatId]?.let { return it }
+        val query = speechLanguages ?: return emptyList()
+        if (languagesUnavailable) return emptyList()
+        val languages = withTimeoutOrNull(languagesTimeout) { query(chatId) }?.getOrNull()
+        if (languages == null) {
+            languagesUnavailable = true
+            return emptyList()
+        }
+        chatLanguages = chatLanguages + (chatId to languages)
+        return languages
+    }
 
     /**
      * Umí telefon přepisovat? Gemma (zapnutá AI, model se zvukem) nebo systém. Když ne, řekne
@@ -86,25 +130,36 @@ class OnDeviceTranscription(
         }
         local.set(chatId, messageId, SpeechTranscript.Pending(""))
         val result = try {
-            val file = files.file(fileId).first { it is FileState.Ready || it is FileState.Failed }
-            val path = (file as? FileState.Ready)?.path ?: throw IllegalStateException("Soubor $fileId se nestáhl")
-            var text = ""
-            // Gemma má přednost (přepisuje i interpunkci a smysl), systém je záloha pro telefony
-            // bez ní — rozhoduje se až teď, stav se mohl od nabídky změnit.
-            val models = settings.onDeviceAiModels.value
-            val ai = onDeviceAi
-            val speech = speechToText
-            val chunks: Flow<String> = when {
-                ai != null && gemmaTranscribes(settings.onDeviceAiEnabled.value, models) ->
-                    ai.transcribe(ai.variantFor(AiTask.Transcription, models), path, transcriptionPrompt(platformLanguageCode)).map { it.text }
-                speech != null && systemTranscribes() -> speech.transcribe(path, platformLanguageCode)
-                else -> throw IllegalStateException("Přepis v telefonu už není k dispozici")
+            coroutineScope {
+                // Jazyky se zjišťují souběžně se stažením souboru, ať dotaz na server přepis nezdrží.
+                val languagesQuery = async { languagesOf(chatId) }
+                val file = files.file(fileId).first { it is FileState.Ready || it is FileState.Failed }
+                val path = (file as? FileState.Ready)?.path ?: throw IllegalStateException("Soubor $fileId se nestáhl")
+                var text = ""
+                // Gemma má přednost (přepisuje i interpunkci a smysl), systém je záloha pro telefony
+                // bez ní — rozhoduje se až teď, stav se mohl od nabídky změnit.
+                val models = settings.onDeviceAiModels.value
+                val ai = onDeviceAi
+                val speech = speechToText
+                // Jazyk řeči podle chatu (server ví, jak se v něm mluví), jinak jazyk aplikace: česká
+                // aplikace s anglickým kamarádem by jinak přepisovala angličtinu jako češtinu.
+                val languages = languagesQuery.await()
+                val chunks: Flow<String> = when {
+                    ai != null && gemmaTranscribes(settings.onDeviceAiEnabled.value, models) ->
+                        ai.transcribe(
+                            ai.variantFor(AiTask.Transcription, models),
+                            path,
+                            transcriptionPrompt(gemmaLanguageHint(languages, platformLanguageCode)),
+                        ).map { it.text }
+                    speech != null && systemTranscribes() -> speech.transcribe(path, systemLanguage(speech, languages))
+                    else -> throw IllegalStateException("Přepis v telefonu už není k dispozici")
+                }
+                chunks.collect { chunk ->
+                    text = chunk
+                    local.set(chatId, messageId, SpeechTranscript.Pending(text))
+                }
+                if (text.isBlank()) SpeechTranscript.Failed(SpeechTranscript.Failed.Reason.Other) else SpeechTranscript.Done(text.trim())
             }
-            chunks.collect { chunk ->
-                text = chunk
-                local.set(chatId, messageId, SpeechTranscript.Pending(text))
-            }
-            if (text.isBlank()) SpeechTranscript.Failed(SpeechTranscript.Failed.Reason.Other) else SpeechTranscript.Done(text.trim())
         } catch (e: CancellationException) {
             local.set(chatId, messageId, SpeechTranscript.Failed(SpeechTranscript.Failed.Reason.Other))
             throw e
@@ -150,7 +205,32 @@ class OnDeviceTranscription(
     }
 
     private suspend fun systemTranscribes(): Boolean = speechLanguage() == SpeechLanguage.Installed
+
+    /**
+     * Jazyk pro systémový rozpoznávač: první jazyk chatu, který má telefon stažený, jinak jazyk
+     * aplikace (ten stažený je — jinak by přepis nebyl k dispozici, viz [check]).
+     */
+    private suspend fun systemLanguage(speech: SpeechToText, chatLanguages: List<String>): String =
+        speechLanguageCandidates(chatLanguages, platformLanguageCode).firstOrNull { code ->
+            code == platformLanguageCode || runCatching { speech.language(code) }.getOrNull() == SpeechLanguage.Installed
+        } ?: platformLanguageCode
 }
+
+/**
+ * Napověda jazyka pro Gemmu: nejpravděpodobnější jazyk chatu (celý tag, „en-US"), jinak jazyk
+ * aplikace. Prompt jen napovídá, model píše jazykem, který slyší.
+ */
+internal fun gemmaLanguageHint(chatLanguages: List<String>, appLanguage: String): String =
+    chatLanguages.firstOrNull { it.isNotBlank() } ?: appLanguage
+
+/**
+ * Kandidáti pro systémový rozpoznávač v pořadí, v jakém se zkoušejí: jazyky chatu jako
+ * primární subtag („cs-CZ" → „cs"; rozpoznávač porovnává začátkem tagu), bez opakování,
+ * a nakonec jazyk aplikace.
+ */
+internal fun speechLanguageCandidates(chatLanguages: List<String>, appLanguage: String): List<String> =
+    (chatLanguages.map { it.substringBefore('-').substringBefore('_').lowercase() }.filter { it.isNotBlank() } + appLanguage)
+        .distinct()
 
 /** Výsledek [OnDeviceTranscription.check]: přepíše telefon, a když ne, co by pomohlo. */
 data class OnDeviceCheck(val available: Boolean, val fix: OnDeviceFix? = null)
