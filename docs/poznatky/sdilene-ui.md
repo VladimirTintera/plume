@@ -259,6 +259,34 @@ v `docs/navrh-sdilene-ui.md`.
   aby snímek dosedl na spodní hranu karty.
 - **Telefon se nezměnil**: `ForwardLabel` a `ViaBotLabel` jen berou text z `originText`.
 
+## Každá zpráva se nějak ukáže (fáze 9)
+
+- **Pravidlo pro všechny klienty: zpráva se nikdy neztratí.** Telefon kreslí všechny druhy;
+  co televize nebo hodinky nenakreslí, ohlásí řádkem s ikonou telefonu „GIF · ukáže jen
+  telefon", „Anketa: Kam na oběd? · ukáže jen telefon" (`phoneOnlyText` v `ui-model`, popis je
+  `describeText` přílohy, u zprávy bez přílohy náš popis z `core`).
+- **Řádek stojí i nad popiskem.** Dřív televize i hodinky u zprávy s popiskem ukázaly jen ten,
+  takže GIF, soubor, placené médium nebo hudba zmizely beze stopy a zpráva vypadala jako text.
+- **Platforma ve `when` nad druhem přílohy výslovně říká, co kreslí** (`phoneOnlyOnTv`,
+  `phoneOnlyOnWear`, bez `else`): nový druh přílohy na televizi a hodinkách neprojde překladem,
+  dokud se nerozhodne. `PaidPreview` a `DiceStake` podtypy `MessageMedia` nejsou (jen vnořené
+  třídy), do `when` nepatří — překladač to hlásí jako „Check for instance is always false".
+- **Televize** dřív u řady druhů psala obecné „Tuhle zprávu zatím ukáže jen telefon"; teď
+  konkrétně (poloha s názvem místa, kontakt se jménem, druh hovoru, samolepka s emoji). Animované
+  emoji a kostka jsou znakem (`describeText`), řádek nepotřebují. Obecná věta zůstala jen jako
+  poslední záloha pro obsah bez textu i popisu. Anketa, seznam úkolů a widget mají řádek
+  (hlasovat a odškrtávat jde jen na telefonu).
+- **Hodinky**: řádek pro GIF, hudbu, placené médium, hru, fakturu, soutěž, dárek, příběh,
+  seznam úkolů, widget a pro fotku, video a samolepku, které nejdou ukázat (spoiler, citlivé,
+  mizející). Anketu, soubor, polohu, kontakt, hovor, hlasovku a kolečko kreslí.
+- **GIF poslaný botem jako `.gif` z Pillow dorazil jako soubor** (`plume.gif`, 2 kB), ne jako
+  animace; na zkoušku animace je potřeba MP4 (`ffmpeg -i plume.gif -pix_fmt yuv420p plume.mp4`
+  a `sendAnimation`).
+- **Ověřeno 28. 11. 2026** v Notifikátorovi skutečného účtu (zprávy od testovacího bota):
+  hodinky „GIF · phone only" a „Plume – Plume test skladba · phone only" nad popiskem, poloha
+  a anketa nakreslené; televize (`Plume_TV`, jen Notifikátor) poloha, anketa a GIF s řádkem,
+  hudba nakreslená. Telefon se nemění.
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu

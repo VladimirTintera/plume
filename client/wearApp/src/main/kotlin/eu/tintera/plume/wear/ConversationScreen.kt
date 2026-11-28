@@ -20,6 +20,8 @@ import eu.tintera.plume.ui.model.summaryText
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.phoneOnlyText
+import eu.tintera.plume.resources.smartphone_24dp
 import eu.tintera.plume.ui.model.MessageMeta
 import eu.tintera.plume.ui.model.messageMeta
 import eu.tintera.plume.ui.model.describeText
@@ -683,13 +685,16 @@ private fun MessageBubble(
     val voiceNote = message.media as? MessageMedia.VoiceNote
     // U hlasovky a ukázané fotky je popis („Hlasová zpráva", „Fotka") zbytečný — kreslí se jen
     // případný popisek. Anketa se kreslí celá — `text` u ní nese jen „Anketa: otázka".
+    // Co hodinky nenakreslí, ohlásí řádkem „… · ukáže jen telefon" — i nad popiskem (dřív zbyl jen
+    // popisek a GIF nebo hudba zmizely beze stopy).
+    val phoneOnly = message.phoneOnlyOnWear(photo, video)
     val showsText = poll == null && (
-        (voiceNote == null && photo == null && video == null && document == null && location == null && contact == null && call == null) ||
+        (!phoneOnly && voiceNote == null && photo == null && video == null && document == null && location == null && contact == null && call == null) ||
             message.text.isNotEmpty()
         )
     val keyboard = message.keyboard
     val hasHeader = quote != null || sender != null || origins.isNotEmpty()
-    val hasBody = document != null || location != null || contact != null || call != null || poll != null || voiceNote != null || showsText || keyboard != null
+    val hasBody = phoneOnly || document != null || location != null || contact != null || call != null || poll != null || voiceNote != null || showsText || keyboard != null
     val header: @Composable () -> Unit = {
         if (hasHeader) {
             Column(Modifier.fillMaxWidth()) {
@@ -717,6 +722,7 @@ private fun MessageBubble(
     val body: @Composable () -> Unit = {
         if (hasBody) {
             Column(Modifier.fillMaxWidth().padding(horizontal = CARD_PADDING_H, vertical = 6.dp)) {
+                if (phoneOnly) PhoneOnlyNotice(message.phoneOnlyText().resolve(), outgoing)
                 if (document != null) MessageDocument(document, outgoing)
                 if (location != null) MessageLocation(location, outgoing, onOpenLink)
                 if (contact != null) MessageContact(contact, outgoing)
@@ -1051,3 +1057,40 @@ private fun bubbleShape(outgoing: Boolean, joinsPrevious: Boolean, joinsNext: Bo
     }
 }
 
+
+
+/**
+ * Nekreslí hodinky obsah téhle zprávy? Pak dostane řádek „… · ukáže jen telefon" (`phoneOnlyText`
+ * z :client:ui-model). [photo] a [video] jsou to, co hodinky opravdu ukážou (`shownPhoto`,
+ * `shownVideo` — bez spoileru, citlivého a mizejícího obsahu). `when` bez `else`: nový druh
+ * přílohy se tu musí rozhodnout.
+ */
+private fun ChatMessage.phoneOnlyOnWear(photo: MessageMedia.Photo?, video: MessageMedia.Video?): Boolean {
+    // Seznam úkolů a widget hodinky nekreslí (anketu ano); popis je v řádku.
+    if (checklist != null || widget != null) return true
+    return when (val attachment = media) {
+        null -> false
+        // Skrytá fotka a video (spoiler, citlivé, mizející) se na hodinkách odkrýt nedají.
+        is MessageMedia.Photo -> photo == null
+        is MessageMedia.Video -> video == null
+        is MessageMedia.Document, is MessageMedia.Location, is MessageMedia.Contact, is MessageMedia.Call,
+        is MessageMedia.VoiceNote, is MessageMedia.VideoNote -> false
+        // Citlivou samolepku hodinky neukážou (odkrýt ji nejde).
+        is MessageMedia.Sticker -> attachment.shownSticker() == null
+        // Znak („🎲 6", „👍") stačí jako text.
+        is MessageMedia.AnimatedEmoji, is MessageMedia.Dice -> false
+        is MessageMedia.Animation, is MessageMedia.Audio, is MessageMedia.PaidMedia, is MessageMedia.Product,
+        is MessageMedia.Attachment, is MessageMedia.Giveaway, is MessageMedia.Gift, is MessageMedia.Story -> true
+    }
+}
+
+/** Řádek o obsahu, který ukáže jen telefon: ikona telefonu a popis, ztlumeně jako značka původu. */
+@Composable
+private fun PhoneOnlyNotice(text: String, outgoing: Boolean) {
+    val color = (if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = 0.85f)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+        Icon(painterResource(Res.drawable.smartphone_24dp), contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(text, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
