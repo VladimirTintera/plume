@@ -305,6 +305,15 @@ interface ConversationRepository {
      */
     suspend fun recognizeSpeech(chatId: Long, messageId: Long): Result<Unit>
 
+    /**
+     * Přepíše zvukový soubor [path], který zpráva ještě není (`recognizeSpeechInFile`, TDLib
+     * 1.8.70) — náhled vlastní hlasovky před odesláním. Soubor musí být Ogg/Opus do
+     * [SPEECH_FILE_MAX_BYTES]; Premium a zkušební přepisy platí jako u [recognizeSpeech].
+     * Rozpracovaný text chodí do [onPartial], hotový vrátí volání. Ne v tajném chatu.
+     */
+    suspend fun recognizeSpeechInFile(path: String, onPartial: (String) -> Unit = {}): Result<String> =
+        Result.failure(UnsupportedOperationException())
+
     /** Reakce a počty příspěvku, které se u zprávy změnily. Klíč je `messageId`. */
     fun interactionUpdates(chatId: Long): Flow<MessageInteractions>
 
@@ -3369,3 +3378,6 @@ fun sendableTogether(attachments: List<OutgoingAttachment>): List<OutgoingAttach
  * [forAllByDate]: po dnech i ostatním — jen v soukromém chatu.
  */
 data class ClearHistoryRights(val forAll: Boolean, val byDate: Boolean, val forAllByDate: Boolean = false)
+
+/** Největší soubor, který `recognizeSpeechInFile` přepíše („size up to 1 MB"). */
+const val SPEECH_FILE_MAX_BYTES = 1024L * 1024L

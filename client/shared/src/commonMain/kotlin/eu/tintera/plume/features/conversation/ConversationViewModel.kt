@@ -439,6 +439,7 @@ class ConversationViewModel(
     fun seekVoicePreview(fraction: Float) = recorder.seekVoicePreview(fraction)
     fun continueVoicePreview() = recorder.continueVoicePreview()
     fun discardVoicePreview() = recorder.discardVoicePreview()
+    fun transcribeVoicePreview() = recorder.transcribeVoicePreview()
     fun continueVideoNotePreview() = recorder.continueVideoNotePreview()
     fun discardVideoNotePreview() = recorder.discardVideoNotePreview()
 

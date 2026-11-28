@@ -146,6 +146,14 @@ class ConversationRecorderTest {
     private class FakeRepository : UnimplementedConversationRepository() {
         val voiceNotes = mutableListOf<Pair<String, Int>>()
         val uploadedIds = mutableListOf<Int?>()
+        val transcribed = mutableListOf<String>()
+        var transcript: Result<String> = Result.success("ahoj jak se máš")
+
+        override suspend fun recognizeSpeechInFile(path: String, onPartial: (String) -> Unit): Result<String> {
+            transcribed += path
+            onPartial("ahoj")
+            return transcript
+        }
 
         override suspend fun sendVoiceNote(
             chatId: Long,
@@ -399,5 +407,53 @@ class ConversationRecorderTest {
         recorder.discardVoicePreview()
 
         assertEquals(listOf("start", "complete", "discard 77"), liveUploads.events)
+    }
+
+    private suspend fun CoroutineScope.preview(recorder: ConversationRecorder): VoicePreview {
+        recorder.startRecording()
+        delay(MIN_DURATION_MS + 100)
+        recorder.stopRecordingForPreview()
+        delay(300)
+        return assertNotNull(recorder.voicePreview.value)
+    }
+
+    @Test
+    fun nahledSeDaPrepsatServerem() = recording { recorder, _ ->
+        val preview = preview(recorder)
+        assertTrue(preview.canTranscribe, "Ogg do 1 MB mimo tajný chat")
+
+        recorder.transcribeVoicePreview()
+        delay(100)
+
+        assertEquals(listOf(assertNotNull(preview.voice).path), repository.transcribed)
+        assertEquals(VoicePreviewTranscript.Done("ahoj jak se máš"), recorder.voicePreview.value?.transcript)
+        assertNotNull(recorder.voicePreview.value?.voice, "přepis nahrávku nezahodí")
+        recorder.discardVoicePreview()
+    }
+
+    @Test
+    fun nepovedenyPrepisNahleduSeOhlasi() = recording { recorder, _ ->
+        repository.transcript = Result.failure(IllegalStateException("PREMIUM_ACCOUNT_REQUIRED"))
+        preview(recorder)
+
+        recorder.transcribeVoicePreview()
+        delay(100)
+
+        assertTrue(recorder.voicePreview.value?.transcript is VoicePreviewTranscript.Failed)
+        recorder.discardVoicePreview()
+    }
+
+    @Test
+    fun vTajnemChatuSeNahledNeprepisuje() = recording(
+        MutableStateFlow(ConversationState(info = testChatInfo().copy(isSecret = true))),
+    ) { recorder, _ ->
+        val preview = preview(recorder)
+        assertFalse(preview.canTranscribe)
+
+        recorder.transcribeVoicePreview()
+        delay(100)
+
+        assertTrue(repository.transcribed.isEmpty(), "text z tajného chatu nesmí na server")
+        recorder.discardVoicePreview()
     }
 }

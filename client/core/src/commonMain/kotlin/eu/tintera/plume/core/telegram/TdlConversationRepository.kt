@@ -1,5 +1,9 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateSpeechRecognitionInFile
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineStart
+import kotlin.random.Random
 import dev.g000sha256.tdl.dto.MessageSuggestBirthdate
 import dev.g000sha256.tdl.dto.PhotoSize
 import dev.g000sha256.tdl.dto.ChatPhoto
@@ -672,6 +676,28 @@ class TdlConversationRepository(
 
     override suspend fun recognizeSpeech(chatId: Long, messageId: Long): Result<Unit> =
         client.recognizeSpeech(chatId = chatId, messageId = messageId).toResult().map { }
+
+    /**
+     * Rozpracovaný text chodí updatem s [recognitionId][UpdateSpeechRecognitionInFile.recognitionId],
+     * které si volání vymyslí; odběr běží jen po dobu volání. Odebírá se DŘÍV než se pošle
+     * dotaz — první update by jinak mohl přijít do prázdna.
+     */
+    override suspend fun recognizeSpeechInFile(path: String, onPartial: (String) -> Unit): Result<String> = coroutineScope {
+        val recognitionId = Random.nextLong(1, Long.MAX_VALUE)
+        val partials = launch(start = CoroutineStart.UNDISPATCHED) {
+            holder.updates { speechRecognitionInFileUpdates }
+                .filter { it.recognitionId == recognitionId }
+                .collect { onPartial(it.partialText) }
+        }
+        try {
+            client.recognizeSpeechInFile(audioFile = InputFileLocal(path = path), recognitionId = recognitionId)
+                .toResult()
+                .map { it.text }
+                .onFailure { logger.w(it) { "Přepis souboru se nepovedl." } }
+        } finally {
+            partials.cancel()
+        }
+    }
 
     override suspend fun clickAnimatedEmoji(chatId: Long, messageId: Long): Result<Int?> =
         client.clickAnimatedEmojiMessage(chatId = chatId, messageId = messageId)

@@ -952,9 +952,9 @@ stejně jako záložky. Co zbývá:
   (jeden dotaz na sdílený widget místo jednoho na zprávu), kotva změny výšky
   (`setResizeAnchor('bottom')` se přijme, ale nic nemění), vodorovné tahy podle `touch-action`,
   peněženka TON (`wallet`, spadá pod „Vědomě mimo") a widget na desktopu.
-- **Přepis zvuku ze souboru** (`recognizeSpeechInFile`, OGG/Opus do 1 MB, pravidla Premium jako
-  u `recognizeSpeech`; výsledek přes `updateSpeechRecognitionInFile`) a jazyk hlasovky
-  (`getSpeechRecognitionLanguages`) — šlo by pro náhled vlastní hlasovky před odesláním.
+- ~~**Přepis zvuku ze souboru** (`recognizeSpeechInFile`)~~ — hotovo: náhled hlasovky jde
+  přepsat a poslat jako text (`docs/poznatky/zvuk.md`, „Nahrávání"). Zbývá ověřit skutečný
+  přepis (chce Premium nebo zkušební přepisy) a jazyk hlasovky (`getSpeechRecognitionLanguages`).
 - ~~**Oprava přepisu modelem od serveru** (`fixRecognizedTextWithAi`)~~ — hotovo („Opravit
   pomocí AI" pod přepisem; `docs/poznatky/prohlizec-medii.md`, „Oprava přepisu modelem
   Telegramu"). Zbývá `fixRecognizedRichMessageWithAi` (přepis jako formátovaná zpráva —
