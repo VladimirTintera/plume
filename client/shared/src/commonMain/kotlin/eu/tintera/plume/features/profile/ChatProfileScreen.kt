@@ -294,6 +294,8 @@ fun ChatProfileScreen(
     onOpenMessage: (messageId: Long) -> Unit = {},
     /** Záložky chatu — sheet je navigační destinace (`BookmarksRoute`), otevírá ho shell. */
     onOpenBookmarks: () -> Unit = {},
+    /** Detail komunity, do které skupina nebo kanál patří (nebo kterou z profilu právě založil). */
+    onOpenCommunity: (communityId: Long) -> Unit = {},
     /**
      * Příběhy: [storyIds] z mřížky v profilu otevřené na [startStoryId], prázdné = aktivní
      * příběhy (ťuknutí na avatar s lemem).
@@ -548,6 +550,11 @@ fun ChatProfileScreen(
                                 onOpenBusinessAddress = viewModel::openBusinessAddress,
                                 onOpenCollectible = viewModel::openCollectible,
                             )
+                        }
+                        // Komunita je údaj o chatu jako propojený kanál, ale nese i akci (založit),
+                        // takže má blok vlastní, s vlastním ViewModelem.
+                        if (profile.kind == ProfileKind.Group || profile.kind == ProfileKind.Channel) {
+                            ProfileCommunity(profile, onOpenCommunity)
                         }
                         // Hudba patří k člověku jako bio, ale je to seznam, ne údaj — vlastní blok
                         // pod údaji, před záložkami.

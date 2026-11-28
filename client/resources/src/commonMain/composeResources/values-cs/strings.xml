@@ -5234,4 +5234,50 @@
     <string name="tv_media_reveal_hint">Zobrazíš tlačítkem OK</string>
     <string name="tv_media_self_destruct">Mizející zpráva</string>
     <string name="tv_media_self_destruct_hint">Zobrazí se jen v telefonu.</string>
+
+    <!-- Komunity -->
+    <string name="communities_title">Komunity</string>
+    <string name="communities_empty_title">Žádné komunity</string>
+    <string name="communities_empty">Komunita spojuje skupiny a kanály pod jedním názvem. Založit ji jde z profilu skupiny, kterou vlastníte.</string>
+    <string name="community_chats">Chaty</string>
+    <string name="community_role_creator">Vlastník</string>
+    <string name="community_role_administrator">Správce</string>
+    <string name="community_role_member">Člen</string>
+    <string name="community_add_chat">Přidat chat</string>
+    <string name="community_add_chat_empty">Žádnou další vlastní skupinu ani kanál přidat nejde.</string>
+    <string name="community_requests">Žádosti o přidání chatu</string>
+    <string name="community_requests_empty">Žádné čekající žádosti.</string>
+    <string name="community_request_from">Žádá %1$s</string>
+    <string name="community_request_approve">Schválit</string>
+    <string name="community_request_decline">Zamítnout</string>
+    <string name="community_request_approved">Žádost schválena</string>
+    <string name="community_request_declined">Žádost zamítnuta</string>
+    <string name="community_hidden_chat">Skrytý před členy</string>
+    <string name="community_notifications">Oznámení</string>
+    <string name="community_mute">Ztlumit oznámení</string>
+    <string name="community_rename">Přejmenovat</string>
+    <string name="community_rename_title">Přejmenovat komunitu</string>
+    <string name="community_name">Název</string>
+    <string name="community_save">Uložit</string>
+    <string name="community_delete">Smazat komunitu</string>
+    <string name="community_delete_title">Smazat %1$s?</string>
+    <string name="community_delete_text">Chaty zůstanou, jen přestanou patřit do komunity.</string>
+    <string name="community_remove">Odebrat</string>
+    <string name="community_remove_chat">Odebrat z komunity</string>
+    <string name="community_remove_chat_title">Odebrat %1$s z komunity?</string>
+    <string name="community_remove_chat_text">Chat zůstane, jen přestane být součástí komunity.</string>
+    <string name="community_chat_added">Chat přidán do komunity</string>
+    <string name="community_chat_removed">Chat odebrán z komunity</string>
+    <string name="community_error_load">Komunitu se nepodařilo načíst</string>
+    <string name="community_error_action">Komunitu se nepodařilo změnit</string>
+    <string name="community_create">Založit komunitu</string>
+    <string name="community_create_text">Komunita spojí vaše skupiny a kanály pod jedním názvem. Tenhle chat v ní bude první.</string>
+    <string name="community_create_button">Založit</string>
+    <string name="community_error_create">Komunitu se nepodařilo založit</string>
+    <string name="profile_community">Komunita</string>
+    <plurals name="community_chat_count">
+        <item quantity="one">%1$d chat</item>
+        <item quantity="few">%1$d chaty</item>
+        <item quantity="other">%1$d chatů</item>
+    </plurals>
 </resources>

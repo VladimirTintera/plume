@@ -55,6 +55,7 @@ import eu.tintera.plume.core.telegram.SensitiveContentSettings
 import eu.tintera.plume.core.telegram.StatisticsRepository
 import eu.tintera.plume.core.telegram.StickerRepository
 import eu.tintera.plume.core.telegram.StorageRepository
+import eu.tintera.plume.core.telegram.CommunityRepository
 import eu.tintera.plume.core.telegram.StoryRepository
 import eu.tintera.plume.core.telegram.TdlAccountNotices
 import eu.tintera.plume.core.telegram.TdlAccountRepository
@@ -98,6 +99,7 @@ import eu.tintera.plume.core.telegram.TdlSensitiveContentSettings
 import eu.tintera.plume.core.telegram.TdlStatisticsRepository
 import eu.tintera.plume.core.telegram.TdlStickerRepository
 import eu.tintera.plume.core.telegram.TdlStorageRepository
+import eu.tintera.plume.core.telegram.TdlCommunityRepository
 import eu.tintera.plume.core.telegram.TdlStoryRepository
 import eu.tintera.plume.core.telegram.TdlTelegramSession
 import eu.tintera.plume.core.telegram.TdlThreadDrafts
@@ -284,6 +286,11 @@ internal fun accountModule(slot: AccountSlot): Module = module {
             scope = get(named(APP_SCOPE)),
             locked = getOrNull<LockedChats>()?.locked(slot) ?: flowOf(emptySet()),
         )
+    }
+
+    // Eagerně: komunita chodí jen updatem (`updateCommunity`), funkce na její načtení není.
+    single<CommunityRepository>(createdAtStart = true) {
+        TdlCommunityRepository(holder = get(), session = get(), scope = get(named(APP_SCOPE)))
     }
 
     // Eager ze stejného důvodu: zmrazení účtu a podmínky služby TDLib pošle hned po startu

@@ -79,6 +79,8 @@ data class ConversationNavigation(
     val onAddBotToGroup: (InternalLink.BotStartInGroup) -> Unit = {},
     /** Odkaz na obrazovku aplikace (`tg://settings/…`, `tg://new/group`) — navigaci řeší shell. */
     val onOpenScreen: (AppScreen) -> Unit = {},
+    /** Detail komunity (servisní zpráva „Chat přidán do komunity", „… se připojil(a) z komunity"). */
+    val onOpenCommunity: (communityId: Long) -> Unit = {},
     /** Tlačítko bota s inline dotazem do jiného chatu: výběr chatu. */
     val onSwitchInline: (SwitchInlinePick) -> Unit = {},
     /** Pruh „Pozvat členy" nad čerstvou skupinou a ⋮ → Přidat členy: výběr lidí. */
@@ -159,6 +161,7 @@ internal fun ConversationEvents(
                 is ConversationNavEvent.AddBotToGroup -> nav.onAddBotToGroup(event.link)
                 is ConversationNavEvent.SwitchInline -> nav.onSwitchInline(event.pick)
                 is ConversationNavEvent.OpenProfile -> nav.onOpenUserProfile(event.chatId)
+                is ConversationNavEvent.OpenCommunity -> nav.onOpenCommunity(event.communityId)
                 is ConversationNavEvent.OpenPostStatistics -> nav.onOpenPostStatistics(event.messageId)
                 // Anketa od tlačítka bota jde jako odpověď na to, na co se v poli právě odpovídá.
                 is ConversationNavEvent.CreatePoll ->

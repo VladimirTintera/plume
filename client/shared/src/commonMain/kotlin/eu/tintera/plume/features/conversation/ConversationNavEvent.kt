@@ -47,6 +47,9 @@ sealed interface ConversationNavEvent {
     /** Profil chatu (odesílatele ze skupiny). */
     data class OpenProfile(val chatId: Long) : ConversationNavEvent
 
+    /** Detail komunity ze servisní zprávy. */
+    data class OpenCommunity(val communityId: Long) : ConversationNavEvent
+
     /** Statistika příspěvku z „Informace o zprávě". */
     data class OpenPostStatistics(val messageId: Long) : ConversationNavEvent
 

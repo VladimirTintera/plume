@@ -42,6 +42,8 @@ data class ChatListNavigation(
     val onOpenContinueWatching: () -> Unit = {},
     /** Menu účtu → Fotky a videa ze všech chatů. */
     val onOpenGallery: () -> Unit = {},
+    /** Menu účtu → Komunity (položka jen tehdy, když je účet v nějaké komunitě). */
+    val onOpenCommunities: () -> Unit = {},
     /** Menu účtu → Koncepty, Záložky a Můj QR kód: sheety jako navigační destinace (`SheetRoute`). */
     val onOpenDrafts: () -> Unit = {},
     val onOpenBookmarks: () -> Unit = {},

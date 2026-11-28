@@ -3338,6 +3338,9 @@ data class SuggestedPhoto(val fileId: Int, val canSet: Boolean)
 sealed interface ServiceOpen {
     data class Chat(val chatId: Long) : ServiceOpen
     data class User(val userId: Long) : ServiceOpen
+
+    /** Komunita, do které chat přidali nebo ze které se člověk připojil. */
+    data class Community(val communityId: Long) : ServiceOpen
 }
 
 /**
