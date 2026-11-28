@@ -155,8 +155,9 @@ interface ForumRepository {
     suspend fun setForum(chatId: Long, forum: Boolean, layout: ForumLayout = ForumLayout.List): Result<Unit>
 
     /**
-     * Jak skupina ukazuje témata: napřed jednou, pak po každé změně supergroupy (správce
-     * rozložení i témata přepíná za běhu). `null` = chat skupina s tématy není.
+     * Jak chat ukazuje témata: napřed jednou, pak po každé změně supergroupy (správce
+     * rozložení i témata přepíná za běhu), u chatu s botem po každé změně bota ([botForumLayout]).
+     * `null` = chat témata nemá.
      */
     fun layoutUpdates(chatId: Long): Flow<ForumLayout?> = flowOf(null)
 }
@@ -192,6 +193,18 @@ fun forumLayout(isForum: Boolean, hasForumTabs: Boolean, hasForumSidebar: Boolea
 }
 
 /**
+ * Rozložení témat v chatu s botem (`UserTypeBot.hasTopics`, `hasTopicSidebar`, TDLib 1.8.70).
+ * Bot bez panelu dostane SEZNAM, ne záložky: TDLib chat s botem vede jako fórum se záložkami
+ * (`is_forum_tabs = is_forum`, `viewAsTopics` je vždycky `false`), jenže záložky Plume nekreslí
+ * a jedním proudem by se vlákna bota slila dohromady. Panel je volba bota, ne uživatele.
+ */
+fun botForumLayout(hasTopics: Boolean, hasTopicSidebar: Boolean): ForumLayout? = when {
+    !hasTopics -> null
+    hasTopicSidebar -> ForumLayout.Sidebar
+    else -> ForumLayout.List
+}
+
+/**
  * Barvy ikony nového tématu — TDLib jiné nepřijme (dokumentace `createForumTopic`). Pořadí
  * je to, v jakém je nabízejí oficiální klienti.
  */
@@ -211,6 +224,25 @@ data class TopicRights(
     val canManage: Boolean = false,
     /** Smazat cizí téma (`canDeleteMessages`). */
     val canDeleteAny: Boolean = false,
+    /**
+     * Témata v soukromém chatu s botem ([botTopicRights]). Uzavřít téma ani skrýt obecné tam
+     * TDLib neumí (`ForumTopicManager::is_forum` bez `allow_bots`), připnout smí uživatel sám.
+     */
+    val inBotChat: Boolean = false,
+) {
+    /** Připnout a přeskládat připnutá: správce skupiny, v chatu s botem uživatel. */
+    val canPin: Boolean get() = canManage || inBotChat
+}
+
+/**
+ * Práva k tématům v chatu s botem. Zakládat a mazat témata smí uživatel jen tehdy, když to bot
+ * dovolí (`UserTypeBot.allowsUsersToCreateTopics`: „users can create and delete topics");
+ * jinak témata zakládá jen bot sám. Správa cizích témat jako ve skupině tu není.
+ */
+fun botTopicRights(allowsUsersToCreateTopics: Boolean): TopicRights = TopicRights(
+    canCreate = allowsUsersToCreateTopics,
+    canDeleteAny = allowsUsersToCreateTopics,
+    inBotChat = true,
 )
 
 /**
@@ -248,14 +280,16 @@ data class TopicActions(
 
 /**
  * Akce nad tématem. Vlastní téma smí autor upravit, uzavřít i smazat; cizí jen správce.
+ * V chatu s botem se neuzavírá a maže se podle bota ([botTopicRights]).
  * **Obecné téma smazat nejde nikdy** (TDLib ho nemaže) a místo toho ho správce může skrýt.
  * Ztlumit smí každý — týká se jen jeho, proto tu není.
  */
 fun topicActions(topic: ForumTopic, rights: TopicRights): TopicActions = TopicActions(
-    pin = rights.canManage,
-    close = rights.canManage || (topic.isOwn && !topic.isGeneral),
+    pin = rights.canPin,
+    close = !rights.inBotChat && (rights.canManage || (topic.isOwn && !topic.isGeneral)),
     rename = rights.canManage || (topic.isOwn && !topic.isGeneral),
-    delete = !topic.isGeneral && (rights.canDeleteAny || topic.isOwn),
+    // V chatu s botem rozhoduje o mazání bot (`allowsUsersToCreateTopics`), ne autorství.
+    delete = !topic.isGeneral && (rights.canDeleteAny || (topic.isOwn && !rights.inBotChat)),
     hideGeneral = topic.isGeneral && rights.canManage,
 )
 
@@ -285,7 +319,7 @@ fun List<ForumTopic>.pinnedTopics(pinnedOrder: List<Int> = emptyList()): List<Fo
 
 /** Pořadí jde měnit jen s právem připínat a jen když je co přeskládat. */
 fun canReorderPinned(topics: List<ForumTopic>, rights: TopicRights): Boolean =
-    rights.canManage && topics.pinnedTopics().size >= 2
+    rights.canPin && topics.pinnedTopics().size >= 2
 
 /**
  * Seznam s tématem [fromId] přesunutým na místo tématu [toId] (ostatní se posunou). Neznámé

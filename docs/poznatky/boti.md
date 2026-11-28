@@ -263,7 +263,8 @@ stav `ConversationState.pendingReply`, část `ConversationPendingReplies`, blok
   každý): „Přemýšlí…" s tlačítkem, text po slovech dorůstá, dopsaná zpráva rozepsanou nahradí,
   Zastavit bez `keep_on_stop` text smaže a bot dostane `stopped_message_generation`, s ním text
   zůstane bez tlačítka, vypršení po ~30 s. **Neověřené:** iOS a desktop (jen přeložené),
-  odpověď v tématu (bot s tématy v soukromém chatu), článek (`messageRichMessage`)
+  odpověď v tématu (bot s tématy v soukromém chatu, viz „Témata v chatu s botem"
+  v `typy-zprav.md`), článek (`messageRichMessage`)
   a zastavení z jiného zařízení.
 
 ## Spuštění bota

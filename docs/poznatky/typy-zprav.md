@@ -589,8 +589,58 @@ testy `ForumLayoutTest`) a mění se živě s `UpdateSupergroup`.
   v `init`/`onCleared`), profil nad konverzací a zpět, složení a rozložení Foldu s vybraným
   tématem. **Neověřeno:** skupina s víc tématy a odznaky (testovací skupina má jen General),
   desktop (semafory nad panelem), iOS.
-- **Boti s tématy** (`UserTypeBot.hasTopics`, `hasTopicSidebar`) panel nemají — témata v chatu
-  s botem Plume neumí vůbec (roadmapa).
+- **Bot s panelem** (`UserTypeBot.hasTopicSidebar`) dostane tentýž panel, viz „Témata v chatu
+  s botem".
+
+#### Témata v chatu s botem
+
+Bot si v BotFatheru může zapnout **vlákna v soukromém chatu** (`UserTypeBot.hasTopics`,
+`hasTopicSidebar`, `allowsUsersToCreateTopics`; Bot API `has_topics_enabled`). Zprávy pak nesou
+`MessageTopicForum` jako ve skupině s tématy a Plume chat s takovým botem otevírá tématy: bot
+s panelem konverzací s pruhem „Vše" a témat (`TopicSidebarFrame`), bez panelu seznamem témat
+(`ForumTopicsScreen`). Rozložení dává `botForumLayout`, práva `botTopicRights` (`ForumTopics.kt`,
+testy `BotTopicsTest`); téma jako konverzace, odesílání, koncept a přečtení jdou toutéž cestou
+jako ve skupině (`inForumTopic`).
+
+- **Metody témat berou id chatu s botem** — `getForumTopics`, `getForumTopic`,
+  `getForumTopicHistory`, `createForumTopic`, `editForumTopic`, `deleteForumTopic`,
+  `toggleForumTopicIsPinned`, `setPinnedForumTopics`, upozornění i `readAllForumTopic*`
+  (`td_api.tl`: „a forum supergroup chat or a chat with a bot with topics";
+  `ForumTopicManager::is_forum(dialog_id, allow_bots = true)`). **Uzavřít téma a skrýt obecné
+  téma v chatu s botem NEJDE** (`toggleForumTopicIsClosed`, `toggleGeneralForumTopicIsHidden`
+  volají `is_forum` bez `allow_bots`), proto je `topicActions` s `inBotChat` nenabízí.
+  `getForumTopics` v chatu s botem nesmí filtrovat podle ikony ani otevřených/uzavřených — Plume
+  to nedělá nikde.
+- **TDLib chat s botem vede jako fórum se ZÁLOŽKAMI** (`MessagesManager`:
+  `d->is_forum_tabs = d->is_forum` u soukromého chatu), takže `viewAsTopics` je u bota vždycky
+  `false` a `toggleChatViewAsTopics` skončí chybou („The method is available only in forum
+  channels"). Bot bez panelu by se tak otevíral jedním proudem, kde se všechna vlákna slijí —
+  přesně to, co Plume dřív dělalo. Proto se bot bez panelu otevírá SEZNAMEM (`opensAsTopics`
+  pro `ChatKind.Private` hledí na `botTopicSidebar`, ne na `viewAsTopics`).
+- **„Zobrazit jako zprávy / jako témata" se u bota neukládá**: `setViewAsTopics` u soukromého
+  chatu rovnou vrátí úspěch bez volání TDLib, obrazovka se jen vymění. Příště se bot otevře
+  zase podle sebe.
+- **`ChatSummary.isForum` znamená „chat má témata"**, i u bota (dočítá se lokálním `getUser`
+  v `fullSummary` a mění se s `UpdateUser`). Díky tomu bot projde i přehledem konceptů v tématech
+  (`TopicDrafts` nad `forumChats`). Výběr chatu pro bota (`botShareCandidates`) se na `isForum`
+  ptá jen u skupin, takže ho to nemate.
+- **Rozložení a práva se mění živě s `UpdateUser`** (`layoutUpdates`, `rightsUpdates`): témata
+  i panel bot přepíná v BotFatheru za běhu a TDLib po změně `has_bot_forum_view` pošle i update
+  chatu (`on_update_dialog_is_forum`).
+- **Zakládat a mazat smí uživatel, jen když to bot dovolí** (`allowsUsersToCreateTopics`:
+  „users can create and delete topics"); bez svolení zakládá vlákna jen bot. Mazání se proto
+  neřídí autorstvím jako ve skupině — vlastní téma bez svolení smazat nejde. Přejmenovat jde
+  jen vlastní téma, připnout a přeskládat připnutá kterékoli (v chatu s botem žádné právo
+  správce není).
+- **Hlavička seznamu témat má u bota tvar soukromého chatu** (`ChatInfo.isGroup`), stejný,
+  s jakým avatar přiletěl ze seznamu chatů — jinak by se při letu přeměnil.
+- **Upozornění tématu u bota** jdou toutéž cestou (`setForumTopicNotificationSettings`, třetí
+  vrstva je rozsah soukromých chatů); texty sheetu mluví o skupině („jako ve skupině").
+- **Ověřeno jen testy a čtením zdroje TDLib.** Testovací bot Notifikátor má témata vypnutá
+  (`getMe`: `has_topics_enabled: false`) a zapnout je jde jen v BotFatheru; Bot API ani TDLib 1.8.70 (wrapper 18.0.0) na to metodu nemá (`setBotSettings`
+  s `botSettingHasTopics` přibylo až po 1.8.70). **Neověřené na zařízení:** otevření seznamem
+  i panelem, odeslání do tématu, odeslání ve „Vše" (zda server založí nové vlákno), založení
+  a smazání tématu, iOS a desktop.
 
 #### Cesty do tématu
 

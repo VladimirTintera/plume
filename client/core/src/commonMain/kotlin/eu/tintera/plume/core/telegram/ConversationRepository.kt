@@ -1639,7 +1639,7 @@ data class ChatInfo(
     val isWithPerson: Boolean = false,
     /** Protějšek přijímá i videohovory (`supportsVideoCalls`). */
     val callSupportsVideo: Boolean = false,
-    /** Skupina s tématy — celou skupinu otevřenou jako zprávy jde přepnout na seznam témat. */
+    /** Skupina nebo bot s tématy — chat otevřený jako zprávy jde přepnout na seznam témat. */
     val isForum: Boolean = false,
     /** Vlákno přímých zpráv kanálu, do kterého je konverzace zúžená; hlavička ukazuje odesílatele. */
     val directTopic: DirectTopicHeader? = null,
