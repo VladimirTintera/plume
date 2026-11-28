@@ -110,7 +110,10 @@ import eu.tintera.plume.resources.webapp_popup_ok
 import eu.tintera.plume.resources.webapp_title
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import eu.tintera.plume.core.adaptive.FullWindowControls
+import eu.tintera.plume.core.adaptive.LocalWindowControls
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
+import eu.tintera.plume.core.adaptive.WindowControlsSide
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
 
 /**
@@ -192,13 +195,21 @@ fun WebAppScreen(
     // (BotFather si nastaví tmavou hlavičku i ve světlém motivu aplikace).
     if (headerContent == Color.White) DarkSystemBars()
     val botName = state.title ?: stringResource(Res.string.webapp_title)
+    // Strana tlačítek okna se za běhu nemění, insety lišty tedy taky ne (Gotchas v CLAUDE.md).
+    val titleBarInsets = if (LocalWindowControls.current.side == WindowControlsSide.None) {
+        TopAppBarDefaults.windowInsets
+    } else {
+        WindowInsets(0)
+    }
     // Box kvůli výběrům přes mini aplikaci (sdílení zprávy, chat pro bota): WebView zůstane
     // pod nimi naživu, stránka čeká na odpověď a po návratu je tam, kde byla.
     Box(Modifier.fillMaxSize()) {
         Scaffold(
             topBar = {
                 // Na celé ploše hlavička zmizí; zavřít jde tlačítkem přes stránku (níž).
-                if (!state.fullscreen) TopAppBar(
+                // Na desktopu leží v řádku se semafory, ne pod prázdným pruhem titulku: mini
+                // aplikace je přes celé okno mimo panely, takže inset titulku nikdo nezkonzumuje.
+                if (!state.fullscreen) FullWindowControls { TopAppBar(
                     title = {
                         Text(
                             state.title ?: stringResource(Res.string.webapp_title),
@@ -226,7 +237,8 @@ fun WebAppScreen(
                         navigationIconContentColor = headerContent,
                     ),
                     actions = { WindowControlsEndSpace() },
-                )
+                    windowInsets = titleBarInsets,
+                ) }
             },
             bottomBar = {
                 WebAppBottomBar(
