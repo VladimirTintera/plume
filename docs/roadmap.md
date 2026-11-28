@@ -426,6 +426,13 @@ Poznatky v `docs/poznatky/desktop.md`. Co chybí, zhruba podle důležitosti:
   „Jazyk aplikace").
 - **Úprava fotky, profilové video, mini aplikace (WebView), poloha, QR čtečka, kalendář,
   kontakty** — vše `actual`, které dnes říká „neumí".
+  Mini aplikace se dnes otevřou a točí indikátor donekonečna (`WebAppWebView` je na JVM prázdné).
+  Nejschůdnější cesta podle rešerše (11/2026, neověřená): JCEF z runtime `jbrsdk_jcef` (JBR už
+  kvůli titulku máme; +~145 MB DMG, +~180 MB MSI), přímo API `org.cef`, jeden `CefRequestContext`
+  na účet, mini aplikace v `<iframe>` lokální hostitelské stránky (`telegram-web-app.js` pak mluví
+  přes `parent.postMessage` jako na web.telegram.org, skript na začátku dokumentu netřeba)
+  a navigace přes `onBeforeBrowse`. Knihovny KCEF i compose-webview-multiplatform jsou mrtvé,
+  ComposeNativeWebView vyžaduje vlastní okno (Tao) místo JBR.
 - ~~**Desktopové chování**~~ — hotovo: nabídka „Chaty" se zkratkami v liště macOS
   (`docs/poznatky/navigace.md`, „Klávesové zkratky"), pamatovaná velikost okna, ikona
   v oznamovací oblasti a jedna instance (`docs/poznatky/desktop.md`).

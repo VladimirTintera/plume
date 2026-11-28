@@ -358,6 +358,11 @@ s hlavičkou (Zprávy, Mail, Finder). Plume to od přechodu na **JetBrains Runti
   `FullWindowControls` obaluje jen lištu: sheet otevřený z prohlížeče by zdědil místo pro
   tlačítka i do své lišty. Ztmavení pod lištami (`SystemBarShades`) s pruhem počítá dál,
   ať jsou semafory vidět i nad světlou fotkou.
+- **Mini aplikace taky** (`WebAppScreen`): je přes celé okno mimo panely, takže lišta s křížkem
+  a jménem bota stála pod prázdným pruhem se semafory. `TopAppBar` v `FullWindowControls`
+  a s tlačítky okna přes obsah `windowInsets = WindowInsets(0)` (na telefonu dál
+  `TopAppBarDefaults.windowInsets`); strana tlačítek se za běhu nemění, takže se inset lišty
+  nevyměňuje. Kdo přidá další obrazovku přes celé okno s `TopAppBar`, udělá totéž.
 - **Sbalený seznam chatů (jen avatary) je užší než semafory**, vedle nich se nic nevejde:
   `Modifier.belowWindowControls()` ho odsadí pod ně o výšku titulku
   (`WindowControlsClearance.height`). Bez toho ležely semafory přes avatar účtu.
