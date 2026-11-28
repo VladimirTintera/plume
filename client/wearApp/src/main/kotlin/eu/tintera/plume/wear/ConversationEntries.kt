@@ -1,7 +1,7 @@
 package eu.tintera.plume.wear
 
 import eu.tintera.plume.core.telegram.ChatMessage
-import eu.tintera.plume.ui.model.continuesBlockOf
+import eu.tintera.plume.ui.model.conversationPlacements
 import java.time.Instant
 import java.time.ZoneId
 
@@ -19,28 +19,42 @@ sealed interface ConversationEntry {
 
     /**
      * Zpráva. [joinsPrevious] / [joinsNext]: navazuje na starší / novější zprávu ve stejném bloku
-     * (stejný odesílatel a strana, stejný den, bez pauzy na časový předěl) — podle toho se kreslí těsněji,
-     * se staženým rohem a bez opakovaného jména.
+     * (stejný odesílatel a strana, stejný den, bez pauzy na časový předěl) — podle toho se kreslí
+     * těsněji, se staženým rohem a bez opakovaného jména. [readBadge]: hlásí „přečteno".
      */
-    data class Message(val message: ChatMessage, val joinsPrevious: Boolean, val joinsNext: Boolean) : ConversationEntry {
+    data class Message(
+        val message: ChatMessage,
+        val joinsPrevious: Boolean,
+        val joinsNext: Boolean,
+        val readBadge: Boolean,
+    ) : ConversationEntry {
         override val key: Any get() = message.id
     }
 }
 
-/** Zprávy (od nejstarší) proložené předěly dní a s informací o blocích. */
+/**
+ * Zprávy (od nejstarší) proložené předěly dní a s informací o blocích.
+ *
+ * Místo zprávy mezi sousedy (den, blok, odznak přečtení) počítá `conversationPlacements`
+ * z :client:ui-model, totéž jako telefon a televize; hodinky jen z výsledku skládají položky
+ * od nejstarší. Časový předěl hodinky zatím nekreslí, jen podle něj končí blok.
+ */
 fun conversationEntries(messages: List<ChatMessage>, zone: ZoneId = ZoneId.systemDefault()): List<ConversationEntry> {
-    val days = messages.map { Instant.ofEpochSecond(it.timestamp.toLong()).atZone(zone).toLocalDate().toEpochDay() }
-    // Blok jako na telefonu (`continuesBlockOf` z :client:ui-model): stejný odesílatel a strana,
-    // stejný den, pauza kratší než časový předěl (hodina; hodinky dřív končily po deseti minutách).
-    fun joins(newer: Int, older: Int): Boolean = messages[newer].continuesBlockOf(messages[older])
+    // Pravidlo chce seznam od nejnovější, hodinky ho drží od nejstarší.
+    val placements = conversationPlacements(messages.asReversed()) { listOf(it) }.asReversed()
     return buildList {
         messages.forEachIndexed { index, message ->
-            if (index == 0 || days[index] != days[index - 1]) add(ConversationEntry.Day(message.timestamp, days[index]))
+            val placement = placements[index]
+            if (placement.startsDay) {
+                val epochDay = Instant.ofEpochSecond(message.timestamp.toLong()).atZone(zone).toLocalDate().toEpochDay()
+                add(ConversationEntry.Day(message.timestamp, epochDay))
+            }
             add(
                 ConversationEntry.Message(
                     message,
-                    joinsPrevious = index > 0 && joins(index, index - 1),
-                    joinsNext = index < messages.lastIndex && joins(index + 1, index),
+                    joinsPrevious = placement.joinsOlder,
+                    joinsNext = placement.joinsNewer,
+                    readBadge = placement.readBadge,
                 ),
             )
         }

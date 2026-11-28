@@ -171,7 +171,7 @@ Co z toho zůstalo:
 ### 6. ~~Ťuknutí na vlastní zprávu ukáže odznak přečtení~~ — HOTOVO
 
 Ťuknutí na vlastní zprávu ukáže odznak přečtení i u starší zprávy, druhé ho schová. Automatický
-odznak u nejnovější zprávy zůstává — `readBadgeRows` vrací obojí. Poučení v `docs/poznatky/konverzace-zobrazeni.md`,
+odznak u nejnovější zprávy zůstává — `rowPlacements` vrací obojí. Poučení v `docs/poznatky/konverzace-zobrazeni.md`,
 „Čas a stav doručení".
 
 Co z toho zůstalo:

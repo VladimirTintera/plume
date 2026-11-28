@@ -548,7 +548,7 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
   `anchorBounds` a vykrajuje podle nich díru do závoje; kdyby v něm byl i odznak, byla by díra
   o ten kus vyšší. Odznak proto stojí ve sloupci ZA ním, a posun tahem se přesunul na ten sloupec,
   aby odznak jel s bublinou.
-- **„Přečteno" hlásí automaticky nejvýš JEDNA zpráva v chatu** (`readBadgeRows`): nejnovější,
+- **„Přečteno" hlásí automaticky nejvýš JEDNA zpráva v chatu** (`rowPlacements`): nejnovější,
   a jen když je moje. Přečtením té poslední jsou přečtené i všechny před ní, takže dvojitá fajfka u celé
   historie byla řada stejných odznaků bez informace.
 - **Odpověď protějšku přečtení dokazuje SAMA.** Když po mojí zprávě někdo napsal, musel ji
@@ -564,7 +564,7 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
 - **Ťuknutí na vlastní zprávu si odznak vyžádá**, druhé ho schová (`readReceiptFor`
   v `ConversationState`, `toggleReadReceipt`). Je to ubezpečení u jedné konkrétní zprávy —
   u starších se jinak nedá zjistit, jestli je protějšek přečetl.
-- **Vyžádaný odznak automatický NERUŠÍ.** `readBadgeRows` vrací obojí: nejnovější zprávu podle
+- **Vyžádaný odznak automatický NERUŠÍ.** `rowPlacements` vrací obojí: nejnovější zprávu podle
   pravidla výš a tu vyžádanou. Rozhoduje se to na jednom místě, ne druhou podmínkou v bublině —
   ty dvě by se časem rozešly.
 - **Server se na nic neptá.** `lastReadOutboxMessageId` je posuvný ukazatel na chatu, takže stav
@@ -580,7 +580,7 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
   k němu čtečka obrazovky nedostane. Proto se počítá zvlášť `deliveryState` (pravda) a `delivery`
   (co kreslí odznak) — první verze to měla společné a v nabídce pak stav u starší zprávy chyběl.
 - **Pravidlo je vytažené z composable do `readBadgeItems`** (`:client:ui-model`, testy
-  `MessageRulesTest`; telefon ho volá přes obal `readBadgeRows` v `MessageRows.kt`, televize nad
+  `MessageRulesTest`; telefon ho volá přes obal `rowPlacements` v `MessageRows.kt`, televize nad
   skupinami z `groupAlbums`). Uvnitř `@Composable` by se netestovalo, a je to přesně ten druh podmínky,
   u které se hraniční případ (odpověď protějšku, servisní zpráva, album) pozná až na zařízení.
 - **Hledá se jednou na změnu seznamu** (`readBadgeKey` v `remember`), ne v bublině. Průchod

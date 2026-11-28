@@ -117,7 +117,7 @@ class MessageRowsTest {
         (1..10).forEach { count -> assertEquals(count, albumRowSizes(count).sum()) }
     }
 
-    // --- Kde se hlásí „přečteno": obal nad pravidlem z ui-model (MessageRulesTest) ---
+    // --- Kde se hlásí „přečteno": obal nad pravidlem z ui-model (ConversationLayoutTest) ---
 
     private fun incoming(id: Long) = message(id, isOutgoing = false)
 
@@ -131,7 +131,7 @@ class MessageRowsTest {
                 incoming(1),
             ),
         )
-        assertEquals(2L, readBadgeRows(rows).firstOrNull()?.oldest?.id)
+        assertEquals(listOf(2L), rows.zip(rowPlacements(rows)).filter { it.second.readBadge }.map { it.first.oldest.id })
     }
 
     // --- Médium bez bubliny ---------------------------------------------------------------
@@ -424,7 +424,7 @@ class MessageRowsTest {
         )
 
         // Ťuknutí na kteroukoli fotku alba hlásí odznak u celé položky.
-        assertEquals(listOf(3L), readBadgeRows(rows, revealedMessageId = 4L).map { it.oldest.id })
+        assertEquals(listOf(3L), rows.zip(rowPlacements(rows, revealedMessageId = 4L)).filter { it.second.readBadge }.map { it.first.oldest.id })
     }
 
     private fun quote(offset: Int, length: Int, expandable: Boolean) =

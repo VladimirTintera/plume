@@ -8,7 +8,7 @@ import eu.tintera.plume.resources.conversation_edited
 import eu.tintera.plume.ui.components.DeliveryIcon
 import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.ui.model.delivery
-import eu.tintera.plume.ui.model.readBadgeItems
+import eu.tintera.plume.ui.model.conversationPlacements
 import eu.tintera.plume.ui.tokens.PlumeMotion
 import eu.tintera.plume.ui.model.groupAlbums
 import eu.tintera.plume.ui.model.hasSpoiler
@@ -182,11 +182,6 @@ private fun MessageList(
     // seznam odjel. Předěl dne stojí nad první zprávou dne, v obráceném seznamu tedy ZA ní.
     val entries = remember(messages, state.itemKeys) { conversationEntries(messages, state::keyOf) }
     val newestId = (entries.first { it is Entry.Message } as Entry.Message).album.first().id
-    // „Přečteno" jen u nejnovější zprávy, když je moje (pravidlo `readBadgeItems` z :client:ui-model,
-    // jako na telefonu); položky jdou od nejnovější.
-    val readBadges = remember(messages) {
-        readBadgeItems(albums(messages).asReversed()) { it }.mapTo(HashSet()) { it.first().id }
-    }
     val listState = rememberLazyListState()
     val focus = remember { FocusRequester() }
     // Fokus na nejnovější zprávu, po zavření videa nebo prohlížeče zpátky na zprávu, ze které
@@ -327,7 +322,8 @@ private fun MessageList(
                         albumPick = pick,
                         transcript = interactions.transcripts.of(entry.album.first()),
                         delivery = albumDelivery(entry.album, state.lastReadOutboxMessageId)
-                            ?.takeIf { it != Delivery.Read || id in readBadges },
+                            // „Přečteno" jen u nejnovější vlastní zprávy (`readBadge`, jako telefon).
+                            ?.takeIf { it != Delivery.Read || entry.readBadge },
                         modifier = tall.item(entry.key).then(if (id == (focusTarget ?: newestId)) Modifier.focusRequester(focus) else Modifier),
                     )
                 }
@@ -344,8 +340,11 @@ private sealed interface Entry {
         override val key: Any get() = "day-$epochDay"
     }
 
-    /** Zpráva, nebo album ([album] má víc zpráv se stejným `mediaAlbumId`) jako jedna bublina. */
-    data class Message(val album: List<ChatMessage>, override val key: Any) : Entry
+    /**
+     * Zpráva, nebo album ([album] má víc zpráv se stejným `mediaAlbumId`, od nejstarší) jako jedna
+     * bublina. [readBadge]: hlásí „přečteno".
+     */
+    data class Message(val album: List<ChatMessage>, override val key: Any, val readBadge: Boolean = false) : Entry
 }
 
 /** Sousední zprávy téhož alba v jedné bublině (`groupAlbums` z :client:ui-model, jako telefon). */
@@ -365,15 +364,26 @@ private fun albumDelivery(album: List<ChatMessage>, lastReadOutboxMessageId: Lon
     }
 }
 
-/** Zprávy od nejnovější, s předělem dne za poslední (v čase první) zprávou každého dne. */
+/**
+ * Zprávy od nejnovější, s předělem dne za poslední (v čase první) zprávou každého dne.
+ *
+ * Místo položky mezi sousedy (začátek dne, odznak přečtení) počítá `conversationPlacements`
+ * z :client:ui-model, totéž jako telefon a hodinky. Bloky a časové předěly televize zatím
+ * nekreslí (bubliny mají pevný tvar, čas ukazuje zaostřená zpráva).
+ */
 private fun conversationEntries(messages: List<ChatMessage>, keyOf: (Long) -> Long): List<Entry> {
     val zone = ZoneId.systemDefault()
-    val groups = albums(messages)
-    val days = groups.map { Instant.ofEpochSecond(it.first().timestamp.toLong()).atZone(zone).toLocalDate().toEpochDay() }
+    val newestFirst = albums(messages).asReversed()
+    // Skupina alba jde od nejstarší, pravidlo chce zprávy položky od nejnovější.
+    val placements = conversationPlacements(newestFirst) { it.asReversed() }
     return buildList {
-        for (index in groups.indices.reversed()) {
-            add(Entry.Message(groups[index], keyOf(groups[index].first().id)))
-            if (index == 0 || days[index] != days[index - 1]) add(Entry.Day(groups[index].first().timestamp, days[index]))
+        newestFirst.forEachIndexed { index, group ->
+            val oldest = group.first()
+            add(Entry.Message(group, keyOf(oldest.id), readBadge = placements[index].readBadge))
+            if (placements[index].startsDay) {
+                val epochDay = Instant.ofEpochSecond(oldest.timestamp.toLong()).atZone(zone).toLocalDate().toEpochDay()
+                add(Entry.Day(oldest.timestamp, epochDay))
+            }
         }
     }
 }
