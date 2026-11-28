@@ -4,6 +4,7 @@ import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.toResult
 import dev.g000sha256.tdl.dto.Chat
 import dev.g000sha256.tdl.dto.ChatNotificationSettings
+import dev.g000sha256.tdl.dto.ChatTypePrivate
 import dev.g000sha256.tdl.dto.ChatTypeSupergroup
 import dev.g000sha256.tdl.dto.ForumTopic as TdlForumTopic
 import dev.g000sha256.tdl.dto.ForumTopicIcon
@@ -11,6 +12,7 @@ import dev.g000sha256.tdl.dto.Message
 import dev.g000sha256.tdl.dto.MessageTopicForum
 import dev.g000sha256.tdl.dto.StickerFullTypeCustomEmoji
 import dev.g000sha256.tdl.dto.Supergroup
+import dev.g000sha256.tdl.dto.UserTypeBot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
@@ -69,13 +71,23 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
 
     override suspend fun rights(chatId: Long): Result<TopicRights> = runCatching {
         val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
+        client.chatBot(chat)?.let { return@runCatching botTopicRights(it.allowsUsersToCreateTopics) }
         topicRights(client.ownMemberStatus(chat), membersCanCreate = chat.permissions.canCreateTopics)
     }
 
     override fun rightsUpdates(chatId: Long): Flow<TopicRights> = flow {
-        val supergroupId = (client.getChat(chatId = chatId).toResult().getOrNull()?.type as? ChatTypeSupergroup)?.supergroupId
+        val type = client.getChat(chatId = chatId).toResult().getOrNull()?.type
         rights(chatId).onSuccess { emit(it) }
-        if (supergroupId == null) return@flow
+        // Chat s botem: zakládání témat přepíná bot za běhu (BotFather), přijde s `UpdateUser`.
+        if (type is ChatTypePrivate) {
+            emitAll(
+                holder.updates { userUpdates }
+                    .filter { it.user.id == type.userId }
+                    .mapNotNull { (it.user.type as? UserTypeBot)?.let { bot -> botTopicRights(bot.allowsUsersToCreateTopics) } },
+            )
+            return@flow
+        }
+        val supergroupId = (type as? ChatTypeSupergroup)?.supergroupId ?: return@flow
         emitAll(
             merge(
                 holder.updates { chatPermissionsUpdates }.filter { it.chatId == chatId }.map { },
@@ -139,7 +151,18 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
     }
 
     override fun layoutUpdates(chatId: Long): Flow<ForumLayout?> = flow {
-        val supergroupId = (client.getChat(chatId = chatId).toResult().getOrNull()?.type as? ChatTypeSupergroup)?.supergroupId
+        val type = client.getChat(chatId = chatId).toResult().getOrNull()?.type
+        // Chat s botem: témata i panel zapíná bot (BotFather) a změna přijde s `UpdateUser`.
+        if (type is ChatTypePrivate) {
+            emit((client.getUser(userId = type.userId).toResult().getOrNull()?.type as? UserTypeBot)?.forumLayout())
+            emitAll(
+                holder.updates { userUpdates }
+                    .filter { it.user.id == type.userId }
+                    .map { (it.user.type as? UserTypeBot)?.forumLayout() },
+            )
+            return@flow
+        }
+        val supergroupId = (type as? ChatTypeSupergroup)?.supergroupId
         if (supergroupId == null) {
             emit(null)
             return@flow
@@ -229,6 +252,8 @@ internal fun <T> Flow<T>.changedPerTopic(topicId: (T) -> Int): Flow<T> = flow {
 
 private fun Supergroup.forumLayout(): ForumLayout? = forumLayout(isForum, hasForumTabs, hasForumSidebar)
 
+private fun UserTypeBot.forumLayout(): ForumLayout? = botForumLayout(hasTopics, hasTopicSidebar)
+
 internal fun ForumTopicIcon.toDomain() = TopicIcon(color = color, customEmojiId = customEmojiId.takeIf { it != 0L })
 
 /** Ztlumené téma; výchozí nastavení tématu se řídí skupinou, a to seznam témat neukazuje. */
@@ -236,8 +261,26 @@ private fun ChatNotificationSettings.isTopicMuted(): Boolean = !useDefaultMuteFo
 
 private const val TOPICS_PAGE = 50
 
-/** Je chat skupina s tématy? Nese to supergroupa; lokální dotaz, TDLib ji zná, když zná chat. */
+/**
+ * Má chat témata? Skupinu s tématy nese supergroupa, chat s botem typ bota (`hasTopics`).
+ * Lokální dotaz — TDLib supergroupu i uživatele zná, když zná chat.
+ */
 internal suspend fun TdlClient.isForum(chat: Chat): Boolean = when (val type = chat.type) {
     is ChatTypeSupergroup -> getSupergroup(supergroupId = type.supergroupId).toResult().getOrNull()?.isForum == true
+    is ChatTypePrivate -> chatBot(chat)?.hasTopics == true
     else -> false
 }
+
+/**
+ * Otevírá se chat seznamem témat? Skupina podle volby účtu (`viewAsTopics`), bot s tématy
+ * podle sebe: TDLib mu `viewAsTopics` nedává nikdy (viz [botForumLayout]), seznam tedy dostane
+ * každý bot s tématy bez panelu.
+ */
+internal suspend fun TdlClient.opensAsTopics(chat: Chat): Boolean = when (chat.type) {
+    is ChatTypePrivate -> chatBot(chat)?.let { botForumLayout(it.hasTopics, it.hasTopicSidebar) } == ForumLayout.List
+    else -> chat.viewAsTopics && isForum(chat)
+}
+
+/** Bot, se kterým je soukromý chat; jiný chat (i soukromý s člověkem) `null`. Lokální dotaz. */
+internal suspend fun TdlClient.chatBot(chat: Chat): UserTypeBot? =
+    (chat.type as? ChatTypePrivate)?.let { getUser(userId = it.userId).toResult().getOrNull()?.type as? UserTypeBot }

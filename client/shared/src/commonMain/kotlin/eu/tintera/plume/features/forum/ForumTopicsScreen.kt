@@ -241,7 +241,8 @@ fun ForumTopicsScreen(
                                 title = info.title,
                                 avatarFileId = info.avatarFileId,
                                 size = HEADER_AVATAR,
-                                shape = ChatKind.Group.avatarShape(),
+                                // Bot s tématy má tvar soukromého chatu — stejný, s jakým přiletěl ze seznamu.
+                                shape = (if (info.isGroup) ChatKind.Group else ChatKind.Private).avatarShape(),
                                 modifier = Modifier.padding(end = 12.dp).sharedNavElement(chatAvatarKey(info.id)),
                             )
                             Column {

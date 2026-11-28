@@ -2810,7 +2810,8 @@ class TdlConversationRepository(
                     callUserId = calls?.first,
                     isWithPerson = personUserId(chat) != null,
                     callSupportsVideo = calls?.second == true,
-                    isForum = supergroup?.isForum == true,
+                    // Chat s botem s tématy jde z jednoho proudu přepnout na seznam témat taky.
+                    isForum = supergroup?.isForum == true || client.chatBot(chat)?.hasTopics == true,
                     directTopic = directTopic?.let { topic -> directTopics?.topic(chat.id, topic.id)?.header },
                     directMessagesChatId = supergroup
                         ?.takeIf { it.isChannel && it.hasDirectMessagesGroup }

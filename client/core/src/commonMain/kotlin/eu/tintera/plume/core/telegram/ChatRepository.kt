@@ -890,10 +890,13 @@ data class ChatSummary(
     /** Vlastní emoji statusu za jménem (viz [statusEmojiId]), nebo `null`. */
     val emojiStatus: Long? = null,
     /**
-     * Skupina s tématy (fórum): ťuknutí otevře seznam témat, ne konverzaci. Nese ho supergroupa,
-     * ne `Chat`, a správce ho může za běhu zapnout i vypnout (`UpdateSupergroup`).
+     * Chat s tématy: skupina s tématy (fórum), nebo chat s botem s tématy (`UserTypeBot.hasTopics`).
+     * Nese ho supergroupa nebo typ bota, ne `Chat`, a obojí se za běhu mění (`UpdateSupergroup`,
+     * `UpdateUser`). Kam ťuknutí vede, rozhoduje [opensAsTopics].
      */
     val isForum: Boolean = false,
+    /** Bot ukazuje témata panelem po straně (`UserTypeBot.hasTopicSidebar`); jinde `false`. */
+    val botTopicSidebar: Boolean = false,
     /**
      * Přímé zprávy kanálu (`Supergroup.isDirectMessagesGroup`): chat nese název kanálu, takže
      * by v seznamu vypadal jako kanál podruhé. Řádek ho proto odliší ikonou obálky.
@@ -967,9 +970,11 @@ val ChatSummary.isPrivate: Boolean get() = kind == ChatKind.Private
 
 /**
  * Otevřít chat seznamem témat místo konverzace: skupina s tématy, kterou si uživatel (na kterémkoli
- * zařízení) nepřepnul na „Zobrazit jako zprávy".
+ * zařízení) nepřepnul na „Zobrazit jako zprávy", a bot s tématy bez panelu po straně. Bot
+ * `viewAsTopics` od TDLib nikdy nemá a volba „jako zprávy" se u něj neukládá (viz [botForumLayout]).
  */
-val ChatSummary.opensAsTopics: Boolean get() = isForum && viewAsTopics
+val ChatSummary.opensAsTopics: Boolean
+    get() = isForum && if (kind == ChatKind.Private) !botTopicSidebar else viewAsTopics
 
 /** Rozepsaná zpráva chatu, jak ji drží TDLib (a s ním i ostatní zařízení). */
 data class ChatDraft(

@@ -654,6 +654,9 @@ class TdlChatRepository(
             holder.updates { userUpdates }.collect { update ->
                 val verification = update.user.verificationStatus.toVerification()
                 chatsOfUser(update.user.id).forEach { chatId -> edit(chatId) { it.copy(verification = verification) } }
+                // Témata bota (BotFather) se zapínají za běhu; nese je typ uživatele, chat má jeho id.
+                val bot = update.user.type as? UserTypeBot ?: return@collect
+                edit(update.user.id) { it.copy(isForum = bot.hasTopics, botTopicSidebar = bot.hasTopicSidebar) }
             }
         }
         scope.launch {
@@ -1326,13 +1329,20 @@ class TdlChatRepository(
 
     override suspend fun opensAsTopics(chatId: Long): Boolean =
         mutex.withLock { known[chatId]?.opensAsTopics }
-            ?: client.getChat(chatId = chatId).toResult().getOrNull()?.let { it.viewAsTopics && client.isForum(it) }
+            ?: client.getChat(chatId = chatId).toResult().getOrNull()?.let { client.opensAsTopics(it) }
             ?: false
 
-    override suspend fun setViewAsTopics(chatId: Long, viewAsTopics: Boolean): Result<Unit> =
-        client.toggleChatViewAsTopics(chatId = chatId, viewAsTopics = viewAsTopics)
+    /**
+     * U chatu s botem se volba NEUKLÁDÁ: TDLib ji přijme jen ve skupině („The method is available
+     * only in forum channels", `toggle_dialog_view_as_messages`). Přepnutí tak platí jen pro
+     * otevřenou obrazovku a příště se bot otevře zase podle sebe (viz [botForumLayout]).
+     */
+    override suspend fun setViewAsTopics(chatId: Long, viewAsTopics: Boolean): Result<Unit> {
+        if (client.getChat(chatId = chatId).toResult().getOrNull()?.type is ChatTypePrivate) return Result.success(Unit)
+        return client.toggleChatViewAsTopics(chatId = chatId, viewAsTopics = viewAsTopics)
             .toResult()
             .map { }
+    }
 
     override suspend fun groupsForBot(asAdmin: Boolean): List<ChatSummary> {
         // Pořadí jako v seznamu chatů: hlavní seznam, pak archiv.
@@ -2151,9 +2161,11 @@ class TdlChatRepository(
         val supergroup = (type as? ChatTypeSupergroup)
             ?.let { client.getSupergroup(supergroupId = it.supergroupId).toResult().getOrNull() }
         val named = lastMessage?.namedMemberPreview()
+        val bot = client.chatBot(this)
         summary.copy(
             verification = client.verificationOf(this),
-            isForum = supergroup?.isForum == true,
+            isForum = supergroup?.isForum == true || bot?.hasTopics == true,
+            botTopicSidebar = bot?.hasTopicSidebar == true,
             isDirectMessages = supergroup?.isDirectMessagesGroup == true,
             lastMessagePreview = named
                 ?: summary.lastMessagePreview

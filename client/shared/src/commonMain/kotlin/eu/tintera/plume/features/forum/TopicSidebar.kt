@@ -75,7 +75,8 @@ import org.koin.core.parameter.parametersOf
 
 /**
  * Konverzace skupiny s tématy, která má zvolený **panel témat po straně**
- * ([ForumLayout.Sidebar], `Supergroup.hasForumSidebar`): vlevo svislý pruh se záložkou „Vše"
+ * ([ForumLayout.Sidebar], `Supergroup.hasForumSidebar`, u chatu s botem `UserTypeBot.hasTopicSidebar`):
+ * vlevo svislý pruh se záložkou „Vše"
  * (celý chat) a tématy, vpravo konverzace vybraného tématu ([content]).
  *
  * - **Výběr je stav téhle položky navigace, ne nová položka.** Výměna položky v zásobníku by
