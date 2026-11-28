@@ -66,8 +66,8 @@ internal class EmoticonReplacer {
         val undo = undo
         val kept = kept
         if (before == after) {
-            // Jen pohyb kurzoru, nebo klávesnice uzavřela skládání slova (Gboard to po mezeře
-            // dělá). Stav platí, dokud kurzor stojí, kde stál.
+            // Jen pohyb kurzoru, nebo klávesnice uzavřela skládání slova (úprava bez změny
+            // textu). Stav platí, dokud kurzor stojí, kde stál.
             if (undo == null || cursor != undo.start + undo.emoji.length + 1) this.undo = null
             if (kept == null || cursor != kept) this.kept = null
             return null
