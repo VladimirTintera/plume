@@ -421,7 +421,7 @@ fun AuthScreen(
                     .padding(horizontal = 24.dp, vertical = layout.verticalPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                if (layout.twoPane) {
+                if (layout.twoPane && stage.hasForm()) {
                     /*
                      * Naležato a na širokém okně: uvítání vlevo, formulář vpravo. V jednom sloupci
                      * měla obrazovka přes 700 dp na výšku, takže telefon naležato ukázal jen tvar
@@ -429,6 +429,8 @@ fun AuthScreen(
                      * uživatel je. Na ploše zase úzký sloupec uprostřed širokého okna působil
                      * jako telefon na monitoru. Obě poloviny jedou na tomtéž stavu a téže animaci,
                      * takže se krok vymění vlevo i vpravo naráz.
+                     *
+                     * Jen nad formulářem, viz [hasForm].
                      */
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -650,6 +652,33 @@ private data class AuthView(val stage: AuthStage, val step: PasswordStep, val ch
 }
 
 private const val EMAIL_CHANGE_KEY = "email-change"
+
+/**
+ * Má krok vpravo formulář? Dva sloupce dávají smysl jen nad ním; bez něj zůstane uvítání
+ * a nadpis v jednom sloupci uprostřed i na širokém okně.
+ *
+ * Při studeném startu na rozloženém Foldu stálo „Connecting" vlevo s uvítacím tvarem a vpravo
+ * osamocený `LoadingIndicator` — dva tvary, které se přelévaly vedle sebe přes prázdnou plochu.
+ * Stejně prázdný pravý sloupec měla chyba (`Failed`), registrace a `Ready`, které obrazovka
+ * dostane ještě během prolnutí do aplikace: kdyby `Ready` přepnulo do dvou sloupců, rozvržení
+ * by uprostřed odchodu poskočilo.
+ */
+private fun AuthStage.hasForm(): Boolean = when (this) {
+    AuthStage.WaitPhoneNumber,
+    is AuthStage.WaitCode,
+    AuthStage.WaitEmailAddress,
+    is AuthStage.WaitEmailCode,
+    is AuthStage.WaitPassword,
+    is AuthStage.WaitQrConfirmation,
+        -> true
+
+    AuthStage.Connecting,
+    AuthStage.LoggingOut,
+    AuthStage.WaitRegistration,
+    is AuthStage.Failed,
+    AuthStage.Ready,
+        -> false
+}
 
 private fun AuthView.phase(): AuthPhase =
     if (stage is AuthStage.WaitPassword && step != PasswordStep.Password) AuthPhase.Recovery else stage.phase()
