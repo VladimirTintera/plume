@@ -17,6 +17,7 @@ Skladba:
 | Pořadí autorů a pohyb mezi příběhy (čisté funkce, testy `StoryCursorTest`) | `core/stories/StoryCursor.kt` v `:client:core` (sdílí ho televize, viz „Příběhy" v `android-tv.md`) |
 | ViewModel prohlížeče | `features/stories/StoriesViewModel.kt` |
 | Prohlížeč | `features/stories/StoriesScreen.kt`, routa `StoriesRoute` |
+| Hudba příběhu (přehrávání, štítek) | `features/stories/StoryMusic.kt` |
 | Hromádka v pilulce | `features/stories/StoryStack.kt` |
 | Lišta s odpovědí a reakcemi, lišta vlastního příběhu, velké emoji, hlášení | `features/stories/StoryReplyBar.kt` |
 | Nový příběh (obrazovka, výběr lidí) | `features/stories/StoryComposerScreen.kt`, `StoryComposerViewModel.kt`, routa `StoryComposerRoute` |
@@ -313,6 +314,31 @@ zapisuje dvakrát.
   Že je video opravdu ztlumené, slyšet nebylo (nahrávka obrazovky nemá zvukovou stopu).
   **Se zapnutým TalkBackem ověřené NENÍ** (zapnutí čtečky je systémové nastavení); rozbalení
   popisku pokrývá i `StoryCaptionTest` (jvmTest). iOS a desktop jen přeložené.
+
+### Hudba příběhu
+
+Příběh může mít hudbu (`Story.music`, TDLib 1.8.70; `MessageMedia.Story.music`): úsek skladby
+do 60 s, který hraje spolu s fotkou nebo videem. Přehrává ji `StoryMusic`, pod jménem autora je
+štítek „♪ Interpret — Skladba" (`StoryMusicLabel`).
+
+- **Vlastní přehrávač, ne přehrávač hlasovek a hudby** (`rememberVideoPlayer` bez obrazu): ten
+  má systémové ovládání a frontu a hudba příběhu do nich nepatří.
+- **U fotky hudbu vede příběh**: fotka stojí, dokud hudba hraje, průběh i konec dává hudba —
+  šest vteřin by z úseku skladby uřízlo začátek. Kde hudba nehraje (desktop, soubor nejde
+  stáhnout), fotka jede svých šest vteřin.
+- **U videa hraje hudba s ním, dokola a BEZ vlastního audio focusu**
+  (`rememberVideoPlayer(audioFocus = false)`): každý přehrávač si na Androidu bere vlastní
+  `GAIN_TRANSIENT` a druhá žádost by tu první (video) pozastavila. Focus videa pokryje obojí;
+  hudba hraje, jen když hraje video. Zvuk videa zůstává — jestli ho autor vypnul, TDLib neříká.
+- **Ztlumení platí i pro hudbu**, tlačítko zvuku v hlavičce je proto i u fotky s hudbou.
+  Podržení (pauza) hudbu zastaví.
+- **Ověřeno na emulátoru (Fold)** sondou (necommituje se): vlastní video příběh účtu VT v archivu,
+  hudba podstrčená ze skladby, kterou poslal testovací bot (`sendAudio` s `say -v Zuzana`).
+  Štítek „♪ Plume Test — Zkušební píseň" pod jménem, `dumpsys audio`: jediný `AudioTrack`
+  `state:started` a jediný focus (od videa), po ztlumení `mutedState: clientVolume` a hraje dál,
+  při podržení `state:paused`, po puštění zase `started`. **Neověřeno**: fotka s hudbou
+  (žádnou vlastní fotku v příběhu účty nemají), skutečný příběh s hudbou od serveru, iOS,
+  televize (prohlížeč příběhů v `tvApp` hudbu nehraje).
 
 ## Reakce a odpověď
 

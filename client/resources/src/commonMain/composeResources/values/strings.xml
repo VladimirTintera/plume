@@ -3731,6 +3731,7 @@
     <string name="story_from">Story from %1$s</string>
     <string name="story_mention">You were mentioned in this story</string>
     <string name="story_unavailable">This story is no longer available</string>
+    <string name="story_music">Music</string>
     <string name="story_live">Live stream</string>
     <string name="story_live_unsupported">Live streams can only be watched in the official Telegram app for now.</string>
     <string name="story_live_badge">LIVE</string>

@@ -78,8 +78,13 @@ expect class VideoPlayer {
     val aspectRatio: Float?
 }
 
+/**
+ * [audioFocus] = přehrávač si o zvuk řekne sám (Android audio focus). `false` jen pro zvuk, který
+ * hraje SPOLU s jiným přehrávačem a pokryje ho jeho focus — hudba u video příběhu: druhá žádost
+ * o focus by první přehrávač (video) pozastavila. iOS a desktop focus nemají a parametr ignorují.
+ */
 @Composable
-expect fun rememberVideoPlayer(): VideoPlayer
+expect fun rememberVideoPlayer(audioFocus: Boolean = true): VideoPlayer
 
 /** Obraz přehrávače, vepsaný do plochy se zachovaným poměrem stran. Gesta nepřijímá. */
 @Composable

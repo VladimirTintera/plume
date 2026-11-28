@@ -53,6 +53,8 @@ internal suspend fun MessageStory.toMedia(
         canToggleOnProfile = story?.canToggleIsPostedToChatPage == true,
         isOnProfile = story?.isPostedToChatPage == true,
         canBeForwarded = story?.canBeForwarded == true,
+        // Jméno souboru se u hudby příběhu nikde neukazuje (štítek bere název a interpreta).
+        music = story?.music?.toMedia(fallbackName = ""),
     )
 }
 
