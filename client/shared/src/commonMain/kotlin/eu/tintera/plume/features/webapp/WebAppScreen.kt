@@ -94,6 +94,11 @@ import eu.tintera.plume.core.ui.threshold
 import eu.tintera.plume.core.ui.tick
 import eu.tintera.plume.core.webview.WebAppViewController
 import eu.tintera.plume.core.webview.WebAppWebView
+import eu.tintera.plume.core.webview.webAppWebViewAvailable
+import eu.tintera.plume.core.ui.IntroEmptyState
+import eu.tintera.plume.resources.smartphone_24dp
+import eu.tintera.plume.resources.webapp_unsupported_text
+import eu.tintera.plume.resources.webapp_unsupported_title
 import eu.tintera.plume.features.conversation.ChatTarget
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.arrow_back_24dp
@@ -110,7 +115,10 @@ import eu.tintera.plume.resources.webapp_popup_ok
 import eu.tintera.plume.resources.webapp_title
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import eu.tintera.plume.core.adaptive.FullWindowControls
+import eu.tintera.plume.core.adaptive.LocalWindowControls
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
+import eu.tintera.plume.core.adaptive.WindowControlsSide
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
 
 /**
@@ -147,7 +155,9 @@ fun WebAppScreen(
     val location = rememberDeviceLocation(precise = true)
     val shortcuts = rememberHomeScreenShortcuts()
 
-    LaunchedEffect(Unit) { viewModel.start(theme) }
+    // Bez WebView (desktop) se mini aplikace vůbec neotevírá: server by o ní věděl a stránka by
+    // se stejně nenačetla — místo ní hláška níž.
+    LaunchedEffect(Unit) { if (webAppWebViewAvailable) viewModel.start(theme) }
     LaunchedEffect(theme) { viewModel.themeChanged(theme) }
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -192,13 +202,21 @@ fun WebAppScreen(
     // (BotFather si nastaví tmavou hlavičku i ve světlém motivu aplikace).
     if (headerContent == Color.White) DarkSystemBars()
     val botName = state.title ?: stringResource(Res.string.webapp_title)
+    // Strana tlačítek okna se za běhu nemění, insety lišty tedy taky ne (Gotchas v CLAUDE.md).
+    val titleBarInsets = if (LocalWindowControls.current.side == WindowControlsSide.None) {
+        TopAppBarDefaults.windowInsets
+    } else {
+        WindowInsets(0)
+    }
     // Box kvůli výběrům přes mini aplikaci (sdílení zprávy, chat pro bota): WebView zůstane
     // pod nimi naživu, stránka čeká na odpověď a po návratu je tam, kde byla.
     Box(Modifier.fillMaxSize()) {
         Scaffold(
             topBar = {
                 // Na celé ploše hlavička zmizí; zavřít jde tlačítkem přes stránku (níž).
-                if (!state.fullscreen) TopAppBar(
+                // Na desktopu leží v řádku se semafory, ne pod prázdným pruhem titulku: mini
+                // aplikace je přes celé okno mimo panely, takže inset titulku nikdo nezkonzumuje.
+                if (!state.fullscreen) FullWindowControls { TopAppBar(
                     title = {
                         Text(
                             state.title ?: stringResource(Res.string.webapp_title),
@@ -226,7 +244,8 @@ fun WebAppScreen(
                         navigationIconContentColor = headerContent,
                     ),
                     actions = { WindowControlsEndSpace() },
-                )
+                    windowInsets = titleBarInsets,
+                ) }
             },
             bottomBar = {
                 WebAppBottomBar(
@@ -260,6 +279,14 @@ fun WebAppScreen(
                     },
                 contentAlignment = Alignment.Center,
             ) {
+                if (!webAppWebViewAvailable) {
+                    IntroEmptyState(
+                        icon = Res.drawable.smartphone_24dp,
+                        title = stringResource(Res.string.webapp_unsupported_title),
+                        text = stringResource(Res.string.webapp_unsupported_text),
+                        containerColor = background,
+                    )
+                }
                 state.url?.let { address ->
                     WebAppWebView(
                         url = address,
@@ -293,7 +320,7 @@ fun WebAppScreen(
                         modifier = Modifier.padding(24.dp),
                     )
                     state.consent -> Unit
-                    state.loading -> LoadingIndicator()
+                    state.loading && webAppWebViewAvailable -> LoadingIndicator()
                 }
             }
         }

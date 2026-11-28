@@ -358,6 +358,11 @@ s hlavičkou (Zprávy, Mail, Finder). Plume to od přechodu na **JetBrains Runti
   `FullWindowControls` obaluje jen lištu: sheet otevřený z prohlížeče by zdědil místo pro
   tlačítka i do své lišty. Ztmavení pod lištami (`SystemBarShades`) s pruhem počítá dál,
   ať jsou semafory vidět i nad světlou fotkou.
+- **Mini aplikace taky** (`WebAppScreen`): je přes celé okno mimo panely, takže lišta s křížkem
+  a jménem bota stála pod prázdným pruhem se semafory. `TopAppBar` v `FullWindowControls`
+  a s tlačítky okna přes obsah `windowInsets = WindowInsets(0)` (na telefonu dál
+  `TopAppBarDefaults.windowInsets`); strana tlačítek se za běhu nemění, takže se inset lišty
+  nevyměňuje. Kdo přidá další obrazovku přes celé okno s `TopAppBar`, udělá totéž.
 - **Sbalený seznam chatů (jen avatary) je užší než semafory**, vedle nich se nic nevejde:
   `Modifier.belowWindowControls()` ho odsadí pod ně o výšku titulku
   (`WindowControlsClearance.height`). Bez toho ležely semafory přes avatar účtu.
@@ -1788,6 +1793,12 @@ v aplikaci systému (`viewerUnsupportedFormats`), kamera pro kolečka je `null` 
   - **Vlastní titulek v Compose** (okno bez rámu) by šel všude, ale tahání, dvojklik,
     přichytávání a změnu velikosti by bylo nutné dodělat ručně — za tu cenu nestojí.
 - **Mini aplikace se hlásí jako `tdesktop`** (`webAppPlatform`), WebView ale není.
+- **Mini aplikace bez WebView řekne, že nejde** (`webAppWebViewAvailable = false`, `WebAppScreen`):
+  dřív se točil `LoadingIndicator` donekonečna, protože `WebAppWebView` na JVM nic nekreslí
+  a `onPageLoaded` nepřijde. Obrazovka se dál otevírá ze všech vstupů (tlačítko Open, tlačítka
+  pod zprávou, odkazy) a ukáže `IntroEmptyState` pod hlavičkou s ✕. `WebAppViewModel.start` se
+  nevolá: server by jinak mini aplikaci zaevidoval jako spuštěnou (`openWebApp`) a ptala by se
+  i na souhlas, ač se nic nenačte. Ověřeno v ladicím desktopu na BotFatherovi (Open → hláška → ✕).
 - **Test `DocumentKindTest` tvrdil, že MP4 otevře prohlížeč na každé platformě.** Na desktopu
   to neplatí; commonTest teď běží i na JVM (`jvmTest`), takže takové „všude" předpoklady
   vyplavou.

@@ -1,5 +1,21 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.ui.compactCountText
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.key
+import eu.tintera.plume.core.telegram.CustomEmojiRepository
+import eu.tintera.plume.core.telegram.CustomEmoji
+import eu.tintera.plume.ui.model.quoteLine
+import eu.tintera.plume.ui.model.quoteAuthor
+import eu.tintera.plume.ui.model.siteLabel
+import eu.tintera.plume.core.telegram.LinkPreview
+import eu.tintera.plume.resources.wear_album_more
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import eu.tintera.plume.ui.components.SameWidthStack
 import eu.tintera.plume.ui.components.originText
@@ -52,7 +68,6 @@ import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.AlertDialog
 import androidx.compose.ui.platform.LocalContext
 import eu.tintera.plume.resources.wear_confirm_vote_failed
-import eu.tintera.plume.resources.wear_message_you
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
@@ -497,10 +512,11 @@ private fun MessageList(
                     TimeDivider(entry.timestamp, Modifier.transformedItem(this, spec).animateItem(motion.fadeIn, motion.placement, motion.fadeOut))
                     return@items
                 }
-                val (message, joinsPrevious, joinsNext, readBadge) = entry as ConversationEntry.Message
+                val (message, joinsPrevious, joinsNext, readBadge, album) = entry as ConversationEntry.Message
                 val replyTo = message.replyToMessageId
                 MessageBubble(
                     message,
+                    album = album,
                     joinsPrevious = joinsPrevious,
                     joinsNext = joinsNext,
                     // Metadata pod bublinou (`messageMeta` z :client:ui-model, jako televize). Dokud
@@ -508,7 +524,7 @@ private fun MessageList(
                     // jen u nejnovější vlastní zprávy (`readBadge`); na malém displeji i „odesláno" jen
                     // u ní — fajfka pod každou starší zprávou by říkala totéž co ta jedna dole
                     // (ukazatel přečtení jen roste) a stála by řádek. Odesílání a nezdar u každé.
-                    meta = messageMeta(listOf(message), lastReadOutboxId, readBadge).let { meta ->
+                    meta = messageMeta(album, lastReadOutboxId, readBadge).let { meta ->
                         meta.copy(badge = meta.badge?.takeIf { it != Delivery.Sent || readBadge })
                     },
                     chatTitle = title,
@@ -604,6 +620,8 @@ private fun TimeDivider(timestamp: Int, modifier: Modifier) {
 @Composable
 private fun MessageBubble(
     message: ChatMessage,
+    /** Zprávy alba fotek a videí od nejstarší; u samostatné zprávy jen [message]. */
+    album: List<ChatMessage> = listOf(message),
     joinsPrevious: Boolean,
     joinsNext: Boolean,
     meta: MessageMeta,
@@ -676,8 +694,10 @@ private fun MessageBubble(
     // vlastního zaoblení — ořezává celá karta) a tělo (soubor, poloha, hlasovka, text…). Dřív byla
     // citace řádek s proužkem, přeposlání kurzívou a fotka odsazená v rámečku uvnitř bubliny.
     val origins = message.origins()
-    val photo = message.media?.shownPhoto()
-    val video = if (photo == null) message.media?.shownVideo() else null
+    // Album fotek a videí je jedna karta s mřížkou místo bublin pod sebou (`AlbumGrid`).
+    val isAlbum = album.size > 1
+    val photo = if (isAlbum) null else message.media?.shownPhoto()
+    val video = if (isAlbum || photo != null) null else message.media?.shownVideo()
     val document = message.media as? MessageMedia.Document
     val location = message.media as? MessageMedia.Location
     val contact = message.media as? MessageMedia.Contact
@@ -688,20 +708,22 @@ private fun MessageBubble(
     // případný popisek. Anketa se kreslí celá — `text` u ní nese jen „Anketa: otázka".
     // Co hodinky nenakreslí, ohlásí řádkem „… · ukáže jen telefon" — i nad popiskem (dřív zbyl jen
     // popisek a GIF nebo hudba zmizely beze stopy).
-    val phoneOnly = message.phoneOnlyOnWear(photo, video)
+    val phoneOnly = !isAlbum && message.phoneOnlyOnWear(photo, video)
     val showsText = poll == null && (
-        (!phoneOnly && voiceNote == null && photo == null && video == null && document == null && location == null && contact == null && call == null) ||
+        (!phoneOnly && !isAlbum && voiceNote == null && photo == null && video == null && document == null && location == null && contact == null && call == null) ||
             message.text.isNotEmpty()
         )
     val keyboard = message.keyboard
+    // Náhled odkazu (dřív na hodinkách vůbec nebyl, zpráva s odkazem byla jen text).
+    val linkPreview = message.linkPreview
     val hasHeader = quote != null || sender != null || origins.isNotEmpty()
-    val hasBody = phoneOnly || document != null || location != null || contact != null || call != null || poll != null || voiceNote != null || showsText || keyboard != null
+    val hasBody = phoneOnly || linkPreview != null || document != null || location != null || contact != null || call != null || poll != null || voiceNote != null || showsText || keyboard != null
     val header: @Composable () -> Unit = {
         if (hasHeader) {
             Column(Modifier.fillMaxWidth()) {
                 if (quote != null) {
                     // Citace je horní, tónový díl karty; jméno odesílatele (je-li) v něm, jako na telefonu.
-                    QuotePart(quote, sender, chatTitle)
+                    QuotePart(quote, sender, chatTitle, snippet = message.replyQuote)
                 } else if (sender != null) {
                     Text(
                         sender,
@@ -716,7 +738,7 @@ private fun MessageBubble(
                 }
                 // Nad snímkem kousek místa (tónový díl citace má vlastní okraj); nad tělem ne — to
                 // si odsazení nese samo.
-                if (quote == null && (photo != null || video != null)) Spacer(Modifier.height(4.dp))
+                if (quote == null && (photo != null || video != null || isAlbum)) Spacer(Modifier.height(4.dp))
             }
         }
     }
@@ -770,6 +792,7 @@ private fun MessageBubble(
                         color = textColor,
                     )
                 }
+                linkPreview?.let { LinkPreviewCard(it, outgoing, onOpenLink) }
                 keyboard?.let { MessageBotKeyboard(it, pressing, onBotButton) }
             }
         }
@@ -782,12 +805,13 @@ private fun MessageBubble(
             .clip(bubbleShape(outgoing, joinsPrevious, joinsNext))
             .background(if (outgoing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-        if (photo != null || video != null) {
+        if (photo != null || video != null || isAlbum) {
             // Hlavička a tělo přesně v šířce snímku (`SameWidthStack` z :client:ui-components).
             SameWidthStack(
                 modifier = card,
                 above = header,
                 anchor = {
+                    if (isAlbum) AlbumGrid(album)
                     if (photo != null) MessagePhoto(photo, shape = RectangleShape)
                     if (video != null) MessageVideo(video, shape = RectangleShape)
                 },
@@ -811,8 +835,7 @@ private fun MessageBubble(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MessageMetaRow(meta: MessageMeta, sendState: SendState?) {
-    // Vlastní emoji v reakci hodinky nakreslit neumí (obrázek z TDLib), zůstávají vynechané.
-    val reactions = meta.reactions.filter { customEmojiIdOf(it.emoji) == null }
+    val reactions = meta.reactions
     val status = when (sendState) {
         SendState.Sending -> stringResource(Res.string.wear_message_sending)
         SendState.Failed -> stringResource(Res.string.wear_message_failed)
@@ -834,10 +857,13 @@ private fun MessageMetaRow(meta: MessageMeta, sendState: SendState?) {
                 count = reaction.count,
                 chosen = reaction.isChosen,
                 onClick = null,
-                countStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                // Odznak menším písmem a zkráceně („4,7 tis."): `labelSmall` hodinek je na odznak velké
+                // a u kanálu čtyřmístný počet zakryl horní půlku emoji.
+                countStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 10.sp, fontFeatureSettings = "tnum"),
                 metrics = WEAR_REACTION_CHIP,
+                countText = compactCountText(reaction.count),
             ) {
-                Text(reaction.emoji, style = WEAR_REACTION_CHIP.emojiStyle)
+                ReactionEmoji(reaction.emoji)
             }
         }
         if (meta.edited) {
@@ -852,7 +878,54 @@ private fun MessageMetaRow(meta: MessageMeta, sendState: SendState?) {
 }
 
 /** Čip reakce na hodinkách: menší než na telefonu (30 dp), bez stínu na černé ploše. */
-private val WEAR_REACTION_CHIP = ReactionChipMetrics(chip = 24.dp, badgeRoom = 6.dp, elevation = 0.dp, emojiSize = 12.sp)
+private val WEAR_REACTION_CHIP = ReactionChipMetrics(
+    chip = 24.dp,
+    // Víc místa nad kolečkem: odznak s počtem leží nad ním, ne přes emoji.
+    badgeRoom = 8.dp,
+    elevation = 0.dp,
+    badgeVerticalPadding = 0.dp,
+    emojiSize = 12.sp,
+    customEmojiSize = 16.dp,
+)
+
+/**
+ * Emoji reakce v čipu. Vlastní emoji (prémiová reakce) jako statický obrázek z TDLib
+ * (`CustomEmojiRepository`, `stillFileId`: `.webp` nebo náhled animace — animace hodinky
+ * nepřehrávají, jako televize), dokud se nestáhne náhradní emoji, za které stojí (zná ho až
+ * repository; reakce nese jen id, proto do té doby hvězdička). Dřív hodinky reakce vlastními emoji
+ * vynechávaly úplně a čip chyběl.
+ */
+@Composable
+private fun ReactionEmoji(emoji: String) {
+    val customId = customEmojiIdOf(emoji)
+    if (customId == null) {
+        Text(emoji, style = WEAR_REACTION_CHIP.emojiStyle)
+        return
+    }
+    // Klíč podle id: `produceState` s klíči restartuje jen producenta a hodnota by zůstala
+    // z minulého emoji (recyklovaná položka seznamu).
+    key(customId) {
+        val repository = koinInject<CustomEmojiRepository>()
+        val custom by produceState<CustomEmoji?>(null) { value = repository.customEmoji(customId) }
+        val sizePx = with(LocalDensity.current) { WEAR_REACTION_CHIP.customEmojiSize.roundToPx() }
+        val image = custom?.stillFileId?.let { rememberPhotoBitmap(it, sizePx) }
+        if (image != null) {
+            Image(
+                image,
+                contentDescription = custom?.emoji,
+                contentScale = ContentScale.Fit,
+                // Jednobarevné emoji (`needsRepainting`) dostane barvu popředí, jinak by bylo neviditelné.
+                colorFilter = if (custom?.tinted == true) ColorFilter.tint(MaterialTheme.colorScheme.onSurface) else null,
+                modifier = Modifier.size(WEAR_REACTION_CHIP.customEmojiSize),
+            )
+        } else {
+            Text(custom?.emoji ?: CUSTOM_REACTION_FALLBACK, style = WEAR_REACTION_CHIP.emojiStyle)
+        }
+    }
+}
+
+/** Náhradní znak vlastního emoji v reakci, dokud repository neřekne, za které emoji stojí. */
+private const val CUSTOM_REACTION_FALLBACK = "⭐"
 
 /**
  * Soubor: ikona, jméno a velikost místo slova „Soubor". Otevřít ho na hodinkách nejde (prohlížeče
@@ -964,10 +1037,11 @@ private fun MessageCall(call: MessageMedia.Call, outgoing: Boolean) {
  * počítat s barvou bubliny; tónový díl má vlastní plochu i popředí.
  */
 @Composable
-private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String) {
+private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String, snippet: String?) {
     val colors = MaterialTheme.colorScheme
-    // V soukromém chatu zpráva odesílatele nenese — je to protějšek, tedy název chatu.
-    val name = if (quote.isOutgoing) stringResource(Res.string.wear_message_you) else quote.senderName ?: chatTitle
+    // Autor a řádek citace: pravidla `quoteAuthor` a `quoteLine` z :client:ui-model (jako telefon
+    // a televize); [snippet] je úryvek, který odpovídající vybral.
+    val name = quote.quoteAuthor(chatTitle).resolve()
     Column(
         Modifier
             .fillMaxWidth()
@@ -988,7 +1062,7 @@ private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String) {
             )
         }
         Text(
-            quote.summaryText().resolve(),
+            quote.quoteLine(snippet).resolve(),
             style = MaterialTheme.typography.labelSmall,
             color = colors.onTertiaryContainer.copy(alpha = 0.8f),
             maxLines = 1,
@@ -1066,7 +1140,7 @@ private fun bubbleShape(outgoing: Boolean, joinsPrevious: Boolean, joinsNext: Bo
  * `shownVideo` — bez spoileru, citlivého a mizejícího obsahu). `when` bez `else`: nový druh
  * přílohy se tu musí rozhodnout.
  */
-private fun ChatMessage.phoneOnlyOnWear(photo: MessageMedia.Photo?, video: MessageMedia.Video?): Boolean {
+internal fun ChatMessage.phoneOnlyOnWear(photo: MessageMedia.Photo?, video: MessageMedia.Video?): Boolean {
     // Seznam úkolů a widget hodinky nekreslí (anketu ano); popis je v řádku.
     if (checklist != null || widget != null) return true
     return when (val attachment = media) {
@@ -1093,5 +1167,70 @@ private fun PhoneOnlyNotice(text: String, outgoing: Boolean) {
         Icon(painterResource(Res.drawable.smartphone_24dp), contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(4.dp))
         Text(text, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * Album fotek a videí jako mřížka v kartě zprávy: nejvýš čtyři dlaždice po dvou, u lichého počtu
+ * poslední přes celou šířku (půlka výšky), a když je jich víc, na čtvrté „+N". Na kulatém displeji
+ * víc dlaždic nedává smysl — celé album ukáže prohlížeč po ťuknutí na fotku, nebo telefon.
+ */
+@Composable
+private fun AlbumGrid(album: List<ChatMessage>) {
+    val shown = album.take(ALBUM_TILES)
+    val more = album.size - shown.size
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ALBUM_GAP)) {
+        shown.chunked(2).forEachIndexed { rowIndex, row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ALBUM_GAP)) {
+                row.forEachIndexed { index, item ->
+                    val last = rowIndex * 2 + index == shown.lastIndex
+                    AlbumTile(
+                        item.media,
+                        Modifier.weight(1f).aspectRatio(if (row.size == 1) 2f else 1f),
+                    ) {
+                        if (last && more > 0) {
+                            // Ztmavení z pozadí hodinek (černé), na něm popředí pozadí.
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+                                Text(stringResource(Res.string.wear_album_more, more), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Kolik dlaždic alba se na hodinkách ukáže; zbytek nese „+N". */
+private const val ALBUM_TILES = 4
+
+/** Spára mezi dlaždicemi alba. */
+private val ALBUM_GAP = 2.dp
+
+/**
+ * Náhled odkazu pod textem: web (název, jinak doména — `siteLabel` z :client:ui-model, jako
+ * telefon a televize) a nadpis, a když ho stránka nemá, popis. Obrázek náhledu se na hodinkách
+ * nestahuje (displej je malý a šly by data); celý článek otevře ťuknutí v telefonu, stejně jako
+ * odkaz v textu.
+ */
+@Composable
+private fun LinkPreviewCard(preview: LinkPreview, outgoing: Boolean, onOpenLink: (String) -> Unit) {
+    val content = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    // Akcent na tónové bublině kontrast nezaručuje (CLAUDE.md): v odchozí barva popředí bubliny.
+    val accent = if (outgoing) content else MaterialTheme.colorScheme.primary
+    val site = preview.siteLabel()
+    val headline = preview.title?.takeIf { it.isNotBlank() } ?: preview.description?.takeIf { it.isNotBlank() }
+    if (site == null && headline == null) return
+    Column(
+        Modifier
+            .padding(top = 4.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(content.copy(alpha = 0.08f))
+            .clickable { onOpenLink(preview.url) }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+    ) {
+        site?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        headline?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = content, maxLines = 2, overflow = TextOverflow.Ellipsis) }
     }
 }

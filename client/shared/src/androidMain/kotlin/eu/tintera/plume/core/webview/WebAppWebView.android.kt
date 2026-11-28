@@ -146,3 +146,5 @@ private fun clearWhenProfileChanged(context: Context, profile: String, then: () 
 private val logger = Logger.withTag("WebAppWebView")
 private const val PREFERENCES = "webapp_webview"
 private const val KEY_LAST_PROFILE = "last_profile"
+
+actual val webAppWebViewAvailable: Boolean = true

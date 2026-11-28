@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.siteLabel
 import eu.tintera.plume.ui.model.hasOriginLabel
 import eu.tintera.plume.features.conversation.aspectRatio
 
@@ -243,7 +244,8 @@ internal data class LinkPreviewMessageItem(
 @Composable
 internal fun PreviewInfo(preview: LinkPreview, accent: Color, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        preview.siteName?.let {
+        // Název webu, a když ho server nepošle, doména (`siteLabel` z :client:ui-model, jako televize).
+        preview.siteLabel()?.let {
             Text(
                 text = it,
                 style = MaterialTheme.typography.labelLarge,

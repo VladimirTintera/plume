@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.resources.sender_you
 import androidx.compose.animation.Crossfade
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
@@ -38,7 +39,6 @@ import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.asTimeOfDay
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.tv_message_you
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -194,7 +194,7 @@ fun ChatPreview(chat: ChatSummary?, preview: ChatPreviewData?, modifier: Modifie
 @Composable
 private fun PreviewMessage(message: ChatMessage, chatTitle: String) {
     val sender = when {
-        message.isOutgoing -> stringResource(Res.string.tv_message_you)
+        message.isOutgoing -> stringResource(Res.string.sender_you)
         else -> message.senderName?.takeIf { it != chatTitle }
     }
     Column(Modifier.fillMaxWidth()) {

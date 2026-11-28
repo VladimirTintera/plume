@@ -450,6 +450,27 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   `AnimatedEmojies` a videosamolepka z `PandaVideo` (`sendSticker`) náhledem. Statická samolepka
   neověřená (dekóduje ji tentýž `BitmapFactory`, WebP umí).
 
+## Alba
+
+- **Album fotek a videí je jedna karta s mřížkou** (`AlbumGrid`, `AlbumTile`), ne bublina na
+  každou fotku. Dřív hodinky alba neseskupovaly vůbec a album deseti fotek bylo deset bublin
+  pod sebou. Seskupuje `groupAlbums` z `:client:ui-model` (jako telefon a televize)
+  v `conversationEntries`; položka nese `album` (od nejstarší) a `message` — zprávu s popiskem,
+  jinak první, ke které se vztahuje odpověď a nabídka. Klíč položky je nejstarší zpráva alba.
+- **Album souborů nebo hudby hodinky neseskupují** — jejich řádky se v bublině kreslí po jedné
+  zprávě, takže zůstávají samostatné bubliny.
+- **Mřížka má nejvýš čtyři dlaždice po dvou**, u lichého počtu je poslední přes celou šířku
+  (poměr 2 : 1), při víc fotkách nese čtvrtá „+N" na ztmavení z pozadí hodinek (Wear M3 roli
+  `scrim` nemá). Na kulatém displeji víc dlaždic nedává smysl; dlaždice je čtverec ořezaný na
+  střed (`ContentScale.Crop`), kdežto samostatná fotka drží poměr stran.
+- **Dlaždice se načítá a otevírá jako fotka v bublině** (minináhled hned, zmenšená varianta po
+  stažení, ťuknutí otevře prohlížeč sdíleným prvkem). Skrytá fotka nebo video (spoiler,
+  citlivé, mizející) zůstane jen plochou.
+- **Karta alba má anatomii jako ostatní** (fáze 8 v `sdilene-ui.md`): mřížka je kotva od kraje ke
+  kraji, popisek tělo pod ní, metadata (`messageMeta` nad celým albem) pod kartou.
+- Ověřeno 28. 11. 2026 na `Plume_Wear` v Notifikátorovi (album pěti fotek od testovacího bota):
+  mřížka 2 × 2 s „+1", popisek v téže kartě, ťuknutí na dlaždici otevře fotku přes celý displej.
+
 ## Ankety a kvízy
 
 - **Hlasování v bublině** (`MessagePoll`, `ChatMessage.poll`): druh ankety, otázka, odpovědi,
@@ -499,6 +520,35 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 - **Ověřeno na emulátoru 2026-10-24**: zpráva od bota s holou adresou a `<a href>` (oba podtržené),
   ťuknutí na odkaz → „Telefon není dostupný" (emulátor bez telefonu). Otevření v telefonu
   neověřené.
+
+## Reakce vlastními emoji
+
+- **Čip reakce vlastním emoji kreslí obrázek** (`ReactionEmoji`): statický obrázek z TDLib
+  (`CustomEmojiRepository` z `core`, `stillFileId` — `.webp` nebo náhled animace; animace hodinky
+  nepřehrávají, jako televize), jednobarevné emoji tónované barvou popředí. Do stažení náhradní
+  emoji, za které vlastní stojí (zná ho až repository, reakce nese jen id — do té doby „⭐").
+  Dřív hodinky reakce vlastními emoji vynechávaly úplně a čip chyběl.
+- **`produceState` je pod `key(id)`**: s klíči by restartoval jen producenta a recyklovaná
+  položka by ukázala emoji z minulé zprávy (táž past jako `rememberFileBitmap`).
+- **Odznak počtu menším písmem a zkráceně** (`countText = compactCountText(…)`, `labelSmall`
+  9 sp, `badgeRoom` 8 dp): u kanálu se čtyřmístný počet nevešel, `labelSmall` hodinek byl na
+  odznak velký a jeho černý podklad zakryl horní půlku emoji. Totéž by udělaly i obyčejné reakce
+  s velkým počtem — chyba čipu od fáze 7c, ne jen vlastních emoji.
+- Ověřeno 28. 11. 2026 na `Plume_Wear` v kanálu Total Glitch (otevřen intentem): reakce
+  vlastními emoji jako obrázky (kočka, podání ruky), počty „5.2K", „2.2K", „1.4K" nad kolečkem.
+
+## Náhled odkazu
+
+- **Pod textem karta s webem a nadpisem** (`LinkPreviewCard`), dřív náhled na hodinkách nebyl
+  vůbec a zpráva s odkazem byla jen text. Web je `siteLabel` z `:client:ui-model` (název od
+  serveru, jinak doména bez „www.", jako telefon a televize), pod ním nadpis, a když ho stránka
+  nemá, popis; dva řádky.
+- **Obrázek náhledu se nestahuje** — displej je malý a šla by data; ťuknutí na kartu otevře
+  odkaz v telefonu, stejně jako odkaz v textu.
+- **Akcent jen v příchozí bublině**, v odchozí barva popředí bubliny (kontrast `primary` na
+  `primaryContainer` M3 nezaručuje, CLAUDE.md).
+- Ověřeno 28. 11. 2026 na `Plume_Wear` v Notifikátorovi (zpráva s odkazem na telegra.ph): karta
+  „Telegraph · Telegraph API" v odchozí bublině.
 
 ## Tlačítka botů
 

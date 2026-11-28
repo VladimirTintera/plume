@@ -426,6 +426,13 @@ Poznatky v `docs/poznatky/desktop.md`. Co chybí, zhruba podle důležitosti:
   „Jazyk aplikace").
 - **Úprava fotky, profilové video, mini aplikace (WebView), poloha, QR čtečka, kalendář,
   kontakty** — vše `actual`, které dnes říká „neumí".
+  Mini aplikace dnes jen řeknou, že na desktopu nejdou (`webAppWebViewAvailable`).
+  Nejschůdnější cesta podle rešerše (11/2026, neověřená): JCEF z runtime `jbrsdk_jcef` (JBR už
+  kvůli titulku máme; +~145 MB DMG, +~180 MB MSI), přímo API `org.cef`, jeden `CefRequestContext`
+  na účet, mini aplikace v `<iframe>` lokální hostitelské stránky (`telegram-web-app.js` pak mluví
+  přes `parent.postMessage` jako na web.telegram.org, skript na začátku dokumentu netřeba)
+  a navigace přes `onBeforeBrowse`. Knihovny KCEF i compose-webview-multiplatform jsou mrtvé,
+  ComposeNativeWebView vyžaduje vlastní okno (Tao) místo JBR.
 - ~~**Desktopové chování**~~ — hotovo: nabídka „Chaty" se zkratkami v liště macOS
   (`docs/poznatky/navigace.md`, „Klávesové zkratky"), pamatovaná velikost okna, ikona
   v oznamovací oblasti a jedna instance (`docs/poznatky/desktop.md`).
@@ -461,12 +468,17 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
   „… · ukáže jen telefon" pro přílohy, které televize a hodinky nenakreslí, i u zprávy s popiskem.
 - [x] **Jméno odesílatele a bloky na televizi** (28. 11. 2026) — sdílené `showsSenderName`,
   stažené rohy bublin v bloku a soustředný prstenec fokusu.
-- [ ] **Další návrhy (28. 11. 2026):** alba na hodinkách (dnes každá fotka zvlášť), televize kreslí
-  samolepku, polohu, kontakt a hovor sama místo řádku „ukáže jen telefon", náhled odkazu na
-  hodinkách, sdílené pravidlo autora a řádku citace, testy převodu na platformu pro televizi
-  a hodinky (případně snímkové testy bublin).
-- [ ] **Nálezy z průzkumu:** hodinky vynechávají reakce vlastními emoji (ověřeno v kódu, filtr
-  `customEmojiIdOf` v `MessageMetaRow`; obrázek z TDLib tam nakreslit neumí); neověřené: na
+- [x] **Alba na hodinkách** (28. 11. 2026) — jedna karta s mřížkou místo bubliny na každou fotku.
+- [x] **Televize kreslí samolepku, polohu, kontakt a hovor** (28. 11. 2026).
+- [x] **Náhled odkazu na hodinkách** (28. 11. 2026) — karta s webem a nadpisem, sdílený `siteLabel`.
+- [x] **Autor a řádek citace** (28. 11. 2026) — sdílené `quoteAuthor` a `quoteLine`.
+- [x] **Testy převodu na platformu pro televizi a hodinky** (28. 11. 2026) — `TvMappingTest`, `WearMappingTest` v `check`.
+- [x] **Pilot snímkových testů** (28. 11. 2026) — sdílené komponenty v jvmTest `:client:shared`, reference z Linuxu (CI).
+- [x] **Snímkové testy bublin telefonu** (28. 11. 2026) — skutečný builder a bloky konverzace, `StillItemScope`.
+- [ ] **Snímkové testy zpráv s médii** — fotka, video, hlasovka; `FileImageLoader` s pevnými obrázky.
+- [ ] **Snímkové testy televize a hodinek** (Robolectric + Roborazzi) — až se pilot osvědčí.
+- [x] **Reakce vlastními emoji na hodinkách** (28. 11. 2026) — obrázek z `CustomEmojiRepository`, zkrácený počet v odznaku.
+- [ ] **Nálezy z průzkumu (neověřené):** na
   telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`
   na telefonu možná drží náhled předchozího videa (`produceState` s `value != null`).
 

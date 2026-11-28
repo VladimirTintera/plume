@@ -1,5 +1,7 @@
 package eu.tintera.plume.wear
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.shape.CircleShape
 import eu.tintera.plume.ui.model.formatDuration
@@ -127,6 +129,50 @@ private fun MessageImage(
                 } else {
                     Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(width, height))
                 }
+            }
+            overlay()
+        }
+    }
+}
+
+/**
+ * Dlaždice alba: snímek ořezaný na střed do tvaru, který dá [modifier] (čtverec, půlka), jinak
+ * jako [MessagePhoto] — minináhled hned, zmenšená varianta po stažení, fotka se otevírá přes
+ * celý displej. Video má značku přehrát. Skrytá fotka nebo video (spoiler, citlivé, mizející)
+ * zůstane jen plochou: odkrývat hodinky neumí.
+ */
+@Composable
+fun AlbumTile(media: MessageMedia?, modifier: Modifier = Modifier, overlay: @Composable BoxScope.() -> Unit = {}) {
+    val photo = media?.shownPhoto()
+    val video = media?.shownVideo()
+    val fileId = photo?.fileId ?: video?.thumbnailFileId
+    val minithumbnail = photo?.minithumbnail ?: video?.minithumbnail
+    BoxWithConstraints(modifier.clipToBounds().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        val bitmap = fileId?.let { rememberPhotoBitmap(it, constraints.maxWidth) }
+        val preview = remember(minithumbnail) {
+            minithumbnail?.let { BitmapFactory.decodeByteArray(it.jpeg, 0, it.jpeg.size)?.asImageBitmap() }
+        }
+        val image = bitmap ?: preview
+        val transition = LocalPhotoTransition.current?.takeIf { photo != null }
+        val click = transition?.let { { it.open(OpenedPhoto(photo!!.fileId, photo.width, photo.height, image)) } }
+        Box(Modifier.fillMaxSize().then(if (click != null) Modifier.clickable(onClick = click) else Modifier)) {
+            image?.let {
+                if (transition != null) {
+                    SharedPhoto(transition, photo!!.fileId, it, Modifier.fillMaxSize())
+                } else {
+                    Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                }
+            }
+            if (video != null) {
+                Icon(
+                    painterResource(Res.drawable.play_arrow_24dp),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.8f), CircleShape)
+                        .padding(4.dp)
+                        .size(16.dp),
+                )
             }
             overlay()
         }

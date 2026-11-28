@@ -2916,6 +2916,8 @@
     <string name="webapp_title">Mini aplikace</string>
     <string name="webapp_not_found">Tahle mini aplikace neexistuje nebo ji bot už nemá.</string>
     <string name="webapp_load_failed">Mini aplikaci se nepodařilo otevřít.</string>
+    <string name="webapp_unsupported_title">Mini aplikace na desktopu zatím nejdou</string>
+    <string name="webapp_unsupported_text">Plume na desktopu zatím neumí zobrazit webovou stránku uvnitř aplikace. Otevři mini aplikaci v Plume na telefonu nebo tabletu.</string>
     <string name="webapp_close_confirm_title">Zavřít mini aplikaci?</string>
     <string name="webapp_close_confirm_text">Neuložené změny se můžou ztratit.</string>
     <string name="webapp_location_title">Sdílet polohu s %1$s?</string>
@@ -4867,6 +4869,7 @@
     <string name="wear_message_sending">Odesílání…</string>
     <string name="wear_message_failed">Neodesláno</string>
     <string name="wear_day_time">%1$s · %2$s</string>
+    <string name="wear_album_more">+%1$d</string>
     <string name="wear_reactions_title">Reakce</string>
     <string name="wear_reactions_none">Reakce tu nejdou.</string>
     <string name="wear_message_reply">Odpovědět na zprávu</string>
@@ -4922,7 +4925,6 @@
     <string name="wear_complication_signed_out">Plume: nepřihlášeno</string>
     <string name="wear_tile_all_chats">Všechny</string>
     <string name="wear_logout">Odhlásit</string>
-    <string name="wear_message_you">Vy</string>
     <string name="wear_bot_button_phone_only">Tohle tlačítko otevři v telefonu</string>
     <string name="wear_opened_on_phone">Otevřeno v telefonu</string>
     <string name="wear_phone_unavailable">Telefon není dostupný</string>
@@ -5211,7 +5213,6 @@
     <string name="tv_conversation_failed">Zprávy se nepodařilo načíst.</string>
     <string name="tv_message_unsupported">Tuhle zprávu zatím ukáže jen telefon.</string>
     <string name="content_phone_only">%1$s · ukáže jen telefon</string>
-    <string name="tv_message_you">Ty</string>
     <string name="tv_comments_title">Komentáře</string>
     <string name="tv_comments_empty">Zatím žádné komentáře</string>
     <string name="tv_comments_off">Tenhle kanál komentáře nemá</string>

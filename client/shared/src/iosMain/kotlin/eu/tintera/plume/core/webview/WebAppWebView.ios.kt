@@ -158,3 +158,5 @@ private val LOCAL_SCHEMES = setOf("about", "blob", "data")
 private const val PROXY_SCRIPT =
     "window.TelegramWebviewProxy = { postEvent: function (eventType, eventData) { " +
         "window.webkit.messageHandlers.$HANDLER.postMessage({ eventType: eventType, eventData: eventData }); } };"
+
+actual val webAppWebViewAvailable: Boolean = true

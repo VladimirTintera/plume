@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.quoteAuthor
 import eu.tintera.plume.core.ui.orText
 import eu.tintera.plume.ui.model.describeText
 import eu.tintera.plume.ui.model.summaryText
@@ -271,12 +272,9 @@ private fun QuoteLines(message: ChatMessage, partnerName: String?, accent: Color
             modifier = Modifier.padding(end = 4.dp).size(QUOTE_ICON_SIZE),
         )
         Text(
-            text = when {
-                message.isOutgoing -> stringResource(Res.string.sender_you)
-                // Ve skupině nese jméno sama zpráva; v soukromém chatu je odesílatel
-                // vždycky protějšek, takže se vezme název chatu.
-                else -> message.senderName ?: partnerName ?: stringResource(Res.string.conversation_reply)
-            },
+            // „Vy", ve skupině jméno ze zprávy, v soukromém chatu protějšek, jinak „Odpověď" —
+            // pravidlo `quoteAuthor` z :client:ui-model, totéž jako televize a hodinky.
+            text = message.quoteAuthor(partnerName).resolve(),
             style = MaterialTheme.typography.labelLarge,
             color = accent,
             maxLines = 1,

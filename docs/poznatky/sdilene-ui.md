@@ -323,7 +323,8 @@ v `docs/navrh-sdilene-ui.md`.
   dokud se nerozhodne. `PaidPreview` a `DiceStake` podtypy `MessageMedia` nejsou (jen vnořené
   třídy), do `when` nepatří — překladač to hlásí jako „Check for instance is always false".
 - **Televize** dřív u řady druhů psala obecné „Tuhle zprávu zatím ukáže jen telefon"; teď
-  konkrétně (poloha s názvem místa, kontakt se jménem, druh hovoru, samolepka s emoji). Animované
+  konkrétně. Samolepku, polohu, kontakt a hovor od té doby kreslí sama (viz „Samolepka, poloha,
+  kontakt a hovor" v `android-tv.md`), řádek zůstal u citlivé samolepky. Animované
   emoji a kostka jsou znakem (`describeText`), řádek nepotřebují. Obecná věta zůstala jen jako
   poslední záloha pro obsah bez textu i popisu. Anketa, seznam úkolů a widget mají řádek
   (hlasovat a odškrtávat jde jen na telefonu).
@@ -360,6 +361,110 @@ v `docs/navrh-sdilene-ui.md`.
 - **Ověřeno 28. 11. 2026** na `Plume_TV_Play` ve skupině „Plume test dvou uctu": blok druhého
   účtu začíná jménem „Pixel 7 Pro" u první zprávy, další jdou bez jména se staženými rohy vlevo,
   vlastní „Archiv test 1/2" se staženými rohy vpravo, prstenec je sleduje.
+
+## Text počtu v čipu reakce
+
+- **`ReactionChip(countText = …)`**: telefon nechává celé číslo (výchozí), televize a hodinky
+  posílají zkrácený zápis (`compactCountText`, „4,7 tis."). Televize ho měla ve vlastní pilulce
+  před sdílením čipu (fáze 6) a se sdíleným čipem o něj přišla; u kanálů s tisíci reakcemi
+  odznak přerůstal čip.
+
+## Popisek webu v náhledu odkazu
+
+- **`siteLabel` (`ui-model`)**: název webu od serveru (`siteName`), a když chybí, doména z adresy
+  bez „www." (`hostOf`, čtená z textu adresy — `commonMain` nemá `java.net.URI`). Dřív doménu
+  jako zálohu měla jen televize (vlastní `hostOf` přes `URI`), telefon nad nadpisem nechal
+  prázdno a hodinky náhled neměly vůbec. Teď ji berou všechny tři; adresa bez tečky v doméně
+  (`tg://…`) popisek nemá.
+
+## Autor a řádek citace
+
+- **`quoteAuthor` (`ui-model`)**: u vlastní zprávy „Vy" (`sender_you`), ve skupině jméno, které
+  nese zpráva, v soukromém chatu protějšek (název chatu — zpráva tam jméno nenese), jinak
+  „Odpověď". Dřív televize psala „Ty" (vlastní `tv_message_you`, i v náhledu chatu), hodinky měly
+  vlastní `wear_message_you` a obě bez zálohy „Odpověď" (prázdný název dal prázdné jméno). Oba
+  vlastní texty zmizely, televize píše „Vy" i v náhledu chatu.
+- **`quoteLine` (`ui-model`)**: úryvek, který odpovídající vybral (`replyQuote` ODPOVĚDI, ne
+  citované zprávy), jinak citovaná zpráva jedním řádkem (`summaryText`). Úryvek dřív bral jen
+  telefon; televize a hodinky ukázaly začátek celé zprávy, i když se citovala věta z jejího konce.
+- **Telefon si nechal vlastní text citace** (celý text s vlastními emoji místo jednoho řádku
+  `summaryText`) a zástupnou „Smazanou zprávu"; ze sdíleného bere autora.
+
+## Testy převodu na platformu (televize a hodinky)
+
+- **Pravidla testuje `ui-model`, převod na platformu testy vstupních bodů**: `WearMappingTest`
+  (`wearApp/src/test`: položky konverzace od nejstarší s předěly dne a času, alba jen u fotek
+  a videí, bloky, „přečteno", `phoneOnlyOnWear`) a `TvMappingTest` (`tvApp/src/test`: obrácený
+  seznam s předělem dne ZA první zprávou dne, album jako jedna položka, bloky, `phoneOnlyOnTv`,
+  tvar bubliny v bloku). Testované funkce jsou kvůli tomu `internal`, ne `private`.
+- **Běží v `check`** (`testDebugUnitTest`), takže v CI bez dalšího nastavení (`check -x lint`
+  v `build.yml`).
+- **`kotlin-test` u unit testů aplikace potřebuje `kotlin-test-junit`**: AGP si variantu sám
+  nevybere (na rozdíl od KMP `jvmTest`) a `kotlin.test.Test` pak nejde přeložit („Unresolved
+  reference 'Test'").
+- **Časy v testech kolem poledne UTC** (`86_400 * 20_000 + 43_200`): předěl dne počítá
+  s časovým pásmem systému, poledne je od půlnoci daleko v každém rozumném pásmu.
+- Snímky komponent hlídá pilot níž („Snímkové testy"); televize a hodinky zatím ne.
+
+## Snímkové testy
+
+Sdílené komponenty (čip reakce, ikona doručení, avatar bez fotky, karta se stejnou šířkou,
+vlna hlasovky) a bubliny telefonu v tématu a písmu telefonu, světlý a tmavý motiv vedle sebe v jednom snímku.
+`SharedComponentsScreenshotTest` a pomocník `Screenshots.kt` v jvmTest `:client:shared`,
+reference v `client/shared/src/jvmTest/screenshots/`. **Bez nové knihovny**: headless scéna
+Compose Desktop (`runDesktopComposeUiTest`), `captureToImage()` → PNG přes Skia, porovnání po
+pixelech přes `ImageIO`.
+
+- **Reference jsou z LINUXU (CI).** Skia kreslí text na macOS jinak (vyhlazování, hinting), takže
+  snímek z Macu by na CI neprošel. Na Linuxu se porovnává, jinde se snímky jen kreslí do
+  `client/shared/build/screenshots/` k prohlédnutí (porovnání vynutí `-Pscreenshots.verify`).
+  Na tomtéž stroji je vykreslení deterministické — dvě JVM po sobě daly shodné bajty.
+- **Nová nebo změněná reference = kolo přes CI.** Test bez reference nebo s rozdílem spadne a CI
+  nahraje artefakt `screenshots` (skutečné snímky a mapy rozdílů `*.diff.png`, rozdíl červeně).
+  `.github/scripts/screenshots-from-ci.sh` je z posledního neúspěšného běhu větve zkopíruje mezi
+  reference; **před commitem se prohlédnou**, skript přijme cokoli. Na Linuxu jde zapsat rovnou
+  `./gradlew :client:shared:jvmTest -Pscreenshots.record`. Docker by šel taky, ale build chce
+  Android SDK i s NDK (konfigurace `:ai-llamacpp-android`), takže kolo přes CI je levnější.
+- **PR s novým snímkovým testem se slučuje až S referencemi**, ne s tím, že dorazí v dalším PR.
+  Build na `pull_request` staví sloučení s `main`, takže test bez reference po sloučení shodí
+  Build na `main` i v každém cizím PR, dokud reference nedorazí. Tak dopadl
+  VladimirTintera/plume#214 (bubliny), reference přinesl až #215.
+- **Tolerance**: pixel se liší, když se některý kanál liší o víc než 8, snímek, když takových je
+  přes 0,1 %. Kryje vyhlazování hran mezi stroji; ověřeno, že zvětšení vybrané reakce z 1,06 na
+  1,2 dá 5 % odlišných pixelů a mapa rozdílů ukáže právě ten čip.
+- **Bez emoji a fotek.** Emoji bere Skia ze systémového písma (na každém stroji jiné), v čipu je
+  proto barevné kolečko; fotka by chtěla `FileImageLoader`. Text jen v písmech aplikace
+  (`appTypography`), jazyk angličtina (`Locale.ENGLISH`, Compose Resources na JVM ho berou
+  z `Locale.getDefault()`).
+- **Scéna 2048 × 2048 px při hustotě 2.** Výchozí `runComposeUiTest` má 1024 px a obsah, který se
+  nevejde, se SMÁČKNE, ne ořízne — avatar Uložených v tmavé půlce vyšel jako svislá pilulka.
+  Snímá se jen obsah (`testTag`), ne celé okno.
+- **Referenční snímky jsou vstup `jvmTest`** (`inputs.files(… .asFileTree)` v build skriptu),
+  jinak by po jejich výměně Gradle test považoval za aktuální. `inputs.dir` ne: na větvi bez
+  jediné reference adresář neexistuje a Gradle by úlohu shodil.
+- **Bubliny telefonu** (`BubbleScreenshotTest` v `features/conversation/items` jvmTestu): zprávy
+  jdou SKUTEČNÝM builderem (`conversationItems`) a kreslí je bloky konverzace
+  (`ConversationItemContent`) v obráceném `LazyColumn` jako na obrazovce — tvar bubliny v bloku,
+  barvy stran, jméno a tvář ve skupině, citace a přeposlání v hlavičce karty, formátování,
+  „upraveno" a odznaky doručení. Snímek tak hlídá i builder, nejen kresbu.
+  - **`StillItemScope`** je `ConversationItemScope` konverzace v klidu: nic nehraje, nepřilétá,
+    neodkrývá časy, akce se zahodí. Obrazovka ani ViewModel ve hře nejsou.
+  - **Předěly dne a času se vyhazují**: datum se píše vůči dnešku („Dnes") a čas v pásmu systému,
+    snímek by se měnil s datem a strojem. Hlídá je `ConversationItemsTest`.
+  - **Odznaky doručení chtějí `ConversationState.lastReadOutboxMessageId`**, ne pole v `ChatInfo`;
+    dokud je `null`, „odesláno" ani „přečteno" se nekreslí. „Přečteno" u starší zprávy je
+    `readReceiptFor` (na telefonu ťuknutí na ni).
+  - **Rozestup uvnitř bloku (`MESSAGE_SPACING`, 4 dp) dává seznam, ne bublina**
+    (`verticalArrangement` v `ConversationContent`), takže ho testovací `LazyColumn` musí mít
+    taky. Bez něj na sebe bubliny jednoho bloku na snímku dosedly a vypadalo to jako chyba
+    kresby; mezeru mezi bloky (12 dp) si bublina přidává sama, ta na snímku byla.
+  - **Výšku seznamu volí test**: obrácený `LazyColumn` drží zprávy dole a co se nevejde, uřízne
+    NAHOŘE (bez chyby). Po přidání zprávy nebo řádku se horní bublina snímku musí prohlédnout.
+  - **Kód (`Code`) je v systémovém neproporcionálním písmu**, na Linuxu CI jiném než na Macu;
+    porovnává se jen na CI, takže to nevadí, jen snímek z Macu vypadá jinak.
+- **Dál (roadmapa):** zprávy s médii (fotka, video, hlasovka chtějí `FileImageLoader`
+  s pevnými obrázky) a televize s hodinkami přes Robolectric + Roborazzi — mají jiné Material
+  knihovny a rozměry a JVM desktop je nevykreslí.
 
 ## Obrázky: `FileImageLoader`
 

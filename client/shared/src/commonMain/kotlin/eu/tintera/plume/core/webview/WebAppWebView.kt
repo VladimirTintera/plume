@@ -35,6 +35,12 @@ class WebAppViewController {
  * [profile] odděluje data WebView po účtech ([webAppProfileName]).
  * [backgroundColor] je RGB plochy pod stránkou, než se vykreslí.
  */
+/**
+ * Umí platforma [WebAppWebView]? Desktop vestavěný prohlížeč nemá; obrazovka mini aplikace tam
+ * místo načítání, které by nikdy neskončilo, řekne, že to nejde (`WebAppScreen`).
+ */
+expect val webAppWebViewAvailable: Boolean
+
 @Composable
 expect fun WebAppWebView(
     url: String,
