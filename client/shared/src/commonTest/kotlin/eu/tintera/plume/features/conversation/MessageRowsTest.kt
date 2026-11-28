@@ -117,41 +117,9 @@ class MessageRowsTest {
         (1..10).forEach { count -> assertEquals(count, albumRowSizes(count).sum()) }
     }
 
-    // --- Kde se hlásí „přečteno" (readBadgeRow) ---
+    // --- Kde se hlásí „přečteno": obal nad pravidlem z ui-model (MessageRulesTest) ---
 
-    private fun outgoing(id: Long) = message(id, sendState = SendState.Sent)
     private fun incoming(id: Long) = message(id, isOutgoing = false)
-
-    @Test
-    fun prectenoHlasiNejnovejsiMojeZprava() {
-        val rows = groupAlbums(listOf(outgoing(3), outgoing(2), incoming(1)))
-        assertEquals(3L, readBadgeRows(rows).firstOrNull()?.display?.id)
-    }
-
-    @Test
-    fun odpovedProtejskuOdznakSchova() {
-        // Protějšek napsal PO mojí zprávě, takže ji musel přečíst — odznak nemá co dodat.
-        val rows = groupAlbums(listOf(incoming(3), outgoing(2), outgoing(1)))
-        assertNull(readBadgeRows(rows).firstOrNull())
-    }
-
-    @Test
-    fun servisniOznameniOdznakNeschova() {
-        // „X se přidal do skupiny" nedokazuje, že si někdo něco přečetl.
-        val rows = groupAlbums(listOf(message(3, isService = true), outgoing(2), incoming(1)))
-        assertEquals(2L, readBadgeRows(rows).firstOrNull()?.display?.id)
-    }
-
-    @Test
-    fun bezOdchozichZpravNehlasiNikdo() {
-        val rows = groupAlbums(listOf(incoming(2), incoming(1)))
-        assertNull(readBadgeRows(rows).firstOrNull())
-    }
-
-    @Test
-    fun prazdnaKonverzaceNespadne() {
-        assertNull(readBadgeRows(emptyList()).firstOrNull())
-    }
 
     @Test
     fun odznakNeseCeleAlbumPresJehoNejstarsiZpravu() {
@@ -443,41 +411,6 @@ class MessageRowsTest {
         assertFalse(showsLinkPreviewCard(withMedia))
         // A příloha sama taky ne — náhled je to, co bublinu drží.
         assertFalse(showsBareMedia(withMedia, album = null))
-    }
-
-    @Test
-    fun vyzadanyOdznakSeUkazeIUStarsiZpravy() {
-        val rows = groupAlbums(
-            listOf(
-                message(id = 5, sendState = SendState.Sent),
-                message(id = 3, sendState = SendState.Sent),
-                message(id = 2, sendState = SendState.Sent),
-            ),
-        )
-
-        val badges = readBadgeRows(rows, revealedMessageId = 2L).map { it.display.id }
-
-        // Automatický odznak u nejnovější zprávy zůstává, vyžádaný přibude.
-        assertEquals(listOf(5L, 2L), badges)
-    }
-
-    @Test
-    fun vyzadanyOdznakUNejnovejsiSeNezdvoji() {
-        val rows = groupAlbums(listOf(message(id = 5, sendState = SendState.Sent)))
-
-        assertEquals(listOf(5L), readBadgeRows(rows, revealedMessageId = 5L).map { it.display.id })
-    }
-
-    @Test
-    fun vyzadanyOdznakUCiziZpravyNeplati() {
-        val rows = groupAlbums(
-            listOf(
-                message(id = 5, sendState = SendState.Sent),
-                message(id = 2, isOutgoing = false),
-            ),
-        )
-
-        assertEquals(listOf(5L), readBadgeRows(rows, revealedMessageId = 2L).map { it.display.id })
     }
 
     @Test

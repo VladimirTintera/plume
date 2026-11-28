@@ -72,4 +72,61 @@ class MessageRulesTest {
         )
         assertEquals(UiText.Raw("Ahoj ▒▒▒▒▒"), message.summaryText())
     }
+
+    // --- Kde se hlásí „přečteno" (readBadgeItems) — skupiny z groupAlbums od nejnovější ---
+
+    private fun outgoing(id: Long, album: Long = 0L) = testMessage(id, outgoing = true, album = album).copy(sendState = SendState.Sent)
+    private fun incoming(id: Long) = testMessage(id)
+    private fun badges(messages: List<eu.tintera.plume.core.telegram.ChatMessage>, revealed: Long? = null) =
+        readBadgeItems(groupAlbums(messages), revealed) { it }.map { group -> group.first().id }
+
+    @Test
+    fun přečtenoHlásíNejnovějšíMojeZpráva() {
+        assertEquals(listOf(3L), badges(listOf(outgoing(3), outgoing(2), incoming(1))))
+    }
+
+    @Test
+    fun odpověďProtějškuOdznakSchová() {
+        // Protějšek napsal PO mojí zprávě, takže ji musel přečíst — odznak nemá co dodat.
+        assertEquals(emptyList(), badges(listOf(incoming(3), outgoing(2), outgoing(1))))
+    }
+
+    @Test
+    fun servisníOznámeníOdznakNeschová() {
+        // „X se přidal do skupiny" nedokazuje, že si někdo něco přečetl.
+        val service = testMessage(3).copy(isService = true)
+        assertEquals(listOf(2L), badges(listOf(service, outgoing(2), incoming(1))))
+    }
+
+    @Test
+    fun bezOdchozíchZprávNehlásíNikdo() {
+        assertEquals(emptyList(), badges(listOf(incoming(2), incoming(1))))
+        assertEquals(emptyList(), badges(emptyList()))
+    }
+
+    @Test
+    fun albumHlásíJakoCelek() {
+        // Skupina alba je jedna položka; vyžádat jde přes kteroukoli jeho zprávu.
+        val messages = listOf(incoming(9), outgoing(4, album = 7), outgoing(3, album = 7))
+        assertEquals(listOf(4L), badges(messages.drop(1)))
+        assertEquals(listOf(4L), badges(messages, revealed = 3L))
+    }
+
+    @Test
+    fun vyžádanýOdznakSeUkážeIUStaršíZprávy() {
+        // Automatický odznak u nejnovější zprávy zůstává, vyžádaný přibude.
+        assertEquals(listOf(5L, 2L), badges(listOf(outgoing(5), outgoing(3), outgoing(2)), revealed = 2L))
+    }
+
+    @Test
+    fun vyžádanýOdznakUNejnovějšíSeNezdvojí() {
+        assertEquals(listOf(5L), badges(listOf(outgoing(5)), revealed = 5L))
+    }
+
+    @Test
+    fun vyžádanýOdznakUCizíNeboServisníZprávyNeplatí() {
+        val service = testMessage(3).copy(isService = true, isOutgoing = true)
+        assertEquals(listOf(5L), badges(listOf(outgoing(5), service, incoming(2)), revealed = 2L))
+        assertEquals(listOf(5L), badges(listOf(outgoing(5), service, incoming(2)), revealed = 3L))
+    }
 }
