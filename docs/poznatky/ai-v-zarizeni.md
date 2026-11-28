@@ -1147,6 +1147,8 @@ funkce liší od návrhů odpovědí: sloh drhne, ale chybu uživatel VIDÍ dř�
 Týž sheet „Zkontrolovat a přepsat…" má vedle modelu v zařízení řadu **Telegram AI**: „Opravit
 chyby" (`fixTextWithAi`) a styly psaní od serveru (`composeTextWithAi`; `AiTextRepository`,
 `TdlAiTextRepository`). Text tu na rozdíl od zbytku téhle oblasti ODCHÁZÍ na server.
+Oprava PŘEPISU hlasovky (`fixRecognizedTextWithAi`) je táž repository, ale jiné místo — viz
+„Oprava přepisu modelem Telegramu" v `docs/poznatky/prohlizec-medii.md`.
 
 - **Dvě řady s nadpisy „V telefonu" / „Telegram AI"** — liší se tím podstatným, kam text jde.
   Nadpisy jen když jsou řady dvě. Poznámka pod výsledkem se řídí volbou: „Text upravuje

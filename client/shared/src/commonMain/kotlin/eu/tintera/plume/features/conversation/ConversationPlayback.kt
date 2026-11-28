@@ -24,9 +24,11 @@ import eu.tintera.plume.core.telegram.OnDeviceFix
 import eu.tintera.plume.core.telegram.TranscribeOffer
 import eu.tintera.plume.core.telegram.transcribeOffer
 import eu.tintera.plume.core.telegram.userMessage
+import eu.tintera.plume.core.telegram.AiTextRepository
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.transcribe_failed
+import eu.tintera.plume.resources.transcript_fix_failed
 import eu.tintera.plume.resources.transcript_language_download_failed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,6 +73,8 @@ internal class ConversationPlayback(
     private val localTranscripts: LocalTranscripts?,
     private val onDeviceAi: OnDeviceAi?,
     private val speechToText: SpeechToText?,
+    /** Oprava přepisu modelem Telegramu ([fixTranscript]); bez něj se nenabízí. */
+    private val aiText: AiTextRepository?,
     /** Video v náhledu odkazu se od času v textu otevře na webu, touž cestou jako odkaz. */
     private val openLink: (url: String) -> Unit,
     private val logger: Logger,
@@ -165,6 +169,9 @@ internal class ConversationPlayback(
     /** Stahuje se jazyk pro rozpoznávač na žádost z bubliny ([downloadSpeechLanguage])? */
     private val speechDownloading = MutableStateFlow(false)
 
+    /** Zprávy, jejichž přepis se právě opravuje ([fixTranscript]). */
+    private val fixing = MutableStateFlow<Set<Long>>(emptySet())
+
     /**
      * Všechno, co rozhoduje o přepisu záznamu, v jednom toku: Premium, zkušební přepisy, jestli
      * přepíše telefon, a přepisy z telefonu v tomhle chatu. Jeden tok: bubliny ho čtou přes
@@ -184,7 +191,18 @@ internal class ConversationPlayback(
         },
         localTranscripts?.state?.map { all -> all.filterKeys { it.first == chatId }.mapKeys { it.key.second } }
             ?: flowOf(emptyMap()),
-    ) { premium, trial, onDevice, local -> TranscribeContext(premium, trial, onDevice.available, onDevice.fix, local) }
+        combine(fixing, state.map { it.info?.isSecret == true }.distinctUntilChanged()) { fixing, secret -> fixing to secret },
+    ) { premium, trial, onDevice, local, (fixingIds, secret) ->
+        TranscribeContext(
+            isPremium = premium,
+            trial = trial,
+            onDevice = onDevice.available,
+            onDeviceFix = onDevice.fix,
+            local = local,
+            canFix = aiText != null && localTranscripts != null && !secret,
+            fixing = fixingIds,
+        )
+    }
         .stateIn(scope, SharingStarted.Eagerly, TranscribeContext(chatRepository.isPremium.value, chatRepository.speechTrial.value))
 
     /**
@@ -255,6 +273,43 @@ internal class ConversationPlayback(
                 state.update { it.copy(notice = failure.userMessage(Res.string.transcribe_failed)) }
             }
         }
+    }
+
+    /**
+     * Opraví hotový přepis zprávy modelem Telegramu (`fixRecognizedTextWithAi`): chyby rozpoznání
+     * a interpunkci. Opravený jde do [LocalTranscripts] s `fixedByAi` — přepis od serveru ve
+     * zprávě zůstane a opravený ho při kreslení přebije; přežije i restart.
+     *
+     * Text odchází na server, proto jen na ťuknutí a nikdy v tajném chatu. Bez Premium má účet
+     * omezený počet oprav; po vyčerpání řekne hláška proč (`AICOMPOSE_FLOOD_PREMIUM`).
+     */
+    fun fixTranscript(messageId: Long) {
+        val ai = aiText ?: return
+        val local = localTranscripts ?: return
+        if (state.value.info?.isSecret == true || messageId in fixing.value) return
+        val text = currentTranscript(messageId)?.takeIf { !it.fixedByAi }?.text?.takeIf { it.isNotBlank() } ?: return
+        fixing.update { it + messageId }
+        scope.launch {
+            ai.fixTranscript(text)
+                .onSuccess { fixed -> local.set(chatId, messageId, SpeechTranscript.Done(fixed, fixedByAi = true)) }
+                .onFailure { failure ->
+                    logger.w(failure) { "Přepis zprávy $messageId se nepodařilo opravit." }
+                    state.update { it.copy(notice = failure.userMessage(Res.string.transcript_fix_failed)) }
+                }
+            fixing.update { it - messageId }
+        }
+    }
+
+    /** Hotový přepis zprávy, jak se kreslí: opravený, jinak od serveru, jinak z telefonu. */
+    private fun currentTranscript(messageId: Long): SpeechTranscript.Done? {
+        val local = localTranscripts?.get(chatId, messageId) as? SpeechTranscript.Done
+        if (local?.fixedByAi == true) return local
+        val server = when (val media = state.value.messages.firstOrNull { it.id == messageId }?.media) {
+            is MessageMedia.VoiceNote -> media.transcript
+            is MessageMedia.VideoNote -> media.transcript
+            else -> null
+        } as? SpeechTranscript.Done
+        return server ?: local
     }
 
     /**

@@ -107,6 +107,10 @@ internal class ScreenItemScope(
         }
 
         override fun localTranscript(messageId: Long): SpeechTranscript? = transcribeContext.value.local[messageId]
+
+        override fun canFixTranscript(): Boolean = transcribeContext.value.canFix
+
+        override fun fixingTranscript(messageId: Long): Boolean = messageId in transcribeContext.value.fixing
     }
 
     /** Rozbor textu zpráv pravidly ([findMessageContext]); čte a píše se jen na hlavním vlákně. */

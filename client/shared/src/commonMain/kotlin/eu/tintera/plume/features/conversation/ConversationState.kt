@@ -223,8 +223,15 @@ data class TranscribeContext(
     val onDevice: Boolean = false,
     /** Co by přepis v telefonu umožnilo, když [onDevice] není. */
     val onDeviceFix: OnDeviceFix? = null,
-    /** Přepisy z telefonu v tomhle chatu podle id zprávy. */
+    /** Přepisy z telefonu (a opravené modelem Telegramu) v tomhle chatu podle id zprávy. */
     val local: Map<Long, SpeechTranscript> = emptyMap(),
+    /**
+     * Jde hotový přepis opravit modelem Telegramu (`fixRecognizedTextWithAi`)? Ne v tajném chatu
+     * (TDLib to zakazuje) a ne bez úložiště, kam by oprava šla.
+     */
+    val canFix: Boolean = false,
+    /** Zprávy, jejichž přepis se právě opravuje. */
+    val fixing: Set<Long> = emptySet(),
 )
 
 /**

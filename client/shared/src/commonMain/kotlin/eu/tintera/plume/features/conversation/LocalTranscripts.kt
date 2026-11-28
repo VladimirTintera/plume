@@ -14,6 +14,9 @@ import kotlin.time.Clock
  * Přepisy hlasovek a koleček z modelu v telefonu. Server přepis ukládá do zprávy
  * (`speechRecognitionResult`), tenhle ne — zprávu na serveru měnit nejde.
  *
+ * **Leží tu i přepisy opravené modelem Telegramu** (`SpeechTranscript.Done.fixedByAi`), včetně
+ * opravy přepisu od serveru: ten ve zprávě zůstává původní a opravený ho přebíjí.
+ *
  * - **Hotový přepis se ukládá** ([AppSettings.storedTranscripts]), takže přežije restart:
  *   přepis v telefonu trvá vteřiny až desítky vteřin a dělat ho kvůli restartu znovu by
  *   zbytečně pálilo baterii. **Rozpracovaný a nepovedený jen v paměti** — po restartu se
@@ -44,7 +47,14 @@ class LocalTranscripts(private val settings: AppSettings, private val chats: Cha
         memory.update { it + ((chatId to messageId) to transcript) }
         val account = chats.savedMessagesChatId.value
         if (transcript !is SpeechTranscript.Done || account == null) return
-        val saved = StoredTranscript(account, chatId, messageId, transcript.text, Clock.System.now().toEpochMilliseconds())
+        val saved = StoredTranscript(
+            account,
+            chatId,
+            messageId,
+            transcript.text,
+            Clock.System.now().toEpochMilliseconds(),
+            fixedByAi = transcript.fixedByAi,
+        )
         settings.setStoredTranscripts(
             (settings.storedTranscripts.value.filterNot { it.accountId == account && it.chatId == chatId && it.messageId == messageId } + saved)
                 .sortedBy { it.savedAt }
@@ -56,7 +66,8 @@ class LocalTranscripts(private val settings: AppSettings, private val chats: Cha
         if (account == null) {
             emptyMap()
         } else {
-            stored.filter { it.accountId == account }.associate { (it.chatId to it.messageId) to SpeechTranscript.Done(it.text) }
+            stored.filter { it.accountId == account }
+                .associate { (it.chatId to it.messageId) to SpeechTranscript.Done(it.text, fixedByAi = it.fixedByAi) }
         }
 
     private companion object {

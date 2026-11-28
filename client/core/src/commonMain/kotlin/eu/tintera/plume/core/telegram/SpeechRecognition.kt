@@ -14,7 +14,12 @@ sealed interface SpeechTranscript {
     /** Server ještě přepisuje; [partial] je dosavadní text, na začátku prázdný. */
     data class Pending(val partial: String) : SpeechTranscript
 
-    data class Done(val text: String) : SpeechTranscript
+    /**
+     * Hotový přepis. [fixedByAi] = text prošel opravou modelem Telegramu
+     * (`fixRecognizedTextWithAi`: interpunkce, chyby rozpoznání) — opravený přebíjí přepis
+     * od serveru, který zůstává ve zprávě beze změny.
+     */
+    data class Done(val text: String, val fixedByAi: Boolean = false) : SpeechTranscript
 
     /** Přepis se nepovedl. Text chyby je od TDLib, uživateli se neukazuje — jen [reason]. */
     data class Failed(val reason: Reason) : SpeechTranscript {

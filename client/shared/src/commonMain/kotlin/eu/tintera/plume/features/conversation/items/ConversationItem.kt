@@ -146,6 +146,12 @@ internal interface ItemPlayback {
 
     /** Přepis záznamu z modelu v telefonu (`LocalTranscripts`); server ho nese ve zprávě. */
     fun localTranscript(messageId: Long): SpeechTranscript?
+
+    /** Jde hotový přepis opravit modelem Telegramu (ne v tajném chatu, viz `TranscribeContext.canFix`)? */
+    fun canFixTranscript(): Boolean
+
+    /** Opravuje se přepis téhle zprávy právě teď? */
+    fun fixingTranscript(messageId: Long): Boolean
 }
 
 /** Posudky nad textem zprávy: varování před podvodem a akce z textu (termín, účet, zásilka). Část [ConversationItemScope]. */

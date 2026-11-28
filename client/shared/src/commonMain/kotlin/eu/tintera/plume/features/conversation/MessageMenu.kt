@@ -702,6 +702,9 @@ private class InertItemScope(scope: ConversationItemScope) : ConversationItemSco
         override fun videoNoteSounding(messageId: Long): Boolean = false
 
         override fun soundingVideoNote(messageId: Long): SoundingVideoNote? = null
+
+        // Akce kopie nikam nevedou; tlačítko, které nic neudělá, by mátlo.
+        override fun canFixTranscript(): Boolean = false
     }
 
     override val motion: ItemMotion = object : ItemMotion by scope.motion {

@@ -1835,11 +1835,20 @@ internal fun MessageBodyScope.Attachment(
 internal fun MessageBodyScope.rememberTranscript(transcript: SpeechTranscript?, durationSeconds: Int): TranscriptState =
     rememberTranscriptState(
         key = message.id,
-        // Přepis od serveru nese zpráva; z telefonu leží zvlášť (`LocalTranscripts`).
-        transcript = transcript ?: items.playback.localTranscript(message.id),
+        // Přepis od serveru nese zpráva; z telefonu leží zvlášť (`LocalTranscripts`), stejně
+        // jako přepis opravený modelem Telegramu — ten přebíjí i přepis od serveru.
+        transcript = items.playback.localTranscript(message.id)
+            ?.takeIf { it is SpeechTranscript.Done && it.fixedByAi }
+            ?: transcript
+            ?: items.playback.localTranscript(message.id),
         offer = items.playback.transcribeOffer(durationSeconds),
         onTranscribe = { act(MessageAction.Transcribe) },
         onDownloadLanguage = { act(MessageAction.DownloadSpeechLanguage) },
+        fix = TranscriptFix(
+            available = items.playback.canFixTranscript(),
+            running = items.playback.fixingTranscript(message.id),
+            onFix = { act(MessageAction.FixTranscript) },
+        ),
     )
 
 /** Mřížka (nebo seznam) alba. [shape] je tvar mřížky bez bubliny; `null` uvnitř bubliny. */
