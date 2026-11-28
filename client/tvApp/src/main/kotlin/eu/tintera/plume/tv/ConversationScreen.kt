@@ -494,7 +494,11 @@ internal fun MessageRow(
         return
     }
     val outgoing = message.isOutgoing
-    val container = if (outgoing) colors.primaryContainer else colors.surfaceVariant
+    // Příchozí bublina (i karta s médiem, mizející zpráva a přepis pod kolečkem) v tlumené
+    // `surfaceContainerHigh`, ne `surfaceVariant`: bez metadat jde o čtení obsahu a světlejší
+    // šedá plocha přes celou šířku byla ze tří metrů nejtěžší věc na obrazovce. Text zůstává
+    // `onSurfaceVariant` — na tmavší ploše má kontrastu víc, ne míň.
+    val container = if (outgoing) colors.primaryContainer else TvColors.surfaces.containerHigh
     val content = if (outgoing) colors.onPrimaryContainer else colors.onSurfaceVariant
     val sender = message.senderName?.takeIf { !outgoing && it != chatTitle }
     val forwarded = forwardLabel(message)

@@ -673,8 +673,8 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
     zaostřené zprávy (místo vyhrazené, výška řádku se nemění), reakce čipem telefonu, „upraveno"
     a stav doručení pod ní; „přečteno" jen u nejnovější odchozí. Šipky a prstenec fokusu beze
     změny (`docs/poznatky/android-tv.md`, „Metadata zprávy mimo bublinu"). Příchozí bublina
-    zůstává `surfaceVariant` (tlumenější `surfaceContainerHigh` vývojář odmítl). Zbývá rozhodnout
-    metadata pod kolečkem (čas a reakce tam zůstaly pod ním).
+    je tlumená `surfaceContainerHigh` (po srovnání snímků „mnohem lepší"). Zbývá rozhodnout
+    metadata pod kolečkem (čas a reakce tam zůstaly pod ním) a jestli ztlumit i servisní pilulku.
 
 Vědomě ne (aspoň zatím): hovory, psaní dlouhých zpráv, správa skupin a nastavení účtu,
 notifikace (centrum notifikací na televizi skoro není), **řada „Pokračovat ve sledování" na
