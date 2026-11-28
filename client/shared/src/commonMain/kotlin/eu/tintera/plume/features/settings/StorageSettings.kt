@@ -66,7 +66,7 @@ import eu.tintera.plume.core.telegram.DEFAULT_CLEAR_CATEGORIES
 import eu.tintera.plume.core.telegram.OTHER_CHATS
 import eu.tintera.plume.core.telegram.StorageCategory
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.chatTitle
 import eu.tintera.plume.core.ui.fileSizeText
 import eu.tintera.plume.core.ui.isSavedMessages

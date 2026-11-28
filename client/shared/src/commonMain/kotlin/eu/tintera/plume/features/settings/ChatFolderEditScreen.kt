@@ -83,7 +83,7 @@ import eu.tintera.plume.core.ui.PickerSearch
 import eu.tintera.plume.core.ui.PickerSelection
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.PickerSection
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.chatTitle
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.isSavedMessages

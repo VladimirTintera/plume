@@ -1,0 +1,76 @@
+# Sdílené UI (`ui-tokens`, `ui-model`, `ui-components`)
+
+Komponenty, které vypadají a chovají se stejně na telefonu, desktopu, iOS, televizi i hodinkách.
+Plán a výchozí stav: `docs/navrh-sdilene-ui.md`.
+
+## Skladba
+
+- **Tři malé moduly místo jednoho**, aby si každá aplikace vzala jen, co potřebuje:
+  `:client:ui-tokens` (barvy `PlumeColors`, písma `plumeReadingFamily` / `plumeDisplayFamily`),
+  `:client:ui-model` (pravidla bez Compose: `avatarInitials`, `avatarTone`, `ChatInfo.kind`),
+  `:client:ui-components` (komponenty nad Compose foundation: `ChatAvatar`, `avatarShape`,
+  `FileImageLoader`; v `androidMain` `rememberFileBitmap`, `decodeSampledBitmap` a bitmapy
+  avataru pro widget a dlaždici).
+- **Žádná Material knihovna ani Coil v `ui-*`** — hranici hlídá kompilátor, závislost tam
+  prostě není. Kdo potřebuje roli z tématu, přidá ji do `PlumeColors` a všem třem mapováním.
+- **Co mají dvě platformy, patří sem**, ne do kopie s komentářem „při změně změnit obě".
+
+## Barvy: `LocalPlumeColors`
+
+- **Bez výchozí hodnoty** — zapomenuté poskytnutí spadne u první komponenty se srozumitelnou
+  hláškou, místo aby se tiše kreslilo v barvách, které s tématem nesouvisí.
+- **Telefon je poskytuje u KAŽDÉHO Material tématu**, ne jednou v kořeni (`PlumeMaterialTheme`
+  v `core/ui`). Témata jsou vnořená — barva chatu (`ChatColorTheme`), stránka s bloky řádků
+  (`PageTheme`), hlavička panelu, nabídka — a avatar v barevné konverzaci má brát barvy chatu.
+  Holé `MaterialExpressiveTheme`/`MaterialTheme` hlídá `verifyThemeTokens`: chyba by nebyla
+  vidět jinak než pohledem na avatar ve špatné barvě. Ověřeno sondou (soubor s holým
+  `MaterialExpressiveTheme` kontrolu shodí).
+- **Televize** v `TvTheme` z `TvColors.plume`, **hodinky** ve `WearTheme` z aktivního schématu
+  (barvy z ciferníku, jinak `WearColors`).
+
+## Obrázky: `FileImageLoader`
+
+- **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu
+  (`KnownImagePaths`) jako `RemoteImage`, takže avatar letící ze seznamu do hlavičky má fotku
+  v prvním snímku. **Velikost se zadává předem** (`ImageRequest.size(sizePx)`): painter se kreslí
+  až s hotovým obrázkem, takže by Coil na velikost z kreslení čekal napořád; se známou
+  velikostí navíc vezme obrázek z paměťové keše hned v kompozici.
+- **Televize a hodinky: `BitmapFileImageLoader { koinInject() }`** — `FileRepository` se bere
+  v kompozici (podle účtu), modul Koin nepotřebuje. Coil by do jejich APK přibyl jen kvůli tomu.
+- **`rememberFileBitmap` drží hodnotu přes `key(fileId)`, ne přes klíče `produceState`**:
+  klíče restartují jen producenta a hodnota zůstane z minulého souboru (TV ukazovala fotku
+  prvního zaostřeného chatu u všech dalších, karta hodinek po přeskládání fotku jiného chatu).
+  Dřív to televize a hodinky opravovaly každá po svém.
+
+## Avatar
+
+- **Jedno chování všude**: fotka, a dokud není (nebo chybí), až dvě iniciály (`avatarInitials`,
+  emoji a interpunkce se přeskakují, bez písmene „?") na tónu z id chatu (`avatarTone`, výpočet
+  zachovaný z telefonu, takže avatary barvu nezměnily). Uložené zprávy záložka na `primary`.
+  Iniciály v Bricolage, velikost 0,38 strany.
+- **Fotka se prolne do iniciál** (i na telefonu — dřív šedá plocha s leskem, pak fotka).
+- **Telefonní `Avatar` je tenký obal** kvůli jediné věci, kterou zná jen telefon: barvě záložky
+  podle plochy pod avatarem (`backdrop`, `accentOn`).
+- **Tvary jsou kopie `MaterialShapes`** (`AvatarPolygons`: `Cookie4Sided`, `Square`, `Circle`)
+  přes `graphics-shapes`, protože hodinky material3 nemají. Že sedí na originál (kubiky na
+  1e-5), hlídá `AvatarShapesTest` ve `shared`. `avatarShape()` už není `@Composable` — jedna
+  instance na druh, jde volat i mimo kompozici.
+- **Widget a dlaždice tvar oříznout neumí** (Glance jen zaoblení, ProtoLayout jen `Corner`):
+  fotka se ořízne do tvaru už v miniatuře (`avatarPhotoBitmap`, druh je ve jménu souboru) a pod
+  iniciály jde bílý tvar, který si plocha obarví z motivu (`icon(tintColor)` / `ColorFilter.tint`)
+  — barva tak dál jde z tapety nebo ciferníku.
+- **Podklad je vektorový PROSTŘEDEK Androidu** (`avatarMaskDrawable`, `avatar_mask_<druh>.xml`
+  v `androidMain/res` komponent), ne bitmapa: ProtoLayout vložené obrázky netónuje (dokumentace
+  `ColorFilter.setTint`: jen prostředky Androidu) a podklad z PNG i ze surových pixelů ARGB_8888
+  zůstal na emulátoru bílý. `pathData` je vygenerované z polygonu (`avatarMaskPathData`) a
+  `AvatarMaskVectorsTest` hlídá, že sedí — po změně tvaru vypíše nové. `avatarImage` na dlaždici
+  dostane prázdný `LayoutModifier`: výchozí ořez do kruhu by sušenci skupiny uřízl laloky.
+
+## Ověření
+
+- **28. 11. 2026 na emulátorech**: telefon (`Plume_Galerie_Fold`, seznam chatů a hlavička
+  konverzace), televize (`Plume_TV_Play`, seznam a náhled chatu) a hodinky (`Plume_Wear`,
+  seznam chatů a dlaždice s chaty). Tentýž chat má na všech třech stejné iniciály, tón i tvar
+  (kanál zaoblený čtverec, skupina sušenka, člověk kruh), Uložené zprávy záložku na `primary`.
+- **Widget na ploše jen přeložený**, na zařízení neověřený.
+- **iOS a desktop jen přeložené.**

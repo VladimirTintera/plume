@@ -1,6 +1,11 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.layout.Box
+import eu.tintera.plume.core.telegram.FileRepository
+import eu.tintera.plume.ui.components.BitmapFileImageLoader
+import eu.tintera.plume.ui.components.LocalFileImageLoader
+import eu.tintera.plume.ui.tokens.LocalPlumeColors
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,11 +78,26 @@ fun TvApp(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
 @Composable
 fun TvTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = TvColors.scheme, typography = tvTypography()) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        // Sdílené komponenty (avatar z :client:ui-components) čtou barvy a fotky odsud, ne
+        // z tv-material: stejná komponenta běží na telefonu a hodinkách s jiným tématem.
+        CompositionLocalProvider(
+            LocalPlumeColors provides TvColors.plume,
+            LocalFileImageLoader provides FileImages,
         ) {
-            Box(Modifier.fillMaxSize()) { content() }
+            TvSurface(content)
         }
+    }
+}
+
+/** Fotky pro sdílené komponenty: dekódování bitmapy, Coil televize nemá. */
+private val FileImages = BitmapFileImageLoader { koinInject<FileRepository>() }
+
+@Composable
+private fun TvSurface(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Box(Modifier.fillMaxSize()) { content() }
     }
 }

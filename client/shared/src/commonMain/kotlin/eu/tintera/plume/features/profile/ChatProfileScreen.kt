@@ -86,7 +86,7 @@ import androidx.compose.foundation.clickable
 import eu.tintera.plume.resources.profile_notif_title
 import eu.tintera.plume.core.telegram.ChatNotificationPrefs
 import eu.tintera.plume.core.telegram.ChatKind
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column

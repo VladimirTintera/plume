@@ -104,7 +104,7 @@ import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.appendWithCustomEmoji
 import eu.tintera.plume.core.ui.asRelativeTime
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.chatAvatarKey
 import eu.tintera.plume.core.ui.chatTitleKey
 import eu.tintera.plume.core.ui.customEmojiInlineContent

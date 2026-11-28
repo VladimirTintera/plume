@@ -1,6 +1,8 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.foundation.layout.Spacer
+import eu.tintera.plume.ui.components.avatarShape
+import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -184,7 +186,7 @@ private fun ChatCard(
         onLongClickLabel = stringResource(Res.string.wear_chat_actions),
         title = {
             val title = chatTitle(chat.id, chat.title, savedMessagesId)
-            ChatAvatar(fileId = chat.avatarFileId, title = title, size = AVATAR_SIZE, savedMessages = chat.id == savedMessagesId)
+            ChatAvatar(chatId = chat.id, title = title, photoFileId = chat.avatarFileId, size = AVATAR_SIZE, savedMessages = chat.id == savedMessagesId, shape = chat.kind.avatarShape())
             Spacer(Modifier.width(6.dp))
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
         },

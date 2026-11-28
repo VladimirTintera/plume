@@ -46,7 +46,7 @@ import eu.tintera.plume.core.ui.SavedTopicAvatar
 import eu.tintera.plume.core.ui.SecretChatLock
 import eu.tintera.plume.core.ui.SecureScreen
 import eu.tintera.plume.core.ui.VerificationBadge
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.chatAvatarKey
 import eu.tintera.plume.core.ui.chatTitle
 import eu.tintera.plume.core.ui.chatTitleKey

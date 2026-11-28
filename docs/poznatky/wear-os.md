@@ -207,11 +207,14 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
     chat zmizí, zatímco `popBackStack` z akce už běží, a druhé couvnutí by zavřelo i seznam.
   - Ověřeno na emulátoru 2026-10-25 na Notifikátorovi: přečteno, nepřečteno (tečka), ztlumení
     (tlumená tečka), archivace a vrácení z archivu (viz Archiv a složky).
-- **Fotka chatu** (`ChatAvatar`): malá varianta (`avatarFileId`), stažení spustí odběr
-  `FileRepository.file()` sám; dekóduje se mimo hlavní vlákno rovnou zmenšená (`inSampleSize`
-  mocninou dvou) na velikost avataru — hodinky mají málo paměti. Bez fotky iniciála.
+- **Avatar je sdílený s telefonem a televizí** (`ChatAvatar` a `avatarShape` z
+  `:client:ui-components`, `docs/poznatky/sdilene-ui.md`): tvar podle druhu chatu (do 28. 11.
+  2026 jen kruh), dvě iniciály na tónu z id chatu, Uložené zprávy na `primary`. Malá varianta
+  fotky (`avatarFileId`) se dekóduje mimo hlavní vlákno rovnou zmenšená (`rememberFileBitmap`)
+  — hodinky mají málo paměti. Barvy dává `WearTheme` (`LocalPlumeColors` z aktivního schématu,
+  tedy i z ciferníku). Hlavička konverzace zná druh z `ChatAppearance.kind`.
 - **Uložené zprávy svým jménem a se záložkou** (`savedMessagesChatId` z `ChatRepository`,
-  `chatTitle` a `ChatAvatar(savedMessages = true)` v `SavedMessages.kt`): v TDLib nesou jméno
+  `chatTitle` v `SavedMessages.kt` a `ChatAvatar(savedMessages = true)`): v TDLib nesou jméno
   a fotku vlastního účtu a hodinky je tak ukazovaly — jako chat se sebou samým (nahlásil
   uživatel z Pixel Watch). Platí v seznamu, v hlavičce konverzace i na dlaždici s chaty, kde je
   záložka prostředek Androidu (`ic_saved_messages`) v `onTileResourcesRequest` a fotka účtu se
@@ -220,7 +223,8 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   přibývají postupně a lazy seznam drží první viditelnou položku, takže nové nahoře odjely nad
   displej i s nadpisem. Na hodinkách se má začínat nahoře.
 - **Obrázek podle souboru se drží přes `key(fileId) { produceState(null) { … } }`, ne přes
-  klíče `produceState`** (`ChatAvatar`, `rememberPhotoBitmap`). `produceState(initial, klíče)`
+  klíče `produceState`** (`rememberFileBitmap` z `:client:ui-components`, přes něj
+  `rememberPhotoBitmap` i avatar). `produceState(initial, klíče)`
   při změně klíče restartuje jen producenta; stav je `remember` bez klíče a hodnota zůstane
   z minulého souboru. Karta seznamu chatů (bez klíčů, viz výš) po přeskládání patří jinému
   chatu: s chatem bez fotky (`fileId == null`, producent hned skončí) by navždy ukazovala fotku
@@ -680,9 +684,13 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   `RecentChatsPublisher` jako u počtu nepřečtených: jen v jasných stavech, po vteřině klidu,
   a jen když se změní, co dlaždice ukazuje (id, název, počet, náhled, fotka) — seznam se mění
   s každou zprávou kdekoli. Náhled je přeložený při zápisu a bez zalomení řádků (jeden řádek).
-- **Fotky jsou miniatury 96 px připravené při zápisu** (`filesDir/tile/avatars/<fileId>.png`,
-  čtverec ze středu, ořez do kruhu dělá `avatarImage`); na stažení se čeká nejvýš 5 s, pak
-  iniciála na `primaryContainer`. Nepoužívané se po zápisu smažou.
+- **Avatar jako v aplikaci** (`docs/poznatky/sdilene-ui.md`): fotky jsou miniatury 96 px
+  připravené při zápisu, už oříznuté do tvaru podle druhu chatu (`avatarPhotoBitmap`,
+  `filesDir/tile/avatars/<fileId>_<druh>.png`; `avatarImage` bez ořezu, výchozí kruh by
+  sušenci uřízl laloky). Na stažení se čeká nejvýš 5 s, pak iniciály (`avatarInitials`) na
+  tónu z id chatu — podklad je bílý vektorový tvar (`avatarMaskDrawable`, prostředek `avatar-mask-<druh>`)
+  obarvený `icon(tintColor)` z motivu dlaždice. Druh je ve stavu dlaždice (`kind`, starší stav
+  bez něj = kruh). Nepoužívané miniatury se po zápisu smažou.
 - **Fotky dodává `onTileResourcesRequest`, ne automatická registrace** (`Material3TileService`,
   `avatarImage(ImageResource)` s `ProtoLayoutScope`). S rendererem **1.300** (emulátor Wear OS 5)
   prostředky ze scope do balíčku nedorazily: „Resource avatar-… is not defined in resources

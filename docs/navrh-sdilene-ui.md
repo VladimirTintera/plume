@@ -1,0 +1,74 @@
+# Návrh: sdílené UI pro všechny klienty
+
+Telefon, desktop a iOS kreslí `:client:shared`; televize (`tvApp`) a hodinky (`wearApp`) stojí
+jen na `:client:core` a UI si psaly samy. Komponenty se stejným účelem tak vznikaly v několika
+kopiích a rozcházely se. Tenhle dokument je plán, jak je sjednotit; poučení z hotových kroků jsou
+v `docs/poznatky/sdilene-ui.md`.
+
+## Výchozí stav (průzkum 28. 11. 2026)
+
+Avatar měl **pět implementací** a každá se chovala jinak:
+
+| | Iniciály | Barva | Tvar podle druhu | Uložené zprávy |
+|---|---|---|---|---|
+| Telefon (`shared/core/ui/Avatar.kt`) | 2 | 4 tóny podle id | ano | `primary` |
+| TV (`tvApp/ChatAvatar.kt`) | 1 | `primaryContainer` | ano (kopie) | `primaryContainer` |
+| Hodinky (`wearApp/ChatAvatar.kt`) | 1 | `primaryContainer` | ne, kruh | `primaryContainer` |
+| Dlaždice hodinek | 1 | `primaryContainer` | kruh | ikona |
+| Widget na ploše | 1 (i emoji), „?" | `primaryContainer` | kruh | `primary` |
+
+A dalších přes dvacet věcí napsaných znovu s jiným chováním, mimo jiné:
+
+- **Doručení:** hodinky začínají s `lastReadOutboxId = 0`, takže odeslaná zpráva na chvíli ukáže
+  jednu fajfku a pak přeskočí na dvě (telefon tomu brání); TV fajfky nemá.
+- **Délka hlasovky/videa:** hodinky bez hodin („62:03"), TV dvě vlastní kopie formátování.
+- **Bloky zpráv:** hodinky po 10 minutách, telefon po hodině.
+- **Odznak nepřečtených:** strop 99+ (hodinky), 999+ (TV, widget), na telefonu bez stropu;
+  ztlumený chat má na každé ploše jinou barvu.
+- **Citace, anketa, vlnovka, lem příběhů, text s entitami, předěl dne, reakce** — každá platforma
+  po svém, s chybami opravenými jen v jedné z kopií.
+- **Načítání obrázků:** čtyři kopie zmenšeného dekódování přes `BitmapFactory`, dvě různé opravy
+  téže pasti s `produceState`.
+- **Paleta:** TV i hodinky mají natvrdo zkopírovaný seed modré z telefonu.
+
+**Proč to nešlo sdílet:** `shared` táhne Coil, Compottie, Haze, Navigation3, adaptive, ai-core,
+DataStore, Glance, WebKit… a každá platforma má jinou Material knihovnu (material3, tv-material,
+wear-compose-material3) s vlastním `MaterialTheme`. Komponenta, která sáhne na
+`MaterialTheme.colorScheme`, je přibitá k jedné platformě. Zato ~60 souborů `shared/core/ui`
+nepotřebuje Material vůbec a ~45 jen kvůli barvám.
+
+## Rozvržení: malé moduly, každá aplikace si vezme, co potřebuje
+
+```
+:client:resources ← :client:core
+        ↑
+:client:ui-tokens      barvy (PlumeColors) a písma bez Material knihovny
+:client:ui-model       pravidla bez UI (jen Kotlin + core): iniciály, tón avataru, …
+        ↑
+:client:ui-components  komponenty jen nad Compose foundation (bez Material a Coilu)
+        ↑
+shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravidla a bitmapy)
+```
+
+- **Barvy přes `LocalPlumeColors`**, které každá platforma naplní ze svého tématu: telefon
+  u každého `MaterialExpressiveTheme` (obal `PlumeMaterialTheme`, hlídá `verifyThemeTokens`),
+  televize a hodinky v kořeni.
+- **Obrázky přes rozhraní `FileImageLoader`**: telefon Coil, televize a hodinky společné
+  dekódování bitmapy z `androidMain` komponent.
+- **Platformní obal zůstává v aplikaci** (fokus a zvětšení na TV, zmenšování u okraje na
+  hodinkách). Sdílejí se stavební kameny, ne obrazovky.
+- **Měřítkem je telefon**, kromě míst, kde je jiná platforma lepší (maskování spoilerů v náhledu
+  na TV, skládání diakritiky na hodinkách, záložní host u náhledu odkazu na TV).
+- **Oprávněný rozdíl = parametr** (velikost, strop počtu), ne kopie.
+
+## Fáze (každá jeden PR)
+
+1. **Moduly a avatar** — hotovo: kostra tří modulů, `ChatAvatar` a `avatarShape` na telefonu,
+   TV i hodinkách (hodinky mají poprvé tvary podle druhu), dlaždice a widget kreslí iniciály,
+   tón a tvar do bitmapy. Viz `docs/poznatky/sdilene-ui.md`.
+2. **Téma:** `ThemeColor`, seed a styl palety do `ui-tokens`; `TvColors` a `WearColors` z nich.
+3. **Pravidla do `ui-model`:** doručení, délky, bloky a alba, popis zprávy do citace a náhledu,
+   texty ankety, odkazy Telegramu, přepnutí reakce, `chatTitle`. Opraví bliknutí fajfek, délky
+   bez hodin a bloky po 10 minutách na hodinkách.
+4. **Kreslené komponenty:** lem příběhů, vlnovka, odznaky (`RollingNumber`), fajfky, citace.
+5. **Text s entitami** (stavba `AnnotatedString`): největší a nejrizikovější kus, proto naposled.

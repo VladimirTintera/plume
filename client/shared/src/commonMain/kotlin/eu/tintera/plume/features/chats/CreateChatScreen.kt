@@ -66,7 +66,7 @@ import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.ui.ChatTypeSection
 import eu.tintera.plume.features.channellimit.PublicLinkLimitSheet
 import eu.tintera.plume.core.ui.localImage
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.grouped
 import eu.tintera.plume.core.ui.PhotoCropOverlay
 import eu.tintera.plume.core.ui.rememberAttachmentPicker

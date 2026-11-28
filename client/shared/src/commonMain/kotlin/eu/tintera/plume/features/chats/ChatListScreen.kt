@@ -176,7 +176,7 @@ import eu.tintera.plume.resources.common_try_again
 import androidx.compose.ui.semantics.selected
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.folderIcon
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.widthIn

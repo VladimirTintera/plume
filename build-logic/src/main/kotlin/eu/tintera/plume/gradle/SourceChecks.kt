@@ -52,6 +52,7 @@ class SourceChecksPlugin : Plugin<Project> {
         register("verifyParameterCount", VerifyParameterCount::class.java)
         register("verifyWindowControls", VerifyWindowControls::class.java)
         register("verifyPaneHeaders", VerifyPaneHeaders::class.java)
+        register("verifyThemeTokens", VerifyThemeTokens::class.java)
     }
 }
 
@@ -423,6 +424,27 @@ abstract class VerifyMotionSpecs : SourceCheckTask() {
         val text = file.readText()
         return bare.findAll(text).map { "$path:${lineOf(text, it.range.first)}: ${it.value}" }.toList()
     }
+}
+
+/**
+ * Material téma se zakládá jen přes `PlumeMaterialTheme` (`core/ui/PlumeMaterialTheme.kt`), které
+ * k němu dá i barvy pro sdílené komponenty (`LocalPlumeColors`, `:client:ui-components`).
+ * Témata jsou vnořená (barva chatu, stránka s bloky, hlavička panelu, nabídka) a holé
+ * `MaterialExpressiveTheme` by uvnitř nechalo sdílený avatar v barvách nadřazeného tématu —
+ * tiše, bez chyby: v barevné konverzaci by avatar zůstal v barvách aplikace.
+ */
+abstract class VerifyThemeTokens : SourceCheckTask() {
+    init {
+        description = "Ověří, že Material téma vzniká jen přes PlumeMaterialTheme (s barvami pro sdílené komponenty)."
+    }
+
+    override fun failureMessage() =
+        "Material téma jen přes PlumeMaterialTheme (core/ui), jinak sdílené komponenty uvnitř nedostanou jeho barvy:"
+
+    private val bare = Regex("""(?<![\w.])(MaterialExpressiveTheme|MaterialTheme)\(""")
+
+    override fun offenders(file: File, path: String): List<String> =
+        matchingLines(file, path, bare, exempt = "PlumeMaterialTheme.kt", skipComments = true)
 }
 
 /**

@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import eu.tintera.plume.ui.components.avatarShape
 import androidx.compose.foundation.layout.height
 import eu.tintera.plume.core.ui.MediumButtonHeight
 import eu.tintera.plume.core.ui.MediumButton

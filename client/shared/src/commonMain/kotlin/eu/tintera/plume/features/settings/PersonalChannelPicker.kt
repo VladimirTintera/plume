@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.PersonalChannel
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.grouped
 import eu.tintera.plume.core.ui.toggle
 import eu.tintera.plume.resources.Res

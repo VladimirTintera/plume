@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.layout.Arrangement
+import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -80,7 +81,7 @@ private fun ReactorRow(detail: ReactionDetail, modifier: Modifier) {
         selected = false,
         onClick = {},
         modifier = modifier,
-        leadingContent = { ChatAvatar(fileId = detail.sender.avatarFileId, title = detail.sender.title, size = 40.dp) },
+        leadingContent = { ChatAvatar(chatId = detail.sender.id, title = detail.sender.title, photoFileId = detail.sender.avatarFileId, size = 40.dp) },
         headlineContent = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         // Vlastní emoji jako obrázek (CustomEmoji.kt), jako v čipech.
         trailingContent = { ReactionEmoji(detail.emoji, MaterialTheme.typography.titleLarge) },

@@ -1037,11 +1037,13 @@ fun interface DraftRestore {
     suspend fun restore(): Result<Unit>
 }
 
-/** Jak se chat představuje: název a fotka. Mění se za běhu — přejmenování, nová fotka. */
+/** Jak se chat představuje: název, fotka a druh. Mění se za běhu — přejmenování, nová fotka. */
 data class ChatAppearance(
     val title: String,
     /** `fileId` malé varianty fotky, nebo `null` bez fotky. */
     val avatarFileId: Int?,
+    /** Druh chatu — tvar avataru v hlavičce (hodinky). */
+    val kind: ChatKind,
 )
 
 

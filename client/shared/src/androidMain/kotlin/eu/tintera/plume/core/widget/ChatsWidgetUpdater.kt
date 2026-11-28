@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.widget
 
 import eu.tintera.plume.core.accounts.AccountSlot
+import eu.tintera.plume.core.telegram.ChatKind
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.emitAll
@@ -163,10 +164,11 @@ class ChatsWidgetUpdater(
                                         unread = chat.unreadCount,
                                         muted = chat.isMuted,
                                         timestamp = chat.lastMessageTimestamp,
-                                        avatar = if (saved) null else chat.avatarFileId?.let { avatar(part.files, slot, it) },
+                                        avatar = if (saved) null else chat.avatarFileId?.let { avatar(part.files, slot, it, chat.kind) },
                                         savedMessages = saved,
                                         accountInitial = badges[slot]?.initial,
                                         accountAvatar = badges[slot]?.avatar,
+                                        kind = chat.kind,
                                     )
                                 }
                             }.awaitAll()
@@ -182,18 +184,19 @@ class ChatsWidgetUpdater(
      * Miniatura fotky chatu. Fotku stáhne TDLib, pokud ještě není na disku (je malá); na stažení
      * se čeká jen chvíli — widget s iniciálou je lepší než widget, který se neobnoví.
      */
-    private suspend fun avatar(files: FileRepository, slot: AccountSlot, fileId: Int): String? {
+    private suspend fun avatar(files: FileRepository, slot: AccountSlot, fileId: Int, kind: ChatKind): String? {
         val state = withTimeoutOrNull(AVATAR_WAIT_MS) {
             files.file(fileId).first { it is FileState.Ready || it is FileState.Failed }
         }
         val path = (state as? FileState.Ready)?.path ?: return null
-        return WidgetAvatars.thumbnail(context, slot, fileId, path)
+        return WidgetAvatars.thumbnail(context, slot, fileId, path, kind)
     }
 
     /** Iniciála a miniatura fotky účtu pro odznak na avataru řádku. */
     private suspend fun accountBadge(part: Part.Chats): Badge {
         val me = part.account.session.me().getOrNull()
-        val photo = me?.photoFileId?.let { avatar(part.files, part.chats.slot, it) }
+        // Účet je člověk: kruh.
+        val photo = me?.photoFileId?.let { avatar(part.files, part.chats.slot, it, ChatKind.Private) }
         return Badge(initial = me?.displayName?.trim()?.firstOrNull()?.uppercase() ?: "?", avatar = photo)
     }
 

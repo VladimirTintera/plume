@@ -1,6 +1,9 @@
 package eu.tintera.plume.wear
 
 import androidx.lifecycle.viewmodel.compose.viewModel
+import eu.tintera.plume.core.telegram.ChatKind
+import eu.tintera.plume.ui.components.avatarShape
+import eu.tintera.plume.ui.components.ChatAvatar
 import eu.tintera.plume.core.telegram.SpeechTranscript
 import eu.tintera.plume.core.speech.SystemSpeechToText
 import eu.tintera.plume.resources.description_24dp
@@ -266,8 +269,10 @@ fun ConversationScreen(
         current == null -> LoadingScreen(stringResource(Res.string.connection_connecting))
         else -> MessageList(
             header = ChatHeader(
+                chatId = chatId,
                 title = title,
                 avatarFileId = appearance?.avatarFileId,
+                kind = appearance?.kind ?: ChatKind.Private,
                 savedMessages = chatId == savedMessagesId,
             ),
             messages = current,
@@ -338,8 +343,11 @@ fun ConversationScreen(
 
 /** Hlavička konverzace: název a fotka chatu, jako v seznamu chatů. */
 private data class ChatHeader(
+    val chatId: Long,
     val title: String,
     val avatarFileId: Int?,
+    /** Druh chatu — tvar avataru jako v seznamu chatů. */
+    val kind: ChatKind,
     /** Uložené zprávy — místo fotky jejich ikona. */
     val savedMessages: Boolean,
 )
@@ -449,7 +457,7 @@ private fun MessageList(
                     transformation = SurfaceTransformation(spec),
                 ) {
                     // Fotka chatu vedle názvu, jako v seznamu chatů: je hned jasné, kde jsi.
-                    ChatAvatar(fileId = header.avatarFileId, title = title, size = HEADER_AVATAR, savedMessages = header.savedMessages)
+                    ChatAvatar(chatId = header.chatId, title = title, photoFileId = header.avatarFileId, size = HEADER_AVATAR, savedMessages = header.savedMessages, shape = header.kind.avatarShape())
                     Spacer(Modifier.width(6.dp))
                     Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -863,7 +871,13 @@ private fun MessageLocation(location: MessageMedia.Location, outgoing: Boolean, 
 private fun MessageContact(contact: MessageMedia.Contact, outgoing: Boolean) {
     val color = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        ChatAvatar(fileId = contact.photoFileId, title = contact.name, size = 28.dp)
+        // Jako na telefonu: bez účtu na Telegramu nemá tvář id, iniciály a barva se berou z čísla.
+        ChatAvatar(
+            chatId = contact.userId ?: contact.phone.hashCode().toLong(),
+            title = contact.name.ifBlank { contact.phone },
+            photoFileId = contact.photoFileId,
+            size = 28.dp,
+        )
         Spacer(Modifier.width(6.dp))
         Column {
             Text(contact.name, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)

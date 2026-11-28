@@ -40,6 +40,11 @@ plugins {
 include(":client:resources")
 include(":client:core")
 include(":client:core-testing")
+// Sdílené UI pro všechny klienty (telefon, desktop, iOS, TV, hodinky) po malých modulech,
+// aby si každá aplikace vzala jen, co potřebuje — viz docs/navrh-sdilene-ui.md.
+include(":client:ui-tokens")
+include(":client:ui-model")
+include(":client:ui-components")
 include(":client:shared")
 include(":client:androidApp")
 include(":client:wearApp")

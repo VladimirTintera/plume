@@ -1,20 +1,13 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.runtime.Composable
+import eu.tintera.plume.ui.tokens.plumeDisplayFamily
+import eu.tintera.plume.ui.tokens.plumeReadingFamily
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Typography
-import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.bricolage_grotesque_bold
-import eu.tintera.plume.resources.bricolage_grotesque_semibold
-import eu.tintera.plume.resources.figtree_bold
-import eu.tintera.plume.resources.figtree_medium
-import eu.tintera.plume.resources.figtree_regular
-import eu.tintera.plume.resources.figtree_semibold
-import org.jetbrains.compose.resources.Font
 
 /**
  * Písma aplikace na škále tv-material: Figtree na všechno čtené, Bricolage Grotesque na role
@@ -24,16 +17,9 @@ import org.jetbrains.compose.resources.Font
  */
 @Composable
 fun tvTypography(): Typography {
-    val primary = FontFamily(
-        Font(Res.font.figtree_regular, FontWeight.Normal),
-        Font(Res.font.figtree_medium, FontWeight.Medium),
-        Font(Res.font.figtree_semibold, FontWeight.SemiBold),
-        Font(Res.font.figtree_bold, FontWeight.Bold),
-    )
-    val display = FontFamily(
-        Font(Res.font.bricolage_grotesque_semibold, FontWeight.SemiBold),
-        Font(Res.font.bricolage_grotesque_bold, FontWeight.Bold),
-    )
+    // Rodiny jsou v :client:ui-tokens, tytéž bere telefon i avatar.
+    val primary = plumeReadingFamily()
+    val display = plumeDisplayFamily()
     val base = Typography()
 
     fun TextStyle.primary(weight: FontWeight, tracking: TextUnit) =

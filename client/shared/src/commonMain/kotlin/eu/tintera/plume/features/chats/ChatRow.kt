@@ -146,7 +146,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import org.jetbrains.compose.resources.DrawableResource
 import kotlinx.coroutines.launch
 import eu.tintera.plume.resources.chats_action_archive

@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.widget
 
 import eu.tintera.plume.core.accounts.AccountSlot
+import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.ChatSummary
 import kotlinx.serialization.Serializable
 
@@ -20,7 +21,7 @@ data class WidgetChat(
     val muted: Boolean,
     /** Čas poslední zprávy (sekundy od epochy), `null` = chat bez zpráv. */
     val timestamp: Int?,
-    /** Kulatá miniatura fotky chatu (soubor widgetu); `null` = iniciála. */
+    /** Miniatura fotky chatu v tvaru avataru (soubor widgetu); `null` = iniciály. */
     val avatar: String? = null,
     /** Uložené zprávy — kreslí se se záložkou místo fotky účtu, jako v seznamu chatů. */
     val savedMessages: Boolean = false,
@@ -34,6 +35,11 @@ data class WidgetChat(
     val accountInitial: String? = null,
     /** Kulatá miniatura fotky účtu k odznaku; `null` = iniciála [accountInitial]. */
     val accountAvatar: String? = null,
+    /**
+     * Druh chatu — tvar avataru jako v aplikaci (`avatarShape` z `:client:ui-components`);
+     * podklady zapsané starší verzí ho nemají, do přepsání kruh.
+     */
+    val kind: ChatKind = ChatKind.Private,
 ) {
     /** Klíč řádku v seznamu widgetu: totéž id má chat ve dvou účtech. */
     val itemId: Long get() = if (slot == AccountSlot.Primary.id) id else "$slot:$id".hashCode().toLong()

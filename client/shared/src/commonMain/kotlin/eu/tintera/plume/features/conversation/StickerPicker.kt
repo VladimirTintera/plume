@@ -129,7 +129,7 @@ import eu.tintera.plume.core.telegram.StickerSetSample
 import eu.tintera.plume.core.ui.AnimatedSticker
 import eu.tintera.plume.core.ui.CustomEmojiImage
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.StickerPlayback
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.VideoSticker

@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.runtime.Immutable
+import eu.tintera.plume.ui.tokens.PlumeColors
 import androidx.compose.ui.graphics.Color
 import androidx.tv.material3.ColorScheme
 import androidx.tv.material3.darkColorScheme
@@ -30,6 +31,22 @@ internal object TvColors {
         isDark = true,
         style = PaletteStyle.Vibrant,
     )
+
+    /** Role pro sdílené komponenty (`:client:ui-components`) z téže palety. */
+    val plume: PlumeColors by lazy {
+        PlumeColors(
+            primary = scheme.primary,
+            onPrimary = scheme.onPrimary,
+            primaryContainer = scheme.primaryContainer,
+            onPrimaryContainer = scheme.onPrimaryContainer,
+            secondaryContainer = scheme.secondaryContainer,
+            onSecondaryContainer = scheme.onSecondaryContainer,
+            tertiaryContainer = scheme.tertiaryContainer,
+            onTertiaryContainer = scheme.onTertiaryContainer,
+            errorContainer = scheme.errorContainer,
+            onErrorContainer = scheme.onErrorContainer,
+        )
+    }
 
     val scheme: ColorScheme = darkColorScheme(
         primary = phone.primary,

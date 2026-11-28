@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.adaptive
 
 import androidx.compose.foundation.background
+import eu.tintera.plume.core.ui.PlumeMaterialTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -262,7 +262,7 @@ private fun Modifier.edge(insets: PaneEdgeInsets, sides: WindowInsetsSides): Mod
 private fun PageTheme(ownSurface: Boolean, content: @Composable () -> Unit) {
     val base = MaterialTheme.colorScheme
     val scheme = if (ownSurface) base else remember(base) { base.asListPage() }
-    MaterialExpressiveTheme(colorScheme = scheme) {
+    PlumeMaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(LocalListPage provides !ownSurface, content = content)
     }
 }

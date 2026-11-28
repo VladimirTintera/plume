@@ -36,7 +36,7 @@ import eu.tintera.plume.core.ui.ConfirmDialog
 import eu.tintera.plume.core.ui.GroupEmptyRow
 import eu.tintera.plume.core.ui.GroupedColumn
 import eu.tintera.plume.core.ui.SheetTitle
-import eu.tintera.plume.core.ui.avatarShape
+import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res

@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.adaptive
 
 import androidx.compose.runtime.currentCompositionLocalContext
+import eu.tintera.plume.core.ui.PlumeMaterialTheme
 
 import androidx.compose.runtime.SideEffect
 
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -95,7 +95,7 @@ fun PaneHeader(glass: Modifier? = null, content: @Composable () -> Unit) {
     // Obrazovka odešla, karta zůstává (jiná položka v ní není, ale pro jistotu): celá karta.
     DisposableEffect(host) { onDispose { host?.height = 0 } }
     val body: @Composable () -> Unit = {
-        MaterialExpressiveTheme(colorScheme = scheme) {
+        PlumeMaterialTheme(colorScheme = scheme) {
             CompositionLocalProvider(
                 LocalInPaneHeader provides (outside || shownGlass != null),
                 LocalContentColor provides scheme.onSurface,

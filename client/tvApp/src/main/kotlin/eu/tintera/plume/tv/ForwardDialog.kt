@@ -1,6 +1,8 @@
 package eu.tintera.plume.tv
 
 import android.widget.Toast
+import eu.tintera.plume.ui.components.avatarShape
+import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -219,6 +221,8 @@ internal fun ForwardDialog(state: ConversationState, message: ChatMessage, chatT
                 if (showSaved) {
                     item(key = "saved") {
                         ForwardTarget(
+                            // Uložené zprávy mají záložku, barvu z id avatar nepotřebuje.
+                            chatId = 0L,
                             title = savedTitle,
                             avatarFileId = null,
                             savedMessages = true,
@@ -232,6 +236,7 @@ internal fun ForwardDialog(state: ConversationState, message: ChatMessage, chatT
                 }
                 items(targets, key = { it.id }) { chat ->
                     ForwardTarget(
+                        chatId = chat.id,
                         title = chat.title,
                         avatarFileId = chat.avatarFileId,
                         savedMessages = false,
@@ -306,6 +311,7 @@ private fun ForwardSearchField(query: String, onQuery: (String) -> Unit) {
 
 @Composable
 private fun ForwardTarget(
+    chatId: Long,
     title: String,
     avatarFileId: Int?,
     savedMessages: Boolean,
@@ -322,7 +328,7 @@ private fun ForwardTarget(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier,
-        leadingContent = { ChatAvatar(fileId = avatarFileId, title = title, size = 40.dp, savedMessages = savedMessages, shape = kind.avatarShape()) },
+        leadingContent = { ChatAvatar(chatId = chatId, title = title, photoFileId = avatarFileId, size = 40.dp, savedMessages = savedMessages, shape = kind.avatarShape()) },
         headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingContent = if (checked) {
             { Icon(painterResource(Res.drawable.check_24dp), contentDescription = null, modifier = Modifier.size(24.dp)) }

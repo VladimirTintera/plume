@@ -155,6 +155,7 @@ leakcanary = "2.14"
 # Composition tracing (jen debug): každá composable je v trace Perfetto vlastní řez. Verze musí
 # sedět s androidx Compose runtime, na který se JetBrains Compose mapuje (1.13.0-rc01), jinak ho povýší.
 compose-runtime-tracing = "1.13.0-rc01"
+androidx-graphics-shapes = "1.1.0"
 # Nativní knihovna Perfetto SDK přibalená do APK, ať se nemusí do zařízení nahrávat zvlášť.
 tracing-perfetto = "1.0.1"
 
@@ -180,6 +181,9 @@ compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
 compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "compose" }
 compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose" }
 compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "compose" }
+# Tvary M3 Expressive (RoundedPolygon) bez celé material3 — avatary v :client:ui-components,
+# které berou i hodinky. Verze jako u material3 (ta ji táhne tranzitivně), viz ShapePolygons.kt.
+androidx-graphics-shapes = { module = "androidx.graphics:graphics-shapes", version.ref = "androidx-graphics-shapes" }
 compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
 

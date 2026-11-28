@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.ui
 
 import androidx.compose.runtime.Immutable
+import eu.tintera.plume.ui.components.avatarShape
 import androidx.compose.material3.IconButtonDefaults
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.animation.AnimatedVisibility

@@ -9,14 +9,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
-import org.jetbrains.compose.resources.Font
-import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.bricolage_grotesque_bold
-import eu.tintera.plume.resources.bricolage_grotesque_semibold
-import eu.tintera.plume.resources.figtree_bold
-import eu.tintera.plume.resources.figtree_medium
-import eu.tintera.plume.resources.figtree_regular
-import eu.tintera.plume.resources.figtree_semibold
+import eu.tintera.plume.ui.tokens.plumeDisplayFamily
+import eu.tintera.plume.ui.tokens.plumeReadingFamily
 
 /*
  * Dvě rodiny, každá se svou rolí.
@@ -30,19 +24,13 @@ import eu.tintera.plume.resources.figtree_semibold
  * Výměna dvojice je proto jen tenhle soubor a soubory v `composeResources/font`.
  */
 
+/** Figtree — rodina je v `:client:ui-tokens`, sdílí ji televize i avatar. */
 @Composable
-private fun primaryFamily() = FontFamily(
-    Font(Res.font.figtree_regular, FontWeight.Normal),
-    Font(Res.font.figtree_medium, FontWeight.Medium),
-    Font(Res.font.figtree_semibold, FontWeight.SemiBold),
-    Font(Res.font.figtree_bold, FontWeight.Bold),
-)
+private fun primaryFamily() = plumeReadingFamily()
 
+/** Bricolage Grotesque — rodina je v `:client:ui-tokens`, sdílí ji televize i avatar. */
 @Composable
-private fun displayFamily() = FontFamily(
-    Font(Res.font.bricolage_grotesque_semibold, FontWeight.SemiBold),
-    Font(Res.font.bricolage_grotesque_bold, FontWeight.Bold),
-)
+private fun displayFamily() = plumeDisplayFamily()
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

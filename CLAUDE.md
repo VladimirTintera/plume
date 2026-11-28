@@ -85,6 +85,7 @@ ne sem. Odkaz „viz …“ míří na nadpis; najde ho `grep -rn '^#.*<nadpis>'
 - [Hovory](docs/poznatky/hovory.md) — co dělá TDLib a co knihovna (ntgcalls), verze a servery, licence, obálka na Androidu (služba, Telecom, výstup zvuku), ticho a zablokování v knihovně, videohovory a obraz v obraze, sdílení obrazovky a ukazovátko, hovor z konverzace a chybové hlášky, historie hovorů (sloučení opakovaných, smazání jednoho) a hodnocení, jeden hovor přes víc účtů, desktop (JNA, zvonění a okénko příchozího hovoru, video)
 - [Wear OS](docs/poznatky/wear-os.md) — skladba `wearApp` nad `:client:core`, vzhled M3 Expressive (zmenšování u okraje, barvy z ciferníku, potvrzovací dialogy), přihlášení QR kódem na kulatém displeji a heslo přes `RemoteInput`, seznam chatů bez klíčů položek, dlaždice a komplikace s počtem nepřečtených, dlaždice s chaty (fotky přes `onTileResourcesRequest`, `singleTop`), emulátor `Plume_Wear`
 - [Android TV](docs/poznatky/android-tv.md) — skladba `tvApp` nad `:client:core` (ABI i 32bitové, `leanback`, banner z `icon.py`, `versionCode` +200 000 000), skladba obrazovky podle návodů Google (seznam místo immersive listu, náhled chatu s médiem na pozadí, složky jako záložky, bezpečné okraje), Compose for TV a fokus (návrat na otevřený chat, fokus při dočítání složky), reakce, odpovědi a nová zpráva (nabídka podržením OK, tlačítko psaní pod seznamem, `Dialog`, jednořádkové pole kvůli šipce dolů), hlasovky a hudba (jeden přehrávač, dock, `ForwardingPlayer` kvůli dalšímu v `MediaSession`), prohlížeč fotek a alba (vrstvy chat → prohlížeč → přehrávač, `mediaOpenAction`), kanál jako feed karet a detail příspěvku s vláknem komentářů (album, `focusRestorer`), konverzace jako stav v kompozici, video za běhu stahování (zdroj v `core`, `MediaSession`), past `produceState` bez vynulování, písma telefonu na škále tv-material, emulátor `Plume_TV`
+- [Sdílené UI](docs/poznatky/sdilene-ui.md) — moduly `ui-tokens`, `ui-model`, `ui-components` pro telefon, desktop, iOS, TV i hodinky, barvy přes `LocalPlumeColors` (`PlumeMaterialTheme`, `verifyThemeTokens`), obrázky přes `FileImageLoader` (Coil / bitmapa), sdílený avatar a tvary bez material3, avatar ve widgetu a dlaždici jako bitmapa
 - [Desktop (JVM)](docs/poznatky/desktop.md) — přepis jaru TDLib (jen knihovna systému, hook), data a Klíčenka, notifikace (JNI most k UNUserNotificationCenter, tlačítka oznámení), záznamy o pádech do souborů (log, výjimky, log TDLib, hs_err), vlastní titulek okna (JetBrains Runtime, titulek jako inset, tah oknem v hlavičce), titulek okna v barvách motivu (Linux), celá obrazovka okna pro video, vložení ze schránky a přetažení souborů, kopírování příloh do schránky a jejich přetažení ven, release MSI a DMG a ikony, rychlejší start (AOT cache a tréninkový běh), aktualizace z GitHub Release, bubliny z kořene kompozice, insety a textové pole při změně scény (zúžení okna), zubaté a rozmazané obrázky (dekodér Coilu, přiblížení), úprava fotky a EXIF, zvuk a nahrávání hlasovek (FFmpeg a javax.sound), co desktop neumí
 
 ## Pracovní postup
@@ -217,6 +218,10 @@ client/
   core/        :client:core       – vrstva kolem TDLib (core/telegram a co potřebuje); jediná s TDLib;
                                     pro Koin `coreModule()` (klient, přihlášení, repository, APP_SCOPE)
   core-testing/ :client:core-testing – náhražky typů z core pro testy core i shared
+  ui-tokens/   :client:ui-tokens  – barvy (`PlumeColors`) a písma pro sdílené komponenty, bez Material knihovny
+  ui-model/    :client:ui-model   – pravidla UI bez Compose (iniciály, tón avataru…) nad doménou z core
+  ui-components/ :client:ui-components – komponenty pro VŠECHNY klienty (avatar…) jen nad Compose
+                                    foundation; bere je shared, tvApp i wearApp
   shared/      :client:shared     – KMP knihovna klienta (features, UI, AppSettings, notifikace);
                                     `appModule()` zahrne `coreModule()` a přidá zbytek
   androidApp/  :client:androidApp – com.android.application, jen vstupní bod
@@ -236,6 +241,12 @@ iosApp/        – Xcode projekt; framework `ComposeApp` produkuje :client:share
 **AGP 9 zakazuje `com.android.application` + KMP plugin v jednom modulu.** Proto je klient rozdělený
 na tenké vstupní body nad jednou sdílenou KMP knihovnou. Platformní `expect`/`actual` zůstávají
 v `:client:shared`, ne v app modulech.
+
+**Co mají dvě platformy, je v `:client:ui-*`, ne v kopii** (telefon, TV i hodinky — každá má
+jinou Material knihovnu, proto sdílené komponenty Material ani Coil nevidí). Barvy jim dává
+`LocalPlumeColors` z tématu platformy, obrázky `FileImageLoader`; na telefonu vzniká Material
+téma jen přes `PlumeMaterialTheme` (`verifyThemeTokens`). Plán dalších kroků
+`docs/navrh-sdilene-ui.md`, poučení `docs/poznatky/sdilene-ui.md`.
 
 **Všechny prostředky jsou v `:client:resources` a `Res` jen tam** (`eu.tintera.plume.resources`,
 `publicResClass`). Přes jednu `Res` bere texty i ikony přes dvě stě souborů, takže se prostředky
