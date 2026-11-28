@@ -579,8 +579,9 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
   bublinou jen u vybraných zpráv; nabídka ho vypisuje vždycky (vedle času), protože ťuknutím se
   k němu čtečka obrazovky nedostane. Proto se počítá zvlášť `deliveryState` (pravda) a `delivery`
   (co kreslí odznak) — první verze to měla společné a v nabídce pak stav u starší zprávy chyběl.
-- **Pravidlo je vytažené z composable do `readBadgeRows`** (`MessageRows.kt`) a pokryté testy
-  (`MessageRowsTest`). Uvnitř `@Composable` by se netestovalo, a je to přesně ten druh podmínky,
+- **Pravidlo je vytažené z composable do `readBadgeItems`** (`:client:ui-model`, testy
+  `MessageRulesTest`; telefon ho volá přes obal `readBadgeRows` v `MessageRows.kt`, televize nad
+  skupinami z `groupAlbums`). Uvnitř `@Composable` by se netestovalo, a je to přesně ten druh podmínky,
   u které se hraniční případ (odpověď protějšku, servisní zpráva, album) pozná až na zařízení.
 - **Hledá se jednou na změnu seznamu** (`readBadgeKey` v `remember`), ne v bublině. Průchod
   seznamem uvnitř `items` je to kvadratické chování, na které projekt narazil u citací.

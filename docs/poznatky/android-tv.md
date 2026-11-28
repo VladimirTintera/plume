@@ -393,6 +393,43 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   konverzace má mezery 8 dp a okraje, seznam komentářů v kanálu dostal `contentPadding`.
   U zprávy vyšší než obrazovka ho seznam na kraji ořízne, boky zůstanou vidět.
 
+## Metadata zprávy mimo bublinu
+
+V bublině (kartě s médiem, holém snímku) je jen obsah; čas, „upraveno", reakce a stav doručení
+leží na ploše vedle a pod ní (`MessageWithMeta` v `ConversationScreen.kt`), jako na telefonu
+(`konverzace-zobrazeni.md`, „Čas a stav doručení"). Velké plnobarevné bubliny s časem a čipy
+uvnitř byly na televizi těžké a metadata v nich rušila čtení. Co mají platformy společné, je
+v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
+
+- **Čas jen u zaostřené zprávy, VEDLE bubliny** na vnější straně (odchozí vlevo, příchozí
+  vpravo), u spodku bubliny, `onSurfaceVariant`. Telefon ho odkrývá tahem do strany; televize
+  tah nemá a fokus říká totéž — „tahle zpráva mě zajímá".
+- **Místo pro čas je vyhrazené pořád** (průhledný text, ne vynechaný), takže se při pohybu
+  fokusu nic nepřeskládá: bublina se neposune do strany ani řádek nezmění výšku (ověřeno
+  snímky po sobě — polohy bublin stejné). Čas vedle, ne pod bublinou: pod ní by řádek při
+  každém kroku šipkou povyrostl a seznam by poskakoval.
+- **Pod bublinou, zarovnané k její straně**: reakce (sdílený čip telefonu, `ReactionChips`),
+  „upraveno" (trvale — že se zpráva změnila, se odjinud nedozvíme) a u odchozí `DeliveryIcon`.
+  Mezera nad nimi 8 dp: prstenec fokusu přesahuje bublinu o 6 dp a odznak počtu na čipu by se
+  ho dotýkal.
+- **„Přečteno" jen u nejnovější zprávy, a jen když je moje** (`readBadgeItems`), hodiny
+  a fajfka „odesláno" u každé, vykřičník vždycky — tatáž pravidla jako na telefonu. Ukazatel
+  přečtení drží `ConversationState.lastReadOutboxMessageId`: napřed samotný
+  (`lastReadOutboxMessageId(chatId)`, `chatInfo` by ho kvůli řadě dotazů předběhla historie),
+  pak update a `chatInfo`, jen dopředu. Dokud ho neznáme, „odesláno" se nekreslí. U alba
+  „nejhorší" stav (album je odeslané, až když jsou všechny jeho zprávy).
+- **U holého snímku pilulka s časem zmizela.** Zakrývala roh fotky trvale a byla jediná výjimka
+  z pravidla „metadata mimo obsah"; snímek je pevný obdélník, takže místo vedle něj funguje
+  stejně jako u bubliny. Délka videa tím dostala zpátky pravý dolní roh (dřív musela nahoru).
+- **Prstenec fokusu jen kolem bubliny**: kreslí ho bublina sama podle `focused`, zaostřitelný
+  prvek (`combinedClickable`, přetáčení šipkami do strany, výběr položky alba) je dál celý řádek.
+- **Kolečko zůstalo, jak bylo** (čas a reakce pod ním): bublinu nemá, takže nic neruší.
+- **Bot svou úpravu „upraveno" nemá**: Telegram ji u zpráv botů skrývá (TDLib dá `edit_date`
+  nulové), takže se na emulátoru upravená zpráva nedá vyrobit přes Bot API — upravit se musí
+  vlastní zpráva (z telefonu téhož účtu).
+- **Tlumenější příchozí bublina** (`TvColors.surfaces.containerHigh` místo `surfaceVariant`)
+  jen ukázaná snímkem v PR, nezavedená — čeká na rozhodnutí.
+
 ## Dlouhé zprávy
 
 - **Zpráva vyšší než seznam se šipkou napřed odroluje** (`TallItemScroll`, v konverzaci
@@ -744,7 +781,9 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 
 ## Reakce a odpovědi
 
-- **Reakce jsou pod zprávou jako čipy** (emoji a počet, moje zvýrazněná). Citovaná zpráva se
+- **Reakce jsou pod bublinou jako čipy telefonu** (sdílený `ReactionChip`: kolečko s emoji,
+  počet jako odznak až od dvou, moje kroužkem a odznakem v `primary`; viz „Metadata zprávy mimo
+  bublinu"). Citovaná zpráva se
   bere z načtené historie a co v ní není, dočte se jednou z TDLib (`ConversationState.quote`,
   jako na hodinkách). Vlastní emoji jsou v čipech obrázkem (viz „Vlastní emoji"); rychlé reakce
   v nabídce je dál vynechávají (dát je chce Premium a výběr na televizi neřešíme).

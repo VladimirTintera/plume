@@ -447,11 +447,10 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
 - [x] **Fáze 4b** (28. 11. 2026) — `RollingNumber` a pružiny pro všechny platformy, strop odznaku
   jako parametr, alba, odkazy Telegramu a texty ankety.
 - [x] **Fáze 5: text s entitami** (28. 11. 2026) — `buildMessageText` pro všechny platformy.
-- [ ] **Fáze 6: metadata zprávy** — které zprávě patří odznak přečtení (`readBadgeRows` z telefonu
-  do `ui-model` nad skupinami z `groupAlbums`), štítek času s „upraveno" (dnes kopie na TV
-  a hodinkách) a kresba čipu reakce z telefonu (neutrální výplň, vlastní reakce kroužkem, počet
-  od dvou) do `ui-components`. Rozložení zůstává po platformě. Navazuje na ni metadata mimo
-  bublinu na TV (Android TV, bod 15).
+- [x] **Fáze 6: metadata zprávy** (28. 11. 2026) — pravidlo odznaku přečtení (`readBadgeItems`
+  v `ui-model`, generické nad položkou platformy), štítek času s „upraveno" (`messageTimeLabel`)
+  a čip reakce bez material3 (`ReactionChip`, rozměry jako parametr) v `ui-components`.
+  Rozložení zůstává po platformě; televize s nimi kreslí metadata mimo bublinu (Android TV, bod 15).
 - [ ] **Neověřené nálezy z průzkumu:** hodinky prý vynechávají reakce vlastními emoji; na
   telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`
   na telefonu možná drží náhled předchozího videa (`produceState` s `value != null`).
@@ -670,11 +669,12 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
     starý náhled vpravo, fokus po odeslání. Byla to kotva `LazyColumn` podle klíče a změna id
     odeslané zprávy ve vrstvě TV, ne `core` (`docs/poznatky/android-tv.md`, „Živé změny").
 
-15. **Metadata zprávy mimo bublinu** (přání 28. 11. 2026) — velké plnobarevné bubliny ruší.
-    Jako na telefonu: v bublině jen obsah, reakce pod ní na ploše, čas jen u zaostřené zprávy
-    vedle bubliny (výška řádku se při pohybu fokusu nemění), „upraveno" trvale, odznak přečtení
-    pod nejnovější odchozí. Šipky a prstenec fokusu beze změny. Staví na fázi 6 sdíleného UI.
-    Zvážit i tlumenější příchozí bublinu (`surfaceContainerHigh`), jen se souhlasem.
+15. ~~**Metadata zprávy mimo bublinu**~~ — hotovo (28. 11. 2026): v bublině jen obsah, čas vedle
+    zaostřené zprávy (místo vyhrazené, výška řádku se nemění), reakce čipem telefonu, „upraveno"
+    a stav doručení pod ní; „přečteno" jen u nejnovější odchozí. Šipky a prstenec fokusu beze
+    změny (`docs/poznatky/android-tv.md`, „Metadata zprávy mimo bublinu"). Zbývá rozhodnout:
+    tlumenější příchozí bublina (`surfaceContainerHigh` místo `surfaceVariant`, jen snímkem
+    v PR), metadata pod kolečkem (čas a reakce tam zůstaly pod ním).
 
 Vědomě ne (aspoň zatím): hovory, psaní dlouhých zpráv, správa skupin a nastavení účtu,
 notifikace (centrum notifikací na televizi skoro není), **řada „Pokračovat ve sledování" na
