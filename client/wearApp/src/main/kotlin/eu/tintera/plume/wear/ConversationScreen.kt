@@ -1,5 +1,14 @@
 package eu.tintera.plume.wear
 
+import androidx.compose.foundation.layout.height
+import eu.tintera.plume.ui.components.SameWidthStack
+import eu.tintera.plume.ui.components.originText
+import eu.tintera.plume.ui.model.MessageOrigin
+import eu.tintera.plume.ui.model.origins
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.draw.clip
+import eu.tintera.plume.resources.forward_24dp
+import eu.tintera.plume.resources.smart_toy_24dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.tintera.plume.ui.components.TextLinkHandlers
 import eu.tintera.plume.ui.components.buildMessageText
@@ -25,10 +34,7 @@ import eu.tintera.plume.ui.components.ChatAvatar
 import eu.tintera.plume.core.telegram.SpeechTranscript
 import eu.tintera.plume.core.speech.SystemSpeechToText
 import eu.tintera.plume.resources.description_24dp
-import eu.tintera.plume.resources.conversation_forwarded_from
-import eu.tintera.plume.resources.conversation_forwarded
 import eu.tintera.plume.core.ui.fileSizeText
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.Color
 import eu.tintera.plume.resources.wear_phone_unavailable
@@ -662,109 +668,129 @@ private fun MessageBubble(
     // Jméno odesílatele jen tam, kde z chatu není jasné (skupiny) — v soukromém chatu je to název —
     // a jen u první zprávy bloku, další bubliny téhož člověka se pod ní řadí bez něj.
     val sender = message.senderName?.takeIf { !outgoing && it != chatTitle && !joinsPrevious }
+    // Anatomie karty jako na telefonu a televizi (`MessageCardParts` z :client:ui-model): hlavička
+    // (citace v tónovém dílu, jméno, značky původu), kotva (fotka nebo video od kraje ke kraji, bez
+    // vlastního zaoblení — ořezává celá karta) a tělo (soubor, poloha, hlasovka, text…). Dřív byla
+    // citace řádek s proužkem, přeposlání kurzívou a fotka odsazená v rámečku uvnitř bubliny.
+    val origins = message.origins()
+    val photo = message.media?.shownPhoto()
+    val video = if (photo == null) message.media?.shownVideo() else null
+    val document = message.media as? MessageMedia.Document
+    val location = message.media as? MessageMedia.Location
+    val contact = message.media as? MessageMedia.Contact
+    val call = message.media as? MessageMedia.Call
+    val poll = message.poll
+    val voiceNote = message.media as? MessageMedia.VoiceNote
+    // U hlasovky a ukázané fotky je popis („Hlasová zpráva", „Fotka") zbytečný — kreslí se jen
+    // případný popisek. Anketa se kreslí celá — `text` u ní nese jen „Anketa: otázka".
+    val showsText = poll == null && (
+        (voiceNote == null && photo == null && video == null && document == null && location == null && contact == null && call == null) ||
+            message.text.isNotEmpty()
+        )
+    val keyboard = message.keyboard
+    val hasHeader = quote != null || sender != null || origins.isNotEmpty()
+    val hasBody = document != null || location != null || contact != null || call != null || poll != null || voiceNote != null || showsText || keyboard != null
+    val header: @Composable () -> Unit = {
+        if (hasHeader) {
+            Column(Modifier.fillMaxWidth()) {
+                if (quote != null) {
+                    // Citace je horní, tónový díl karty; jméno odesílatele (je-li) v něm, jako na telefonu.
+                    QuotePart(quote, sender, chatTitle)
+                } else if (sender != null) {
+                    Text(
+                        sender,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = CARD_PADDING_H, end = CARD_PADDING_H, top = 6.dp),
+                    )
+                }
+                if (origins.isNotEmpty()) {
+                    OriginLabels(origins, outgoing, Modifier.padding(start = CARD_PADDING_H, end = CARD_PADDING_H, top = 4.dp))
+                }
+                // Nad snímkem kousek místa (tónový díl citace má vlastní okraj); nad tělem ne — to
+                // si odsazení nese samo.
+                if (quote == null && (photo != null || video != null)) Spacer(Modifier.height(4.dp))
+            }
+        }
+    }
+    val body: @Composable () -> Unit = {
+        if (hasBody) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = CARD_PADDING_H, vertical = 6.dp)) {
+                if (document != null) MessageDocument(document, outgoing)
+                if (location != null) MessageLocation(location, outgoing, onOpenLink)
+                if (contact != null) MessageContact(contact, outgoing)
+                if (call != null) MessageCall(call, outgoing)
+                if (poll != null) MessagePoll(poll, outgoing, onVote)
+                if (voiceNote != null) {
+                    VoiceNoteRow(
+                        voiceNote,
+                        outgoing = outgoing,
+                        playing = voice.playing,
+                        onPlay = voice.onPlay,
+                        progress = voice.playback::progress,
+                        elapsedSeconds = voice.playback::elapsedSeconds,
+                        transcript = voice.transcript,
+                        failure = voice.transcribeFailure,
+                        onTranscribe = voice.onTranscribe,
+                    )
+                }
+                if (showsText) {
+                    val textColor = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    // Odkaz na tónové bublině: akcent jen v příchozí, v odchozí barva popředí bubliny —
+                    // `primary` na `primaryContainer` kontrast nezaručuje (CLAUDE.md). Odlišení nese
+                    // podtržení v obou.
+                    val linkColor = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
+                    // Spoiler se odkryje ťuknutím, celá zpráva naráz (jako na telefonu); recyklovaná
+                    // položka seznamu začíná zase zakrytá.
+                    var spoilersRevealed by remember(message.id) { mutableStateOf(false) }
+                    val rich = remember(message.text, message.entities, linkColor, textColor, spoilersRevealed) {
+                        // Formátování jako na telefonu a televizi (`buildMessageText` z :client:ui-components).
+                        // Klikat jde jen na odkaz (otevře se v telefonu) a zakrytý spoiler; zmínka ani tag
+                        // by na hodinkách neměly kam vést a zůstávají obyčejným textem.
+                        buildMessageText(
+                            text = message.text,
+                            entities = message.entities,
+                            linkColor = linkColor,
+                            overlayColor = textColor,
+                            spoilersRevealed = spoilersRevealed,
+                            handlers = TextLinkHandlers(onLink = onOpenLink, onSpoiler = { spoilersRevealed = true }),
+                        )
+                    }
+                    Text(
+                        if (message.text.isNotEmpty()) rich else AnnotatedString(text),
+                        style = if (emoji != null && message.text.isEmpty()) MaterialTheme.typography.displaySmall else MaterialTheme.typography.bodyMedium,
+                        color = textColor,
+                    )
+                }
+                keyboard?.let { MessageBotKeyboard(it, pressing, onBotButton) }
+            }
+        }
+    }
     // Bublina nese obsah, metadata (reakce, „upraveno", doručení) leží pod ní na ploše — pravidlo
     // pro všechny klienty (docs/poznatky/sdilene-ui.md, „Metadata zprávy").
     Column(modifier.fillMaxWidth(), horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start) {
-        Column(
-            Modifier
-                .fillMaxWidth(BUBBLE_WIDTH)
-                .background(
-                    if (outgoing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                    bubbleShape(outgoing, joinsPrevious, joinsNext),
-                )
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-        ) {
-            sender?.let {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+        val card = Modifier
+            .fillMaxWidth(BUBBLE_WIDTH)
+            .clip(bubbleShape(outgoing, joinsPrevious, joinsNext))
+            .background(if (outgoing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+        if (photo != null || video != null) {
+            // Hlavička a tělo přesně v šířce snímku (`SameWidthStack` z :client:ui-components).
+            SameWidthStack(
+                modifier = card,
+                above = header,
+                anchor = {
+                    if (photo != null) MessagePhoto(photo, shape = RectangleShape)
+                    if (video != null) MessageVideo(video, shape = RectangleShape)
+                },
+                below = body,
+            )
+        } else {
+            Column(card) {
+                header()
+                body()
             }
-            // Přeposláno od …: bez toho by přeposlaná zpráva vypadala jako vlastní slova odesílatele.
-            message.forwardOrigin?.let { origin ->
-                Text(
-                    origin.name?.let { stringResource(Res.string.conversation_forwarded_from, it) }
-                        ?: stringResource(Res.string.conversation_forwarded),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontStyle = FontStyle.Italic,
-                    color = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            quote?.let { ReplyQuote(it, chatTitle, outgoing) }
-            val photo = message.media?.shownPhoto()
-            if (photo != null) {
-                MessagePhoto(photo, modifier = Modifier.padding(vertical = 4.dp))
-            }
-            val video = message.media?.shownVideo()
-            if (video != null) {
-                MessageVideo(video, modifier = Modifier.padding(vertical = 4.dp))
-            }
-            val document = message.media as? MessageMedia.Document
-            if (document != null) {
-                MessageDocument(document, outgoing)
-            }
-            val location = message.media as? MessageMedia.Location
-            if (location != null) {
-                MessageLocation(location, outgoing, onOpenLink)
-            }
-            val contact = message.media as? MessageMedia.Contact
-            if (contact != null) {
-                MessageContact(contact, outgoing)
-            }
-            val call = message.media as? MessageMedia.Call
-            if (call != null) {
-                MessageCall(call, outgoing)
-            }
-            val poll = message.poll
-            if (poll != null) {
-                MessagePoll(poll, outgoing, onVote)
-            }
-            val voiceNote = message.media as? MessageMedia.VoiceNote
-            if (voiceNote != null) {
-                VoiceNoteRow(
-                    voiceNote,
-                    outgoing = outgoing,
-                    playing = voice.playing,
-                    onPlay = voice.onPlay,
-                    progress = voice.playback::progress,
-                    elapsedSeconds = voice.playback::elapsedSeconds,
-                    transcript = voice.transcript,
-                    failure = voice.transcribeFailure,
-                    onTranscribe = voice.onTranscribe,
-                )
-            }
-            // U hlasovky a ukázané fotky je popis („Hlasová zpráva", „Fotka") zbytečný — kreslí se
-            // jen případný popisek.
-            // Anketa se kreslí celá — `text` u ní nese jen „Anketa: otázka".
-            if (poll == null && ((voiceNote == null && photo == null && video == null && document == null && location == null && contact == null && call == null) || message.text.isNotEmpty())) {
-                val textColor = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                // Odkaz na tónové bublině: akcent jen v příchozí, v odchozí barva popředí bubliny —
-                // `primary` na `primaryContainer` kontrast nezaručuje (CLAUDE.md). Odlišení nese
-                // podtržení v obou.
-                val linkColor = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
-                // Spoiler se odkryje ťuknutím, celá zpráva naráz (jako na telefonu); recyklovaná
-                // položka seznamu začíná zase zakrytá.
-                var spoilersRevealed by remember(message.id) { mutableStateOf(false) }
-                val rich = remember(message.text, message.entities, linkColor, textColor, spoilersRevealed) {
-                    // Formátování jako na telefonu a televizi (`buildMessageText` z :client:ui-components).
-                    // Klikat jde jen na odkaz (otevře se v telefonu) a zakrytý spoiler; zmínka ani tag
-                    // by na hodinkách neměly kam vést a zůstávají obyčejným textem.
-                    buildMessageText(
-                        text = message.text,
-                        entities = message.entities,
-                        linkColor = linkColor,
-                        overlayColor = textColor,
-                        spoilersRevealed = spoilersRevealed,
-                        handlers = TextLinkHandlers(onLink = onOpenLink, onSpoiler = { spoilersRevealed = true }),
-                    )
-                }
-                Text(
-                    if (message.text.isNotEmpty()) rich else AnnotatedString(text),
-                    style = if (emoji != null && message.text.isEmpty()) MaterialTheme.typography.displaySmall else MaterialTheme.typography.bodyMedium,
-                    color = textColor,
-                )
-            }
-            message.keyboard?.let { MessageBotKeyboard(it, pressing, onBotButton) }
         }
         MessageMetaRow(meta, message.sendState)
     }
@@ -925,34 +951,70 @@ private fun MessageCall(call: MessageMedia.Call, outgoing: Boolean) {
 }
 
 /**
- * Citace nad odpovědí: kdo a první řádek toho, na co se odpovídá, s proužkem vlevo jako na
- * telefonu. Proužek se kreslí za obsahem (`drawBehind`), ne jako prvek s `fillMaxHeight` —
- * výška by se musela měřit intrinsicky.
+ * Citace jako horní, tónový díl karty (`tertiaryContainer`, jako na televizi; na telefonu
+ * `QuotePart`): kdo a co jedním řádkem. Má-li karta jméno odesílatele, je v tomhle dílu nad
+ * citací — jako první řádek bubliny. Dřív řádek s proužkem uvnitř bubliny, jehož akcent musel
+ * počítat s barvou bubliny; tónový díl má vlastní plochu i popředí.
  */
 @Composable
-private fun ReplyQuote(quote: ChatMessage, chatTitle: String, inOutgoing: Boolean) {
-    val accent = if (inOutgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
+private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String) {
+    val colors = MaterialTheme.colorScheme
     // V soukromém chatu zpráva odesílatele nenese — je to protějšek, tedy název chatu.
     val name = if (quote.isOutgoing) stringResource(Res.string.wear_message_you) else quote.senderName ?: chatTitle
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp)
-            .drawBehind { drawRect(accent, size = Size(3.dp.toPx(), size.height)) }
-            .padding(start = 8.dp),
+            .background(colors.tertiaryContainer)
+            .padding(start = CARD_PADDING_H, end = CARD_PADDING_H, top = 6.dp, bottom = 6.dp),
     ) {
+        if (sender != null) {
+            Text(sender, style = MaterialTheme.typography.labelSmall, color = colors.onTertiaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         if (name.isNotBlank()) {
-            Text(name, style = MaterialTheme.typography.labelSmall, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                name,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onTertiaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Text(
             quote.summaryText().resolve(),
             style = MaterialTheme.typography.labelSmall,
-            color = if (inOutgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = colors.onTertiaryContainer.copy(alpha = 0.8f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
+
+/**
+ * Značky původu v hlavičce karty: „Přeposláno od **Jana**", „přes **@gif**" (text se jménem tučně
+ * sdílený s telefonem a televizí, `originText` z :client:ui-components), ztlumené, s ikonou.
+ * Dřív jen přeposlání, kurzívou a bez ikony.
+ */
+@Composable
+private fun OriginLabels(origins: List<MessageOrigin>, outgoing: Boolean, modifier: Modifier = Modifier) {
+    val color = (if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = 0.85f)
+    Column(modifier) {
+        origins.forEach { origin ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val icon = when (origin) {
+                    is MessageOrigin.Forwarded -> Res.drawable.forward_24dp
+                    is MessageOrigin.ViaBot -> Res.drawable.smart_toy_24dp
+                }
+                Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(12.dp))
+                Spacer(Modifier.width(3.dp))
+                Text(originText(origin), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** Vodorovné odsazení dílů karty (hlavička, tělo); snímek mezi nimi jde od kraje ke kraji. */
+private val CARD_PADDING_H = 10.dp
 
 @Composable
 private fun CenteredNote(text: String, modifier: Modifier = Modifier) {

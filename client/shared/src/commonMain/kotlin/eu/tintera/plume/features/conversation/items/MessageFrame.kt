@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.components.originText
+import eu.tintera.plume.ui.model.MessageOrigin
 import eu.tintera.plume.ui.model.hasOriginLabel
 import eu.tintera.plume.core.ai.ScamKind
 import eu.tintera.plume.ui.model.label
@@ -148,17 +150,11 @@ import eu.tintera.plume.resources.conversation_selection_deselect
 import eu.tintera.plume.resources.conversation_selection_select
 import eu.tintera.plume.resources.radio_button_unchecked_24dp
 import eu.tintera.plume.resources.conversation_edited
-import eu.tintera.plume.resources.conversation_forwarded
-import eu.tintera.plume.resources.conversation_forwarded_from
 import eu.tintera.plume.resources.forward_24dp
 import eu.tintera.plume.resources.smart_toy_24dp
-import eu.tintera.plume.resources.conversation_via_bot
 import eu.tintera.plume.core.telegram.ForwardOrigin
 import eu.tintera.plume.core.telegram.PostStats
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import eu.tintera.plume.resources.reply_24dp
@@ -1499,22 +1495,8 @@ internal fun MessageBodyScope.OriginLabel(modifier: Modifier = Modifier) {
 @Composable
 private fun MessageBodyScope.ForwardLabel(origin: ForwardOrigin) {
     val color = LocalContentColor.current.copy(alpha = FORWARD_LABEL_ALPHA)
-    val name = origin.name
-    val template = stringResource(Res.string.conversation_forwarded_from, FORWARD_NAME_SLOT)
-    val fallback = stringResource(Res.string.conversation_forwarded)
-    val text = remember(name, template, fallback) {
-        if (name == null) {
-            AnnotatedString(fallback)
-        } else {
-            // Jméno se vkládá až sem, aby šlo zvýraznit řezem, a pořadí slov zůstalo na překladu.
-            val start = template.indexOf(FORWARD_NAME_SLOT)
-            buildAnnotatedString {
-                append(template.substring(0, start))
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(name) }
-                append(template.substring(start + FORWARD_NAME_SLOT.length))
-            }
-        }
-    }
+    // Text se jménem tučně sdílený s televizí a hodinkami (`originText` z :client:ui-components).
+    val text = originText(MessageOrigin.Forwarded(origin))
     val clickable = origin !is ForwardOrigin.Hidden
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -1558,15 +1540,7 @@ private fun MessageBodyScope.ForwardLabel(origin: ForwardOrigin) {
 @Composable
 private fun MessageBodyScope.ViaBotLabel(username: String) {
     val color = LocalContentColor.current.copy(alpha = FORWARD_LABEL_ALPHA)
-    val template = stringResource(Res.string.conversation_via_bot, FORWARD_NAME_SLOT)
-    val text = remember(username, template) {
-        val start = template.indexOf(FORWARD_NAME_SLOT)
-        buildAnnotatedString {
-            append(template.substring(0, start))
-            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("@$username") }
-            append(template.substring(start + FORWARD_NAME_SLOT.length))
-        }
-    }
+    val text = originText(MessageOrigin.ViaBot(username))
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -1652,8 +1626,6 @@ internal const val QUOTE_TINT_ALPHA = 0.1f
 /** Průhlednost podkladu výběru textu — stejná jako výchozí `TextSelectionColors` v Material 3. */
 private const val SELECTION_BACKGROUND_ALPHA = 0.4f
 
-/** Zástupný řetězec za jméno v šabloně „Přeposláno od %1$s"; ve jménech se nevyskytne. */
-private const val FORWARD_NAME_SLOT = "\u0001"
 
 /**
  * Text zprávy s formátováním a odkazy. [linkColor] podle pozadí — viz [MessageBodyScope.accent].

@@ -454,6 +454,9 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
 - [x] **Fáze 7: skladba zprávy napříč platformami** (28. 11. 2026) (plán v `docs/navrh-sdilene-ui.md`) —
   7a skladba konverzace (předěly, bloky, odznak přečtení; hotovo, `conversationPlacements`), 7b druh a díly zprávy (hotovo, `messageKind`), 7c metadata
   jako jeden objekt a hodinky s metadaty mimo bublinu (hotovo, `messageMeta`).
+- [x] **Fáze 8: anatomie karty zprávy** (28. 11. 2026) (plán v `docs/navrh-sdilene-ui.md`) — díly karty a značka
+  původu sdílené, `SameWidthStack` v `ui-components`, hodinky s hlavičkou karty a médiem od
+  kraje ke kraji.
 - [ ] **Nálezy z průzkumu:** hodinky vynechávají reakce vlastními emoji (ověřeno v kódu, filtr
   `customEmojiIdOf` v `MessageMetaRow`; obrázek z TDLib tam nakreslit neumí); neověřené: na
   telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`

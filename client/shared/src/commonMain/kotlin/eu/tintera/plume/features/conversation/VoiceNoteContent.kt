@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.components.SameWidthStack
 import androidx.compose.foundation.Canvas
 import eu.tintera.plume.ui.components.Waveform
 import eu.tintera.plume.ui.model.formatDuration
@@ -52,7 +53,6 @@ import eu.tintera.plume.core.audio.VoiceSpeed
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.ui.tick
-import eu.tintera.plume.features.conversation.items.SameWidthStack
 import eu.tintera.plume.features.conversation.items.TranscribeButton
 import eu.tintera.plume.features.conversation.items.TranscriptState
 import eu.tintera.plume.features.conversation.items.TranscriptText
