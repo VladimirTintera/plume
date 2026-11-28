@@ -78,3 +78,7 @@ shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravid
    Citace zůstává po platformě (rozložení), její pravidla sdílená jsou.
 5. **Text s entitami** — hotovo: `buildMessageText` s volitelnými obsluhami kliknutí pro
    telefon, televizi i hodinky (hodinky poprvé s formátováním a skrytým spoilerem).
+6. **Metadata zprávy** — hotovo: které zprávě patří odznak „přečteno" (`readBadgeItems`,
+   generické nad položkou platformy), štítek času s „upraveno" a čip reakce bez material3
+   (`ReactionChip`, rozměry jako parametr). Televize s nimi kreslí metadata mimo bublinu jako
+   telefon; rozložení (čas vedle zaostřené zprávy) zůstává po platformě.

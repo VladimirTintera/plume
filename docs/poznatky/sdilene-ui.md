@@ -119,6 +119,47 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
   a `customEmojiRanges` jsou jednou; obrázky dosazuje každá platforma po svém (telefon
   animované, televize statické, hodinky náhradní emoji).
 
+## Metadata zprávy (fáze 6)
+
+- **Odznak „přečteno"** (`readBadgeItems` v `ui-model`, testy v `MessageRulesTest`): nejnovější
+  neservisní zpráva, jen když je moje, plus vyžádaná (telefon ťuknutím). **Generické nad
+  položkou se selektorem zpráv** — telefon má řádky konverzace (`MessageRow`), televize skupiny
+  z `groupAlbums`, hodinky by měly jednotlivé zprávy; společný typ položky neexistuje a vyrábět
+  ho kvůli jednomu pravidlu by bylo víc než to pravidlo. O straně a servisnosti rozhoduje první
+  zpráva položky (album je od jednoho odesílatele). Telefon si nechal obal `readBadgeRows`
+  a testy, že se odznak váže na klíč alba (nejstarší zpráva).
+- **Hodinky pravidlo NEPŘEVZALY** (vědomě): fajfka je u nich v řádku s časem uvnitř bubliny,
+  takže místo nestojí, a „přečteno" u každé zprávy na malém displeji neruší tolik jako řada
+  odznaků pod bublinami. Kdyby se to mělo sjednotit, je to jeden řádek (`readBadgeItems`
+  nad `messages.asReversed()`), ale změní to chování hodinek a patří to do poznámky k vydání
+  s `units: wear`.
+- **`messageTimeLabel`** („upraveno 14:05") pro televizi a hodinky. Telefon ho nevolá: čas
+  u zprávy nemá a „upraveno" kreslí samostatně. **Televize ho v konverzaci taky už nevolá** —
+  „upraveno" je pod bublinou trvale a čas vedle ní jen při fokusu, takže je rozdělila; zbývá
+  u koleček (čas pod kolečkem) a na hodinkách.
+- **Čip reakce** (`ReactionChip`, `ReactionChipMetrics`): kresba telefonu beze změny (oblast
+  čipu na emulátoru pixel po pixelu shodná před a po). Bez material3 znamenalo:
+  - `Surface` nahradil modifikátor `chipSurface` (stín, lem, výplň, ořez a prázdný
+    `pointerInput`, kterým `Surface` pohlcuje dotyky — odznak přes roh kolečka ťuknutí k čipu
+    nepustí) a `propagateMinConstraints = true`, jinak by klikání a kroužek nevyplnily kolečko.
+  - Barvy přes `LocalPlumeColors`: přibyly `surface`, `onSurface` a `surfaceContainerLowest`.
+    Televize bere `surfaceContainerLowest` rovnou z palety (tv-material stupně
+    `surfaceContainer*` nemá), hodinky ji nemají vůbec a dávají `background` (černá OLED).
+  - Pružiny z `PlumeMotion` (tytéž, ze kterých telefon skládá `MotionScheme`).
+  - **Emoji je slot**: vlastní emoji kreslí každá platforma jinak (telefon animované
+    `CustomEmojiIcon`, televize statický obrázek v textu). Slot dostane `LocalContentColor`
+    platformy (`onSurface`), jinak by jednobarevné vlastní emoji bralo barvu bubliny okolo.
+  - **`decoration`** se kreslí uvnitř kolečka za emoji a pod kroužkem — tam telefon dává
+    výbuch při nově přidané vlastní reakci. Povyskočení dává telefon přes `modifier` (vrstva
+    nad zvětšením vlastní reakce; obě škálují kolem téhož středu, takže se násobí jako dřív).
+  - Animace řádku, zvýraznění nepřečtených reakcí, popisek s tím, kdo reagoval, a detail po
+    ťuknutí zůstaly telefonu.
+  - **Rozměry jsou parametr**: televize 40 dp kolečko a emoji 20 sp (čte se ze tří metrů),
+    telefon výchozí 30 dp.
+- **Jméno sdíleného čipu se srazí s telefonním obalem** (`ReactionChip` v `features`): telefon
+  ho importuje s aliasem `SharedReactionChip`. Bez aliasu to přeložit jde (explicitní import má
+  přednost před balíčkem a přetížení se rozliší podle parametrů), jen se to nedá číst.
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu
@@ -179,3 +220,10 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
   tučné, kurzíva, přeškrtnuté, kód, zmínka, odkaz, spoiler): hodinky (formátování, podtržený
   odkaz, zakrytý spoiler a jeho odkrytí ťuknutím), televize (totéž, zmínka označená, spoiler
   zakrytý). Telefon jen přeložený — stavba textu se přesunula beze změny.
+- **28. 11. 2026, fáze 6 na emulátorech** (testovací účet …527: telefon `Plume_Barvy`, televize
+  `Plume_TV_Play`): telefon před a po (čip vlastní reakce s odznakem „2", odznak „přečteno" jen
+  u nejnovější zprávy) — výřezy bit po bitu shodné. Televize: odchozí i příchozí zprávy, čas jen
+  u zaostřené vedle bubliny bez přeskládání, upravená odchozí zpráva („upraveno" a fajfky pod ní),
+  reakce sdíleným čipem pod bublinou, fotka s popiskem i bez, „přečteno" jen u nejnovější
+  zprávy v soukromém chatu, nabídka podržením OK. Hodinky jen přeložené (`messageTimeLabel`,
+  nové role v `PlumeColors`). Mizející hlasovka a kolečko na televizi na zařízení neověřené.
