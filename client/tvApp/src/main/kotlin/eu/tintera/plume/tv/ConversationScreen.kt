@@ -10,6 +10,9 @@ import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.conversationPlacements
 import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.phoneOnlyText
+import eu.tintera.plume.ui.model.describeText
+import eu.tintera.plume.resources.smartphone_24dp
 import eu.tintera.plume.ui.model.MessageOrigin
 import eu.tintera.plume.ui.model.origins
 import eu.tintera.plume.ui.components.SameWidthStack
@@ -660,11 +663,25 @@ internal fun MessageRow(
                             TranscriptText(message, transcript, content)
                         }
                     }
-                    // Vlastní text s formátováním; popis zprávy bez textu (servisní, anketa…) holý.
+                    // Co televize v bublině nenakreslí, ohlásí řádkem „… · ukáže jen telefon" — i nad
+                    // popiskem (dřív zbyl jen popisek a GIF nebo soubor zmizel beze stopy).
+                    val phoneOnly = message.phoneOnlyOnTv()
+                    if (phoneOnly) {
+                        PhoneOnlyNotice(message.phoneOnlyText().resolve(), content)
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    // Vlastní text s formátováním; bez něj náš popis (servisní…), popis přílohy
+                    // (znak animovaného emoji, kostka) a teprve pak obecná věta.
                     val text = if (captioned.text.isNotEmpty()) {
                         richCaption
+                    } else if (isAudio || phoneOnly) {
+                        AnnotatedString("")
                     } else {
-                        AnnotatedString(if (isAudio) "" else message.description?.resolve() ?: stringResource(Res.string.tv_message_unsupported))
+                        AnnotatedString(
+                            message.description?.resolve()
+                                ?: message.media?.describeText()?.resolve()?.takeIf { it.isNotBlank() }
+                                ?: stringResource(Res.string.tv_message_unsupported),
+                        )
                     }
                     if (text.isNotEmpty()) {
                         if (isAudio) Spacer(Modifier.height(8.dp))
@@ -1084,3 +1101,34 @@ private val TRANSCRIPT_CARD_WIDTH = 420.dp
 
 /** Jak televize nakreslí druh zprávy (`MessageKind` z :client:ui-model) — viz `MessageRow`. */
 private enum class TvLayout { VideoNote, Visual, Bubble }
+
+/**
+ * Nekreslí televize obsah téhle zprávy v bublině? Pak dostane řádek „… · ukáže jen telefon"
+ * (`phoneOnlyText` z :client:ui-model). `when` bez `else`: nový druh přílohy se tu musí rozhodnout.
+ */
+private fun ChatMessage.phoneOnlyOnTv(): Boolean {
+    // Hlasovat, odškrtávat a widget ovládat jde jen na telefonu; popis („Anketa: …") je v řádku.
+    if (poll != null || checklist != null || widget != null) return true
+    return when (media) {
+        null -> false
+        // Přehrávač v bublině.
+        is MessageMedia.VoiceNote, is MessageMedia.Audio -> false
+        // Kreslí se mimo bublinu (karta se snímkem, kolečko), sem nepřijdou.
+        is MessageMedia.Photo, is MessageMedia.Video, is MessageMedia.VideoNote -> false
+        // Znak („🎲 6", „👍") stačí jako text, animaci televize nepřehrává.
+        is MessageMedia.AnimatedEmoji, is MessageMedia.Dice -> false
+        is MessageMedia.Animation, is MessageMedia.Document, is MessageMedia.PaidMedia, is MessageMedia.Product,
+        is MessageMedia.Attachment, is MessageMedia.Sticker, is MessageMedia.Location, is MessageMedia.Call,
+        is MessageMedia.Contact, is MessageMedia.Giveaway, is MessageMedia.Gift, is MessageMedia.Story -> true
+    }
+}
+
+/** Řádek o obsahu, který ukáže jen telefon: ikona telefonu a popis, ztlumeně jako značka původu. */
+@Composable
+private fun PhoneOnlyNotice(text: String, content: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(Res.drawable.smartphone_24dp), contentDescription = null, tint = content.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, color = content.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}

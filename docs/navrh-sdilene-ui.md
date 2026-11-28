@@ -108,3 +108,8 @@ shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravid
    (`ui-model`, `ui-components`) a rozložení se stejnou šířkou (`SameWidthStack` do
    `ui-components`); kresba dílů (barvy, odsazení, písmo) zůstává po platformě. Viditelná změna
    jen na hodinkách.
+9. **Každá zpráva se nějak ukáže** — hotovo (`phoneOnlyText`). Telefon kreslí všechny druhy; televize a hodinky část ne,
+   a když měla zpráva popisek, ukázaly jen ten (GIF, soubor, placené médium, hudba zmizely beze
+   stopy). Televize navíc u řady druhů psala obecné „ukáže jen telefon" místo konkrétního popisu.
+   Sdílí se řádek o nenakreslené příloze (`ui-model`: popis přílohy a dovětek „ukáže jen
+   telefon"); platforma ve `when` nad druhem přílohy výslovně říká, co kreslí a co dostane řádek.
