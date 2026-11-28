@@ -827,6 +827,18 @@ u spodní hrany (`loadNewer`, `offset = -PAGE_SIZE`), dokud stránka nepřinese 
 - **Efekt s odpočtem nesmí záviset na `state.messages`.** `LaunchedEffect(listState, state.messages)`
   se restartoval při každé nové zprávě a 400ms odpočet začínal od nuly, takže se v živém chatu
   nemusel dopočítat vůbec.
+- **Po skoku na první nepřečtenou se hlášení zopakuje** (`ConversationState.readRecheck`).
+  Při otevření se hlášení podrží, dokud se nerozhodne o skoku; po skoku se podržené (zprávy
+  viditelné PŘED skokem, nejnovější dole) zahodí a čekalo se, že posun změní viditelné položky
+  a hlášení odejde samo. Když je ale všechno na obrazovce (krátké téma), viditelné ZPRÁVY se
+  nezmění — předěl nepřečtených má jiný klíč než zprávy a výběr ho vynechá — a neodešlo nic:
+  téma otevřené z notifikace ukázalo předěl i zprávu pod ním a odznak 1 zůstal (nalezeno
+  28. 11. 2026 v chatu s botem s tématy; ťuknutí v seznamu témat to náhodou obešlo, jen jiným
+  načasováním). `releaseReads(jumped = true)` proto zvedne počítadlo, které efekt čte spolu
+  s viditelnými položkami, a odpočet (400 ms) mezitím počká, až seznam dojede na první
+  nepřečtenou. Ověřeno na emulátoru intentem s `EXTRA_TOPIC_ID`: odznak tématu i chatu zmizí.
+  Dlouhý chat se skokem daleko nahoru po opravě ověřený NENÍ (hlásit se má jen to, co je vidět
+  po skoku).
 - **Vlastní zprávy filtruje ViewModel, ne obrazovka.** Ta zná jen id viditelných položek;
   dohledávat si k nim zprávy by znamenalo držet je kvůli tomu v kompozici.
 - **V `LazyColumn` se nehledá průchodem seznamu.** `indexOf(message)` uvnitř `items` a hledání
