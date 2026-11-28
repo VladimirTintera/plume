@@ -1,6 +1,15 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import eu.tintera.plume.core.ui.asTimeOfDay
+import eu.tintera.plume.resources.conversation_edited
+import eu.tintera.plume.ui.components.DeliveryIcon
+import eu.tintera.plume.ui.model.Delivery
+import eu.tintera.plume.ui.model.delivery
+import eu.tintera.plume.ui.model.readBadgeItems
+import eu.tintera.plume.ui.tokens.PlumeMotion
 import eu.tintera.plume.ui.model.groupAlbums
 import eu.tintera.plume.ui.model.hasSpoiler
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
@@ -9,7 +18,6 @@ import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.ui.model.kind
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
-import eu.tintera.plume.ui.components.messageTimeLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -174,6 +182,11 @@ private fun MessageList(
     // seznam odjel. Předěl dne stojí nad první zprávou dne, v obráceném seznamu tedy ZA ní.
     val entries = remember(messages, state.itemKeys) { conversationEntries(messages, state::keyOf) }
     val newestId = (entries.first { it is Entry.Message } as Entry.Message).album.first().id
+    // „Přečteno" jen u nejnovější zprávy, když je moje (pravidlo `readBadgeItems` z :client:ui-model,
+    // jako na telefonu); položky jdou od nejnovější.
+    val readBadges = remember(messages) {
+        readBadgeItems(albums(messages).asReversed()) { it }.mapTo(HashSet()) { it.first().id }
+    }
     val listState = rememberLazyListState()
     val focus = remember { FocusRequester() }
     // Fokus na nejnovější zprávu, po zavření videa nebo prohlížeče zpátky na zprávu, ze které
@@ -313,6 +326,8 @@ private fun MessageList(
                         quote = quotedId?.let(state::quote),
                         albumPick = pick,
                         transcript = interactions.transcripts.of(entry.album.first()),
+                        delivery = albumDelivery(entry.album, state.lastReadOutboxMessageId)
+                            ?.takeIf { it != Delivery.Read || id in readBadges },
                         modifier = tall.item(entry.key).then(if (id == (focusTarget ?: newestId)) Modifier.focusRequester(focus) else Modifier),
                     )
                 }
@@ -335,6 +350,20 @@ private sealed interface Entry {
 
 /** Sousední zprávy téhož alba v jedné bublině (`groupAlbums` z :client:ui-model, jako telefon). */
 internal fun albums(messages: List<ChatMessage>): List<List<ChatMessage>> = groupAlbums(messages)
+
+/**
+ * Stav doručení bubliny: u alba ten „nejhorší" (album je odeslané, až když jsou odeslané všechny
+ * jeho zprávy), jako na telefonu. `null` u příchozí, nebo dokud ukazatel přečtení neznáme.
+ */
+private fun albumDelivery(album: List<ChatMessage>, lastReadOutboxMessageId: Long?): Delivery? {
+    val states = album.mapNotNull { it.delivery(lastReadOutboxMessageId) }
+    return when {
+        Delivery.Failed in states -> Delivery.Failed
+        Delivery.Sending in states -> Delivery.Sending
+        Delivery.Sent in states -> Delivery.Sent
+        else -> states.firstOrNull()
+    }
+}
 
 /** Zprávy od nejnovější, s předělem dne za poslední (v čase první) zprávou každého dne. */
 private fun conversationEntries(messages: List<ChatMessage>, keyOf: (Long) -> Long): List<Entry> {
@@ -373,6 +402,8 @@ internal fun MessageRow(
     albumPick: AlbumPick? = null,
     /** Přepis hlasovky nebo kolečka pod záznamem ([Transcripts]); `null` = žádný. */
     transcript: TranscriptRequest? = null,
+    /** Odznak doručení pod odchozí bublinou; „přečteno" jen u vybraných zpráv. */
+    delivery: Delivery? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -481,25 +512,21 @@ internal fun MessageRow(
             focusModifier.fillMaxWidth(),
             contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
-            Column(
-                Modifier
-                    .widthIn(max = BUBBLE_MAX_WIDTH)
-                    .focusRing(focused, BUBBLE_RING_SHAPE)
-                    .clip(BUBBLE_SHAPE)
-                    .background(container)
-                    .padding(16.dp),
-            ) {
-                if (sender != null) {
-                    Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.primary)
-                    Spacer(Modifier.height(4.dp))
+            MessageWithMeta(album, focused, delivery) {
+                Column(
+                    Modifier
+                        .widthIn(max = BUBBLE_MAX_WIDTH)
+                        .focusRing(focused, BUBBLE_RING_SHAPE)
+                        .clip(BUBBLE_SHAPE)
+                        .background(container)
+                        .padding(16.dp),
+                ) {
+                    if (sender != null) {
+                        Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    SelfDestructNotice(content)
                 }
-                SelfDestructNotice(content)
-                Text(
-                    messageTimeLabel(message),
-                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                    color = content.copy(alpha = 0.7f),
-                    modifier = Modifier.align(Alignment.End),
-                )
             }
         }
         return
@@ -538,10 +565,12 @@ internal fun MessageRow(
             // by se nedalo přečíst.
             // Vybraná položka alba se ukazuje jen na zaostřeném albu.
             val selected = albumPick?.index?.takeIf { focused && isAlbum }
-            if (captioned.text.isBlank() && quote == null && forwarded == null) {
-                BareMedia(album, sender, focused, selected)
-            } else {
-                MediaCard(album, richCaption, sender, forwarded, quote, chatTitle, container, content, focused, selected)
+            MessageWithMeta(album, focused, delivery) {
+                if (captioned.text.isBlank() && quote == null && forwarded == null) {
+                    BareMedia(album, sender, focused, selected)
+                } else {
+                    MediaCard(album, richCaption, sender, forwarded, quote, chatTitle, container, content, focused, selected)
+                }
             }
         }
         return
@@ -553,82 +582,151 @@ internal fun MessageRow(
         // Odpověď je karta ze dvou částí, jako na telefonu: nahoře citace v tónované ploše, pod
         // ní odpověď v barvě bubliny, bez čáry a bez vnořené kartičky. Obě části mají šířku
         // širší z nich (`IntrinsicSize.Max`) — uvnitř bubliny není nic se `SubcomposeLayout`.
-        Column(
-            Modifier
-                .widthIn(max = BUBBLE_MAX_WIDTH)
-                .width(IntrinsicSize.Max)
-                .focusRing(focused, BUBBLE_RING_SHAPE)
-                .clip(BUBBLE_SHAPE)
-                .background(container),
-        ) {
-            if (quote != null) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(colors.tertiaryContainer)
-                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
-                ) {
-                    // Má-li karta hlavičku, je jméno odesílatele v ní (jako na telefonu).
-                    if (sender != null) {
-                        Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.onTertiaryContainer)
+        MessageWithMeta(album, focused, delivery) {
+            Column(
+                Modifier
+                    .widthIn(max = BUBBLE_MAX_WIDTH)
+                    .width(IntrinsicSize.Max)
+                    .focusRing(focused, BUBBLE_RING_SHAPE)
+                    .clip(BUBBLE_SHAPE)
+                    .background(container),
+            ) {
+                if (quote != null) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(colors.tertiaryContainer)
+                            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+                    ) {
+                        // Má-li karta hlavičku, je jméno odesílatele v ní (jako na telefonu).
+                        if (sender != null) {
+                            Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.onTertiaryContainer)
+                            Spacer(Modifier.height(6.dp))
+                        }
+                        QuoteContent(quote, chatTitle)
+                    }
+                }
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    if (sender != null && quote == null) {
+                        Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    if (forwarded != null) {
+                        ForwardedLabel(forwarded, content)
                         Spacer(Modifier.height(6.dp))
                     }
-                    QuoteContent(quote, chatTitle)
-                }
-            }
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                if (sender != null && quote == null) {
-                    Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.primary)
-                    Spacer(Modifier.height(4.dp))
-                }
-                if (forwarded != null) {
-                    ForwardedLabel(forwarded, content)
-                    Spacer(Modifier.height(6.dp))
-                }
-                if (message.media is MessageMedia.VoiceNote || message.media is MessageMedia.Audio) {
-                    AudioBubbleContent(message, content, seekHint = focused && playingHere)
-                    Spacer(Modifier.height(8.dp))
-                    if (transcript != null) {
-                        TranscriptText(message, transcript, content)
+                    val isAudio = message.media is MessageMedia.VoiceNote || message.media is MessageMedia.Audio
+                    if (isAudio) {
+                        AudioBubbleContent(message, content, seekHint = focused && playingHere)
+                        if (transcript != null) {
+                            Spacer(Modifier.height(8.dp))
+                            TranscriptText(message, transcript, content)
+                        }
+                    }
+                    // Vlastní text s formátováním; popis zprávy bez textu (servisní, anketa…) holý.
+                    val text = if (captioned.text.isNotEmpty()) {
+                        richCaption
+                    } else {
+                        AnnotatedString(if (isAudio) "" else message.description?.resolve() ?: stringResource(Res.string.tv_message_unsupported))
+                    }
+                    if (text.isNotEmpty()) {
+                        if (isAudio) Spacer(Modifier.height(8.dp))
+                        Text(text, style = MaterialTheme.typography.bodyLarge, color = content, inlineContent = rememberCustomEmojiContent(text))
+                    }
+                    // Náhled odkazu (web, nadpis, popis; u článku výzva ke čtení v aplikaci).
+                    captioned.linkPreview?.let { preview ->
                         Spacer(Modifier.height(8.dp))
+                        LinkPreviewCard(preview, content, accent)
                     }
                 }
-                val hasVisualMedia = message.media is MessageMedia.VoiceNote || message.media is MessageMedia.Audio
-                // Vlastní text s formátováním; popis zprávy bez textu (servisní, anketa…) holý.
-                val text = if (captioned.text.isNotEmpty()) {
-                    richCaption
-                } else {
-                    AnnotatedString(if (hasVisualMedia) "" else message.description?.resolve() ?: stringResource(Res.string.tv_message_unsupported))
-                }
-                if (text.isNotEmpty()) {
-                    Text(text, style = MaterialTheme.typography.bodyLarge, color = content, inlineContent = rememberCustomEmojiContent(text))
-                }
-                // Náhled odkazu (web, nadpis, popis; u článku výzva ke čtení v aplikaci).
-                captioned.linkPreview?.let { preview ->
-                    Spacer(Modifier.height(8.dp))
-                    LinkPreviewCard(preview, content, accent)
-                }
-                // Reakce alba nese jedna z jeho zpráv (ta, na kterou se reagovalo).
-                album.firstOrNull { it.reactions.isNotEmpty() }?.let {
-                    Spacer(Modifier.height(8.dp))
-                    ReactionChips(it.reactions, content)
-                }
-                Text(
-                    messageTimeLabel(message),
-                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                    color = content.copy(alpha = 0.7f),
-                    modifier = Modifier.align(Alignment.End),
-                )
             }
         }
     }
 }
 
 /**
+ * Zpráva s metadaty MIMO bublinu, jako na telefonu: v bublině (kartě, holém snímku) je jen
+ * obsah. Velké plnobarevné bubliny s časem, reakcemi a stavem uvnitř byly na televizi těžké
+ * a metadata v nich rušila čtení.
+ *
+ * - **Čas jen u zaostřené zprávy, vedle bubliny** na vnější straně (odchozí vlevo, příchozí
+ *   vpravo), u jejího spodku. Telefon ho odkrývá tahem do strany; televize tah nemá, a fokus je
+ *   přesně „tahle zpráva mě zajímá". **Místo má vyhrazené** (průhledný, ne pryč), takže se při
+ *   pohybu fokusu nic nepřeskládá: ani šířka bubliny, ani výška řádku.
+ * - **Pod bublinou** na ploše a zarovnané k její straně: reakce (sdílený čip z
+ *   `:client:ui-components`), „upraveno" (trvale — že se zpráva změnila, se odjinud nedozvíme)
+ *   a u odchozí stav doručení. „Přečteno" jen u nejnovější zprávy (`readBadgeItems`), hodiny
+ *   a fajfka „odesláno" u každé, vykřičník vždycky — tatáž pravidla jako na telefonu.
+ * - Barvy patří PLOŠE (`onSurfaceVariant`), ne bublině.
+ *
+ * Prstenec fokusu kreslí bublina sama (přes `focused`), takže obepíná jen ji; zaostřitelný
+ * prvek je dál celý řádek.
+ */
+@Composable
+private fun MessageWithMeta(
+    album: List<ChatMessage>,
+    focused: Boolean,
+    delivery: Delivery?,
+    bubble: @Composable () -> Unit,
+) {
+    val outgoing = album.first().isOutgoing
+    // Reakce alba nese jedna z jeho zpráv (ta, na kterou se reagovalo).
+    val reactions = album.firstOrNull { it.reactions.isNotEmpty() }?.reactions.orEmpty()
+    val edited = album.any { it.isEdited }
+    val colors = MaterialTheme.colorScheme
+    Column(horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            if (outgoing) FocusedTime(album.first(), focused, outgoing = true)
+            bubble()
+            if (!outgoing) FocusedTime(album.first(), focused, outgoing = false)
+        }
+        if (reactions.isNotEmpty() || edited || delivery != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp),
+            ) {
+                if (reactions.isNotEmpty()) ReactionChips(reactions, Modifier.widthIn(max = BUBBLE_MAX_WIDTH))
+                if (edited) {
+                    Text(
+                        stringResource(Res.string.conversation_edited),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+                delivery?.let { DeliveryIcon(it, tint = colors.onSurfaceVariant, failedTint = colors.error, size = DELIVERY_SIZE) }
+            }
+        }
+    }
+}
+
+/**
+ * Čas vedle bubliny, viditelný jen u zaostřené zprávy. Průhledný, ne vynechaný: místo zůstává,
+ * takže se bublina při pohybu fokusu neposune. Prolnutí bez překmitu (effects spec).
+ */
+@Composable
+private fun FocusedTime(message: ChatMessage, focused: Boolean, outgoing: Boolean) {
+    val alpha by animateFloatAsState(if (focused) 1f else 0f, PlumeMotion.fastEffects(), label = "focused-time")
+    Text(
+        message.timestamp.asTimeOfDay(),
+        style = MaterialTheme.typography.labelMedium.tabular(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = Modifier
+            .padding(start = if (outgoing) 0.dp else TIME_GAP, end = if (outgoing) TIME_GAP else 0.dp, bottom = 10.dp)
+            .graphicsLayer { this.alpha = alpha },
+    )
+}
+
+/**
  * Snímek bez popisku a citace: holý na ploše konverzace, bez bubliny — bublina kolem obrázku
- * nemá co ohraničovat a jen přidává rám (jako na telefonu a v Google Zprávách). Čas leží v rohu
- * snímku na tmavé pilulce, reakce pod ním na ploše. Jméno odesílatele nad snímkem je odsazené
- * jako text v bublině. Fokus nese rámeček po tvaru snímku.
+ * nemá co ohraničovat a jen přidává rám (jako na telefonu a v Google Zprávách). Jméno odesílatele
+ * nad snímkem je odsazené jako text v bublině. Fokus nese rámeček po tvaru snímku.
+ *
+ * **Čas na snímku NENÍ** (dřív pilulka v rohu): leží vedle snímku jako u každé jiné zprávy
+ * ([MessageWithMeta]), jen u zaostřené. Pilulka zakrývala roh fotky trvale a byla jediná
+ * výjimka z pravidla „metadata mimo obsah"; snímek je pevný obdélník, takže místo vedle něj
+ * funguje stejně jako u bubliny.
  */
 @Composable
 private fun BareMedia(album: List<ChatMessage>, sender: String?, focused: Boolean, selected: Int?) {
@@ -648,28 +746,15 @@ private fun BareMedia(album: List<ChatMessage>, sender: String?, focused: Boolea
                 .focusRing(focused, BUBBLE_RING_SHAPE)
                 .clip(BUBBLE_SHAPE),
         ) {
-            VisualMedia(album, timeOnMedia = true, selected = selected)
-            Text(
-                messageTimeLabel(message),
-                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                color = Color.White,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(10.dp)
-                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-        }
-        album.firstOrNull { it.reactions.isNotEmpty() }?.let {
-            Spacer(Modifier.height(6.dp))
-            ReactionChips(it.reactions, colors.onSurface)
+            VisualMedia(album, selected = selected)
         }
     }
 }
 
 /**
  * Snímek s popiskem nebo citací: JEDNA karta v barvě bubliny — nahoře citace, pod ní snímek od
- * kraje ke kraji (bez vlastního zaoblení, ořezává karta) a pod ním popisek, reakce a čas.
+ * kraje ke kraji (bez vlastního zaoblení, ořezává karta) a pod ním popisek. Čas a reakce jsou
+ * mimo kartu ([MessageWithMeta]).
  * Popisek má přesně šířku snímku (`IntrinsicSize.Min`: snímek má pevnou šířku, text jen
  * nejdelší slovo), jinak by se dlouhý roztáhl vedle úzké fotky.
  */
@@ -719,18 +804,13 @@ private fun MediaCard(
         if (forwarded != null) {
             ForwardedLabel(forwarded, content, Modifier.padding(start = 16.dp, end = 16.dp, top = if (sender != null && quote == null) 4.dp else 12.dp, bottom = 8.dp))
         }
-        VisualMedia(album, timeOnMedia = false, selected = selected)
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)) {
-            if (caption.isNotBlank()) Text(caption, style = MaterialTheme.typography.bodyLarge, color = content)
-            album.firstOrNull { it.reactions.isNotEmpty() }?.let {
-                Spacer(Modifier.height(8.dp))
-                ReactionChips(it.reactions, content)
-            }
+        VisualMedia(album, selected = selected)
+        if (caption.isNotBlank()) {
             Text(
-                messageTimeLabel(message),
-                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                color = content.copy(alpha = 0.7f),
-                modifier = Modifier.align(Alignment.End),
+                caption,
+                style = MaterialTheme.typography.bodyLarge,
+                color = content,
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
             )
         }
     }
@@ -738,10 +818,10 @@ private fun MediaCard(
 
 /**
  * Snímek zprávy bez vlastního rámu (tvar dává holý snímek nebo karta): album jako mřížka,
- * fotka, nebo video. [timeOnMedia]: v pravém dolním rohu leží čas, délka videa jde nahoru.
+ * fotka, nebo video.
  */
 @Composable
-private fun VisualMedia(album: List<ChatMessage>, timeOnMedia: Boolean, selected: Int? = null) {
+private fun VisualMedia(album: List<ChatMessage>, selected: Int? = null) {
     val message = album.first()
     when {
         album.size > 1 -> AlbumGrid(album, selected)
@@ -753,7 +833,6 @@ private fun VisualMedia(album: List<ChatMessage>, timeOnMedia: Boolean, selected
         message.media is MessageMedia.Video -> MessageVideo(
             message.media as MessageMedia.Video,
             RectangleShape,
-            durationOnTop = timeOnMedia,
             cover = mediaCover(message.id, message.media, message.isSelfDestruct),
         )
     }
@@ -878,8 +957,6 @@ private fun MessagePhoto(photo: MessageMedia.Photo, cover: MediaCover?, shape: S
 internal fun MessageVideo(
     video: MessageMedia.Video,
     shape: Shape = RoundedCornerShape(12.dp),
-    /** Délka nahoře vlevo — dole vpravo leží čas holé zprávy. */
-    durationOnTop: Boolean = false,
     /** Spoiler, citlivé nebo mizející: místo náhledu zakrytí ([MediaCoverBox]), délka zůstává. */
     cover: MediaCover? = null,
 ) {
@@ -913,8 +990,8 @@ internal fun MessageVideo(
             style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
             color = Color.White,
             modifier = Modifier
-                .align(if (durationOnTop) Alignment.TopStart else Alignment.BottomEnd)
-                .padding(if (durationOnTop) 10.dp else 8.dp)
+                .align(Alignment.BottomEnd)
+                .padding(8.dp)
                 .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
                 .padding(horizontal = 8.dp, vertical = 2.dp),
         )
@@ -927,6 +1004,12 @@ internal fun Int.asDuration(): String = formatDuration(this)
 private val BUBBLE_SHAPE = RoundedCornerShape(20.dp)
 private val BUBBLE_RING_SHAPE = focusRingShape(20.dp)
 private val BUBBLE_MAX_WIDTH = 720.dp
+
+/** Mezera mezi bublinou a časem vedle ní. */
+private val TIME_GAP = 12.dp
+
+/** Ikona doručení pod bublinou — větší než na telefonu (16 dp), čte se ze tří metrů. */
+private val DELIVERY_SIZE = 20.dp
 private val PHOTO_HEIGHT = 240.dp
 private val ALBUM_TILE_WIDTH = 220.dp
 private val ALBUM_TILE_HEIGHT = 150.dp

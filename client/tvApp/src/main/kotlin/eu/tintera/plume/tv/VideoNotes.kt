@@ -182,7 +182,7 @@ fun VideoNoteBubble(message: ChatMessage, note: MessageMedia.VideoNote, sender: 
         Text(messageTimeLabel(message), style = MaterialTheme.typography.labelSmall.tabular(), color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
         message.reactions.takeIf { it.isNotEmpty() }?.let {
             Spacer(Modifier.height(6.dp))
-            ReactionChips(it, colors.onSurface)
+            ReactionChips(it)
         }
     }
 }

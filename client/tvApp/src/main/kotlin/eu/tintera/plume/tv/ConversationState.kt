@@ -55,6 +55,18 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
         private set
 
     /**
+     * Do které vlastní zprávy protějšek přečetl; `null`, dokud ho neznáme — pak „odesláno" ani
+     * „přečteno" nekreslíme (pravidlo `delivery` z `:client:ui-model`, jako telefon a hodinky).
+     * Jen roste: update a `chatInfo` můžou dorazit v libovolném pořadí.
+     */
+    var lastReadOutboxMessageId by mutableStateOf<Long?>(null)
+        private set
+
+    private fun advanceReadOutbox(id: Long) {
+        lastReadOutboxMessageId = maxOf(lastReadOutboxMessageId ?: id, id)
+    }
+
+    /**
      * Kolik zpráv se odeslalo z televize. Na změnu se fokus přesune na novou zprávu — jen na tu
      * odeslanou odsud: zpráva z telefonu téhož účtu by jinak odrolovala čtení starší historie.
      */
@@ -132,9 +144,15 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
                 messages = (messages.orEmpty().filterNot { it.id == oldId || it.id == message.id } + message).sortedBy { it.id }
             }
         }
+        launch { conversations.readOutboxUpdates(chatId).collect(::advanceReadOutbox) }
+        // Ukazatel samotný napřed: `chatInfo` skládá řadu dotazů a historie by ho předběhla.
+        launch { conversations.lastReadOutboxMessageId(chatId).onSuccess(::advanceReadOutbox) }
         launch {
             conversations.chatInfo(chatId)
-                .onSuccess { canWrite = it.writeAccess == WriteAccess.Allowed }
+                .onSuccess {
+                    canWrite = it.writeAccess == WriteAccess.Allowed
+                    advanceReadOutbox(it.lastReadOutboxMessageId)
+                }
                 .onFailure { logger.w(it) { "Práva chatu $chatId se na televizi nenačetla." } }
         }
         // Citace odpovědi bere zprávu z načtené historie; co v ní není, dočte jednou z TDLib.
