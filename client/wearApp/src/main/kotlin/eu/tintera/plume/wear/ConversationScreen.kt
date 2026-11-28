@@ -1,6 +1,7 @@
 package eu.tintera.plume.wear
 
 import androidx.lifecycle.viewmodel.compose.viewModel
+import eu.tintera.plume.ui.components.DeliveryIcon
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.model.formatDuration
@@ -72,10 +73,6 @@ import eu.tintera.plume.resources.content_live_location
 import eu.tintera.plume.resources.wear_location_button
 import eu.tintera.plume.resources.wear_sticker_button
 import eu.tintera.plume.resources.cloud_off_24dp
-import eu.tintera.plume.resources.check_24dp
-import eu.tintera.plume.resources.done_all_24dp
-import eu.tintera.plume.resources.conversation_delivery_read
-import eu.tintera.plume.resources.conversation_delivery_sent
 import eu.tintera.plume.resources.wear_confirm_play_failed
 import eu.tintera.plume.resources.wear_voice_record
 import kotlinx.coroutines.flow.first
@@ -765,25 +762,19 @@ private fun ReactionsAndStatus(
             Spacer(Modifier.weight(1f))
         }
         Text(status, style = MaterialTheme.typography.labelSmall, color = statusColor, maxLines = 1)
-        delivery?.let { DeliveryIcon(it, statusColor) }
+        delivery?.let { DeliveryMark(it, statusColor) }
     }
 }
 
 /**
- * Fajfka za časem: jedna = odesláno, dvě = přečteno. Rozlišuje je tvar, ne barva — akcent na
- * odchozí (tónové) bublině kontrast nezaručuje (CLAUDE.md), proto barva času.
+ * Fajfka za časem: jedna = odesláno, dvě = přečteno (`DeliveryIcon` z :client:ui-components,
+ * jako na telefonu). Rozlišuje je tvar, ne barva — akcent na odchozí (tónové) bublině kontrast
+ * nezaručuje (CLAUDE.md), proto barva času.
  */
 @Composable
-private fun DeliveryIcon(delivery: Delivery, color: Color) {
+private fun DeliveryMark(delivery: Delivery, color: Color) {
     Spacer(Modifier.width(2.dp))
-    Icon(
-        painterResource(if (delivery == Delivery.Read) Res.drawable.done_all_24dp else Res.drawable.check_24dp),
-        contentDescription = stringResource(
-            if (delivery == Delivery.Read) Res.string.conversation_delivery_read else Res.string.conversation_delivery_sent,
-        ),
-        tint = color,
-        modifier = Modifier.size(14.dp),
-    )
+    DeliveryIcon(delivery, tint = color)
 }
 
 /**

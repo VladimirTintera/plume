@@ -24,9 +24,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import eu.tintera.plume.core.telegram.ActiveStories
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.StoryRingState
+import eu.tintera.plume.ui.components.StoryRingState
 import eu.tintera.plume.ui.components.avatarShape
-import eu.tintera.plume.core.ui.storyRing
+import eu.tintera.plume.ui.components.storyRing
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.stories_stack
 import org.jetbrains.compose.resources.stringResource

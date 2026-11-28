@@ -1,6 +1,8 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.animation.AnimatedVisibility
+import eu.tintera.plume.core.audio.resampleWaveform
+import eu.tintera.plume.ui.components.Waveform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -78,7 +80,7 @@ fun AudioBubbleContent(
             Spacer(Modifier.width(16.dp))
             when (val media = message.media) {
                 is MessageMedia.VoiceNote -> {
-                    Waveform(media.waveform, progress, contentColor, Modifier.width(WAVEFORM_WIDTH).height(36.dp))
+                    VoiceWaveform(media.waveform, progress, contentColor, Modifier.width(WAVEFORM_WIDTH).height(36.dp))
                     Spacer(Modifier.width(16.dp))
                     val seconds = if (current != null) (audio.positionMs / 1000).toInt() else media.durationSeconds
                     Text(seconds.asDuration(), style = MaterialTheme.typography.labelLarge.tabular(), color = contentColor)
@@ -234,26 +236,14 @@ private fun Cover(fileId: Int?, size: androidx.compose.ui.unit.Dp) {
 }
 
 /**
- * Vlna hlasovky: sloupce z `waveform` od TDLib (hodnoty 0–31) sesypané na [BARS] sloupců,
- * přehraná část ([progress]) v barvě motivu, zbytek v barvě textu bubliny.
+ * Vlna hlasovky (sdílená kresba `Waveform` z :client:ui-components, jako telefon a hodinky):
+ * sloupce z `waveform` od TDLib převzorkované na [BARS], přehraná část ([progress]) v barvě
+ * motivu, zbytek v průsvitné barvě textu bubliny.
  */
 @Composable
-private fun Waveform(waveform: List<Int>, progress: Float, color: Color, modifier: Modifier) {
-    val played = MaterialTheme.colorScheme.primary
-    val bars = remember(waveform) { downsample(waveform, BARS) }
-    Canvas(modifier) {
-        val gap = 3.dp.toPx()
-        val barWidth = (size.width - gap * (BARS - 1)) / BARS
-        bars.forEachIndexed { i, value ->
-            val height = (size.height * (0.15f + 0.85f * value)).coerceAtLeast(barWidth)
-            drawRoundRect(
-                color = if ((i + 0.5f) / BARS <= progress) played else color.copy(alpha = 0.5f),
-                topLeft = Offset(i * (barWidth + gap), (size.height - height) / 2),
-                size = Size(barWidth, height),
-                cornerRadius = CornerRadius(barWidth / 2),
-            )
-        }
-    }
+private fun VoiceWaveform(waveform: List<Int>, progress: Float, color: Color, modifier: Modifier) {
+    val bars = remember(waveform) { resampleWaveform(waveform, BARS) }
+    Waveform(bars, progress, played = MaterialTheme.colorScheme.primary, unplayed = color.copy(alpha = 0.35f), modifier = modifier)
 }
 
 /** Průběh jako tenká čára s vyplněnou částí. */
@@ -261,16 +251,6 @@ private fun Waveform(waveform: List<Int>, progress: Float, color: Color, modifie
 private fun ProgressLine(progress: Float, color: Color, modifier: Modifier) {
     Box(modifier.height(4.dp).clip(RoundedCornerShape(2.dp)).background(color.copy(alpha = 0.3f))) {
         Box(Modifier.fillMaxWidth(progress).height(4.dp).background(MaterialTheme.colorScheme.primary))
-    }
-}
-
-/** Hodnoty vlny (0–31) do [count] sloupců 0f–1f, průměrem přes úseky. Prázdná vlna = nízké sloupce. */
-private fun downsample(waveform: List<Int>, count: Int): List<Float> {
-    if (waveform.isEmpty()) return List(count) { 0.1f }
-    return List(count) { i ->
-        val from = i * waveform.size / count
-        val to = ((i + 1) * waveform.size / count).coerceAtLeast(from + 1).coerceAtMost(waveform.size)
-        waveform.subList(from, to).average().toFloat() / 31f
     }
 }
 

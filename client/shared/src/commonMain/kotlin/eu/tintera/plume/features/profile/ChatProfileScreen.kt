@@ -21,8 +21,8 @@ import eu.tintera.plume.resources.profile_stories_open
 import eu.tintera.plume.resources.profile_tab_stories
 import eu.tintera.plume.resources.history_toggle_off_24dp
 import eu.tintera.plume.core.ui.groupRow
-import eu.tintera.plume.core.ui.storyRing
-import eu.tintera.plume.core.ui.StoryRingState
+import eu.tintera.plume.ui.components.storyRing
+import eu.tintera.plume.ui.components.storyRingState
 import eu.tintera.plume.core.ui.MediumButtonIcon
 import eu.tintera.plume.core.ui.MediumButton
 import eu.tintera.plume.resources.profile_tab_voice
@@ -1184,9 +1184,7 @@ private fun ProfileHeader(
     // Aktivní příběhy mají přednost před fotkami: lem slibuje, že ťuknutí je pustí (jako
     // v seznamu chatů). Historie fotek zůstává bez příběhů.
     val activeStories = state.activeStories
-    val ring = activeStories?.let {
-        StoryRingState(total = it.stories.size, unread = it.unreadCount, closeFriends = it.hasUnreadForCloseFriends)
-    }
+    val ring = activeStories?.storyRingState()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),

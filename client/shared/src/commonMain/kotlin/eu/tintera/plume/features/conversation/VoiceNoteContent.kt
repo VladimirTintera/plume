@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation
 
 import androidx.compose.foundation.Canvas
+import eu.tintera.plume.ui.components.Waveform
 import eu.tintera.plume.ui.model.formatDuration
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.foundation.background
@@ -316,33 +317,6 @@ internal fun LabelChip(
             .padding(horizontal = 8.dp, vertical = 2.dp)
             .semantics { contentDescription = description },
     )
-}
-
-/** Sloupce waveformu; přehraná část plnou barvou akcentu, zbytek průsvitnou. */
-@Composable
-internal fun Waveform(
-    bars: List<Float>,
-    progress: Float,
-    played: Color,
-    unplayed: Color,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier) {
-        if (bars.isEmpty()) return@Canvas
-        val step = size.width / bars.size
-        val barWidth = (step * 0.6f).coerceAtLeast(1f)
-        val minHeight = barWidth
-        bars.forEachIndexed { index, value ->
-            val height = (minHeight + (size.height - minHeight) * value)
-            val left = index * step
-            drawRoundRect(
-                color = if ((index + 0.5f) / bars.size <= progress) played else unplayed,
-                topLeft = Offset(left, (size.height - height) / 2),
-                size = Size(barWidth, height),
-                cornerRadius = CornerRadius(barWidth / 2),
-            )
-        }
-    }
 }
 
 private const val VOICE_BARS = 40

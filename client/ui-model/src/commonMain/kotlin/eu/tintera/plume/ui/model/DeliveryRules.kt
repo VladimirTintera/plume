@@ -4,12 +4,27 @@ import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.SendState
+import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.conversation_delivery_failed
+import eu.tintera.plume.resources.conversation_delivery_read
+import eu.tintera.plume.resources.conversation_delivery_sending
+import eu.tintera.plume.resources.conversation_delivery_sent
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * Stav doručení odchozí zprávy: hodiny (odesílá se), fajfka (na serveru), dvojitá fajfka
  * (protějšek přečetl), vykřičník (selhalo). Jak se kreslí, je věc platformy.
  */
 enum class Delivery { Sending, Sent, Read, Failed }
+
+/** Stav slovem — popis ikony i stav zprávy pro čtečku obrazovky. */
+val Delivery.label: StringResource
+    get() = when (this) {
+        Delivery.Sending -> Res.string.conversation_delivery_sending
+        Delivery.Sent -> Res.string.conversation_delivery_sent
+        Delivery.Read -> Res.string.conversation_delivery_read
+        Delivery.Failed -> Res.string.conversation_delivery_failed
+    }
 
 /**
  * Skutečný stav doručení odchozí zprávy; `null` u příchozí.

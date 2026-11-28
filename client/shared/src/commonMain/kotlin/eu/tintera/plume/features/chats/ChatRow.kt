@@ -116,8 +116,8 @@ import eu.tintera.plume.core.telegram.ChatSponsor
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.Presence
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.StoryRingState
-import eu.tintera.plume.core.ui.storyRing
+import eu.tintera.plume.ui.components.StoryRingState
+import eu.tintera.plume.ui.components.storyRing
 import eu.tintera.plume.resources.stories_open
 import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.asRelativeTime
