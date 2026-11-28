@@ -428,13 +428,18 @@ internal fun ConversationViewReporting(
      * nebo hlasem v anketě (`unreadMarkedIds`). Reakce na zprávu, která už je vidět, viditelné
      * položky nezmění — bez toho by zůstala nepřečtená a tlačítko „❤" by viselo nad zprávou,
      * na kterou se uživatel právě dívá, dokud by nezaroloval.
+     *
+     * Ze stejného důvodu `readRecheck`: po skoku na první nepřečtenou se podržené hlášení
+     * zahodí, a když se viditelné položky skokem nezmění (předěl má jiný klíč než zprávy, takže
+     * ho výběr vynechá), nepřečtené by zůstalo napořád — téma otevřené z notifikace.
      */
     LaunchedEffect(listState) {
         snapshotFlow {
-            listState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? Long } to stateHolder.value.unreadMarkedIds()
+            val state = stateHolder.value
+            Triple(listState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? Long }, state.unreadMarkedIds(), state.readRecheck)
         }
             .debounce(READ_DEBOUNCE_MS)
-            .collect { (keys, _) -> viewModel.markRead(keys) }
+            .collect { (keys, _, _) -> viewModel.markRead(keys) }
     }
 
     /*

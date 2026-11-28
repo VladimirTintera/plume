@@ -1113,7 +1113,14 @@ class ConversationViewModel(
     private fun releaseReads(jumped: Boolean) {
         val held = heldReads ?: return
         heldReads = null
-        if (!jumped) markRead(held)
+        if (!jumped) {
+            markRead(held)
+            return
+        }
+        // Podržené jsou zprávy viditelné PŘED skokem (nejnovější dole) — ty se nehlásí. Co je
+        // vidět po skoku, ohlásí seznam znovu ([ConversationState.readRecheck]): kdyby se
+        // viditelné položky skokem nezměnily, neodešlo by jinak nic.
+        _state.update { it.copy(readRecheck = it.readRecheck + 1) }
     }
 
     /** Kde čekají přílohy nad polem, když konverzace není otevřená (viz [StagedAttachmentsStore]). */

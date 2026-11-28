@@ -672,7 +672,8 @@ jako ve skupině (`inForumTopic`).
   „Plume test smazani" založené a smazané z nabídky v seznamu): zmizí ze seznamu i z panelu a ve
   „Vše" po něm nezůstane ani servisní zpráva; potvrzení u bota říká „u vás i u bota", ne „u všech
   členů" (`DeleteTopicDialog(inBotChat)`). **Neověřené:** bot bez svolení zakládat, iOS
-  a desktop. Téma otevřené z notifikace přečtení nehlásí (zásobník v `roadmap-konverzace.md`). Otevření z notifikace bez tématu vede do konverzace — stejně jako
+  a desktop. Téma otevřené z notifikace přečtení dřív nehlásilo — opraveno, viz „Hlášení přečtení
+  a indexy" v `konverzace-pohyb.md`. Otevření z notifikace bez tématu vede do konverzace — stejně jako
   u skupiny (`AppNavigation.openChat`).
 
 #### Cesty do tématu

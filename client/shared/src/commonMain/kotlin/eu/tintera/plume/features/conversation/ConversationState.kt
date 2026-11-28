@@ -662,6 +662,13 @@ data class ConversationState(
      * „Nepřečtené zprávy". `null`, když chat nepřečtené neměl.
      */
     val unreadBoundaryId: Long? = null,
+    /**
+     * Zvedne se, když se po skoku na první nepřečtenou zahodilo podržené hlášení přečtení
+     * (`releaseReads`). Seznam ho čte spolu s viditelnými položkami a viditelné zprávy ohlásí
+     * znovu — i když se skokem nezměnily (krátká konverzace, všechno na obrazovce), jinak by
+     * neodešlo nic a nepřečtené by zůstalo viset (téma otevřené z notifikace).
+     */
+    val readRecheck: Int = 0,
     /** Zpráva, na kterou má obrazovka odrolovat. Vynuluje se po provedení. */
     val scrollTarget: ScrollTarget? = null,
     /**

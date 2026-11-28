@@ -328,13 +328,9 @@ a scrollování" u duplicitního klíče po potvrzení odeslání).
 - ~~**Po přepnutí jazyka aplikace zůstanou servisní zprávy (a další „náš" text) ve starém
   jazyce.**~~ — opraveno: převedené zprávy nesou `UiText` a překládají se až v UI (`CLAUDE.md`,
   „Jazyky"). Zbývá náhradní název souboru bez jména a štítky médií uvnitř článku.
-- **Téma otevřené z notifikace nehlásí přečtení.** Nalezeno 28. 11. 2026 v chatu s botem
-  s tématy (`Plume_Barvy`): téma otevřené intentem s `EXTRA_TOPIC_ID` ukázalo předěl nepřečtených
-  a zprávu pod ním, ale odznak tématu zůstal 1; totéž téma otevřené ťuknutím v seznamu témat
-  přečtení nahlásilo. Podezření: skok na první nepřečtenou podrží hlášení a zahodí ho
-  (`releaseReads(jumped = true)`), a když se viditelné položky pak už nezmění, neodejde nic —
-  přesně případ, který „Domněnka, která se nepotvrdila" v `typy-zprav.md` vyvracela. Nejspíš to
-  není věc bota; ověřit ve skupině s tématy.
+- ~~**Téma otevřené z notifikace nehlásí přečtení.**~~ — opraveno (`readRecheck`,
+  `docs/poznatky/konverzace-pohyb.md`, „Hlášení přečtení a indexy"). Zbývá ověřit dlouhý chat
+  se skokem daleko nahoru.
 
 **Chybějící základ**
 
