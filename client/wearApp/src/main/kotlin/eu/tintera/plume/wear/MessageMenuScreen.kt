@@ -14,6 +14,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Column
+import eu.tintera.plume.core.ui.asDayLabel
+import eu.tintera.plume.ui.components.messageTimeLabel
+import eu.tintera.plume.resources.wear_day_time
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -142,7 +146,20 @@ fun MessageMenuScreen(chatId: Long, messageId: Long, onDone: () -> Unit) {
                     ListHeader(
                         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                         transformation = SurfaceTransformation(spec),
-                    ) { Text(preview, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    ) {
+                        // Pod náhledem přesný čas zprávy: v konverzaci na hodinkách čas nesou jen
+                        // předěly (metadata mimo bublinu), tady je u jedné zprávy, i s „upraveno".
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(preview, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            message?.let {
+                                Text(
+                                    stringResource(Res.string.wear_day_time, it.timestamp.asDayLabel(), messageTimeLabel(it)),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                 }
             }
             val onReact: (String) -> Unit = { emoji ->

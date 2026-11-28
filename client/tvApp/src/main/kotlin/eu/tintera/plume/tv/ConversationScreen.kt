@@ -10,6 +10,8 @@ import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.conversationPlacements
 import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.MessageMeta
+import eu.tintera.plume.ui.model.messageMeta
 import eu.tintera.plume.ui.model.messageKind
 import eu.tintera.plume.ui.tokens.PlumeMotion
 import eu.tintera.plume.ui.model.groupAlbums
@@ -323,9 +325,9 @@ private fun MessageList(
                         quote = quotedId?.let(state::quote),
                         albumPick = pick,
                         transcript = interactions.transcripts.of(entry.album.first()),
-                        delivery = albumDelivery(entry.album, state.lastReadOutboxMessageId)
-                            // „Přečteno" jen u nejnovější vlastní zprávy (`readBadge`, jako telefon).
-                            ?.takeIf { it != Delivery.Read || entry.readBadge },
+                        // Metadata pod bublinou (`messageMeta` z :client:ui-model, jako hodinky):
+                        // „přečteno" jen u nejnovější vlastní zprávy (`readBadge`, jako telefon).
+                        meta = messageMeta(entry.album, state.lastReadOutboxMessageId, entry.readBadge),
                         modifier = tall.item(entry.key).then(if (id == (focusTarget ?: newestId)) Modifier.focusRequester(focus) else Modifier),
                     )
                 }
@@ -351,20 +353,6 @@ private sealed interface Entry {
 
 /** Sousední zprávy téhož alba v jedné bublině (`groupAlbums` z :client:ui-model, jako telefon). */
 internal fun albums(messages: List<ChatMessage>): List<List<ChatMessage>> = groupAlbums(messages)
-
-/**
- * Stav doručení bubliny: u alba ten „nejhorší" (album je odeslané, až když jsou odeslané všechny
- * jeho zprávy), jako na telefonu. `null` u příchozí, nebo dokud ukazatel přečtení neznáme.
- */
-private fun albumDelivery(album: List<ChatMessage>, lastReadOutboxMessageId: Long?): Delivery? {
-    val states = album.mapNotNull { it.delivery(lastReadOutboxMessageId) }
-    return when {
-        Delivery.Failed in states -> Delivery.Failed
-        Delivery.Sending in states -> Delivery.Sending
-        Delivery.Sent in states -> Delivery.Sent
-        else -> states.firstOrNull()
-    }
-}
 
 /**
  * Zprávy od nejnovější, s předělem dne za poslední (v čase první) zprávou každého dne.
@@ -414,11 +402,16 @@ internal fun MessageRow(
     albumPick: AlbumPick? = null,
     /** Přepis hlasovky nebo kolečka pod záznamem ([Transcripts]); `null` = žádný. */
     transcript: TranscriptRequest? = null,
-    /** Odznak doručení pod odchozí bublinou; „přečteno" jen u vybraných zpráv. */
-    delivery: Delivery? = null,
+    /**
+     * Metadata pod bublinou (čas u zaostřené, „upraveno", reakce, odznak doručení — „přečteno" jen
+     * u vybraných zpráv). `null` (komentáře kanálu): z alba, bez stavu doručení.
+     */
+    meta: MessageMeta? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
+    // Komentáře kanálu ukazatel přečtení nemají — stav doručení se u nich nekreslí (jako dřív).
+    val shownMeta = meta ?: messageMeta(album, lastReadOutboxMessageId = null, readBadge = false).copy(badge = null)
     // Popisek alba nese jen jedna z jeho zpráv; odesílatel a čas jsou z první.
     val message = album.first()
     val captioned = album.firstOrNull { it.text.isNotBlank() } ?: message
@@ -531,7 +524,7 @@ internal fun MessageRow(
             focusModifier.fillMaxWidth(),
             contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
-            MessageWithMeta(album, focused, delivery) {
+            MessageWithMeta(shownMeta, outgoing, focused) {
                 Column(
                     Modifier
                         .widthIn(max = BUBBLE_MAX_WIDTH)
@@ -605,7 +598,7 @@ internal fun MessageRow(
             // by se nedalo přečíst.
             // Vybraná položka alba se ukazuje jen na zaostřeném albu.
             val selected = albumPick?.index?.takeIf { focused && isAlbum }
-            MessageWithMeta(album, focused, delivery) {
+            MessageWithMeta(shownMeta, outgoing, focused) {
                 if (captioned.text.isBlank() && quote == null && forwarded == null) {
                     BareMedia(album, sender, focused, selected)
                 } else {
@@ -622,7 +615,7 @@ internal fun MessageRow(
         // Odpověď je karta ze dvou částí, jako na telefonu: nahoře citace v tónované ploše, pod
         // ní odpověď v barvě bubliny, bez čáry a bez vnořené kartičky. Obě části mají šířku
         // širší z nich (`IntrinsicSize.Max`) — uvnitř bubliny není nic se `SubcomposeLayout`.
-        MessageWithMeta(album, focused, delivery) {
+        MessageWithMeta(shownMeta, outgoing, focused) {
             Column(
                 Modifier
                     .widthIn(max = BUBBLE_MAX_WIDTH)
@@ -704,37 +697,34 @@ internal fun MessageRow(
  */
 @Composable
 private fun MessageWithMeta(
-    album: List<ChatMessage>,
+    meta: MessageMeta,
+    outgoing: Boolean,
     focused: Boolean,
-    delivery: Delivery?,
     bubble: @Composable () -> Unit,
 ) {
-    val outgoing = album.first().isOutgoing
-    // Reakce alba nese jedna z jeho zpráv (ta, na kterou se reagovalo).
-    val reactions = album.firstOrNull { it.reactions.isNotEmpty() }?.reactions.orEmpty()
-    val edited = album.any { it.isEdited }
     val colors = MaterialTheme.colorScheme
     Column(horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start) {
         Row(verticalAlignment = Alignment.Bottom) {
-            if (outgoing) FocusedTime(album.first(), focused, outgoing = true)
+            if (outgoing) FocusedTime(meta.timestamp, focused, outgoing = true)
             bubble()
-            if (!outgoing) FocusedTime(album.first(), focused, outgoing = false)
+            if (!outgoing) FocusedTime(meta.timestamp, focused, outgoing = false)
         }
-        if (reactions.isNotEmpty() || edited || delivery != null) {
+        val badge = meta.badge
+        if (meta.reactions.isNotEmpty() || meta.edited || badge != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp),
             ) {
-                if (reactions.isNotEmpty()) ReactionChips(reactions, Modifier.widthIn(max = BUBBLE_MAX_WIDTH))
-                if (edited) {
+                if (meta.reactions.isNotEmpty()) ReactionChips(meta.reactions, Modifier.widthIn(max = BUBBLE_MAX_WIDTH))
+                if (meta.edited) {
                     Text(
                         stringResource(Res.string.conversation_edited),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant,
                     )
                 }
-                delivery?.let { DeliveryIcon(it, tint = colors.onSurfaceVariant, failedTint = colors.error, size = DELIVERY_SIZE) }
+                badge?.let { DeliveryIcon(it, tint = colors.onSurfaceVariant, failedTint = colors.error, size = DELIVERY_SIZE) }
             }
         }
     }
@@ -745,10 +735,10 @@ private fun MessageWithMeta(
  * takže se bublina při pohybu fokusu neposune. Prolnutí bez překmitu (effects spec).
  */
 @Composable
-private fun FocusedTime(message: ChatMessage, focused: Boolean, outgoing: Boolean) {
+private fun FocusedTime(timestamp: Int, focused: Boolean, outgoing: Boolean) {
     val alpha by animateFloatAsState(if (focused) 1f else 0f, PlumeMotion.fastEffects(), label = "focused-time")
     Text(
-        message.timestamp.asTimeOfDay(),
+        timestamp.asTimeOfDay(),
         style = MaterialTheme.typography.labelMedium.tabular(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,

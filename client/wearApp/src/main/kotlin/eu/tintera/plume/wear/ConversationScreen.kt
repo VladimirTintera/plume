@@ -1,6 +1,5 @@
 package eu.tintera.plume.wear
 
-import eu.tintera.plume.ui.components.messageTimeLabel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.tintera.plume.ui.components.TextLinkHandlers
 import eu.tintera.plume.ui.components.buildMessageText
@@ -12,6 +11,13 @@ import eu.tintera.plume.ui.model.summaryText
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.MessageMeta
+import eu.tintera.plume.ui.model.messageMeta
+import eu.tintera.plume.ui.model.describeText
+import eu.tintera.plume.ui.components.ReactionChip
+import eu.tintera.plume.ui.components.ReactionChipMetrics
+import eu.tintera.plume.resources.wear_day_time
+import eu.tintera.plume.resources.conversation_edited
 import eu.tintera.plume.ui.model.messageKind
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.ui.components.avatarShape
@@ -96,6 +102,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -477,18 +484,24 @@ private fun MessageList(
                     DayDivider(entry.timestamp, Modifier.transformedItem(this, spec).animateItem(motion.fadeIn, motion.placement, motion.fadeOut))
                     return@items
                 }
+                if (entry is ConversationEntry.Time) {
+                    TimeDivider(entry.timestamp, Modifier.transformedItem(this, spec).animateItem(motion.fadeIn, motion.placement, motion.fadeOut))
+                    return@items
+                }
                 val (message, joinsPrevious, joinsNext, readBadge) = entry as ConversationEntry.Message
                 val replyTo = message.replyToMessageId
                 MessageBubble(
                     message,
                     joinsPrevious = joinsPrevious,
                     joinsNext = joinsNext,
-                    // Pravidlo z :client:ui-model jako na telefonu; dokud ukazatel přečtení neznáme, fajfka
-                    // žádná (dřív jedna a po chvíli dvě). Odesílání a nezdar nesou slova místo času.
-                    // Dvě fajfky jen u nejnovější vlastní zprávy (`readBadge`, pravidlo jako telefon
-                    // a televize), u ostatních přečtených nic.
-                    delivery = message.delivery(lastReadOutboxId)
-                        ?.takeIf { it == Delivery.Sent || (it == Delivery.Read && readBadge) },
+                    // Metadata pod bublinou (`messageMeta` z :client:ui-model, jako televize). Dokud
+                    // ukazatel přečtení neznáme, fajfka žádná (dřív jedna a po chvíli dvě). „Přečteno"
+                    // jen u nejnovější vlastní zprávy (`readBadge`); na malém displeji i „odesláno" jen
+                    // u ní — fajfka pod každou starší zprávou by říkala totéž co ta jedna dole
+                    // (ukazatel přečtení jen roste) a stála by řádek. Odesílání a nezdar u každé.
+                    meta = messageMeta(listOf(message), lastReadOutboxId, readBadge).let { meta ->
+                        meta.copy(badge = meta.badge?.takeIf { it != Delivery.Sent || readBadge })
+                    },
                     chatTitle = title,
                     quote = replyTo?.let { id -> messages.firstOrNull { it.id == id } ?: quoted[id] },
                     voice = VoiceNoteState(
@@ -556,9 +569,23 @@ private fun rememberItemMotion(): ItemMotion {
  */
 @Composable
 private fun DayDivider(timestamp: Int, modifier: Modifier) {
+    // S časem první zprávy dne: v bublině čas není a odkrýt ho tahem hodinky nemůžou (tah do
+    // strany je systémové zpět).
     Text(
-        timestamp.asDayLabel(),
+        stringResource(Res.string.wear_day_time, timestamp.asDayLabel(), timestamp.asTimeOfDay()),
         style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth().padding(top = GROUP_GAP + 4.dp, bottom = 2.dp),
+    )
+}
+
+/** Časový předěl po hodinové pauze: čas první zprávy nového bloku, stejně tichý jako předěl dne. */
+@Composable
+private fun TimeDivider(timestamp: Int, modifier: Modifier) {
+    Text(
+        timestamp.asTimeOfDay(),
+        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
         modifier = modifier.fillMaxWidth().padding(top = GROUP_GAP + 4.dp, bottom = 2.dp),
@@ -570,7 +597,7 @@ private fun MessageBubble(
     message: ChatMessage,
     joinsPrevious: Boolean,
     joinsNext: Boolean,
-    delivery: Delivery?,
+    meta: MessageMeta,
     chatTitle: String,
     quote: ChatMessage?,
     voice: VoiceNoteState,
@@ -585,7 +612,10 @@ private fun MessageBubble(
     // Samotné emoji a hod kostkou nemají ani jedno: znak nese příloha, kterou telefon animuje
     // (bez toho byla odpověď „👍" z hodinek prázdná bublina).
     val emoji = (message.media as? MessageMedia.AnimatedEmoji)?.emoji ?: (message.media as? MessageMedia.Dice)?.emoji
-    val text = message.text.ifEmpty { emoji ?: message.description?.resolve().orEmpty() }
+    // Bez textu i bez našeho popisu (`MessageBody.Empty`: fotka se spoilerem, citlivá, mizející,
+    // GIF, hra, faktura…) popis přílohy (`describeText`) — jinak z ní na hodinkách, které ji
+    // nenakreslí, zbyla prázdná bublina jen s časem.
+    val text = message.text.ifEmpty { emoji ?: message.description?.resolve() ?: message.media.describeText().resolve() }
     // Druh bloku: pravidlo `messageKind` z :client:ui-model, totéž jako telefon a televize.
     val kind = messageKind(message)
     if (kind == MessageKind.Service || kind == MessageKind.GiftNotice) {
@@ -625,26 +655,16 @@ private fun MessageBubble(
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
-            ReactionsAndStatus(
-                reactions = message.reactions,
-                status = message.timestamp.asTimeOfDay(),
-                statusColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                delivery = delivery,
-                fill = false,
-            )
+            MessageMetaRow(meta, message.sendState)
         }
         return
     }
     // Jméno odesílatele jen tam, kde z chatu není jasné (skupiny) — v soukromém chatu je to název —
     // a jen u první zprávy bloku, další bubliny téhož člověka se pod ní řadí bez něj.
     val sender = message.senderName?.takeIf { !outgoing && it != chatTitle && !joinsPrevious }
-    val status = when (message.sendState) {
-        SendState.Sending -> stringResource(Res.string.wear_message_sending)
-        SendState.Failed -> stringResource(Res.string.wear_message_failed)
-        // „upraveno" k času (sdílený štítek, jako na televizi) — u přepsané zprávy to mění význam.
-        SendState.Sent, null -> messageTimeLabel(message)
-    }
-    Box(modifier.fillMaxWidth(), contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
+    // Bublina nese obsah, metadata (reakce, „upraveno", doručení) leží pod ní na ploše — pravidlo
+    // pro všechny klienty (docs/poznatky/sdilene-ui.md, „Metadata zprávy").
+    Column(modifier.fillMaxWidth(), horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start) {
         Column(
             Modifier
                 .fillMaxWidth(BUBBLE_WIDTH)
@@ -745,90 +765,61 @@ private fun MessageBubble(
                 )
             }
             message.keyboard?.let { MessageBotKeyboard(it, pressing, onBotButton) }
-            ReactionsAndStatus(
-                reactions = message.reactions,
-                status = status,
-                statusColor = if (message.sendState == SendState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                delivery = delivery,
-            )
         }
+        MessageMetaRow(meta, message.sendState)
     }
 }
 
 /**
- * Reakce a čas v JEDNOM řádku: reakce vlevo, čas vpravo, jako na telefonu. Dřív měl každý svůj
- * řádek a na malém displeji to bublinu zbytečně natahovalo (připomínka uživatele z Pixel Watch).
- * Bez reakcí je čas sám vpravo. [fill] = přes celou šířku bubliny; u samolepky a kolečka (bez
- * bubliny) jen podle obsahu, ať čas nestojí na opačném kraji displeje.
- *
- * Každá reakce je nedělitelná dvojice emoji + počet ([ReactionCount]) a řada se zalamuje po
- * dvojicích (`FlowRow`): jako jeden text s mezerami se u kanálu s mnoha reakcemi zalomila mezi
- * emoji a jeho počet, takže číslo viselo na začátku dalšího řádku u cizí reakce.
+ * Metadata pod bublinou (nebo pod samolepkou a kolečkem), na ploše: reakce, „upraveno" a stav
+ * doručení. Řádek je jen tehdy, když má co říct — u většiny zpráv žádný (čas nesou předěly, fajfka
+ * je jen u nejnovější vlastní zprávy). Odesílání a nezdar slovy, jako dřív v bublině.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReactionsAndStatus(
-    reactions: List<MessageReaction>,
-    status: String,
-    statusColor: Color,
-    delivery: Delivery?,
-    fill: Boolean = true,
-) {
-    val shown = reactions.filter { customEmojiIdOf(it.emoji) == null }
-    // S reakcemi kousek od obsahu: emoji jsou vyšší než čas a bez mezery se lepily na text.
-    val gap = if (shown.isNotEmpty()) Modifier.padding(top = 4.dp) else Modifier
-    Row((if (fill) Modifier.fillMaxWidth() else Modifier).then(gap), verticalAlignment = Alignment.Bottom) {
-        if (shown.isNotEmpty()) {
-            FlowRow(
-                modifier = if (fill) Modifier.weight(1f) else Modifier.weight(1f, fill = false),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
+private fun MessageMetaRow(meta: MessageMeta, sendState: SendState?) {
+    // Vlastní emoji v reakci hodinky nakreslit neumí (obrázek z TDLib), zůstávají vynechané.
+    val reactions = meta.reactions.filter { customEmojiIdOf(it.emoji) == null }
+    val status = when (sendState) {
+        SendState.Sending -> stringResource(Res.string.wear_message_sending)
+        SendState.Failed -> stringResource(Res.string.wear_message_failed)
+        SendState.Sent, null -> null
+    }
+    val badge = meta.badge?.takeIf { it == Delivery.Sent || it == Delivery.Read }
+    if (reactions.isEmpty() && !meta.edited && status == null && badge == null) return
+    val colors = MaterialTheme.colorScheme
+    FlowRow(
+        modifier = Modifier.padding(top = 2.dp, start = 6.dp, end = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        reactions.forEach { reaction ->
+            // Čip reakce sdílený s telefonem a televizí (`ReactionChip` z :client:ui-components),
+            // menší: na hodinkách stojí pod bublinou na černé ploše.
+            ReactionChip(
+                count = reaction.count,
+                chosen = reaction.isChosen,
+                onClick = null,
+                countStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                metrics = WEAR_REACTION_CHIP,
             ) {
-                shown.forEach { ReactionCount(it) }
+                Text(reaction.emoji, style = WEAR_REACTION_CHIP.emojiStyle)
             }
-            Spacer(Modifier.width(6.dp))
-        } else if (fill) {
-            Spacer(Modifier.weight(1f))
         }
-        Text(status, style = MaterialTheme.typography.labelSmall, color = statusColor, maxLines = 1)
-        delivery?.let { DeliveryMark(it, statusColor) }
+        if (meta.edited) {
+            Text(stringResource(Res.string.conversation_edited), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+        }
+        status?.let {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = if (sendState == SendState.Failed) colors.error else colors.onSurfaceVariant, maxLines = 1)
+        }
+        // Jedna = odesláno, dvě = přečteno (`DeliveryIcon`, jako na telefonu); tvar, ne barva.
+        badge?.let { DeliveryIcon(it, tint = colors.onSurfaceVariant) }
     }
 }
 
-/**
- * Fajfka za časem: jedna = odesláno, dvě = přečteno (`DeliveryIcon` z :client:ui-components,
- * jako na telefonu). Rozlišuje je tvar, ne barva — akcent na odchozí (tónové) bublině kontrast
- * nezaručuje (CLAUDE.md), proto barva času.
- */
-@Composable
-private fun DeliveryMark(delivery: Delivery, color: Color) {
-    Spacer(Modifier.width(2.dp))
-    DeliveryIcon(delivery, tint = color)
-}
-
-/**
- * Jedna reakce: emoji a hned za ním menší počet v tlumené barvě, jako čas. Počet stejně velký
- * a stejně barevný jako emoji splýval s ním i se sousední reakcí. Vlastní reakce má počet tučně
- * — barvou to nejde, akcent na tónované bublině kontrast nezaručuje (CLAUDE.md). Počet 1 se
- * nepíše.
- */
-@Composable
-private fun ReactionCount(reaction: MessageReaction) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(reaction.emoji, style = MaterialTheme.typography.labelMedium)
-        if (reaction.count > 1) {
-            Spacer(Modifier.width(2.dp))
-            Text(
-                reaction.count.toString(),
-                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                fontWeight = if (reaction.isChosen) FontWeight.Bold else null,
-                color = if (reaction.isChosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-    }
-}
+/** Čip reakce na hodinkách: menší než na telefonu (30 dp), bez stínu na černé ploše. */
+private val WEAR_REACTION_CHIP = ReactionChipMetrics(chip = 24.dp, badgeRoom = 6.dp, elevation = 0.dp, emojiSize = 12.sp)
 
 /**
  * Soubor: ikona, jméno a velikost místo slova „Soubor". Otevřít ho na hodinkách nejde (prohlížeče
