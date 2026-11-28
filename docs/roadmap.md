@@ -465,8 +465,8 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
 - [x] **Televize kreslí samolepku, polohu, kontakt a hovor** (28. 11. 2026).
 - [x] **Náhled odkazu na hodinkách** (28. 11. 2026) — karta s webem a nadpisem, sdílený `siteLabel`.
 - [x] **Autor a řádek citace** (28. 11. 2026) — sdílené `quoteAuthor` a `quoteLine`.
-- [ ] **Další návrhy (28. 11. 2026):** testy převodu na platformu pro televizi
-  a hodinky (případně snímkové testy bublin).
+- [x] **Testy převodu na platformu pro televizi a hodinky** (28. 11. 2026) — `TvMappingTest`, `WearMappingTest` v `check`.
+- [ ] **Snímkové testy bublin** (Roborazzi, Paparazzi) — zvážit podle počtu vizuálních regresí.
 - [ ] **Nálezy z průzkumu:** hodinky vynechávají reakce vlastními emoji (ověřeno v kódu, filtr
   `customEmojiIdOf` v `MessageMetaRow`; obrázek z TDLib tam nakreslit neumí); neověřené: na
   telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`

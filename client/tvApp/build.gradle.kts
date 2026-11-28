@@ -78,6 +78,12 @@ android {
 }
 
 dependencies {
+    // Unit testy převodu na platformu (položky konverzace, „ukáže jen telefon“) na JVM; běží v `check`.
+    testImplementation(libs.kotlin.test)
+    // Anotace @Test a běh přes JUnit: AGP si u unit testů variantu kotlin-test sám nevybere.
+    testImplementation(libs.kotlin.test.junit)
+    testImplementation(projects.client.coreTesting)
+
     implementation(projects.client.core)
     // Sdílené komponenty jako na telefonu a hodinkách (avatar…), docs/navrh-sdilene-ui.md.
     implementation(projects.client.uiComponents)
