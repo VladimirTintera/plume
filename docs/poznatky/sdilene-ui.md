@@ -450,6 +450,10 @@ pixelech přes `ImageIO`.
   - **Odznaky doručení chtějí `ConversationState.lastReadOutboxMessageId`**, ne pole v `ChatInfo`;
     dokud je `null`, „odesláno" ani „přečteno" se nekreslí. „Přečteno" u starší zprávy je
     `readReceiptFor` (na telefonu ťuknutí na ni).
+  - **Rozestup uvnitř bloku (`MESSAGE_SPACING`, 4 dp) dává seznam, ne bublina**
+    (`verticalArrangement` v `ConversationContent`), takže ho testovací `LazyColumn` musí mít
+    taky. Bez něj na sebe bubliny jednoho bloku na snímku dosedly a vypadalo to jako chyba
+    kresby; mezeru mezi bloky (12 dp) si bublina přidává sama, ta na snímku byla.
   - **Výšku seznamu volí test**: obrácený `LazyColumn` drží zprávy dole a co se nevejde, uřízne
     NAHOŘE (bez chyby). Po přidání zprávy nebo řádku se horní bublina snímku musí prohlédnout.
   - **Kód (`Code`) je v systémovém neproporcionálním písmu**, na Linuxu CI jiném než na Macu;
