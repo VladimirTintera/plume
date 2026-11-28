@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -120,8 +121,10 @@ fun TopicSidebarFrame(
     // a uložený stav se nevrátil), ViewModel položky ano.
     var selected by holder.selected
     val sidebar = layout == ForumLayout.Sidebar
+    // Záložky nahoře: tentýž výběr a tatáž úložiště, jen lištu kreslí hlavička konverzace.
+    val tabs = if (layout == ForumLayout.Tabs) rememberTopicTabs(chatId, selected) { selected = it } else null
     // Správce může panel vypnout za běhu; pak zbude konverzace, se kterou se položka otevřela.
-    val shown = if (sidebar) selected else initialTopicId
+    val shown = if (sidebar || tabs != null) selected else initialTopicId
     val clearance = LocalWindowControlsClearance.current
     // Zpátky na téma položky: konverzace jiného tématu už nejsou vidět, jejich ViewModely pryč.
     LaunchedEffect(holder, shown, layout) { if (layout != null && shown == initialTopicId) holder.keepOnly(initialTopicId) }
@@ -138,7 +141,7 @@ fun TopicSidebarFrame(
         ) {
             // Semafory na Macu leží nad panelem, ne nad hlavičkou konverzace — ta jim místo nedělá.
             val inner = if (sidebar) clearance.copy(start = (clearance.start - SIDEBAR_WIDTH).coerceAtLeast(0.dp)) else clearance
-            CompositionLocalProvider(LocalWindowControlsClearance provides inner) {
+            CompositionLocalProvider(LocalWindowControlsClearance provides inner, LocalTopicTabs provides tabs) {
                 if (shown == initialTopicId) {
                     content(initialTopicId, entryOwner)
                 } else {
@@ -147,6 +150,17 @@ fun TopicSidebarFrame(
             }
         }
     }
+}
+
+/**
+ * Stav záložek nahoře ([TopicTabs]). ViewModel témat má tentýž klíč jako panel po straně —
+ * je to tatáž data — a posun lišty drží rámeček, ne hlavička konverzace, která se s tématem mění.
+ */
+@Composable
+private fun rememberTopicTabs(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit): TopicTabs {
+    val viewModel: ForumTopicsViewModel = koinViewModel(key = "forum-sidebar-$chatId", parameters = { parametersOf(chatId) })
+    val scroll = rememberScrollState()
+    return remember(viewModel, selected, scroll) { TopicTabs(viewModel, selected, onSelect, scroll) }
 }
 
 /** Svislý pruh: „Vše", pak témata v pořadí seznamu témat; stránkuje jako seznam. */
@@ -203,7 +217,7 @@ private fun TopicSidebar(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit)
                 selected = selected == topic.id,
                 onClick = { onSelect(topic.id) },
                 icon = {
-                    BadgedBox(badge = { TopicSidebarBadge(topic) }) {
+                    BadgedBox(badge = { TopicUnreadBadge(topic) }) {
                         ForumTopicIcon(icon = topic.icon, name = topic.name, isGeneral = topic.isGeneral, size = TOPIC_ICON)
                     }
                 },
@@ -224,7 +238,7 @@ private fun SidebarLabel(text: String) {
  * seznamu témat nevejdou. Ztlumené téma má odznak neutrální, jako v seznamu.
  */
 @Composable
-private fun TopicSidebarBadge(topic: ForumTopic) {
+internal fun TopicUnreadBadge(topic: ForumTopic) {
     val muted = topic.isMuted
     val container = if (muted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
     val contentColor = if (muted) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
