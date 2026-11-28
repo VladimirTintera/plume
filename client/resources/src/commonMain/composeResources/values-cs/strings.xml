@@ -3588,6 +3588,7 @@
     <string name="forum_topic_delete">Smazat</string>
     <string name="forum_topic_delete_title">Smazat „%1$s“?</string>
     <string name="forum_topic_delete_body">Téma se smaže i se všemi zprávami, u všech členů. Vrátit to nejde.</string>
+    <string name="forum_bot_topic_delete_body">Téma se smaže i se všemi zprávami, u vás i u bota. Vrátit to nejde.</string>
     <string name="forum_topics_search">Hledat v tématech</string>
     <string name="forum_topics_nothing_found">Žádné téma nenalezeno</string>
     <string name="forum_topic_create_failed">Téma se nepodařilo založit.</string>

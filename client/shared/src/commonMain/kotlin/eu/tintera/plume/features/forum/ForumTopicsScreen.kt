@@ -501,6 +501,7 @@ fun ForumTopicsScreen(
                 viewModel.delete(topic)
             },
             onDismiss = { deleteTarget = null },
+            inBotChat = state.rights.inBotChat,
         )
     }
     state.editor?.let { editor ->

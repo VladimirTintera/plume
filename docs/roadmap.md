@@ -983,7 +983,7 @@ stejně jako záložky. Co zbývá:
   otevírá panelem nebo seznamem témat podle bota, seznam má nahoře „Všechny zprávy"
   (`docs/poznatky/typy-zprav.md`, „Témata v chatu s botem"). Seznam i panel ověřené na emulátoru
   s Notifikátorem; zbývá živá změna rozložení (zapnutí panelu se projevilo až po restartu),
-  smazání tématu, bot bez svolení zakládat a iOS. Texty upozornění tématu u bota mluví o skupině.
+  bot bez svolení zakládat a iOS. Texty upozornění tématu u bota mluví o skupině.
 - ~~**Hudba v příběhu** (`Story.music`)~~ — hotovo: prohlížeč ji přehrává a ukazuje skladbu
   (`docs/poznatky/pribehy.md`, „Hudba příběhu"). ~~Hudba k vlastnímu
   příběhu~~ — hotovo (blok Hudba v novém příběhu, ⋮ u zveřejněného; `docs/poznatky/pribehy.md`,

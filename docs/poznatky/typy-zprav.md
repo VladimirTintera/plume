@@ -653,8 +653,11 @@ jako ve skupině (`inForumTopic`).
   z panelu skončí v tématu, „Vše" ukáže celý proud, zpět do seznamu chatů. **Zapnutí panelu se
   živě neprojevilo**: ani po šesti minutách ho nehlásil `getMe`, ani aplikace (`UpdateUser`
   nepřišel); po restartu aplikace ho TDLib znal hned. Vypadá to na šíření změny na serveru,
-  ne na Plume — živou změnu `layoutUpdates` tak ověřenou nemáme. **Neověřené:** smazání tématu,
-  bot bez svolení zakládat, odpověď bota do tématu, iOS a desktop. Otevření z notifikace bez tématu vede do konverzace — stejně jako
+  ne na Plume — živou změnu `layoutUpdates` tak ověřenou nemáme. **Smazání ověřené** (téma
+  „Plume test smazani" založené a smazané z nabídky v seznamu): zmizí ze seznamu i z panelu a ve
+  „Vše" po něm nezůstane ani servisní zpráva; potvrzení u bota říká „u vás i u bota", ne „u všech
+  členů" (`DeleteTopicDialog(inBotChat)`). **Neověřené:** bot bez svolení zakládat, odpověď bota
+  do tématu, iOS a desktop. Otevření z notifikace bez tématu vede do konverzace — stejně jako
   u skupiny (`AppNavigation.openChat`).
 
 #### Cesty do tématu
