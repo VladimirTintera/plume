@@ -112,6 +112,11 @@ fun ReactionChip(
     modifier: Modifier = Modifier,
     metrics: ReactionChipMetrics = ReactionChipMetrics(),
     decoration: Modifier = Modifier,
+    /**
+     * Text odznaku počtu. Telefon celé číslo; televize a hodinky zkrácený zápis („4,7 tis.",
+     * `compactCountText`) — u kanálu se čtyř- a pětimístné počty nevešly a odznak přerostl čip.
+     */
+    countText: String = count.toString(),
     emoji: @Composable () -> Unit,
 ) {
     val colors = LocalPlumeColors.current
@@ -163,7 +168,7 @@ fun ReactionChip(
                 propagateMinConstraints = true,
             ) {
                 BasicText(
-                    text = count.toString(),
+                    text = countText,
                     style = countStyle.copy(color = badgeContent),
                     maxLines = 1,
                     modifier = Modifier.padding(horizontal = metrics.badgeHorizontalPadding, vertical = metrics.badgeVerticalPadding),

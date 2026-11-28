@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.ui.compactCountText
 import eu.tintera.plume.ui.model.quoteLine
 import eu.tintera.plume.ui.model.quoteAuthor
 import eu.tintera.plume.ui.components.ReactionChip
@@ -634,6 +635,8 @@ fun ReactionChips(reactions: List<MessageReaction>, modifier: Modifier = Modifie
                     onClick = null,
                     countStyle = MaterialTheme.typography.labelMedium.tabular(),
                     metrics = TV_REACTION_CHIP,
+                    // Zkráceně, jako dřív vlastní pilulka televize („4,7 tis.").
+                    countText = compactCountText(reaction.count),
                 ) {
                     // Jednobarevné vlastní emoji se tónuje barvou popředí čipu.
                     CompositionLocalProvider(LocalContentColor provides emojiColor) {

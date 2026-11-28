@@ -521,6 +521,22 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   ťuknutí na odkaz → „Telefon není dostupný" (emulátor bez telefonu). Otevření v telefonu
   neověřené.
 
+## Reakce vlastními emoji
+
+- **Čip reakce vlastním emoji kreslí obrázek** (`ReactionEmoji`): statický obrázek z TDLib
+  (`CustomEmojiRepository` z `core`, `stillFileId` — `.webp` nebo náhled animace; animace hodinky
+  nepřehrávají, jako televize), jednobarevné emoji tónované barvou popředí. Do stažení náhradní
+  emoji, za které vlastní stojí (zná ho až repository, reakce nese jen id — do té doby „⭐").
+  Dřív hodinky reakce vlastními emoji vynechávaly úplně a čip chyběl.
+- **`produceState` je pod `key(id)`**: s klíči by restartoval jen producenta a recyklovaná
+  položka by ukázala emoji z minulé zprávy (táž past jako `rememberFileBitmap`).
+- **Odznak počtu menším písmem a zkráceně** (`countText = compactCountText(…)`, `labelSmall`
+  9 sp, `badgeRoom` 8 dp): u kanálu se čtyřmístný počet nevešel, `labelSmall` hodinek byl na
+  odznak velký a jeho černý podklad zakryl horní půlku emoji. Totéž by udělaly i obyčejné reakce
+  s velkým počtem — chyba čipu od fáze 7c, ne jen vlastních emoji.
+- Ověřeno 28. 11. 2026 na `Plume_Wear` v kanálu Total Glitch (otevřen intentem): reakce
+  vlastními emoji jako obrázky (kočka, podání ruky), počty „5.2K", „2.2K", „1.4K" nad kolečkem.
+
 ## Náhled odkazu
 
 - **Pod textem karta s webem a nadpisem** (`LinkPreviewCard`), dřív náhled na hodinkách nebyl
