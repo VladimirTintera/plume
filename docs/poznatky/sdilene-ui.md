@@ -408,8 +408,8 @@ v `docs/navrh-sdilene-ui.md`.
 
 ## Snímkové testy
 
-Pilot: sdílené komponenty (čip reakce, ikona doručení, avatar bez fotky, karta se stejnou šířkou,
-vlna hlasovky) v tématu a písmu telefonu, světlý a tmavý motiv vedle sebe v jednom snímku.
+Sdílené komponenty (čip reakce, ikona doručení, avatar bez fotky, karta se stejnou šířkou,
+vlna hlasovky) a bubliny telefonu v tématu a písmu telefonu, světlý a tmavý motiv vedle sebe v jednom snímku.
 `SharedComponentsScreenshotTest` a pomocník `Screenshots.kt` v jvmTest `:client:shared`,
 reference v `client/shared/src/jvmTest/screenshots/`. **Bez nové knihovny**: headless scéna
 Compose Desktop (`runDesktopComposeUiTest`), `captureToImage()` → PNG přes Skia, porovnání po
@@ -438,9 +438,25 @@ pixelech přes `ImageIO`.
 - **Referenční snímky jsou vstup `jvmTest`** (`inputs.files(… .asFileTree)` v build skriptu),
   jinak by po jejich výměně Gradle test považoval za aktuální. `inputs.dir` ne: na větvi bez
   jediné reference adresář neexistuje a Gradle by úlohu shodil.
-- **Dál (roadmapa):** bublina telefonu (`MessageBox` potřebuje `MessageBodyScope`, tedy náhražku
-  `ConversationItemScope`) a televize s hodinkami přes Robolectric + Roborazzi — mají jiné
-  Material knihovny a rozměry a JVM desktop je nevykreslí.
+- **Bubliny telefonu** (`BubbleScreenshotTest` v `features/conversation/items` jvmTestu): zprávy
+  jdou SKUTEČNÝM builderem (`conversationItems`) a kreslí je bloky konverzace
+  (`ConversationItemContent`) v obráceném `LazyColumn` jako na obrazovce — tvar bubliny v bloku,
+  barvy stran, jméno a tvář ve skupině, citace a přeposlání v hlavičce karty, formátování,
+  „upraveno" a odznaky doručení. Snímek tak hlídá i builder, nejen kresbu.
+  - **`StillItemScope`** je `ConversationItemScope` konverzace v klidu: nic nehraje, nepřilétá,
+    neodkrývá časy, akce se zahodí. Obrazovka ani ViewModel ve hře nejsou.
+  - **Předěly dne a času se vyhazují**: datum se píše vůči dnešku („Dnes") a čas v pásmu systému,
+    snímek by se měnil s datem a strojem. Hlídá je `ConversationItemsTest`.
+  - **Odznaky doručení chtějí `ConversationState.lastReadOutboxMessageId`**, ne pole v `ChatInfo`;
+    dokud je `null`, „odesláno" ani „přečteno" se nekreslí. „Přečteno" u starší zprávy je
+    `readReceiptFor` (na telefonu ťuknutí na ni).
+  - **Výšku seznamu volí test**: obrácený `LazyColumn` drží zprávy dole a co se nevejde, uřízne
+    NAHOŘE (bez chyby). Po přidání zprávy nebo řádku se horní bublina snímku musí prohlédnout.
+  - **Kód (`Code`) je v systémovém neproporcionálním písmu**, na Linuxu CI jiném než na Macu;
+    porovnává se jen na CI, takže to nevadí, jen snímek z Macu vypadá jinak.
+- **Dál (roadmapa):** zprávy s médii (fotka, video, hlasovka chtějí `FileImageLoader`
+  s pevnými obrázky) a televize s hodinkami přes Robolectric + Roborazzi — mají jiné Material
+  knihovny a rozměry a JVM desktop je nevykreslí.
 
 ## Obrázky: `FileImageLoader`
 
