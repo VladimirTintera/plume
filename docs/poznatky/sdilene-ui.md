@@ -404,8 +404,43 @@ v `docs/navrh-sdilene-ui.md`.
   reference 'Test'").
 - **Časy v testech kolem poledne UTC** (`86_400 * 20_000 + 43_200`): předěl dne počítá
   s časovým pásmem systému, poledne je od půlnoci daleko v každém rozumném pásmu.
-- Snímkové testy bublin (Roborazzi, Paparazzi) zatím ne — větší investice, zvážit až podle
-  toho, kolik vizuálních regresí projde.
+- Snímky komponent hlídá pilot níž („Snímkové testy"); televize a hodinky zatím ne.
+
+## Snímkové testy
+
+Pilot: sdílené komponenty (čip reakce, ikona doručení, avatar bez fotky, karta se stejnou šířkou,
+vlna hlasovky) v tématu a písmu telefonu, světlý a tmavý motiv vedle sebe v jednom snímku.
+`SharedComponentsScreenshotTest` a pomocník `Screenshots.kt` v jvmTest `:client:shared`,
+reference v `client/shared/src/jvmTest/screenshots/`. **Bez nové knihovny**: headless scéna
+Compose Desktop (`runDesktopComposeUiTest`), `captureToImage()` → PNG přes Skia, porovnání po
+pixelech přes `ImageIO`.
+
+- **Reference jsou z LINUXU (CI).** Skia kreslí text na macOS jinak (vyhlazování, hinting), takže
+  snímek z Macu by na CI neprošel. Na Linuxu se porovnává, jinde se snímky jen kreslí do
+  `client/shared/build/screenshots/` k prohlédnutí (porovnání vynutí `-Pscreenshots.verify`).
+  Na tomtéž stroji je vykreslení deterministické — dvě JVM po sobě daly shodné bajty.
+- **Nová nebo změněná reference = kolo přes CI.** Test bez reference nebo s rozdílem spadne a CI
+  nahraje artefakt `screenshots` (skutečné snímky a mapy rozdílů `*.diff.png`, rozdíl červeně).
+  `.github/scripts/screenshots-from-ci.sh` je z posledního neúspěšného běhu větve zkopíruje mezi
+  reference; **před commitem se prohlédnou**, skript přijme cokoli. Na Linuxu jde zapsat rovnou
+  `./gradlew :client:shared:jvmTest -Pscreenshots.record`. Docker by šel taky, ale build chce
+  Android SDK i s NDK (konfigurace `:ai-llamacpp-android`), takže kolo přes CI je levnější.
+- **Tolerance**: pixel se liší, když se některý kanál liší o víc než 8, snímek, když takových je
+  přes 0,1 %. Kryje vyhlazování hran mezi stroji; ověřeno, že zvětšení vybrané reakce z 1,06 na
+  1,2 dá 5 % odlišných pixelů a mapa rozdílů ukáže právě ten čip.
+- **Bez emoji a fotek.** Emoji bere Skia ze systémového písma (na každém stroji jiné), v čipu je
+  proto barevné kolečko; fotka by chtěla `FileImageLoader`. Text jen v písmech aplikace
+  (`appTypography`), jazyk angličtina (`Locale.ENGLISH`, Compose Resources na JVM ho berou
+  z `Locale.getDefault()`).
+- **Scéna 2048 × 2048 px při hustotě 2.** Výchozí `runComposeUiTest` má 1024 px a obsah, který se
+  nevejde, se SMÁČKNE, ne ořízne — avatar Uložených v tmavé půlce vyšel jako svislá pilulka.
+  Snímá se jen obsah (`testTag`), ne celé okno.
+- **Referenční snímky jsou vstup `jvmTest`** (`inputs.files(… .asFileTree)` v build skriptu),
+  jinak by po jejich výměně Gradle test považoval za aktuální. `inputs.dir` ne: na větvi bez
+  jediné reference adresář neexistuje a Gradle by úlohu shodil.
+- **Dál (roadmapa):** bublina telefonu (`MessageBox` potřebuje `MessageBodyScope`, tedy náhražku
+  `ConversationItemScope`) a televize s hodinkami přes Robolectric + Roborazzi — mají jiné
+  Material knihovny a rozměry a JVM desktop je nevykreslí.
 
 ## Obrázky: `FileImageLoader`
 
