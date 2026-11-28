@@ -671,8 +671,10 @@ jako ve skupině (`inForumTopic`).
   ne na Plume — živou změnu `layoutUpdates` tak ověřenou nemáme. **Smazání ověřené** (téma
   „Plume test smazani" založené a smazané z nabídky v seznamu): zmizí ze seznamu i z panelu a ve
   „Vše" po něm nezůstane ani servisní zpráva; potvrzení u bota říká „u vás i u bota", ne „u všech
-  členů" (`DeleteTopicDialog(inBotChat)`). **Neověřené:** bot bez svolení zakládat, iOS
-  a desktop. Téma otevřené z notifikace přečtení dřív nehlásilo — opraveno, viz „Hlášení přečtení
+  členů" (`DeleteTopicDialog(inBotChat)`). **Bot bez svolení zakládat ověřený** (v BotFatheru
+  „Disallow users to create new threads", projevilo se po restartu aplikace, `getMe` ještě hlásil
+  `allows_users_to_create_topics: true`): „Nové téma" zmizí, nabídka nad vlastním tématem nemá
+  Smazat, Upravit zůstává a přejmenování projde (a zpět). **Neověřené:** iOS a desktop. Téma otevřené z notifikace přečtení dřív nehlásilo — opraveno, viz „Hlášení přečtení
   a indexy" v `konverzace-pohyb.md`. Otevření z notifikace bez tématu vede do konverzace — stejně jako
   u skupiny (`AppNavigation.openChat`).
 
