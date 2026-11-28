@@ -62,6 +62,7 @@ class StoryTest {
         content = content,
         areas = emptyArray(),
         caption = FormattedText(caption, emptyArray()),
+        music = null,
         albumIds = intArrayOf(),
     )
 
