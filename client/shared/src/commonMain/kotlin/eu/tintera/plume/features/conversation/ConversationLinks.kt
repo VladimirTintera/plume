@@ -118,6 +118,7 @@ internal class ConversationLinks(
                             it.copy(sheet = FolderInviteSheetState(link.link, link.preview))
                         }
                         is InternalLink.StickerSet -> state.update { it.copy(openStickerSet = link.setId) }
+                        is InternalLink.WritingStyle -> state.update { it.copy(openWritingStyle = link.name) }
                         is InternalLink.Proxy -> openProxy(link.config)
                         is InternalLink.BotStart -> openBotStart(link)
                         // Skupinu vybírá obrazovka výběru; přidání se potvrzuje až tam.
@@ -303,6 +304,11 @@ internal class ConversationLinks(
     /** Obrazovka sheet sady otevřela. */
     fun consumeOpenStickerSet() {
         state.update { it.copy(openStickerSet = null) }
+    }
+
+    /** Obrazovka náhled stylu psaní otevřela. */
+    fun consumeOpenWritingStyle() {
+        state.update { it.copy(openWritingStyle = null) }
     }
 
     /**

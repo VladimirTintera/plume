@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.links
 
+import eu.tintera.plume.features.writingstyle.WritingStyleSheet
 import eu.tintera.plume.features.conversation.DeepLinkInfoDialog
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
@@ -85,6 +86,9 @@ fun ExternalLinkHost(
     }
     state.stickerSet?.let { setId ->
         StickerSetSheet(setId = setId, onPick = null, onDismiss = viewModel::dismissStickerSet)
+    }
+    state.writingStyle?.let { name ->
+        WritingStyleSheet(name = name, onDismiss = viewModel::dismissWritingStyle)
     }
     state.loginWarning?.let { kind ->
         LoginLinkWarningDialog(kind = kind, onDismiss = viewModel::dismissLoginWarning)

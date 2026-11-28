@@ -113,6 +113,13 @@ sealed interface InternalLink {
      * zjišťuje až tam, kde se rozhoduje, co ukázat (příběh už nemusí být).
      */
     data class Story(val posterChatId: Long, val storyId: Int) : InternalLink
+
+    /**
+     * Styl psaní pro úpravy textu od Telegramu (`t.me/…`, `internalLinkTypeTextCompositionStyle`):
+     * otevře náhled stylu s příkladem a „Přidat". Podle [name] se styl dohledá až v náhledu
+     * (`AiTextRepository.style`) — odkaz ho jen pojmenuje.
+     */
+    data class WritingStyle(val name: String) : InternalLink
 }
 
 /** Obrazovka aplikace, na kterou vede odkaz [InternalLink.Screen]. */

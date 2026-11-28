@@ -11,6 +11,7 @@ import eu.tintera.plume.core.audio.VoiceSpeed
 import eu.tintera.plume.core.settings.StoredTranscript
 import eu.tintera.plume.core.settings.UnimplementedAppSettings
 import eu.tintera.plume.core.telegram.AiTextRepository
+import eu.tintera.plume.core.telegram.ComposedText
 import eu.tintera.plume.core.telegram.FixedDraft
 import eu.tintera.plume.core.telegram.SpeechTranscript
 import eu.tintera.plume.core.telegram.TextStyleOption
@@ -142,8 +143,9 @@ class ConversationPlaybackTest {
     private class FakeAiText(var result: Result<String> = Result.success("Ahoj, jak se máš?")) : AiTextRepository {
         val fixed = mutableListOf<String>()
         override val styles: StateFlow<List<TextStyleOption>> = MutableStateFlow(emptyList())
-        override suspend fun fix(text: String): Result<FixedDraft> = error("fix")
-        override suspend fun compose(text: String, styleName: String, translateTo: String, addEmojis: Boolean): Result<String> = error("compose")
+        override suspend fun fix(text: ComposedText): Result<FixedDraft> = error("fix")
+        override suspend fun compose(text: ComposedText, styleName: String, translateTo: String, addEmojis: Boolean): Result<ComposedText> =
+            error("compose")
         override suspend fun fixTranscript(text: String): Result<String> {
             fixed += text
             return result

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.features.writingstyle.WritingStyleSheet
 import eu.tintera.plume.resources.menu_select
 import eu.tintera.plume.core.settings.ExpressionMode
 import eu.tintera.plume.core.telegram.MediaReplacement
@@ -341,6 +342,16 @@ internal fun ConversationDialogs(
         viewModel.consumeOpenStickerSet()
         sheets.openStickerSetId = setId
     }
+
+    // Styl psaní z odkazu: náhled s příkladem a „Přidat". Otevřený drží obrazovka, ne ViewModel
+    // (viz „Otevřený sheet je stav obrazovky").
+    var writingStyle by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.openWritingStyle) {
+        val name = state.openWritingStyle ?: return@LaunchedEffect
+        viewModel.consumeOpenWritingStyle()
+        writingStyle = name
+    }
+    writingStyle?.let { name -> WritingStyleSheet(name = name, onDismiss = { writingStyle = null }) }
 
     state.memberPicker?.let { picker ->
         MemberPickerSheet(

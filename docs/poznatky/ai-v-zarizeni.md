@@ -1179,6 +1179,42 @@ Oprava PŘEPISU hlasovky (`fixRecognizedTextWithAi`) je táž repository, ale ji
   prace" opravil na „prídem neskôr, pretože mám veľa práce" a styl Viking psal slovensky.
   Jazyk se serveru předat nedá (parametr je jen pro překlad), takže to platí, dokud v textu
   nejsou háčky; výsledek se proto vždy jen nabízí.
+- **Koncept jde na server i s formátováním** (`ComposedText` → `formattedText`, `toFormattedText`
+  / `toComposedText` v `TdlAiTextRepository`, testy `AiTextFormattingTest`). Dřív se posílal holý
+  text a „Použít" tučné, odkazy i vlastní emoji z konceptu smazalo. Náhled konceptu i výsledku
+  kreslí formát stejně jako pole (`draftSpanStyle` v `ComposerDraft.kt`).
+  - **Oprava chyb formátování vrací** posunuté na nový text: „**Ahoj** jak se mas dnska" →
+    „**Ahoj**, jak se máte dneska?" (ověřeno sondou a v poli na emulátoru `Plume_A11`).
+  - **Styly, překlad a emoji ho NEVRACEJÍ**: `composeTextWithAi` dostal tučné a vrátil text bez
+    jediné entity (sonda, styl Formal). Přepsaný text nemá na co rozsahy navázat; „Použít" tak
+    vloží holý text, stejně jako přepis modelem v telefonu.
+  - **`fixRichMessageWithAi` s tím nesouvisí**: „rich message" jsou zprávy z bloků (jako článek,
+    `inputRichMessage`), které Plume v poli nesestavuje — formátovaný koncept jde přes
+    `fixTextWithAi`. Totéž `composeRichMessageWithAi` a `createRichMessageWithAi`.
+  - **Výpis `TextEntity` z wrapperu lže o délce** (v logu „length=28" u entity přes 4 znaky,
+    test `AiTextFormattingTest` délku 4 potvrdil). Při ladění entit číst `entity.length`, ne
+    `toString()`.
+- **Vlastní styly** (`textCompositionStyle.is_custom`, TDLib 1.8.70): chodí v témže seznamu
+  stylů jako výchozí a mají ikonu z vlastního emoji jako výchozí (čipy ji teď ukazují u všech).
+  Vybraný vlastní styl nabídne pod čipy „Kopírovat odkaz" (`getInternalLink`) a „Odebrat"
+  (`removeTextCompositionStyle`); styl, který uživatel sám založil, jde jen **smazat** — pro
+  všechny, kdo si ho přidali — s potvrzením (`deleteTextCompositionStyle`). Seznam se po změně
+  obnoví sám updatem.
+  - **Odkaz `t.me/addstyle/<jméno>`** (`InternalLink.WritingStyle`) otevře náhled stylu
+    (`WritingStyleSheet`, `searchTextCompositionStyle`): ikona, název, autor, kolik lidí ho
+    používá, pokyn pro AI, příklad (anglicky, `english_example`) a „Přidat styl"
+    (`addTextCompositionStyle`). Z konverzace i zvenčí (`ExternalLinkViewModel`).
+  - **Odkaz mají jen vlastní styly**: TDLib bere jméno aspoň 8 znaků base64url
+    (`is_valid_text_composition_style_name` v `LinkManager.cpp`), `t.me/addstyle/formal` je pro
+    ni „Not Found" a odkaz skončí v prohlížeči.
+  - **Založit a upravit vlastní styl Plume neumí** (`createTextCompositionStyle`,
+    `editTextCompositionStyle`: název, pokyn, ikona z vlastního emoji). Stejně tak výchozí
+    parametry přepisu pro chat (`setChatTextCompositionParameters`).
+  - **Ověřeno na emulátoru jen zčásti** (`Plume_A11`, …029): ikony u čipů, odkaz s vymyšleným
+    jménem došel až do náhledu a ten ukázal „Styl se nepodařilo načíst"
+    (`AICOMPOSE_TONE_SLUG_INVALID`). Testovací účty vlastní styl nemají a veřejný odkaz na
+    skutečný se nenašel, takže **náhled s příkladem, Přidat, Odebrat, Smazat a Kopírovat odkaz
+    na zařízení vyzkoušené nejsou**.
 - **Ověřeno na emulátoru `Plume_Barvy`** (testovací účet …527, bez AI v zařízení): sheet jen se
   serverovou řadou, styly dorazily, oprava se zvýrazněním, styl, „Použít" nahradil koncept.
   Na Foldu (s Gemmou) obě řady a kontrola tónu; serverové volby tam nezkoušené (skutečný účet).

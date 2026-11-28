@@ -157,6 +157,7 @@ class ExternalLinkViewModel(
                 it.copy(folderInvite = FolderInviteSheetState(link.link, link.preview))
             }
             is InternalLink.StickerSet -> _state.update { it.copy(stickerSet = link.setId) }
+            is InternalLink.WritingStyle -> _state.update { it.copy(writingStyle = link.name) }
             is InternalLink.BotStart -> {
                 botStartRequests.request(link.chatId, link.parameter)
                 navigate(ExternalDestination.Chat(ChatTarget(link.chatId)))
@@ -282,6 +283,8 @@ class ExternalLinkViewModel(
 
     fun dismissStickerSet() = _state.update { it.copy(stickerSet = null) }
 
+    fun dismissWritingStyle() = _state.update { it.copy(writingStyle = null) }
+
     fun dismissLoginWarning() = _state.update { it.copy(loginWarning = null) }
 
     fun dismissDeepLinkInfo() = _state.update { it.copy(deepLinkInfo = null) }
@@ -318,6 +321,8 @@ data class ExternalLinkState(
     val invite: InviteSheetState? = null,
     val folderInvite: FolderInviteSheetState? = null,
     val stickerSet: Long? = null,
+    /** Styl psaní z odkazu, jehož náhled je otevřený (`InternalLink.WritingStyle`). */
+    val writingStyle: String? = null,
     val loginWarning: LoginLinkKind? = null,
     /** Vysvětlení neznámého `tg://` odkazu od serveru. */
     val deepLinkInfo: InternalLink.DeepLinkInfo? = null,

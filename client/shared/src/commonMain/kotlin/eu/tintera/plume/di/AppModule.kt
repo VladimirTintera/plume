@@ -198,6 +198,7 @@ import eu.tintera.plume.features.conversation.ChatSummaryViewModel
 import eu.tintera.plume.features.aiplayground.AiPlaygroundViewModel
 import eu.tintera.plume.features.conversation.ReplySuggestionsViewModel
 import eu.tintera.plume.features.conversation.DraftRewriteViewModel
+import eu.tintera.plume.features.writingstyle.WritingStyleViewModel
 import eu.tintera.plume.features.conversation.EmojiSuggestionsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -622,11 +623,14 @@ fun appAccountModule() = module {
             ai = get(),
             settings = get(),
             aiText = get(),
+            clipboard = get(),
             translator = getOrNull(),
             languageDetector = get(),
         )
     }
     viewModelOf(::EmojiSuggestionsViewModel)
+    // Jméno stylu z odkazu je parametr, ne závislost z grafu.
+    viewModel { parameters -> WritingStyleViewModel(name = parameters.get(), aiText = get()) }
     viewModelOf(::StickerSuggestionsViewModel)
 
     // chatId přichází z navigační routy, ne z grafu → runtime parametr. Druhý parametr je zpráva,
