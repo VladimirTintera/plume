@@ -427,9 +427,19 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
 - **Bot svou úpravu „upraveno" nemá**: Telegram ji u zpráv botů skrývá (TDLib dá `edit_date`
   nulové), takže se na emulátoru upravená zpráva nedá vyrobit přes Bot API — upravit se musí
   vlastní zpráva (z telefonu téhož účtu).
-- **Příchozí bublina zůstává `surfaceVariant`** (rozhodnutí 28. 11. 2026). Tlumenější
-  `TvColors.surfaces.containerHigh` se zkusila jen snímkem v PR a vývojář ji nechtěl; bublina
-  bez metadat je už sama menší a lehčí, takže tlumit ještě barvu nebylo potřeba.
+- **Příchozí bublina je tlumená `surfaceContainerHigh`** (`TvColors.surfaces.containerHigh`,
+  dřív `surfaceVariant`) — i karta s médiem, mizející zpráva a přepis pod kolečkem; odchozí
+  zůstává `primaryContainer`. Vývojář po srovnání snímků: tlumená je „mnohem lepší". Bez
+  metadat jde v bublině jen o čtení obsahu a světlá šedá plocha byla ze tří metrů nejtěžší
+  věc na obrazovce. **Text zůstal `onSurfaceVariant` a kontrastu má víc**: změřeno ze snímku
+  8,5 : 1 (dřív 5,5 : 1). Napoprvé zvolené „ponechat `surfaceVariant`" padlo dřív, než šly
+  oba snímky vedle sebe.
+- **Tlačítko „Napsat zprávu" je teď o stupeň SVĚTLEJŠÍ než příchozí bubliny** (tv-material
+  `Button` má výchozí `surfaceVariant` s průhledností 0,8, změřeno #333E46 proti bublině
+  #222B32). Dřív bylo o kus tmavší a vypadalo jako další zpráva; samo se nezměnilo, jen se od
+  zpráv líp odliší jako ovládací prvek. Ladit ho na tón bubliny by ho mezi zprávy vrátilo.
+  **Servisní pilulka** (`surfaceVariant`) je teď taky světlejší než bubliny — zatím nechané,
+  ověřit na chatu se servisními zprávami.
 
 ## Dlouhé zprávy
 
