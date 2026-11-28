@@ -474,7 +474,8 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
 - [x] **Autor a řádek citace** (28. 11. 2026) — sdílené `quoteAuthor` a `quoteLine`.
 - [x] **Testy převodu na platformu pro televizi a hodinky** (28. 11. 2026) — `TvMappingTest`, `WearMappingTest` v `check`.
 - [x] **Pilot snímkových testů** (28. 11. 2026) — sdílené komponenty v jvmTest `:client:shared`, reference z Linuxu (CI).
-- [ ] **Snímkové testy bubliny telefonu** — `MessageBox` s náhražkou `ConversationItemScope`, nad pilotem.
+- [x] **Snímkové testy bublin telefonu** (28. 11. 2026) — skutečný builder a bloky konverzace, `StillItemScope`.
+- [ ] **Snímkové testy zpráv s médii** — fotka, video, hlasovka; `FileImageLoader` s pevnými obrázky.
 - [ ] **Snímkové testy televize a hodinek** (Robolectric + Roborazzi) — až se pilot osvědčí.
 - [x] **Reakce vlastními emoji na hodinkách** (28. 11. 2026) — obrázek z `CustomEmojiRepository`, zkrácený počet v odznaku.
 - [ ] **Nálezy z průzkumu (neověřené):** na
