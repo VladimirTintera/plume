@@ -425,6 +425,10 @@ pixelech přes `ImageIO`.
   reference; **před commitem se prohlédnou**, skript přijme cokoli. Na Linuxu jde zapsat rovnou
   `./gradlew :client:shared:jvmTest -Pscreenshots.record`. Docker by šel taky, ale build chce
   Android SDK i s NDK (konfigurace `:ai-llamacpp-android`), takže kolo přes CI je levnější.
+- **PR s novým snímkovým testem se slučuje až S referencemi**, ne s tím, že dorazí v dalším PR.
+  Build na `pull_request` staví sloučení s `main`, takže test bez reference po sloučení shodí
+  Build na `main` i v každém cizím PR, dokud reference nedorazí. Tak dopadl
+  VladimirTintera/plume#214 (bubliny), reference přinesl až #215.
 - **Tolerance**: pixel se liší, když se některý kanál liší o víc než 8, snímek, když takových je
   přes 0,1 %. Kryje vyhlazování hran mezi stroji; ověřeno, že zvětšení vybrané reakce z 1,06 na
   1,2 dá 5 % odlišných pixelů a mapa rozdílů ukáže právě ten čip.
