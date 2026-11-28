@@ -35,9 +35,10 @@ wrapperu tedy potřeba nejsou.
   **Při bumpu wrapperu ověřit `otool -L` nad knihovnou z jaru**: cokoli mimo `/usr/lib/`
   a `/System/` je návrat té chyby.
 
-### Další omezení binárek wrapperu (16.0.0, beze změny v 17.0.0)
+### Další omezení binárek wrapperu (stav 18.0.0)
 
-- **macOS je `minos 12.0`** na arm64 i x64 (`vtool -show-build`; v 15.0.0 arm64 26.0, x64 15.0).
+- **macOS je `minos 11.0`** na arm64 i x64 (`vtool -show-build`; 16.0.0 a 17.0.0 měly 12.0,
+  15.0.0 arm64 26.0 a x64 15.0). Závislosti dál jen `/usr/lib` (`libz`, `libc++`, `libSystem`).
   Nejnižší podporovaný systém teď určují jiné knihovny, viz „macOS (DMG)".
 - **Linux potřebuje glibc 2.34+** (Ubuntu 22.04) a systémové `libssl.so.3`.
 - **Windows** si OpenSSL a zlib veze vedle `tdjsonjava.dll` sám.
