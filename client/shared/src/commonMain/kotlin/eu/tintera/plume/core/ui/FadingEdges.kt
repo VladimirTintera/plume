@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.ui
 
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -44,6 +45,33 @@ fun Modifier.horizontalFadingEdges(state: ScrollableState, width: Dp = FADING_ED
                     brush = Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - edge, endX = size.width),
                     topLeft = Offset(size.width - edge, 0f),
                     size = Size(edge, size.height),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+        }
+
+/**
+ * Vybledne horní okraj svislého seznamu, když je odscrollovaný ([state]).
+ *
+ * Pro seznam pod pevnou hlavičkou (sbalený sloupec chatů pod lupou): obsah, který zajíždí pod
+ * hlavičku, se usekl natvrdo a z avataru zbyl půlměsíc, ze kterého nešlo poznat, co to je.
+ * Vyblednutí nese hranici, kterou hlavička bez vlastní plochy sama neukáže.
+ *
+ * - **Síla roste s posunem** během prvních [width] scrollu. Podle `canScrollBackward` by se
+ *   vyblednutí objevilo celé po prvním pixelu a první položka by naráz zesvětlala.
+ * - Patří na samotný `LazyColumn`, vrstva je `Offscreen` (viz [horizontalFadingEdges]).
+ */
+fun Modifier.topFadingEdge(state: LazyListState, width: Dp = FADING_EDGE_WIDTH): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val edge = width.toPx().coerceAtMost(size.height / 2)
+            if (edge <= 0f) return@drawWithContent
+            val strength = if (state.firstVisibleItemIndex > 0) 1f else (state.firstVisibleItemScrollOffset / edge).coerceIn(0f, 1f)
+            if (strength > 0f) {
+                drawRect(
+                    brush = Brush.verticalGradient(0f to Color.Black.copy(alpha = 1f - strength), 1f to Color.Black, startY = 0f, endY = edge),
+                    size = Size(size.width, edge),
                     blendMode = BlendMode.DstIn,
                 )
             }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.ShapeDefaults
 import eu.tintera.plume.core.ui.contextClickable
+import eu.tintera.plume.core.ui.topFadingEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -199,7 +200,9 @@ internal fun CollapsedChatList(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(vertical = 12.dp),
+            // Spodní mezera je až v seznamu (`LIST_TOP_GAP`): ořez a vyblednutí začnou hned pod lupou,
+            // ne v prázdném místě pod ní.
+            modifier = Modifier.padding(top = 12.dp),
         ) {
             val current = selection
             if (current != null) {
@@ -235,9 +238,10 @@ internal fun CollapsedChatList(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         // Ve výběru se poslední chat musí dát odscrollovat nad lištu akcí.
-                        contentPadding = PaddingValues(bottom = if (picked != null) SELECTION_TOOLBAR_CLEARANCE else 16.dp),
+                        contentPadding = PaddingValues(top = LIST_TOP_GAP, bottom = if (picked != null) SELECTION_TOOLBAR_CLEARANCE else 16.dp),
                         modifier = Modifier
                             .fillMaxSize()
+                            .topFadingEdge(listState)
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
                     ) {
                         items(chats, key = { it.id }) { chat ->
@@ -331,9 +335,10 @@ private fun MergedCollapsedChats(accounts: CollapsedAccounts, listState: LazyLis
         state = listState,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        contentPadding = PaddingValues(bottom = 16.dp),
+        contentPadding = PaddingValues(top = LIST_TOP_GAP, bottom = 16.dp),
         modifier = Modifier
             .fillMaxSize()
+            .topFadingEdge(listState)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
     ) {
         items(chats, key = { it.key }) { merged ->
@@ -578,3 +583,6 @@ private const val TOOLTIP_AFTER_LONG_PRESS_MS = 100L
 
 /** Svislá lišta výběru: tři tlačítka, odsazení lišty a odstup od spodku. */
 private val SELECTION_TOOLBAR_CLEARANCE = 216.dp
+
+/** Mezera mezi hlavičkou sloupce a prvním chatem; leží v seznamu, aby pod ni šlo odscrollovat. */
+private val LIST_TOP_GAP = 12.dp

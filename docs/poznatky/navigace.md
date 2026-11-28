@@ -550,6 +550,13 @@ zdrojových jarů v gradle keši — `ThreePaneScaffoldScene.kt`, `ThreePaneScaf
   Okno z kořene, ne ukotvené ve sloupci, ze stejného důvodu jako bubliny: sloupec mizí
   uprostřed měření. Okno nezavírá zpět ani ťuknutí vedle (`dismissOnBackPress = false`) —
   jinak by na čtyři vteřiny spolklo systémové zpět.
+- **Avatary zajíždějí pod hlavičku sloupce s vyblednutím** (`topFadingEdge` v `core/ui/FadingEdges.kt`).
+  Ořez byl ostrý a ležel 12 dp pod lupou (spodní odsazení hlavičky), takže avatar se usekl
+  v prázdném místě a zbyl z něj barevný půlměsíc. Mezera pod hlavičkou je proto `contentPadding`
+  seznamu (`LIST_TOP_GAP`) a hranice je hned pod lupou. Vyblednutí sílí s posunem během prvních
+  24 dp; podle `canScrollBackward` by naskočilo celé po prvním pixelu. Tónová plocha hlavičky při
+  scrollu (jako horní lišta M3) nebo čára by úzký sloupec rozsekly — a vyblednutí je tentýž jazyk
+  jako u lišty složek.
 - **Podržení avataru na dotyku ukazovalo i bublinu se jménem** (kotva `TooltipBox` reaguje na
   týž dlouhý stisk) a ta po otevření nabídky nad chatem visela nad sloupcem, dokud se uživatel
   nedotkl jinde. Avatar proto má `TooltipBox` s vlastním stavem a podržení bublinu po
