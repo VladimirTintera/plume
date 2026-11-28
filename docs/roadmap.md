@@ -980,10 +980,10 @@ stejně jako záložky. Co zbývá:
   „Panel témat po straně"). Zbývá ověřit skupinu s víc tématy, desktop a iOS; nabídka nad
   tématem a „Nové téma" v panelu; záložky nahoře (`hasForumTabs`) dál jako proud zpráv.
 - ~~**Boti s tématy** (`UserTypeBot.hasTopics`, `hasTopicSidebar`)~~ — hotovo: chat s botem se
-  otevírá panelem nebo seznamem témat podle bota (`docs/poznatky/typy-zprav.md`, „Témata
-  v chatu s botem"). **Zbývá ověřit na zařízení** — testovací bot Notifikátor má vlákna vypnutá
-  a zapnout je jde jen v BotFatheru; hlavně co udělá odeslání ve „Vše" (bez
-  tématu) a založení vlákna. Texty upozornění tématu u bota mluví o skupině.
+  otevírá panelem nebo seznamem témat podle bota, seznam má nahoře „Všechny zprávy"
+  (`docs/poznatky/typy-zprav.md`, „Témata v chatu s botem"). Seznam ověřený na emulátoru
+  s Notifikátorem; **zbývá ověřit panel po straně u bota**, smazání tématu, bota bez svolení
+  zakládat a iOS. Texty upozornění tématu u bota mluví o skupině.
 - ~~**Hudba v příběhu** (`Story.music`)~~ — hotovo: prohlížeč ji přehrává a ukazuje skladbu
   (`docs/poznatky/pribehy.md`, „Hudba příběhu"). ~~Hudba k vlastnímu
   příběhu~~ — hotovo (blok Hudba v novém příběhu, ⋮ u zveřejněného; `docs/poznatky/pribehy.md`,
