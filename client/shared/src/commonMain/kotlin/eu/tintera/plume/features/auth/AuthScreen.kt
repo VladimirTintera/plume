@@ -437,7 +437,11 @@ fun AuthScreen(
                         horizontalArrangement = Arrangement.spacedBy(TWO_PANE_GAP),
                         modifier = Modifier.widthIn(max = CONTENT_MAX_WIDTH * 2 + TWO_PANE_GAP),
                     ) {
+                        // Uvítání na střed svého sloupce, jako v jednom sloupci: zarovnané k levému
+                        // okraji viselo v polovině okna u kraje a vpravo od něj zbylo prázdno,
+                        // zatímco formulář vedle vyplňoval celý sloupec.
                         Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(layout.shapeGap),
                             modifier = Modifier.weight(1f),
                         ) {
@@ -448,7 +452,7 @@ fun AuthScreen(
                                 contentKey = { it.key },
                                 label = "auth-header",
                             ) { shown ->
-                                StageHeader(shown, layout, TextAlign.Start)
+                                StageHeader(shown, layout)
                             }
                         }
                         Column(
@@ -485,7 +489,7 @@ fun AuthScreen(
                                 verticalArrangement = Arrangement.spacedBy(16.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                StageHeader(shown, layout, TextAlign.Center)
+                                StageHeader(shown, layout)
                                 Spacer(Modifier.height(8.dp))
                                 form(shown)
                             }
@@ -580,12 +584,12 @@ private data class AuthLayout(val twoPane: Boolean, val compactHeight: Boolean, 
     }
 }
 
-/** Nadpis a věta pod ním — v jednom sloupci na střed, ve dvou zarovnané k okraji levého sloupce. */
+/** Nadpis a věta pod ním, na střed — v jednom sloupci i v levém ze dvou. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StageHeader(shown: AuthView, layout: AuthLayout, align: TextAlign) {
+private fun StageHeader(shown: AuthView, layout: AuthLayout) {
     Column(
-        horizontalAlignment = if (align == TextAlign.Start) Alignment.Start else Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(if (layout.compactHeight) 8.dp else 16.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -596,7 +600,7 @@ private fun StageHeader(shown: AuthView, layout: AuthLayout, align: TextAlign) {
             } else {
                 MaterialTheme.typography.displaySmallEmphasized
             },
-            textAlign = align,
+            textAlign = TextAlign.Center,
         )
 
         shown.supportingText()?.let {
@@ -604,7 +608,7 @@ private fun StageHeader(shown: AuthView, layout: AuthLayout, align: TextAlign) {
                 text = it.resolve(),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = align,
+                textAlign = TextAlign.Center,
             )
         }
     }

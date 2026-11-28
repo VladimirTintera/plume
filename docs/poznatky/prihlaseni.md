@@ -83,6 +83,10 @@ s nadpisem a větou vlevo, formulář vpravo (`AuthLayout`, `StageHeader` v `Aut
 - **QR kód ve dvou sloupcích nepřeroste výšku okna** (`AuthLayout.qrMaxSize`): je to celý pravý
   sloupec a kus kódu pod okrajem by nešel naskenovat. V jednom sloupci zůstává strop 280 dp
   a roluje se.
+- **Levý sloupec je na střed** (tvar, nadpis i věta), stejně jako jeden sloupec. Zarovnaný
+  k levému okraji visel v polovině okna u kraje a vpravo od něj zbylo prázdno, zatímco
+  formulář vedle vyplňoval celý sloupec — dvojice nepůsobila vyváženě. Ověřeno na emulátoru
+  (Plume_A14 jako tablet naležato 2560×1600 @320 a telefon naležato 2400×1080 @420): číslo i QR.
 - **Dva sloupce jen nad formulářem** (`AuthStage.hasForm`). Čekací a koncové kroky
   (`Connecting`, `LoggingOut`, `Failed`, registrace, `Ready`) mají vpravo prázdno, nanejvýš
   `LoadingIndicator`, a zůstávají v jednom sloupci uprostřed. Bylo to vidět při KAŽDÉM studeném
