@@ -118,6 +118,8 @@ open class UnimplementedAppSettings : AppSettings {
     override fun setVideoSpeed(speed: VoiceSpeed): Unit = error("setVideoSpeed")
     override val skipSilence: StateFlow<Boolean> get() = error("skipSilence")
     override fun setSkipSilence(enabled: Boolean): Unit = error("setSkipSilence")
+    override val replaceEmoticons: StateFlow<Boolean> get() = error("replaceEmoticons")
+    override fun setReplaceEmoticons(enabled: Boolean): Unit = error("setReplaceEmoticons")
     override val dismissedUpdateVersionCode: StateFlow<Int?> get() = error("dismissedUpdateVersionCode")
     override fun dismissUpdate(versionCode: Int): Unit = error("dismissUpdate")
     override val seenGestureHints: StateFlow<Set<GestureHint>> get() = error("seenGestureHints")

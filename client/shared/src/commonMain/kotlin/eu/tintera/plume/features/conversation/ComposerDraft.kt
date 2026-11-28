@@ -65,8 +65,37 @@ internal class ComposerDraft(value: TextFieldValue = TextFieldValue(), formats: 
     var pending by mutableStateOf<PendingFormats?>(null)
         private set
 
-    /** Co pole odešle, uloží jako koncept, nebo pošle jako úpravu. */
+    /** Co pole uloží jako koncept. K odeslání [sending]. */
     val composed: ComposedText get() = ComposedText(value.text, formats)
+
+    /**
+     * Nahrazovat textové smajlíky za emoji ([EmoticonReplacer], nastavení „Nahrazovat smajlíky").
+     * Obyčejná proměnná: čte se jen při vstupu a odeslání, ne v kompozici.
+     */
+    var replaceEmoticons: Boolean = true
+
+    private val emoticons = EmoticonReplacer()
+
+    /**
+     * Co pole odešle, nebo pošle jako úpravu: [composed], jen se smajlíkem na konci nahrazeným
+     * za emoji ([EmoticonReplacer.atEnd]). Zpráva odeslaná Enterem mezeru za smajlíkem nemá.
+     */
+    val sending: ComposedText
+        get() {
+            val edit = if (replaceEmoticons) emoticons.atEnd(value.text, ::inCode) else null
+            edit ?: return composed
+            val text = value.text.replaceRange(edit.start, edit.end, edit.text)
+            return ComposedText(text, formats.afterEdit(value.text, text))
+        }
+
+    /** Úprava, kterou pole po vstupu od uživatele udělá se smajlíkem (`EmoticonInputTransformation`). */
+    fun emoticonEdit(before: String, after: String, cursor: Int?): EmoticonEdit? =
+        if (replaceEmoticons) emoticons.onInput(before, after, cursor, ::inCode) else null
+
+    /** Leží `[start, end)` v kódu? Smajlík v kódu je kód, ne smajlík. */
+    private fun inCode(start: Int, end: Int): Boolean = formats.any {
+        (it.format == TextFormat.Code || it.format == TextFormat.CodeBlock) && it.start < end && it.end > start
+    }
 
     fun update(new: TextFieldValue) {
         val old = value
@@ -106,6 +135,7 @@ internal class ComposerDraft(value: TextFieldValue = TextFieldValue(), formats: 
         formats = result.formats
         value = TextFieldValue(result.text, TextRange(selection.min + emoji.length))
         pending = null
+        emoticons.reset()
     }
 
     /** Text zvenku (koncept, upravovaná zpráva) i s jeho formátováním; kurzor na konec. */
@@ -113,6 +143,7 @@ internal class ComposerDraft(value: TextFieldValue = TextFieldValue(), formats: 
         value = TextFieldValue(text, selection = TextRange(text.length))
         this.formats = formats.within(text.length)
         pending = null
+        emoticons.reset()
     }
 
     /**
