@@ -103,6 +103,22 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
 - **Citace zůstává po platformě** — rozložení je vědomě jiné (fokus na TV, malý displej na
   hodinkách); její pravidla (jeden řádek, popis přílohy, spoiler) už sdílená jsou.
 
+## Text s entitami (fáze 5)
+
+- **`buildMessageText` v `ui-components`** (stavba `AnnotatedString` z entit, z telefonu):
+  telefon kolem ní dál kreslí pás citace a zvýraznění (`RichText`), televize ji volá
+  z `rememberRichText`, hodinky v bublině zprávy.
+- **Obsluhy kliknutí jsou volitelné** (`TextLinkHandlers`): bez `onLink` se odkaz jen obarví
+  a podtrhne, bez `onEntity` zůstane zmínka obyčejným textem (pravidlo telefonu „modrý text bez
+  akce je horší") — kromě televize, kde OK na zprávě otevře první odkaz nebo zmínku
+  (`markInertEntities`). Bez `onSpoiler` je spoiler dál zakrytý, jen nejde odkrýt ťuknutím.
+- **Sjednocené vzhledy**: podklad kódu a odkrytého spoileru 0,15 barvy textu (TV měla 0,12),
+  zakrytý spoiler plná plocha v barvě textu (TV 0,35), citace 0,94 em (TV k tomu podklad
+  a kurzívu přes `quoteStyle`). **Hodinky poprvé mají formátování a skrytý spoiler.**
+- **Vlastní emoji**: `INLINE_CONTENT_TAG`, `customEmojiKey`, `customEmojiIdFromKey`
+  a `customEmojiRanges` jsou jednou; obrázky dosazuje každá platforma po svém (telefon
+  animované, televize statické, hodinky náhradní emoji).
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu
@@ -159,3 +175,7 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
 - **28. 11. 2026, fáze 4b na emulátorech**: televize (odznak „1" z `RollingNumber`, bez pádu),
   hodinky (seznam chatů bez pádu; nepřečtený chat tam zrovna nebyl, odznak vidět nebyl).
   Přetočení při změně počtu a anketa na hodinkách na zařízení neověřené.
+- **28. 11. 2026, fáze 5 na emulátorech** se zprávou od testovacího bota (`parse_mode=HTML`:
+  tučné, kurzíva, přeškrtnuté, kód, zmínka, odkaz, spoiler): hodinky (formátování, podtržený
+  odkaz, zakrytý spoiler a jeho odkrytí ťuknutím), televize (totéž, zmínka označená, spoiler
+  zakrytý). Telefon jen přeložený — stavba textu se přesunula beze změny.

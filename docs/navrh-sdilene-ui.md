@@ -76,4 +76,5 @@ shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravid
    **4b** — hotovo: `RollingNumber` bez material3 (odznaky na TV a hodinkách se přetáčejí,
    strop jako parametr), pružiny v `PlumeMotion`, pravidla alb, odkazů Telegramu a textů ankety.
    Citace zůstává po platformě (rozložení), její pravidla sdílená jsou.
-5. **Text s entitami** (stavba `AnnotatedString`): největší a nejrizikovější kus, proto naposled.
+5. **Text s entitami** — hotovo: `buildMessageText` s volitelnými obsluhami kliknutí pro
+   telefon, televizi i hodinky (hodinky poprvé s formátováním a skrytým spoilerem).

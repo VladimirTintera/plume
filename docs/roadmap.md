@@ -446,7 +446,7 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
 - [x] **Fáze 4: kreslené komponenty** (28. 11. 2026) — lem příběhů, vlnovka, ikona stavu doručení.
 - [x] **Fáze 4b** (28. 11. 2026) — `RollingNumber` a pružiny pro všechny platformy, strop odznaku
   jako parametr, alba, odkazy Telegramu a texty ankety.
-- [ ] **Fáze 5: text s entitami** — stavba `AnnotatedString` (TV `RichText.kt` vs. telefon).
+- [x] **Fáze 5: text s entitami** (28. 11. 2026) — `buildMessageText` pro všechny platformy.
 - [ ] **Neověřené nálezy z průzkumu:** hodinky prý vynechávají reakce vlastními emoji; na
   telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`
   na telefonu možná drží náhled předchozího videa (`produceState` s `value != null`).

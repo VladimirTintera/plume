@@ -162,9 +162,12 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
 
 ## Formátovaný text a spoilery
 
-- **Text zpráv se kreslí s entitami** (`rememberRichText` v `RichText.kt`): tučné, kurzíva,
+- **Text zpráv se kreslí s entitami** (`rememberRichText` v `RichText.kt` nad `buildMessageText`
+  z `:client:ui-components`, tatáž stavba jako na telefonu a hodinkách): tučné, kurzíva,
   podtržení, přeškrtnutí, kód (neproporcionální písmo na tónovaném podkladu), citace
-  (podklad a kurzíva), odkazy, zmínky, tagy a příkazy v barvě motivu. Dřív byl všechno holý
+  (navíc podklad a kurzíva, `quoteStyle`), odkazy, zmínky, tagy a příkazy v barvě motivu —
+  zmínky jen označené (`markInertEntities`), klikat v textu ovladačem nejde. Od 28. 11. 2026
+  spoiler jako na telefonu: zakrytý plnou plochou v barvě textu, odkrytý s jemným podkladem. Dřív byl všechno holý
   text. V bublině konverzace, v popisku média a v detailu příspěvku kanálu.
 - **Odkaz na Telegram otevře OK na zprávě** (`telegramLinkOf`: první `t.me/…`, `telegram.me/…`,
   `tg://…` nebo `@zmínka` v textu — co je odkaz na Telegram, rozhoduje `isTelegramLink`
