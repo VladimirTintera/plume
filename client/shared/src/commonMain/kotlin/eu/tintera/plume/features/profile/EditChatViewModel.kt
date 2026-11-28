@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import eu.tintera.plume.resources.edit_chat_forum_failed
 import eu.tintera.plume.core.telegram.StickerRepository
 import eu.tintera.plume.core.telegram.StickerSetSummary
+import eu.tintera.plume.core.telegram.ForumLayout
 import eu.tintera.plume.core.telegram.ForumRepository
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -167,6 +168,13 @@ class EditChatViewModel(
      * členů; skutečný stav pak přijde s `UpdateSupergroup` do seznamu chatů.
      */
     var isForum by mutableStateOf(false)
+        private set
+
+    /**
+     * Rozložení témat (seznam, nebo panel po straně konverzace), jak ho ukazuje výběr. Pohne se
+     * hned a při selhání se vrátí jako přepínač; jinak ho drží supergroupa (`layoutUpdates`).
+     */
+    var forumLayout by mutableStateOf(ForumLayout.List)
         private set
 
     /** Čekající žádosti o vstup — podtitul řádku, který na ně vede. Živě, vyřizuje je i jiný správce. */
@@ -369,6 +377,9 @@ class EditChatViewModel(
         private set
 
     init {
+        viewModelScope.launch {
+            forums.layoutUpdates(chatId).collect { layout -> if (layout != null) forumLayout = layout }
+        }
         viewModelScope.launch {
             repository.editableChat(chatId)
                 .onSuccess { chat ->
@@ -713,8 +724,21 @@ class EditChatViewModel(
         }
         isForum = forum
         viewModelScope.launch {
-            forums.setForum(chatId, forum).onFailure { failure ->
+            forums.setForum(chatId, forum, forumLayout).onFailure { failure ->
                 isForum = !forum
+                notice = failure.reported(Res.string.edit_chat_forum_failed)
+            }
+        }
+    }
+
+    /** Jiné rozložení zapnutých témat (`toggleSupergroupIsForum` s příznaky záložek a panelu). */
+    fun chooseForumLayout(layout: ForumLayout) {
+        if (!isForum || layout == forumLayout) return
+        val previous = forumLayout
+        forumLayout = layout
+        viewModelScope.launch {
+            forums.setForum(chatId, forum = true, layout = layout).onFailure { failure ->
+                forumLayout = previous
                 notice = failure.reported(Res.string.edit_chat_forum_failed)
             }
         }

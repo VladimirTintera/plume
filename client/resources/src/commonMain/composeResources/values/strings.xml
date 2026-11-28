@@ -3502,6 +3502,12 @@
     <string name="service_upgraded_open_old">Show earlier messages</string>
     <string name="service_upgraded_open_new">Open the new group</string>
     <string name="edit_chat_forum_failed">Couldn't change topics.</string>
+    <string name="edit_chat_forum_layout">Topic layout</string>
+    <string name="forum_layout_list">List</string>
+    <string name="forum_layout_sidebar">Side panel</string>
+    <string name="forum_layout_tabs">Tabs at the top</string>
+    <string name="forum_sidebar_all">All</string>
+    <string name="forum_sidebar_label">Topics</string>
     <string name="topic_color_blue">Blue</string>
     <string name="topic_color_yellow">Yellow</string>
     <string name="topic_color_violet">Violet</string>

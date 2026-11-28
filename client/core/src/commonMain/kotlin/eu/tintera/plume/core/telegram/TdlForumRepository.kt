@@ -10,6 +10,7 @@ import dev.g000sha256.tdl.dto.ForumTopicIcon
 import dev.g000sha256.tdl.dto.Message
 import dev.g000sha256.tdl.dto.MessageTopicForum
 import dev.g000sha256.tdl.dto.StickerFullTypeCustomEmoji
+import dev.g000sha256.tdl.dto.Supergroup
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
@@ -125,18 +126,31 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
     override suspend fun setGeneralHidden(chatId: Long, hidden: Boolean): Result<Unit> =
         client.toggleGeneralForumTopicIsHidden(chatId = chatId, isHidden = hidden).toResult().map { }
 
-    override suspend fun setForum(chatId: Long, forum: Boolean): Result<Unit> = runCatching {
+    override suspend fun setForum(chatId: Long, forum: Boolean, layout: ForumLayout): Result<Unit> = runCatching {
         val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
         val supergroup = (chat.type as? ChatTypeSupergroup) ?: error("Témata umí jen supergroupa.")
         client.toggleSupergroupIsForum(
             supergroupId = supergroup.supergroupId,
             isForum = forum,
-            // Témata jako záložky nahoře v chatu — aplikace je ukazuje jako seznam.
-            hasForumTabs = false,
-            // Ani boční panel témat (TDLib 1.8.70) — tentýž důvod.
-            hasForumSidebar = false,
+            // Záložky a panel se vylučují; TDLib dvojici odmítne („can't be enabled simultaneously").
+            hasForumTabs = forum && layout == ForumLayout.Tabs,
+            hasForumSidebar = forum && layout == ForumLayout.Sidebar,
         ).toResult().getOrThrow()
     }
+
+    override fun layoutUpdates(chatId: Long): Flow<ForumLayout?> = flow {
+        val supergroupId = (client.getChat(chatId = chatId).toResult().getOrNull()?.type as? ChatTypeSupergroup)?.supergroupId
+        if (supergroupId == null) {
+            emit(null)
+            return@flow
+        }
+        emit(client.getSupergroup(supergroupId = supergroupId).toResult().getOrNull()?.forumLayout())
+        emitAll(
+            holder.updates { supergroupUpdates }
+                .filter { it.supergroup.id == supergroupId }
+                .map { it.supergroup.forumLayout() },
+        )
+    }.distinctUntilChanged()
 
     override suspend fun topic(chatId: Long, topicId: Int): Result<ForumTopic> =
         client.getForumTopic(chatId = chatId, forumTopicId = topicId)
@@ -212,6 +226,8 @@ internal fun <T> Flow<T>.changedPerTopic(topicId: (T) -> Int): Flow<T> = flow {
         if (last.put(topicId(update), update) != update) emit(update)
     }
 }
+
+private fun Supergroup.forumLayout(): ForumLayout? = forumLayout(isForum, hasForumTabs, hasForumSidebar)
 
 internal fun ForumTopicIcon.toDomain() = TopicIcon(color = color, customEmojiId = customEmojiId.takeIf { it != 0L })
 

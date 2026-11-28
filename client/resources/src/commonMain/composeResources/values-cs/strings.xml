@@ -3619,6 +3619,12 @@
     <string name="service_upgraded_open_old">Zobrazit starší zprávy</string>
     <string name="service_upgraded_open_new">Otevřít novou skupinu</string>
     <string name="edit_chat_forum_failed">Témata se nepodařilo přepnout.</string>
+    <string name="edit_chat_forum_layout">Zobrazení témat</string>
+    <string name="forum_layout_list">Seznam</string>
+    <string name="forum_layout_sidebar">Panel po straně</string>
+    <string name="forum_layout_tabs">Záložky nahoře</string>
+    <string name="forum_sidebar_all">Vše</string>
+    <string name="forum_sidebar_label">Témata</string>
     <string name="topic_color_blue">Modrá</string>
     <string name="topic_color_yellow">Žlutá</string>
     <string name="topic_color_violet">Fialová</string>
