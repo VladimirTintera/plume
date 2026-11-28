@@ -993,9 +993,9 @@ stejně jako záložky. Co zbývá:
   tématem a „Nové téma" v panelu; záložky nahoře (`hasForumTabs`) dál jako proud zpráv.
 - ~~**Boti s tématy** (`UserTypeBot.hasTopics`, `hasTopicSidebar`)~~ — hotovo: chat s botem se
   otevírá panelem nebo seznamem témat podle bota, seznam má nahoře „Všechny zprávy"
-  (`docs/poznatky/typy-zprav.md`, „Témata v chatu s botem"). Seznam ověřený na emulátoru
-  s Notifikátorem; **zbývá ověřit panel po straně u bota**, smazání tématu, bota bez svolení
-  zakládat a iOS. Texty upozornění tématu u bota mluví o skupině.
+  (`docs/poznatky/typy-zprav.md`, „Témata v chatu s botem"). Seznam i panel ověřené na emulátoru
+  s Notifikátorem; zbývá živá změna rozložení (zapnutí panelu se projevilo až po restartu),
+  smazání tématu, bot bez svolení zakládat a iOS. Texty upozornění tématu u bota mluví o skupině.
 - ~~**Hudba v příběhu** (`Story.music`)~~ — hotovo: prohlížeč ji přehrává a ukazuje skladbu
   (`docs/poznatky/pribehy.md`, „Hudba příběhu"). ~~Hudba k vlastnímu
   příběhu~~ — hotovo (blok Hudba v novém příběhu, ⋮ u zveřejněného; `docs/poznatky/pribehy.md`,
