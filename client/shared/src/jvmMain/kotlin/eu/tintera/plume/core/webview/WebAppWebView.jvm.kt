@@ -15,3 +15,5 @@ actual fun WebAppWebView(
     onOpenExternal: (url: String) -> Unit,
     modifier: Modifier,
 ) = Unit
+
+actual val webAppWebViewAvailable: Boolean = false

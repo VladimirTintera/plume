@@ -2916,6 +2916,8 @@
     <string name="webapp_title">Mini aplikace</string>
     <string name="webapp_not_found">Tahle mini aplikace neexistuje nebo ji bot už nemá.</string>
     <string name="webapp_load_failed">Mini aplikaci se nepodařilo otevřít.</string>
+    <string name="webapp_unsupported_title">Mini aplikace na desktopu zatím nejdou</string>
+    <string name="webapp_unsupported_text">Plume na desktopu zatím neumí zobrazit webovou stránku uvnitř aplikace. Otevři mini aplikaci v Plume na telefonu nebo tabletu.</string>
     <string name="webapp_close_confirm_title">Zavřít mini aplikaci?</string>
     <string name="webapp_close_confirm_text">Neuložené změny se můžou ztratit.</string>
     <string name="webapp_location_title">Sdílet polohu s %1$s?</string>
