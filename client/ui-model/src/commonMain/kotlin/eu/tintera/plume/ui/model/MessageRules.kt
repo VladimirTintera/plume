@@ -56,3 +56,34 @@ fun List<MessageReaction>.toggled(emoji: String, add: Boolean): List<MessageReac
         else -> map { if (it.emoji == emoji) it.copy(count = it.count - 1, isChosen = false) else it }
     }
 }
+
+/**
+ * Sousední zprávy téhož alba v jedné skupině (pořadí zachované). Jen **sousední**: album se
+ * odesílá naráz a jeho zprávy mají po sobě jdoucí id, takže mezi ně nic nepatří; kdyby se tam
+ * přesto něco dostalo, rozdělí se album na dvě skupiny — lepší než přeskládat pořadí zpráv.
+ * Na hraně načtené historie může být album jen z části; dotažením starší stránky se k němu
+ * zbytek připojí. Telefon z nich skládá řádky konverzace, televize bubliny a karty feedu.
+ */
+fun groupAlbums(messages: List<ChatMessage>): List<List<ChatMessage>> {
+    val groups = ArrayList<List<ChatMessage>>(messages.size)
+    var current = ArrayList<ChatMessage>()
+    for (message in messages) {
+        val album = message.mediaAlbumId
+        val continuesAlbum = album != 0L && current.isNotEmpty() && current.last().mediaAlbumId == album
+        if (!continuesAlbum && current.isNotEmpty()) {
+            groups += current
+            current = ArrayList()
+        }
+        current += message
+    }
+    if (current.isNotEmpty()) groups += current
+    return groups
+}
+
+/**
+ * Text odznaku nepřečtených: počet, nad [maxCount] „99+". Strop je věc místa (hodinky 99,
+ * televize a widget 999, telefon bez stropu, přetáčí se) — proto parametr, ne konstanta
+ * v každé kopii.
+ */
+fun unreadBadgeText(count: Int, maxCount: Int? = null): String =
+    if (maxCount != null && count > maxCount) "$maxCount+" else count.toString()

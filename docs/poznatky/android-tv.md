@@ -167,7 +167,8 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
   (podklad a kurzíva), odkazy, zmínky, tagy a příkazy v barvě motivu. Dřív byl všechno holý
   text. V bublině konverzace, v popisku média a v detailu příspěvku kanálu.
 - **Odkaz na Telegram otevře OK na zprávě** (`telegramLinkOf`: první `t.me/…`, `telegram.me/…`,
-  `tg://…` nebo `@zmínka` v textu; `MediaActions.openLink`). Pořadí OK: médium, odkaz, skok na
+  `tg://…` nebo `@zmínka` v textu — co je odkaz na Telegram, rozhoduje `isTelegramLink`
+  z `:client:ui-model` jako na telefonu; `MediaActions.openLink`). Pořadí OK: médium, odkaz, skok na
   citovanou zprávu — v odpovědi s odkazem je odkaz to nové. Cíl rozhodne `resolveLink`: chat
   se otevře, odkaz na zprávu skočí na ni; co televize neumí (pozvánka, bot se startem,
   samolepky), ohlásí toast. **Odkazy na web se nechávají být**: prohlížeč televize obvykle
@@ -678,8 +679,8 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 - **Co udělá OK na zprávě, rozhoduje jedno místo** (`mediaOpenAction`): samotné video se rovnou
   přehraje (bez mezikroku přes prohlížeč), fotka nebo album otevře prohlížeč, zpráva bez média
   jen drží fokus. Platí v konverzaci, v komentářích i v detailu příspěvku.
-- **Album je v konverzaci i v komentářích jedna bublina** (`albums`: po sobě jdoucí zprávy se
-  stejným `mediaAlbumId`) s mřížkou 2 × 2 a „+N" na posledním náhledu. Popisek alba nese jen
+- **Album je v konverzaci i v komentářích jedna bublina** (`albums` → `groupAlbums` z
+  `:client:ui-model`, totéž seskupení jako telefon: po sobě jdoucí zprávy se stejným `mediaAlbumId`) s mřížkou 2 × 2 a „+N" na posledním náhledu. Popisek alba nese jen
   jedna zpráva, odesílatel a čas jsou z první. V detailu příspěvku je pod hlavním médiem pás
   dalších náhledů alba (jen na ukázku, prochází se v prohlížeči).
 - **Šipky vlevo a vpravo na zaostřeném albu vyberou položku, OK otevře prohlížeč rovnou na
@@ -1002,8 +1003,8 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   a komentáře", `ChatHeader(trailing)`) — na kartu do třetiny šířky se věta nevejde a měnila by
   výšku řady. Jen u příspěvku, který je jedno video (album a fotka otevírají detail). Ověřeno
   27. 11. 2026 na videu v kanálu Pavla Durova: přehrání z karty, Zpět s fokusem na kartě.
-- **Album je jeden příspěvek** (`channelPosts`: po sobě jdoucí zprávy se stejným
-  `mediaAlbumId`). Popisek nese jen jedna ze zpráv alba a počty (zhlédnutí, komentáře) jen ta,
+- **Album je jeden příspěvek** (`channelPosts` nad `groupAlbums` z `:client:ui-model`: po sobě
+  jdoucí zprávy se stejným `mediaAlbumId`). Popisek nese jen jedna ze zpráv alba a počty (zhlédnutí, komentáře) jen ta,
   ke které server přivázal diskusi — hledají se proto napříč albem (`statsMessage`).
 - **Detail příspěvku** (`PostDetail`): vlevo médium a celý text, vpravo komentáře. Text se roluje
   šipkami nahoru a dolů, dokud je kam (vlastní `onPreviewKeyEvent` nad `verticalScroll` —

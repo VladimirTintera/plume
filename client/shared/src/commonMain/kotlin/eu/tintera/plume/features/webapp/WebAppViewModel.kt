@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import eu.tintera.plume.core.webview.webAppProfileName
 import eu.tintera.plume.core.webview.webOrigin
-import eu.tintera.plume.core.navigation.isTelegramLink
+import eu.tintera.plume.ui.model.isTelegramLink
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource

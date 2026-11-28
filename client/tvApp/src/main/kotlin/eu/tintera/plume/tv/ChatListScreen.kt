@@ -1,6 +1,8 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.background
+import eu.tintera.plume.ui.model.unreadBadgeText
+import eu.tintera.plume.ui.components.RollingNumber
 import eu.tintera.plume.ui.model.maskSpoilers
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
@@ -512,11 +514,12 @@ private fun UnreadBadge(count: Int, muted: Boolean, onInverse: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         if (count > 0) {
-            Text(
-                if (count > MAX_BADGE) "$MAX_BADGE+" else count.toString(),
+            // Přetáčí se jako na telefonu (RollingNumber z :client:ui-components), strop 999+.
+            RollingNumber(
+                count,
                 style = MaterialTheme.typography.labelMedium.tabular(),
                 color = content,
-                maxLines = 1,
+                format = { unreadBadgeText(it, maxCount = MAX_BADGE) },
             )
         }
     }

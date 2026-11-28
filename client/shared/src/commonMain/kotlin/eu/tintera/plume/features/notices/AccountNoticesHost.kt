@@ -23,7 +23,7 @@ import eu.tintera.plume.core.ui.RichText
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.UrlOpener
 import eu.tintera.plume.core.navigation.LinkOpenRequests
-import eu.tintera.plume.core.navigation.isTelegramLink
+import eu.tintera.plume.ui.model.isTelegramLink
 import androidx.compose.runtime.remember
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res

@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import android.view.KeyEvent as AndroidKeyEvent
+import eu.tintera.plume.ui.model.groupAlbums
 import eu.tintera.plume.ui.model.hasSpoiler
 import eu.tintera.plume.ui.model.maskSpoilers
 import androidx.activity.compose.BackHandler
@@ -139,19 +140,9 @@ class ChannelPost(val messages: List<ChatMessage>) {
 }
 
 /** Zprávy (od nejstarší) složené do příspěvků od NEJNOVĚJŠÍHO; servisní zprávy feed vynechá. */
-fun channelPosts(messages: List<ChatMessage>): List<ChannelPost> {
-    val posts = mutableListOf<MutableList<ChatMessage>>()
-    for (message in messages.asReversed()) {
-        if (message.isService) continue
-        val last = posts.lastOrNull()
-        if (last != null && message.mediaAlbumId != 0L && last.first().mediaAlbumId == message.mediaAlbumId) {
-            last.add(0, message)
-        } else {
-            posts.add(mutableListOf(message))
-        }
-    }
-    return posts.map { ChannelPost(it) }
-}
+fun channelPosts(messages: List<ChatMessage>): List<ChannelPost> =
+    // Alba jako na telefonu (`groupAlbums` z :client:ui-model), od nejnovějšího příspěvku.
+    groupAlbums(messages.filterNot { it.isService }).asReversed().map(::ChannelPost)
 
 /**
  * Kanál jako feed: příspěvky od nejnovějšího jako mřížka karet ([PostCard]), po řádcích zleva

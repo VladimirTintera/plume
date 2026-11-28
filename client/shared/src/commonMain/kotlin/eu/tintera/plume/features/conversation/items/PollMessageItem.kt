@@ -1,6 +1,10 @@
 package eu.tintera.plume.features.conversation.items
 
 import androidx.compose.foundation.layout.PaddingValues
+import eu.tintera.plume.core.ui.resolve
+import eu.tintera.plume.ui.model.restrictionText
+import eu.tintera.plume.ui.model.votesText
+import eu.tintera.plume.ui.model.subtitleText
 import eu.tintera.plume.core.ui.FaceStack
 import eu.tintera.plume.resources.poll_add_option
 import eu.tintera.plume.resources.add_24dp
@@ -61,13 +65,11 @@ import eu.tintera.plume.core.telegram.ChatPoll
 import eu.tintera.plume.core.telegram.PollQuiz
 import eu.tintera.plume.core.telegram.POLL_EXPLANATION_MEDIA
 import eu.tintera.plume.core.telegram.PollAnswer
-import eu.tintera.plume.core.telegram.PollRestriction
 import eu.tintera.plume.core.telegram.QuizMark
 import eu.tintera.plume.core.telegram.quizMark
 import eu.tintera.plume.core.ui.RichText
 import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.confirm
-import eu.tintera.plume.core.ui.grouped
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.ui.toggle
 import eu.tintera.plume.resources.Res
@@ -79,33 +81,16 @@ import eu.tintera.plume.resources.lightbulb_24dp
 import eu.tintera.plume.resources.poll_answer_chosen
 import eu.tintera.plume.resources.poll_answer_correct
 import eu.tintera.plume.resources.poll_answer_wrong
-import eu.tintera.plume.resources.poll_answers
 import eu.tintera.plume.resources.poll_explanation
-import eu.tintera.plume.resources.poll_kind_anonymous
-import eu.tintera.plume.resources.poll_kind_anonymous_quiz
-import eu.tintera.plume.resources.poll_kind_closed
-import eu.tintera.plume.resources.poll_closes_at
-import eu.tintera.plume.core.ui.asUpcomingTime
 import kotlin.time.Clock
-import eu.tintera.plume.resources.poll_kind_public
-import eu.tintera.plume.resources.poll_kind_quiz
-import eu.tintera.plume.resources.poll_multiple
-import eu.tintera.plume.resources.poll_no_answers
-import eu.tintera.plume.resources.poll_no_votes
 import eu.tintera.plume.resources.poll_percent
-import eu.tintera.plume.resources.poll_restricted_country
-import eu.tintera.plume.resources.poll_restricted_membership
-import eu.tintera.plume.resources.poll_restricted_other
 import eu.tintera.plume.resources.poll_results_hidden
 import eu.tintera.plume.resources.poll_show_voters
-import eu.tintera.plume.resources.poll_subtitle_joined
 import eu.tintera.plume.resources.poll_vote_button
-import eu.tintera.plume.resources.poll_votes
 import eu.tintera.plume.resources.radio_button_unchecked_24dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -231,7 +216,7 @@ private fun MessageBodyScope.PollContent(poll: ChatPoll) {
             )
         }
 
-        poll.restrictionText()?.let { reason ->
+        poll.restrictionText?.let { reason ->
             Text(
                 text = stringResource(reason),
                 style = MaterialTheme.typography.bodySmall,
@@ -245,34 +230,9 @@ private fun MessageBodyScope.PollContent(poll: ChatPoll) {
     }
 }
 
-/** „Anonymní kvíz · víc odpovědí", u uzavřené „Konečné výsledky". */
+/** „Anonymní kvíz · víc odpovědí · končí …", u uzavřené „Konečné výsledky" (`subtitleText` z `:client:ui-model`). */
 @Composable
-private fun pollSubtitle(poll: ChatPoll): String {
-    if (poll.isClosed) return stringResource(Res.string.poll_kind_closed)
-    val kind = stringResource(
-        when {
-            poll.quiz != null && poll.isAnonymous -> Res.string.poll_kind_anonymous_quiz
-            poll.quiz != null -> Res.string.poll_kind_quiz
-            poll.isAnonymous -> Res.string.poll_kind_anonymous
-            else -> Res.string.poll_kind_public
-        },
-    )
-    val withMultiple = if (poll.multipleAnswers) {
-        stringResource(Res.string.poll_subtitle_joined, kind, stringResource(Res.string.poll_multiple))
-    } else {
-        kind
-    }
-    // Konec jen dokud nenastal: po něm server anketu uzavře a podtitul řekne „Konečné výsledky".
-    // Čas se nepřepočítává každou vteřinu — hodina a den stačí a uzavření přijde updatem.
-    val closesAt = poll.closeDate.takeIf { it > nowSeconds() } ?: return withMultiple
-    return stringResource(
-        Res.string.poll_subtitle_joined,
-        withMultiple,
-        stringResource(Res.string.poll_closes_at, closesAt.toLong().asUpcomingTime()),
-    )
-}
-
-private fun nowSeconds(): Long = Clock.System.now().epochSeconds
+private fun pollSubtitle(poll: ChatPoll): String = poll.subtitleText(nowSeconds = Clock.System.now().epochSeconds).resolve()
 
 /**
  * Odpověď k hlasování: kolečko (jedna odpověď) nebo zaškrtávátko (víc) a text.
@@ -495,11 +455,7 @@ private fun MessageBodyScope.ExplanationText(quiz: PollQuiz) {
 @Composable
 private fun MessageBodyScope.Footer(poll: ChatPoll, muted: Color) {
     val count = poll.totalVoters
-    val text = when {
-        count == 0 -> stringResource(if (poll.quiz != null) Res.string.poll_no_answers else Res.string.poll_no_votes)
-        poll.quiz != null -> pluralStringResource(Res.plurals.poll_answers, count, count.grouped())
-        else -> pluralStringResource(Res.plurals.poll_votes, count, count.grouped())
-    }
+    val text = poll.votesText().resolve()
     val showVoters = poll.showsResults && poll.canGetVoters && count > 0
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -546,14 +502,6 @@ private fun MessageBodyScope.Footer(poll: ChatPoll, muted: Color) {
 private fun MessageBodyScope.answerMenu(answer: PollAnswer) {
     if (answer.canDelete) requestMenuForPollOption(answer.id) else requestMenu()
 }
-
-private fun ChatPoll.restrictionText(): StringResource? = when (restriction) {
-    // Uzavřená anketa to říká podtitulem, neodeslaná nic neříká — obojí je vidět jinak.
-    null, PollRestriction.Closed, PollRestriction.NotSent -> null
-    PollRestriction.MembershipRequired -> Res.string.poll_restricted_membership
-    PollRestriction.CountryRestricted -> Res.string.poll_restricted_country
-    PollRestriction.Other -> Res.string.poll_restricted_other
-}.takeUnless { hasVoted }
 
 private val IntSetSaver = listSaver<Set<Int>, Int>(save = { it.sorted() }, restore = { it.toSet() })
 

@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation
 
 import eu.tintera.plume.core.ui.highlightRanges
+import eu.tintera.plume.ui.model.groupAlbums as albumGroups
 import eu.tintera.plume.core.telegram.SpeechTranscript
 import eu.tintera.plume.core.telegram.LinkPreview
 import eu.tintera.plume.core.telegram.ChatMessage
@@ -94,33 +95,10 @@ internal fun readBadgeRows(rows: List<MessageRow>, revealedMessageId: Long? = nu
 }
 
 /**
- * Spojí sousední zprávy téhož alba do jedné položky.
- *
- * Jen **sousední**: album se odesílá naráz a jeho zprávy mají po sobě jdoucí id, takže mezi ně nic
- * nepatří. Když by se tam přesto něco dostalo, rozdělí se album na dvě bubliny — lepší než
- * přeskládat pořadí zpráv.
- *
- * Na hraně načtené historie může být album načtené jen z části; dotažením starší stránky se k němu
- * zbytek připojí.
+ * Spojí sousední zprávy téhož alba do jedné položky (pravidlo `groupAlbums` z `:client:ui-model`,
+ * totéž seskupení jako na televizi).
  */
-internal fun groupAlbums(messages: List<ChatMessage>): List<MessageRow> {
-    val rows = ArrayList<MessageRow>(messages.size)
-    var current = ArrayList<ChatMessage>()
-
-    fun flush() {
-        if (current.isNotEmpty()) rows += MessageRow(current)
-        current = ArrayList()
-    }
-
-    for (message in messages) {
-        val album = message.mediaAlbumId
-        val continuesAlbum = album != 0L && current.isNotEmpty() && current.last().mediaAlbumId == album
-        if (!continuesAlbum) flush()
-        current += message
-    }
-    flush()
-    return rows
-}
+internal fun groupAlbums(messages: List<ChatMessage>): List<MessageRow> = albumGroups(messages).map(::MessageRow)
 
 /**
  * Kreslí se příloha zprávy přímo na plochu konverzace, bez bubliny?

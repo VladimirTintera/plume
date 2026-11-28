@@ -83,9 +83,25 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
 - **Ikona stavu doručení** (`DeliveryIcon`, popisek `Delivery.label` v `ui-model`): telefon ji
   obaluje animací pod bublinou, hodinky dávají fajfku za čas. Popis pro čtečku jde vypnout
   (`described = false`), kde stav říká už bublina.
-- **Ještě v kopiích (fáze 4b):** odznak nepřečtených (`RollingNumber` stojí na `Text` z material3,
-  strop 99+ / 999+ / bez stropu má být parametr), citace (TV a hodinky ji kreslí jinak kvůli
-  fokusu a místu) a pravidla alb, odkazů Telegramu a textů ankety.
+
+## Fáze 4b: odznak, pohyb a zbylá pravidla
+
+- **`RollingNumber` v `ui-components`** (písmo předává volající, barva z písma, když není zadaná;
+  telefon má obal s `LocalTextStyle` a `LocalContentColor`). Odznaky nepřečtených na TV
+  a hodinkách se přetáčejí jako na telefonu. **Strop je parametr formátu** (`unreadBadgeText`,
+  hodinky 99, televize a widget 999, telefon bez stropu) — místo tří kopií konstanty.
+- **Pružiny jsou v `PlumeMotion` (`ui-tokens`)**: `AppMotion` telefonu z nich skládá
+  `MotionScheme`, sdílené komponenty je berou přímo (tv-material `MotionScheme` nemá), takže se
+  přetáčí stejně rychle všude.
+- **`isTelegramLink`** (z telefonu, s jeho testy): televize měla vlastní kontrolu přes
+  `java.net.URI`, která pouštěla jakékoli schéma i prázdné `tg:` a odmítala adresy
+  s nezakódovanými znaky.
+- **`groupAlbums`** vrací skupiny zpráv; telefon z nich dělá `MessageRow`, televize bubliny
+  a karty feedu (dřív dvě kopie na TV).
+- **Texty ankety** (`subtitleText`, `votesText`, `restrictionText`): hodinky teď píšou „víc
+  odpovědí", termín konce a u kvízu „odpovědi" s oddělovači tisíců jako telefon.
+- **Citace zůstává po platformě** — rozložení je vědomě jiné (fokus na TV, malý displej na
+  hodinkách); její pravidla (jeden řádek, popis přílohy, spoiler) už sdílená jsou.
 
 ## Obrázky: `FileImageLoader`
 
@@ -140,3 +156,6 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
 - **28. 11. 2026, fáze 4 na emulátorech**: hodinky (vlna hlasovky ze sdíleného `Waveform`,
   fajfka u přečtené odchozí zprávy). Na televizi testovací účet neměl aktivní příběhy ani
   hlasovku — lem příběhů a vlna na TV jsou jen přeložené.
+- **28. 11. 2026, fáze 4b na emulátorech**: televize (odznak „1" z `RollingNumber`, bez pádu),
+  hodinky (seznam chatů bez pádu; nepřečtený chat tam zrovna nebyl, odznak vidět nebyl).
+  Přetočení při změně počtu a anketa na hodinkách na zařízení neověřené.

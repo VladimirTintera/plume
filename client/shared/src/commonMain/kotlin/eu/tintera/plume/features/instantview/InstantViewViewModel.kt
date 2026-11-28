@@ -4,7 +4,7 @@ import eu.tintera.plume.core.accounts.AccountSlot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.tintera.plume.core.navigation.LinkOpenRequests
-import eu.tintera.plume.core.navigation.isTelegramLink
+import eu.tintera.plume.ui.model.isTelegramLink
 import eu.tintera.plume.core.telegram.InstantViewPage
 import eu.tintera.plume.core.telegram.InstantViewRepository
 import eu.tintera.plume.core.ui.UrlOpener
