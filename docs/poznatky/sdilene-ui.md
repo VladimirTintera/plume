@@ -422,7 +422,10 @@ pixelech přes `ImageIO`.
 - **Nová nebo změněná reference = kolo přes CI.** Test bez reference nebo s rozdílem spadne a CI
   nahraje artefakt `screenshots` (skutečné snímky a mapy rozdílů `*.diff.png`, rozdíl červeně).
   `.github/scripts/screenshots-from-ci.sh` je z posledního neúspěšného běhu větve zkopíruje mezi
-  reference; **před commitem se prohlédnou**, skript přijme cokoli. Na Linuxu jde zapsat rovnou
+  reference; **před commitem se prohlédnou**, skript přijme cokoli. **PR s novým testem se
+  slučuje až S referencemi** — `pull_request` staví sloučení s `main`, takže test bez reference
+  shodí Build na `main` i v každém dalším PR. Stalo se u bublin (#214 sloučený po prvním kole,
+  reference dorazily dalším PR). Na Linuxu jde zapsat rovnou
   `./gradlew :client:shared:jvmTest -Pscreenshots.record`. Docker by šel taky, ale build chce
   Android SDK i s NDK (konfigurace `:ai-llamacpp-android`), takže kolo přes CI je levnější.
 - **Tolerance**: pixel se liší, když se některý kanál liší o víc než 8, snímek, když takových je
