@@ -47,3 +47,15 @@ data class MessageCardParts(
 /** Díly karty pro zprávu; [threadRootId] je kořen vlákna komentářů, jehož citace se nekreslí. */
 fun messageCardParts(message: ChatMessage, threadRootId: Long? = null): MessageCardParts =
     MessageCardParts(quote = message.showsQuote(threadRootId), origins = message.origins())
+
+/**
+ * Ukáže se u zprávy jméno odesílatele — telefon, televize i hodinky.
+ *
+ * Jen tam, kde ho `core` vyplní (cizí zpráva ve skupině; v soukromém chatu je odesílatel název
+ * chatu a u kanálu chat sám), a **jen u první zprávy bloku**: [joinsOlder] = navazuje na starší
+ * zprávu téhož bloku (`ConversationPlacement.joinsOlder`), další bubliny téhož člověka se pod ni
+ * řadí bez jména. Anonymní správce skupiny píše pod jménem skupiny a to se ukáže, jako na
+ * oficiálních klientech. Dřív televize jméno opakovala nad každou bublinou a hodinky i televize
+ * skrývaly jméno rovné názvu chatu.
+ */
+fun ChatMessage.showsSenderName(joinsOlder: Boolean): Boolean = senderName != null && !isOutgoing && !joinsOlder

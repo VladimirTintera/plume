@@ -338,6 +338,29 @@ v `docs/navrh-sdilene-ui.md`.
   a anketa nakreslené; televize (`Plume_TV`, jen Notifikátor) poloha, anketa a GIF s řádkem,
   hudba nakreslená. Telefon se nemění.
 
+## Jméno odesílatele a bloky na televizi
+
+- **Kdy se ukáže jméno odesílatele, říká jedno pravidlo** (`showsSenderName` v `ui-model`):
+  jen tam, kde ho `core` vyplní (cizí zpráva ve skupině — `TdlConversationRepository` dává
+  `senderName` jen při `group && !isOutgoing`), a jen u první zprávy bloku (`joinsOlder`
+  z `conversationPlacements`). Telefon to tak měl (`MessageBodyScope.showsSenderName` ho teď jen
+  volá); televize jméno opakovala nad každou bublinou a hodinky i televize navíc skrývaly jméno
+  rovné názvu chatu. To byl anonymní správce, který píše pod jménem skupiny — telefon i oficiální
+  klienti ho ukazují, teď všechny tři.
+- **Televize kreslí bloky jako telefon a hodinky**: na straně odesílatele stažený roh (6 dp místo
+  20 dp) nahoře, když navazuje starší zpráva, a dole, když navazuje novější (`bubbleShapes`,
+  `MessageBlock` z `Entry.Message.joinsOlder/joinsNewer`). Platí pro bublinu, kartu se snímkem,
+  holý snímek i oznámení mizející zprávy; kolečko ne (je kulaté).
+- **Prstenec fokusu má rohy soustředné s každým zvlášť** (`focusRingShape(topStart, topEnd,
+  bottomEnd, bottomStart)`), jinak by kolem staženého rohu stál oblouk.
+- **Mezera mezi bublinami zůstala 8 dp**: prstenec sahá 6 dp za okraj zprávy (mezera + šířka)
+  a musí se vejít mezi položky. Blok proto nese tvar, ne těsnější řazení jako na telefonu (2 dp).
+- **Komentáře kanálu bloky nemají** (`MessageBlock()` ve výchozím stavu, jméno u každého
+  komentáře jako dřív).
+- **Ověřeno 28. 11. 2026** na `Plume_TV_Play` ve skupině „Plume test dvou uctu": blok druhého
+  účtu začíná jménem „Pixel 7 Pro" u první zprávy, další jdou bez jména se staženými rohy vlevo,
+  vlastní „Archiv test 1/2" se staženými rohy vpravo, prstenec je sleduje.
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu

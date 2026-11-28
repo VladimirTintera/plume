@@ -33,4 +33,14 @@ class MessageCardTest {
         // Ve vlákně komentářů odpovídá kořeni skoro každý komentář; jeho citace se nekreslí.
         assertFalse(messageCardParts(reply, threadRootId = 50).hasHeader)
     }
+
+    @Test
+    fun jménoJenUPrvníZprávyBlokuACizí() {
+        val incoming = testMessage(1).copy(senderName = "Jana")
+        assertTrue(incoming.showsSenderName(joinsOlder = false))
+        assertFalse(incoming.showsSenderName(joinsOlder = true))
+        // Bez jména od core (soukromý chat, kanál) a u vlastní zprávy nic.
+        assertFalse(testMessage(2).showsSenderName(joinsOlder = false))
+        assertFalse(testMessage(3, outgoing = true).copy(senderName = "Já").showsSenderName(joinsOlder = false))
+    }
 }

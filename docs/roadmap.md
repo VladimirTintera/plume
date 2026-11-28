@@ -459,6 +459,12 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
   kraje ke kraji.
 - [x] **Fáze 9: každá zpráva se nějak ukáže** (28. 11. 2026) (plán v `docs/navrh-sdilene-ui.md`) — řádek
   „… · ukáže jen telefon" pro přílohy, které televize a hodinky nenakreslí, i u zprávy s popiskem.
+- [x] **Jméno odesílatele a bloky na televizi** (28. 11. 2026) — sdílené `showsSenderName`,
+  stažené rohy bublin v bloku a soustředný prstenec fokusu.
+- [ ] **Další návrhy (28. 11. 2026):** alba na hodinkách (dnes každá fotka zvlášť), televize kreslí
+  samolepku, polohu, kontakt a hovor sama místo řádku „ukáže jen telefon", náhled odkazu na
+  hodinkách, sdílené pravidlo autora a řádku citace, testy převodu na platformu pro televizi
+  a hodinky (případně snímkové testy bublin).
 - [ ] **Nálezy z průzkumu:** hodinky vynechávají reakce vlastními emoji (ověřeno v kódu, filtr
   `customEmojiIdOf` v `MessageMetaRow`; obrázek z TDLib tam nakreslit neumí); neověřené: na
   telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`

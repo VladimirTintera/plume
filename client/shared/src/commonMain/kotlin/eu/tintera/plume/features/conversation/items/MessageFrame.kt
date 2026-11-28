@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.showsSenderName
 import eu.tintera.plume.ui.components.originText
 import eu.tintera.plume.ui.model.MessageOrigin
 import eu.tintera.plume.ui.model.hasOriginLabel
@@ -1614,8 +1615,11 @@ internal fun Color.orContentColor(): Color = takeIf { it.isSpecified } ?: LocalC
 internal val MessageBodyScope.voiceOnAccent: Color
     @Composable get() = if (message.isOutgoing) bubbleColor else MaterialTheme.colorScheme.onPrimary
 
-/** Ukáže se u téhle zprávy jméno odesílatele? Jen u první zprávy bloku a jen tam, kde ho TDLib vyplní. */
-internal val MessageBodyScope.showsSenderName: Boolean get() = !continuesAbove && message.senderName != null
+/**
+ * Ukáže se u téhle zprávy jméno odesílatele? Jen u první zprávy bloku a jen tam, kde ho `core`
+ * vyplní — pravidlo `showsSenderName` z :client:ui-model, totéž jako televize a hodinky.
+ */
+internal val MessageBodyScope.showsSenderName: Boolean get() = message.showsSenderName(joinsOlder = continuesAbove)
 
 /** Značka přeposlání je doplněk, ne obsah — ustoupí textu zprávy. */
 private const val FORWARD_LABEL_ALPHA = 0.78f

@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.Image
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.graphicsLayer
@@ -10,6 +11,7 @@ import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.conversationPlacements
 import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.showsSenderName
 import eu.tintera.plume.ui.model.phoneOnlyText
 import eu.tintera.plume.ui.model.describeText
 import eu.tintera.plume.resources.smartphone_24dp
@@ -334,6 +336,8 @@ private fun MessageList(
                         // Metadata pod bublinou (`messageMeta` z :client:ui-model, jako hodinky):
                         // „přečteno" jen u nejnovější vlastní zprávy (`readBadge`, jako telefon).
                         meta = messageMeta(entry.album, state.lastReadOutboxMessageId, entry.readBadge),
+                        // Blok bublin téhož odesílatele (`conversationPlacements`, jako telefon a hodinky).
+                        block = MessageBlock(joinsOlder = entry.joinsOlder, joinsNewer = entry.joinsNewer),
                         modifier = tall.item(entry.key).then(if (id == (focusTarget ?: newestId)) Modifier.focusRequester(focus) else Modifier),
                     )
                 }
@@ -354,7 +358,14 @@ private sealed interface Entry {
      * Zpráva, nebo album ([album] má víc zpráv se stejným `mediaAlbumId`, od nejstarší) jako jedna
      * bublina. [readBadge]: hlásí „přečteno".
      */
-    data class Message(val album: List<ChatMessage>, override val key: Any, val readBadge: Boolean = false) : Entry
+    data class Message(
+        val album: List<ChatMessage>,
+        override val key: Any,
+        val readBadge: Boolean = false,
+        /** Navazuje na starší / novější zprávu téhož bloku (`conversationPlacements`). */
+        val joinsOlder: Boolean = false,
+        val joinsNewer: Boolean = false,
+    ) : Entry
 }
 
 /** Sousední zprávy téhož alba v jedné bublině (`groupAlbums` z :client:ui-model, jako telefon). */
@@ -375,7 +386,16 @@ private fun conversationEntries(messages: List<ChatMessage>, keyOf: (Long) -> Lo
     return buildList {
         newestFirst.forEachIndexed { index, group ->
             val oldest = group.first()
-            add(Entry.Message(group, keyOf(oldest.id), readBadge = placements[index].readBadge))
+            val placement = placements[index]
+            add(
+                Entry.Message(
+                    group,
+                    keyOf(oldest.id),
+                    readBadge = placement.readBadge,
+                    joinsOlder = placement.joinsOlder,
+                    joinsNewer = placement.joinsNewer,
+                ),
+            )
             if (placements[index].startsDay) {
                 val epochDay = Instant.ofEpochSecond(oldest.timestamp.toLong()).atZone(zone).toLocalDate().toEpochDay()
                 add(Entry.Day(oldest.timestamp, epochDay))
@@ -413,6 +433,8 @@ internal fun MessageRow(
      * u vybraných zpráv). `null` (komentáře kanálu): z alba, bez stavu doručení.
      */
     meta: MessageMeta? = null,
+    /** Místo v bloku bublin téhož odesílatele; komentáře kanálu bloky nemají. */
+    block: MessageBlock = MessageBlock(),
 ) {
     var focused by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -514,7 +536,11 @@ internal fun MessageRow(
     // `onSurfaceVariant` — na tmavší ploše má kontrastu víc, ne míň.
     val container = if (outgoing) colors.primaryContainer else TvColors.surfaces.containerHigh
     val content = if (outgoing) colors.onPrimaryContainer else colors.onSurfaceVariant
-    val sender = message.senderName?.takeIf { !outgoing && it != chatTitle }
+    // Jméno jen u první zprávy bloku (`showsSenderName` z :client:ui-model, jako telefon a hodinky);
+    // dřív se opakovalo nad každou bublinou.
+    val sender = message.senderName?.takeIf { message.showsSenderName(block.joinsOlder) }
+    // Tvar bubliny v bloku: na straně odesílatele stažené rohy tam, kde navazuje soused.
+    val shapes = remember(outgoing, block) { bubbleShapes(outgoing, block) }
     // Značky původu (přeposlání, „přes @bot“) sdílené s telefonem a hodinkami (`origins` z :client:ui-model).
     val origins = message.origins()
     // Odkazy a zmínky v barvě motivu; v odchozí bublině `primary` na `primaryContainer` kontrast
@@ -535,8 +561,8 @@ internal fun MessageRow(
                 Column(
                     Modifier
                         .widthIn(max = BUBBLE_MAX_WIDTH)
-                        .focusRing(focused, BUBBLE_RING_SHAPE)
-                        .clip(BUBBLE_SHAPE)
+                        .focusRing(focused, shapes.ring)
+                        .clip(shapes.bubble)
                         .background(container)
                         .padding(16.dp),
                 ) {
@@ -607,9 +633,9 @@ internal fun MessageRow(
             val selected = albumPick?.index?.takeIf { focused && isAlbum }
             MessageWithMeta(shownMeta, outgoing, focused) {
                 if (captioned.text.isBlank() && quote == null && origins.isEmpty()) {
-                    BareMedia(album, sender, focused, selected)
+                    BareMedia(album, sender, focused, selected, shapes)
                 } else {
-                    MediaCard(album, richCaption, sender, origins, quote, chatTitle, container, content, focused, selected)
+                    MediaCard(album, richCaption, sender, origins, quote, chatTitle, container, content, focused, selected, shapes)
                 }
             }
         }
@@ -627,8 +653,8 @@ internal fun MessageRow(
                 Modifier
                     .widthIn(max = BUBBLE_MAX_WIDTH)
                     .width(IntrinsicSize.Max)
-                    .focusRing(focused, BUBBLE_RING_SHAPE)
-                    .clip(BUBBLE_SHAPE)
+                    .focusRing(focused, shapes.ring)
+                    .clip(shapes.bubble)
                     .background(container),
             ) {
                 if (quote != null) {
@@ -780,7 +806,7 @@ private fun FocusedTime(timestamp: Int, focused: Boolean, outgoing: Boolean) {
  * funguje stejně jako u bubliny.
  */
 @Composable
-private fun BareMedia(album: List<ChatMessage>, sender: String?, focused: Boolean, selected: Int?) {
+private fun BareMedia(album: List<ChatMessage>, sender: String?, focused: Boolean, selected: Int?, shapes: BubbleShapes) {
     val colors = MaterialTheme.colorScheme
     val message = album.first()
     Column(horizontalAlignment = if (message.isOutgoing) Alignment.End else Alignment.Start) {
@@ -794,8 +820,8 @@ private fun BareMedia(album: List<ChatMessage>, sender: String?, focused: Boolea
         }
         Box(
             Modifier
-                .focusRing(focused, BUBBLE_RING_SHAPE)
-                .clip(BUBBLE_SHAPE),
+                .focusRing(focused, shapes.ring)
+                .clip(shapes.bubble),
         ) {
             VisualMedia(album, selected = selected)
         }
@@ -824,12 +850,13 @@ private fun MediaCard(
     content: Color,
     focused: Boolean,
     selected: Int?,
+    shapes: BubbleShapes,
 ) {
     val colors = MaterialTheme.colorScheme
     SameWidthStack(
         modifier = Modifier
-            .focusRing(focused, BUBBLE_RING_SHAPE)
-            .clip(BUBBLE_SHAPE)
+            .focusRing(focused, shapes.ring)
+            .clip(shapes.bubble)
             .background(container),
         above = {
             Column(Modifier.fillMaxWidth()) {
@@ -1058,8 +1085,9 @@ internal fun MessageVideo(
 
 internal fun Int.asDuration(): String = formatDuration(this)
 
-private val BUBBLE_SHAPE = RoundedCornerShape(20.dp)
-private val BUBBLE_RING_SHAPE = focusRingShape(20.dp)
+/** Zaoblení bubliny; stažený roh v bloku je [JOINED_CORNER]. */
+private val BUBBLE_CORNER = 20.dp
+private val JOINED_CORNER = 6.dp
 private val BUBBLE_MAX_WIDTH = 720.dp
 
 /** Mezera mezi bublinou a časem vedle ní. */
@@ -1131,4 +1159,33 @@ private fun PhoneOnlyNotice(text: String, content: Color) {
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.labelLarge, color = content.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
+}
+
+
+/** Místo zprávy v bloku bublin téhož odesílatele (`ConversationPlacement` z :client:ui-model). */
+@Immutable
+internal data class MessageBlock(val joinsOlder: Boolean = false, val joinsNewer: Boolean = false)
+
+/** Tvar bubliny a k ní soustředný tvar prstence fokusu. */
+@Immutable
+private data class BubbleShapes(val bubble: Shape, val ring: Shape)
+
+/**
+ * Tvar bubliny v bloku jako na telefonu a hodinkách: na straně odesílatele stažený roh nahoře,
+ * když navazuje starší zpráva, a dole, když navazuje novější. Prstenec fokusu má rohy soustředné
+ * s každým zvlášť. Mezera mezi bublinami zůstává 8 dp — prstenec sahá 6 dp za okraj a potřebuje
+ * ji; blok nese tvar, ne těsnější řazení.
+ */
+private fun bubbleShapes(outgoing: Boolean, block: MessageBlock): BubbleShapes {
+    val top = if (block.joinsOlder) JOINED_CORNER else BUBBLE_CORNER
+    val bottom = if (block.joinsNewer) JOINED_CORNER else BUBBLE_CORNER
+    val (topStart, topEnd, bottomEnd, bottomStart) = if (outgoing) {
+        listOf(BUBBLE_CORNER, top, bottom, BUBBLE_CORNER)
+    } else {
+        listOf(top, BUBBLE_CORNER, BUBBLE_CORNER, bottom)
+    }
+    return BubbleShapes(
+        bubble = RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart),
+        ring = focusRingShape(topStart, topEnd, bottomEnd, bottomStart),
+    )
 }
