@@ -211,7 +211,15 @@ internal fun CollapsedChatList(
                 LocalListPaneToggle.current?.let { ListPaneToggleButton(it, collapsed = true, tooltipPosition = TooltipAnchorPosition.Right) }
                 account()
                 CreateButton(onNewChat = onNewChat, onNewGroup = onNewGroup, onNewChannel = onNewChannel, onNewStory = onNewStory)
-                IconButton(onClick = onSearch, shapes = IconButtonDefaults.shapes()) {
+                // Lupa v pilulce: barva pole hledání plného seznamu (`surfaceContainerHigh`, výchozí
+                // `SearchBar`), do kterého při rozbalení přeletí. Holá ikona na ploše sloupce se četla
+                // jako popisek, ne jako tlačítko.
+                IconButton(
+                    onClick = onSearch,
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    modifier = Modifier.size(IconButtonDefaults.smallContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide)),
+                ) {
                     Icon(painterResource(Res.drawable.search_24dp), contentDescription = stringResource(Res.string.chats_search), modifier = Modifier.collapseFlight("search"))
                 }
                 pendingCard?.let { PendingCardButton(it, onClick = onShowCards) }
