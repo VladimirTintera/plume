@@ -427,8 +427,9 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
 - **Bot svou úpravu „upraveno" nemá**: Telegram ji u zpráv botů skrývá (TDLib dá `edit_date`
   nulové), takže se na emulátoru upravená zpráva nedá vyrobit přes Bot API — upravit se musí
   vlastní zpráva (z telefonu téhož účtu).
-- **Tlumenější příchozí bublina** (`TvColors.surfaces.containerHigh` místo `surfaceVariant`)
-  jen ukázaná snímkem v PR, nezavedená — čeká na rozhodnutí.
+- **Příchozí bublina zůstává `surfaceVariant`** (rozhodnutí 28. 11. 2026). Tlumenější
+  `TvColors.surfaces.containerHigh` se zkusila jen snímkem v PR a vývojář ji nechtěl; bublina
+  bez metadat je už sama menší a lehčí, takže tlumit ještě barvu nebylo potřeba.
 
 ## Dlouhé zprávy
 
