@@ -1793,6 +1793,12 @@ v aplikaci systému (`viewerUnsupportedFormats`), kamera pro kolečka je `null` 
   - **Vlastní titulek v Compose** (okno bez rámu) by šel všude, ale tahání, dvojklik,
     přichytávání a změnu velikosti by bylo nutné dodělat ručně — za tu cenu nestojí.
 - **Mini aplikace se hlásí jako `tdesktop`** (`webAppPlatform`), WebView ale není.
+- **Mini aplikace bez WebView řekne, že nejde** (`webAppWebViewAvailable = false`, `WebAppScreen`):
+  dřív se točil `LoadingIndicator` donekonečna, protože `WebAppWebView` na JVM nic nekreslí
+  a `onPageLoaded` nepřijde. Obrazovka se dál otevírá ze všech vstupů (tlačítko Open, tlačítka
+  pod zprávou, odkazy) a ukáže `IntroEmptyState` pod hlavičkou s ✕. `WebAppViewModel.start` se
+  nevolá: server by jinak mini aplikaci zaevidoval jako spuštěnou (`openWebApp`) a ptala by se
+  i na souhlas, ač se nic nenačte. Ověřeno v ladicím desktopu na BotFatherovi (Open → hláška → ✕).
 - **Test `DocumentKindTest` tvrdil, že MP4 otevře prohlížeč na každé platformě.** Na desktopu
   to neplatí; commonTest teď běží i na JVM (`jvmTest`), takže takové „všude" předpoklady
   vyplavou.

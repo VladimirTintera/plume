@@ -2838,6 +2838,8 @@
     <string name="webapp_title">Mini app</string>
     <string name="webapp_not_found">This mini app doesn't exist or the bot no longer has it.</string>
     <string name="webapp_load_failed">Couldn't open the mini app.</string>
+    <string name="webapp_unsupported_title">Mini apps don't work on desktop yet</string>
+    <string name="webapp_unsupported_text">Plume on desktop can't show web pages inside the app yet. Open this mini app in Plume on your phone or tablet.</string>
     <string name="webapp_close_confirm_title">Close the mini app?</string>
     <string name="webapp_close_confirm_text">Unsaved changes may be lost.</string>
     <string name="webapp_location_title">Share your location with %1$s?</string>

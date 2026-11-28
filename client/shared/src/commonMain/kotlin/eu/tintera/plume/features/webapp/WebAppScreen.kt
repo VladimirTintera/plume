@@ -94,6 +94,11 @@ import eu.tintera.plume.core.ui.threshold
 import eu.tintera.plume.core.ui.tick
 import eu.tintera.plume.core.webview.WebAppViewController
 import eu.tintera.plume.core.webview.WebAppWebView
+import eu.tintera.plume.core.webview.webAppWebViewAvailable
+import eu.tintera.plume.core.ui.IntroEmptyState
+import eu.tintera.plume.resources.smartphone_24dp
+import eu.tintera.plume.resources.webapp_unsupported_text
+import eu.tintera.plume.resources.webapp_unsupported_title
 import eu.tintera.plume.features.conversation.ChatTarget
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.arrow_back_24dp
@@ -150,7 +155,9 @@ fun WebAppScreen(
     val location = rememberDeviceLocation(precise = true)
     val shortcuts = rememberHomeScreenShortcuts()
 
-    LaunchedEffect(Unit) { viewModel.start(theme) }
+    // Bez WebView (desktop) se mini aplikace vůbec neotevírá: server by o ní věděl a stránka by
+    // se stejně nenačetla — místo ní hláška níž.
+    LaunchedEffect(Unit) { if (webAppWebViewAvailable) viewModel.start(theme) }
     LaunchedEffect(theme) { viewModel.themeChanged(theme) }
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -272,6 +279,14 @@ fun WebAppScreen(
                     },
                 contentAlignment = Alignment.Center,
             ) {
+                if (!webAppWebViewAvailable) {
+                    IntroEmptyState(
+                        icon = Res.drawable.smartphone_24dp,
+                        title = stringResource(Res.string.webapp_unsupported_title),
+                        text = stringResource(Res.string.webapp_unsupported_text),
+                        containerColor = background,
+                    )
+                }
                 state.url?.let { address ->
                     WebAppWebView(
                         url = address,
@@ -305,7 +320,7 @@ fun WebAppScreen(
                         modifier = Modifier.padding(24.dp),
                     )
                     state.consent -> Unit
-                    state.loading -> LoadingIndicator()
+                    state.loading && webAppWebViewAvailable -> LoadingIndicator()
                 }
             }
         }
