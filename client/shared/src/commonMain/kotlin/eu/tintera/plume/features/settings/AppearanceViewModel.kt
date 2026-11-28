@@ -3,7 +3,7 @@ package eu.tintera.plume.features.settings
 import eu.tintera.plume.core.widget.HomeWidgets
 import androidx.lifecycle.ViewModel
 import eu.tintera.plume.core.settings.AppSettings
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.settings.ThemeMode
 import kotlinx.coroutines.flow.StateFlow
 

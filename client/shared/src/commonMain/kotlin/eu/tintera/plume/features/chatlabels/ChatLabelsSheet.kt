@@ -36,11 +36,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.app.root.presentation.LocalIsDarkTheme
 import eu.tintera.plume.app.root.presentation.theme.chatColorScheme
-import eu.tintera.plume.app.root.presentation.theme.seed
+import eu.tintera.plume.ui.tokens.seed
 import eu.tintera.plume.core.chatlabels.ChatLabel
 import eu.tintera.plume.core.chatlabels.ChatLabels
 import eu.tintera.plume.core.chatlabels.MAX_LABEL_LENGTH
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.ui.ConfirmDialog
 import eu.tintera.plume.core.ui.FormTextField
 import eu.tintera.plume.core.ui.SheetTitle

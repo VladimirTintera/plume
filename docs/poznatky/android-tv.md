@@ -122,9 +122,9 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
   nedoporučuje. Barvy z tapety televize nemá.
 - **Paleta je z barvy Plume, ne výchozí tv-material** (`TvColors`). Holé `darkColorScheme()`
   je základní paleta M3: fialová primární barva a plochy s fialovým nádechem, takže televize
-  jako jediná část Plume neměla barvy aplikace. Schéma dopočítá materialkolor z téhož seedu
-  a stylu jako telefon (`ThemeColor.BLUE`, `Vibrant`; seed je kopie, `shared` televize
-  nevidí) a role se přepíšou do schématu tv-material jedna k jedné (`outline` → `border`).
+  jako jediná část Plume neměla barvy aplikace. Schéma je z palety Plume jako na telefonu
+  a hodinkách (`plumeDynamicScheme(ThemeColor.BLUE.seed)` z `:client:ui-tokens`, přes
+  `toColorScheme` z materialkoloru; dřív kopie seedu a stylu) a role se přepíšou do schématu tv-material jedna k jedné (`outline` → `border`).
   Volba barvy z telefonu sem nejde: televize má vlastní sezení a nastavení telefonu nevidí.
 - **Schéma tv-material nemá stupně `surfaceContainer*`**, proto je nese `TvSurfaces` vedle
   něj. Dialog stojí na `surfaceContainerHigh` jako `AlertDialog` na telefonu. Dřív měl

@@ -1,36 +1,31 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.runtime.Immutable
+import eu.tintera.plume.ui.tokens.seed
+import eu.tintera.plume.ui.tokens.plumeDynamicScheme
+import eu.tintera.plume.ui.tokens.ThemeColor
+import com.materialkolor.toColorScheme
 import eu.tintera.plume.ui.tokens.PlumeColors
 import androidx.compose.ui.graphics.Color
 import androidx.tv.material3.ColorScheme
 import androidx.tv.material3.darkColorScheme
-import com.materialkolor.PaletteStyle
-import com.materialkolor.dynamicColorScheme
 import androidx.compose.material3.ColorScheme as PhoneColorScheme
 
 /**
- * Barvy Plume na televizi: tmavé schéma z téže barvy a téhož stylu palety jako telefon
- * (`ThemeColor.BLUE.seed`, `PaletteStyle.Vibrant` v `theme/ColorScheme.kt` ve `shared`).
+ * Barvy Plume na televizi: tmavé schéma z palety Plume (`plumeDynamicScheme` z výchozí
+ * `ThemeColor.BLUE`, obojí v `:client:ui-tokens` — tytéž bere telefon i hodinky).
  *
  * Dřív tu bylo holé `darkColorScheme()` z tv-material, tedy základní paleta Material 3:
  * fialová primární barva a plochy s fialovým nádechem. Televize pak jako jediná část Plume
  * neměla barvy aplikace. Volba barvy z Nastavení telefonu sem nejde: televize má vlastní
  * sezení a nastavení telefonu nevidí, proto výchozí modrá.
  *
- * Paletu dopočítá materialkolor jako schéma M3 telefonu ([PhoneColorScheme]) a role se
+ * Z palety se poskládá schéma M3 telefonu ([PhoneColorScheme], `toColorScheme` z materialkoloru) a role se
  * přepíšou do schématu tv-material jedna k jedné. To má užší sadu rolí: chybí stupně
  * `surfaceContainer*`, na které M3 klade dialogy a nabídky. Ty nese [TvSurfaces].
  */
 internal object TvColors {
-    /** Seed jako `ThemeColor.BLUE.seed`; `:client:shared` televize nevidí, proto kopie. */
-    private val Seed = Color(0xFF2AABEE)
-
-    private val phone: PhoneColorScheme = dynamicColorScheme(
-        seedColor = Seed,
-        isDark = true,
-        style = PaletteStyle.Vibrant,
-    )
+    private val phone: PhoneColorScheme = plumeDynamicScheme(ThemeColor.BLUE.seed, isDark = true).toColorScheme()
 
     /** Role pro sdílené komponenty (`:client:ui-components`) z téže palety. */
     val plume: PlumeColors by lazy {

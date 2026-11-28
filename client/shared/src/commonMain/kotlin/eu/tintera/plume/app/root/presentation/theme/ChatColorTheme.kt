@@ -1,6 +1,7 @@
 package eu.tintera.plume.app.root.presentation.theme
 
 import eu.tintera.plume.features.lockedchats.LockedChatGate
+import eu.tintera.plume.ui.tokens.seed
 import eu.tintera.plume.core.ui.PlumeMaterialTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -12,7 +13,7 @@ import com.materialkolor.ktx.animateColorScheme
 import eu.tintera.plume.app.root.presentation.LocalAppColorScheme
 import eu.tintera.plume.app.root.presentation.LocalIsDarkTheme
 import eu.tintera.plume.core.chatcolor.ChatColors
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.ui.LocalListPage
 import eu.tintera.plume.core.ui.asListPage
 import kotlinx.coroutines.flow.map

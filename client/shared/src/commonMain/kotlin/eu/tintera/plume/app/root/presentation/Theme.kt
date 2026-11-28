@@ -19,8 +19,8 @@ import androidx.compose.ui.graphics.Color
 import com.materialkolor.ktx.animateColorScheme
 import eu.tintera.plume.app.root.presentation.theme.AppMotion
 import eu.tintera.plume.app.root.presentation.theme.appTypography
-import eu.tintera.plume.app.root.presentation.theme.seed
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.seed
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.settings.ThemeMode
 import eu.tintera.plume.core.ui.LocalSharedTransitionScope
 

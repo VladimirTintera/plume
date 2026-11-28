@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
 import eu.tintera.plume.core.chatcolor.ChatColors
 import eu.tintera.plume.core.chatlabels.ChatLabel
 import eu.tintera.plume.core.chatlabels.ChatLabels
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import kotlinx.coroutines.flow.flowOf
 import eu.tintera.plume.core.telegram.ChatDraft
 import eu.tintera.plume.resources.clear_history_period_done

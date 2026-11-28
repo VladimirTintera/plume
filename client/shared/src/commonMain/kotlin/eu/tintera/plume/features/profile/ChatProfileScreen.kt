@@ -219,7 +219,7 @@ import eu.tintera.plume.features.calls.rememberStartCall
 import eu.tintera.plume.resources.chat_color_default
 import eu.tintera.plume.resources.chat_color_title
 import androidx.compose.foundation.shape.CircleShape
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.features.settings.label
 import eu.tintera.plume.resources.person_add_24dp
 import eu.tintera.plume.resources.profile_open_app

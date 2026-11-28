@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.settings
 
 import eu.tintera.plume.core.ai.LiteRtModel
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.ai.AiTask
 import eu.tintera.plume.core.ai.AiProvider
 import eu.tintera.plume.core.ai.AiModels

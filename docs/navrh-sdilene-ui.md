@@ -66,7 +66,8 @@ shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravid
 1. **Moduly a avatar** — hotovo: kostra tří modulů, `ChatAvatar` a `avatarShape` na telefonu,
    TV i hodinkách (hodinky mají poprvé tvary podle druhu), dlaždice a widget kreslí iniciály,
    tón a tvar do bitmapy. Viz `docs/poznatky/sdilene-ui.md`.
-2. **Téma:** `ThemeColor`, seed a styl palety do `ui-tokens`; `TvColors` a `WearColors` z nich.
+2. **Téma** — hotovo: `ThemeColor`, seedy a styl palety v `ui-tokens` (`plumeDynamicScheme`),
+   telefon, `TvColors` i `WearColors` z nich; barvy telefonu beze změny (`PlumePaletteTest`).
 3. **Pravidla do `ui-model`:** doručení, délky, bloky a alba, popis zprávy do citace a náhledu,
    texty ankety, odkazy Telegramu, přepnutí reakce, `chatTitle`. Opraví bliknutí fajfek, délky
    bez hodin a bloky po 10 minutách na hodinkách.

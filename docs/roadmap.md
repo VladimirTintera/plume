@@ -439,8 +439,8 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
 - [x] **Fáze 1: moduly a avatar** (28. 11. 2026) — `ui-tokens`, `ui-model`, `ui-components`,
   `ChatAvatar` a `avatarShape` všude, hodinky s tvary podle druhu, widget a dlaždice s iniciálami
   a tvarem v bitmapě.
-- [ ] **Fáze 2: téma** — `ThemeColor`, seed a styl palety do `ui-tokens`, `TvColors` a
-  `WearColors` z nich (dnes natvrdo zkopírovaná modrá).
+- [x] **Fáze 2: téma** (28. 11. 2026) — `ThemeColor`, seedy a styl palety v `ui-tokens`
+  (`plumeDynamicScheme`), telefon, `TvColors` a `WearColors` z nich.
 - [ ] **Fáze 3: pravidla do `ui-model`** — doručení (hodinky blikají z jedné fajfky na dvě,
   `lastReadOutboxId = 0`), `formatDuration` (hodinky bez hodin), bloky zpráv (hodinky po
   10 minutách), alba, popis zprávy do citace a náhledu, texty ankety, odkazy Telegramu, přepnutí

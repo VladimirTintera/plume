@@ -40,7 +40,7 @@ import eu.tintera.plume.core.accounts.isSharedHistoryChat
 import eu.tintera.plume.core.accounts.SharedChats
 import org.koin.compose.koinInject
 import eu.tintera.plume.core.settings.ChatSwipeActions
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.chatlabels.ChatLabel
 import eu.tintera.plume.core.snooze.ChatSnoozeState
 import eu.tintera.plume.core.telegram.AccountInfo

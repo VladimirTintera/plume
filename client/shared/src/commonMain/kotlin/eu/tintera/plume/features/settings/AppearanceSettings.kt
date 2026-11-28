@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.app.root.presentation.resolveIsDark
 import eu.tintera.plume.app.root.presentation.supportsDynamicColor
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.settings.ThemeMode
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.brightness_medium_24dp

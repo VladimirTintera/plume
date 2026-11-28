@@ -765,11 +765,14 @@ OFL z Google Fonts, licence v `docs/licenses/`.
 ### Material You a jeho náhrada
 
 `colorScheme(isDark, dynamic, seed)` je `expect`. Android 12+ s barvami z tapety vrací systémové
-dynamic color; jinak (iOS, Android do 11, vypnutá tapeta) se paleta generuje ze seed barvy přes
-materialkolor (`expressiveColorScheme` v `theme/ColorScheme.kt`). iOS build tedy není „Android bez
-barev", ale má vlastní konzistentní paletu.
+dynamic color; jinak (iOS, Android do 11, vypnutá tapeta) se paleta generuje ze seed barvy
+(`expressiveColorScheme` v `theme/ColorScheme.kt`). iOS build tedy není „Android bez barev",
+ale má vlastní konzistentní paletu. **Paleta, její styl, `ThemeColor` i seedy jsou
+v `:client:ui-tokens`** (`plumeDynamicScheme`, `PlumePalette.kt`): bere je i televize
+a hodinky, telefon z ní jen skládá `ColorScheme` (`toColorScheme` z materialkoloru).
+`PlumePaletteTest` hlídá, že přesun nezměnil jedinou barvu telefonu.
 
-**Seed si volí uživatel** — Nastavení → Vzhled → Barva (`ThemeColor`, `AppSettings.themeColor`,
+**Seed si volí uživatel** — Nastavení → Vzhled → Barva (`ThemeColor` z `:client:ui-tokens`, `AppSettings.themeColor`,
 `ThemeColorPicker`), osm vzorků jako „Tapeta a styl" na Pixelu.
 
 - **Styl palety je `Vibrant`, ne `Expressive`.** Expressive (výchozí v materialkoloru, spec 2021)

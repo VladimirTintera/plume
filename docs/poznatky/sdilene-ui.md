@@ -28,6 +28,20 @@ Plán a výchozí stav: `docs/navrh-sdilene-ui.md`.
 - **Televize** v `TvTheme` z `TvColors.plume`, **hodinky** ve `WearTheme` z aktivního schématu
   (barvy z ciferníku, jinak `WearColors`).
 
+## Paleta: `plumeDynamicScheme`
+
+- **`ThemeColor`, seedy a styl palety (Vibrant) jsou v `ui-tokens`** (`PlumePalette.kt`), nad
+  `material-color-utilities` — hodinky material3 nemají, takže `material-kolor` (stavěný nad
+  ní) do tokenů nepatří. Telefon a televize z palety skládají `ColorScheme` přes `toColorScheme`
+  z materialkoloru, hodinky a dlaždice berou role po jedné (`WearColors`).
+- **Přesun nezměnil barvy telefonu**: `PlumePaletteTest` porovná `ColorScheme.toString()` (vypisuje
+  všechny role) nové cesty se starou `dynamicColorScheme(style = Vibrant)` pro všech osm barev
+  ve světlém i tmavém režimu. Obě cesty končí v `SchemeVibrant` se stejným spec a kontrastem 0.
+- **`expressiveColorScheme` si instanci pamatuje** (`remember(isDark, seed)`): `ColorScheme` nemá
+  `equals` a prolínání motivu porovnává referencí — dřív to dělal `rememberDynamicColorScheme`.
+- **Televize a hodinky dál berou výchozí modrou**: nastavení telefonu nevidí (vlastní sezení).
+  Převzít volbu z telefonu by chtělo synchronizaci nastavení mezi zařízeními; zatím neřešeno.
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu

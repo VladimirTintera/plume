@@ -1,7 +1,7 @@
 package eu.tintera.plume.core.chatcolor
 
 import eu.tintera.plume.core.settings.DataStoreAppSettings
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.settings.createSettingsDataStore
 import eu.tintera.plume.core.telegram.FakeChatRepository
 import kotlinx.coroutines.CoroutineScope

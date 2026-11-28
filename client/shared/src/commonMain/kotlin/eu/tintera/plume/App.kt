@@ -30,7 +30,7 @@ import eu.tintera.plume.core.lock.AppLock
 import eu.tintera.plume.core.lock.AppLockState
 import eu.tintera.plume.core.notifications.NotificationPermissionPrompt
 import eu.tintera.plume.core.settings.AppSettings
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.settings.ThemeMode
 import eu.tintera.plume.core.share.rememberReturnToCaller
 import eu.tintera.plume.core.telegram.AuthStage

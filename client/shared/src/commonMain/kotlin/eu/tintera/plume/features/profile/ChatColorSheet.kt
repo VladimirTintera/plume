@@ -12,8 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.app.root.presentation.LocalIsDarkTheme
 import eu.tintera.plume.app.root.presentation.theme.chatColorScheme
-import eu.tintera.plume.app.root.presentation.theme.seed
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.seed
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.features.settings.ThemeColorPicker
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chat_color_explanation

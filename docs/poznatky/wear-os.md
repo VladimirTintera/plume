@@ -39,9 +39,9 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 - **Bez barev z ciferníku modrá Plume, ne výchozí paleta** (`WearColors`: aplikace
   `WearColors.compose`, dlaždice `materialScope(…, defaultColorScheme = WearColors.tile)`).
   Výchozí `ColorScheme()` Wear M3 i ProtoLayout je fialová, takže hodinky do Wear OS 5 neměly
-  barvy aplikace. Paletu počítá `material-color-utilities` (čisté Kotlin od materialkoloru, bez
-  Compose material3 telefonu) z téhož seedu a stylu jako telefon a televize (`#2AABEE`,
-  `SchemeVibrant`, tmavé). **Role se berou ze stejných tónů jako `dynamicColorScheme`**
+  barvy aplikace. Paletu dává `plumeDynamicScheme(ThemeColor.BLUE.seed, isDark = true)`
+  z `:client:ui-tokens` — táž jako telefon a televize, nad `material-color-utilities` (čisté
+  Kotlin od materialkoloru, bez Compose material3 telefonu). Dřív tu byla kopie seedu a stylu. **Role se berou ze stejných tónů jako `dynamicColorScheme`**
   (z bajtkódu Wear M3 1.7.1, id prostředků přes `javap -constants android.R$color`): `primary`
   = `system_primary_fixed`, `primaryDim` = `…_fixed_dim`, `onPrimary` = `system_on_primary_fixed`,
   kontejnery a plochy `…_dark`. Pozadí (černé) a chybové barvy zůstávají výchozí; `onBackground`
