@@ -452,7 +452,7 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
   a čip reakce bez material3 (`ReactionChip`, rozměry jako parametr) v `ui-components`.
   Rozložení zůstává po platformě; televize s nimi kreslí metadata mimo bublinu (Android TV, bod 15).
 - [ ] **Fáze 7: skladba zprávy napříč platformami** (plán v `docs/navrh-sdilene-ui.md`) —
-  7a skladba konverzace (předěly, bloky, odznak přečtení; hotovo, `conversationPlacements`), 7b druh a díly zprávy, 7c metadata
+  7a skladba konverzace (předěly, bloky, odznak přečtení; hotovo, `conversationPlacements`), 7b druh a díly zprávy (hotovo, `messageKind`), 7c metadata
   jako jeden objekt a hodinky s metadaty mimo bublinu.
 - [ ] **Neověřené nálezy z průzkumu:** hodinky prý vynechávají reakce vlastními emoji; na
   telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`

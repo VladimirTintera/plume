@@ -1,5 +1,9 @@
 package eu.tintera.plume.core.files
 
+import eu.tintera.plume.ui.model.DocumentKind
+import eu.tintera.plume.ui.model.DocumentFormat
+import eu.tintera.plume.ui.model.documentKind
+import eu.tintera.plume.ui.model.documentFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

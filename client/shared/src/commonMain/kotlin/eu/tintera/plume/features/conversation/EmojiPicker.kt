@@ -73,7 +73,7 @@ import eu.tintera.plume.core.telegram.TextFormat
 import eu.tintera.plume.core.ui.MenuPopupProperties
 import eu.tintera.plume.core.ui.appendWithCustomEmoji
 import eu.tintera.plume.core.ui.customEmojiInlineContent
-import eu.tintera.plume.core.ui.previousClusterStart
+import eu.tintera.plume.ui.model.previousClusterStart
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.resources.backspace_24dp

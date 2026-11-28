@@ -17,7 +17,7 @@ import eu.tintera.plume.resources.dice_stake_rolling
 import eu.tintera.plume.resources.dice_stake_won
 import eu.tintera.plume.resources.ton_amount
 import eu.tintera.plume.features.conversation.loadsOriginalPreview
-import eu.tintera.plume.features.conversation.showsLargePreview
+import eu.tintera.plume.ui.model.showsLargePreview
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,8 +61,8 @@ import androidx.compose.ui.unit.dp
 import eu.tintera.plume.features.conversation.MAX_PHOTO_HEIGHT
 import eu.tintera.plume.core.audio.VoicePlayback
 import eu.tintera.plume.core.audio.VoiceSpeed
-import eu.tintera.plume.core.files.DocumentKind
-import eu.tintera.plume.core.files.documentKind
+import eu.tintera.plume.ui.model.DocumentKind
+import eu.tintera.plume.ui.model.documentKind
 import eu.tintera.plume.core.files.formatFileSize
 import eu.tintera.plume.core.files.opensInViewer
 import eu.tintera.plume.core.telegram.MessageMedia

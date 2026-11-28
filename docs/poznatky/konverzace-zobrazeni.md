@@ -231,8 +231,11 @@ a postup přestavby: [docs/architektura-konverzace.md](../architektura-konverzac
   průhlednou plochu s ořezem a klikáním ve tvaru bubliny — ten potřebuje i nabídka pro díru
   v závoji —, pozadí přidá `Body`, když ho chce. Bez bubliny rám obsahu výslovně podá
   `onSurface`: barva popředí musí patřit ploše, ne bublině, která tam není.
-- **Nový druh zprávy = nová třída + jedna větev v `messageItem()`.** Nic dalšího se nemění; kdyby
-  bylo potřeba sáhnout do rámu nebo do jiného bloku, je to znamení, že to do rámu nepatří.
+- **Nový druh zprávy = nový případ `MessageKind` v `ui-model` (rozhodnutí v `messageKind`), nová
+  třída a jedna větev v `messageItem()`.** O druhu se rozhoduje jednou pro telefon, televizi
+  i hodinky (`docs/poznatky/sdilene-ui.md`, „Druh zprávy"); kompilátor pak na TV a hodinkách ukáže,
+  kde je potřeba druh nakreslit. Nic dalšího se nemění; kdyby bylo potřeba sáhnout do rámu nebo
+  do jiného bloku, je to znamení, že to do rámu nepatří.
 - **Akce jsou data** (`MessageAction`), a vede z bloků jediná cesta: `ConversationItemScope.onAction`
   → `ConversationViewModel.onAction`. Navigaci (`OpenMedia`) a sheet sady (`OpenStickerSet`)
   zachytí obrazovka dřív; ViewModel o navigaci neví. `messageId` jde vedle akce, ne v ní — u alba
@@ -1586,7 +1589,7 @@ otevře kanál se skokem na původní zprávu (`ChatTarget(chatId, messageId)`),
   řádkem, u holého snímku horní díl karty v barvě bubliny (`ForwardHeader`, protějšek popisku
   pod snímkem — `SameWidthStack` má proto hlavičku, snímek a popisek se stejnou šířkou),
   a u karty odkazu v horním dílu s textem.
-- **Přeposlaná samolepka, kolečko a pár emoji si bublinu vynutí** (`needsCard` v `messageItem()`,
+- **Přeposlaná samolepka, kolečko a pár emoji si bublinu vynutí** (`needsCard` v `messageKind` z `ui-model`,
   testy `ConversationItemsTest`), stejně jako odpověď. Pravidlo je obecné: **holý obsah jde na
   plochu jen sám; jakmile nese údaj navíc (popisek, citace, přeposlání), je z něj karta.** U snímku
   je kartou snímek s hlavičkou (citace, značka) a popiskem, u samolepky bublina. Samostatný

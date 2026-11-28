@@ -16,7 +16,8 @@ import eu.tintera.plume.core.files.saveAsSupported
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.SendState
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.core.ui.emojiClusterCount
+import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.messageKind
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.content_expired_photo
 import eu.tintera.plume.resources.content_expired_video
@@ -25,9 +26,6 @@ import eu.tintera.plume.features.conversation.copyableText
 import eu.tintera.plume.features.conversation.groupAlbums
 import eu.tintera.plume.features.conversation.composerEdit
 import eu.tintera.plume.features.conversation.rowPlacements
-import eu.tintera.plume.features.conversation.showsLinkPreviewCard
-import eu.tintera.plume.features.conversation.showsQuote
-import eu.tintera.plume.features.conversation.showsBareMedia
 
 /**
  * Z obsahu konverzace poskládá bloky seznamu (viz [ConversationItem]).
@@ -127,11 +125,14 @@ private fun buildItems(state: ConversationState): List<ConversationItem> {
          */
         val startsUnread = firstUnread != null && row.messages.any { it.id == firstUnread }
 
-        val gift = message.media as? MessageMedia.Gift
         val noticeMenu = state.noticeMenu?.takeIf { it.messageId == message.id }
-        items += if (message.isService && gift != null) {
+        // Druh bloku: pravidlo `messageKind` z :client:ui-model, totéž jako televize a hodinky.
+        val album = row.members.takeIf { row.isAlbum }
+        val kind = messageKind(message, album, state.threadRootId)
+        val gift = message.media as? MessageMedia.Gift
+        items += if (kind == MessageKind.GiftNotice && gift != null) {
             GiftNoticeItem(key = key, message = message, gift = gift, menu = noticeMenu)
-        } else if (message.isService) {
+        } else if (kind == MessageKind.Service || kind == MessageKind.GiftNotice) {
             ServiceMessageItem(key = key, message = message, menu = noticeMenu)
         } else {
             // Za předělem dne i časovým předělem začíná nový blok, i když píše tentýž člověk
@@ -184,8 +185,8 @@ private fun buildItems(state: ConversationState): List<ConversationItem> {
 
             messageItem(
                 frame = frame,
-                album = row.members.takeIf { row.isAlbum },
-                threadRootId = state.threadRootId,
+                kind = kind,
+                album = album,
                 // Odpověď na zprávu z jiného chatu nese zástupnou citaci sama — v historii téhle
                 // konverzace citovaná zpráva není.
                 // Ve vlákně komentářů odpovídá kořeni skoro každý komentář — citace příspěvku nad
@@ -243,47 +244,31 @@ private fun typingItem(state: ConversationState): TypingItem? {
 }
 
 /**
- * Jaký blok ze zprávy vznikne — JEDINÉ místo, kde se o tom rozhoduje.
- *
- * Bez bubliny se kreslí to, co je obrázek samo o sobě: pár emoji, samolepka, fotka a video,
- * náhled odkazu s velkým obrázkem. Obsah s údajem navíc (citace, přeposlání) je karta: snímek
- * je nese v horním dílu karty, samolepka, kolečko a velká emoji si vynutí bublinu.
+ * Blok telefonu pro druh zprávy. O druhu se rozhoduje JEDNOU, v `messageKind` z :client:ui-model
+ * (totéž pravidlo jako televize a hodinky); tady se jen každému druhu přiřadí blok, který ho kreslí.
+ * Servisní oznámení a dárek skládá [buildItems] samo (nejsou to zprávy s rámem).
  */
 private fun messageItem(
     frame: MessageFrameData,
+    kind: MessageKind,
     album: List<ChatMessage>?,
-    threadRootId: Long?,
     quoted: ChatMessage?,
     partnerName: String?,
 ): MessageItem {
     val message = frame.message
     val media = message.media
-    // Popisek alba z pár emoji je pořád popisek pod fotkami, ne velké emoji bez bubliny.
-    // Citace i značka přeposlání jsou údaj navíc a obsah s údajem navíc je karta: bublinu si
-    // vynutí, jako popisek u fotky (holý text vedle samolepky by od ní odplul; samostatný
-    // štítek nad samolepkou se zkoušel a byl to třetí, vymyšlený tvar).
-    // Kořen vlákna komentářů se necituje, takže ani bublinu nevynutí (viz showsQuote).
-    val needsCard = message.showsQuote(threadRootId) || message.hasOriginLabel
-    val emojiCount = if (album != null || media != null || needsCard) {
-        0
-    } else {
-        message.text.emojiClusterCount(MAX_LARGE_EMOJI)
-    }
-    val preview = message.linkPreview
-    val poll = message.poll
-    val checklist = message.checklist
-    val widget = message.widget
-    return when {
-        widget != null -> WidgetMessageItem(frame, widget = widget, quoted = quoted, partnerName = partnerName)
-        poll != null -> PollMessageItem(frame, poll = poll, quoted = quoted, partnerName = partnerName)
-        checklist != null -> ChecklistMessageItem(frame, checklist = checklist, quoted = quoted, partnerName = partnerName)
-        emojiCount > 0 -> LargeEmojiMessageItem(frame, emojiCount)
-        showsBareMedia(message, album) -> MediaMessageItem(frame, album, quoted = quoted, partnerName = partnerName)
-        preview != null && showsLinkPreviewCard(message, threadRootId) -> LinkPreviewMessageItem(frame, preview)
-        media is MessageMedia.VideoNote && !needsCard -> VideoNoteMessageItem(frame, media)
-        (media is MessageMedia.Sticker || media is MessageMedia.AnimatedEmoji || media is MessageMedia.Dice) &&
-            !needsCard -> StickerMessageItem(frame, media)
-        else -> BubbleMessageItem(frame, album = album, quoted = quoted, partnerName = partnerName)
+    return when (kind) {
+        MessageKind.Widget -> WidgetMessageItem(frame, widget = requireNotNull(message.widget), quoted = quoted, partnerName = partnerName)
+        MessageKind.Poll -> PollMessageItem(frame, poll = requireNotNull(message.poll), quoted = quoted, partnerName = partnerName)
+        MessageKind.Checklist -> ChecklistMessageItem(frame, checklist = requireNotNull(message.checklist), quoted = quoted, partnerName = partnerName)
+        is MessageKind.LargeEmoji -> LargeEmojiMessageItem(frame, kind.count)
+        MessageKind.BareMedia -> MediaMessageItem(frame, album, quoted = quoted, partnerName = partnerName)
+        MessageKind.LinkPreviewCard -> LinkPreviewMessageItem(frame, requireNotNull(message.linkPreview))
+        MessageKind.VideoNote -> VideoNoteMessageItem(frame, media as MessageMedia.VideoNote)
+        MessageKind.Sticker -> StickerMessageItem(frame, requireNotNull(media))
+        // Servisní druhy sem nepřijdou (skládá je buildItems); kdyby ano, bublina je nejbezpečnější.
+        MessageKind.Bubble, MessageKind.Service, MessageKind.GiftNotice ->
+            BubbleMessageItem(frame, album = album, quoted = quoted, partnerName = partnerName)
     }
 }
 

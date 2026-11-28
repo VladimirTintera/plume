@@ -84,8 +84,8 @@ import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.resources.profile_more
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.rememberCoroutineScope
-import eu.tintera.plume.core.files.DocumentKind
-import eu.tintera.plume.core.files.documentKind
+import eu.tintera.plume.ui.model.DocumentKind
+import eu.tintera.plume.ui.model.documentKind
 import eu.tintera.plume.core.files.opensInViewer
 import eu.tintera.plume.core.telegram.DownloadKind
 import eu.tintera.plume.core.ui.CountdownSnackbarHost

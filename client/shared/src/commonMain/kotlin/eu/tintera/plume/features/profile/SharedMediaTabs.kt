@@ -99,8 +99,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import eu.tintera.plume.core.files.DocumentKind
-import eu.tintera.plume.core.files.documentKind
+import eu.tintera.plume.ui.model.DocumentKind
+import eu.tintera.plume.ui.model.documentKind
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.MemberRole
 import eu.tintera.plume.core.telegram.MessageEntityType

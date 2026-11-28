@@ -188,6 +188,27 @@ v `docs/navrh-sdilene-ui.md`.
   u zaostřené zprávy a bloky nekreslí (pevný tvar bubliny), hodinky mají čas v bublině. Kreslit
   ho mají hodinky v 7c, až čas z bubliny vyjde.
 
+## Druh zprávy (fáze 7b)
+
+- **`messageKind` (`ui-model`) rozhoduje, jaký blok ze zprávy vznikne** — servisní oznámení,
+  dárek, widget, anketa, seznam úkolů, velká emoji, holé médium, karta odkazu, kolečko, samolepka,
+  nebo bublina. Pravidla jsou telefonu (dřív `messageItem()`), i s tím, že údaj navíc (citace,
+  přeposlání, `needsCard`) z holého obsahu dělá kartu nebo bublinu. Přestěhovala se s nimi
+  i pravidla, na kterých stojí: `showsBareMedia`, `showsLinkPreviewCard`, `showsQuote`,
+  `hasOriginLabel`, velký náhled souboru (`showsLargePreview`, `documentKind` a `DocumentFormat`)
+  a počítání emoji (`emojiClusterCount`, `previousClusterStart`).
+- **Platforma dělá `when` nad druhem a kompilátor hlídá, že na žádný nezapomněla.** Co neumí jako
+  telefon, kreslí VÝSLOVNĚ jinak, s komentářem u větve: televize samolepku, velká emoji, anketu,
+  widget a kartu odkazu jako bublinu, holé médium jen u fotky, videa a alba; hodinky nechávají
+  samolepku a kolečko holé i s citací (do bubliny je vložit neumí). Nový druh v `MessageKind`
+  tak na TV a hodinkách neprojde překladem, dokud se nerozhodne, jak ho nakreslit.
+- **Chování se nezměnilo nikde**: telefon kryjí `ConversationItemsTest` beze změny a nový
+  `MessageKindTest`, televize a hodinky mapují druhy přesně na to, co kreslily dřív (i kolečko
+  a snímek, kterým telefon kvůli citaci vynutí bublinu).
+- **Otevření souboru v prohlížeči zůstalo v `shared`** (`opensInViewer`): záleží na platformě
+  (`expect viewerUnsupportedFormats`), takže do `ui-model` nepatří; bere si odtud jen
+  `documentFormat`.
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu

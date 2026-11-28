@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.files
 
+import eu.tintera.plume.ui.model.DocumentFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import co.touchlab.kermit.Logger
