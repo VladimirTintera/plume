@@ -28,9 +28,6 @@ internal val MESSAGE_PADDING_V = 8.dp
  */
 internal val TIME_COLUMN_WIDTH = 56.dp
 
-/** Nad tímhle počtem už emoji netvoří gesto, ale odstavec, a kreslí se normálně velké. */
-internal const val MAX_LARGE_EMOJI = 3
-
 /** Rozestup mezi zprávami téhož odesílatele. Patří k sobě, tak se drží u sebe. */
 internal val MESSAGE_SPACING = 4.dp
 

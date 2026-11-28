@@ -1,4 +1,4 @@
-package eu.tintera.plume.core.ui
+package eu.tintera.plume.ui.model
 
 /**
  * Kolik emoji je ve zprávě, když v ní **není nic jiného** — jinak 0.

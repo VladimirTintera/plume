@@ -11,6 +11,8 @@ import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.ui.model.summaryText
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.Delivery
+import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.messageKind
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
@@ -584,7 +586,9 @@ private fun MessageBubble(
     // (bez toho byla odpověď „👍" z hodinek prázdná bublina).
     val emoji = (message.media as? MessageMedia.AnimatedEmoji)?.emoji ?: (message.media as? MessageMedia.Dice)?.emoji
     val text = message.text.ifEmpty { emoji ?: message.description?.resolve().orEmpty() }
-    if (message.isService) {
+    // Druh bloku: pravidlo `messageKind` z :client:ui-model, totéž jako telefon a televize.
+    val kind = messageKind(message)
+    if (kind == MessageKind.Service || kind == MessageKind.GiftNotice) {
         CenteredNote(text, modifier)
         return
     }
@@ -592,7 +596,21 @@ private fun MessageBubble(
     // Samolepka a kolečko bez bubliny, jen s časem pod nimi (jako na telefonu).
     val sticker = message.media?.shownSticker()
     val videoNote = message.media as? MessageMedia.VideoNote
-    if (sticker != null || videoNote != null) {
+    // Jak hodinky druh nakreslí. Co neumí jako telefon, rozhoduje se tu VÝSLOVNĚ:
+    val bare = when (kind) {
+        // Animované emoji a kostka jsou v bublině znakem, citlivá samolepka popisem.
+        MessageKind.Sticker -> sticker != null
+        MessageKind.VideoNote -> true
+        // Citace nebo přeposlání: telefon samolepku a kolečko dá do bubliny, hodinky je do bubliny
+        // vložit neumí — zůstávají holé (citace a značka se u nich neukáže).
+        MessageKind.Bubble -> sticker != null || videoNote != null
+        // Velká emoji, fotka, poloha, anketa, seznam úkolů, widget a karta odkazu: bublina
+        // (příloha uvnitř, nebo popis).
+        is MessageKind.LargeEmoji, MessageKind.BareMedia, MessageKind.Poll, MessageKind.Checklist,
+        MessageKind.Widget, MessageKind.LinkPreviewCard -> false
+        MessageKind.Service, MessageKind.GiftNotice -> error("servisní zprávy se vrátily výš")
+    }
+    if (bare) {
         Column(
             modifier
                 .fillMaxWidth()

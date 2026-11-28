@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.model.showsLargePreview
 import eu.tintera.plume.core.ui.highlightRanges
 import eu.tintera.plume.ui.model.groupAlbums as albumGroups
 import eu.tintera.plume.ui.model.ConversationPlacement
@@ -8,8 +9,8 @@ import eu.tintera.plume.core.telegram.SpeechTranscript
 import eu.tintera.plume.core.telegram.LinkPreview
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.files.opensInViewer
-import eu.tintera.plume.core.files.documentKind
-import eu.tintera.plume.core.files.DocumentKind
+import eu.tintera.plume.ui.model.documentKind
+import eu.tintera.plume.ui.model.DocumentKind
 import eu.tintera.plume.core.telegram.composedFormatsOf
 import eu.tintera.plume.core.telegram.MessageEntityType
 import eu.tintera.plume.core.telegram.MessageMedia
@@ -78,45 +79,6 @@ internal fun rowPlacements(rows: List<MessageRow>, revealedMessageId: Long? = nu
 internal fun groupAlbums(messages: List<ChatMessage>): List<MessageRow> = albumGroups(messages).map(::MessageRow)
 
 /**
- * Kreslí se příloha zprávy přímo na plochu konverzace, bez bubliny?
- *
- * Fotka, video a mapa polohy jsou obrázek samy o sobě — bublina kolem nich nemá co ohraničovat a jen přidává
- * rám, ze kterého konverzace ztěžkne. Stejně to dělá Google Messages. Popisek pod snímkem bublinu
- * naopak dostane vlastní: text na holé ploše by se ztratil.
- *
- * **Citace bublinu nevynutí**: je horním dílem karty snímku, nad značkou přeposlání (viz
- * `MediaMessageItem`). Dřív si bublinu vynutila a snímek v ní ležel odsazený s vlastním
- * zaoblením jako fotka v rámečku, zatímco přeposlaný snímek šel od kraje ke kraji.
- * **Náhled odkazu** ano — u zprávy s přílohou zůstává v bublině (viz [showsLinkPreviewCard]).
- *
- * Ostatní přílohy bublinu potřebují dál: soubor, hlasovka i samolepkový popis jsou řádky s textem
- * a ikonou, ne obrázek. [album] nese zprávy alba, u samostatné zprávy `null`.
- */
-internal fun showsBareMedia(message: ChatMessage, album: List<ChatMessage>?): Boolean {
-    if (message.linkPreview != null) return false
-    // Obrázek nebo video poslané jako soubor jde na plochu jen samo — album souborů je seznam.
-    if (album == null && (message.media as? MessageMedia.Document)?.showsLargePreview == true) return true
-    val media = album?.map { it.media } ?: listOf(message.media)
-    return media.isNotEmpty() && media.all {
-        it is MessageMedia.Photo || it is MessageMedia.Video || it is MessageMedia.Animation ||
-            it is MessageMedia.Location || it is MessageMedia.PaidMedia || it is MessageMedia.Story
-    }
-}
-
-/**
- * Kreslí se soubor jako VELKÝ náhled — snímek jako fotka, pod ním název a velikost — místo
- * řádku s ikonou?
- *
- * Jen obrázek a video ([documentKind]) s náhledem od serveru: rozměry souboru TDLib u dokumentu
- * nedává, takže rámeček stojí na poměru stran náhledu, a bez něj by nebylo co kreslit. HEIC
- * náhled nemá (ověřeno botem), zůstává tedy řádkem. **Citlivý soubor taky** — řádek ho umí
- * rozostřit a odkrýt ([SensitiveBox]); velký náhled by ho ukázal dřív, než o to kdo požádal.
- */
-internal val MessageMedia.Document.showsLargePreview: Boolean
-    get() = !isSensitive && thumbnailFileId != null && thumbnailWidth > 0 && thumbnailHeight > 0 &&
-        documentKind(fileName, mimeType) != DocumentKind.Other
-
-/**
  * Stáhne se u velkého náhledu i SOUBOR, aby snímek nebyl rozmazaný?
  *
  * Náhled od serveru má do 320 px a ve snímku přes většinu bubliny je vidět, že je malý. Originál
@@ -127,41 +89,6 @@ internal val MessageMedia.Document.showsLargePreview: Boolean
 internal fun MessageMedia.Document.loadsOriginalPreview(limit: Long): Boolean =
     showsLargePreview && documentKind(fileName, mimeType) == DocumentKind.Image &&
         sizeBytes in 1..limit && opensInViewer(fileName, mimeType)
-
-/**
- * Kreslí se náhled odkazu jako **karta ze dvou částí** — nahoře text zprávy v barvě bubliny,
- * dole popis webu v tónované ploše — místo kousku uvnitř bubliny?
- *
- * Platí pro každý náhled, který má co ukázat (obrázek, nebo aspoň web, titulek či popis), u zprávy
- * bez přílohy a bez citace. S velkým obrázkem stojí obrázek mezi textem a popisem
- * ([LinkPreview.showsLargePhoto]), malý obrázek je čtvereček v popisu.
- *
- * Náhled u zprávy s přílohou nebo citací zůstává v bublině, jako celá ta zpráva: karta by se
- * s přílohou i s citací přela o to, co je hlavní obsah.
- */
-internal fun showsLinkPreviewCard(message: ChatMessage, threadRootId: Long? = null): Boolean {
-    val preview = message.linkPreview ?: return false
-    val hasContent = preview.photo != null || preview.siteName != null || preview.title != null || preview.description != null ||
-        preview.stickers.isNotEmpty()
-    return hasContent && message.media == null && !message.showsQuote(threadRootId)
-}
-
-/**
- * Kreslí se nad zprávou citace — tedy odpovídá na něco, co v téhle konverzaci NENÍ jen kořen
- * vlákna?
- *
- * **Ve vlákně komentářů odpovídá kořeni (příspěvku kanálu) skoro každý komentář** — TDLib mu
- * `replyTo` vyplní, i když nikdo „Odpovědět" neťukl. Citace kořene se tam nekreslí (stál by nad
- * každým komentářem znovu), takže si nesmí vynutit ani bublinu: dokud pravidla hleděla jen na
- * `replyToMessageId != null`, šly fotky, videa i samolepky v komentářích do prázdné bubliny.
- *
- * Odpověď na zprávu z jiného chatu (`externalReply`, i odpověď na příběh) citaci kreslí taky,
- * přestože `replyToMessageId` nemá.
- */
-internal fun ChatMessage.showsQuote(threadRootId: Long?): Boolean {
-    val replyTo = replyToMessageId
-    return (replyTo != null && replyTo != threadRootId) || externalReply != null
-}
 
 /**
  * Sbalí se citace na pár řádků a nabídne pod sebou rozbalovač?

@@ -92,7 +92,7 @@ shared (telefon, desktop, iOS) · tvApp · wearApp · widget a dlaždice (pravid
      pauze, navazování na starší a novější zprávu v bloku, odznak přečtení. Generické nad
      položkou platformy (řádek telefonu, skupina alba na TV, zpráva na hodinkách). Dřív tři
      kopie (`conversationItems` na telefonu, `Entry` na TV, `ConversationEntry` na hodinkách).
-   - **7b: druh a díly zprávy** — uzavřený typ (servisní, velká emoji, samolepka, kolečko, holé
+   - **7b: druh a díly zprávy** — hotovo (`messageKind`, `needsCard`). Uzavřený typ (servisní, velká emoji, samolepka, kolečko, holé
      médium, karta s médiem, náhled odkazu, anketa, bublina…) a díly (jméno odesílatele, značka
      přeposlání, citace, vynucená karta). Platforma dělá `when` a kompilátor ukáže, který druh
      neumí; co nezvládne, kreslí vědomě jako bublinu. Dnes `messageItem()` na telefonu, řetěz

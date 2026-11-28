@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.hasOriginLabel
 import eu.tintera.plume.features.conversation.aspectRatio
 
 import androidx.compose.foundation.ExperimentalFoundationApi

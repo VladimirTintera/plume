@@ -133,7 +133,7 @@ import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.StickerPlayback
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.VideoSticker
-import eu.tintera.plume.core.ui.emojiClusterCount
+import eu.tintera.plume.ui.model.emojiClusterCount
 import eu.tintera.plume.core.ui.tinted
 import eu.tintera.plume.core.ui.toggle
 import eu.tintera.plume.resources.Res

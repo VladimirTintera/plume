@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.hasOriginLabel
 import eu.tintera.plume.core.ai.ScamKind
 import eu.tintera.plume.ui.model.label
 import eu.tintera.plume.ui.model.Delivery
@@ -1641,9 +1642,6 @@ internal val MessageBodyScope.voiceOnAccent: Color
 
 /** Ukáže se u téhle zprávy jméno odesílatele? Jen u první zprávy bloku a jen tam, kde ho TDLib vyplní. */
 internal val MessageBodyScope.showsSenderName: Boolean get() = !continuesAbove && message.senderName != null
-
-/** Nese zpráva údaj o původu (přeposlání, inline bot)? Obsah s ním je karta, ne holý obsah. */
-internal val ChatMessage.hasOriginLabel: Boolean get() = forwardOrigin != null || viaBot != null
 
 /** Značka přeposlání je doplněk, ne obsah — ustoupí textu zprávy. */
 private const val FORWARD_LABEL_ALPHA = 0.78f

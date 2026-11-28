@@ -371,7 +371,7 @@ testy `InlineQueryTest`).
   vyměnily (ověřeno v logu bota: `location None`, pak souřadnice). Že je bot „polohový", se
   pozná až z `getUser` (`InlineBotInfo.needLocation`), proto se čeká až po něm.
 - **„přes @bot" je údaj o původu, stejně jako přeposlání** (`OriginLabel`, `OriginHeader`,
-  `hasOriginLabel` v `MessageFrame.kt`): holý obsah s ním je karta, GIF od `@gif` má značku
+  `hasOriginLabel` v `ui-model`): holý obsah s ním je karta, GIF od `@gif` má značku
   v hlavičce téže karty. Jméno bota se dohledává `getUser` (lokální, pamatuje se). Ťuknutí na
   značku dá `@bot ` do pole (`MessageAction.UseInlineBot`) — ale **rozepsanou zprávu
   nepřepíše**, to jen ohlásí; přepíše prázdné pole nebo jiný dotaz na bota.

@@ -9,6 +9,8 @@ import eu.tintera.plume.ui.components.DeliveryIcon
 import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.conversationPlacements
+import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.messageKind
 import eu.tintera.plume.ui.tokens.PlumeMotion
 import eu.tintera.plume.ui.model.groupAlbums
 import eu.tintera.plume.ui.model.hasSpoiler
@@ -488,7 +490,10 @@ internal fun MessageRow(
                 Modifier.focusable()
             },
         )
-    if (message.isService) {
+    // Druh bloku: pravidlo `messageKind` z :client:ui-model, totéž jako telefon a hodinky.
+    val kind = messageKind(message, album.takeIf { isAlbum })
+    if (kind == MessageKind.Service || kind == MessageKind.GiftNotice) {
+        // Dárek televize kreslí jako ostatní oznámení, textem (karta dárku je jen na telefonu).
         Box(focusModifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(
                 message.text.ifEmpty { message.description?.resolve().orEmpty() },
@@ -546,7 +551,28 @@ internal fun MessageRow(
         return
     }
     // Kolečko: kulaté, bez bubliny, přehrává se na místě (VideoNotes.kt).
-    (message.media as? MessageMedia.VideoNote)?.let { note ->
+    // Jak televize druh nakreslí. Co neumí jako telefon, rozhoduje se tu VÝSLOVNĚ:
+    val layout = when (kind) {
+        MessageKind.VideoNote -> TvLayout.VideoNote
+        // Holé médium umí televize jen u fotky, videa a alba; poloha, GIF, placené médium, příběh
+        // a velký náhled souboru jdou do bubliny s popisem.
+        MessageKind.BareMedia -> if (visual) TvLayout.Visual else TvLayout.Bubble
+        // Samolepka, velká emoji, anketa, seznam úkolů, widget a karta odkazu: zatím bublina
+        // (popis přílohy, text, náhled odkazu uvnitř).
+        MessageKind.Sticker, is MessageKind.LargeEmoji, MessageKind.Poll, MessageKind.Checklist,
+        MessageKind.Widget, MessageKind.LinkPreviewCard -> TvLayout.Bubble
+        // Bublinu si vynutila citace, přeposlání nebo náhled odkazu u snímku. Kolečko a snímek do
+        // bubliny televize dát neumí: kolečko zůstává kolečkem, snímek jde do karty (MediaCard nese
+        // citaci i značku přeposlání).
+        MessageKind.Bubble -> when {
+            message.media is MessageMedia.VideoNote -> TvLayout.VideoNote
+            visual -> TvLayout.Visual
+            else -> TvLayout.Bubble
+        }
+        MessageKind.Service, MessageKind.GiftNotice -> error("servisní zprávy se vrátily výš")
+    }
+    if (layout == TvLayout.VideoNote) {
+        val note = message.media as MessageMedia.VideoNote
         Box(
             focusModifier.fillMaxWidth(),
             contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
@@ -570,7 +596,7 @@ internal fun MessageRow(
         }
         return
     }
-    if (visual) {
+    if (layout == TvLayout.Visual) {
         Box(
             focusModifier.fillMaxWidth(),
             contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
@@ -1053,3 +1079,6 @@ private fun ForwardedLabel(text: String, content: Color, modifier: Modifier = Mo
 
 /** Šířka karty s přepisem pod kolečkem (širší než kolečko, užší než bublina). */
 private val TRANSCRIPT_CARD_WIDTH = 420.dp
+
+/** Jak televize nakreslí druh zprávy (`MessageKind` z :client:ui-model) — viz `MessageRow`. */
+private enum class TvLayout { VideoNote, Visual, Bubble }

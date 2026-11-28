@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.files
 
+import eu.tintera.plume.ui.model.DocumentFormat
 import android.os.Build
 
 /**

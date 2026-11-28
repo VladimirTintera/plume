@@ -10,13 +10,13 @@ import eu.tintera.plume.core.ui.TextClipboard
 import co.touchlab.kermit.Logger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import eu.tintera.plume.core.files.DocumentKind
+import eu.tintera.plume.ui.model.DocumentKind
 import eu.tintera.plume.core.files.MediaSaver
 import eu.tintera.plume.core.files.autosavesToGallery
 import eu.tintera.plume.core.files.copiesAnyFile
 import eu.tintera.plume.core.files.MediaSharer
 import eu.tintera.plume.core.files.savedFileName
-import eu.tintera.plume.core.files.documentKind
+import eu.tintera.plume.ui.model.documentKind
 import eu.tintera.plume.core.files.opensInViewer
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ConversationRepository
