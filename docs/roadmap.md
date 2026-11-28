@@ -881,7 +881,7 @@ funkce, takže hranice jsou hrubé):
 | Hvězdy, platby, TON, affiliate | 0 / 59 | ne — rozhodnutí, ne mezera (viz níž) |
 | Dárky | 0 / 43 | jen karta dárku ve zprávě |
 | Telegram Business a rychlé odpovědi | 0 / 40 | ne (chce předplatné Business) |
-| Komunity | 0 / 6 | ne (novinka TDLib; 16.0.0 přidal fotku, práva členů a smazání) |
+| Komunity | 11 / 17 | seznam, detail, přejmenování, chaty, žádosti, smazání, ztlumení a založení z profilu; správci, vyhazování, fotka a sbalení v seznamu chatů ne |
 | Passport | 1 / 12 | ne |
 | Jen pro boty, podporu Telegramu, oficiální aplikace, testy, logy | 7 / 129 | nepatří do klienta |
 
@@ -1104,10 +1104,9 @@ stejně jako záložky. Co zbývá:
   „Sdílená média v profilu"). Zbývá ověřit podobné kanály. Hlasovky jsou taky
   (vlastní záložka s přehráváním).
 
-**Novinky TDLib, na které se zatím nesáhlo:** komunity (`createCommunity`; na testovacím účtu …527 je od 2026-11-28
-komunita „Plume test komunita“ s „Plume test moderace“, server je podporuje; plné údaje bez fotky
-shazovaly wrapper 18.0.0, obchází `TdlibJsonRepair`, na iOS zatím ne — viz CLAUDE.md, „Odpovědi TDLib,
-které wrapper nerozebere“; nahlášené jako g000sha256/tdl-coroutines#197), ~~mizející
+**Novinky TDLib, na které se zatím nesáhlo:** ~~komunity (`createCommunity`)~~ (první verze hotová,
+`docs/poznatky/komunity.md`; zbývá správa správců, fotka, sbalení v seznamu chatů, hledání v komunitě
+a iOS bez pádu na komunitě bez fotky — g000sha256/tdl-coroutines#197), ~~mizející
 zprávy botů (`sendEphemeralMessage`, `ephemeralContent`)~~ (hotovo, `docs/poznatky/boti.md`,
 „Mizející zprávy botů"; zbývá ověřit média, téma skupiny a iOS), živé příběhy. ~~AI úpravy textu od serveru
 (`composeTextWithAi`, `fixTextWithAi`, styly psaní)~~ — hotovo v sheetu „Zkontrolovat

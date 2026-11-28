@@ -5041,4 +5041,49 @@
     <string name="tv_media_reveal_hint">Press OK to show</string>
     <string name="tv_media_self_destruct">Disappearing message</string>
     <string name="tv_media_self_destruct_hint">Only viewable on your phone.</string>
+
+    <!-- Komunity -->
+    <string name="communities_title">Communities</string>
+    <string name="communities_empty_title">No communities</string>
+    <string name="communities_empty">A community brings groups and channels together under one name. You can create one from the profile of a group you own.</string>
+    <string name="community_chats">Chats</string>
+    <string name="community_role_creator">Owner</string>
+    <string name="community_role_administrator">Admin</string>
+    <string name="community_role_member">Member</string>
+    <string name="community_add_chat">Add chat</string>
+    <string name="community_add_chat_empty">None of your other groups or channels can be added.</string>
+    <string name="community_requests">Requests to add chats</string>
+    <string name="community_requests_empty">No pending requests.</string>
+    <string name="community_request_from">Requested by %1$s</string>
+    <string name="community_request_approve">Approve</string>
+    <string name="community_request_decline">Decline</string>
+    <string name="community_request_approved">Request approved</string>
+    <string name="community_request_declined">Request declined</string>
+    <string name="community_hidden_chat">Hidden from members</string>
+    <string name="community_notifications">Notifications</string>
+    <string name="community_mute">Mute notifications</string>
+    <string name="community_rename">Rename</string>
+    <string name="community_rename_title">Rename community</string>
+    <string name="community_name">Name</string>
+    <string name="community_save">Save</string>
+    <string name="community_delete">Delete community</string>
+    <string name="community_delete_title">Delete %1$s?</string>
+    <string name="community_delete_text">The chats stay, they just will not belong to the community anymore.</string>
+    <string name="community_remove">Remove</string>
+    <string name="community_remove_chat">Remove from community</string>
+    <string name="community_remove_chat_title">Remove %1$s from the community?</string>
+    <string name="community_remove_chat_text">The chat stays, it just will not be part of the community anymore.</string>
+    <string name="community_chat_added">Chat added to the community</string>
+    <string name="community_chat_removed">Chat removed from the community</string>
+    <string name="community_error_load">Couldn't load the community</string>
+    <string name="community_error_action">Couldn't change the community</string>
+    <string name="community_create">Create community</string>
+    <string name="community_create_text">A community brings your groups and channels together under one name. This chat will be the first one.</string>
+    <string name="community_create_button">Create</string>
+    <string name="community_error_create">Couldn't create the community</string>
+    <string name="profile_community">Community</string>
+    <plurals name="community_chat_count">
+        <item quantity="one">%1$d chat</item>
+        <item quantity="other">%1$d chats</item>
+    </plurals>
 </resources>

@@ -213,6 +213,17 @@ data class ContinueWatchingRoute(override val slot: AccountSlot) : AccountRoute
 @Serializable
 data class GalleryRoute(override val slot: AccountSlot) : AccountRoute
 
+/** Komunity účtu (menu účtu); detail komunity jde do téhož panelu. */
+@Serializable
+data class CommunitiesRoute(override val slot: AccountSlot) : AccountRoute
+
+/**
+ * Detail komunity (seznam komunit, profil skupiny, servisní zpráva). List panel: na široké ploše
+ * nahradí seznam chatů a chat z komunity se otevře vedle.
+ */
+@Serializable
+data class CommunityRoute(override val slot: AccountSlot, val communityId: Long) : AccountRoute
+
 /**
  * Konverzace v archivu. V list-detail rozvržení je to detail panel scény archivu.
  */
@@ -811,6 +822,8 @@ val NavSavedStateConfiguration: SavedStateConfiguration = SavedStateConfiguratio
             subclass(DownloadsRoute::class, DownloadsRoute.serializer())
             subclass(ContinueWatchingRoute::class, ContinueWatchingRoute.serializer())
             subclass(GalleryRoute::class, GalleryRoute.serializer())
+            subclass(CommunitiesRoute::class, CommunitiesRoute.serializer())
+            subclass(CommunityRoute::class, CommunityRoute.serializer())
             subclass(MyStoriesRoute::class, MyStoriesRoute.serializer())
             subclass(ArchiveConversationRoute::class, ArchiveConversationRoute.serializer())
             subclass(ArchiveForumTopicsRoute::class, ArchiveForumTopicsRoute.serializer())

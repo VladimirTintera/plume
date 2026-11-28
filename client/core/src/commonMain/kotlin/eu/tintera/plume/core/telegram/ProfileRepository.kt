@@ -596,6 +596,13 @@ data class ChatProfile(
     val hasMainWebApp: Boolean = false,
     /** Diskusní skupina kanálu, u skupiny kanál, ke kterému patří; `null` = žádný. */
     val linkedChat: LinkedChat? = null,
+    /** Komunita, do které skupina nebo kanál patří (`SupergroupFullInfo.communityId`); `null` = žádná. */
+    val communityId: Long? = null,
+    /**
+     * Uživatel chat vlastní a chat v žádné komunitě není: profil nabídne „Založit komunitu".
+     * Jestli ho server opravdu vezme, rozhoduje až `getSuitableCommunityChats` ve ViewModelu.
+     */
+    val canCreateCommunity: Boolean = false,
     /**
      * Chat přímých zpráv kanálu (`SupergroupFullInfo.directMessagesChatId`); `null` = kanál je
      * nemá zapnuté. Profil podle něj nabídne „Napsat", správci „Přímé zprávy".

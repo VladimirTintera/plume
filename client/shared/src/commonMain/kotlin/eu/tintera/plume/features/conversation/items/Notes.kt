@@ -215,7 +215,7 @@ internal fun ServiceMessage(
         return
     }
     if (link == null && target == null && open != null) {
-        // Sdílený chat nebo člověk: ťuknutí ho otevře, jako zmínka v textu.
+        // Sdílený chat, člověk nebo komunita: ťuknutí je otevře, jako zmínka v textu.
         CenteredNote(
             text = text,
             modifier = modifier
@@ -225,6 +225,7 @@ internal fun ServiceMessage(
                         when (open) {
                             is ServiceOpen.Chat -> MessageAction.OpenChat(open.chatId)
                             is ServiceOpen.User -> MessageAction.OpenUser(open.userId)
+                            is ServiceOpen.Community -> MessageAction.OpenCommunity(open.communityId)
                         },
                     )
                 },

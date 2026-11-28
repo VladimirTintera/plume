@@ -177,6 +177,9 @@ class TdlProfileRepository(
                         client.getChat(chatId = linkedId).toResult().getOrNull()
                             ?.let { LinkedChat(chatId = it.id, title = it.title, photoFileId = it.photo?.small?.id) }
                     },
+                    communityId = full?.communityId?.takeIf { it != 0L },
+                    canCreateCommunity = full != null && full.communityId == 0L &&
+                        client.ownMemberStatus(chat).let { it is OwnMemberStatus.Creator && it.isMember },
                     directMessagesChatId = full?.directMessagesChatId?.takeIf { type.isChannel && it != 0L },
                     // Dárky mají jen kanály, skupiny ne.
                     giftCount = full?.giftCount?.takeIf { type.isChannel } ?: 0,

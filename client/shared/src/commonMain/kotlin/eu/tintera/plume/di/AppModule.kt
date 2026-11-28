@@ -1,5 +1,7 @@
 package eu.tintera.plume.di
 
+import eu.tintera.plume.features.profile.ProfileCommunityViewModel
+import eu.tintera.plume.features.communities.CommunityViewModel
 import eu.tintera.plume.core.connectivity.AppForeground
 import eu.tintera.plume.core.accounts.LockedChats
 import eu.tintera.plume.core.lock.LockedChatsSession
@@ -566,6 +568,8 @@ fun appAccountModule() = module {
     viewModelOf(::ChatSwipeSettingsViewModel)
     viewModel { QuickReactionSettingsViewModel(settings = get(), quickReaction = get(), appScope = get(named(APP_SCOPE))) }
     viewModelOf(::DevicesViewModel)
+    viewModel { parameters -> CommunityViewModel(communityId = parameters.get(), repository = get()) }
+    viewModel { parameters -> ProfileCommunityViewModel(chatId = parameters.get(), repository = get()) }
     // Překladač výslovně `getOrNull`: na iOS v DI není.
     viewModel {
         StorageViewModel(

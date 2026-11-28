@@ -2367,6 +2367,7 @@ class ConversationViewModel(
             is MessageAction.OpenInstantView -> instantViewRequests?.request(action.url) ?: links.openLink(action.url)
             is MessageAction.OpenMention -> links.openMentioned { chatRepository.chatByUsername(action.username) }
             is MessageAction.OpenUser -> links.openMentioned { chatRepository.privateChat(action.userId) }
+            is MessageAction.OpenCommunity -> navigate(ConversationNavEvent.OpenCommunity(action.communityId))
             MessageAction.AddContact -> messageActions.addSharedContact(messageId)
             MessageAction.AcceptSuggestedBirthdate -> messageActions.acceptSuggestedBirthdate(messageId)
             MessageAction.AcceptSuggestedPhoto -> messageActions.acceptSuggestedPhoto(messageId)

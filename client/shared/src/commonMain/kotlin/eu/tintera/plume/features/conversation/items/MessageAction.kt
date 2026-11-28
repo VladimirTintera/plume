@@ -220,6 +220,9 @@ sealed interface MessageAction {
     /** Zmínka uživatele bez veřejného jména: soukromý chat s ním. */
     data class OpenUser(val userId: Long) : MessageAction
 
+    /** Servisní zpráva o komunitě: detail komunity. */
+    data class OpenCommunity(val communityId: Long) : MessageAction
+
     /** „Zastavit sdílení" pod vlastní živou polohou. */
     data object StopLiveLocation : MessageAction
 

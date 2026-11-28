@@ -470,6 +470,8 @@ internal fun paymentText(price: Price, invoiceName: String, isRecurring: Boolean
 internal fun MessageContent.serviceOpenTarget(): ServiceOpen? = when (this) {
     is MessageChatShared -> chat.chatId.takeIf { it != 0L }?.let(ServiceOpen::Chat)
     is MessageUsersShared -> users.singleOrNull()?.userId?.takeIf { it != 0L }?.let(ServiceOpen::User)
+    is MessageChatAddedToCommunity -> communityId.takeIf { it != 0L }?.let(ServiceOpen::Community)
+    is MessageChatJoinFromCommunity -> communityId.takeIf { it != 0L }?.let(ServiceOpen::Community)
     else -> null
 }
 

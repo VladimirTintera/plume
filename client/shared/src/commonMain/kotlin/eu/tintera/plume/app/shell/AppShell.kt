@@ -1,5 +1,9 @@
 package eu.tintera.plume.app.shell
 
+import eu.tintera.plume.core.navigation.CommunitiesRoute
+import eu.tintera.plume.core.navigation.CommunityRoute
+import eu.tintera.plume.features.communities.CommunitiesScreen
+import eu.tintera.plume.features.communities.CommunityScreen
 import eu.tintera.plume.core.accounts.SharedChats
 import eu.tintera.plume.features.lockedchats.LockedChatsScreen
 import eu.tintera.plume.core.navigation.LockedChatsRoute
@@ -957,6 +961,7 @@ private fun shellEntryProvider(
                 onOpenDownloads = { if (chatsStack.lastOrNull() != DownloadsRoute) chatsStack.add(DownloadsRoute) },
                 onOpenContinueWatching = { if (chatsStack.lastOrNull() !is ContinueWatchingRoute) chatsStack.add(ContinueWatchingRoute(slot)) },
                 onOpenGallery = { if (chatsStack.lastOrNull() !is GalleryRoute) chatsStack.add(GalleryRoute(slot)) },
+                onOpenCommunities = { if (chatsStack.lastOrNull() !is CommunitiesRoute) chatsStack.add(CommunitiesRoute(slot)) },
                 onOpenDrafts = { navigation.openSheet(ChatsRoute, DraftsRoute(slot)) },
                 onOpenBookmarks = { navigation.openSheet(ChatsRoute, BookmarksRoute(slot)) },
                 onOpenMyQrCode = { navigation.openSheet(ChatsRoute, MyQrCodeRoute) },
@@ -1099,6 +1104,26 @@ private fun shellEntryProvider(
             onBack = { chatsStack.remove(route) },
             onOpen = { chatId, messageId -> chatsStack.add(MediaRoute(route.slot, chatId, messageId, fromSharedMedia = true)) },
             onShowInChat = { chatId, messageId -> chatsStack.openFoundMessage(route.slot, chatId, messageId, topicId = null) },
+        )
+    }
+
+    // Komunity: seznam i detail vlevo jako Fotky a videa, chat z komunity vedle (`openConversation`).
+    // Detail se otevírá i nad konverzací a profilem — list panel nahradí seznam chatů a zpět se vrátí.
+    entry<CommunitiesRoute>(metadata = Panes.list()) { route ->
+        CommunitiesScreen(
+            onBack = { chatsStack.remove(route) },
+            onOpenCommunity = { communityId -> chatsStack.openCommunity(route.slot, communityId) },
+        )
+    }
+
+    entry<CommunityRoute>(metadata = Panes.list()) { route ->
+        CommunityScreen(
+            viewModel = koinViewModel(
+                key = "community-${route.slot.id}-${route.communityId}",
+                parameters = { parametersOf(route.communityId) },
+            ),
+            onBack = { chatsStack.remove(route) },
+            onOpenChat = { chatId -> chatsStack.openConversation(route.slot, chatId) },
         )
     }
 
@@ -1297,6 +1322,7 @@ private fun shellEntryProvider(
                     onOpenBotShare = { request -> chatsStack.add(botShareRoute(slot, route.chatId, request)) },
                     onAddBotToGroup = { link -> chatsStack.add(AddBotToGroupRoute(slot, link.url, link.botChatId, link.asAdmin)) },
                     onOpenScreen = { screen -> navigation.openScreen(slot, screen, twoPane) },
+                    onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
                     onSwitchInline = { pick -> chatsStack.add(pick.toRoute(slot)) },
                     onAddMembers = { chatsStack.addOnce(AddMembersRoute(slot, route.chatId)) },
                     onShareContact = { userId -> chatsStack.addOnce(ShareContactRoute(slot, userId)) },
@@ -1500,6 +1526,7 @@ private fun shellEntryProvider(
                 },
                 onOpenMessage = { messageId -> chatsStack.openMessageFromProfile(jumpRequests, slot, route.chatId, messageId, archive = false) },
                 onOpenBookmarks = { navigation.openSheet(ChatsRoute, BookmarksRoute(slot, route.chatId)) },
+                onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
                 paneRoot = LocalPanesSideBySide.current && chatsStack.standsOnDetail(route),
                 besideOwnConversation = LocalPanesSideBySide.current && chatsStack.standsOnOwnConversation(route),
             )
@@ -1787,6 +1814,7 @@ private fun shellEntryProvider(
                     onOpenBotShare = { request -> chatsStack.add(botShareRoute(slot, route.chatId, request)) },
                     onAddBotToGroup = { link -> chatsStack.add(AddBotToGroupRoute(slot, link.url, link.botChatId, link.asAdmin)) },
                     onOpenScreen = { screen -> navigation.openScreen(slot, screen, twoPane = false) },
+                    onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
                     onSwitchInline = { pick -> chatsStack.add(pick.toRoute(slot)) },
                     onAddMembers = { chatsStack.addOnce(AddMembersRoute(slot, route.chatId)) },
                     onShareContact = { userId -> chatsStack.addOnce(ShareContactRoute(slot, userId)) },
@@ -1846,6 +1874,7 @@ private fun shellEntryProvider(
                 },
                 onOpenMessage = { messageId -> chatsStack.openMessageFromProfile(jumpRequests, slot, route.chatId, messageId, archive = true) },
                 onOpenBookmarks = { navigation.openSheet(ChatsRoute, BookmarksRoute(slot, route.chatId, archive = true)) },
+                onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
                 paneRoot = LocalPanesSideBySide.current && chatsStack.standsOnDetail(route),
                 besideOwnConversation = LocalPanesSideBySide.current && chatsStack.standsOnOwnConversation(route),
             )
@@ -2564,6 +2593,16 @@ private fun rememberSwitchChat(navigation: AppNavigation): (ChatSummary) -> Unit
  * Otevření chatu z hlavního seznamu NAHRADÍ otevřenou konverzaci, nevrší se zásobník — stejně
  * jako sekce v Nastavení.
  */
+/**
+ * Detail komunity: tatáž komunita je v zásobníku jen jednou a navrchu. Servisní zpráva v chatu,
+ * který se z komunity otevřel, by jinak přidala druhou kopii pod tutéž konverzaci — zpět by
+ * pak vedlo na stejnou obrazovku.
+ */
+private fun MutableList<NavKey>.openCommunity(slot: AccountSlot, communityId: Long) {
+    removeAll { it is CommunityRoute && it.communityId == communityId }
+    add(CommunityRoute(slot, communityId))
+}
+
 private fun MutableList<NavKey>.openConversation(slot: AccountSlot, chatId: Long, messageId: Long? = null) {
     removeAll { it is ConversationRoute || it is ForumTopicsRoute || it is SavedTopicsRoute || it is DirectTopicsRoute }
     add(ConversationRoute(slot, chatId, messageId))
