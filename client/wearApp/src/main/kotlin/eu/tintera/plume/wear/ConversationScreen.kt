@@ -1082,7 +1082,7 @@ private fun bubbleShape(outgoing: Boolean, joinsPrevious: Boolean, joinsNext: Bo
  * `shownVideo` — bez spoileru, citlivého a mizejícího obsahu). `when` bez `else`: nový druh
  * přílohy se tu musí rozhodnout.
  */
-private fun ChatMessage.phoneOnlyOnWear(photo: MessageMedia.Photo?, video: MessageMedia.Video?): Boolean {
+internal fun ChatMessage.phoneOnlyOnWear(photo: MessageMedia.Photo?, video: MessageMedia.Video?): Boolean {
     // Seznam úkolů a widget hodinky nekreslí (anketu ano); popis je v řádku.
     if (checklist != null || widget != null) return true
     return when (val attachment = media) {

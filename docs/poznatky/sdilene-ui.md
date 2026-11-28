@@ -383,6 +383,23 @@ v `docs/navrh-sdilene-ui.md`.
 - **Telefon si nechal vlastní text citace** (celý text s vlastními emoji místo jednoho řádku
   `summaryText`) a zástupnou „Smazanou zprávu"; ze sdíleného bere autora.
 
+## Testy převodu na platformu (televize a hodinky)
+
+- **Pravidla testuje `ui-model`, převod na platformu testy vstupních bodů**: `WearMappingTest`
+  (`wearApp/src/test`: položky konverzace od nejstarší s předěly dne a času, alba jen u fotek
+  a videí, bloky, „přečteno", `phoneOnlyOnWear`) a `TvMappingTest` (`tvApp/src/test`: obrácený
+  seznam s předělem dne ZA první zprávou dne, album jako jedna položka, bloky, `phoneOnlyOnTv`,
+  tvar bubliny v bloku). Testované funkce jsou kvůli tomu `internal`, ne `private`.
+- **Běží v `check`** (`testDebugUnitTest`), takže v CI bez dalšího nastavení (`check -x lint`
+  v `build.yml`).
+- **`kotlin-test` u unit testů aplikace potřebuje `kotlin-test-junit`**: AGP si variantu sám
+  nevybere (na rozdíl od KMP `jvmTest`) a `kotlin.test.Test` pak nejde přeložit („Unresolved
+  reference 'Test'").
+- **Časy v testech kolem poledne UTC** (`86_400 * 20_000 + 43_200`): předěl dne počítá
+  s časovým pásmem systému, poledne je od půlnoci daleko v každém rozumném pásmu.
+- Snímkové testy bublin (Roborazzi, Paparazzi) zatím ne — větší investice, zvážit až podle
+  toho, kolik vizuálních regresí projde.
+
 ## Obrázky: `FileImageLoader`
 
 - **Telefon, desktop, iOS: `CoilFileImageLoader`** (poskytuje `AppTheme`). Zná poslední cestu

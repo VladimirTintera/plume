@@ -358,7 +358,7 @@ private fun MessageList(
 }
 
 /** Položka konverzace: zpráva, nebo předěl dne (klíč je den, ať dočtení historie nezmění kotvu). */
-private sealed interface Entry {
+internal sealed interface Entry {
     val key: Any
 
     data class Day(val timestamp: Int, val epochDay: Long) : Entry {
@@ -389,7 +389,7 @@ internal fun albums(messages: List<ChatMessage>): List<List<ChatMessage>> = grou
  * z :client:ui-model, totéž jako telefon a hodinky. Bloky a časové předěly televize zatím
  * nekreslí (bubliny mají pevný tvar, čas ukazuje zaostřená zpráva).
  */
-private fun conversationEntries(messages: List<ChatMessage>, keyOf: (Long) -> Long): List<Entry> {
+internal fun conversationEntries(messages: List<ChatMessage>, keyOf: (Long) -> Long): List<Entry> {
     val zone = ZoneId.systemDefault()
     val newestFirst = albums(messages).asReversed()
     // Skupina alba jde od nejstarší, pravidlo chce zprávy položky od nejnovější.
@@ -1121,8 +1121,8 @@ internal fun MessageVideo(
 internal fun Int.asDuration(): String = formatDuration(this)
 
 /** Zaoblení bubliny; stažený roh v bloku je [JOINED_CORNER]. */
-private val BUBBLE_CORNER = 20.dp
-private val JOINED_CORNER = 6.dp
+internal val BUBBLE_CORNER = 20.dp
+internal val JOINED_CORNER = 6.dp
 private val BUBBLE_MAX_WIDTH = 720.dp
 
 /** Mezera mezi bublinou a časem vedle ní. */
@@ -1169,7 +1169,7 @@ private enum class TvLayout { VideoNote, Visual, Sticker, Bubble }
  * Nekreslí televize obsah téhle zprávy v bublině? Pak dostane řádek „… · ukáže jen telefon"
  * (`phoneOnlyText` z :client:ui-model). `when` bez `else`: nový druh přílohy se tu musí rozhodnout.
  */
-private fun ChatMessage.phoneOnlyOnTv(): Boolean {
+internal fun ChatMessage.phoneOnlyOnTv(): Boolean {
     // Hlasovat, odškrtávat a widget ovládat jde jen na telefonu; popis („Anketa: …") je v řádku.
     if (poll != null || checklist != null || widget != null) return true
     return when (val attachment = media) {
@@ -1206,7 +1206,7 @@ internal data class MessageBlock(val joinsOlder: Boolean = false, val joinsNewer
 
 /** Tvar bubliny a k ní soustředný tvar prstence fokusu. */
 @Immutable
-private data class BubbleShapes(val bubble: Shape, val ring: Shape)
+internal data class BubbleShapes(val bubble: Shape, val ring: Shape)
 
 /**
  * Tvar bubliny v bloku jako na telefonu a hodinkách: na straně odesílatele stažený roh nahoře,
@@ -1214,7 +1214,7 @@ private data class BubbleShapes(val bubble: Shape, val ring: Shape)
  * s každým zvlášť. Mezera mezi bublinami zůstává 8 dp — prstenec sahá 6 dp za okraj a potřebuje
  * ji; blok nese tvar, ne těsnější řazení.
  */
-private fun bubbleShapes(outgoing: Boolean, block: MessageBlock): BubbleShapes {
+internal fun bubbleShapes(outgoing: Boolean, block: MessageBlock): BubbleShapes {
     val top = if (block.joinsOlder) JOINED_CORNER else BUBBLE_CORNER
     val bottom = if (block.joinsNewer) JOINED_CORNER else BUBBLE_CORNER
     val (topStart, topEnd, bottomEnd, bottomStart) = if (outgoing) {
