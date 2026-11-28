@@ -4744,7 +4744,6 @@
     <string name="wear_complication_signed_out">Plume: not signed in</string>
     <string name="wear_tile_all_chats">All chats</string>
     <string name="wear_logout">Sign out</string>
-    <string name="wear_message_you">You</string>
     <string name="wear_bot_button_phone_only">Open this button on your phone</string>
     <string name="wear_opened_on_phone">Opened on phone</string>
     <string name="wear_phone_unavailable">Your phone isn't reachable</string>
@@ -5010,7 +5009,6 @@
     <string name="tv_conversation_failed">Couldn't load the messages.</string>
     <string name="tv_message_unsupported">This message can only be viewed on your phone.</string>
     <string name="content_phone_only">%1$s · phone only</string>
-    <string name="tv_message_you">You</string>
     <string name="tv_comments_title">Comments</string>
     <string name="tv_comments_empty">No comments yet</string>
     <string name="tv_comments_off">This channel doesn't have comments</string>

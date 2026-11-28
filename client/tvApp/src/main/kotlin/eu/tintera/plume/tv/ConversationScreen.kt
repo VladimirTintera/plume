@@ -701,7 +701,7 @@ internal fun MessageRow(
                             Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.onTertiaryContainer)
                             Spacer(Modifier.height(6.dp))
                         }
-                        QuoteContent(quote, chatTitle)
+                        QuoteContent(quote, chatTitle, message.replyQuote)
                     }
                 }
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -906,7 +906,7 @@ private fun MediaCard(
                             Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.onTertiaryContainer)
                             Spacer(Modifier.height(6.dp))
                         }
-                        QuoteContent(quote, chatTitle)
+                        QuoteContent(quote, chatTitle, album.firstNotNullOfOrNull { it.replyQuote })
                     }
                 } else if (sender != null) {
                     Text(
