@@ -636,11 +636,22 @@ jako ve skupině (`inForumTopic`).
   s jakým avatar přiletěl ze seznamu chatů — jinak by se při letu přeměnil.
 - **Upozornění tématu u bota** jdou toutéž cestou (`setForumTopicNotificationSettings`, třetí
   vrstva je rozsah soukromých chatů); texty sheetu mluví o skupině („jako ve skupině").
-- **Ověřeno jen testy a čtením zdroje TDLib.** Testovací bot Notifikátor má témata vypnutá
-  (`getMe`: `has_topics_enabled: false`) a zapnout je jde jen v BotFatheru; Bot API ani TDLib 1.8.70 (wrapper 18.0.0) na to metodu nemá (`setBotSettings`
-  s `botSettingHasTopics` přibylo až po 1.8.70). **Neověřené na zařízení:** otevření seznamem
-  i panelem, odeslání do tématu, odeslání ve „Vše" (zda server založí nové vlákno), založení
-  a smazání tématu, iOS a desktop.
+- **Seznam bota má nahoře řádek „Všechny zprávy"** (celý chat NAD seznamem, zpět vede do
+  seznamu; prázdný seznam nabízí totéž tlačítkem). Zpráva poslaná bez tématu nové vlákno
+  NEZALOŽÍ a zůstane mimo témata, stejně jako celá historie z doby před zapnutím vláken —
+  bez řádku by byla vidět jen přes ⋮ → Zobrazit jako zprávy. Panel to má jako „Vše".
+- **Bot API `getMe` zapnutí vláken hlásí pozdě.** Po zapnutí Threaded Mode v BotFatheru (mini
+  aplikace BotFathera → bot → Bot Settings; v nastavení přes příkazy v chatu ta volba není)
+  vracel `getMe` ještě minuty `has_topics_enabled: false`, zatímco TDLib v aplikaci už bota
+  s tématy znal. Rozhoduje to, co ukáže aplikace, ne `getMe`.
+- **Ověřeno na emulátoru** (28. 11. 2026, `Plume_Barvy`, účet …527, Notifikátor s vlákny bez
+  panelu a se zakládáním pro uživatele): ťuknutí v seznamu chatů otevře seznam témat (kruhový
+  avatar), založení tématu s otevřením, zpráva do tématu (v seznamu jako poslední zpráva tématu),
+  nabídka nad tématem bez Uzavřít, připnutí a odepnutí, „Zobrazit jako zprávy" (celý proud),
+  zpráva bez tématu, řádek „Všechny zprávy" a zpět. Testovací téma „Plume test vlakna" zůstává.
+  **Neověřené:** panel po straně u bota, smazání tématu, bot bez svolení zakládat, odpověď bota
+  do tématu, iOS a desktop. Otevření z notifikace bez tématu vede do konverzace — stejně jako
+  u skupiny (`AppNavigation.openChat`).
 
 #### Cesty do tématu
 

@@ -1,5 +1,11 @@
 package eu.tintera.plume.features.forum
 
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.shape.CircleShape
+import eu.tintera.plume.resources.forum_bot_all_messages
+import eu.tintera.plume.resources.forum_bot_all_messages_hint
+import eu.tintera.plume.resources.forum_bot_topics_empty
 import eu.tintera.plume.features.conversation.ProfilePaneButton
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ShapeDefaults
@@ -162,6 +168,11 @@ fun ForumTopicsScreen(
     onViewAsMessages: () -> Unit,
     /** Pruh s čekajícími žádostmi o vstup: otevře jejich seznam. */
     onOpenJoinRequests: () -> Unit = {},
+    /**
+     * Chat s botem: celý chat nad seznamem (řádek „Všechny zprávy"). Zprávy mimo vlákna —
+     * i celá historie z doby před zapnutím vláken — jinde v seznamu vidět nejsou.
+     */
+    onOpenAllMessages: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -321,8 +332,16 @@ fun ForumTopicsScreen(
             state.topics.isEmpty() -> IntroEmptyState(
                 icon = Res.drawable.forum_24dp,
                 title = stringResource(Res.string.forum_topics_empty_title),
-                text = state.error?.resolve() ?: stringResource(Res.string.forum_topics_empty),
+                text = state.error?.resolve()
+                    ?: stringResource(if (state.rights.inBotChat) Res.string.forum_bot_topics_empty else Res.string.forum_topics_empty),
                 modifier = Modifier.padding(padding),
+                action = if (state.rights.inBotChat) {
+                    {
+                        FilledTonalButton(onClick = onOpenAllMessages, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(Res.string.forum_bot_all_messages))
+                        }
+                    }
+                } else null,
             )
             else -> LazyColumn(
                 state = listState,
@@ -391,6 +410,11 @@ fun ForumTopicsScreen(
                         clearDescription = stringResource(Res.string.chats_search_clear),
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                     )
+                }
+                if (state.rights.inBotChat && state.searchResults == null) {
+                    item(key = "all-messages") {
+                        AllMessagesRow(onClick = onOpenAllMessages, modifier = Modifier.animateItem().padding(bottom = 12.dp))
+                    }
                 }
                 val shown = state.searchResults ?: state.topics
                 if (state.searchResults?.isEmpty() == true) {
@@ -488,6 +512,48 @@ fun ForumTopicsScreen(
             onSave = viewModel::saveEditor,
             onDismiss = viewModel::closeEditor,
         )
+    }
+}
+
+/**
+ * Celý chat s botem jako jeden proud — samostatný blok nad tématy, jako „Vše" v panelu po
+ * straně. Bez něj by zprávy mimo vlákna byly vidět jen přes ⋮ → Zobrazit jako zprávy.
+ */
+@Composable
+private fun AllMessagesRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = groupItemShape(0, 1)
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.groupRow,
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                Modifier.size(ICON_SIZE).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(Res.drawable.forum_24dp),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.forum_bot_all_messages), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(Res.string.forum_bot_all_messages_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 

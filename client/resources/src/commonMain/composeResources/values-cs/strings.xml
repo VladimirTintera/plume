@@ -3305,6 +3305,9 @@
     <string name="forum_view_mode_failed">Zobrazení skupiny se nepodařilo změnit.</string>
     <string name="forum_topics_empty_title">Zatím žádná témata</string>
     <string name="forum_topics_empty">V téhle skupině ještě nikdo téma nezaložil.</string>
+    <string name="forum_bot_topics_empty">V tomhle chatu zatím žádné téma není.</string>
+    <string name="forum_bot_all_messages">Všechny zprávy</string>
+    <string name="forum_bot_all_messages_hint">Celý chat i se zprávami mimo témata</string>
     <string name="forum_topic_closed">Uzavřené</string>
     <string name="edit_chat_invites">Pozvánky</string>
     <string name="edit_chat_invite_links">Odkazy k pozvání</string>

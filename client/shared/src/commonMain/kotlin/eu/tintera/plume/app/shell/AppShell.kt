@@ -1431,6 +1431,8 @@ private fun shellEntryProvider(
                 // Volba se pamatuje (na serveru) a konverzace seznam témat nahradí, jako u Uložených zpráv.
                 onViewAsMessages = { chatsStack.openConversation(slot, route.chatId) },
                 onOpenJoinRequests = { chatsStack.addOnce(JoinRequestsRoute(slot, route.chatId)) },
+                // Chat s botem: celý chat NAD seznamem témat, zpět vede zase do seznamu.
+                onOpenAllMessages = { chatsStack.addOnce(ConversationRoute(slot, route.chatId)) },
             )
         }
     }
@@ -1465,6 +1467,7 @@ private fun shellEntryProvider(
                 onOpenProfile = { chatsStack.toggleProfile(route, ArchiveChatProfileRoute(slot, route.chatId), sideBySide = wide) },
                 onViewAsMessages = { chatsStack.openArchiveConversation(slot, route.chatId) },
                 onOpenJoinRequests = { chatsStack.addOnce(ArchiveJoinRequestsRoute(slot, route.chatId)) },
+                onOpenAllMessages = { chatsStack.addOnce(ArchiveConversationRoute(slot, route.chatId)) },
             )
         }
     }
