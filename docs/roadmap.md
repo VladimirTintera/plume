@@ -461,7 +461,8 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
   „… · ukáže jen telefon" pro přílohy, které televize a hodinky nenakreslí, i u zprávy s popiskem.
 - [x] **Jméno odesílatele a bloky na televizi** (28. 11. 2026) — sdílené `showsSenderName`,
   stažené rohy bublin v bloku a soustředný prstenec fokusu.
-- [ ] **Další návrhy (28. 11. 2026):** alba na hodinkách (dnes každá fotka zvlášť), televize kreslí
+- [x] **Alba na hodinkách** (28. 11. 2026) — jedna karta s mřížkou místo bubliny na každou fotku.
+- [ ] **Další návrhy (28. 11. 2026):** televize kreslí
   samolepku, polohu, kontakt a hovor sama místo řádku „ukáže jen telefon", náhled odkazu na
   hodinkách, sdílené pravidlo autora a řádku citace, testy převodu na platformu pro televizi
   a hodinky (případně snímkové testy bublin).

@@ -1,5 +1,8 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.resources.wear_album_more
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import eu.tintera.plume.ui.components.SameWidthStack
 import eu.tintera.plume.ui.components.originText
@@ -497,10 +500,11 @@ private fun MessageList(
                     TimeDivider(entry.timestamp, Modifier.transformedItem(this, spec).animateItem(motion.fadeIn, motion.placement, motion.fadeOut))
                     return@items
                 }
-                val (message, joinsPrevious, joinsNext, readBadge) = entry as ConversationEntry.Message
+                val (message, joinsPrevious, joinsNext, readBadge, album) = entry as ConversationEntry.Message
                 val replyTo = message.replyToMessageId
                 MessageBubble(
                     message,
+                    album = album,
                     joinsPrevious = joinsPrevious,
                     joinsNext = joinsNext,
                     // Metadata pod bublinou (`messageMeta` z :client:ui-model, jako televize). Dokud
@@ -508,7 +512,7 @@ private fun MessageList(
                     // jen u nejnovější vlastní zprávy (`readBadge`); na malém displeji i „odesláno" jen
                     // u ní — fajfka pod každou starší zprávou by říkala totéž co ta jedna dole
                     // (ukazatel přečtení jen roste) a stála by řádek. Odesílání a nezdar u každé.
-                    meta = messageMeta(listOf(message), lastReadOutboxId, readBadge).let { meta ->
+                    meta = messageMeta(album, lastReadOutboxId, readBadge).let { meta ->
                         meta.copy(badge = meta.badge?.takeIf { it != Delivery.Sent || readBadge })
                     },
                     chatTitle = title,
@@ -604,6 +608,8 @@ private fun TimeDivider(timestamp: Int, modifier: Modifier) {
 @Composable
 private fun MessageBubble(
     message: ChatMessage,
+    /** Zprávy alba fotek a videí od nejstarší; u samostatné zprávy jen [message]. */
+    album: List<ChatMessage> = listOf(message),
     joinsPrevious: Boolean,
     joinsNext: Boolean,
     meta: MessageMeta,
@@ -676,8 +682,10 @@ private fun MessageBubble(
     // vlastního zaoblení — ořezává celá karta) a tělo (soubor, poloha, hlasovka, text…). Dřív byla
     // citace řádek s proužkem, přeposlání kurzívou a fotka odsazená v rámečku uvnitř bubliny.
     val origins = message.origins()
-    val photo = message.media?.shownPhoto()
-    val video = if (photo == null) message.media?.shownVideo() else null
+    // Album fotek a videí je jedna karta s mřížkou místo bublin pod sebou (`AlbumGrid`).
+    val isAlbum = album.size > 1
+    val photo = if (isAlbum) null else message.media?.shownPhoto()
+    val video = if (isAlbum || photo != null) null else message.media?.shownVideo()
     val document = message.media as? MessageMedia.Document
     val location = message.media as? MessageMedia.Location
     val contact = message.media as? MessageMedia.Contact
@@ -688,9 +696,9 @@ private fun MessageBubble(
     // případný popisek. Anketa se kreslí celá — `text` u ní nese jen „Anketa: otázka".
     // Co hodinky nenakreslí, ohlásí řádkem „… · ukáže jen telefon" — i nad popiskem (dřív zbyl jen
     // popisek a GIF nebo hudba zmizely beze stopy).
-    val phoneOnly = message.phoneOnlyOnWear(photo, video)
+    val phoneOnly = !isAlbum && message.phoneOnlyOnWear(photo, video)
     val showsText = poll == null && (
-        (!phoneOnly && voiceNote == null && photo == null && video == null && document == null && location == null && contact == null && call == null) ||
+        (!phoneOnly && !isAlbum && voiceNote == null && photo == null && video == null && document == null && location == null && contact == null && call == null) ||
             message.text.isNotEmpty()
         )
     val keyboard = message.keyboard
@@ -716,7 +724,7 @@ private fun MessageBubble(
                 }
                 // Nad snímkem kousek místa (tónový díl citace má vlastní okraj); nad tělem ne — to
                 // si odsazení nese samo.
-                if (quote == null && (photo != null || video != null)) Spacer(Modifier.height(4.dp))
+                if (quote == null && (photo != null || video != null || isAlbum)) Spacer(Modifier.height(4.dp))
             }
         }
     }
@@ -782,12 +790,13 @@ private fun MessageBubble(
             .clip(bubbleShape(outgoing, joinsPrevious, joinsNext))
             .background(if (outgoing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-        if (photo != null || video != null) {
+        if (photo != null || video != null || isAlbum) {
             // Hlavička a tělo přesně v šířce snímku (`SameWidthStack` z :client:ui-components).
             SameWidthStack(
                 modifier = card,
                 above = header,
                 anchor = {
+                    if (isAlbum) AlbumGrid(album)
                     if (photo != null) MessagePhoto(photo, shape = RectangleShape)
                     if (video != null) MessageVideo(video, shape = RectangleShape)
                 },
@@ -1095,3 +1104,40 @@ private fun PhoneOnlyNotice(text: String, outgoing: Boolean) {
         Text(text, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/**
+ * Album fotek a videí jako mřížka v kartě zprávy: nejvýš čtyři dlaždice po dvou, u lichého počtu
+ * poslední přes celou šířku (půlka výšky), a když je jich víc, na čtvrté „+N". Na kulatém displeji
+ * víc dlaždic nedává smysl — celé album ukáže prohlížeč po ťuknutí na fotku, nebo telefon.
+ */
+@Composable
+private fun AlbumGrid(album: List<ChatMessage>) {
+    val shown = album.take(ALBUM_TILES)
+    val more = album.size - shown.size
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ALBUM_GAP)) {
+        shown.chunked(2).forEachIndexed { rowIndex, row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ALBUM_GAP)) {
+                row.forEachIndexed { index, item ->
+                    val last = rowIndex * 2 + index == shown.lastIndex
+                    AlbumTile(
+                        item.media,
+                        Modifier.weight(1f).aspectRatio(if (row.size == 1) 2f else 1f),
+                    ) {
+                        if (last && more > 0) {
+                            // Ztmavení z pozadí hodinek (černé), na něm popředí pozadí.
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+                                Text(stringResource(Res.string.wear_album_more, more), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Kolik dlaždic alba se na hodinkách ukáže; zbytek nese „+N". */
+private const val ALBUM_TILES = 4
+
+/** Spára mezi dlaždicemi alba. */
+private val ALBUM_GAP = 2.dp

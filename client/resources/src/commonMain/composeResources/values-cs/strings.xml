@@ -4857,6 +4857,7 @@
     <string name="wear_message_sending">Odesílání…</string>
     <string name="wear_message_failed">Neodesláno</string>
     <string name="wear_day_time">%1$s · %2$s</string>
+    <string name="wear_album_more">+%1$d</string>
     <string name="wear_reactions_title">Reakce</string>
     <string name="wear_reactions_none">Reakce tu nejdou.</string>
     <string name="wear_message_reply">Odpovědět na zprávu</string>

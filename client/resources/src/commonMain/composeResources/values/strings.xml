@@ -4690,6 +4690,7 @@
     <string name="wear_message_sending">Sending…</string>
     <string name="wear_message_failed">Not sent</string>
     <string name="wear_day_time">%1$s · %2$s</string>
+    <string name="wear_album_more">+%1$d</string>
     <string name="wear_reactions_title">Reactions</string>
     <string name="wear_reactions_none">Reactions aren't available here.</string>
     <string name="wear_message_reply">Reply to message</string>
