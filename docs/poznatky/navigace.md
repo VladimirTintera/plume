@@ -557,11 +557,13 @@ zdrojových jarů v gradle keši — `ThreePaneScaffoldScene.kt`, `ThreePaneScaf
   24 dp; podle `canScrollBackward` by naskočilo celé po prvním pixelu. Tónová plocha hlavičky při
   scrollu (jako horní lišta M3) nebo čára by úzký sloupec rozsekly — a vyblednutí je tentýž jazyk
   jako u lišty složek.
-- **Lupa ve sloupci je v pilulce** (`surfaceContainerHigh`, malé široké ikonové tlačítko), na
-  rozdíl od rozbalení a účtu. Holá ikona na ploše sloupce se četla jako popisek, ne jako
+- **Lupa ve sloupci má kulatou plochu** (`IconButton` s `containerColor = surfaceContainerHigh`),
+  na rozdíl od rozbalení a účtu. Holá ikona na ploše sloupce se četla jako popisek, ne jako
   tlačítko; barva je táž jako u pole hledání plného seznamu, do kterého lupa při rozbalení
-  přeletí. Kontejner kolem celé hlavičky ne: FAB je kontejner sám a v pilulce by byl
-  kontejner v kontejneru.
+  přeletí. Zkoušelo se i jinak (snímky vedle sebe): široká pilulka byla v úzkém sloupci
+  nepřirozeně protažená a tónové tlačítko (`secondaryContainer`) dělalo vedle FAB druhý barevný
+  blok a splývalo s avatary skupin. Kontejner kolem celé hlavičky ne: FAB je kontejner sám
+  a v pilulce by byl kontejner v kontejneru.
 - **Podržení avataru na dotyku ukazovalo i bublinu se jménem** (kotva `TooltipBox` reaguje na
   týž dlouhý stisk) a ta po otevření nabídky nad chatem visela nad sloupcem, dokud se uživatel
   nedotkl jinde. Avatar proto má `TooltipBox` s vlastním stavem a podržení bublinu po
