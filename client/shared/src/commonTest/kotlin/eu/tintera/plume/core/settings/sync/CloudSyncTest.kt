@@ -3,7 +3,7 @@ package eu.tintera.plume.core.settings.sync
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.bookmarks.MessageBookmark
 import eu.tintera.plume.core.chatcolor.StoredChatColor
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.settings.DataStoreAppSettings
 import eu.tintera.plume.core.settings.createSettingsDataStore
 import eu.tintera.plume.core.telegram.AuthStage

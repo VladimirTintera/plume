@@ -19,7 +19,7 @@ import eu.tintera.plume.core.telegram.CalendarDayMedia
 import eu.tintera.plume.core.audio.VoiceKey
 import eu.tintera.plume.core.telegram.RelatedChat
 import eu.tintera.plume.core.chatcolor.ChatColors
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.map

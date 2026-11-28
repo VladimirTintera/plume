@@ -1,6 +1,6 @@
 package eu.tintera.plume.core.chatlabels
 
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.settings.UnimplementedAppSettings
 import eu.tintera.plume.core.telegram.UnimplementedChatRepository
 import kotlinx.coroutines.flow.MutableStateFlow

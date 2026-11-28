@@ -8,10 +8,10 @@ import androidx.compose.material3.ripple
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import eu.tintera.plume.core.ui.LocalChatPreviewLines
 import eu.tintera.plume.core.ui.animatedGroupItemShape
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.app.root.presentation.LocalIsDarkTheme
 import eu.tintera.plume.app.root.presentation.theme.chatColorScheme
-import eu.tintera.plume.app.root.presentation.theme.seed
+import eu.tintera.plume.ui.tokens.seed
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import eu.tintera.plume.core.ui.asUpcomingTime

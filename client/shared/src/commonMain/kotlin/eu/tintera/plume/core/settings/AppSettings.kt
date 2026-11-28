@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.settings
 
 import kotlinx.serialization.json.booleanOrNull
+import eu.tintera.plume.ui.tokens.ThemeColor
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.Json

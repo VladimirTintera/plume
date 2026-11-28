@@ -25,7 +25,7 @@ actual fun colorScheme(isDark: Boolean, dynamic: Boolean, seed: Color): ColorSch
              * `remember` tu není úspora práce, ale STABILNÍ INSTANCE. `ColorScheme` nemá `equals`,
              * takže se porovnává referencí — a prolínání schématu (`animateColorScheme`) staví na
              * `updateTransition`, které by v každé rekompozici dostalo „nový" cíl a zakládalo
-             * transition znovu. `expressiveColorScheme` je remembered už uvnitř materialkoloru.
+             * transition znovu. `expressiveColorScheme` si instanci pamatuje sám.
              */
             remember(context, isDark) {
                 if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)

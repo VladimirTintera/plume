@@ -2,10 +2,9 @@ package eu.tintera.plume.features.conversation
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import com.materialkolor.dynamicColorScheme
-import eu.tintera.plume.app.root.presentation.theme.BrandPaletteStyle
-import eu.tintera.plume.app.root.presentation.theme.seed
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.app.root.presentation.theme.plumeColorScheme
+import eu.tintera.plume.ui.tokens.seed
+import eu.tintera.plume.ui.tokens.ThemeColor
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -62,7 +61,7 @@ class GlassTest {
     @Test
     fun pillTextContrastInWorstCase() {
         for (theme in ThemeColor.entries) for (isDark in listOf(false, true)) {
-            val s = dynamicColorScheme(seedColor = theme.seed, isDark = isDark, isAmoled = false, style = BrandPaletteStyle)
+            val s = plumeColorScheme(isDark = isDark, seed = theme.seed)
             val tint = if (isDark) s.surfaceContainerHigh else s.surfaceContainerLowest
             val leak = if (isDark) PILL_GLASS_LEAK else PILL_GLASS_LEAK_LIGHT
             val pill = throughGlass(tint, leak, if (isDark) Color.White else Color.Black)
@@ -80,7 +79,7 @@ class GlassTest {
     @Test
     fun headerTextContrastInWorstCase() {
         for (theme in ThemeColor.entries) for (isDark in listOf(false, true)) {
-            val s = dynamicColorScheme(seedColor = theme.seed, isDark = isDark, isAmoled = false, style = BrandPaletteStyle)
+            val s = plumeColorScheme(isDark = isDark, seed = theme.seed)
             val leak = if (isDark) PILL_GLASS_LEAK else PILL_GLASS_LEAK_LIGHT
             val header = throughGlass(s.surface, leak, if (isDark) Color.White else Color.Black)
             val where = "$theme ${if (isDark) "tmavý" else "světlý"}"

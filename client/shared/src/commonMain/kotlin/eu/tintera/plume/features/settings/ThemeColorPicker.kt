@@ -18,8 +18,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import eu.tintera.plume.app.root.presentation.theme.expressiveColorScheme
-import eu.tintera.plume.app.root.presentation.theme.seed
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.seed
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.ui.ColorSwatch
 import eu.tintera.plume.core.ui.ShapeMorphs
 import eu.tintera.plume.resources.Res

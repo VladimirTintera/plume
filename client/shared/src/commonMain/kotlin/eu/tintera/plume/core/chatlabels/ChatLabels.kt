@@ -2,7 +2,7 @@ package eu.tintera.plume.core.chatlabels
 
 import androidx.compose.runtime.Immutable
 import eu.tintera.plume.core.settings.AppSettings
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.telegram.ChatRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine

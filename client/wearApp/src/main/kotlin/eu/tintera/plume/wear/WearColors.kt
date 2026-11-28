@@ -1,10 +1,11 @@
 package eu.tintera.plume.wear
 
 import androidx.compose.ui.graphics.Color
+import eu.tintera.plume.ui.tokens.ThemeColor
+import eu.tintera.plume.ui.tokens.plumeDynamicScheme
+import eu.tintera.plume.ui.tokens.seed
 import androidx.wear.protolayout.types.LayoutColor
-import com.materialkolor.hct.Hct
 import com.materialkolor.scheme.DynamicScheme
-import com.materialkolor.scheme.SchemeVibrant
 import androidx.wear.compose.material3.ColorScheme as ComposeColorScheme
 import androidx.wear.protolayout.material3.ColorScheme as TileColorScheme
 
@@ -14,10 +15,9 @@ import androidx.wear.protolayout.material3.ColorScheme as TileColorScheme
  *
  * Dřív tu byla výchozí paleta Wear M3 (`ColorScheme()` v aplikaci, výchozí `materialScope`
  * u dlaždic) — fialová, takže hodinky bez barev z ciferníku neměly barvy aplikace. Paletu
- * dopočítá `material-color-utilities` z téže barvy a stylu jako telefon (`ThemeColor.BLUE.seed`,
- * `PaletteStyle.Vibrant` v `theme/ColorScheme.kt` ve `shared`; hodinky `shared` nevidí, proto
- * kopie seedu jako u televize). Bez Compose material3 telefonu — ten by hodinky táhly jen kvůli
- * přepočtu barev.
+ * dává `plumeDynamicScheme` z výchozí `ThemeColor.BLUE` (obojí `:client:ui-tokens`, stejná paleta
+ * jako telefon a televize). Jen `material-color-utilities`, bez Compose material3 telefonu — ten
+ * by hodinky táhly jen kvůli přepočtu barev.
  *
  * **Role se berou ze stejných tónů jako `dynamicColorScheme` Wear M3** (z bajtkódu
  * `DynamicColorSchemeKt` 1.7.1): primární barva je `primary_fixed`, tlumená `primary_fixed_dim`,
@@ -31,10 +31,7 @@ import androidx.wear.protolayout.material3.ColorScheme as TileColorScheme
  * z ciferníku. Ověřeno v bajtkódu a na snímku z emulátoru (`#E9DDFF` pod modrým počtem).
  */
 internal object WearColors {
-    /** Seed jako `ThemeColor.BLUE.seed`; `:client:shared` hodinky nevidí, proto kopie. */
-    private const val SEED = 0xFF2AABEE.toInt()
-
-    private val scheme: DynamicScheme = SchemeVibrant(Hct.fromInt(SEED), isDark = true, contrastLevel = 0.0)
+    private val scheme: DynamicScheme = plumeDynamicScheme(ThemeColor.BLUE.seed, isDark = true)
 
     val compose: ComposeColorScheme = with(scheme) {
         ComposeColorScheme(

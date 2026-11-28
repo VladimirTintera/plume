@@ -8,7 +8,7 @@ plugins {
 }
 
 /**
- * Barvy a písmo Plume bez Material knihovny (docs/navrh-sdilene-ui.md).
+ * Barvy, paleta a písmo Plume bez Material knihovny (docs/navrh-sdilene-ui.md).
  *
  * Telefon má material3, televize tv-material a hodinky wear-compose-material3 — tři různé
  * `MaterialTheme`. Sdílená komponenta proto nesmí sahat na žádný z nich: čte [PlumeColors]
@@ -43,6 +43,10 @@ kotlin {
             implementation(libs.compose.resources)
             // Fonty (Figtree, Bricolage Grotesque) v `Res`.
             implementation(projects.client.resources)
+            // Paleta ze seed barvy (`plumeDynamicScheme`). `api`: DynamicScheme je v API a každá
+            // platforma z něj skládá své schéma. Jen utilities, ne material-kolor (ten stojí na
+            // material3, kterou hodinky nemají).
+            api(libs.materialkolor.utilities)
         }
     }
 }

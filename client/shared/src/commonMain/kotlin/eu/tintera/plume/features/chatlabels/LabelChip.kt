@@ -15,9 +15,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.app.root.presentation.LocalIsDarkTheme
 import eu.tintera.plume.app.root.presentation.theme.chatColorScheme
-import eu.tintera.plume.app.root.presentation.theme.seed
+import eu.tintera.plume.ui.tokens.seed
 import eu.tintera.plume.core.chatlabels.ChatLabel
-import eu.tintera.plume.core.settings.ThemeColor
+import eu.tintera.plume.ui.tokens.ThemeColor
 
 /**
  * Štítek jako čip v řádku chatu: název na ploše `secondaryContainer` schématu jeho barvy (jako

@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.settings
 
 import eu.tintera.plume.core.ai.AiModels
+import eu.tintera.plume.ui.tokens.ThemeColor
 import eu.tintera.plume.core.video.VideoPosition
 import kotlinx.serialization.json.Json
 import eu.tintera.plume.core.bookmarks.MessageBookmark
