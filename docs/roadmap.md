@@ -1147,8 +1147,11 @@ zprávy botů (`sendEphemeralMessage`, `ephemeralContent`)~~ (hotovo, `docs/pozn
 „Mizející zprávy botů"; zbývá ověřit média, téma skupiny a iOS), živé příběhy. ~~AI úpravy textu od serveru
 (`composeTextWithAi`, `fixTextWithAi`, styly psaní)~~ — hotovo v sheetu „Zkontrolovat
 a přepsat…" (`docs/poznatky/ai-v-zarizeni.md`, „Úpravy textu od Telegramu"); ~~překlad
-a emoji z `composeTextWithAi`~~ (hotovo, čipy „Přeložit…" a „Přidat emoji"); zbývají vlastní styly (`isCustom`, odkazy na styl), oprava formátované
-zprávy (`fixRichMessageWithAi`) a ~~jazykový balíček~~ (hotovo, `syncLanguagePack`; názvy stylů ale přišly anglicky i s ním —
+a emoji z `composeTextWithAi`~~ (hotovo, čipy „Přeložit…" a „Přidat emoji"); ~~vlastní styly (`isCustom`, odkazy na styl)~~ (hotovo: odebrání, smazání, odkaz
+`t.me/addstyle/…` s náhledem a přidáním; založit a upravit styl Plume neumí, na zařízení
+neověřené — testovací účty vlastní styl nemají), ~~oprava formátované zprávy~~ (hotovo jinak:
+koncept jde na server i s formátováním přes `fixTextWithAi`/`composeTextWithAi`;
+`fixRichMessageWithAi` je pro zprávy z bloků, které Plume nesestavuje) a ~~jazykový balíček~~ (hotovo, `syncLanguagePack`; názvy stylů ale přišly anglicky i s ním —
 ověřit s čerstvou instalací, jestli je server česky vůbec má). ~~Hudba v profilu (`getUserProfileAudios`)~~ —
 hotovo (profil, úprava profilu, „Přidat do profilu" nad zprávou, soukromí;
 `docs/poznatky/profil-chatu.md`, „Hudba v profilu"); ~~pořadí skladeb

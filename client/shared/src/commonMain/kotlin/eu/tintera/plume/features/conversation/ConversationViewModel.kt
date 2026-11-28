@@ -716,6 +716,8 @@ class ConversationViewModel(
     fun addFolderInvite() = links.addFolderInvite()
     fun dismissFolderInvite() = links.dismissFolderInvite()
     fun consumeOpenStickerSet() = links.consumeOpenStickerSet()
+
+    fun consumeOpenWritingStyle() = links.consumeOpenWritingStyle()
     fun dismissLoginWarning() = links.dismissLoginWarning()
 
     fun dismissDeepLinkInfo() = links.dismissDeepLinkInfo()

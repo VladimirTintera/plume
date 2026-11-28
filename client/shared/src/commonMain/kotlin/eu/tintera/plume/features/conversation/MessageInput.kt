@@ -269,14 +269,14 @@ internal fun MessageInput(
     val composer = field.draft
     var draft by composer
     /*
-     * Přepis konceptu modelem v zařízení („Přepsat…" v nabídce odeslání). Žije tady, ne
+     * Přepis konceptu („Zkontrolovat a přepsat…" v nabídce odeslání). Žije tady, ne
      * v `ConversationScreen`, který je v dexu na hraně (viz „Gotchas" v CLAUDE.md). Přepsaný
-     * text se jen VLOŽÍ do pole, jako návrh odpovědi; formátování konceptu se zahodí — model
-     * vrací holý text a rozsahy by na něm ujely.
+     * text se jen VLOŽÍ do pole, jako návrh odpovědi. Formátování nese jen výsledek od serveru
+     * (posunuté na nový text); model v telefonu vrací holý text a formátování konceptu zahodí.
      */
     val rewrite = rememberDraftRewrite(serverAllowed = serverAiAllowed)
-    DraftRewriteSheet(rewrite) { text ->
-        composer.fill(text, emptyList())
+    DraftRewriteSheet(rewrite) { result ->
+        composer.fill(result.text, result.formats)
         field.onDraftChanged(composer.composed)
     }
     // Gesto nahrávání (viz `holdToRecord` a `RecordGestureState`).
@@ -1264,8 +1264,8 @@ internal fun MessageInput(
                             }.takeIf { send.menu.suggestPost },
                             MenuAction(stringResource(Res.string.conversation_send_rewrite), Res.drawable.edit_note_24dp) {
                                 sendMenuOpen = false
-                                val text = draft.text
-                                afterKeyboardHidden { rewrite.open(text) }
+                                val composed = composer.composed
+                                afterKeyboardHidden { rewrite.open(composed) }
                             }.takeIf { rewriteOffered },
                         ),
                     ),

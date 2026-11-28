@@ -9,16 +9,21 @@ import kotlinx.coroutines.flow.StateFlow
  *
  * Bez Premium má účet omezený počet dotazů; po jeho vyčerpání vrátí server
  * `AICOMPOSE_FLOOD_PREMIUM` a [userMessage] z toho udělá větu o Premium.
+ *
+ * **Text jde i s formátováním** ([ComposedText]): obě metody berou `formattedText` a vracejí ho
+ * s entitami posunutými na nový text. Dřív se posílal holý text a „Použít" tučné, odkazy
+ * i vlastní emoji z konceptu smazalo.
  */
 interface AiTextRepository {
     /**
-     * Styly psaní, které server nabízí (`updateTextCompositionStyles`), v jeho pořadí. Prázdné,
-     * dokud update nedorazí — dotaz na ně TDLib nemá, chodí jen updatem.
+     * Styly psaní, které server nabízí (`updateTextCompositionStyles`), v jeho pořadí — výchozí
+     * i vlastní, které si uživatel přidal nebo založil. Prázdné, dokud update nedorazí: dotaz na
+     * ně TDLib nemá, chodí jen updatem (i po přidání a odebrání stylu).
      */
     val styles: StateFlow<List<TextStyleOption>>
 
     /** Opraví překlepy, gramatiku a interpunkci; výsledek i s vyznačenými změnami. */
-    suspend fun fix(text: String): Result<FixedDraft>
+    suspend fun fix(text: ComposedText): Result<FixedDraft>
 
     /**
      * Opraví PŘEPIS řeči (`fixRecognizedTextWithAi`, TDLib 1.8.70): chyby rozpoznání
@@ -32,18 +37,62 @@ interface AiTextRepository {
      * do něj doplní emoji. Volby jdou kombinovat, server je vyřídí jedním dotazem.
      */
     suspend fun compose(
-        text: String,
+        text: ComposedText,
         styleName: String = "",
         translateTo: String = "",
         addEmojis: Boolean = false,
-    ): Result<String>
+    ): Result<ComposedText>
+
+    /** Podrobnosti stylu podle jména — i stylu, který uživatel nemá (z odkazu `t.me/…`). */
+    suspend fun style(name: String): Result<TextStyleDetails> = Result.failure(UnsupportedOperationException())
+
+    /** Přidá cizí vlastní styl mezi uživatelovy (`addTextCompositionStyle`). */
+    suspend fun addStyle(name: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+
+    /**
+     * Odebere vlastní styl z uživatelových. Styl, který uživatel sám založil, jde jen smazat
+     * ([deleteStyle]) — `removeTextCompositionStyle` ho nevezme.
+     */
+    suspend fun removeStyle(name: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+
+    /** Smaže vlastní styl, který uživatel založil — pro všechny, kdo si ho přidali. */
+    suspend fun deleteStyle(name: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+
+    /** Odkaz na styl ke sdílení (`getInternalLink`), např. `https://t.me/…`. */
+    suspend fun styleLink(name: String): Result<String> = Result.failure(UnsupportedOperationException())
 }
 
-/** Styl psaní od serveru: [name] se posílá zpátky, [title] je v jazyce aplikace od serveru. */
-data class TextStyleOption(val name: String, val title: String)
+/**
+ * Styl psaní od serveru: [name] se posílá zpátky, [title] je v jazyce aplikace od serveru.
+ * [customEmojiId] je ikona stylu (mají ji i výchozí); [isCustom] styl založil uživatel (on, nebo
+ * někdo, od koho si ho přidal), [isCreator] ho založil on sám.
+ */
+data class TextStyleOption(
+    val name: String,
+    val title: String,
+    val customEmojiId: Long? = null,
+    val isCustom: Boolean = false,
+    val isCreator: Boolean = false,
+)
+
+/**
+ * Styl s tím, co se o něm ukáže v náhledu z odkazu: [prompt] (jen vlastní styly), kolik lidí
+ * si ho přidalo ([installCount], 0 = neznámo) a příklad na anglickém textu ([example]).
+ */
+data class TextStyleDetails(
+    val option: TextStyleOption,
+    val prompt: String = "",
+    val installCount: Int = 0,
+    /** Jméno autora; `null`, když ho autor nechce ukázat nebo ho server nevydá. */
+    val creatorName: String? = null,
+    val example: TextStyleExample? = null,
+)
+
+/** Příklad stylu: text před ([source]) a po ([result]). */
+data class TextStyleExample(val source: String, val result: String)
 
 /** Opravený text ([text]) a tentýž text se změnami vyznačenými proti původnímu ([diff]). */
-data class FixedDraft(val text: String, val diff: DraftDiff)
+data class FixedDraft(val text: ComposedText, val diff: DraftDiff)
 
 /**
  * Text, ve kterém jsou vidět změny: [text] obsahuje i SMAZANÉ kusy (označené [DraftChange.Kind.Delete]),

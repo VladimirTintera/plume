@@ -83,6 +83,21 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import eu.tintera.plume.core.telegram.AiTextRepository
+import eu.tintera.plume.resources.delete_24dp
+import eu.tintera.plume.resources.rewrite_style_remove
+import eu.tintera.plume.resources.rewrite_style_link_copied
+import eu.tintera.plume.resources.rewrite_style_failed
+import eu.tintera.plume.resources.rewrite_style_delete_title
+import eu.tintera.plume.resources.rewrite_style_delete_text
+import eu.tintera.plume.resources.rewrite_style_delete
+import eu.tintera.plume.resources.rewrite_style_custom
+import eu.tintera.plume.resources.rewrite_style_copy_link
+import eu.tintera.plume.core.ui.ConfirmDialog
+import eu.tintera.plume.core.ui.CustomEmojiIcon
+import eu.tintera.plume.core.ui.TextClipboard
+import eu.tintera.plume.core.telegram.within
+import eu.tintera.plume.core.telegram.FormatSpan
+import eu.tintera.plume.core.telegram.ComposedText
 import eu.tintera.plume.core.telegram.DraftChange
 import eu.tintera.plume.core.telegram.DraftDiff
 import eu.tintera.plume.core.telegram.TextStyleOption
@@ -188,8 +203,18 @@ sealed interface RewriteState {
     /**
      * Hotovo. [text] je očištěný výstup ([cleanRewrite]); u opravy chyb navíc [diff] — tentýž
      * text i se smazanými kusy a vyznačenými změnami (od serveru, u opravy v telefonu z [draftDiff]).
+     * [formats] je formátování výsledku: server ho vrací posunuté na nový text, model v telefonu
+     * píše holý text a formátování nemá.
      */
-    data class Done(val choice: RewriteChoice, val text: String, val diff: DraftDiff? = null) : RewriteState
+    data class Done(
+        val choice: RewriteChoice,
+        val text: String,
+        val diff: DraftDiff? = null,
+        val formats: List<FormatSpan> = emptyList(),
+    ) : RewriteState {
+        /** Co „Použít" vloží do pole. */
+        val composed: ComposedText get() = ComposedText(text, formats)
+    }
 
     data object ModelMissing : RewriteState
 
@@ -214,6 +239,8 @@ class DraftRewriteViewModel(
     private val ai: OnDeviceAi,
     private val settings: AppSettings,
     private val aiText: AiTextRepository,
+    /** Kopírování odkazu na vlastní styl. */
+    private val clipboard: TextClipboard? = null,
     /** Překlad v telefonu; `null` = platforma ho nemá (iOS, desktop). */
     private val translator: OnDeviceTranslator? = null,
     private val languageDetector: LanguageDetector = LanguageDetector { null },
@@ -229,6 +256,43 @@ class DraftRewriteViewModel(
 
     /** Styly psaní od serveru Telegramu; prázdné = nabízí se jen oprava chyb. */
     val serverStyles: StateFlow<List<TextStyleOption>> = aiText.styles
+
+    private val _styleNotice = MutableStateFlow<UiText?>(null)
+
+    /** Hláška ke správě vlastního stylu (odkaz zkopírován, nepovedlo se); `null` = nic. */
+    val styleNotice: StateFlow<UiText?> = _styleNotice.asStateFlow()
+
+    /** Zkopíruje odkaz na vlastní styl — ten se dá poslat, kdo ho otevře, může si ho přidat. */
+    fun copyStyleLink(style: TextStyleOption) {
+        viewModelScope.launch {
+            aiText.styleLink(style.name).fold(
+                onSuccess = { link ->
+                    clipboard?.copy(link)
+                    _styleNotice.value = if (clipboard?.confirmsCopy == true) null else UiText(Res.string.rewrite_style_link_copied)
+                },
+                onFailure = { failure ->
+                    logger.w(failure) { "Odkaz na styl psaní se nepodařilo vytvořit" }
+                    _styleNotice.value = failure.userMessage(Res.string.rewrite_style_failed)
+                },
+            )
+        }
+    }
+
+    /**
+     * Odebere vlastní styl z nabídky. Styl, který uživatel sám založil, jde jen SMAZAT — pro
+     * všechny, kdo si ho přidali (`removeTextCompositionStyle` ho nevezme); potvrzuje to sheet.
+     * Nabídka se změní sama, server pošle nový seznam stylů updatem.
+     */
+    fun removeStyle(style: TextStyleOption) {
+        viewModelScope.launch {
+            (if (style.isCreator) aiText.deleteStyle(style.name) else aiText.removeStyle(style.name))
+                .onSuccess { _styleNotice.value = null }
+                .onFailure { failure ->
+                    logger.w(failure) { "Styl psaní se nepodařilo odebrat" }
+                    _styleNotice.value = failure.userMessage(Res.string.rewrite_style_failed)
+                }
+        }
+    }
 
     /** Přepis modelem v zařízení: jen se zapnutou AI a na zařízení, které model má nebo mít může. */
     val available: StateFlow<Boolean> = combine(
@@ -284,8 +348,12 @@ class DraftRewriteViewModel(
         }
     }
 
-    /** Přepíše [text] volbou [choice]. Vždy z PŮVODNÍHO textu, ne z předchozího přepisu. */
-    fun rewrite(text: String, choice: RewriteChoice) {
+    /**
+     * Přepíše koncept [draft] volbou [choice]. Vždy z PŮVODNÍHO textu, ne z předchozího přepisu.
+     * Server dostane koncept i s formátováním, model v telefonu jen text.
+     */
+    fun rewrite(draft: ComposedText, choice: RewriteChoice) {
+        val text = draft.text
         job?.cancel()
         if (_tone.value == ToneState.Checking) {
             toneJob?.cancel()
@@ -296,14 +364,17 @@ class DraftRewriteViewModel(
             when (choice) {
                 is RewriteChoice.Local -> rewriteLocally(text, choice)
                 is RewriteChoice.LocalTranslate -> translateLocally(text, choice, download = false)
-                RewriteChoice.ServerFix -> aiText.fix(text).fold(
-                    onSuccess = { fixed -> _state.value = RewriteState.Done(choice, fixed.text.trim(), fixed.diff) },
+                RewriteChoice.ServerFix -> aiText.fix(draft).fold(
+                    onSuccess = { fixed ->
+                        val result = fixed.text.trimmed()
+                        _state.value = RewriteState.Done(choice, result.text, fixed.diff, result.formats)
+                    },
                     onFailure = { failure -> serverFailed(choice, failure) },
                 )
-                is RewriteChoice.ServerStyle -> composeOnServer(choice) { aiText.compose(text, styleName = choice.style.name) }
+                is RewriteChoice.ServerStyle -> composeOnServer(choice) { aiText.compose(draft, styleName = choice.style.name) }
                 is RewriteChoice.ServerTranslate ->
-                    composeOnServer(choice) { aiText.compose(text, translateTo = choice.languageCode) }
-                RewriteChoice.ServerEmoji -> composeOnServer(choice) { aiText.compose(text, addEmojis = true) }
+                    composeOnServer(choice) { aiText.compose(draft, translateTo = choice.languageCode) }
+                RewriteChoice.ServerEmoji -> composeOnServer(choice) { aiText.compose(draft, addEmojis = true) }
             }
         }
     }
@@ -366,13 +437,15 @@ class DraftRewriteViewModel(
     }
 
     /** Přepis na serveru (`composeTextWithAi`): prázdný výsledek je selhání, ne „nic se nezměnilo". */
-    private suspend fun composeOnServer(choice: RewriteChoice, request: suspend () -> Result<String>) {
+    private suspend fun composeOnServer(choice: RewriteChoice, request: suspend () -> Result<ComposedText>) {
         request().fold(
-            onSuccess = { result ->
-                _state.value = if (result.isBlank()) {
+            onSuccess = { composed ->
+                // Oříznout i s formátováním: rozsahy se posunou o to, co zmizelo zepředu.
+                val result = composed.trimmed()
+                _state.value = if (result.text.isBlank()) {
                     RewriteState.Failed(choice, UiText(Res.string.rewrite_failed))
                 } else {
-                    RewriteState.Done(choice, result.trim())
+                    RewriteState.Done(choice, result.text, formats = result.formats)
                 }
             },
             onFailure = { failure -> serverFailed(choice, failure) },
@@ -438,6 +511,7 @@ class DraftRewriteViewModel(
         toneJob = null
         _state.value = RewriteState.Idle
         _tone.value = ToneState.Unknown
+        _styleNotice.value = null
     }
 }
 
@@ -452,8 +526,8 @@ internal class DraftRewrite(
     val viewModel: DraftRewriteViewModel,
     private val available: State<Boolean>,
 ) {
-    /** Text, který se přepisuje; `null` = sheet zavřený. */
-    var source by mutableStateOf<String?>(null)
+    /** Koncept, který se přepisuje (i s formátováním); `null` = sheet zavřený. */
+    var source by mutableStateOf<ComposedText?>(null)
         private set
 
     /** Smí text na server Telegramu? Ne v tajném chatu; nastavuje vstupní pole. */
@@ -473,8 +547,8 @@ internal class DraftRewrite(
      */
     val offered: Boolean get() = available.value || serverAllowed || viewModel.translatesOnDevice
 
-    fun open(text: String) {
-        source = text
+    fun open(draft: ComposedText) {
+        source = draft
     }
 
     fun close() {
@@ -500,8 +574,9 @@ internal fun rememberDraftRewrite(serverAllowed: Boolean): DraftRewrite {
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (String) -> Unit) {
-    val source = rewrite.source ?: return
+internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (ComposedText) -> Unit) {
+    val draft = rewrite.source ?: return
+    val source = draft.text
     val state by rewrite.viewModel.state.collectAsStateWithLifecycle()
     val tone by rewrite.viewModel.tone.collectAsStateWithLifecycle()
     // Tón se zjišťuje sám po otevření: je to dotaz „jak to zní", který si uživatel otevřením
@@ -533,7 +608,7 @@ internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (String) -> Unit) {
         ) {
             SheetTitle(stringResource(Res.string.rewrite_title))
             Text(
-                source,
+                formattedDraft(draft),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 6,
@@ -552,7 +627,7 @@ internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (String) -> Unit) {
                             val option = RewriteChoice.Local(option)
                             FilterChip(
                                 selected = option == choice,
-                                onClick = { rewrite.viewModel.rewrite(source, option) },
+                                onClick = { rewrite.viewModel.rewrite(draft, option) },
                                 label = { Text(stringResource(option.style.label)) },
                                 shapes = FilterChipDefaults.shapes(),
                             )
@@ -570,7 +645,7 @@ internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (String) -> Unit) {
                 ChoiceRow(title = Res.string.rewrite_on_server.takeIf { local }) {
                     FilterChip(
                         selected = choice == RewriteChoice.ServerFix,
-                        onClick = { rewrite.viewModel.rewrite(source, RewriteChoice.ServerFix) },
+                        onClick = { rewrite.viewModel.rewrite(draft, RewriteChoice.ServerFix) },
                         label = { Text(stringResource(Res.string.rewrite_server_fix)) },
                         shapes = FilterChipDefaults.shapes(),
                     )
@@ -580,7 +655,7 @@ internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (String) -> Unit) {
                     )
                     FilterChip(
                         selected = choice == RewriteChoice.ServerEmoji,
-                        onClick = { rewrite.viewModel.rewrite(source, RewriteChoice.ServerEmoji) },
+                        onClick = { rewrite.viewModel.rewrite(draft, RewriteChoice.ServerEmoji) },
                         label = { Text(stringResource(Res.string.rewrite_server_emoji)) },
                         shapes = FilterChipDefaults.shapes(),
                     )
@@ -588,8 +663,10 @@ internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (String) -> Unit) {
                         val option = RewriteChoice.ServerStyle(style)
                         FilterChip(
                             selected = option == choice,
-                            onClick = { rewrite.viewModel.rewrite(source, option) },
+                            onClick = { rewrite.viewModel.rewrite(draft, option) },
                             label = { Text(style.title) },
+                            // Ikonu stylu (vlastní emoji) mají výchozí i vlastní styly.
+                            leadingIcon = style.customEmojiId?.let { id -> { CustomEmojiIcon(id, FilterChipDefaults.IconSize) } },
                             shapes = FilterChipDefaults.shapes(),
                         )
                     }
@@ -604,7 +681,7 @@ internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (String) -> Unit) {
                 )
                 is RewriteState.Working -> RewriteResult(s.text, working = true)
                 is RewriteState.Done -> {
-                    RewriteResult(s.text, working = false, diff = s.diff)
+                    RewriteResult(s.text, working = false, diff = s.diff, formats = s.formats)
                     if (s.text == source.trim()) {
                         Text(
                             stringResource(Res.string.rewrite_unchanged),
@@ -652,12 +729,17 @@ internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (String) -> Unit) {
                 }
             }
 
+            // Vybraný vlastní styl jde sdílet odkazem a odebrat z nabídky.
+            ((choice as? RewriteChoice.ServerStyle)?.style)?.takeIf { it.isCustom }?.let { style ->
+                CustomStyleActions(style, rewrite.viewModel)
+            }
+
             val close = stringResource(Res.string.common_close)
             val use = stringResource(Res.string.rewrite_use)
             val done = state as? RewriteState.Done
             val canUse = done != null && done.text != source.trim()
             val onUseClick = {
-                done?.let { onUse(it.text) }
+                done?.let { onUse(it.composed) }
                 rewrite.close()
             }
             ActionButtonGroup(
@@ -700,7 +782,7 @@ internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (String) -> Unit) {
             onPick = { code ->
                 pickLanguageFor = null
                 rewrite.viewModel.rewrite(
-                    source,
+                    draft,
                     if (device) RewriteChoice.LocalTranslate(code) else RewriteChoice.ServerTranslate(code),
                 )
             },
@@ -774,7 +856,7 @@ private fun diffText(diff: DraftDiff): AnnotatedString {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun RewriteResult(text: String, working: Boolean, diff: DraftDiff? = null) {
+private fun RewriteResult(text: String, working: Boolean, diff: DraftDiff? = null, formats: List<FormatSpan> = emptyList()) {
     Surface(
         shape = ShapeDefaults.Large,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -791,12 +873,80 @@ private fun RewriteResult(text: String, working: Boolean, diff: DraftDiff? = nul
                     if (diff != null && diff.changes.isNotEmpty()) {
                         Text(diffText(diff), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                     } else {
-                        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            formattedDraft(ComposedText(text, formats)),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
                     }
                 }
             }
             if (working) LoadingIndicator(Modifier.size(32.dp))
         }
+    }
+}
+
+/**
+ * Koncept i s formátováním, jak ho kreslí pole ([draftSpanStyle]) — ať je před „Použít" vidět,
+ * že tučné a odkazy přepis přežily.
+ */
+@Composable
+private fun formattedDraft(draft: ComposedText): AnnotatedString {
+    val content = MaterialTheme.colorScheme.onSurface
+    val accent = MaterialTheme.colorScheme.primary
+    return remember(draft, content, accent) {
+        buildAnnotatedString {
+            append(draft.text)
+            draft.formats.within(draft.text.length).forEach { span ->
+                span.format.draftSpanStyle(content, accent)?.let { addStyle(it, span.start, span.end) }
+            }
+        }
+    }
+}
+
+/**
+ * Správa vybraného vlastního stylu: odkaz ke sdílení a odebrání (založený uživatelem jde jen
+ * smazat, pro všechny — potvrzuje se).
+ */
+@Composable
+private fun CustomStyleActions(style: TextStyleOption, viewModel: DraftRewriteViewModel) {
+    val notice by viewModel.styleNotice.collectAsStateWithLifecycle()
+    var confirmDelete by remember(style.name) { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(Res.string.rewrite_style_custom),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { viewModel.copyStyleLink(style) }, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(Res.string.rewrite_style_copy_link))
+            }
+            TextButton(
+                onClick = { if (style.isCreator) confirmDelete = true else viewModel.removeStyle(style) },
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Text(stringResource(if (style.isCreator) Res.string.rewrite_style_delete else Res.string.rewrite_style_remove))
+            }
+        }
+        notice?.let { text ->
+            Text(text.resolve(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = stringResource(Res.string.rewrite_style_delete_title, style.title),
+            text = stringResource(Res.string.rewrite_style_delete_text),
+            confirmLabel = stringResource(Res.string.rewrite_style_delete),
+            onConfirm = {
+                confirmDelete = false
+                viewModel.removeStyle(style)
+            },
+            onDismiss = { confirmDelete = false },
+            icon = Res.drawable.delete_24dp,
+            destructive = true,
+        )
     }
 }
 

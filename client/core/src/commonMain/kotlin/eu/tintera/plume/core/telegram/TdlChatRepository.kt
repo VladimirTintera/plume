@@ -58,6 +58,7 @@ import dev.g000sha256.tdl.dto.ChatJoinResultSuccess
 import dev.g000sha256.tdl.dto.InviteLinkChatTypeChannel
 import dev.g000sha256.tdl.dto.InternalLinkTypeStickerSet
 import dev.g000sha256.tdl.dto.InternalLinkTypeStory
+import dev.g000sha256.tdl.dto.InternalLinkTypeTextCompositionStyle
 import dev.g000sha256.tdl.dto.LoginUrlInfoRequestConfirmation
 import dev.g000sha256.tdl.dto.LoginUrlInfoOpen
 import dev.g000sha256.tdl.dto.InternalLinkTypeBotStart
@@ -1234,6 +1235,8 @@ class TdlChatRepository(
                 client.searchPublicChat(username = type.storyPosterUsername).toResult().map {
                     InternalLink.Story(posterChatId = it.id, storyId = type.storyId)
                 }
+
+            is InternalLinkTypeTextCompositionStyle -> Result.success(InternalLink.WritingStyle(type.styleName))
 
             is InternalLinkTypeAuthenticationCode -> Result.success(InternalLink.LoginWarning(LoginLinkKind.Code))
             is InternalLinkTypeQrCodeAuthentication -> Result.success(InternalLink.LoginWarning(LoginLinkKind.QrCode))

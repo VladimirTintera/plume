@@ -795,6 +795,8 @@ data class ConversationState(
     val liveLocations: List<ChatMessage> = emptyList(),
     /** Jednorázová událost: otevřít sheet sady samolepek z odkazu `t.me/addstickers/…`. */
     val openStickerSet: Long? = null,
+    /** Jednorázová událost: otevřít náhled stylu psaní z odkazu (`InternalLink.WritingStyle`). */
+    val openWritingStyle: String? = null,
     /** Běží přidání ke skupině / kanálu ([ConversationViewModel.join]). */
     val joining: Boolean = false,
     /** Běží odblokování protějšku z lišty místo pole ([ConversationViewModel.unblock]). */

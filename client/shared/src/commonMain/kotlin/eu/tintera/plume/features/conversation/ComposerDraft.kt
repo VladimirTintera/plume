@@ -282,7 +282,16 @@ internal data class FormattingTransformation(
         }
     }
 
-    private fun TextFormat.fieldStyle(): SpanStyle? = when (this) {
+    private fun TextFormat.fieldStyle(): SpanStyle? =
+        // Průhledná barva skryje i barevné emoji: písmo emoji kreslí přes barvu s její alfou.
+        if (this == TextFormat.CustomEmoji && hideCustomEmoji) SpanStyle(color = Color.Transparent) else draftSpanStyle(contentColor, accentColor)
+}
+
+/**
+ * Jak se formát konceptu kreslí mimo zprávu: v poli a v náhledu přepisu (`DraftRewriteSheet`).
+ * Vlastní emoji tu styl nemá — zástupné emoji zůstává vidět.
+ */
+internal fun TextFormat.draftSpanStyle(contentColor: Color, accentColor: Color): SpanStyle? = when (this) {
         TextFormat.Bold -> SpanStyle(fontWeight = FontWeight.Bold)
         TextFormat.Italic -> SpanStyle(fontStyle = FontStyle.Italic)
         TextFormat.Underline -> SpanStyle(textDecoration = TextDecoration.Underline)
@@ -293,9 +302,7 @@ internal data class FormattingTransformation(
         TextFormat.Quote, TextFormat.ExpandableQuote -> SpanStyle(background = accentColor.copy(alpha = QUOTE_FIELD_ALPHA))
         // Jako odkaz ve zprávě: akcent a podtržení (podtržení nese odlišení i tam, kde barva splývá).
         TextFormat.Link -> SpanStyle(color = accentColor, textDecoration = TextDecoration.Underline)
-        // Průhledná barva skryje i barevné emoji: písmo emoji kreslí přes barvu s její alfou.
-        TextFormat.CustomEmoji -> if (hideCustomEmoji) SpanStyle(color = Color.Transparent) else null
-    }
+        TextFormat.CustomEmoji -> null
 }
 
 /** Podklad spoileru v poli — výraznější než kód, aby se ty dva nepletly i bez strojového písma. */

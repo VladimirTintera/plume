@@ -2471,6 +2471,26 @@
     <string name="rewrite_server_translate">Translate…</string>
     <string name="rewrite_server_translate_to">Translate: %1$s</string>
     <string name="rewrite_server_emoji">Add emoji</string>
+    <string name="rewrite_style_custom">Custom style</string>
+    <string name="rewrite_style_copy_link">Copy link</string>
+    <string name="rewrite_style_remove">Remove</string>
+    <string name="rewrite_style_delete">Delete</string>
+    <string name="rewrite_style_delete_title">Delete style “%1$s”?</string>
+    <string name="rewrite_style_delete_text">It will also disappear for everyone who added it.</string>
+    <string name="rewrite_style_link_copied">Link copied</string>
+    <string name="rewrite_style_failed">Couldn't change the style.</string>
+    <string name="writing_style_by">by %1$s</string>
+    <plurals name="writing_style_installs">
+        <item quantity="one">used by %1$d person</item>
+        <item quantity="other">used by %1$d people</item>
+    </plurals>
+    <string name="writing_style_prompt">Instructions for the AI</string>
+    <string name="writing_style_example">Example (in English)</string>
+    <string name="writing_style_add">Add style</string>
+    <string name="writing_style_remove">Remove style</string>
+    <string name="writing_style_added">Added. You'll find it under Check and rewrite in the send button menu.</string>
+    <string name="writing_style_load_failed">Couldn't load the style.</string>
+    <string name="writing_style_action_failed">Couldn't change your styles.</string>
     <string name="rewrite_translate_disclaimer">Translated on your phone, your message stays on it. Read it before sending.</string>
     <string name="rewrite_server_disclaimer">Telegram edits the text on its servers. Read it before sending.</string>
     <string name="rewrite_server_failed">Telegram couldn't edit the text. Try again in a moment.</string>
