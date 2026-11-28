@@ -1,5 +1,10 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.resources.voice_preview_transcript_empty
+import eu.tintera.plume.resources.transcript_premium_required
+import eu.tintera.plume.resources.transcript_failed
+import eu.tintera.plume.core.telegram.userMessage
+import eu.tintera.plume.core.telegram.SPEECH_FILE_MAX_BYTES
 import eu.tintera.plume.core.accounts.AccountSlot
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.audio.MediaCapture
@@ -266,7 +271,55 @@ internal class ConversationRecorder(
                 reportRecordingLost(tooShort)
                 return@launch
             }
-            _voicePreview.value = VoicePreview(recorded, canContinue = voiceRecorder.canContinue(recorded))
+            _voicePreview.value = VoicePreview(
+                recorded,
+                canContinue = voiceRecorder.canContinue(recorded),
+                canTranscribe = transcribable(recorded.path),
+            )
+        }
+    }
+
+    /**
+     * Jde nahrávku přepsat serverem (`recognizeSpeechInFile`)? Jen Ogg/Opus do 1 MB — M4A ze
+     * staršího Androidu TDLib nevezme — a ne v tajném chatu (text by odešel na server).
+     */
+    private fun transcribable(path: String): Boolean {
+        if (state.value.info?.isSecret == true || !path.endsWith(".ogg", ignoreCase = true)) return false
+        val size = runCatching { FileSystem.SYSTEM.metadata(path.toPath()).size }.getOrNull() ?: return false
+        return size in 1..SPEECH_FILE_MAX_BYTES
+    }
+
+    /**
+     * Přepíše náhled hlasovky serverem a ukáže ho nad pruhem — rozpracovaný průběžně, pak hotový.
+     * Mezitím zahozený nebo jiný náhled výsledek nedostane (porovnává se nahrávka).
+     */
+    fun transcribeVoicePreview() {
+        val preview = _voicePreview.value ?: return
+        val voice = preview.voice ?: return
+        if (!preview.canTranscribe || preview.transcript is VoicePreviewTranscript.Pending) return
+        fun update(transcript: VoicePreviewTranscript) = _voicePreview.update { current ->
+            if (current?.voice !== voice) current else current.withTranscript(transcript)
+        }
+        update(VoicePreviewTranscript.Pending(""))
+        scope.launch {
+            repository.recognizeSpeechInFile(voice.path) { partial -> update(VoicePreviewTranscript.Pending(partial)) }
+                .onSuccess { text ->
+                    update(
+                        if (text.isBlank()) {
+                            VoicePreviewTranscript.Failed(UiText(Res.string.voice_preview_transcript_empty))
+                        } else {
+                            VoicePreviewTranscript.Done(text.trim())
+                        },
+                    )
+                }
+                .onFailure { failure ->
+                    val message = if (failure.message?.contains(PREMIUM_REQUIRED) == true) {
+                        UiText(Res.string.transcript_premium_required)
+                    } else {
+                        failure.userMessage(Res.string.transcript_failed)
+                    }
+                    update(VoicePreviewTranscript.Failed(message))
+                }
         }
     }
 
@@ -476,3 +529,6 @@ internal class ConversationRecorder(
         discardVideoNotePreview()
     }
 }
+
+/** Účet bez Premium a bez zkušebních přepisů (konstanta od serveru, jako u přepisu zprávy). */
+private const val PREMIUM_REQUIRED = "PREMIUM_ACCOUNT_REQUIRED"

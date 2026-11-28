@@ -3695,6 +3695,9 @@
     <string name="transcript_models_and">%1$s a %2$s</string>
     <string name="transcript_download_language">Bez Premium přepíše řeč systém telefonu, jen mu chybí čeština pro rozpoznávání v zařízení.</string>
     <string name="transcript_download_language_action">Stáhnout češtinu</string>
+    <string name="voice_preview_transcribe">Přepsat do textu</string>
+    <string name="voice_preview_use_transcript">Poslat jako text</string>
+    <string name="voice_preview_transcript_empty">V nahrávce nebyla rozpoznána žádná řeč</string>
     <string name="transcript_fix">Opravit pomocí AI</string>
     <string name="transcript_fixed_label">Opravila AI Telegramu</string>
     <string name="transcript_fix_failed">Přepis se nepodařilo opravit</string>

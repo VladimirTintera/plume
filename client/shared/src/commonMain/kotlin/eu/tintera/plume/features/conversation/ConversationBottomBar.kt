@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.transcribeOffer
+import eu.tintera.plume.core.telegram.TranscribeOffer
 import org.koin.compose.koinInject
 import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.shortcuts.shortcutQueryAt
@@ -715,6 +717,17 @@ internal fun ConversationBottomBar(
                 onContinue = {
                     haptics.toggle(on = true)
                     viewModel.continueVoicePreview()
+                },
+                // Přepis souboru serverem: jako u přepisu zprávy jen s Premium nebo zkušebními
+                // přepisy; model v telefonu soubor nepřepíše (přepisuje zprávy, ne nahrávky).
+                onTranscribe = viewModel::transcribeVoicePreview.takeIf {
+                    val context = viewModel.transcribeContext.value
+                    preview.canTranscribe &&
+                        transcribeOffer(context.isPremium, context.trial, preview.voice?.durationSeconds ?: 0) == TranscribeOffer.Available
+                },
+                onUseTranscript = { text ->
+                    composer.fill(text, emptyList())
+                    viewModel.discardVoicePreview()
                 },
             )
         },

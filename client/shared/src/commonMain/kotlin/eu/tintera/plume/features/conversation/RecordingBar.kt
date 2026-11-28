@@ -1,5 +1,17 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.resources.voice_preview_use_transcript
+import eu.tintera.plume.resources.voice_preview_transcribe
+import eu.tintera.plume.resources.transcript_pending
+import eu.tintera.plume.resources.edit_note_24dp
+import eu.tintera.plume.resources.speech_to_text_24dp
+import eu.tintera.plume.core.ui.resolve
+import eu.tintera.plume.core.ui.rememberRestoringScrollState
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.Canvas
 import eu.tintera.plume.ui.components.Waveform
 import eu.tintera.plume.ui.model.formatDuration
@@ -199,10 +211,14 @@ fun VoicePreviewBar(
      * ([VoicePreview.canContinue] — M4A ze staršího Androidu ne).
      */
     onContinue: (() -> Unit)? = null,
+    /** Přepsat náhled serverem; tlačítko jen do chvíle, než přepis je (nepovedený jde zkusit znovu). */
+    onTranscribe: (() -> Unit)? = null,
 ) {
     val current = playback()
     val voice = preview.voice
     val continuable = onContinue != null && voice != null && preview.canContinue
+    val transcribable = onTranscribe != null && voice != null &&
+        (preview.transcript == null || preview.transcript is VoicePreviewTranscript.Failed)
     val accent = accentOn(
         background = MaterialTheme.colorScheme.tertiaryContainer,
         accent = MaterialTheme.colorScheme.tertiary,
@@ -258,6 +274,15 @@ fun VoicePreviewBar(
             text = formatDuration(seconds),
             style = MaterialTheme.typography.bodyLarge.tabularNumbers(),
         )
+        if (transcribable) {
+            IconButton(onClick = onTranscribe, shapes = IconButtonDefaults.shapes()) {
+                Icon(
+                    painterResource(Res.drawable.speech_to_text_24dp),
+                    contentDescription = stringResource(Res.string.voice_preview_transcribe),
+                    tint = accent,
+                )
+            }
+        }
         /*
          * Mikrofon na konci pruhu, na místě ■ z nahrávání: to je ta cesta zpátky. Nahrávání pak
          * pokračuje od konce náhledu a odejde jako jedna hlasovka. Dokud se nahrávka dokončuje,
@@ -350,3 +375,40 @@ private const val LIVE_LEVEL_BARS = 40
 
 /** Kam až nápověda „přejetím zrušíš" odjede, než zmizí. */
 private val SLIDE_HINT_TRAVEL = 48.dp
+
+/**
+ * Přepis náhledu hlasovky nad pruhem: rozpracovaný (ztlumeně, jak přichází), hotový s „Poslat
+ * jako text" — přepis jde do pole místo hlasovky a dá se upravit —, nebo proč se nepovedl.
+ * Dlouhý přepis se posouvá, aby karta nepřerostla obrazovku.
+ */
+@Composable
+internal fun VoicePreviewTranscriptBlock(transcript: VoicePreviewTranscript, onUse: (String) -> Unit) {
+    val muted = LocalContentColor.current.copy(alpha = 0.7f)
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+        val (text, color) = when (transcript) {
+            is VoicePreviewTranscript.Pending -> transcript.partial.ifBlank { stringResource(Res.string.transcript_pending) } to muted
+            is VoicePreviewTranscript.Done -> transcript.text to LocalContentColor.current
+            is VoicePreviewTranscript.Failed -> transcript.message.resolve() to muted
+        }
+        Text(
+            text = text,
+            color = color,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.heightIn(max = TRANSCRIPT_MAX_HEIGHT).verticalScroll(rememberRestoringScrollState()),
+        )
+        if (transcript is VoicePreviewTranscript.Done) {
+            TextButton(
+                onClick = { onUse(transcript.text) },
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Icon(painterResource(Res.drawable.edit_note_24dp), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(Res.string.voice_preview_use_transcript))
+            }
+        }
+    }
+}
+
+private val TRANSCRIPT_MAX_HEIGHT = 160.dp

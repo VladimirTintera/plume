@@ -236,6 +236,24 @@ v `RecordControls.kt`, rozhodnutí o tahu čistá funkce `recordDragOutcome` (te
     Ověřeno na emulátoru: dva úseky, odeslaný soubor má podle granule v Oggu 35,1 s, tedy oba
     (délku v Bot API hlásíme sami, ta nic nedokazuje). iOS jen přeložené.
   - Ověřeno na emulátoru uživatelem (nahrát, zamknout, ■, přehrát, odeslat). iOS jen přeložené.
+- **Náhled jde přepsat serverem** (tlačítko „Přepsat do textu" v pruhu náhledu,
+  `recognizeSpeechInFile`, TDLib 1.8.70; `ConversationRecorder.transcribeVoicePreview`,
+  `ConversationRepository.recognizeSpeechInFile`, testy v `ConversationRecorderTest`). Přepis je
+  nad pruhem — rozpracovaný průběžně (`updateSpeechRecognitionInFile` s vlastním
+  `recognitionId`, odběr jen po dobu volání a založený DŘÍV než dotaz), hotový s **„Poslat jako
+  text"**: přepis jde do pole (`ComposerDraft.fill`) a nahrávka se zahodí, takže se dá upravit
+  a poslat textem.
+  - **Jen Ogg/Opus do 1 MB a ne v tajném chatu** (`VoicePreview.canTranscribe`, rozhoduje
+    nahrávač podle souboru): M4A ze staršího Androidu TDLib nevezme. Minuta Opusu při 32 kbit/s
+    má kolem 240 kB, limit tedy pustí i několikaminutovou hlasovku.
+  - **Tlačítko jen tam, kde server přepisuje** (`transcribeOffer` = `Available`: Premium, nebo
+    zbývající zkušební přepisy). Model v telefonu soubor nepřepisuje — `OnDeviceTranscription`
+    pracuje se soubory zpráv (`fileId`); náhled je mimo.
+  - **Ověřeno na emulátoru sondou** (necommituje se): Ogg/Opus z `ffmpeg` podstrčený do cache
+    aplikace, `recognizeSpeechInFile` na účtu bez Premium vrátil `PREMIUM_ACCOUNT_REQUIRED` —
+    soubor TDLib vzala a dotaz došel na server; tlačítko se takovému účtu správně neukáže.
+    **Skutečný přepis neověřený** (chce Premium nebo zkušební přepisy, testovací účty je nemají),
+    stejně jako vzhled bloku s přepisem a „Poslat jako text" na zařízení; iOS a desktop jen přeložené.
 - **`VoiceRecorder` není vláknově bezpečný — jeho rozsah musí běžet na vlákně volajícího.**
   V aplikaci je to `viewModelScope` (`Main`), takže tik úrovní a `finish` se nepotkají.
   `VoiceRecorderContinueTest` mu ale dával `Dispatchers.Default` a při plném `jvmTest` občas

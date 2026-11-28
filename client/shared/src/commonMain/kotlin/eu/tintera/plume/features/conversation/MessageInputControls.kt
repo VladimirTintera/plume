@@ -201,6 +201,10 @@ internal data class VoicePreviewControls(
     val onSeek: (Float) -> Unit,
     val onDiscard: () -> Unit,
     val onContinue: () -> Unit,
+    /** Přepsat náhled serverem; `null` = přepis tu nejde (formát, tajný chat, účet bez přepisů). */
+    val onTranscribe: (() -> Unit)? = null,
+    /** Hotový přepis do pole místo hlasovky („Poslat jako text"). */
+    val onUseTranscript: (String) -> Unit = {},
 )
 
 /** Zastavené kolečko; samo hraje v kruhu nad konverzací, karta ukazuje jen ovládání. */

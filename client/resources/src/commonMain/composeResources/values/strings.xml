@@ -3570,6 +3570,9 @@
     <string name="transcript_models_and">%1$s and %2$s</string>
     <string name="transcript_download_language">Without Premium, your phone can transcribe on its own. It just needs the offline English speech pack.</string>
     <string name="transcript_download_language_action">Download English</string>
+    <string name="voice_preview_transcribe">Transcribe</string>
+    <string name="voice_preview_use_transcript">Send as text</string>
+    <string name="voice_preview_transcript_empty">No speech was recognized</string>
     <string name="transcript_fix">Fix with AI</string>
     <string name="transcript_fixed_label">Fixed by Telegram AI</string>
     <string name="transcript_fix_failed">Couldn't fix the transcript</string>

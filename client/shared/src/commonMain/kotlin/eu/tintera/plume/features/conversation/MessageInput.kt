@@ -576,6 +576,9 @@ internal fun MessageInput(
                         },
                     )
                 } else if (voicePreview != null) {
+                    voicePreview.preview.transcript?.let { transcript ->
+                        VoicePreviewTranscriptBlock(transcript, onUse = voicePreview.onUseTranscript)
+                    }
                     VoicePreviewBar(
                         preview = voicePreview.preview,
                         playback = voicePreview.playback,
@@ -587,6 +590,7 @@ internal fun MessageInput(
                             recordLocked = true
                             voicePreview.onContinue()
                         },
+                        onTranscribe = voicePreview.onTranscribe,
                     )
                 } else if (recording.isRecording) {
                     RecordingBar(
