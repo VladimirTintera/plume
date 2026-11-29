@@ -56,6 +56,8 @@ data class ConversationNavigation(
     val onOpenInsights: (() -> Unit)? = null,
     /** Místa v chatu (třetí panel); `null` = vlákno, téma. */
     val onOpenPlaces: (() -> Unit)? = null,
+    /** Export chatu (třetí panel); `null` = vlákno, téma — exportuje se celý chat. */
+    val onOpenExport: (() -> Unit)? = null,
     /** Profil jiného chatu nad konverzací — odesílatel ze skupiny, na jehož tvář se ťuklo. */
     val onOpenUserProfile: (chatId: Long) -> Unit,
     /** Statistika příspěvku v kanálu z „Informace o zprávě" (jen pro správce, `canGetStatistics`). */

@@ -32,6 +32,7 @@ import eu.tintera.plume.features.profile.EventLogViewModel
 import eu.tintera.plume.features.statistics.ChatStatisticsViewModel
 import eu.tintera.plume.features.chatinsights.ChatInsightsViewModel
 import eu.tintera.plume.features.places.ChatPlacesViewModel
+import eu.tintera.plume.features.chatexport.ChatExportViewModel
 import eu.tintera.plume.features.digest.ChannelDigestCache
 import eu.tintera.plume.features.digest.ChannelDigestViewModel
 import eu.tintera.plume.features.statistics.PostStatisticsViewModel
@@ -848,6 +849,11 @@ fun appAccountModule() = module {
 
     viewModel { parameters ->
         ChatPlacesViewModel(chatId = parameters.get(), repository = get(), jumpRequests = get())
+    }
+
+    // Výslovně: konstruktor má výchozí parametry (souborový systém, hodiny), viz Gotchas v CLAUDE.md.
+    viewModel { parameters ->
+        ChatExportViewModel(chatId = parameters.get(), repository = get(), files = get(), accounts = get())
     }
 
     single { ChannelDigestCache() }

@@ -5358,4 +5358,47 @@
         <item quantity="few">%1$d chaty</item>
         <item quantity="other">%1$d chatů</item>
     </plurals>
+    <string name="chat_export_title">Exportovat chat</string>
+    <string name="chat_export_intro">Uloží celou historii do archivu ZIP: chat.html ke čtení v prohlížeči a result.json ve formátu Telegram Desktopu.</string>
+    <string name="chat_export_photos">Přibalit fotky</string>
+    <string name="chat_export_photos_hint">Videa, hlasovky a soubory jsou jen popsané.</string>
+    <string name="chat_export_start">Exportovat</string>
+    <string name="chat_export_walking">Procházím historii…</string>
+    <string name="chat_export_packing">Balím archiv…</string>
+    <plurals name="chat_export_messages">
+        <item quantity="one">%1$d zpráva</item>
+        <item quantity="few">%1$d zprávy</item>
+        <item quantity="other">%1$d zpráv</item>
+    </plurals>
+    <plurals name="chat_export_photos_count">
+        <item quantity="one">%1$d fotka</item>
+        <item quantity="few">%1$d fotky</item>
+        <item quantity="other">%1$d fotek</item>
+    </plurals>
+    <plurals name="chat_export_skipped">
+        <item quantity="one">%1$d zprávu exportovat nejde (ochrana obsahu nebo mizející média).</item>
+        <item quantity="few">%1$d zprávy exportovat nejde (ochrana obsahu nebo mizející média).</item>
+        <item quantity="other">%1$d zpráv exportovat nejde (ochrana obsahu nebo mizející média).</item>
+    </plurals>
+    <string name="chat_export_pair">%1$s · %2$s</string>
+    <string name="chat_export_done_title">Export je hotový</string>
+    <string name="chat_export_save">Uložit</string>
+    <string name="chat_export_share">Sdílet</string>
+    <string name="chat_export_again">Exportovat znovu</string>
+    <string name="chat_export_saved">Export je uložený</string>
+    <string name="chat_export_save_failed">Export se nepodařilo uložit</string>
+    <string name="chat_export_failed">Export se nepodařilo dokončit. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="chat_export_blocked_title">Tenhle chat exportovat nejde</string>
+    <string name="chat_export_protected">Chat má zapnutou ochranu obsahu, takže z něj nejde nic ukládat ani kopírovat.</string>
+    <string name="chat_export_secret">Tajné chaty se neexportují: jejich zprávy mají zůstat jen v tomhle zařízení.</string>
+    <string name="chat_export_html_subtitle">Exportováno z Plume %1$s · %2$s</string>
+    <string name="chat_export_html_edited">upraveno</string>
+    <string name="chat_export_html_forwarded">Přeposláno od</string>
+    <string name="chat_export_html_reply">Odpověď na zprávu</string>
+    <plurals name="chat_export_html_skipped">
+        <item quantity="one">%1$d zpráva v exportu není, protože ji nejde uložit (ochrana obsahu nebo mizející média).</item>
+        <item quantity="few">%1$d zprávy v exportu nejsou, protože je nejde uložit (ochrana obsahu nebo mizející média).</item>
+        <item quantity="other">%1$d zpráv v exportu není, protože je nejde uložit (ochrana obsahu nebo mizející média).</item>
+    </plurals>
+    <string name="chat_export_html_language">cs</string>
 </resources>

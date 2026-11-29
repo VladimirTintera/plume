@@ -2262,10 +2262,10 @@ Nic z toho zatím nikdo nezačal. Velikost: S = malé, M = střední, L = velké
   přes ML Kit Translation (jazyk zprávy už rozpoznáváme, model jazyka ~30 MB na stažení),
   na iOS přes Translation framework, případně EuroLLM / Aya. Text nikam neodchází a nechce
   Premium. Překládat jen zprávy v okně, ne celou historii; ukázat, že jde o strojový překlad.
-- **Export chatu** (M). Import z WhatsAppu je, opačná cesta ne. Formát jako Telegram Desktop
-  (HTML / JSON s médii ve složce), nebo Markdown (kopírování výběru do Markdownu už je).
-  **Chat s ochranou obsahu (`hasProtectedContent`) se exportovat nesmí**, stejně jako se
-  z něj nesmí kopírovat.
+- ~~**Export chatu**~~ — hotovo: ZIP s `chat.html`, `result.json` jako Telegram Desktop a fotkami
+  (`docs/poznatky/konverzace-akce.md`, „Export chatu"). Zbývá: videa, hlasovky a soubory do archivu
+  (dnes jen popsané), výběr období, průběžný zápis místo držení historie v paměti u obřích chatů,
+  `action` u servisních zpráv, ověřit na iOS, desktopu a ve velkém chatu.
 - ~~**Zamčené a skryté chaty**~~ — hotovo (`docs/poznatky/zamcene-chaty.md`). Zbývá:
   - **iOS: začernit alert z APNs** v rozšíření notifikací (`NotificationService.swift`) —
     chce sadu zamčených zrcadlenou do App Group. Až budou notifikace na iOS živé.

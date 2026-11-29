@@ -5161,4 +5161,43 @@
         <item quantity="one">%1$d chat</item>
         <item quantity="other">%1$d chats</item>
     </plurals>
+    <string name="chat_export_title">Export chat</string>
+    <string name="chat_export_intro">Saves the whole history to a ZIP archive: chat.html to read in a browser and result.json in the Telegram Desktop format.</string>
+    <string name="chat_export_photos">Include photos</string>
+    <string name="chat_export_photos_hint">Videos, voice messages and files are only described.</string>
+    <string name="chat_export_start">Export</string>
+    <string name="chat_export_walking">Going through the history…</string>
+    <string name="chat_export_packing">Packing the archive…</string>
+    <plurals name="chat_export_messages">
+        <item quantity="one">%1$d message</item>
+        <item quantity="other">%1$d messages</item>
+    </plurals>
+    <plurals name="chat_export_photos_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="chat_export_skipped">
+        <item quantity="one">%1$d message can’t be exported (content protection or disappearing media).</item>
+        <item quantity="other">%1$d messages can’t be exported (content protection or disappearing media).</item>
+    </plurals>
+    <string name="chat_export_pair">%1$s · %2$s</string>
+    <string name="chat_export_done_title">Export is ready</string>
+    <string name="chat_export_save">Save</string>
+    <string name="chat_export_share">Share</string>
+    <string name="chat_export_again">Export again</string>
+    <string name="chat_export_saved">Export saved</string>
+    <string name="chat_export_save_failed">Couldn’t save the export</string>
+    <string name="chat_export_failed">Couldn’t finish the export. Check the connection and try again.</string>
+    <string name="chat_export_blocked_title">This chat can’t be exported</string>
+    <string name="chat_export_protected">The chat has content protection turned on, so nothing can be saved or copied from it.</string>
+    <string name="chat_export_secret">Secret chats aren’t exported: their messages are meant to stay on this device only.</string>
+    <string name="chat_export_html_subtitle">Exported from Plume on %1$s · %2$s</string>
+    <string name="chat_export_html_edited">edited</string>
+    <string name="chat_export_html_forwarded">Forwarded from</string>
+    <string name="chat_export_html_reply">In reply to a message</string>
+    <plurals name="chat_export_html_skipped">
+        <item quantity="one">%1$d message isn’t included because it can’t be saved (content protection or disappearing media).</item>
+        <item quantity="other">%1$d messages aren’t included because they can’t be saved (content protection or disappearing media).</item>
+    </plurals>
+    <string name="chat_export_html_language">en</string>
 </resources>
