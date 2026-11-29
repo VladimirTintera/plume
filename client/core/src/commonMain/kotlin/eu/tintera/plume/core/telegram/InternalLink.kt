@@ -120,6 +120,14 @@ sealed interface InternalLink {
      * (`AiTextRepository.style`) — odkaz ho jen pojmenuje.
      */
     data class WritingStyle(val name: String) : InternalLink
+
+    /**
+     * Převod TON nebo připojení peněženky (TON Connect) — vestavěná peněženka oficiálních
+     * aplikací (`internalLinkTypeTonWalletTransfer`, `internalLinkTypeTonConnect`). Plume ji
+     * nemá (zásady Play pro kryptoměny), odkaz jen vysvětlí proč nic neudělá. Dřív šel do
+     * systému, a bez peněženky v telefonu skončil tichem.
+     */
+    data object TonWallet : InternalLink
 }
 
 /** Obrazovka aplikace, na kterou vede odkaz [InternalLink.Screen]. */

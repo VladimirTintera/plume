@@ -1601,6 +1601,17 @@
     <string name="gift_code_title">Telegram Premium gift code</string>
     <string name="gift_code_unclaimed">Nobody has redeemed the code yet</string>
     <string name="gift_code_hint">The code can be redeemed in the official Telegram app.</string>
+    <string name="gift_delete">Delete gift</string>
+    <string name="gift_delete_title">Delete this gift?</string>
+    <string name="gift_delete_text">The gift will disappear from your gifts. This can't be undone.</string>
+    <string name="gift_deleted">Gift deleted</string>
+    <string name="gift_delete_failed">Couldn't delete the gift.</string>
+    <string name="ton_wallet_unsupported">Plume has no TON wallet. Open this link in the official Telegram app or another wallet.</string>
+    <string name="my_qr_without_fee">Free messages through this code</string>
+    <plurals name="my_qr_without_fee_hint">
+        <item quantity="one">Whoever scans it won't pay %1$d Star per message</item>
+        <item quantity="other">Whoever scans it won't pay %1$d Stars per message</item>
+    </plurals>
     <string name="gift_ton_title">%1$s TON</string>
     <string name="gift_stars_giveaway">Giveaway prize</string>
     <plurals name="gift_value_stars">

@@ -18,16 +18,16 @@ import platform.UIKit.UIViewController
  */
 actual class UrlOpener(private val settings: AppSettings) {
 
-    actual fun open(url: String) {
+    actual fun open(url: String, onUnavailable: () -> Unit) {
         val targetUrl = if (settings.stripTrackingParameters.value) UrlCleaner.cleanUrl(url) else url
-        val nsUrl = NSURL.URLWithString(targetUrl) ?: return
+        val nsUrl = NSURL.URLWithString(targetUrl) ?: return onUnavailable()
         val web = nsUrl.scheme?.lowercase() in WEB_SCHEMES
         val application = UIApplication.sharedApplication
 
         if (!web || !settings.openLinksInApp.value) {
             // `canOpenURL` schválně nekontrolujeme — na iOS vyžaduje deklaraci schémat v Info.plist
             // a u externích odkazů bychom dopředu nevěděli, co všechno vyjmenovat.
-            application.openURL(nsUrl, emptyMap<Any?, Any?>(), null)
+            application.openURL(nsUrl, emptyMap<Any?, Any?>()) { opened -> if (!opened) onUnavailable() }
             return
         }
 

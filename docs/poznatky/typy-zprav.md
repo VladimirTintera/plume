@@ -878,9 +878,18 @@ a komu, vzkaz a stav. Dřív z nich zbylo jen „Byl poslán dárek".
 - **Sběratelský dárek má pod samolepkou kruhový přechod** z barev pozadí (`centerColor` →
   `edgeColor`, RGB bez alfy, takže `OPAQUE or`). Samolepka je MODEL (jak dárek vypadá), ne
   symbol — ten je jen vzor na pozadí. Pořadové číslo bez oddělovače tisíců („#1042").
-- **Proměnit, vylepšit ani předat dárek Plume neumí** (hvězdy nemáme), karta to nenabízí. Jediná
-  akce je zkopírovat dárkový kód Premium; potvrzuje se fajfkou v tlačítku a věta pod ním říká,
-  že se uplatňuje v oficiální aplikaci.
+- **Proměnit, vylepšit ani předat dárek Plume neumí** (hvězdy nemáme), karta to nenabízí. Akce
+  jsou dvě: zkopírovat dárkový kód Premium (potvrzuje se fajfkou v tlačítku a věta pod ním říká,
+  že se uplatňuje v oficiální aplikaci) a smazat dárek.
+- **„Smazat dárek" je v kartě, ne v nabídce** — servisní oznámení nabídku nemá. Ukáže se jen
+  u dárku, který TDLib smazat dovolí (`MessageGift.canBeDeleted`, od 1.8.69; dárek, který nejde
+  proměnit na hvězdy) a jen příjemci: `receivedGiftId` odesílatel nemá
+  (`MessageMedia.Gift.deletableGiftId`, test `smazatelnyDarekNeseIdPrijatehoDarku`). Potvrzovací
+  dialog drží karta sama, smazání jde přes `ConversationRepository.deleteGift` a snackbar
+  „Dárek smazán". Sběratelský dárek (`MessageUpgradedGift`) příznak nemá, mazat ho nejde.
+  V profilu se mazání nenabízí: Plume dárky ukazuje jen u cizích profilů a kanálů.
+  **Neověřeno na skutečném dárku** (testovací účty žádný smazatelný nemají) — co se po smazání
+  stane se zprávou (zmizí, nebo jen ztratí tlačítko), ukáže až první skutečný.
 - **TON chodí v nanoTON** (10⁹ na TON); `tonParts` dá celou část a nejvýš čtyři desetinná místa
   bez koncových nul, oddělovač dodá jazyk (`decimal_number`).
 - **Karty mají stejnou šířku** (do 280 dp přes celou plochu), ne podle obsahu: karta „Dárek" vedle

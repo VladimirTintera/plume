@@ -3861,6 +3861,10 @@ class TdlConversationRepository(
             client.getPollOptionProperties(chatId = chatId, messageId = messageId, pollOptionId = optionId)
                 .toResult().getOrNull()?.canBeDeleted == true
 
+    override suspend fun deleteGift(receivedGiftId: String): Result<Unit> =
+        client.deleteGift(businessConnectionId = "", receivedGiftId = receivedGiftId).toResult().map { }
+            .onFailure { logger.w(it) { "Dárek $receivedGiftId se nepodařilo smazat." } }
+
     override suspend fun deletePollOption(chatId: Long, messageId: Long, optionId: String): Result<Unit> =
         client.deletePollOption(chatId = chatId, messageId = messageId, optionId = optionId).toResult().map { }
 

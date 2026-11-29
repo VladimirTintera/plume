@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.resources.ton_wallet_unsupported
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.telegram.ProxyConfig
 import co.touchlab.kermit.Logger
@@ -82,6 +83,8 @@ internal class ConversationLinks(
     private val onChannelLimit: () -> Unit = {},
     /** Živý příběh jde sledovat v prohlížeči (Android); jinak jen věta, že to neumíme. */
     private val liveStoriesSupported: Boolean = false,
+    /** Odkaz do jiné aplikace s ohlášením, že ho nikdo nepřevzal (`UrlOpener.open`). */
+    private val openApp: (url: String, onUnavailable: () -> Unit) -> Unit = { url, _ -> openUrl(url) },
 ) {
     /**
      * Otevře odkaz ze zprávy. Odkaz na Telegram otevře aplikace sama ([InternalLink]), ostatní
@@ -100,6 +103,11 @@ internal class ConversationLinks(
             chatRepository.resolveLink(url)
                 .onSuccess { link ->
                     when (link) {
+                        // `ton://` TDLib nerozpozná (převod je `tg://sendgrams`), patří peněžence
+                        // v telefonu. Bez ní by odkaz skončil tichem — tak aspoň věta proč.
+                        null if url.startsWith(TON_SCHEME, ignoreCase = true) -> openApp(url) {
+                            state.update { it.copy(notice = UiText(Res.string.ton_wallet_unsupported)) }
+                        }
                         null -> openExternal(url, confirmExternal)
                         is InternalLink.Chat -> openChatLink(link)
                         // Sdílení bez vybraného chatu: obsah nese čip v shellu (viz ShareRequests).
@@ -119,6 +127,7 @@ internal class ConversationLinks(
                         }
                         is InternalLink.StickerSet -> state.update { it.copy(openStickerSet = link.setId) }
                         is InternalLink.WritingStyle -> state.update { it.copy(openWritingStyle = link.name) }
+                        InternalLink.TonWallet -> state.update { it.copy(notice = UiText(Res.string.ton_wallet_unsupported)) }
                         is InternalLink.Proxy -> openProxy(link.config)
                         is InternalLink.BotStart -> openBotStart(link)
                         // Skupinu vybírá obrazovka výběru; přidání se potvrzuje až tam.
@@ -486,3 +495,6 @@ internal class ConversationLinks(
 
 
 }
+
+/** Schéma odkazů peněženek TON (`ton://transfer/…`). */
+private const val TON_SCHEME = "ton:"
