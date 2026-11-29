@@ -32,7 +32,12 @@ interface CommunityRepository {
     /** Chaty, které jde do komunity přidat: vlastní supergroupy a kanály (vybírá server). */
     suspend fun suitableChats(): Result<List<CommunityChatItem>>
 
-    suspend fun addChat(communityId: Long, chatId: Long): Result<Unit>
+    /**
+     * Přidá chat do komunity; [hidden] = uvidí ho jen správci. Kdo seznam chatů měnit nesmí,
+     * pošle správcům žádost ([CommunityAddChat.Requested]) — TDLib ji hlásí chybou
+     * `COMMUNITY_REQUEST_CREATED`, tady je to úspěch.
+     */
+    suspend fun addChat(communityId: Long, chatId: Long, hidden: Boolean = false): Result<CommunityAddChat>
 
     suspend fun removeChat(communityId: Long, chatId: Long): Result<Unit>
 
@@ -45,6 +50,29 @@ interface CommunityRepository {
 
     /** Smaže komunitu; chaty zůstanou, jen přestanou patřit do komunity. Smí jen zakladatel. */
     suspend fun delete(communityId: Long): Result<Unit>
+
+    /** Nová fotka komunity (`setCommunityPhoto`); smí zakladatel a správce s právem měnit údaje. */
+    suspend fun setPhoto(communityId: Long, photo: ProfilePhotoFile): Result<Unit> = Result.failure(UnsupportedOperationException())
+
+    suspend fun deletePhoto(communityId: Long): Result<Unit> = Result.failure(UnsupportedOperationException())
+
+    /**
+     * Smějí běžní členové přidávat chaty bez schválení (`setCommunityPermissions`)? Bez toho
+     * jejich přidání chodí správcům jako žádost. Mění správce s právem vylučovat.
+     */
+    suspend fun setMembersCanEditChats(communityId: Long, allowed: Boolean): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
+
+    /**
+     * Chaty komunity, ve kterých člen [userId] je, a ty, které vlastní (`getCommunityMemberChats`)
+     * — co se stane s vyloučením: z vlastněných chatů se komunita odebere.
+     */
+    suspend fun memberChats(communityId: Long, userId: Long): Result<CommunityMemberChats> =
+        Result.failure(UnsupportedOperationException())
+
+    /** Vyloučí člena z komunity (ze všech jejích chatů), nebo vyloučení zruší. */
+    suspend fun setMemberBanned(communityId: Long, userId: Long, banned: Boolean): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
 
     /**
      * Komunity, jejichž chaty se v seznamu chatů sbalí do jedné položky
@@ -60,6 +88,18 @@ interface CommunityRepository {
      */
     suspend fun setChatsCollapsed(communityId: Long, collapsed: Boolean): Result<Unit>
 }
+
+/** Jak dopadlo přidání chatu ([CommunityRepository.addChat]). */
+enum class CommunityAddChat {
+    /** Chat je v komunitě. */
+    Added,
+
+    /** Správci dostali žádost; chat přibude, až ji schválí. */
+    Requested,
+}
+
+/** Chaty komunity, kde je člen ([joined]), a ty, které vlastní ([owned]). */
+data class CommunityMemberChats(val owned: List<CommunityChatItem>, val joined: List<CommunityChatItem>)
 
 /** Komunita sbalená v seznamu chatů ([CommunityRepository.collapsed]) a její chaty. */
 data class CollapsedCommunity(
@@ -82,7 +122,14 @@ data class CommunityInfo(
     val canEditChats: Boolean,
     /** Chaty komunity jsou v seznamu chatů sbalené do jedné položky ([CommunityRepository.collapsed]). */
     val areChatsCollapsed: Boolean = false,
+    /** Smí vylučovat členy a měnit práva členů (zakladatel, správce s `canBanMembers`). */
+    val canBanMembers: Boolean = false,
+    /** Běžní členové smějí přidávat chaty bez schválení (`CommunityPermissions.canEditChatList`). */
+    val membersCanEditChats: Boolean = false,
 ) {
+    /** Chat do komunity přidá rovnou; jinak ho jen navrhne správcům (žádost). */
+    val addsChatsDirectly: Boolean get() = canEditChats || membersCanEditChats
+
     val isMember: Boolean
         get() = role == CommunityRole.Creator || role == CommunityRole.Administrator || role == CommunityRole.Member
 

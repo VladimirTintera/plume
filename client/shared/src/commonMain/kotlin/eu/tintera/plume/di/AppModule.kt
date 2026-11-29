@@ -570,7 +570,7 @@ fun appAccountModule() = module {
     viewModelOf(::ChatSwipeSettingsViewModel)
     viewModel { QuickReactionSettingsViewModel(settings = get(), quickReaction = get(), appScope = get(named(APP_SCOPE))) }
     viewModelOf(::DevicesViewModel)
-    viewModel { parameters -> CommunityViewModel(communityId = parameters.get(), repository = get()) }
+    viewModel { parameters -> CommunityViewModel(communityId = parameters.get(), repository = get(), photoCrop = get()) }
     viewModel { parameters -> ProfileCommunityViewModel(chatId = parameters.get(), repository = get()) }
     // Překladač výslovně `getOrNull`: na iOS v DI není.
     viewModel {

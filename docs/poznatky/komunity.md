@@ -26,6 +26,47 @@ vzorech Plume (list panel jako Fotky a videa, bloky řádků, `ConfirmDialog`).
   `ConversationNavEvent.OpenCommunity` → `ConversationNavigation.onOpenCommunity`). „Odebrán
   z komunity" id komunity nenese, takže nikam nevede.
 
+## Správa komunity
+
+V detailu komunity (`CommunityScreen`, `CommunityViewModel`) a v profilu jejího chatu.
+
+- **Fotka** (⋮ → Změnit fotku / Odebrat fotku, `setCommunityPhoto`; odebrání = `photo = null`):
+  stejná cesta jako fotka skupiny — výběr příloh, ořez na čtverec (`ProfilePhotoCrop`,
+  `PhotoCropOverlay`), `ProfilePhotoFile.toInputChatPhoto`. Komunitu s novou fotkou pošle
+  `updateCommunity`, detail ji tedy nemusí číst znovu. Smí zakladatel a správce s `canChangeInfo`.
+- **Člen chat jen navrhne.** `addCommunityChat` od toho, kdo seznam chatů měnit nesmí, pošle
+  správcům žádost a TDLib to ohlásí CHYBOU `COMMUNITY_REQUEST_CREATED`. Repository z ní dělá
+  úspěch (`CommunityAddChat.Requested`) a hláška řekne „Návrh poslán správcům". Proto má řádek
+  „Přidat chat" / „Navrhnout chat" každý člen (`CommunityInfo.addsChatsDirectly`); vhodné chaty
+  (`getSuitableCommunityChats`) jsou jeho vlastní.
+- **„Členové přidávají chaty bez schválení"** (`setCommunityPermissions.can_edit_chat_list`) má
+  v bloku Členové správce s `canBanMembers` (to dokumentace TDLib k té funkci chce). Na testovací
+  komunitě byla volba po založení zapnutá.
+- **Skrytý chat** (`addCommunityChat.is_hidden`): ve výběru chatu přepínač „Jen pro správce", jen
+  pro toho, kdo chaty spravuje, a jen když je co přidat. Skryté chaty už detail značil.
+- **Vyloučení z komunity** (`toggleCommunityMemberIsBanned`) je v nabídce člena v profilu chatu,
+  který do komunity patří (`MemberActionsSheet.onBanFromCommunity`, `ProfileCommunityViewModel`).
+  Vyloučený zmizí ze VŠECH chatů komunity; potvrzení proto nejdřív načte chaty, které člen
+  vlastní (`getCommunityMemberChats`) — ty se s vyloučením z komunity odeberou — a do té doby
+  nejde potvrdit. Hláška jde do snackbaru profilu.
+  - **Nabídka člena se otevře, jen když správce SKUPINY smí něco udělat** (`MemberActions.any`);
+    správce komunity, který ve skupině práva nemá, k vyloučení z komunity tudy nedojde.
+- **Hledání zpráv v komunitě** (⋮ → Hledat zprávy, `SearchMessagesChatTypeFilterCommunity`):
+  `ChatSearchRoute` nese komunitu a hledání ji má jako filtr (`MessageSearchFilter.community`)
+  se štítkem „Komunita: …" v řádku filtrů. Druh chatu ji zruší — TDLib bere jeden filtr druhu
+  chatu. Komunita patří jednomu účtu, takže hledání z ní běží jen v něm, i v režimu Všechny
+  účty, a po zavření se filtr komunity z hledání účtu zase smaže (jinak by příští běžné hledání
+  zůstalo omezené). Hledání stojí nad detailem komunity, zpět vede do ní.
+- **Správce povýšit ani vypsat členy TDLib neumí** (funkce na to není) — počet správců je
+  v plných údajích, nic víc.
+- **Ověřeno na emulátoru** (Pixel 10 Pro Fold, testovací účet VT jako vlastník „Plume test
+  komunita"): ⋮ s Hledat zprávy, Přejmenovat, Změnit fotku a Smazat; blok Členové s přepínačem;
+  hledání se štítkem komunity vrátilo zprávy jen z „Plume test moderace"; zpět z hledání do
+  komunity; v profilu skupiny u Notifikátora „Vyloučit z komunity" a potvrzení (zrušené —
+  vyloučení by bot opustil testovací skupinu). **Neověřeno:** skutečné vyloučení a chaty, které
+  člen vlastní, změna fotky (výběr z galerie), návrh chatu od člena a skrytý chat (testovací účet
+  nemá další vhodný chat), desktop, iOS.
+
 ## Sbalení v seznamu chatů
 
 Komunita může mít chaty v seznamu chatů **sbalené do jedné položky** („Sbalit chaty v seznamu
@@ -81,18 +122,17 @@ patří účtu a server ji rozešle i ostatním zařízením.
   nečetl u každého profilu; odmítnutí až po vyplnění názvu by bylo horší než chybějící řádek.
   Na testovacím účtu byla vhodná jen supergroupa, kterou vlastní — co přesně server bere
   (kanály? základní skupiny?), ověřené není.
-- **Práva**: přejmenovat smí zakladatel a správce s `canChangeInfo`, přidávat a odebírat chaty
-  a vyřizovat žádosti zakladatel a správce s `canEditChatList`, smazat jen zakladatel.
-  `CommunityPermissions.canEditChatList` (členové smějí navrhovat chaty) Plume zatím nevyužívá:
-  co přesně `addCommunityChat` od člena udělá (žádost?), ověřené není, a tak člen tlačítko nemá.
+- **Práva**: přejmenovat a měnit fotku smí zakladatel a správce s `canChangeInfo`, přidávat
+  a odebírat chaty a vyřizovat žádosti zakladatel a správce s `canEditChatList`, vylučovat členy
+  a měnit jejich práva správce s `canBanMembers`, smazat jen zakladatel. Člen chat navrhuje
+  (viz „Správa komunity").
 - **Ztlumení se zapisuje celým objektem nastavení** (`withMuteFor`), stejně jako u chatů;
   poslední `notificationSettings` drží repository z plných údajů a z `updateCommunityFullInfo`.
 - **Chat komunity, který TDLib nezná** (soukromý kanál, kde účet není), se v seznamu vynechá —
   `getChat` selže a název by nebylo odkud vzít.
-- **Co zatím chybí**: počet členů komunity, správa správců (`CommunityAdministratorRights`),
-  vyhazování (`toggleCommunityMemberIsBanned`), fotka komunity (`setCommunityPhoto`), skryté
-  chaty při přidání (`isHidden`) a hledání zpráv v komunitě (`SearchMessagesChatTypeFilterCommunity`)
-  zatím nejsou. Správce povýšit ani seznam členů vypsat TDLib neumí (funkce na to není).
+- **Co zatím chybí**: počet členů komunity a vlastní návrhy člena (`getCommunityAddChatRequests`
+  vrací členovi jeho žádosti, Plume je nevypisuje). Správce povýšit ani seznam členů vypsat TDLib
+  neumí (funkce na to není).
 
 ## Ověření
 

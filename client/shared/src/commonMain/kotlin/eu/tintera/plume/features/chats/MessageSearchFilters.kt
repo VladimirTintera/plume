@@ -1,5 +1,10 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.resources.common_close
+import eu.tintera.plume.resources.close_24dp
+import eu.tintera.plume.resources.search_filter_community
+import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.InputChip
 import eu.tintera.plume.core.ui.menuGroupShape
 import eu.tintera.plume.core.ui.menuScroll
 import eu.tintera.plume.core.ui.MenuColors
@@ -116,12 +121,29 @@ internal fun MessageSearchFilters(filter: MessageSearchFilter, onChange: (Messag
             .horizontalScrollWithWheel()
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
+        // Hledání v komunitě (z jejího detailu): štítek na začátku řádku, křížkem se zruší.
+        filter.community?.let { community ->
+            InputChip(
+                selected = true,
+                onClick = { onChange(filter.copy(community = null)) },
+                label = { Text(stringResource(Res.string.search_filter_community, community.name), maxLines = 1) },
+                trailingIcon = {
+                    Icon(
+                        painterResource(Res.drawable.close_24dp),
+                        contentDescription = stringResource(Res.string.common_close),
+                        modifier = Modifier.size(InputChipDefaults.IconSize),
+                    )
+                },
+                shapes = InputChipDefaults.shapes(),
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             KIND_CHIPS.forEachIndexed { index, (kind, label) ->
                 val selected = filter.chatKind == kind
                 ToggleButton(
                     checked = selected,
-                    onCheckedChange = { onChange(filter.copy(chatKind = if (selected) null else kind)) },
+                    // TDLib bere jeden filtr druhu chatu — druh chatu komunitu zruší.
+                    onCheckedChange = { onChange(filter.copy(chatKind = if (selected) null else kind, community = null)) },
                     shapes = when (index) {
                         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                         KIND_CHIPS.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
