@@ -210,8 +210,16 @@ chatu s kontaktem až 18 řádků v pěti skupinách. Teď má dvě úrovně jak
     v navigationevent 1.2.0-alpha01 (událost na odpojeném vstupu zahodí). Activity 1.13 i Compose
     ui 1.13.0-rc01 tahají 1.0/1.1, proto je 1.2.0 v `:client:shared` výslovně; constraint knihovny
     zvedne i `navigationevent-compose`. **Až to dorovnají activity a Compose, řádek může pryč.**
-    Co přesně okno zavřelo uprostřed gesta, se z trasy nepozná (je v ní jen animace) a na emulátoru
-    to ověřené není; oprava platí pro každé okno s vlastním dispečerem (`Popup`, `Dialog`, sheet).
+    **Okno zavře dotyk, kterým gesto začíná.** Gesto zpět startuje u okraje obrazovky, tedy MIMO
+    okno nabídky, a to dotyk mimo sebe bere jako ťuknutí vedle (`dismissOnClickOutside`) dřív, než
+    systém pozná gesto. V logu je to `startBackNavigation`, hned za ním `Navigation window gone`
+    (callback okna `null`) a `onBackNavigationDone … triggerBack=false`. Totéž od pravého okraje:
+    nabídka u ⋮ k němu nedosahuje. Na emulátoru (`Plume_Barvy`, Android 16, navigace gesty,
+    ⋮ → Další v Notifikátoru, `input swipe 1 1300 600 1300 600`) build s 1.1.1 spadl prvním gestem
+    s trasou shodnou s Crashlytics; s 1.2.0 deset gest (dokončená, zrušená, rychle po sobě,
+    z hlavní úrovně i od pravého okraje) bez pádu. **Gesto proto nabídku zavře CELOU, o úroveň
+    výš vede jen klávesa / tlačítko zpět** (navigace třemi tlačítky) — oprava pádu na tom nic
+    nemění. Oprava platí pro každé okno s vlastním dispečerem (`Popup`, `Dialog`, sheet).
     **Hodinky mají řádek taky** (`:client:wearApp` na `:client:shared` nezávisí a bral by 1.0
     z activity); televize ne, zpět je tam klávesa bez průběhu gesta.
 - **Okno nabídky má velikost NEJVĚTŠÍ úrovně** (`LargestLevelSize`), ne té, která je vidět.
