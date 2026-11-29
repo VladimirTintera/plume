@@ -162,7 +162,14 @@ otevírá, zbytek pod „Další". Návrh i varianty prošly náčrtem s uživat
   Material3 1.12.0-alpha03 na to nemá komponentu, jen vzor (`MenuWithCascadingMenusSample`, KDoc
   `DropdownMenuPopup` na něj odkazuje): vnořený `DropdownMenuPopup` s `MenuAnchorPosition.End`
   v `Box` s položkou, `PopupProperties(focusable = false)` a TENTÝŽ `interactionSource` pro řádek
-  i skupiny podnabídky, takže cesta myší k podnabídce ji nezavře. Hlavní nabídka zůstává ve vrstvě.
+  i podnabídku, takže cesta myší k podnabídce ji nezavře. Hlavní nabídka zůstává ve vrstvě.
+- **Najetí na podnabídku se hlídá na CELÉM jejím okně, ne na skupinách** (`hoverable` v modifikátoru
+  vnořeného `DropdownMenuPopup`). Podle vzoru dostávaly sdílený `interactionSource` skupiny, jenže
+  `DropdownMenuGroup` má `hoverable` jen na své ploše: přejetí mezery mezi skupinami vyslalo `Exit`,
+  podnabídka otevřená najetím (ne kliknutím) dostala `expanded = false`, začala se zavírat a v další
+  skupině se zas otevřela — probliknutí na každé mezeře. Hlavní nabídky se to netýká, její otevření
+  na najetí nezávisí. Týkalo se obou míst se vzorem: `SubmenuItem` v `ExpressiveMenu` (⋮ v hlavičce)
+  i „Další" nad zprávou (`MessageActionMenu`).
 - **Nabídka dostane výšku VYŠŠÍ z obou úrovní**, ne té, která je vidět. Přepnutí úrovně by jinak
   nabídku natáhlo pod prstem a s ní by poskočila i zpráva, která jí uvolňuje místo. Obsah se drží
   strany u zprávy (nad zprávou dole, pod ní nahoře) a roste od ní pryč; prázdný zbytek rezervy
