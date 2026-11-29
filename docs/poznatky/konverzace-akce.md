@@ -625,6 +625,55 @@ zůstane — od „Smazat chat" se liší právě tím. Plume dřív uměl jen s
     neproběhlo.
   - **Neověřené:** základní skupina, tajný chat a iOS.
 
+## Export chatu
+
+⋮ v konverzaci → Další → „Exportovat chat" (v Uložených zprávách přímo v ⋮, Další tam nic
+jiného nemá a podnabídka s jednou položkou se nekreslí): `ChatExportRoute`, třetí panel jako
+statistika chatu. Celá historie do archivu ZIP: `chat.html` ke čtení v prohlížeči, `result.json`
+ve tvaru exportu Telegram Desktopu (jeden chat) a fotky ve `photos/`. Videa, hlasovky a soubory
+jsou jen popsané (`"file": "(File not included…)"` jako u Desktopu bez médií). Převody
+`features/chatexport/ChatExportFormat.kt`, archiv `ZipWriter.kt`, průchod a soubory
+`ChatExportViewModel`; testy `ChatExportFormatTest`, `ZipWriterTest`, `ChatExportViewModelTest`.
+
+- **Co se vynášet nesmí, v exportu není.** Chat s ochranou obsahu (`ChatInfo.protectsContent`)
+  nejde vůbec, stejně jako se z něj nesmí kopírovat; tajný chat taky ne (zprávy mají zůstat
+  v zařízení). Ze zbytku vypadnou zprávy bez `Message.canBeSaved` (nově `ChatMessage.canBeSaved`)
+  a mizející média (`selfDestructType`); kolik jich chybí, řekne obrazovka i hlavička HTML.
+- **Id zpráv jsou serverová čísla** (`serverMessageId`: TDLib je u zpráv ze serveru posouvá
+  o 20 bitů, `1048576` = zpráva 1). Bez převodu měl první export id jako `1048576` a odpovědi
+  mířily na čísla, která Desktop ani žádný nástroj nad jeho exportem nezná. Totéž `from_id`:
+  `user<id>`, `channel<id>` bez předpony -100, `chat<id>`; vlastní zprávy nesou id účtu —
+  servisní zprávu od nás má TDLib s odesílatelem chat, ne uživatel.
+- **Odchylky od Desktopu, vědomé:** servisní zprávy nemají `action` (strukturu akcí model
+  nenese), jen přeložený text v `text`; čtení textu z nepodporované zprávy (anketa) je náš popis;
+  typ chatu jen `personal_chat` / `private_group` / `private_channel` / `saved_messages` (veřejnost
+  a supergroupa se z `ChatInfo` nepoznají). Datum je místní čas bez pásma jako u Desktopu.
+- **Uložené zprávy mají v TDLib za název jméno účtu** — export (soubor i nadpis) je pojmenuje
+  „Uložené zprávy" jako hlavička konverzace. Ověřeno: první pokus dal `VT 2026-11-29.zip`.
+- **Historie se prochází od nejnovější** (`history` po stotinách, smí na server) až do prázdné
+  stránky a drží se v paměti jako `ExportMessage` — oba soubory chtějí zprávy od nejstarší.
+  U chatu se statisíci zpráv to bude znát; strop zatím není.
+- **ZIP je vlastní a v common kódu** nad okio (`Deflater` okio funguje i na iOS, ověřeno
+  překladem pro `iosSimulatorArm64`; `java.util.zip` tam není). Každá položka se čte dvakrát
+  (CRC a velikost do hlavičky, pak data), takže archiv nemá datový popisovač, se kterým si
+  nekomprimovanou položku neporadí třeba `ZipInputStream`. Text se komprimuje, JPEG ne. Bez
+  ZIP64, nad 4 GB export selže.
+- **HTML nevloží cizí `javascript:`**: odkaz z textu jde do `href` jen jako http(s), mailto, tel
+  a tg, adresa bez schématu dostane `https://`. Text se escapuje, vzhled je inline CSS se světlým
+  i tmavým motivem podle systému.
+- **Pracovní složka je `SYSTEM_TEMPORARY_DIRECTORY/chat-export`** (na Androidu cache aplikace)
+  a maže se při zrušení, novém exportu i zániku ViewModelu; „Uložit" ji zkopíruje přes
+  „Uložit jako…" (`ACTION_CREATE_DOCUMENT` / dialog na desktopu), na iOS přes sdílení. Odchod
+  z obrazovky běžící export zruší.
+- **Texty do souborů jdou přes `resolve`** (výchozí `resolveNow`), ať jde ViewModel testovat —
+  prostředky se v testech na JVM nečtou.
+- **Ověřeno na emulátoru** (`Plume_Barvy`, účet …527, česky): „Plume test moderace" (85 zpráv,
+  servisní zprávy, příkazy bota) a Uložené zprávy s fotkou, skladbou, souborem, videem
+  a odkazem; uložení do Stažených přes systémový výběr, `unzip -t` bez chyb, `result.json`
+  se načte, HTML se vykreslí. **Neověřené**: chat s ochranou obsahu a tajný chat na zařízení
+  (jen testy), velký chat (tisíce zpráv a fotek, čas a paměť), iOS (sdílení) a desktop
+  (dialog uložení), import `result.json` do nástrojů nad exportem Desktopu.
+
 ## Výběr víc zpráv
 
 Položka „Vybrat" v nabídce nad zprávou přepne konverzaci do režimu výběru: hlavička ukazuje ✕

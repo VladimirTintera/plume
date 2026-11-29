@@ -3522,6 +3522,8 @@ class TdlConversationRepository(
             protectionDisableRequest = !outgoing && (content as? MessageChatHasProtectedContentDisableRequested)?.isExpired == false,
             timestamp = date,
             isEdited = editDate > 0,
+            editDate = editDate,
+            canBeSaved = canBeSaved,
             mediaAlbumId = mediaAlbumId,
             selfDestructType = selfDestructType?.toSelfDestructType(),
             // Zlomky vteřiny nahoru: „0 s" by u běžícího odpočtu znamenalo, že už vypršel.

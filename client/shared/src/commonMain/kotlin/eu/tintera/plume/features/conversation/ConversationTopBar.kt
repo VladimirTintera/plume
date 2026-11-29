@@ -182,6 +182,7 @@ private fun ConversationHeaderRow(
             onOpenCalendar = navigation.onOpenCalendar?.let { open -> { open(viewModel.calendarAnchor()) } },
             onOpenInsights = navigation.onOpenInsights,
             onOpenPlaces = navigation.onOpenPlaces,
+            onOpenExport = navigation.onOpenExport,
             onShareContact = navigation.onShareContact,
             onAddMembers = navigation.onAddMembers,
             onEditChat = navigation.onEditChat,

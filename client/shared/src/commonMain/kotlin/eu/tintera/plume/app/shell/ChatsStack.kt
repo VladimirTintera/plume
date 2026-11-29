@@ -20,6 +20,8 @@ import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatInsightsRoute
 import eu.tintera.plume.core.navigation.ChatPlacesRoute
 import eu.tintera.plume.core.navigation.ArchiveChatPlacesRoute
+import eu.tintera.plume.core.navigation.ArchiveChatExportRoute
+import eu.tintera.plume.core.navigation.ChatExportRoute
 import eu.tintera.plume.core.navigation.ArchiveChatInsightsRoute
 import eu.tintera.plume.core.navigation.ArchiveChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
@@ -133,13 +135,13 @@ internal fun MutableList<NavKey>.moveConversationToMain(slot: AccountSlot, chatI
             is ArchiveRoute, is ArchiveConversationRoute, is ArchiveForumTopicsRoute, is ArchiveDirectTopicsRoute,
             is ArchiveChatProfileRoute, is ArchiveChatCalendarRoute,
             is ArchiveEditChatRoute, is ArchiveMemberRightsRoute, is ArchiveInviteLinksRoute, is ArchiveJoinRequestsRoute,
-            is ArchiveRemovedMembersRoute, is ArchiveEventLogRoute, is ArchiveChatStatisticsRoute, is ArchivePostStatisticsRoute, is ArchiveChatInsightsRoute, is ArchiveChatPlacesRoute,
+            is ArchiveRemovedMembersRoute, is ArchiveEventLogRoute, is ArchiveChatStatisticsRoute, is ArchivePostStatisticsRoute, is ArchiveChatInsightsRoute, is ArchiveChatPlacesRoute, is ArchiveChatExportRoute,
             -> true
             // Detail hlavního seznamu patřil jinému chatu; nový chat ho nahradí celý, jinak by
             // zpět z něj vedlo do profilu toho předchozího.
             is ConversationRoute, is ForumTopicsRoute, is SavedTopicsRoute, is DirectTopicsRoute, is ChatProfileRoute, is ChatCalendarRoute,
             is EditChatRoute, is MemberRightsRoute, is InviteLinksRoute, is JoinRequestsRoute, is RemovedMembersRoute, is EventLogRoute,
-            is ChatStatisticsRoute, is PostStatisticsRoute, is ChatInsightsRoute, is ChatPlacesRoute,
+            is ChatStatisticsRoute, is PostStatisticsRoute, is ChatInsightsRoute, is ChatPlacesRoute, is ChatExportRoute,
             -> true
             else -> false
         }
@@ -185,6 +187,8 @@ internal fun MutableList<NavKey>.closeChat(slot: AccountSlot, chatId: Long) {
             is ArchiveChatInsightsRoute -> it.chatId == chatId
             is ChatPlacesRoute -> it.chatId == chatId
             is ArchiveChatPlacesRoute -> it.chatId == chatId
+            is ChatExportRoute -> it.chatId == chatId
+            is ArchiveChatExportRoute -> it.chatId == chatId
             is PostStatisticsRoute -> it.chatId == chatId
             is ArchivePostStatisticsRoute -> it.chatId == chatId
             else -> false
@@ -224,6 +228,8 @@ internal fun MutableList<NavKey>.replaceUpgradedChat(slot: AccountSlot, old: Lon
             is ArchiveChatInsightsRoute -> it.chatId == old
             is ChatPlacesRoute -> it.chatId == old
             is ArchiveChatPlacesRoute -> it.chatId == old
+            is ChatExportRoute -> it.chatId == old
+            is ArchiveChatExportRoute -> it.chatId == old
             else -> false
         }
     }

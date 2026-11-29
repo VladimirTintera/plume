@@ -298,6 +298,10 @@ data class ArchiveChatInsightsRoute(override val slot: AccountSlot, val chatId: 
 @Serializable
 data class ArchiveChatPlacesRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
+/** [ChatExportRoute] konverzace z archivu. */
+@Serializable
+data class ArchiveChatExportRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+
 /** Statistika příspěvku otevřená v archivní větvi. */
 @Serializable
 data class ArchivePostStatisticsRoute(override val slot: AccountSlot, val chatId: Long, val messageId: Long) : AccountRoute
@@ -445,6 +449,10 @@ data class ChatInsightsRoute(override val slot: AccountSlot, val chatId: Long) :
 /** Místa v chatu (polohy z historie, přehledová mapa) — z ⋮ konverzace, taky jako detailový panel. */
 @Serializable
 data class ChatPlacesRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+
+/** Export chatu do archivu ZIP (HTML, JSON jako Telegram Desktop, fotky) — z ⋮ konverzace → Další. */
+@Serializable
+data class ChatExportRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
 /** Přehled ztlumených kanálů za posledních 24 hodin se shrnutím modelem (menu účtu). */
 @Serializable
@@ -841,6 +849,7 @@ val NavSavedStateConfiguration: SavedStateConfiguration = SavedStateConfiguratio
             subclass(ArchiveChatStatisticsRoute::class, ArchiveChatStatisticsRoute.serializer())
             subclass(ArchiveChatInsightsRoute::class, ArchiveChatInsightsRoute.serializer())
             subclass(ArchiveChatPlacesRoute::class, ArchiveChatPlacesRoute.serializer())
+            subclass(ArchiveChatExportRoute::class, ArchiveChatExportRoute.serializer())
             subclass(ArchivePostStatisticsRoute::class, ArchivePostStatisticsRoute.serializer())
             subclass(ConversationRoute::class, ConversationRoute.serializer())
             subclass(ChatProfileRoute::class, ChatProfileRoute.serializer())
@@ -856,6 +865,7 @@ val NavSavedStateConfiguration: SavedStateConfiguration = SavedStateConfiguratio
             subclass(ChatStatisticsRoute::class, ChatStatisticsRoute.serializer())
             subclass(ChatInsightsRoute::class, ChatInsightsRoute.serializer())
             subclass(ChatPlacesRoute::class, ChatPlacesRoute.serializer())
+            subclass(ChatExportRoute::class, ChatExportRoute.serializer())
             subclass(ChannelDigestRoute::class, ChannelDigestRoute.serializer())
             subclass(PostStatisticsRoute::class, PostStatisticsRoute.serializer())
             subclass(MediaRoute::class, MediaRoute.serializer())

@@ -104,6 +104,9 @@ import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatInsightsRoute
 import eu.tintera.plume.core.navigation.ChatPlacesRoute
 import eu.tintera.plume.core.navigation.ArchiveChatPlacesRoute
+import eu.tintera.plume.core.navigation.ArchiveChatExportRoute
+import eu.tintera.plume.core.navigation.ChatExportRoute
+import eu.tintera.plume.features.chatexport.ChatExportScreen
 import eu.tintera.plume.features.places.ChatPlacesScreen
 import eu.tintera.plume.core.navigation.GalleryRoute
 import eu.tintera.plume.features.gallery.GalleryScreen
@@ -1328,6 +1331,11 @@ private fun shellEntryProvider(
                         } else {
                             null
                         },
+                        onOpenExport = if (route.threadId == null && topicId == null && route.savedTopicId == null && route.directTopicId == null) {
+                            { chatsStack.addOnce(ChatExportRoute(slot, route.chatId)) }
+                        } else {
+                            null
+                        },
                         onCreatePoll = { request -> chatsStack.add(pollComposerRoute(slot, route.chatId, request)) },
                         onCreateChecklist = { request -> chatsStack.add(checklistComposerRoute(slot, route.chatId, request)) },
                         onOpenWebApp = { request -> chatsStack.add(webAppRoute(slot, route.chatId, request, archive = false)) },
@@ -1657,6 +1665,20 @@ private fun shellEntryProvider(
         )
     }
 
+    entry<ChatExportRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+        ChatExportScreen(
+            viewModel = koinViewModel(key = "chat-export-${route.chatId}", parameters = { parametersOf(route.chatId) }),
+            onBack = { chatsStack.pop(route) },
+        )
+    }
+
+    entry<ArchiveChatExportRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
+        ChatExportScreen(
+            viewModel = koinViewModel(key = "chat-export-${route.chatId}", parameters = { parametersOf(route.chatId) }),
+            onBack = { chatsStack.pop(route) },
+        )
+    }
+
     entry<ChatInsightsRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
         ChatInsightsScreen(
             viewModel = koinViewModel(key = "chat-insights-${route.chatId}", parameters = { parametersOf(route.chatId) }),
@@ -1830,6 +1852,11 @@ private fun shellEntryProvider(
                         },
                         onOpenPlaces = if (route.threadId == null && topicId == null && route.directTopicId == null) {
                             { chatsStack.addOnce(ArchiveChatPlacesRoute(slot, route.chatId)) }
+                        } else {
+                            null
+                        },
+                        onOpenExport = if (route.threadId == null && topicId == null && route.directTopicId == null) {
+                            { chatsStack.addOnce(ArchiveChatExportRoute(slot, route.chatId)) }
                         } else {
                             null
                         },

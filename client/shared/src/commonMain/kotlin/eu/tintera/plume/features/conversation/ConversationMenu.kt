@@ -41,6 +41,8 @@ import eu.tintera.plume.resources.chats_delete_report
 import eu.tintera.plume.resources.conversation_jump_to_date
 import eu.tintera.plume.resources.chat_insights_title
 import eu.tintera.plume.resources.chat_places_title
+import eu.tintera.plume.resources.chat_export_title
+import eu.tintera.plume.features.chatexport.ChatExportIcon
 import eu.tintera.plume.resources.location_on_24dp
 import eu.tintera.plume.resources.bar_chart_24dp
 import eu.tintera.plume.resources.conversation_search
@@ -107,6 +109,8 @@ internal fun ConversationMenu(
     onOpenInsights: (() -> Unit)?,
     /** „Místa v chatu"; `null` = vlákno nebo téma. */
     onOpenPlaces: (() -> Unit)?,
+    /** „Exportovat chat" v Další; `null` = vlákno nebo téma. */
+    onOpenExport: (() -> Unit)?,
     /** Akce nad chatem → Sdílet kontakt: výběr chatů, do kterých ho poslat. */
     onShareContact: (userId: Long) -> Unit,
     /** Akce nad chatem → Přidat členy / odběratele. */
@@ -133,10 +137,10 @@ internal fun ConversationMenu(
             // Hovor je v liště vedle (`ConversationCallButtons`), v nabídce podruhé ne.
             onCall = null,
         ) { groups ->
-            ConversationMenuContent(state, viewModel, showsContent, onSummary, onViewAsChats, onViewAsTopics, onSwitchChat, onOpenCalendar, onOpenInsights, onOpenPlaces, groups)
+            ConversationMenuContent(state, viewModel, showsContent, onSummary, onViewAsChats, onViewAsTopics, onSwitchChat, onOpenCalendar, onOpenInsights, onOpenPlaces, onOpenExport, groups)
         }
     } else {
-        ConversationMenuContent(state, viewModel, showsContent, onSummary, onViewAsChats, onViewAsTopics, onSwitchChat, onOpenCalendar, onOpenInsights, onOpenPlaces, ChatActionGroups.Empty)
+        ConversationMenuContent(state, viewModel, showsContent, onSummary, onViewAsChats, onViewAsTopics, onSwitchChat, onOpenCalendar, onOpenInsights, onOpenPlaces, onOpenExport, ChatActionGroups.Empty)
     }
 }
 
@@ -152,6 +156,7 @@ private fun ConversationMenuContent(
     onOpenCalendar: (() -> Unit)?,
     onOpenInsights: (() -> Unit)?,
     onOpenPlaces: (() -> Unit)?,
+    onOpenExport: (() -> Unit)?,
     chatActions: ChatActionGroups,
 ) {
     val info = state.info
@@ -227,6 +232,14 @@ private fun ConversationMenuContent(
                 stringResource(Res.string.menu_more),
                 Res.drawable.more_horiz_24dp,
                 chatActions.secondary + listOf(
+                    // Export je práce s historií jako celkem, jen se dělá jednou za čas, proto tady.
+                    listOfNotNull(
+                        if (showsContent && onOpenExport != null) {
+                            MenuAction(stringResource(Res.string.chat_export_title), ChatExportIcon, onClick = onOpenExport)
+                        } else {
+                            null
+                        },
+                    ),
                     listOfNotNull(
                         if (wholeChat && spam?.canReport == true) {
                             MenuAction(

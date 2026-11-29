@@ -1811,6 +1811,13 @@ data class ChatMessage(
     /** Unixový čas v sekundách, jak ho dává TDLib. */
     val timestamp: Int,
     val isEdited: Boolean,
+    /** Kdy se zpráva naposled upravila (unixové sekundy); `0` = neupravená. Pro export chatu. */
+    val editDate: Int = 0,
+    /**
+     * Zprávu smí uživatel vynést ven (`Message.canBeSaved`): v chatu s ochranou obsahu a u
+     * mizejících médií ne. Export chatu takové zprávy vynechá.
+     */
+    val canBeSaved: Boolean = true,
     /**
      * Album, do kterého zpráva patří; `0`, když do žádného.
      *
