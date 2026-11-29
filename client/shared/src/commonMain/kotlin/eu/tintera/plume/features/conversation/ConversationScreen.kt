@@ -1,5 +1,9 @@
 package eu.tintera.plume.features.conversation
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import eu.tintera.plume.features.forum.TopicSidebarRail
+import eu.tintera.plume.features.forum.LocalTopicSidebar
 import androidx.compose.foundation.background
 import eu.tintera.plume.core.adaptive.PaneHeader
 import eu.tintera.plume.core.adaptive.paneHeaderOutside
@@ -637,72 +641,85 @@ fun ConversationScreen(
                     )
                     .then(if (headerOutside) Modifier.background(pageColor) else Modifier),
             ) {
-                // Efekty zpráv letí ze seznamu do vrstvy nad celou obrazovkou (viz `EffectLayer`).
-                CompositionLocalProvider(LocalEffectLayer provides effectLayer) {
-                    ConversationContent(
-                        state = state,
-                        viewModel = viewModel,
-                        items = items,
-                        itemScope = itemScope,
-                        listState = listState,
-                        jumpTransition = jumpTransition,
-                        gestureHints = gestureHints,
-                        timeReveal = timeReveal,
-                        listHaze = listHaze,
-                        listClip = listClip,
-                        sensitiveWarning = sensitiveWarning,
-                        onShowSensitive = { sensitiveAccepted = true },
-                        topPadding = shownHeaderInset + pinnedHeight,
-                        bottomPadding = padding.calculateBottomPadding(),
-                        floatingDay = floatingDay,
-                        textZoom = textZoom,
-                    )
-                }
+                /*
+                 * Panel témat po straně (`TopicSidebarFrame`) stojí jen vedle seznamu zpráv: hlavička
+                 * nad ním i vstupní pole pod ním jdou přes celou šířku. Stav pruhu drží rámeček,
+                 * protože konverzace se s vybraným tématem skládá znovu.
+                 */
+                val topicRail = LocalTopicSidebar.current
+                Row(Modifier.fillMaxSize()) {
+                    if (topicRail != null) {
+                        TopicSidebarRail(topicRail, Modifier.padding(top = shownHeaderInset, bottom = obscuredBottom))
+                    }
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        // Efekty zpráv letí ze seznamu do vrstvy nad celou obrazovkou (viz `EffectLayer`).
+                        CompositionLocalProvider(LocalEffectLayer provides effectLayer) {
+                            ConversationContent(
+                                state = state,
+                                viewModel = viewModel,
+                                items = items,
+                                itemScope = itemScope,
+                                listState = listState,
+                                jumpTransition = jumpTransition,
+                                gestureHints = gestureHints,
+                                timeReveal = timeReveal,
+                                listHaze = listHaze,
+                                listClip = listClip,
+                                sensitiveWarning = sensitiveWarning,
+                                onShowSensitive = { sensitiveAccepted = true },
+                                topPadding = shownHeaderInset + pinnedHeight,
+                                bottomPadding = padding.calculateBottomPadding(),
+                                floatingDay = floatingDay,
+                                textZoom = textZoom,
+                            )
+                        }
 
-                // Pruhy a překryvy pod hlavičkou; horní hrana tohohle Boxu je horní hrana obsahu.
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(top = shownHeaderInset)
-                        .onGloballyPositioned { contentTop.value = it.boundsInWindow().top },
-                ) {
-                    ConversationBars(
-                        state = state,
-                        viewModel = viewModel,
-                        navigation = navigation,
-                        sheets = sheets,
-                        chatHidden = chatHidden,
-                        listHaze = listHaze,
-                        topVisibleKey = { topVisibleKey },
-                        liveLocations = shownDocked,
-                        dockReveal = { dockReveal.value },
-                        dockExpanded = dockExpanded,
-                        onDockExpandedChange = { dockExpanded = it },
-                        playerDock = playerDock,
-                        voicePlayback = voicePlayback,
-                        soundingVideoNote = soundingVideoNote,
-                        onPinnedHeight = { pinnedHeight = it },
-                        onBarsHeight = { barsHeight = it },
-                    )
+                        // Pruhy a překryvy pod hlavičkou; horní hrana tohohle Boxu je horní hrana obsahu.
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .padding(top = shownHeaderInset)
+                                .onGloballyPositioned { contentTop.value = it.boundsInWindow().top },
+                        ) {
+                            ConversationBars(
+                                state = state,
+                                viewModel = viewModel,
+                                navigation = navigation,
+                                sheets = sheets,
+                                chatHidden = chatHidden,
+                                listHaze = listHaze,
+                                topVisibleKey = { topVisibleKey },
+                                liveLocations = shownDocked,
+                                dockReveal = { dockReveal.value },
+                                dockExpanded = dockExpanded,
+                                onDockExpandedChange = { dockExpanded = it },
+                                playerDock = playerDock,
+                                voicePlayback = voicePlayback,
+                                soundingVideoNote = soundingVideoNote,
+                                onPinnedHeight = { pinnedHeight = it },
+                                onBarsHeight = { barsHeight = it },
+                            )
 
-                    // Akce u zprávy (ikonka u termínu, účtu, zásilky); stav si čte sám.
-                    MessageContextHost(viewModel)
+                            // Akce u zprávy (ikonka u termínu, účtu, zásilky); stav si čte sám.
+                            MessageContextHost(viewModel)
 
-                    // Nad seznamem, pod vstupním polem: odeslání i koš zůstávají ovladatelné.
-                    VideoNoteRecordingOverlay(
-                        visible = recording.isVideoRecording,
-                        camera = recording.camera,
-                        recording = { recording.video() },
-                        modifier = Modifier.fillMaxSize().padding(bottom = obscuredBottom),
-                        preview = recording.videoNotePreview,
-                        playback = videoNotePlayback,
-                    )
-                    // Zámek nad tlačítkem je tady, ne v liště — sklo pod polem by ho ořízlo.
-                    RecordLockHost(
-                        visible = recording.isRecording && recording.gesture.held && !recording.gesture.locked,
-                        gesture = recording.gesture,
-                        modifier = Modifier.fillMaxSize().padding(bottom = obscuredBottom),
-                    )
+                            // Nad seznamem, pod vstupním polem: odeslání i koš zůstávají ovladatelné.
+                            VideoNoteRecordingOverlay(
+                                visible = recording.isVideoRecording,
+                                camera = recording.camera,
+                                recording = { recording.video() },
+                                modifier = Modifier.fillMaxSize().padding(bottom = obscuredBottom),
+                                preview = recording.videoNotePreview,
+                                playback = videoNotePlayback,
+                            )
+                            // Zámek nad tlačítkem je tady, ne v liště — sklo pod polem by ho ořízlo.
+                            RecordLockHost(
+                                visible = recording.isRecording && recording.gesture.held && !recording.gesture.locked,
+                                gesture = recording.gesture,
+                                modifier = Modifier.fillMaxSize().padding(bottom = obscuredBottom),
+                            )
+                        }
+                    }
                 }
             }
         }

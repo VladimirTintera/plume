@@ -13,8 +13,8 @@ import eu.tintera.plume.core.telegram.AppScreen
 /**
  * Kam konverzace odchází: všechno, co řeší navigace v shellu, ne obrazovka sama.
  *
- * Jeden objekt místo dvaceti parametrů [ConversationScreen]: ta je v dexu na hraně registrů
- * a každý parametr composable funkce stojí registr navíc (a s ním příznaky `$changed`).
+ * Jeden objekt místo dvaceti parametrů [ConversationScreen]: ta bývala v dexu na hraně registrů
+ * (dnes jich má kolem 90 z 255) a každý parametr composable funkce stojí registr navíc (a s ním příznaky `$changed`).
  *
  * `data class` kvůli přeskakování: volající ji skládá při každé rekompozici znovu, takže
  * by se jinak lišila referencí a konverzace by se skládala s ním. Lambdy volajícího si

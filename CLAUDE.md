@@ -897,7 +897,9 @@ obrazovku.
   protože každý parametr composable funkce stojí registr i s příznaky `$changed`. Mapa částí
   a pravidla mezi nimi: „Skladba obrazovky" v `docs/poznatky/konverzace-zobrazeni.md`. Kdo
   přidává do obrazovky, ať aplikaci po změně otevře v chatu, ne jen přeloží; počet registrů
-  ukáže `dexdump -d` nad APK (`registers` u `ConversationScreen(`).
+  ukáže `dexdump -d` nad APK (`registers` u `ConversationScreen(`). **Na hraně dnes NENÍ**
+  (89 registrů, debug APK 2026-11-29): starší komentáře a poznatky, které „hranu registrů“
+  uváděly jako důvod nesahat do obrazovky, platily před rozdělením.
 
 - **Parametry funkce se nepřidávají donekonečna — souvisejí-li, jdou do skupiny.** `MessageInput`
   dorostl na 79 parametrů, `VideoPage` na 38, `ViewerContent` na 33 a nikdo si toho nevšiml,
