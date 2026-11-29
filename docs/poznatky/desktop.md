@@ -1104,8 +1104,19 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
 - **Co okno neumí**: klávesové zkratky (`KeyboardShortcuts` je na proces a patří hlavnímu oknu),
   celá obrazovka videa z prohlížeče v okně (`DesktopWindow.fullscreenRequests` vyřizuje hlavní
   okno), zapamatování oken a jejich polohy mezi spuštěními.
-- **Ověřeno jen překladem, testy a startem ladicího běhu bez chyby** — otevření okna, psaní v něm,
-  médií a zámku v UI ověřené NENÍ (přístup k oknu ladicího běhu pro computer-use nebyl povolen).
+- **Hlavička v okně sedí pod tlačítky okna**, ne v řádku s nimi jako v hlavním okně: titulek je
+  inset (`DesktopTitleBar`) a konverzace v `BubbleShell` ho bere celý. Prohlížeč médií v řádku
+  s tlačítky okna sedí. Vědomě nechané, okno je úzké a pruh nad hlavičkou nevadí.
+- **Ověření přes computer-use: klik do hlavičky okna s chatem na pozadí (`app_click`) trefí obsah
+  POD skleněnou hlavičkou** — přístupnost tam nejdřív najde fotku ve zprávě (`AXPress on 'Fotka'`)
+  a otevře prohlížeč, i když se cílí na ⋮ nebo název chatu. Na hlavičku jde jen klik přes celou
+  obrazovku (`computer_batch`).
+- **Ověřeno na macOS 26** (ladicí běh, 29. 11. 2026): ⋮ → Další → „Otevřít v novém okně" otevřelo
+  okno 480 × 760 s konverzací a názvem chatu v titulku; prohlížeč fotek v okně a jeho zavření;
+  ⋮ v okně jen s položkami jedné konverzace a „Upravit" vytáhlo hlavní okno; druhé otevření
+  téhož chatu z hlavního okna jen vytáhlo existující okno (pořád dvě okna); šipka zpět okno
+  zavřela; v logu žádná výjimka. **Neověřeno**: psaní z okna, zámek aplikace nad oknem, popředí
+  a oznámení se schovaným hlavním oknem, nabídka nad chatem v seznamu, Windows a Linux.
 
 ## Bubliny (tooltip)
 
