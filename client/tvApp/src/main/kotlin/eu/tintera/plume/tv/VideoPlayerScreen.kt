@@ -19,6 +19,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -101,6 +105,9 @@ import eu.tintera.plume.resources.media_show_in_chat
 import eu.tintera.plume.resources.skip_next_24dp
 import eu.tintera.plume.resources.skip_previous_24dp
 import eu.tintera.plume.resources.tune_24dp
+import eu.tintera.plume.resources.picture_in_picture_alt_24dp
+import eu.tintera.plume.resources.tv_player_minimize
+import eu.tintera.plume.resources.tv_player_restore_hint
 import eu.tintera.plume.resources.description_24dp
 import eu.tintera.plume.resources.format_list_bulleted_24dp
 import eu.tintera.plume.resources.tv_player_caption
@@ -193,6 +200,15 @@ fun VideoPlayerScreen(
     onPrevious: (() -> Unit)?,
     /** Zavře přehrávač a otevře chat na zprávě s tímhle videem. */
     onShowInChat: (VideoRequest) -> Unit,
+    /**
+     * Přehrávač zmenšený do rohu: video hraje v malém okně, aplikace pod ním se dá procházet
+     * a fokus na okno vede šipkou (OK ho vrátí přes celou obrazovku, [onRestore]).
+     */
+    /** Fokus přehrávače; drží ho navigace, aby na zmenšené okno uměla poslat šipku doprava. */
+    focus: FocusRequester,
+    minimized: Boolean,
+    onMinimize: () -> Unit,
+    onRestore: () -> Unit,
     onClose: () -> Unit,
 ) {
     val video = request.video
@@ -212,7 +228,9 @@ fun VideoPlayerScreen(
     val startMs = remember { remembered ?: (video.startSeconds * 1000L) }
     val scope = rememberCoroutineScope()
     val appScope = koinInject<CoroutineScope>(named(APP_SCOPE))
-    BackHandler(onBack = onClose)
+    // Zmenšený přehrávač Zpět nebere: patří aplikaci pod ním (zavře ho navigace, až Zpět nic
+    // jiného nechce).
+    BackHandler(enabled = !minimized, onBack = onClose)
     // Kterou kvalitu hrát (automatika podle sítě, nebo ruční volba); `null`, dokud se neví.
     val quality = rememberPlayedQuality(video, qualityChoice)
     val chosen = quality?.playing
@@ -372,7 +390,7 @@ fun VideoPlayerScreen(
         onNext(next)
     }
     // Zpět během odpočtu ho jen zruší (video zůstane na konci); složeno po Zpět přehrávače, má přednost.
-    BackHandler(enabled = upNext != null) { upNext = null }
+    BackHandler(enabled = upNext != null && !minimized) { upNext = null }
     // Zpět během přetáčení zruší cíl, video hraje dál od místa, kde bylo; zavře až další Zpět.
     BackHandler(enabled = scrubMs != null) { scrubMs = null }
     // Řada akcí pod průběhem (šipka dolů): Předchozí, Další, Rychlost, Kvalita, Ukázat v chatu.
@@ -480,8 +498,16 @@ fun VideoPlayerScreen(
         }
     }
 
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // Zmenšení do rohu (tlačítko v řadě akcí): zavře, co je v přehrávači otevřené.
+    val minimize = {
+        actionsOpen = false
+        scrubMs = null
+        resumeHint = false
+        onMinimize()
+    }
+    // Fokus si přehrávač bere přes celou obrazovku (i po návratu z rohu); zmenšený ne — další
+    // video z fronty v rohu by jinak fokus vzalo seznamu, ve kterém se zrovna listuje.
+    LaunchedEffect(minimized) { if (!minimized) runCatching { focus.requestFocus() } }
     /*
      * Klávesy bere jen zaostřený box přehrávače. Na Shieldu se stalo, že video hrálo dál, ale
      * na ovladač nereagovalo vůbec — ani lištu ovládání neukázalo, takže stisk do přehrávače
@@ -499,18 +525,19 @@ fun VideoPlayerScreen(
         if (actionsOpen) {
             withFrameNanos { }
             runCatching { firstAction.requestFocus() }
-        } else if (everFocused) {
+        } else if (everFocused && !minimized) {
             runCatching { focus.requestFocus() }
         }
     }
     var focusLossReported by remember { mutableStateOf(false) }
-    LaunchedEffect(focused, dialogOpen) {
+    LaunchedEffect(focused, dialogOpen, minimized) {
         if (focused) {
             everFocused = true
             return@LaunchedEffect
         }
         // Výběr kvality, kapitoly a popisek jsou dialogy (vlastní okno), fokus si po zavření vrací samy.
-        if (!everFocused || dialogOpen) return@LaunchedEffect
+        // Zmenšený přehrávač fokus pouští: aplikace pod ním se dá procházet.
+        if (!everFocused || dialogOpen || minimized) return@LaunchedEffect
         if (!focusLossReported) {
             focusLossReported = true
             logger.e(IllegalStateException("Přehrávač na televizi ztratil fokus")) {
@@ -527,9 +554,22 @@ fun VideoPlayerScreen(
     }
     Box(
         Modifier
-            .fillMaxSize()
+            .then(
+                if (minimized) {
+                    // Okno v pravém dolním rohu, v bezpečných okrajích televize.
+                    Modifier
+                        .fillMaxSize()
+                        .wrapContentSize(Alignment.BottomEnd)
+                        .padding(end = SAFE_HORIZONTAL, bottom = SAFE_VERTICAL)
+                        .size(MINI_WIDTH, MINI_HEIGHT)
+                } else {
+                    Modifier.fillMaxSize()
+                },
+            )
             .background(Color.Black)
-            .focusProperties { onExit = { cancelFocusChange() } }
+            // Zaostřené okno v rohu má prstenec (SurfaceView zaoblení neořízne, proto hranaté).
+            .then(if (minimized && focused) Modifier.border(3.dp, Color.White) else Modifier)
+            .focusProperties { onExit = { if (!minimized) cancelFocusChange() } }
             .focusGroup()
             .focusRequester(focus)
             // `hasFocus`, ne `isFocused`: tlačítko v řadě akcí je potomek boxu a fokus na něm
@@ -540,6 +580,18 @@ fun VideoPlayerScreen(
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 lastInteraction = System.nanoTime()
                 val key = event.nativeKeyEvent.keyCode
+                // Zaostřené okno v rohu: OK ho vrátí přes celou obrazovku, tlačítka médií jdou
+                // dál jako vždycky, šipky a Zpět patří aplikaci (fokus jimi z okna odejde).
+                if (minimized) {
+                    when (key) {
+                        AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER, AndroidKeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                            onRestore()
+                            return@onPreviewKeyEvent true
+                        }
+                        in MEDIA_KEYS -> Unit
+                        else -> return@onPreviewKeyEvent false
+                    }
+                }
                 // Otevřená řada akcí: šipky do strany a OK patří tlačítkům, nahoru řadu zavře.
                 // Tlačítka médií jdou dál jako vždycky.
                 if (actionsOpen) {
@@ -665,7 +717,12 @@ fun VideoPlayerScreen(
             onRelease = { it.player = null },
             modifier = Modifier.fillMaxSize(),
         )
-        when {
+        if (minimized) {
+            MiniPlayerOverlay(
+                focused = focused,
+                progress = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
+            )
+        } else when {
             failed -> MessageScreen(
                 stringResource(Res.string.media_video_playback_failed),
                 Res.drawable.error_24dp,
@@ -683,7 +740,7 @@ fun VideoPlayerScreen(
         val seekHint = stringResource(Res.string.tv_seek_confirm_hint)
         // Hlavička se ukazuje a schovává spolu s ovládáním dole; přes video tmavý přechod shora.
         AnimatedVisibility(
-            visible = origin != null && (controlsVisible || dialogOpen || actionsOpen) && !failed && upNext == null,
+            visible = !minimized && origin != null && (controlsVisible || dialogOpen || actionsOpen) && !failed && upNext == null,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(300)),
             modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(),
@@ -699,7 +756,7 @@ fun VideoPlayerScreen(
         }
         AnimatedVisibility(
             // Během odpočtu do dalšího videa ovládání ustoupí kartě (jinak by ji překrývalo).
-            visible = (controlsVisible || dialogOpen || actionsOpen) && !failed && upNext == null,
+            visible = !minimized && (controlsVisible || dialogOpen || actionsOpen) && !failed && upNext == null,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(300)),
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -745,13 +802,14 @@ fun VideoPlayerScreen(
                             onChapters = if (chapters.isEmpty()) null else { { choosingChapter = true } },
                             onCaption = if (!captionTruncated) null else { { showingCaption = true } },
                             onShowInChat = { onShowInChat(request) },
+                            onMinimize = minimize,
                         )
                     }
                 },
             )
         }
         AnimatedVisibility(
-            visible = resumeHint && hasPlayed && !failed,
+            visible = !minimized && resumeHint && hasPlayed && !failed,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(300)),
             // Pod úrovní hlavičky vlevo nahoře, ať se s ní nepřekrývá.
@@ -759,7 +817,7 @@ fun VideoPlayerScreen(
         ) {
             ResumeHint(remembered ?: 0L)
         }
-        upNext?.let { next ->
+        upNext?.takeIf { !minimized }?.let { next ->
             UpNextCard(next, Modifier.align(Alignment.BottomEnd).padding(end = SAFE_HORIZONTAL, bottom = SAFE_VERTICAL))
         }
     }
@@ -1025,6 +1083,7 @@ private fun PlayerActions(
     /** `null` = popisek se do lišty vešel celý (tlačítko chybí). */
     onCaption: (() -> Unit)?,
     onShowInChat: () -> Unit,
+    onMinimize: () -> Unit,
 ) {
     // Sedm tlačítek se na šířku televize nemusí vejít: řada roluje a zaostřené tlačítko si
     // do obrazu dosune sama (bring into view).
@@ -1040,6 +1099,7 @@ private fun PlayerActions(
         PlayerActionButton(null, stringResource(Res.string.tv_player_speed, speedLabel(speed, locale)), onSpeed)
         if (quality != null) PlayerActionButton(Res.drawable.tune_24dp, stringResource(Res.string.tv_player_quality, quality), onQuality)
         if (onCaption != null) PlayerActionButton(Res.drawable.description_24dp, stringResource(Res.string.tv_player_caption), onCaption)
+        PlayerActionButton(Res.drawable.picture_in_picture_alt_24dp, stringResource(Res.string.tv_player_minimize), onMinimize)
         PlayerActionButton(Res.drawable.chat_24dp, stringResource(Res.string.media_show_in_chat), onShowInChat)
     }
 }
@@ -1071,6 +1131,46 @@ internal fun nextSpeed(current: Float): Float = SPEEDS[(SPEEDS.indexOf(current).
 /** „1,25" česky, „1.25" anglicky — číslo podle jazyka aplikace, bez zbytečných nul. */
 internal fun speedLabel(speed: Float, locale: java.util.Locale): String =
     java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(speed)
+
+/**
+ * Obsah zmenšeného přehrávače přes video: tenký průběh dole a u zaostřeného okna nápověda, že
+ * OK ho vrátí přes celou obrazovku. Nic víc — okno má být malé a nepřekážet.
+ */
+@Composable
+private fun BoxScope.MiniPlayerOverlay(focused: Boolean, progress: Float) {
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp).background(Color.White.copy(alpha = 0.3f))) {
+        Box(Modifier.fillMaxWidth(progress).height(4.dp).background(MaterialTheme.colorScheme.primary))
+    }
+    if (focused) {
+        Text(
+            stringResource(Res.string.tv_player_restore_hint),
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp)
+                .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(50))
+                .padding(horizontal = 10.dp, vertical = 2.dp),
+        )
+    }
+}
+
+/** Velikost okna zmenšeného přehrávače (16 : 9, asi třetina šířky televize). */
+private val MINI_WIDTH = 320.dp
+private val MINI_HEIGHT = 180.dp
+
+/** Je vidět zmenšený přehrávač? Seznamy pod ním pak nechávají místo dole ([audioDockInset]). */
+val LocalMiniPlayerShown = compositionLocalOf { false }
+
+/** Kolik místa dole nechají seznamy pod zmenšeným přehrávačem (okno a mezera nad ním). */
+val MINI_PLAYER_INSET = MINI_HEIGHT + 16.dp
+
+/** Tlačítka médií, která zmenšený přehrávač obsluhuje dál (ostatní klávesy patří aplikaci). */
+private val MEDIA_KEYS = setOf(
+    AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, AndroidKeyEvent.KEYCODE_MEDIA_PLAY, AndroidKeyEvent.KEYCODE_MEDIA_PAUSE,
+    AndroidKeyEvent.KEYCODE_MEDIA_NEXT, AndroidKeyEvent.KEYCODE_MEDIA_PREVIOUS,
+    AndroidKeyEvent.KEYCODE_MEDIA_REWIND, AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+)
 
 /** Od jaké délky se ukazuje, kdy video skončí. */
 private const val ENDS_AT_MIN_DURATION_MS = 60_000L

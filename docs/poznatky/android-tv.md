@@ -386,7 +386,7 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 
 - **Šipka dolů vysune pod průběhem řadu tlačítek** (`PlayerActions` ve `VideoPlayerScreen`):
   Předchozí, Další, Kapitoly (jen s osnovou v popisku), Rychlost, Kvalita (jen má-li video víc
-  kvalit), Popisek (jen když se do lišty nevešel), Zobrazit v chatu. Sedm tlačítek se na šířku
+  kvalit), Popisek (jen když se do lišty nevešel), Zmenšit do rohu, Zobrazit v chatu. Osm tlačítek se na šířku
   nemusí vejít, řada proto roluje (`horizontalScroll`, zaostřené si dosune samo). Šipkami
   do strany se mezi nimi chodí, OK je spustí, šipka nahoru nebo Zpět řadu zavře a fokus vrátí
   na přehrávač. Dřív přehrávač tlačítka neměl vůbec a šipka dolů nedělala nic; o kvalitě za
@@ -429,6 +429,41 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   posledního videa; `MEDIA_PREVIOUS` na dohraném videu ho pustí od začátku. Video s víc
   kvalitami (tlačítko Kvalita) a Zobrazit v chatu z Rozkoukaných videí jen v logice.
   **Na Shieldu neověřené.**
+
+## Přehrávač zmenšený do rohu
+
+- **„Zmenšit do rohu" v řadě akcí**: video hraje dál v okně 320 × 180 dp vpravo dole (v bezpečných
+  okrajích) a aplikace pod ním se dá procházet — listovat konverzací, vrátit se na seznam, otevřít
+  jiný chat. Je to okno uvnitř aplikace, ne obraz v obraze systému: ten zmenší celou aktivitu
+  a v aplikaci by se procházet nedalo. Stav drží `TvNavigation` (`playerMini`), takže přežije i
+  další video z fronty (nová instance přehrávače); nové spuštění videa jde zase přes celou obrazovku.
+- **Tentýž přehrávač, jen jiný modifikátor boxu** (`wrapContentSize(BottomEnd)` + velikost), takže
+  se nic nenačítá znovu. V okně je jen video, tenký průběh a u zaostřeného okna nápověda
+  „OK: celá obrazovka". Okno je hranaté: `SurfaceView` z `PlayerView` zaoblení ořezem nedostane.
+- **Fokus a klávesy:** zmenšený přehrávač fokus pouští — `onExit` skupiny ho nezruší a pojistka
+  proti úniku fokusu (viz „Fokus přehrávače") si ho nebere zpátky; obrazovky pod ním dostávají
+  `overlayOpen = false` a fokus si vezmou samy (u konverzace na zprávu hrajícího videa). Zaostřené
+  okno bere jen OK (zpátky přes celou obrazovku) a tlačítka médií; šipky a Zpět patří aplikaci.
+  Tlačítka médií fungují i s fokusem jinde — nespotřebovaná klávesa jde přes `MediaSession`
+  (ověřeno: pauza a přehrání ze seznamu chatů).
+- **Na okno vede šipka doprava z kraje obrazovky** (`onKeyEvent` kořene `TvNavigation`:
+  nespotřebovaná šipka doprava, kam `moveFocus(Right)` nemůže, jde na `playerFocus`). Samotné
+  hledání fokusu Compose okno ze seznamu zpráv nenašlo — šipka doprava na zprávě nedělala nic
+  (ověřeno na emulátoru). Doleva z okna padne fokus na nejbližší prvek (v konverzaci „Napsat
+  zprávu").
+- **Zpět se zmenšeným přehrávačem** dělá, co dělá vždycky (zavře chat, prohlížeč…); okno zavře až
+  Zpět, který nic jiného nechce — `BackHandler` složený jako první v `TvNavigation` má nejnižší
+  přednost. **Zpět otevřeného chatu přehrávač rušil** (`playing = null`): dřív to nevadilo, protože
+  přehrávač přes celou obrazovku měl Zpět s předností, se zmenšeným ale okno zmizelo s odchodem
+  z chatu. Teď ho ruší jen přes celou obrazovku; totéž tlačítko hledání.
+- **Seznamy pod oknem nechávají místo dole** (`audioDockInset` počítá i s `LocalMiniPlayerShown`):
+  okno zakrývalo nejnovější odchozí zprávu, která je zarovnaná vpravo dole přesně pod ním.
+- **Dock hudby je se zmenšeným přehrávačem vidět** (jen přes celou obrazovku se schovává).
+- **Ověřeno 29. 11. 2026** na `Plume_TV_Play`: zmenšení z řady akcí, listování konverzací pod
+  oknem (video hraje dál), šipka doprava na okno (prstenec a nápověda), OK zpátky přes celou
+  obrazovku na tomtéž místě, Zpět z chatu s oknem nad seznamem chatů, otevření jiného chatu
+  (Uložené) s oknem, pauza a přehrání z ovladače s fokusem v seznamu, Zpět na seznamu okno zavře
+  a aplikace zůstane, nejnovější zpráva nad oknem. **Na Shieldu neověřené.**
 
 ## Kapitoly, číslice, konec a celý popisek
 

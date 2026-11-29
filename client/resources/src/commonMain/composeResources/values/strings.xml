@@ -5109,6 +5109,8 @@
     <string name="tv_player_caption">Caption</string>
     <string name="tv_player_ends_at">Ends at %1$s</string>
     <string name="tv_time_chapter">%1$s · %2$s</string>
+    <string name="tv_player_minimize">Mini player</string>
+    <string name="tv_player_restore_hint">OK: full screen</string>
     <string name="tv_up_next_cancel">Cancel</string>
     <string name="tv_dream_empty">No photos here yet. Choose a chat with photos in the screen saver settings.</string>
     <string name="tv_dream_settings_title">Screen saver photos</string>
