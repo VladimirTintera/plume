@@ -470,6 +470,12 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
   stažené rohy bublin v bloku a soustředný prstenec fokusu.
 - [x] **Alba na hodinkách** (28. 11. 2026) — jedna karta s mřížkou místo bubliny na každou fotku.
 - [x] **Televize kreslí samolepku, polohu, kontakt a hovor** (28. 11. 2026).
+- [x] **Animované samolepky a emoji na televizi** (29. 11. 2026) — přehrávač TGS v `ui-components`,
+  hraje zaostřená zpráva na 30 fps.
+- [ ] **Kostka na televizi jako animace** — vrstvy a jednorázový hod z telefonu (`DiceImage`)
+  přesunout do `ui-components`; dnes znak „🎲 6" v bublině.
+- [ ] **Videosamolepky na televizi** — `WebmSticker` z `shared` (jen Android) s nižším limitem
+  naráz (2–3); změřit na skutečném boxu, ne na emulátoru.
 - [x] **Náhled odkazu na hodinkách** (28. 11. 2026) — karta s webem a nadpisem, sdílený `siteLabel`.
 - [x] **Autor a řádek citace** (28. 11. 2026) — sdílené `quoteAuthor` a `quoteLine`.
 - [x] **Testy převodu na platformu pro televizi a hodinky** (28. 11. 2026) — `TvMappingTest`, `WearMappingTest` v `check`.

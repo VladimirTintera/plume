@@ -13,8 +13,8 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ShapeDefaults
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.core.ui.ConfirmDialog
-import eu.tintera.plume.core.ui.FULL_STICKER_FRAME_RATE
-import eu.tintera.plume.core.ui.REDUCED_STICKER_FRAME_RATE
+import eu.tintera.plume.ui.components.FULL_STICKER_FRAME_RATE
+import eu.tintera.plume.ui.components.REDUCED_STICKER_FRAME_RATE
 import androidx.compose.foundation.lazy.rememberLazyListState
 import eu.tintera.plume.core.ui.wheelScrollsHorizontally
 import androidx.compose.animation.AnimatedVisibility
@@ -130,7 +130,7 @@ import eu.tintera.plume.core.ui.AnimatedSticker
 import eu.tintera.plume.core.ui.CustomEmojiImage
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.ui.components.avatarShape
-import eu.tintera.plume.core.ui.StickerPlayback
+import eu.tintera.plume.ui.components.StickerPlayback
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.VideoSticker
 import eu.tintera.plume.ui.model.emojiClusterCount

@@ -131,6 +131,11 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
   nezahraná část `alpha 0.35`). Hodinky si počet sloupců spočítají ze šířky (`BoxWithConstraints`)
   a převzorkují `resampleWaveform`. Dřív: hodinky pevné 2dp sloupce s prahem ticha, televize
   pevná 3dp mezera, 15% nejnižší výška a nezahraná část 0.5.
+- **Samolepka `.tgs`** (`TgsSticker`, `RenderedSticker`, `StickerPlayback`): přehrávač
+  z telefonu i se smyčkou mimo hlavní vlákno a cache animací, bere ho i televize. Stažení si
+  řeší volající (bere cestu, ne id): telefon přes `rememberFileState` v obalu `AnimatedSticker`,
+  televize přes `FileRepository` z Koinu účtu. Compottie stojí jen na foundation, hranici bez
+  Material neporuší. Videosamolepky (`WebmSticker`, jen Android) zůstaly v `shared`.
 - **Ikona stavu doručení** (`DeliveryIcon`, popisek `Delivery.label` v `ui-model`): telefon ji
   obaluje animací pod bublinou, hodinky dávají fajfku za čas. Popis pro čtečku jde vypnout
   (`described = false`), kde stav říká už bublina.

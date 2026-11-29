@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.em
 import eu.tintera.plume.core.telegram.CustomEmoji
 import eu.tintera.plume.core.telegram.CustomEmojiRepository
 import eu.tintera.plume.core.telegram.MessageEntity
+import eu.tintera.plume.ui.components.REDUCED_STICKER_FRAME_RATE
 import org.koin.compose.koinInject
 
 /**

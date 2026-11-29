@@ -134,7 +134,8 @@ Převádí se na tutéž přílohu (`MessageMedia.Dice` s polem `stake`, společ
   jedno není obrázek. U nich se bere statický náhled, který TDLib k samolepce dává, a teprve když
   není ani ten, emoji. Náhled jen v rastrovém formátu: `ThumbnailFormatTgs` a `Mpeg4` mají tentýž
   problém, jen o úroveň níž.
-- **`.tgs` přehrává Compottie** (`AnimatedSticker`). Gzip Compottie neumí, takže se soubor
+- **`.tgs` přehrává Compottie** (`TgsSticker` v `:client:ui-components`, sdílený s televizí;
+  telefon ho volá přes obal `AnimatedSticker`, který podle id souboru dočte cestu). Gzip Compottie neumí, takže se soubor
   rozbalí přes Okio (`gzip()` funguje v commonMain, protože Okio má zlib pro JVM i native) a do
   Compottie jde až JSON. Do té doby i při chybě se kreslí statický náhled — odpovídá prvnímu
   snímku, takže přechod na animaci není skok z prázdna.
@@ -145,7 +146,7 @@ Převádí se na tutéž přílohu (`MessageMedia.Dice` s polem `stake`, společ
   V konverzaci se jedna samolepka opakuje a při scrollu by se jinak rozbalovala a parsovala
   znovu. Klíčem je cesta, ne MD5 obsahu jako u `JsonString` — hash rozbaleného JSONu by stál víc,
   než cache ušetří. Kvůli cestě jako klíči se cache po odhlášení zahazuje (`forgetStickerAnimations`).
-- **Samolepky `.tgs` se kreslí MIMO hlavní vlákno** (`RenderedSticker` v `core/ui`, platí pro
+- **Samolepky `.tgs` se kreslí MIMO hlavní vlákno** (`RenderedSticker` v `:client:ui-components`, platí pro
   všechna `AnimatedSticker`: bublina, výběr, velké emoji, vlastní emoji, kostka, efekty).
   Compottie kreslí Lottie vektorově a celý výpočet snímku (klíčové snímky, cesty, matice) je
   Kotlin. Kreslený v kompozici přes `Image(rememberLottiePainter(…))` ho platilo hlavní vlákno:

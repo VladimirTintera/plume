@@ -1011,6 +1011,31 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   tvaru snímku; video a album s popiskem jako karta, popisek na šířku snímku. Citace nad snímkem
   a jméno odesílatele ve skupině na zařízení ověřené nejsou.
 
+## Animované samolepky a emoji
+
+- **Přehrávač je sdílený s telefonem** (`TgsSticker` v `:client:ui-components`, obal
+  `TvSticker` / `TvAnimatedEmoji` v `Stickers.kt`): kreslení mimo hlavní vlákno na jednom
+  vlákně, další snímek až po vykreslení předchozího, cache rozparsovaných animací. Dřív ležel
+  v `shared`, na kterém televize nezávisí; přesunul se celý i s Compottie, telefonu zůstal obal
+  `AnimatedSticker` podle id souboru. Poučení k přehrávači jsou v `emoji-samolepky-reakce.md`.
+- **Hraje JEN zaostřená zpráva** (`isPlaying = focused`). Ostatní stojí na snímku, na kterém
+  skončily (napoprvé na prvním, tedy jako náhled), a nepočítají nic: stojící smyčka po jednom
+  snímku čeká. Kanál plný samolepek by na slabém procesoru drhnul a na velké obrazovce by deset
+  smyček naráz jen rozptylovalo; zaostřením si člověk samolepku „pustí".
+- **30 snímků za vteřinu, ne 60** (`TV_STICKER_FRAME_RATE`). Změřeno `top` na `Plume_TV`
+  (debug build, 1080p @320): zaostřené animované srdce 128 dp bralo při 60 fps ~40 % jádra, při
+  30 ~9 %, samolepka 180 dp ~12–16 %; bez zaostřené samolepky 0 %. Na skutečném boxu ani
+  v ne-debuggable buildu změřené NENÍ.
+- **Cesta k souboru přes `key(fileId) { produceState }`** (`rememberFilePath`), ze stejného
+  důvodu jako `rememberFileBitmap` (past `produceState` bez vynulování).
+- **Videosamolepky (WebM) a vlastní emoji v textu zůstávají statické.** WebM znamená softwarový
+  dekodér VP9 a převod barev v Kotlinu na každou samolepku (na telefonu ~30 % aplikace pro pár
+  samolepek), vlastních emoji bývá v textu hodně naráz (viz „Vlastní emoji").
+- **Ověřeno 29. 11. 2026 na `Plume_TV`** v Notifikátorovi (samolepka HotCherry a ❤️ od
+  testovacího bota): zaostřená třešeň hraje, po šipce dolů hraje srdce a třešeň stojí (série
+  snímků, shodné snímky nezaostřené). Samolepka a animované emoji V BUBLINĚ (s citací nebo
+  přeposláním) na zařízení ověřené nejsou.
+
 ## Vlastní emoji
 
 - **Kreslí se statický obrázek** (`CustomEmoji.stillFileId` z `CustomEmojiRepository` v `core`:
@@ -1461,9 +1486,13 @@ Do Play z téhož tagu jako telefon a hodinky, track `tv:internal`, za repo prom
   Poloha, kontakt a hovor jsou řádek s ikonou v bublině (`TvAttachmentRow`, `AttachmentRow`):
   poloha s názvem místa a adresou (bez adresy souřadnice s tečkou), kontakt s avatarem, jménem
   a číslem, hovor s ikonou podle výsledku (zmeškaný a odmítnutý v chybové barvě) a délkou.
-- **Samolepka je statický obrázek** (`rememberImage`): WebP rovnou (`fileId`), animovaná (TGS)
-  a videosamolepka náhledem (`thumbnailFileId`); do stažení emoji. **Citlivou samolepku televize
-  odkrýt neumí**, ta zůstává v bublině s řádkem „ukáže jen telefon".
+- **Samolepka TGS hraje, WebP je obrázek** (`fileId`), videosamolepka zatím náhledem
+  (`thumbnailFileId`); do stažení emoji. Animace a kdy hraje viz „Animované samolepky a emoji".
+  **Citlivou samolepku televize odkrýt neumí**, ta zůstává v bublině s řádkem „ukáže jen telefon".
+- **Animované emoji** (zpráva z jednoho emoji s animací `.tgs`) se kreslí jako samolepka: bez
+  bubliny (128 dp, telefon má 112 proti 160 u samolepky), v bublině 140 dp. Dřív byl v bublině
+  jen znak. **Kostka zůstává znakem v bublině** („🎲 6") — vrstvy, jednorázový hod a konfety
+  jsou v `features/conversation/items` a přesunout by se musely taky.
 - **Pod nakresleným řádkem se popis přílohy nepíše znovu** jako text (`drawnRow`), jinak by pod
   kontaktem stálo ještě „Kontakt: Jana".
 - Ověřeno 28. 11. 2026 na `Plume_TV` v Notifikátorovi (samolepka WebP a kontakt od testovacího

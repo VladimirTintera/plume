@@ -594,9 +594,14 @@ internal fun MessageRow(
         // Holé médium umí televize jen u fotky, videa a alba; poloha, GIF, placené médium, příběh
         // a velký náhled souboru jdou do bubliny s popisem.
         MessageKind.BareMedia -> if (visual) TvLayout.Visual else TvLayout.Bubble
-        // Samolepka bez bubliny jako na telefonu; citlivou televize odkrýt neumí, ta jde do bubliny
-        // s řádkem „ukáže jen telefon".
-        MessageKind.Sticker -> if ((message.media as? MessageMedia.Sticker)?.isSensitive == false) TvLayout.Sticker else TvLayout.Bubble
+        // Samolepka a animované emoji bez bubliny jako na telefonu; citlivou samolepku televize
+        // odkrýt neumí, ta jde do bubliny s řádkem „ukáže jen telefon". Kostka zatím jako znak
+        // v bublině („🎲 6").
+        MessageKind.Sticker -> when (val media = message.media) {
+            is MessageMedia.Sticker -> if (media.isSensitive) TvLayout.Bubble else TvLayout.Sticker
+            is MessageMedia.AnimatedEmoji -> TvLayout.Sticker
+            else -> TvLayout.Bubble
+        }
         // Velká emoji, anketa, seznam úkolů, widget a karta odkazu: zatím bublina (text, popis,
         // náhled odkazu uvnitř).
         is MessageKind.LargeEmoji, MessageKind.Poll, MessageKind.Checklist,
@@ -638,7 +643,8 @@ internal fun MessageRow(
     }
     if (layout == TvLayout.Sticker) {
         // Samolepka bez bubliny: na ploše stránky, prstenec fokusu po zaobleném čtverci kolem ní.
-        val sticker = message.media as MessageMedia.Sticker
+        // Animace hraje jen na zaostřené zprávě (Stickers.kt).
+        val ring = Modifier.focusRing(focused, STICKER_RING_SHAPE).clip(STICKER_SHAPE)
         Box(
             focusModifier.fillMaxWidth(),
             contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
@@ -648,7 +654,11 @@ internal fun MessageRow(
                     if (sender != null) {
                         Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.primary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                     }
-                    TvSticker(sticker, STICKER_SIZE, Modifier.focusRing(focused, STICKER_RING_SHAPE).clip(STICKER_SHAPE))
+                    when (val media = message.media) {
+                        is MessageMedia.Sticker -> TvSticker(media, STICKER_SIZE, playing = focused, modifier = ring)
+                        is MessageMedia.AnimatedEmoji -> TvAnimatedEmoji(media, ANIMATED_EMOJI_SIZE, playing = focused, modifier = ring)
+                        else -> error("rozložení samolepky jen pro samolepku a animované emoji")
+                    }
                 }
             }
         }
@@ -723,7 +733,7 @@ internal fun MessageRow(
                     }
                     // Samolepka v bublině (bublinu si vynutila citace nebo přeposlání), poloha, kontakt
                     // a hovor jako řádek s ikonou — dřív jen „ukáže jen telefon".
-                    val drawnRow = message.media?.let { media -> TvAttachmentRow(media, content) } == true
+                    val drawnRow = message.media?.let { media -> TvAttachmentRow(media, content, playing = focused) } == true
                     // Co televize v bublině nenakreslí, ohlásí řádkem „… · ukáže jen telefon" — i nad
                     // popiskem (dřív zbyl jen popisek a GIF nebo soubor zmizel beze stopy).
                     val phoneOnly = message.phoneOnlyOnTv()
@@ -1178,7 +1188,7 @@ internal fun ChatMessage.phoneOnlyOnTv(): Boolean {
         is MessageMedia.VoiceNote, is MessageMedia.Audio -> false
         // Kreslí se mimo bublinu (karta se snímkem, kolečko), sem nepřijdou.
         is MessageMedia.Photo, is MessageMedia.Video, is MessageMedia.VideoNote -> false
-        // Znak („🎲 6", „👍") stačí jako text, animaci televize nepřehrává.
+        // Animované emoji se kreslí jako samolepka (i v bublině), kostka zatím znakem („🎲 6").
         is MessageMedia.AnimatedEmoji, is MessageMedia.Dice -> false
         // Řádek s ikonou v bublině (`TvAttachmentRow`); samolepka i bez bubliny.
         is MessageMedia.Location, is MessageMedia.Contact, is MessageMedia.Call -> false
@@ -1229,15 +1239,17 @@ internal fun bubbleShapes(outgoing: Boolean, block: MessageBlock): BubbleShapes 
 }
 
 /**
- * Příloha, kterou televize v bublině nakreslí jako řádek nebo obrázek: samolepka (v bublině, když
- * si ji vynutila citace nebo přeposlání), poloha, kontakt a hovor. Vrací `true`, když něco
+ * Příloha, kterou televize v bublině nakreslí jako řádek nebo obrázek: samolepka a animované emoji
+ * (v bublině, když si ji vynutila citace nebo přeposlání; animace hraje jen s [playing]), poloha,
+ * kontakt a hovor. Vrací `true`, když něco
  * nakreslila — pak se pod ní nepíše popis přílohy znovu jako text. Dřív tyhle druhy dostaly jen
  * „ukáže jen telefon".
  */
 @Composable
-private fun TvAttachmentRow(media: MessageMedia, content: Color): Boolean {
+private fun TvAttachmentRow(media: MessageMedia, content: Color, playing: Boolean): Boolean {
     when (media) {
-        is MessageMedia.Sticker -> if (media.isSensitive) return false else TvSticker(media, STICKER_IN_BUBBLE_SIZE)
+        is MessageMedia.Sticker -> if (media.isSensitive) return false else TvSticker(media, STICKER_IN_BUBBLE_SIZE, playing)
+        is MessageMedia.AnimatedEmoji -> TvAnimatedEmoji(media, STICKER_IN_BUBBLE_SIZE, playing)
         is MessageMedia.Location -> {
             val title = media.title?.takeIf { it.isNotBlank() }
                 ?: stringResource(if (media.isLive) Res.string.content_live_location else Res.string.content_location)
@@ -1296,26 +1308,11 @@ private fun AttachmentRow(icon: DrawableResource, title: String, detail: String?
     }
 }
 
-/**
- * Samolepka jako statický obrázek: WebP rovnou (`fileId`), animovaná (TGS) a videosamolepka
- * (WebM) svým náhledem (`thumbnailFileId`) — animace televize nepřehrává. Do stažení emoji
- * samolepky, ať místo prázdna něco je.
- */
-@Composable
-private fun TvSticker(sticker: MessageMedia.Sticker, size: Dp, modifier: Modifier = Modifier) {
-    val px = with(LocalDensity.current) { size.roundToPx() }
-    val image = rememberImage(sticker.fileId ?: sticker.thumbnailFileId, px)
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        if (image != null) {
-            Image(image, contentDescription = sticker.emoji, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-        } else {
-            Text(sticker.emoji, style = MaterialTheme.typography.displayMedium)
-        }
-    }
-}
-
 /** Samolepka bez bubliny a v bublině (tam menší, nese ji citace nad ní). */
 private val STICKER_SIZE = 180.dp
 private val STICKER_IN_BUBBLE_SIZE = 140.dp
+
+/** Animované emoji bez bubliny: menší než samolepka, jako na telefonu (112 dp proti 160). */
+private val ANIMATED_EMOJI_SIZE = 128.dp
 private val STICKER_SHAPE = RoundedCornerShape(16.dp)
 private val STICKER_RING_SHAPE = focusRingShape(16.dp)

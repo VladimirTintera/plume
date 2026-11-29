@@ -39,7 +39,7 @@ import eu.tintera.plume.core.telegram.TelegramSession
 import eu.tintera.plume.core.ui.AppIconBadgeColors
 import eu.tintera.plume.core.ui.PrivacyCover
 import eu.tintera.plume.core.ui.SecureScreen
-import eu.tintera.plume.core.ui.forgetStickerAnimations
+import eu.tintera.plume.ui.components.forgetStickerAnimations
 import eu.tintera.plume.features.auth.AuthScreen
 import eu.tintera.plume.features.auth.AuthViewModel
 import eu.tintera.plume.features.lock.LockScreen
