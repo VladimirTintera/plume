@@ -634,7 +634,19 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
    přehrávač, `MediaSession`). Rozkoukaná videa hotová (pokračování od pozice, záložka,
    synchronizace s telefonem). Kvalita videa hotová (automatika podle sítě, výběr šipkou nahoru,
    pravidla sdílená s telefonem v `core`). Přetáčení s náhledem snímku ze storyboardu hotové.
-   Stream, který se nerozběhne, počká na celý soubor (jako telefon). Zbývá: titulky.
+   Stream, který se nerozběhne, počká na celý soubor (jako telefon). Hotové i (29. 11. 2026):
+   fokus, který z přehrávače neuteče (zaseknuté ovládání na Shieldu), přetáčení s potvrzením
+   OK / zrušením Zpět, stažená část v průběhu, hlavička s chatem, odesílatelem a dnem (u videa
+   bez popisku název souboru) a řada akcí pod šipkou dolů (Předchozí, Další, Rychlost, Kvalita,
+   Zobrazit v chatu). Zbývá (podle užitku):
+   - **kapitoly z časů v popisku** („0:00 Úvod, 2:15 Demo"; Telegram je značí jako entity
+     `MediaTimestamp`): značky v průběhu, název kapitoly v náhledu přetáčení, položka Kapitoly
+     v řadě akcí,
+   - **číslice 0–9 na ovladači** skočí na 0–90 % videa (jako YouTube), taky přes potvrzení OK,
+   - **kdy video skončí** („Skončí ve 21:34") vedle délky,
+   - **celý popisek** — dnes je oříznutý na dva řádky; panel z řady akcí,
+   - **obraz v obraze** — video v rohu a procházení chatů; velký zásah do přehrávače i navigace,
+   - titulky.
 2. ~~**Kanály jako feed a komentáře**~~ — hotovo (mřížka karet 16 : 9 podle návodu Google,
    detail s rolovaným textem a vláknem komentářů). Formátovaný text, spoilery, odkazy na Telegram, náhled odkazu
    a čtečka Instant View hotové. Příspěvek s videem se z feedu pouští rovnou (OK na kartě, podržení = detail; ověřené
@@ -665,7 +677,15 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
    účtu jsou v `play/graphics/<locale>/tvScreenshots/` (nahrát workflow Play Listing). Zbývá:
    přihlášení k distribuci pro Android TV s kontrolou kvality.
 9. **Ověřit na skutečné televizi** — hlavně 32bitové zařízení (Chromecast s Google TV)
-   a výkon seznamu s avatary na slabém procesoru.
+   a výkon seznamu s avatary na slabém procesoru. Přehrávač na Shieldu TV Pro (úpravy
+   29. 11. 2026 jsou ověřené jen na emulátoru):
+   - ovládání se během přehrávání nezasekne; kdyby ano, v Crashlytics problém „Přehrávač na
+     televizi ztratil fokus" (s ním zjistit, kudy fokus utekl),
+   - podržená šipka po osmi opakováních posouvá cíl po 30 s (`adb` podržení neumí),
+   - světlejší úsek stažené části roste před přehranou částí (na emulátoru se rozestažený
+     stav nepodařilo vyvolat),
+   - hlavička u videa z kanálu (bez odesílatele), tlačítko Kvalita u videa s víc kvalitami,
+     Zobrazit v chatu spuštěné z Rozkoukaných videí.
 
 10. ~~**Příběhy**~~ — hotovo (řada nad Všemi chaty, prohlížeč ovladačem, lem u avatarů v řádcích
     chatů a v hlavičce konverzace). Zbývá: reakce
