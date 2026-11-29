@@ -685,9 +685,9 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
      procesoru, šipka doprava na okno z feedu kanálu.
 
 10. ~~**Příběhy**~~ — hotovo (řada nad Všemi chaty, prohlížeč ovladačem, lem u avatarů v řádcích
-    chatů a v hlavičce konverzace). Zbývá: reakce
-    a odpověď, vlastní příběh, ověřit přechod mezi autory na
-    účtu s příběhy lidí (testovací účet).
+    chatů a v hlavičce konverzace). Reakce a odpověď podržením OK hotové (29. 11. 2026, ověřené
+    jen sondou). Zbývá: reakci a odpověď ověřit na skutečném příběhu, vlastní příběh, ověřit
+    přechod mezi autory na účtu s příběhy lidí (testovací účet).
 11. ~~**Hledání i hlasem**~~ — hotovo (záložka s lupou, chaty, globální výsledky a zprávy,
     hlasové zadání a tlačítko hledání na ovladači). Zbývá: globální hledání přes Asistenta
     Google TV (`searchable`). Skok ze zprávy ve výsledcích na zprávu v konverzaci hotový.

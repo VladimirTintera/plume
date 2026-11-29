@@ -874,8 +874,27 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
 - **Ověřeno na emulátoru s podstrčenými příběhy** (dočasná úprava, necommitnutá: Notifikátor
   se třemi příběhy, jeden zhlédnutý): lem v nezaostřeném i zaostřeném řádku a v hlavičce
   konverzace. Na skutečném účtu v době ověření nikdo aktivní příběh neměl.
-- **Zatím ne**: reakce a odpověď na příběh, ztlumení (hlasitost má ovladač), skrytí autora,
-  vlastní příběh (diváci, správa).
+- **Reakce a odpověď podržením OK** (`StoryActionsDialog` ve `Stories.kt`), jako nabídka nad
+  zprávou: řada rychlých reakcí (`StoryRepository.availableReactions`, bez vlastních emoji, které
+  rychlá řada kreslí jen jako znak), vybraná podbarvená a znovu ji sundá; pod ní Odpovědět, když
+  autor odpovědi dovolí (`canBeReplied`). Odpověď je zpráva do chatu s autorem s citací příběhu
+  (`StoryRepository.reply`). Jen u cizího příběhu, který je k dispozici; vpravo dole je pak
+  nápověda „Podržením OK reagovat nebo odpovědět". Vlastní reakce se ukáže odznakem na kartě,
+  „Odpověď odeslána" a chyby (reakce, odpověď) krátkým oznámením dole.
+- **Krátké OK pozastavuje až při puštění (KeyUp)**, podržené (`repeatCount > 0`) otevře
+  nabídku. Na KeyDown by podržení příběh napřed pozastavilo. Puštění podrženého OK dojde do okna
+  dialogu, ne prohlížeči, proto se příznak „podrženo" (`longPressed`) nuluje se zavřením nabídky —
+  jinak by první další krátké OK pauzu nepřepnulo. Nabídka i psaní odpovědi příběh pozastaví.
+- **Pole odpovědi je `TextInputDialog`** z `MessageInteractions.kt`, vytažený z dialogu odpovědi
+  v konverzaci (nadpis, citace, pole s mikrofonem, Odeslat, chyba) — žádná kopie.
+- **Ověřeno 29. 11. 2026 jen sondou** (vráceno: obal `StoryRepository` podstrčil příběh od
+  Notifikátora, reakci a odpověď jen zalogoval): na testovacím účtu žádný cizí příběh nebyl
+  a vývojový telefon přes adb dostupný nebyl. Na emulátoru: nabídka podržením se skutečnými
+  reakcemi ze serveru, 👍 → volání `react` a odznak na kartě, Odpovědět → dialog se systémovou
+  klávesnicí, odeslání → volání `reply` a „Odpověď odeslána", krátké OK pozastaví. Dialog psaní
+  v konverzaci po vytažení odeslal zprávu Notifikátorovi. **Skutečná reakce a odpověď na
+  serveru ověřené NEJSOU.**
+- **Zatím ne**: ztlumení (hlasitost má ovladač), skrytí autora, vlastní příběh (diváci, správa).
 
 ## Hledání
 
