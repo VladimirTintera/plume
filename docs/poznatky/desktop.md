@@ -1116,6 +1116,9 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
     v hlavním okně zavírá konverzaci.
 - **Okno se o sloupec roztáhne** (`BUBBLE_SIDE_WIDTH`: výchozí šířka profilu s okraji karty)
   a po jeho zavření o tolik zúží; maximalizované okno se nemění. Táhlo šířky sloupce okno nemá.
+- **Pod scénou je plocha okna `surfaceContainer`**, jako v hlavním okně (`AppShell` na široké
+  ploše). Bez ní byla plocha `surface` z kořene aplikace a lišta stránky s bloky řádků
+  (statistika chatu, kalendář) na ní svítila tónem stránky, kdežto hlavička konverzace vedle ne.
 - **Hlavičku do řádku se semafory dává karta** (`PaneCard`: detail bez seznamu leží pod tlačítky
   okna a nechá jim místo), ne obal okna. Bublina na telefonu panel nemá (`sidePanel` výchozí `false`) a předává dál.
 - **Bez šipky zpět** (`ConversationNavigation.showBack = false`): okno se zavírá tlačítkem okna
