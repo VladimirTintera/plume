@@ -2259,6 +2259,11 @@ Nic z toho zatím nikdo nezačal. Velikost: S = malé, M = střední, L = velké
   v Plume…“ nebo „co mi psal Petr?“. Na iOS **App Intents** pro Siri a Zkratky; darování
   `INSendMessageIntent` kvůli Direct Share už je, takže polovina cesty je hotová. Než se
   začne: co smí asistent číst bez otevřené aplikace a jak to sedí na zámek aplikace.
+  - **Android ODLOŽENÝ (29. 11. 2026), dokud Google AppFunctions nezpřístupní všem.** Gemini
+    je zatím volá jen u schválených aplikací, takže by šly postavit, ale ne zprovoznit ani
+    ověřit. Vrátit se k tomu, až půjdou použít bez schválení.
+  - **iOS (App Intents) to netýká** — Siri a Zkratky je berou od jakékoli aplikace; jde začít
+    nezávisle na Androidu.
 - **Systémové hledání na iOS** (S–M). Chaty a kontakty do **CoreSpotlight**, ťuknutí na
   výsledek otevře chat (`LinkOpenRequests`). Na Androidu obdobu dělají dynamické zkratky,
   které už jsou.
