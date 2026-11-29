@@ -331,12 +331,10 @@ a scrollování" u duplicitního klíče po potvrzení odeslání).
 - ~~**Téma otevřené z notifikace nehlásí přečtení.**~~ — opraveno (`readRecheck`,
   `docs/poznatky/konverzace-pohyb.md`, „Hlášení přečtení a indexy"). Zbývá ověřit dlouhý chat
   se skokem daleko nahoru.
-- **Gesto zpět v podnabídce ⋮ zavře celou nabídku, místo aby vedlo o úroveň výš.** Gesto začíná
-  u okraje obrazovky, tedy mimo okno nabídky, a to se zavře jako po ťuknutí vedle dřív, než
-  systém gesto pozná (`docs/poznatky/konverzace-akce.md`, „⋮ v hlavičce konverzace a jeho
-  „Další"", odrážka o pádu). O úroveň výš vede jen klávesa / tlačítko zpět. Nabízí se nezavírat
-  na dotyk mimo hned při DOWN (až na UP bez gesta, nebo odfiltrovat dotyk v zóně systémových
-  gest). Týká se nejspíš i nabídky nad zprávou a dalších `Popup` s podnabídkou.
+- ~~**Gesto zpět v podnabídce ⋮ zavře celou nabídku, místo aby vedlo o úroveň výš.**~~ —
+  opraveno (dotyk mimo nabídku s úrovněmi zavírá až puštěním, `docs/poznatky/konverzace-akce.md`,
+  „⋮ v hlavičce konverzace a jeho „Další""). Nabídky nad zprávou se netýkalo (vrstva v hlavním
+  okně). Zbývá ověřit na zařízení.
 
 **Chybějící základ**
 

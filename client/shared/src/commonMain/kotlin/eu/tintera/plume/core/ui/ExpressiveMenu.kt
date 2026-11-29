@@ -114,7 +114,8 @@ fun submenuAction(label: String, icon: DrawableResource?, groups: List<List<Menu
  *
  * **Podnabídky** ([MenuAction.submenu], jedna úroveň) se chovají jako „Další" nad zprávou
  * (`docs/poznatky/konverzace-akce.md`): na telefonu vymění obsah na místě, první řádek je šipka
- * zpět a systémové zpět vede o úroveň výš, ne pryč; na desktopu ([submenusCascade]) se otevřou
+ * zpět a systémové zpět (i gesto, viz [LeveledMenuPopupProperties]) vede o úroveň výš, ne pryč;
+ * na desktopu ([submenusCascade]) se otevřou
  * do strany po najetí myší nebo kliknutím. Nová nabídka začíná vždycky nahoře.
  *
  * Okno nabídky si nebere klávesnici ([MenuPopupProperties]): nabídka nad vstupním polem ji
@@ -145,16 +146,23 @@ fun ExpressiveMenu(
             action.onClick()
         },
     )
+    val submenus = if (submenusCascade) emptyList() else shown.flatten().filter { it.submenu.isNotEmpty() }
+    val close = {
+        closingFrom = openSubmenu
+        onDismiss()
+    }
+    // S úrovněmi zavírá dotyk mimo okno až po puštění prstu (viz LeveledMenuPopupProperties):
+    // gesto zpět začíná mimo okno a jinak by nabídku zavřelo celou místo o úroveň výš.
+    val leveled = submenus.isNotEmpty() && properties == MenuPopupProperties
     DropdownMenuPopup(
         expanded = expanded,
-        onDismissRequest = {
-            closingFrom = openSubmenu
-            onDismiss()
-        },
+        onDismissRequest = close,
         modifier = Modifier.menuScroll(),
         popupPositionProvider = popupPositionProvider,
-        properties = properties,
+        properties = if (leveled) LeveledMenuPopupProperties else properties,
     ) {
+        // Během zavírací animace už nic: `closingFrom` by se přepsal a úroveň skočila nahoru.
+        if (leveled) CloseOnTapOutside { if (expanded) close() }
         // Zpět se registruje u okna nabídky (popup má vlastní dispečer zpět) a přednost má
         // před jeho zavřením: z podnabídky vede o úroveň výš.
         NavigationBackHandler(
@@ -162,14 +170,10 @@ fun ExpressiveMenu(
             isBackEnabled = expanded && openSubmenu != null && !submenusCascade,
             onBackCompleted = { openSubmenu = null },
         )
-        val submenus = if (submenusCascade) emptyList() else shown.flatten().filter { it.submenu.isNotEmpty() }
         if (submenus.isEmpty()) {
             MenuColors { MenuGroups(shown, host) }
         } else {
-            LeveledMenu(shown, submenus, if (expanded) openSubmenu else closingFrom, host, popupPositionProvider) {
-                closingFrom = openSubmenu
-                onDismiss()
-            }
+            LeveledMenu(shown, submenus, if (expanded) openSubmenu else closingFrom, host, popupPositionProvider, close)
         }
     }
 }
