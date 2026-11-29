@@ -50,7 +50,12 @@ internal fun notificationPrefs(
         stories = layers.firstOrNull { !it.useDefaultMuteStories }?.let { !it.muteStories }
             ?: (scopeDefaults.useDefaultMuteStories || !scopeDefaults.muteStories),
         scope = scope,
-        defaults = if (inherited == null) NotificationDefaults.Scope else NotificationDefaults.Chat,
+        defaults = when {
+            inherited == null -> NotificationDefaults.Scope
+            // Téma v soukromém chatu je jen u bota s vlákny.
+            scope == NotificationScope.Private -> NotificationDefaults.BotChat
+            else -> NotificationDefaults.Chat
+        },
         soundId = pick({ it.useDefaultSound }, { it.soundId }, scopeDefaults.soundId),
         soundIsDefault = own.useDefaultSound,
         defaultSoundId = inherited?.takeIf { !it.useDefaultSound }?.soundId ?: scopeDefaults.soundId,

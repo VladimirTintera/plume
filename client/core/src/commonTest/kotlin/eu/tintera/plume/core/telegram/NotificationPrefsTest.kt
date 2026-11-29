@@ -50,6 +50,13 @@ class NotificationPrefsTest {
         assertEquals(NotificationDefaults.Chat, prefs.defaults)
     }
 
+    /** Téma v chatu s botem se řídí chatem s botem — sheet nesmí mluvit o skupině. */
+    @Test
+    fun temaUBotaJedePodleChatu() {
+        val prefs = notificationPrefs(inheriting, inheriting, groups, NotificationScope.Private, now)
+        assertEquals(NotificationDefaults.BotChat, prefs.defaults)
+    }
+
     @Test
     fun vlastniZtlumeniTematuMaPrednostPredSkupinou() {
         val prefs = topic(own = inheriting.withMuteFor(0), group = inheriting.withMuteFor(Int.MAX_VALUE))

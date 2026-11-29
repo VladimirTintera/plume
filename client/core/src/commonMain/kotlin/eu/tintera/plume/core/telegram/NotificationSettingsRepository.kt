@@ -109,6 +109,9 @@ enum class NotificationDefaults {
 
     /** Nastavení skupiny — u tématu. */
     Chat,
+
+    /** Nastavení chatu s botem — u tématu v chatu s botem (třetí vrstva je rozsah soukromých chatů). */
+    BotChat,
 }
 
 sealed interface MuteState {
