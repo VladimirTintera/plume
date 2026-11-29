@@ -287,6 +287,34 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   ale výchozí vlnka zabarvila celou šířku řádku vedle bubliny. Fokus nese prstenec kolem
   bubliny (viz „Fokus zprávy“).
 
+## Fokus přehrávače
+
+- **Na Shieldu video hrálo dál, ale na ovladač nereagovalo** — ani lištu ovládání neukázalo
+  a po čase se to samo „rozjelo". Hlavní vlákno to nebylo: zaseklé by po 5 s s čekající
+  klávesou vyvolalo ANR a zastavilo čas v liště. Klávesy bere jen zaostřený box přehrávače
+  (`onPreviewKeyEvent`) a každý stisk lištu ukáže, takže stisk do přehrávače nedošel — fokus
+  utekl. Obrazovka POD přehrávačem (konverzace, feed kanálu, prohlížeč) zůstává v kompozici
+  a fokus brát smí; šipky a OK pak chodí do neviditelného seznamu. „Samo se rozjelo" sedí na
+  další video z fronty: nová instance přehrávače si fokus vyžádá znovu.
+- **Kudy přesně fokus na Shieldu utekl, ověřené NENÍ.** Všechna `requestFocus` pod
+  přehrávačem hlídají `playerOpen`; zbývá implicitní přesun, který z kódu nevyčteš.
+- **Pojistka 1: box přehrávače je skupina fokusu s `onExit = { cancelFocusChange() }`.**
+  `onExit` zruší i VÝSLOVNÉ `requestFocus` jinam, ne jen pohyb šipkou: `requestFocus` cizího
+  uzlu projde přes `performCustomRequestFocus` ke společnému předkovi a ten volá
+  `performCustomClearFocus` na aktivní větev, tedy `onExit` skupiny (zdroje Compose UI 1.12.1,
+  `FocusTransactions.kt`). Zavření přehrávače to neblokuje — box zmizí z kompozice dřív, než
+  si konverzace fokus vyžádá. `onExit` musí být na skupině (`focusGroup()`), ne na samotném
+  `focusable()`: u aktivního uzlu se exit nevolá.
+- **Pojistka 2: když fokus přesto odejde, přehrávač si ho vezme zpátky** a jednou nahlásí
+  `logger.e` s výjimkou (v Crashlytics jako problém, „Přehrávač na televizi ztratil fokus"),
+  ztrátu fokusu celého okna jen `logger.w`. Výjimka: otevřený výběr kvality (dialog je vlastní
+  okno).
+- **Ověřeno 29. 11. 2026 sondou na `Plume_TV_Play`** (vráceno): konverzace osm vteřin po
+  otevření přehrávače zavolala `requestFocus` na zprávu pod ním. Bez opravy `Success(true)`
+  a OK na dohraném videu nic neudělalo (`dumpsys media_session` zůstal `STOPPED`) — tentýž
+  příznak jako na Shieldu. S opravou `requestFocus` vrátil `false` a OK video pustilo znovu
+  (`PLAYING`). Zpět dál vrací fokus na zprávu s videem. **Na Shieldu neověřené.**
+
 ## Stream, který se nerozběhne
 
 - **Selže-li stream dřív, než video poprvé hrálo, čeká se na celý soubor** (jako telefon,
