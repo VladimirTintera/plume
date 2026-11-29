@@ -382,6 +382,34 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   na 0:26, bez skoku; `MEDIA_FAST_FORWARD` z 0:16 hned na 0:26 bez náhledu. **Na Shieldu
   neověřené.**
 
+## Odkud video je (hlavička přehrávače)
+
+- **Vlevo nahoře je hlavička: avatar a název chatu, pod ním odesílatel a den zprávy**
+  (`PlayerHeader`, `rememberVideoOrigin` ve `VideoMetadata.kt`). Ukazuje a schovává se spolu
+  s ovládáním dole, přes video tmavý přechod shora. Dřív přehrávač ukazoval jen popisek zprávy:
+  u videa bez popisku a u dalšího videa z fronty nebylo poznat, odkud je.
+- **Odesílatel jen ve skupině** (`ChatKind.Group`): v soukromém chatu i kanálu je jasný z názvu.
+  Den je `asDayLabel` z `core/ui` („Dnes", „Včera", „12. listopadu"), „odesílatel · den" je
+  formátovací řetězec (`tv_video_sender_day`), ne slepenec v kódu.
+- **`VideoRequest` nese jen id**, takže si přehrávač chat a zprávu dočte
+  (`ConversationRepository.chatInfo` a `message`), jako řada Rozkoukaná videa. Bez chatu se
+  hlavička neukáže, bez zprávy je jen bez data.
+- **Název souboru jen jako náhrada popisku** (`meaningfulFileName`, testy
+  `MeaningfulFileNameTest`): u videa bez popisku stojí dole místo něj, ale jen když o videu něco
+  říká. Telegram ho u videí většinou nenese, a když ano, bývá vygenerovaný (`video.mp4`,
+  `VID_20261129_183512`, `WhatsApp Video … at 18.35.12`, `PXL_…TS.mp4`, hash) — takový se
+  nezobrazí. Pravidlo: po odříznutí přípon (i dvojitých, krátkých s písmenem — čas „18.35.12"
+  zůstane) a běžné předpony fotoaparátu nebo aplikace musí zbýt písmeno; dlouhý řetězec jen ze
+  šestnáctkových znaků je hash. Totéž bere karta dalšího videa. Doménový
+  `MessageMedia.Video.fileName` už existoval, `core` se neměnil.
+- **Text hlavičky má stín** (`overVideo`): samotný přechod na rušném obraze nestačil a podtitulek
+  splýval s textem ve videu (záznam obrazovky). Pilulka „Pokračuje od…" stojí pod úrovní
+  hlavičky (`PLAYER_HEADER_HEIGHT`), hlavička má strop šířky, aby do ní nevjela.
+- **Ověřeno 29. 11. 2026** na `Plume_TV_Play` videi od testovacího bota: v chatu s Notifikátorem
+  „Notifikator / Dnes" a dole název souboru „Přednáška 3 Kotlin" místo chybějícího popisku;
+  ve skupině „Plume test triaze" hlavička „Plume test triaze / Notifikator · Dnes" a dole popisek.
+  Kanál (bez odesílatele) jen v logice. **Na Shieldu neověřené.**
+
 ## Stažená část v průběhu
 
 - **Pruh průběhu ukazuje i staženou část**: světlejší úsek podkladu (`downloadedSpan`,
