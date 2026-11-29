@@ -1,7 +1,8 @@
 # Plume
 
-An unofficial Telegram client built around Material 3 Expressive. Kotlin Multiplatform with
-shared Compose UI for Android, Wear OS, desktop (macOS, Windows, Linux) and iOS.
+An unofficial Telegram client built around Material 3 Expressive, for phones and tablets,
+desktop, watches and TVs. Kotlin Multiplatform: one Compose UI for Android, desktop (macOS,
+Windows, Linux) and iOS, and dedicated apps for Wear OS and Android TV built on the same core.
 
 > Plume uses the [Telegram API](https://core.telegram.org/api) through
 > [TDLib](https://core.telegram.org/tdlib). It is not an official Telegram product and is not
@@ -28,7 +29,7 @@ checked this way: Play builds it from the bundle and re-signs it.
 ## What it does
 
 - **Chats**: chat list with folders, archive, pinned and unread groups, drafts, multiple
-  accounts, search across chats, public chats and messages.
+  accounts, communities, search across chats, public chats and messages.
 - **Conversations**: history, live messages, replies, forwarding, editing, reactions, pinned
   messages, polls and quizzes, forum topics, scheduled and silent messages, link previews and
   formatting.
@@ -55,8 +56,13 @@ The app is in English and Czech. The roadmaps list what is still missing:
 |---|---|
 | Android | Main platform, released on Google Play |
 | Wear OS | Chat list, conversations, tiles and complications; released on Google Play |
+| Android TV | Chat list with folders, conversations with replies and reactions, channels as a feed with comments, photos, video, voice messages and music, stories, voice search and a photo screensaver; released on Google Play |
 | Desktop | macOS (DMG) and Windows (MSI) on [GitHub Releases](../../releases); Linux runs from source |
 | iOS | Builds and runs from Xcode, not released yet; push notifications are still waiting for an APNs certificate |
+
+The watch and TV apps are separate apps in the same Google Play listing. Your phone, watch and
+TV each sign in on their own, the watch and TV with a QR code you scan in Telegram on your
+phone (Plume or any other client), so none of them needs the others.
 
 ## Privacy
 
@@ -91,7 +97,9 @@ Without them the project still builds, but login fails with an explanation. Ever
 the Android NDK (with its license accepted) and CMake `3.31.0` from the SDK Manager.
 
 ```bash
-./gradlew :client:androidApp:installDebug    # Android
+./gradlew :client:androidApp:installDebug    # Android phone and tablet
+./gradlew :client:wearApp:installDebug       # Wear OS
+./gradlew :client:tvApp:installDebug         # Android TV
 ./gradlew :client:desktopApp:run             # desktop
 ./gradlew :client:shared:testAndroidHostTest :client:core:testAndroidHostTest   # tests on the JVM
 ```
