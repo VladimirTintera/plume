@@ -701,6 +701,13 @@ jako ve skupině (`inForumTopic`).
   Smazat, Upravit zůstává a přejmenování projde (a zpět). **Neověřené:** iOS a desktop. Téma otevřené z notifikace přečtení dřív nehlásilo — opraveno, viz „Hlášení přečtení
   a indexy" v `konverzace-pohyb.md`. Otevření z notifikace bez tématu vede do konverzace — stejně jako
   u skupiny (`AppNavigation.openChat`).
+- **Záložky u bota ověřené na emulátoru** (29. 11. 2026, `Pixel_10_Pro_Fold`, účet …527,
+  Notifikátor po vypnutí Sidebar Mode v BotFatheru a restartu Plume): chat se otevře konverzací
+  se záložkami „All" a „Plume test vlakna" (rozložený i složený Fold), výběr tématu ukáže hlavičku
+  tématu a jeho zprávy, „All" celý proud, podržení záložky otevře nabídku nad tématem bez Uzavřít
+  a Smazat (bot zakázal zakládání). **Neověřené:** záložka „Nové téma" (Notifikátor zakládání
+  nedovoluje), pravé tlačítko myši na desktopu, iOS. Hlavní účet u Notifikátora žádné téma nemá,
+  tam je jen „All".
 
 #### Záložky témat nahoře
 
