@@ -611,9 +611,10 @@ testy `ForumLayoutTest`) a mění se živě s `UpdateSupergroup`.
 
 Bot si v BotFatheru může zapnout **vlákna v soukromém chatu** (`UserTypeBot.hasTopics`,
 `hasTopicSidebar`, `allowsUsersToCreateTopics`; Bot API `has_topics_enabled`). Zprávy pak nesou
-`MessageTopicForum` jako ve skupině s tématy a Plume chat s takovým botem otevírá tématy: bot
-s panelem konverzací s pruhem „Vše" a témat (`TopicSidebarFrame`), bez panelu seznamem témat
-(`ForumTopicsScreen`). Rozložení dává `botForumLayout`, práva `botTopicRights` (`ForumTopics.kt`,
+`MessageTopicForum` jako ve skupině s tématy a Plume chat s takovým botem otevírá konverzací
+s tématy: bot s panelem s pruhem „Vše" a témat po straně, bez panelu se záložkami „Vše" a témat
+v hlavičce (obojí `TopicSidebarFrame`, viz „Záložky témat nahoře"). Seznam témat
+(`ForumTopicsScreen`) je u bota jen volba ⋮ → Zobrazit jako témata. Rozložení dává `botForumLayout`, práva `botTopicRights` (`ForumTopics.kt`,
 testy `BotTopicsTest`); téma jako konverzace, odesílání, koncept a přečtení jdou toutéž cestou
 jako ve skupině (`inForumTopic`).
 
@@ -629,9 +630,11 @@ jako ve skupině (`inForumTopic`).
 - **TDLib chat s botem vede jako fórum se ZÁLOŽKAMI** (`MessagesManager`:
   `d->is_forum_tabs = d->is_forum` u soukromého chatu), takže `viewAsTopics` je u bota vždycky
   `false` a `toggleChatViewAsTopics` skončí chybou („The method is available only in forum
-  channels"). Bot bez panelu by se tak otevíral jedním proudem, kde se všechna vlákna slijí —
-  přesně to, co Plume dřív dělalo. Proto se bot bez panelu otevírá SEZNAMEM (`opensAsTopics`
-  pro `ChatKind.Private` hledí na `botTopicSidebar`, ne na `viewAsTopics`).
+  channels"). Bot bez panelu proto dostane záložky nahoře (`botForumLayout` → `ForumLayout.Tabs`)
+  a otevírá se konverzací (`opensAsTopics` je u `ChatKind.Private` vždycky `false`). Dřív, než
+  Plume záložky umělo, se otevíral SEZNAMEM — jedním proudem bez záložek by se všechna vlákna
+  slila. I v oficiálních klientech mají boti záložky: v bug trackeru Telegramu se lidé ptají na
+  seznam, protože bot s mnoha vlákny záložky zahltí.
 - **„Zobrazit jako zprávy / jako témata" se u bota neukládá**: `setViewAsTopics` u soukromého
   chatu rovnou vrátí úspěch bez volání TDLib, obrazovka se jen vymění. Příště se bot otevře
   zase podle sebe.
@@ -655,8 +658,8 @@ jako ve skupině (`inForumTopic`).
   Rozsah se dnes bere z chatu (`notificationScope`) a sheet mluví o chatu, ne o skupině
   („Zapnuto · jako v chatu", „Vrátit nastavení chatu"; `NotificationDefaults.BotChat`, test
   `temaUBotaJedePodleChatu`). Ověřeno na emulátoru u Notifikátora i se zvukem.
-- **Seznam bota má nahoře řádek „Všechny zprávy"** (celý chat NAD seznamem, zpět vede do
-  seznamu; prázdný seznam nabízí totéž tlačítkem). Zpráva poslaná bez tématu nové vlákno
+- **Seznam bota (z ⋮ → Zobrazit jako témata) má nahoře řádek „Všechny zprávy"** (celý chat NAD
+  seznamem, zpět vede do seznamu; prázdný seznam nabízí totéž tlačítkem). Zpráva poslaná bez tématu nové vlákno
   NEZALOŽÍ a zůstane mimo témata, stejně jako celá historie z doby před zapnutím vláken —
   bez řádku by byla vidět jen přes ⋮ → Zobrazit jako zprávy. Panel to má jako „Vše".
 - **Přečtení se mezi tématem a chatem u bota NEPROPISUJE — Plume ho hlásí oběma.** TDLib
@@ -679,8 +682,8 @@ jako ve skupině (`inForumTopic`).
   vracel `getMe` ještě minuty `has_topics_enabled: false`, zatímco TDLib v aplikaci už bota
   s tématy znal. Rozhoduje to, co ukáže aplikace, ne `getMe`.
 - **Ověřeno na emulátoru** (28. 11. 2026, `Plume_Barvy`, účet …527, Notifikátor s vlákny bez
-  panelu a se zakládáním pro uživatele): ťuknutí v seznamu chatů otevře seznam témat (kruhový
-  avatar), založení tématu s otevřením, zpráva do tématu (v seznamu jako poslední zpráva tématu),
+  panelu a se zakládáním pro uživatele; tehdy se bot bez panelu otevíral seznamem, dnes
+  záložkami): ťuknutí v seznamu chatů otevře seznam témat (kruhový avatar), založení tématu s otevřením, zpráva do tématu (v seznamu jako poslední zpráva tématu),
   nabídka nad tématem bez Uzavřít, připnutí a odepnutí, „Zobrazit jako zprávy" (celý proud),
   zpráva bez tématu, řádek „Všechny zprávy" a zpět. Testovací téma „Plume test vlakna" zůstává.
   **Panel ověřený tamtéž** (po zapnutí v BotFatheru): pruh „Vše" a téma, výběr tématu, zpráva
@@ -720,6 +723,12 @@ názvem, panel po straně, výběr v hlavičce); čipy uživatel nechtěl.
 - **Posun lišty a stránkování drží rámeček** (`rememberTopicTabs`), ne hlavička, která se
   s každým tématem skládá znovu. Lišta není líná: další stránka témat se dočte, když dojede ke
   konci (`ScrollState`). Vybrané téma, které ještě není načtené, nemá podtržení.
+- **Správa témat je i v záložkách**, stejná jako v panelu (`rememberTopicManagement`
+  v `TopicSidebar.kt`): podržení záložky (i pravé tlačítko myši, `onHold` v průchodu Initial,
+  protože `Tab` má vlastní `selectable`) otevře nabídku nad tématem a smí-li uživatel zakládat,
+  na konci lišty je záložka s plusem „Nové téma"; založené téma se vybere. Sheety hostí rámeček,
+  ne hlavička — ta se s tématem skládá znovu a sheet by s ní zmizel. Přibylo to s boty: bot bez
+  panelu má záložky a v seznamu, který dřív dostával, zakládat šlo.
 - **Výchozí M3 hodnoty upravené dvě**: okraj u kraje (52 → 8 dp, záložky mají začínat pod textem
   hlavičky) a nejmenší šířka záložky (90 → 48 dp, na „Vše" zbytečná).
 - **Ověřeno na emulátoru** (Pixel 10 Pro Fold, „Plume test pozvánek" přepnutá na záložky

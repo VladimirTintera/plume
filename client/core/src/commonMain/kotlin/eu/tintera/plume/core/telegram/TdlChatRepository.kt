@@ -660,7 +660,7 @@ class TdlChatRepository(
                 chatsOfUser(update.user.id).forEach { chatId -> edit(chatId) { it.copy(verification = verification) } }
                 // Témata bota (BotFather) se zapínají za běhu; nese je typ uživatele, chat má jeho id.
                 val bot = update.user.type as? UserTypeBot ?: return@collect
-                edit(update.user.id) { it.copy(isForum = bot.hasTopics, botTopicSidebar = bot.hasTopicSidebar) }
+                edit(update.user.id) { it.copy(isForum = bot.hasTopics) }
             }
         }
         scope.launch {
@@ -1342,7 +1342,7 @@ class TdlChatRepository(
     /**
      * U chatu s botem se volba NEUKLÁDÁ: TDLib ji přijme jen ve skupině („The method is available
      * only in forum channels", `toggle_dialog_view_as_messages`). Přepnutí tak platí jen pro
-     * otevřenou obrazovku a příště se bot otevře zase podle sebe (viz [botForumLayout]).
+     * otevřenou obrazovku a příště se bot otevře zase konverzací (viz [botForumLayout]).
      */
     override suspend fun setViewAsTopics(chatId: Long, viewAsTopics: Boolean): Result<Unit> {
         if (client.getChat(chatId = chatId).toResult().getOrNull()?.type is ChatTypePrivate) return Result.success(Unit)
@@ -2172,7 +2172,6 @@ class TdlChatRepository(
         summary.copy(
             verification = client.verificationOf(this),
             isForum = supergroup?.isForum == true || bot?.hasTopics == true,
-            botTopicSidebar = bot?.hasTopicSidebar == true,
             isDirectMessages = supergroup?.isDirectMessagesGroup == true,
             lastMessagePreview = named
                 ?: summary.lastMessagePreview

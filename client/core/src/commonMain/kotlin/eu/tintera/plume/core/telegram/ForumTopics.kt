@@ -194,14 +194,14 @@ fun forumLayout(isForum: Boolean, hasForumTabs: Boolean, hasForumSidebar: Boolea
 
 /**
  * Rozložení témat v chatu s botem (`UserTypeBot.hasTopics`, `hasTopicSidebar`, TDLib 1.8.70).
- * Bot bez panelu dostane SEZNAM, ne záložky: TDLib chat s botem vede jako fórum se záložkami
- * (`is_forum_tabs = is_forum`, `viewAsTopics` je vždycky `false`), jenže záložky Plume nekreslí
- * a jedním proudem by se vlákna bota slila dohromady. Panel je volba bota, ne uživatele.
+ * Bot bez panelu dostane ZÁLOŽKY nahoře, jako skupina se záložkami: TDLib chat s botem vede
+ * jako fórum se záložkami (`is_forum_tabs = is_forum`, `viewAsTopics` je vždycky `false`), takže
+ * se otevírá konverzací a témata vybírá lišta v hlavičce. Panel je volba bota, ne uživatele.
  */
 fun botForumLayout(hasTopics: Boolean, hasTopicSidebar: Boolean): ForumLayout? = when {
     !hasTopics -> null
     hasTopicSidebar -> ForumLayout.Sidebar
-    else -> ForumLayout.List
+    else -> ForumLayout.Tabs
 }
 
 /**

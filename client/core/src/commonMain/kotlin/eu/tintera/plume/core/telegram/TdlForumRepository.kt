@@ -272,14 +272,12 @@ internal suspend fun TdlClient.isForum(chat: Chat): Boolean = when (val type = c
 }
 
 /**
- * Otevírá se chat seznamem témat? Skupina podle volby účtu (`viewAsTopics`), bot s tématy
- * podle sebe: TDLib mu `viewAsTopics` nedává nikdy (viz [botForumLayout]), seznam tedy dostane
- * každý bot s tématy bez panelu.
+ * Otevírá se chat seznamem témat? Skupina podle volby účtu (`viewAsTopics`). Bot s tématy
+ * nikdy: s panelem i bez něj se otevírá konverzací, témata nese panel nebo záložky
+ * (viz [botForumLayout]); TDLib mu `viewAsTopics` stejně nedává.
  */
-internal suspend fun TdlClient.opensAsTopics(chat: Chat): Boolean = when (chat.type) {
-    is ChatTypePrivate -> chatBot(chat)?.let { botForumLayout(it.hasTopics, it.hasTopicSidebar) } == ForumLayout.List
-    else -> chat.viewAsTopics && isForum(chat)
-}
+internal suspend fun TdlClient.opensAsTopics(chat: Chat): Boolean =
+    chat.type !is ChatTypePrivate && chat.viewAsTopics && isForum(chat)
 
 /** Bot, se kterým je soukromý chat; jiný chat (i soukromý s člověkem) `null`. Lokální dotaz. */
 internal suspend fun TdlClient.chatBot(chat: Chat): UserTypeBot? =

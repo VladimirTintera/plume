@@ -58,7 +58,6 @@ private fun communityRow(community: CollapsedCommunity, chats: List<ChatSummary>
         verification = null,
         emojiStatus = null,
         isForum = false,
-        botTopicSidebar = false,
         isDirectMessages = false,
         sponsor = null,
         community = community,

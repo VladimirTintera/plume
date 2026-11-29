@@ -895,8 +895,6 @@ data class ChatSummary(
      * `UpdateUser`). Kam ťuknutí vede, rozhoduje [opensAsTopics].
      */
     val isForum: Boolean = false,
-    /** Bot ukazuje témata panelem po straně (`UserTypeBot.hasTopicSidebar`); jinde `false`. */
-    val botTopicSidebar: Boolean = false,
     /**
      * Přímé zprávy kanálu (`Supergroup.isDirectMessagesGroup`): chat nese název kanálu, takže
      * by v seznamu vypadal jako kanál podruhé. Řádek ho proto odliší ikonou obálky.
@@ -976,11 +974,12 @@ val ChatSummary.isPrivate: Boolean get() = kind == ChatKind.Private
 
 /**
  * Otevřít chat seznamem témat místo konverzace: skupina s tématy, kterou si uživatel (na kterémkoli
- * zařízení) nepřepnul na „Zobrazit jako zprávy", a bot s tématy bez panelu po straně. Bot
- * `viewAsTopics` od TDLib nikdy nemá a volba „jako zprávy" se u něj neukládá (viz [botForumLayout]).
+ * zařízení) nepřepnul na „Zobrazit jako zprávy". Bot s tématy se otevírá konverzací s panelem
+ * nebo záložkami (viz [botForumLayout]); `viewAsTopics` od TDLib nikdy nemá a seznam je u něj
+ * jen volba ⋮ → Zobrazit jako témata, která se neukládá.
  */
 val ChatSummary.opensAsTopics: Boolean
-    get() = isForum && if (kind == ChatKind.Private) !botTopicSidebar else viewAsTopics
+    get() = isForum && kind != ChatKind.Private && viewAsTopics
 
 /** Rozepsaná zpráva chatu, jak ji drží TDLib (a s ním i ostatní zařízení). */
 data class ChatDraft(
