@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,13 +45,16 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -404,11 +408,47 @@ fun VideoPlayerScreen(
 
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    /*
+     * Klávesy bere jen zaostřený box přehrávače. Na Shieldu se stalo, že video hrálo dál, ale
+     * na ovladač nereagovalo vůbec — ani lištu ovládání neukázalo, takže stisk do přehrávače
+     * nedošel: fokus utekl jinam, nejspíš do obrazovky POD přehrávačem (konverzace nebo feed
+     * zůstávají v kompozici a fokus brát smějí). Kudy přesně, se ověřit nepodařilo, proto
+     * dvojí pojistka: skupina fokusu fokus ven nepustí (`onExit` zruší i výslovné
+     * `requestFocus` jinam, ověřeno ve zdrojích Compose 1.12, `performCustomClearFocus`)
+     * a kdyby přesto odešel, přehrávač si ho vezme zpátky a nahlásí to (Crashlytics).
+     */
+    var focused by remember { mutableStateOf(false) }
+    var everFocused by remember { mutableStateOf(false) }
+    var focusLossReported by remember { mutableStateOf(false) }
+    LaunchedEffect(focused, choosingQuality) {
+        if (focused) {
+            everFocused = true
+            return@LaunchedEffect
+        }
+        // Výběr kvality je dialog (vlastní okno), fokus si po zavření vrací sám.
+        if (!everFocused || choosingQuality) return@LaunchedEffect
+        if (!focusLossReported) {
+            focusLossReported = true
+            logger.e(IllegalStateException("Přehrávač na televizi ztratil fokus")) {
+                "Video ${video.fileId}: přehrávač ztratil fokus (hraje=$playing, ovládání=$controlsVisible), beru ho zpátky."
+            }
+        }
+        runCatching { focus.requestFocus() }
+    }
+    // Ztratí-li fokus celé okno (systémový panel, cizí okno), klávesy do aplikace nechodí vůbec;
+    // aspoň stopa v záznamu, ať se to od úniku fokusu uvnitř aplikace pozná.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(windowFocused) {
+        if (!windowFocused && !choosingQuality) logger.w { "Video ${video.fileId}: okno aplikace ztratilo fokus." }
+    }
     Box(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .focusProperties { onExit = { cancelFocusChange() } }
+            .focusGroup()
             .focusRequester(focus)
+            .onFocusChanged { focused = it.isFocused }
             .focusable()
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
