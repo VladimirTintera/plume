@@ -232,7 +232,13 @@ chatu s kontaktem až 18 řádků v pěti skupinách. Teď má dvě úrovně jak
   (telefon): ostatní gesto zavře tak jako tak a stisk mimo je zavírá dál při DOWN jako
   `PopupWindow`. Nabídka nad zprávou to nepotřebuje — je to vrstva v hlavním okně a závoj
   zavírá `detectTapGestures`, tedy až při puštění a ne po zrušeném dotyku.
-  **Ověřeno jen překladem v CI, ne na zařízení.**
+  **Ověřeno na emulátoru** (`Plume_Barvy`, Android 16, navigace gesty, Notifikátor): gesto
+  z ⋮ → Další od levého (`input swipe 1 1300 600 1300 600`) i od pravého okraje vede na hlavní
+  úroveň, z hlavní úrovně nabídku zavře; gesto za práh a zpět k okraji (`input motionevent`,
+  `triggerBack=false`, callback má „Vyskakovací okno") nechá podnabídku otevřenou; klávesa zpět
+  vede o úroveň výš a pak zavře; ťuknutí mimo nabídku (i z podnabídky) ji zavře. Tah mimo
+  nabídku kratší než práh gesta (40 px) ji zavře taky — systém ho nevzal, je to ťuknutí vedle.
+  Nabídka nad zprávou (Další → gesto) šla o úroveň výš i předtím. Bez pádu, pid stejný.
 - **Okno nabídky má velikost NEJVĚTŠÍ úrovně** (`LargestLevelSize`), ne té, která je vidět.
   Okno `Popup` na Androidu je `WRAP_CONTENT` a jeho poloha se po změně velikosti dopočítá až
   o snímek později. Dokud se šířka při přepnutí úrovně animovala (`SizeTransform`), měnilo okno
