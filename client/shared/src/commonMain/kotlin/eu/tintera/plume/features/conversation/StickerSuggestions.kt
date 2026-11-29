@@ -2,7 +2,7 @@ package eu.tintera.plume.features.conversation
 
 import eu.tintera.plume.core.ui.horizontalFadingEdges
 import androidx.compose.foundation.lazy.rememberLazyListState
-import eu.tintera.plume.core.ui.REDUCED_STICKER_FRAME_RATE
+import eu.tintera.plume.ui.components.REDUCED_STICKER_FRAME_RATE
 import eu.tintera.plume.core.ui.wheelScrollsHorizontally
 import eu.tintera.plume.core.ui.contextClickable
 import androidx.compose.foundation.layout.Arrangement

@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.AnimatedSticker
-import eu.tintera.plume.core.ui.StickerPlayback
+import eu.tintera.plume.ui.components.StickerPlayback
 import eu.tintera.plume.core.ui.contextClickable
 import eu.tintera.plume.core.ui.pulse
 import eu.tintera.plume.resources.Res

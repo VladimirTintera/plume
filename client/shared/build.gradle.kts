@@ -401,9 +401,6 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(libs.kermit)
             implementation(libs.coil.compose)
-            // Lite = bez JavaScriptového enginu pro výrazy. Samolepky Telegramu výrazy nepoužívají
-            // (oficiální rlottie je ani neumí), takže by to byla jen váha navíc.
-            implementation(libs.compottie.lite)
             implementation(libs.haze)
             implementation(libs.haze.blur)
             implementation(libs.okio)

@@ -1,4 +1,4 @@
-package eu.tintera.plume.core.ui
+package eu.tintera.plume.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable

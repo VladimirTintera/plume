@@ -111,7 +111,7 @@ import eu.tintera.plume.resources.schedule_24dp
 import eu.tintera.plume.core.telegram.CallRepository
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import eu.tintera.plume.core.ui.StickerPlayback
+import eu.tintera.plume.ui.components.StickerPlayback
 import eu.tintera.plume.core.ui.VideoSticker
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
