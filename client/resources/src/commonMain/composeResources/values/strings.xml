@@ -5203,4 +5203,13 @@
         <item quantity="other">%1$d messages aren’t included because they can’t be saved (content protection or disappearing media).</item>
     </plurals>
     <string name="chat_export_html_language">en</string>
+    <string name="chat_translate">Translate chat</string>
+    <string name="chat_translation_title">Translated on this device</string>
+    <string name="chat_translation_subtitle">%1$s · tap to see the original</string>
+    <string name="chat_translation_original_title">Showing the original</string>
+    <string name="chat_translation_original_subtitle">Tap to show the translation</string>
+    <string name="chat_translation_missing_title">Language packs needed</string>
+    <string name="chat_translation_missing">%1$s · tap to download (~40 MB)</string>
+    <string name="chat_translation_unsupported">This device can’t translate into %1$s</string>
+    <string name="chat_translation_stop">Turn off translation</string>
 </resources>

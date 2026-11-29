@@ -282,6 +282,24 @@ internal fun BoxScope.ConversationBars(
                     glass = pillGlass(listHaze),
                 )
             }
+            // Překlad chatu před „Před rokem": říká, že text v bublinách není originál.
+            val lastTranslation = remember { arrayOf<ChatTranslation?>(null) }
+            if (state.chatTranslation != null) lastTranslation[0] = state.chatTranslation
+            AnimatedVisibility(
+                visible = state.chatTranslation != null && !chatHidden,
+                enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+            ) {
+                lastTranslation[0]?.let { translation ->
+                    ChatTranslationBar(
+                        translation = translation,
+                        onToggleOriginal = viewModel::toggleChatTranslationOriginal,
+                        onDownload = viewModel::downloadChatTranslationModels,
+                        onStop = viewModel::stopChatTranslation,
+                        glass = pillGlass(listHaze),
+                    )
+                }
+            }
             // „Před rokem" poslední: nic nehlásí a nečeká na rozhodnutí, jen připomíná.
             val lastOnThisDay = remember { arrayOf<OnThisDay?>(null) }
             if (state.onThisDay != null) lastOnThisDay[0] = state.onThisDay

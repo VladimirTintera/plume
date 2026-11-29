@@ -2260,7 +2260,10 @@ Nic z toho zatím nikdo nezačal. Velikost: S = malé, M = střední, L = velké
 - **Systémové hledání na iOS** (S–M). Chaty a kontakty do **CoreSpotlight**, ťuknutí na
   výsledek otevře chat (`LinkOpenRequests`). Na Androidu obdobu dělají dynamické zkratky,
   které už jsou.
-- **Překlad celého chatu v zařízení** (M). Od Telegramu jen s Premium
+- ~~**Překlad celého chatu v zařízení**~~ — hotovo na Androidu (⋮ → Přeložit chat, ML Kit;
+  `docs/poznatky/konverzace-akce.md`, „Překlad celého chatu v telefonu"). Zbývá iOS (Translation
+  framework je jen pro SwiftUI, viz „Překlad v telefonu") a desktop; zachovat formátování v překladu.
+  Původní zadání: Od Telegramu jen s Premium
   (`UpdateChatIsTranslatable`, zapsané v `roadmap-konverzace.md`). Lokálně by šel na Androidu
   přes ML Kit Translation (jazyk zprávy už rozpoznáváme, model jazyka ~30 MB na stažení),
   na iOS přes Translation framework, případně EuroLLM / Aya. Text nikam neodchází a nechce

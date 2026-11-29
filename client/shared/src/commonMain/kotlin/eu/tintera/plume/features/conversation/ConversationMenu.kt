@@ -68,6 +68,8 @@ import eu.tintera.plume.resources.secret_chat_close_text
 import eu.tintera.plume.resources.secret_chat_close_title
 import eu.tintera.plume.resources.summarize_24dp
 import eu.tintera.plume.resources.summary_action
+import eu.tintera.plume.resources.translate_24dp
+import eu.tintera.plume.resources.chat_translate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -216,6 +218,12 @@ private fun ConversationMenuContent(
             },
             if (showsContent && onSummary != null) {
                 MenuAction(stringResource(Res.string.summary_action), Res.drawable.summarize_24dp, onClick = onSummary)
+            } else {
+                null
+            },
+            // Překlad celého chatu v telefonu; zapnutý se vypíná křížkem v pruhu nad konverzací.
+            if (showsContent && viewModel.canTranslateChat && state.chatTranslation == null) {
+                MenuAction(stringResource(Res.string.chat_translate), Res.drawable.translate_24dp, onClick = viewModel::translateChat)
             } else {
                 null
             },

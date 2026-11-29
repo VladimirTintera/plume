@@ -1472,6 +1472,7 @@ class DataStoreAppSettings(
         private val contactSyncKey = booleanPreferencesKey(slot.secretName("contact_sync_enabled"))
         private val webAppBotsKey = stringPreferencesKey(slot.secretName("confirmed_web_app_bots"))
         private val lockedChatsKey = stringPreferencesKey(slot.secretName("locked_chats"))
+        private val translatedChatsKey = stringPreferencesKey(slot.secretName("translated_chats"))
         private val keyboardsKey = stringPreferencesKey(slot.secretName("used_one_time_keyboards"))
         private val storageCleanupKey = longPreferencesKey(slot.secretName("last_storage_cleanup"))
         private val cloudSyncBaseKey = stringPreferencesKey(slot.secretName("cloud_sync_base"))
@@ -1525,6 +1526,20 @@ class DataStoreAppSettings(
                     val current = preferences[lockedChatsKey]?.split(' ')?.mapNotNull { it.toLongOrNull() }.orEmpty()
                     val next = if (locked) (current + chatId).distinct() else current - chatId
                     if (next.isEmpty()) preferences.remove(lockedChatsKey) else preferences[lockedChatsKey] = next.joinToString(" ")
+                }
+            }
+        }
+
+        override val translatedChats: StateFlow<Set<Long>?> = loadedValue { preferences ->
+            preferences[translatedChatsKey]?.split(' ')?.mapNotNullTo(HashSet()) { it.toLongOrNull() }.orEmpty()
+        }
+
+        override fun setChatTranslated(chatId: Long, translated: Boolean) {
+            scope.launch {
+                edit { preferences ->
+                    val current = preferences[translatedChatsKey]?.split(' ')?.mapNotNull { it.toLongOrNull() }.orEmpty()
+                    val next = if (translated) (current + chatId).distinct() else current - chatId
+                    if (next.isEmpty()) preferences.remove(translatedChatsKey) else preferences[translatedChatsKey] = next.joinToString(" ")
                 }
             }
         }

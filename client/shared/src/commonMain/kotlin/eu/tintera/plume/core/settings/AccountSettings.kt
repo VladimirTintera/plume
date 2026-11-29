@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.settings
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -62,6 +63,17 @@ interface AccountSettings {
     fun setChatLocked(chatId: Long, locked: Boolean)
 
     /**
+     * Chaty, ve kterých si uživatel zapnul překlad celého chatu v telefonu (⋮ → Přeložit chat,
+     * `ConversationChatTranslation`). Po účtech jako zamčené chaty; `null`, dokud se nastavení čte —
+     * konverzace na hodnotu počká, ať se po otevření nepřekládá až po prvním snímku originálu.
+     * Výchozí implementace nic nepamatuje (testovací náhražky).
+     */
+    val translatedChats: StateFlow<Set<Long>?> get() = NO_TRANSLATED_CHATS
+
+    /** Zapne / vypne překlad chatu [chatId]. Neblokuje. */
+    fun setChatTranslated(chatId: Long, translated: Boolean) = Unit
+
+    /**
      * Použité jednorázové klávesnice botů: chat → zpráva, ze které klávesnice pochází. Klávesnice
      * po použití v chatu ZŮSTÁVÁ (Bot API ji jen schová) a TDLib si nepamatuje, že byla použitá —
      * bez tohohle by se při každém otevření chatu ukázala zase rozbalená. Tak to drží i oficiální
@@ -82,3 +94,5 @@ interface AccountSettings {
     /** Zapíše čas posledního úklidu. Neblokuje. */
     fun setLastStorageCleanup(epochSeconds: Long)
 }
+
+private val NO_TRANSLATED_CHATS: StateFlow<Set<Long>?> = MutableStateFlow(emptySet())
