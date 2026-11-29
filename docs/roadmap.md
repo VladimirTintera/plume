@@ -2293,7 +2293,7 @@ Nic z toho zatím nikdo nezačal. Velikost: S = malé, M = střední, L = velké
   **ověřit na telefonu s Androidem 16** (na emulátoru nešla spustit poloha ani hovor)
   a **průběh stahování modelu AI** — notifikaci staví knihovna ai-engine, takže PR tam.
 - ~~**Desktop: chat v samostatném okně**~~ — hotovo (`docs/poznatky/desktop.md`, „Chat v samostatném
-  okně"). Zbývá: klávesové zkratky a celá obrazovka videa v okně, táhlo šířky sloupce; ověřit psaní
+  okně"). Zbývá: celá obrazovka videa v okně, táhlo šířky sloupce; ~~klávesové zkratky~~ hotovo; ověřit psaní
   z okna, zámek nad ním, Windows a Linux. ~~Pamatovat okna mezi spuštěními~~ — hotovo. Původní zadání (M): Pro víc monitorů. Druhé okno už v `application {}`
   stojí (`IncomingCallWindow`); otevřená konverzace by potřebovala vlastní zásobník navigace
   a ViewModel s klíčem chatu. Pozor na insety a bubliny z kořene kompozice

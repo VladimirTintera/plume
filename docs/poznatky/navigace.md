@@ -1109,6 +1109,9 @@ sbalení seznamu"), **Ctrl+Shift+I** (macOS ⌥⌘I) otevře nebo zavře panel s
   jen takové, které psaní nepotřebuje; s Meta (⌘, Windows) žádná, tu si bere systém.
 - **Zkratka je událost** (`KeyboardShortcuts`, Koin `single`), stejně jako `ChatOpenRequests`.
   Kdo ji neposlouchá (přihlašovací obrazovka), tomu klávesa propadne dál (`trigger` vrací `false`).
+  Okno s chatem na desktopu má vlastní instanci jen s některými zkratkami (`LocalKeyboardShortcuts`,
+  viz „Chat v samostatném okně" v `desktop.md`); kdo zkratku poslouchá uvnitř obsahu, který může
+  stát v okně s chatem, bere `windowKeyboardShortcuts()`, ne Koin.
 - **Hledání obsluhuje shell** (`ShellShortcuts`): zná zásobník Chatů a otevřenou konverzaci.
   Ctrl+K jde cestou hashtagu z konverzace (`AppNavigation.openSearch`): v dvoupanelu zůstane
   konverzace vpravo, na telefonu se zásobník srovná. Ctrl+F jde cestou „Hledat" z profilu

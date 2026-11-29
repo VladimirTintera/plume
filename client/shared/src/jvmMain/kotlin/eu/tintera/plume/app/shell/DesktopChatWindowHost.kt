@@ -1,5 +1,22 @@
 package eu.tintera.plume.app.shell
 
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import eu.tintera.plume.core.platform.DesktopOs
+import eu.tintera.plume.core.platform.desktopOs
+import eu.tintera.plume.core.ui.DesktopMenuBar
+import eu.tintera.plume.core.ui.KeyboardShortcut
+import eu.tintera.plume.core.ui.KeyboardShortcuts
+import eu.tintera.plume.core.ui.LocalKeyboardShortcuts
+import eu.tintera.plume.core.ui.rememberDesktopShortcutHandler
+import eu.tintera.plume.features.conversation.ConversationSearchRequests
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import eu.tintera.plume.core.platform.LocalInChatWindow
@@ -83,8 +100,21 @@ private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
         }
     }
     val close = { DesktopChatWindows.close(chat) }
+    // Vlastní zkratky okna: jen ty, které v jedné konverzaci dávají smysl. Společné (z Koinu) by
+    // ⌥⌘I přepnul panel i v hlavním okně; přepínání chatů a sbalení seznamu tu nemá co dělat.
+    val windowShortcuts = remember { KeyboardShortcuts(accepted = { it in CHAT_WINDOW_SHORTCUTS }) }
+    val shortcutHandler = rememberDesktopShortcutHandler(windowShortcuts)
     Window(
         onCloseRequest = close,
+        // ⌘W / Ctrl+W zavře okno jako v ostatních aplikacích; zbytek jde na zkratky okna.
+        onPreviewKeyEvent = { event ->
+            if (event.isCloseWindow()) {
+                close()
+                true
+            } else {
+                shortcutHandler(event)
+            }
+        },
         title = DesktopDevMark.name(title),
         icon = icon,
         state = state,
@@ -136,6 +166,9 @@ private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
         LaunchedEffect(window) {
             snapshotFlow { state.isMinimized }.collect { DesktopWindow.setExtraWindow(chat.id, !it to window.isFocused) }
         }
+        // Nabídka „Chaty" v liště macOS patří oknu, které má fokus: bez ní by s oknem s chatem vpředu
+        // z lišty zmizela. Ukazuje jen zkratky, které okno bere.
+        DesktopMenuBar(windowShortcuts)
         DesktopTitleBar.Content(window) {
             AppRoot(mainWindow = false) {
                 val accounts = koinInject<Accounts>()
@@ -149,11 +182,27 @@ private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
                 AccountScope(account) {
                     val chatTitle = rememberChatTitle(chat.chatId)
                     LaunchedEffect(chatTitle) { if (chatTitle.isNotBlank()) title = chatTitle }
+                    // ⌘F hledá v konverzaci okna; ⌘K vytáhne hlavní okno s hledáním v chatech.
+                    // Panel profilu (⌥⌘I) obslouží přepínač v hlavičce sám (`LocalKeyboardShortcuts`).
+                    val searchRequests = koinInject<ConversationSearchRequests>()
+                    val mainShortcuts = koinInject<KeyboardShortcuts>()
+                    LaunchedEffect(windowShortcuts) {
+                        windowShortcuts.shortcuts.collect { shortcut ->
+                            when (shortcut) {
+                                KeyboardShortcut.SearchInChat -> searchRequests.request(chat.chatId)
+                                KeyboardShortcut.SearchChats -> {
+                                    DesktopWindow.activate()
+                                    mainShortcuts.trigger(KeyboardShortcut.SearchChats)
+                                }
+                                else -> Unit
+                            }
+                        }
+                    }
                 }
                 // Konverzace a boční sloupec kreslí scéna panelů s kartami (`PaneCard`), jako zadokovaný
                 // chat v hlavním okně: hlavička v řádku se semafory a místo pro tlačítka okna zařídí karta.
                 // „Otevřít v novém okně" se v okně s chatem nenabízí (LocalInChatWindow).
-                CompositionLocalProvider(LocalInChatWindow provides true) {
+                CompositionLocalProvider(LocalInChatWindow provides true, LocalKeyboardShortcuts provides windowShortcuts) {
                     BubbleShell(
                         slot = chat.slot,
                         chatId = chat.chatId,
@@ -179,3 +228,12 @@ private const val APP_NAME = "Plume"
 private const val WIDTH = 480
 private const val HEIGHT = 760
 private const val BOUNDS_SAVE_DELAY_MS = 500L
+
+/** Zkratky, které okno s chatem bere; ostatní klávesy jdou dál. */
+private val CHAT_WINDOW_SHORTCUTS = setOf(KeyboardShortcut.SearchChats, KeyboardShortcut.SearchInChat, KeyboardShortcut.ToggleProfilePane)
+
+/** ⌘W na macOS, Ctrl+W jinde — zavřít okno. */
+private fun KeyEvent.isCloseWindow(): Boolean {
+    if (type != KeyEventType.KeyDown || key != Key.W || isAltPressed || isShiftPressed) return false
+    return if (desktopOs == DesktopOs.MacOs) isMetaPressed && !isCtrlPressed else isCtrlPressed && !isMetaPressed
+}

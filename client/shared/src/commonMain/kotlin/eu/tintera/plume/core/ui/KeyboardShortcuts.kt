@@ -1,5 +1,8 @@
 package eu.tintera.plume.core.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import org.koin.compose.koinInject
 import eu.tintera.plume.resources.shortcut_previous_chat
 import eu.tintera.plume.resources.shortcut_next_chat
 import eu.tintera.plume.resources.shortcut_search_in_chat
@@ -26,7 +29,13 @@ enum class KeyboardShortcut { SearchChats, SearchInChat, NextChat, PreviousChat,
  * Odebírá je ten, kdo ví, co s nimi: shell hledání (zná zásobník a otevřenou konverzaci),
  * seznam chatů přepínání chatů (zná pořadí, jak ho uživatel vidí).
  */
-class KeyboardShortcuts {
+class KeyboardShortcuts(
+    /**
+     * Které zkratky tohle místo vůbec bere. Hlavní okno všechny; okno s chatem na desktopu jen ty,
+     * které v jedné konverzaci dávají smysl — ostatní klávesy propadnou dál, jako by zkratka nebyla.
+     */
+    private val accepted: (KeyboardShortcut) -> Boolean = { true },
+) {
     private val events = MutableSharedFlow<KeyboardShortcut>(extraBufferCapacity = 8)
 
     val shortcuts: SharedFlow<KeyboardShortcut> = events.asSharedFlow()
@@ -36,8 +45,22 @@ class KeyboardShortcuts {
      * dál, jako by zkratka nebyla.
      */
     fun trigger(shortcut: KeyboardShortcut): Boolean =
-        events.subscriptionCount.value > 0 && events.tryEmit(shortcut)
+        accepted(shortcut) && events.subscriptionCount.value > 0 && events.tryEmit(shortcut)
+
+    /** Bere tohle místo zkratku [shortcut]? Podle toho nabídka „Chaty" na macOS ukáže položku. */
+    fun accepts(shortcut: KeyboardShortcut): Boolean = accepted(shortcut)
 }
+
+/**
+ * Zkratky okna, ve kterém obsah stojí. Okno s chatem na desktopu má vlastní ([KeyboardShortcuts]
+ * s výběrem), jinak by ⌥⌘I v něm přepnul panel i v hlavním okně. `null` = ty z Koinu (hlavní okno,
+ * telefon).
+ */
+val LocalKeyboardShortcuts = staticCompositionLocalOf<KeyboardShortcuts?> { null }
+
+/** Zkratky okna, ve kterém se skládá ([LocalKeyboardShortcuts]), jinak ty z Koinu. */
+@Composable
+fun windowKeyboardShortcuts(): KeyboardShortcuts = LocalKeyboardShortcuts.current ?: koinInject()
 
 /**
  * Zkratka pro stisk klávesy [key] s modifikátory; `null` = obyčejná klávesa. Volí se zkratky,

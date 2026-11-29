@@ -34,10 +34,8 @@ import eu.tintera.plume.resources.shortcuts_group_chats
  * když klávesu nespotřebuje nic jiného.
  */
 @Composable
-fun rememberDesktopShortcutHandler(): (KeyEvent) -> Boolean {
-    val shortcuts = koinInject<KeyboardShortcuts>()
-    return remember(shortcuts) { { event -> shortcuts.handle(event) } }
-}
+fun rememberDesktopShortcutHandler(shortcuts: KeyboardShortcuts = koinInject()): (KeyEvent) -> Boolean =
+    remember(shortcuts) { { event -> shortcuts.handle(event) } }
 
 /**
  * Zkratka ze stisku klávesy; `true` = vyřízeno a dál nepokračuje. Jen stisk — uvolnění jde dál
@@ -73,12 +71,12 @@ private val MAC_MENU_BINDINGS: List<ShortcutBinding> = SHORTCUT_BINDINGS.distinc
  * aplikace, kde žádný jiný není. Nabídku aplikace (O aplikaci, Ukončit) přidává macOS sám.
  */
 @Composable
-fun FrameWindowScope.DesktopMenuBar() {
+fun FrameWindowScope.DesktopMenuBar(shortcuts: KeyboardShortcuts = koinInject()) {
     if (desktopOs != DesktopOs.MacOs) return
-    val shortcuts = koinInject<KeyboardShortcuts>()
     MenuBar {
         Menu(stringResource(Res.string.shortcuts_group_chats)) {
-            MAC_MENU_BINDINGS.forEach { binding ->
+            // Okno s chatem jen to, co bere (bez přepínání chatů a sbalení seznamu).
+            MAC_MENU_BINDINGS.filter { shortcuts.accepts(it.shortcut) }.forEach { binding ->
                 val keys = binding.menuKeys(commandIsMeta = true)
                 Item(
                     text = stringResource(binding.shortcut.label),
