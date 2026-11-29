@@ -3818,6 +3818,9 @@
     <string name="proxy_kind_mtproto">MTProto</string>
     <string name="proxy_kind_socks5">SOCKS5</string>
     <string name="proxy_kind_http">HTTP</string>
+    <string name="proxy_kind_web">Web</string>
+    <string name="proxy_field_path">Cesta přenosu</string>
+    <string name="proxy_field_path_hint">Cesta přenosové stránky na serveru; smí být prázdná. Webová proxy jede vždy na portu 443.</string>
     <string name="proxy_ping_measuring">Měřím…</string>
     <string name="proxy_ping_ms">%1$d ms</string>
     <string name="proxy_ping_failed">Nedostupná</string>

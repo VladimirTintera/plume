@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.proxy
 
+import eu.tintera.plume.resources.proxy_field_path_hint
+import eu.tintera.plume.resources.proxy_field_path
+import eu.tintera.plume.core.telegram.WEB_PROXY_PORT
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.FormSecureTextField
 import eu.tintera.plume.features.settings.SettingsTopBar
@@ -243,6 +246,7 @@ fun ProxySettingsScreen(
     state.editing?.let { target ->
         ProxyEditorSheet(
             initial = (target as? ProxyEditTarget.Existing)?.proxy?.config,
+            webSupported = viewModel.webProxySupported,
             saving = state.saving,
             error = state.editorError?.resolve(),
             onSave = viewModel::save,
@@ -343,7 +347,7 @@ private fun RowIcon(icon: DrawableResource, accent: Boolean) {
     }
 }
 
-private enum class KindChoice { Mtproto, Socks5, Http }
+private enum class KindChoice { Mtproto, Socks5, Http, Web }
 
 /**
  * Editor proxy. Pole drží sheet sám ([rememberSaveable]) a ViewModel dostane hotovou
@@ -354,6 +358,8 @@ private enum class KindChoice { Mtproto, Socks5, Http }
 @Composable
 private fun ProxyEditorSheet(
     initial: ProxyConfig?,
+    /** Webová proxy jen tam, kde ji platforma umí — nebo když se upravuje už uložená. */
+    webSupported: Boolean,
     saving: Boolean,
     error: String?,
     onSave: (ProxyConfig) -> Unit,
@@ -366,13 +372,24 @@ private fun ProxyEditorSheet(
             when (initialKind) {
                 is ProxyKind.Socks5 -> KindChoice.Socks5
                 is ProxyKind.Http -> KindChoice.Http
+                is ProxyKind.Web -> KindChoice.Web
                 else -> KindChoice.Mtproto
             },
         )
     }
+    val choices = KindChoice.entries.filter { it != KindChoice.Web || webSupported || initialKind is ProxyKind.Web }
+    var path by rememberSaveable { mutableStateOf((initialKind as? ProxyKind.Web)?.path.orEmpty()) }
     var server by rememberSaveable { mutableStateOf(initial?.server.orEmpty()) }
     var port by rememberSaveable { mutableStateOf(initial?.port?.toString().orEmpty()) }
-    var secret by rememberSaveable { mutableStateOf((initialKind as? ProxyKind.Mtproto)?.secret.orEmpty()) }
+    var secret by rememberSaveable {
+        mutableStateOf(
+            when (initialKind) {
+                is ProxyKind.Mtproto -> initialKind.secret
+                is ProxyKind.Web -> initialKind.secret
+                else -> ""
+            },
+        )
+    }
     var username by rememberSaveable {
         mutableStateOf(
             when (initialKind) {
@@ -397,11 +414,13 @@ private fun ProxyEditorSheet(
 
     val config = ProxyConfig(
         server = server.trim(),
-        port = port.trim().toIntOrNull() ?: 0,
+        // Webová proxy jede jen na 443; pole portu se u ní neukazuje.
+        port = if (kind == KindChoice.Web) WEB_PROXY_PORT else port.trim().toIntOrNull() ?: 0,
         kind = when (kind) {
             KindChoice.Mtproto -> ProxyKind.Mtproto(secret.trim())
             KindChoice.Socks5 -> ProxyKind.Socks5(username, password)
             KindChoice.Http -> ProxyKind.Http(username, password, httpOnly)
+            KindChoice.Web -> ProxyKind.Web(secret = secret.trim(), path = path.trim().trim('/'))
         },
     )
     val problem = config.problem()
@@ -413,14 +432,14 @@ private fun ProxyEditorSheet(
         ) {
             SheetTitle(stringResource(if (initial == null) Res.string.proxy_editor_add_title else Res.string.proxy_editor_edit_title))
             Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-                KindChoice.entries.forEachIndexed { index, choice ->
+                choices.forEachIndexed { index, choice ->
                     val checked = choice == kind
                     ToggleButton(
                         checked = checked,
                         onCheckedChange = { kind = choice },
                         shapes = when (index) {
                             0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            KindChoice.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            choices.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                         },
                         modifier = Modifier.weight(1f),
@@ -438,6 +457,7 @@ private fun ProxyEditorSheet(
                                     KindChoice.Mtproto -> ProxyKind.Mtproto("")
                                     KindChoice.Socks5 -> ProxyKind.Socks5()
                                     KindChoice.Http -> ProxyKind.Http()
+                                    KindChoice.Web -> ProxyKind.Web("")
                                 },
                             ),
                             maxLines = 1,
@@ -455,17 +475,30 @@ private fun ProxyEditorSheet(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next, autoCorrectEnabled = false),
                     modifier = Modifier.weight(2f),
                 )
+                if (kind != KindChoice.Web) {
+                    FormTextField(
+                        value = port,
+                        onValueChange = { value -> port = value.filter(Char::isDigit).take(5); touched = true },
+                        label = { Text(stringResource(Res.string.proxy_field_port)) },
+                        singleLine = true,
+                        isError = touched && problem == ProxyProblem.InvalidPort,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            if (kind == KindChoice.Web) {
                 FormTextField(
-                    value = port,
-                    onValueChange = { value -> port = value.filter(Char::isDigit).take(5); touched = true },
-                    label = { Text(stringResource(Res.string.proxy_field_port)) },
+                    value = path,
+                    onValueChange = { path = it },
+                    label = { Text(stringResource(Res.string.proxy_field_path)) },
+                    supportingText = { Text(stringResource(Res.string.proxy_field_path_hint)) },
                     singleLine = true,
-                    isError = touched && problem == ProxyProblem.InvalidPort,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                    modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            if (kind == KindChoice.Mtproto) {
+            if (kind == KindChoice.Mtproto || kind == KindChoice.Web) {
                 FormTextField(
                     value = secret,
                     onValueChange = { secret = it; touched = true },

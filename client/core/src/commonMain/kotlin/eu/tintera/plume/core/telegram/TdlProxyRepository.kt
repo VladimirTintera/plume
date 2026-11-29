@@ -14,7 +14,10 @@ import kotlin.math.roundToInt
 /** Proxy nad TDLib. Komentář k proxy (`comment`) aplikace nenabízí a posílá prázdný. */
 class TdlProxyRepository(
     private val holder: TelegramClientHolder,
+    private val carrierHost: WebProxyCarrierHost = NoWebProxyCarrierHost,
 ) : ProxyRepository {
+
+    override val webProxySupported: Boolean get() = carrierHost.supported
 
     private val client: TdlClient get() = holder.client
 
@@ -48,8 +51,8 @@ private fun AddedProxy.toSaved(): SavedProxy? = SavedProxy(
 )
 
 /**
- * `null` u webové proxy (`ProxyTypeWeb`, TDLib 1.8.69): ta jde přes přenosovou stránku ve skrytém
- * WebView, kterou musí hostit aplikace (`updateWebProxyCarrier…`), a tu Plume nemá.
+ * Proxy z TDLib. Webová (`ProxyTypeWeb`) jde přes přenosovou stránku ve skrytém WebView
+ * ([TdlWebProxyCarriers]); kde ji platforma neumí, nosič se odmítne a spojení přes ni neprojde.
  */
 private fun Proxy.toDomain(): ProxyConfig? = ProxyConfig(
     server = server,
@@ -58,7 +61,7 @@ private fun Proxy.toDomain(): ProxyConfig? = ProxyConfig(
         is ProxyTypeMtproto -> ProxyKind.Mtproto(type.secret)
         is ProxyTypeSocks5 -> ProxyKind.Socks5(type.username, type.password)
         is ProxyTypeHttp -> ProxyKind.Http(type.username, type.password, type.httpOnly)
-        is ProxyTypeWeb -> return null
+        is ProxyTypeWeb -> ProxyKind.Web(secret = type.secret, path = type.path)
     },
 )
 
@@ -69,6 +72,7 @@ internal fun ProxyConfig.toTdl() = Proxy(
         is ProxyKind.Mtproto -> ProxyTypeMtproto(secret = kind.secret.trim())
         is ProxyKind.Socks5 -> ProxyTypeSocks5(username = kind.username, password = kind.password)
         is ProxyKind.Http -> ProxyTypeHttp(username = kind.username, password = kind.password, httpOnly = kind.httpOnly)
+        is ProxyKind.Web -> ProxyTypeWeb(path = kind.path.trim().trim('/'), secret = kind.secret.trim())
     },
 )
 

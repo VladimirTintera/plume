@@ -949,11 +949,10 @@ odkaz „psaní zdarma" (volá se se všemi `false`, chování jako dřív), `In
 (citace z článku; posílá se prázdné), webová proxy se ohlásí jako nepodporovaná a servisní
 zpráva `MessageUnpaidMessagesAllowedByLink` má větu. Co zbývá:
 
-- **Webová proxy** (`ProxyTypeWeb`) — MTProto přes HTTPS přenosovou stránku ve skrytém WebView,
-  kterou hostí aplikace (`updateWebProxyCarrierOpened/Data/Closed`,
-  `processWebProxyCarrierMessage`, `reportWebProxyCarrierError`). Obchází blokace, kde běžná
-  proxy neprojde; dnes odkaz skončí hláškou „nepodporovaná proxy" a z `getProxies` se
-  vynechává.
+- ~~**Webová proxy** (`ProxyTypeWeb`)~~ — hotovo na Androidu (`docs/poznatky/databaze-spojeni-proxy.md`,
+  „Webová proxy"). Zbývá: ověřit se skutečnou webovou proxy (žádná po ruce nebyla), iOS
+  (`WKWebView` s mostem přes `WKScriptMessageHandler` — binární zprávy chtějí převod v JS)
+  a desktop (WebView v JVM není), tvar odkazu na webovou proxy pro „Kopírovat odkaz".
 - ~~**Odkaz na psaní zdarma**~~ — hotovo: přepínač v „Můj QR kód" u účtu s placenými zprávami
   (`docs/poznatky/hledani-a-zakladani-chatu.md`); neověřeno, testovací účty placené zprávy nemají.
   Trvalý odkaz (`UserLink.canGetPermanentLink`) Plume nenabízí.

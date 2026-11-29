@@ -1132,8 +1132,8 @@ class TdlChatRepository(
             is InternalLinkTypeMessageDraft ->
                 Result.success(type.text.text.takeIf { it.isNotBlank() }?.let { InternalLink.ShareText(it) })
 
-            // Bez proxy = druh, který tahle TDLib nezná, `null` z převodu = webová proxy, kterou Plume
-            // neumí; do prohlížeče by to nevedlo nikam.
+            // Bez proxy = druh, který tahle TDLib nezná; do prohlížeče by to nevedlo nikam. Webovou
+            // proxy odmítne až dialog, kde ji platforma neumí (`WebProxyCarrierHost.supported`).
             is InternalLinkTypeProxy -> type.proxy?.toProxyConfig()?.let { Result.success(InternalLink.Proxy(it)) }
                 ?: Result.failure(UnsupportedProxyException())
 

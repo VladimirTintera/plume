@@ -296,6 +296,64 @@ a `shareLink()` v `core/telegram/Proxy.kt` (testy `ProxyTest`).
     první zpět zavřelo jen proxy, `back()` přišlo až druhým. Nepřihlášená aplikace ověřená
     není (proxy pak platí pro první spojení), iOS jen přeložené.
 
+### Webová proxy
+
+Webová proxy (`ProxyTypeWeb`, TDLib 1.8.69; `ProxyKind.Web`) vede MTProto přes HTTPS přenosovou
+stránku, kterou aplikace nahraje ve SKRYTÉM WebView („nosič"). Vypadá jako obyčejný web, takže
+projde i tam, kde běžnou proxy blokují. Server je doména, port vždy 443 (editor pole portu
+u webové proxy nemá), k tomu cesta přenosu (smí být prázdná) a tajný klíč.
+
+- **Aplikace je jen trubka.** Rámce, multiplex spojení MTProto, okno toku a časové limity dělá
+  TDLib (`WebProxyManager`): na smyčce 127.0.0.1 poslouchá jako obyčejná MTProxy a provoz balí do
+  rámců, které jdou přes stránku. Plume nosič otevře, předává zprávy a hlásí chyby
+  (`TdlWebProxyCarriers` v kontejneru účtu, hostitel `WebProxyCarrierHost`).
+- **Smlouva** (dokumentace `webProxyCarrier` a `updateWebProxyCarrier…`):
+  `updateWebProxyCarrierOpened` → WebView s adresou nosiče; objekt `TelegramWebProxy` jen
+  v horním dokumentu s originem nosiče, `postMessage(ArrayBuffer | řetězec)` →
+  `processWebProxyCarrierMessage`; `updateWebProxyCarrierData` → stránce `onmessage({data:
+  ArrayBuffer})` v pořadí; `updateWebProxyCarrierClosed` → když stránka už mluvila,
+  `{"t":"close"}` a WebView za 200 ms pryč, jinak hned. Chyby `reportWebProxyCarrierError`:
+  nepodporováno (TDLib to do dalšího zapnutí nezkusí), nahrání selhalo (zkouší po 2, 4, 8…
+  nejvýš 30 s), WebView skončil.
+- **Na Androidu je most `WebViewCompat.addWebMessageListener`** (`AndroidWebProxyCarrierHost`).
+  Objekt, který vkládá, má přesně tvar, jaký TDLib chce (`postMessage`, `onmessage`
+  s `MessageEvent.data`), a s `WEB_MESSAGE_ARRAY_BUFFER` nese binární data oběma směry
+  (`JavaScriptReplyProxy.postMessage(byte[])`). Přenosová stránka Telegramu s ním počítá:
+  adresa nese `#android=<nonce>` a stránka posílá `tproxy-android-init`. Bez obou funkcí
+  WebView (starý WebView) se nosič hlásí jako nepodporovaný.
+- **Zprávy jen z horního dokumentu** (`isMainFrame`, origin). Posluchač by objekt vložil
+  i do rámce téhož originu; jeho zprávy se zahodí. **Stránka smí jen na origin a pod prefix
+  cesty**: navigace jinam = `LoadFailed` („forbidden navigation"), požadavky mimo prefix
+  dostanou 403 (`shouldInterceptRequest`). Origin se porovnává i s výchozím portem 443.
+- **Adresa nosiče nesmí do logu ani na obrazovku** (nese oprávnění k proxy) —
+  `WebProxyCarrierSpec.toString` ji vynechá, logy nesou id a origin.
+- **Odběr je eager** (`createdAtStart`): proxy platí i před přihlášením a TDLib nosič žádá hned
+  po startu. Zprávy stránky jdou do TDLib po jedné a v pořadí (kanál a jedna korutina), mapa
+  otevřených nosičů žije na jednom vlákně (`limitedParallelism(1)`) — odběry updatů běží souběžně.
+- **Data od TDLib, která předběhnou první zprávu stránky**, čekají ve frontě nosiče: odpovědět
+  stránce jde až přes `JavaScriptReplyProxy` z její první zprávy.
+- **Měření odezvy (`pingProxy`) otevírá DOČASNÝ nosič** (`is_temporary`, nejvýš 10 s) — Plume
+  ho otevře jako každý jiný; odmítnout by ho šlo (`webProxyCarrierErrorRefused`), ale pak by
+  proxy v seznamu vypadala vždycky nedostupná.
+- **iOS, desktop, hodinky a televize nosič nemají** (`NoWebProxyCarrierHost`): TDLib dostane
+  „nepodporováno" a nečeká, editor webovou proxy nenabízí a odkaz na ni ukáže „Tenhle druh
+  proxy aplikace nepodporuje" (`ProxyLinkFlow`). Uloženou webovou proxy seznam ukáže dál.
+- **Odkaz na webovou proxy** TDLib rozpozná (`internalLinkTypeProxy` s `proxyTypeWeb`), Plume ho
+  otevře v dialogu jako jiné proxy. „Kopírovat odkaz" u webové proxy není — tvar odkazu
+  neznáme (`shareLink() == null`).
+- **Ověřeno na emulátoru** (Pixel 10 Pro Fold, testovací účet VT; proxy po testu smazaná):
+  - Neexistující doména (`relay.invalid`): nosič se otevře, `LoadFailed(ERR_NAME_NOT_RESOLVED)`,
+    TDLib zkouší znovu po 2, 4, 8 s; dočasný nosič odezvy dá „Nedostupná". Adresa v logu není.
+  - `example.com` (stránka se nahraje, most nikdo nevolá): TDLib po 10 s nosič zavře, Plume
+    WebView zahodí, nový pokus za 2 s; nosič se otevře i hned po startu aplikace (eager).
+  - **Most oběma směry sondou** (necommitovaný skript vložený do `example.com` po nahrání, který
+    se chová jako přenosová stránka): `init` s nonce z adresy TDLib přijal, `HELLO`
+    (`16,0,0,0,0,0,0,1,1`) přišel stránce jako `ArrayBuffer`, odpověď `WELCOME` (`17,0,…`) nosič
+    přepnula do stavu Ready a TDLib otevíral proudy MTProto (`OPEN`/`DATA`/`CLOSE` pro proudy
+    1–6); po „no response from the relay" nosič zavřel a stránka dostala `{"t":"close"}`.
+  - **Skutečná webová proxy ověřená NENÍ** (žádná po ruce) — tedy ani spojení s Telegramem přes
+    ni. Editor s uloženou webovou proxy (úprava serveru) ověřený je.
+
 ### Sponzorovaný chat (proxy a oznámení)
 
 Cizí chat, který do hlavního seznamu dal někdo jiný (TDLib `ChatPosition.source` →
