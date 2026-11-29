@@ -1,26 +1,20 @@
 package eu.tintera.plume.app.shell
 
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.adaptive.ContentWidth
+import eu.tintera.plume.core.adaptive.LocalPaneBand
+import eu.tintera.plume.core.adaptive.LocalPaneResizeOwners
+import eu.tintera.plume.core.adaptive.PROFILE_CARD_MARGINS
+import eu.tintera.plume.core.adaptive.Panes
+import eu.tintera.plume.core.adaptive.rememberPaneBand
+import eu.tintera.plume.core.adaptive.rememberPaneCardDecorator
+import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.adaptive.LocalPaneNeighbours
-import eu.tintera.plume.core.adaptive.LocalPaneRole
-import eu.tintera.plume.core.adaptive.LocalWindowControlsClearance
 import eu.tintera.plume.core.adaptive.PaneNeighbours
-import eu.tintera.plume.core.adaptive.PaneRole
 import eu.tintera.plume.core.ui.LocalPanesSideBySide
 import eu.tintera.plume.features.conversation.ConversationJumpRequests
 import eu.tintera.plume.features.conversation.ConversationSearchRequests
@@ -89,12 +83,14 @@ fun BubbleShell(
     AccountScope(account) { BubbleContent(accounts, slot, chatId, onOpenInApp, onClose, showBack, sidePanel, onSidePanel) }
 }
 
-/** Co je v bočním panelu okna s chatem. */
-private sealed interface BubbleSide {
-    data class Profile(val chatId: Long) : BubbleSide
+/** Scéna okna s chatem (desktop): konverzace jako detail a boční sloupec, bez seznamu chatů. */
+internal object ChatWindowScene
 
-    data class Thread(val chatId: Long, val threadId: Long, val messageId: Long?) : BubbleSide
-}
+/** Šířka bočního sloupce okna s chatem včetně okrajů karty — jako výchozí profil v hlavním okně. */
+internal val BUBBLE_SIDE_WIDTH = ContentWidth.Pane + PROFILE_CARD_MARGINS
+
+/** Položka bočního sloupce: profil, nebo vlákno komentářů vedle kanálu. */
+private fun NavKey.isSide(): Boolean = this is ChatProfileRoute || this is ConversationRoute && beside
 
 @Composable
 private fun BubbleContent(
@@ -112,91 +108,114 @@ private fun BubbleContent(
     }
     val replyRequests = koinInject<ConversationReplyRequests>()
     val sponsoredLinks = koinInject<SponsoredLinkRequests>()
-    // Panel drží obal, ne položka zásobníku: přežije prohlížeč médií otevřený nad konverzací.
-    var side by remember { mutableStateOf<BubbleSide?>(null) }
+    val searchRequests = koinInject<ConversationSearchRequests>()
+    val jumpRequests = koinInject<ConversationJumpRequests>()
+    val sideOpen = sidePanel && backStack.any { it.isSide() }
     val currentOnSidePanel by rememberUpdatedState(onSidePanel)
-    LaunchedEffect(side != null) { currentOnSidePanel(side != null) }
-    val decorators = listOf<NavEntryDecorator<NavKey>>(
-        rememberSaveableStateHolderNavEntryDecorator(),
-        rememberViewModelStoreNavEntryDecorator(),
-    )
+    LaunchedEffect(sideOpen) { currentOnSidePanel(sideOpen) }
+
+    fun pop(route: NavKey) {
+        backStack.remove(route)
+    }
+
+    /** Boční sloupec: [route] místo toho, co v něm je; `null` = zavřít. Prohlížeč nad ním zůstane pod. */
+    fun showSide(route: NavKey?) {
+        backStack.removeAll { it.isSide() }
+        if (route != null) backStack.add(route)
+    }
 
     /**
-     * Navigace konverzace v bublině (hlavní i vlákno v panelu): média nad ní, zbytek do aplikace.
-     * S bočním panelem jde profil a vlákno komentářů do panelu.
+     * Navigace konverzace v bublině (hlavní i vlákno ve sloupci): média nad ní, zbytek do aplikace.
+     * S bočním sloupcem jde profil a vlákno komentářů do něj, jako v hlavním okně.
      */
-    fun navigation(convSlot: AccountSlot, convChatId: Long, onBack: () -> Unit, back: Boolean) = ConversationNavigation(
-        onBack = onBack,
-        showBack = back,
-        onOpenMedia = { messageId -> backStack.add(MediaRoute(convSlot, convChatId, messageId)) },
-        onOpenMediaAt = { messageId, seconds -> backStack.add(MediaRoute(convSlot, convChatId, messageId, startSeconds = seconds)) },
-        onOpenPollMedia = { messageId, index -> backStack.add(MediaRoute(convSlot, convChatId, messageId, pollMedia = index)) },
-        onOpenArticleMedia = { messageId, index -> backStack.add(MediaRoute(convSlot, convChatId, messageId, articleMedia = index)) },
-        onOpenSponsoredMedia = { messageId -> backStack.add(MediaRoute(convSlot, convChatId, messageId, sponsored = true)) },
-        onForward = { onOpenInApp(convChatId) },
+    fun navigation(route: ConversationRoute) = ConversationNavigation(
+        // Šipka zpět v bublině: konverzace je kořen, pod ní nic není — bublinu sbalí.
+        onBack = if (route.beside) { { pop(route) } } else onClose,
+        showBack = showBack && !route.beside,
+        onOpenMedia = { messageId -> backStack.add(MediaRoute(route.slot, route.chatId, messageId)) },
+        onOpenMediaAt = { messageId, seconds -> backStack.add(MediaRoute(route.slot, route.chatId, messageId, startSeconds = seconds)) },
+        onOpenPollMedia = { messageId, index -> backStack.add(MediaRoute(route.slot, route.chatId, messageId, pollMedia = index)) },
+        onOpenArticleMedia = { messageId, index -> backStack.add(MediaRoute(route.slot, route.chatId, messageId, articleMedia = index)) },
+        onOpenSponsoredMedia = { messageId -> backStack.add(MediaRoute(route.slot, route.chatId, messageId, sponsored = true)) },
+        onForward = { onOpenInApp(route.chatId) },
         onOpenChat = { target ->
             val threadId = target.threadId
-            if (sidePanel && threadId != null) side = BubbleSide.Thread(target.chatId, threadId, target.messageId) else onOpenInApp(target.chatId)
+            if (sidePanel && threadId != null) {
+                showSide(ConversationRoute(route.slot, target.chatId, target.messageId, threadId = threadId, beside = true))
+            } else {
+                onOpenInApp(target.chatId)
+            }
         },
-        onSearch = { onOpenInApp(convChatId) },
-        // Hlavička a přepínač panelu: profil v panelu otevřít, otevřený panel zavřít.
+        onSearch = { onOpenInApp(route.chatId) },
+        // Hlavička a přepínač panelu: profil ve sloupci otevřít, otevřený sloupec zavřít (`toggleProfile`).
         onOpenProfile = if (sidePanel) {
-            { side = if (side == null) BubbleSide.Profile(convChatId) else null }
+            { showSide(if (backStack.lastOrNull()?.isSide() == true) null else ChatProfileRoute(route.slot, route.chatId)) }
         } else {
-            { onOpenInApp(convChatId) }
+            { onOpenInApp(route.chatId) }
         },
-        onOpenUserProfile = { userChatId -> if (sidePanel) side = BubbleSide.Profile(userChatId) else onOpenInApp(userChatId) },
-        onCreatePoll = { onOpenInApp(convChatId) },
-        onCreateChecklist = { onOpenInApp(convChatId) },
-        onOpenWebApp = { onOpenInApp(convChatId) },
-        onOpenBotShare = { onOpenInApp(convChatId) },
-        onAddBotToGroup = { onOpenInApp(convChatId) },
-        onOpenScreen = { onOpenInApp(convChatId) },
-        onSwitchInline = { onOpenInApp(convChatId) },
-        onAddMembers = { onOpenInApp(convChatId) },
-        onShareContact = { onOpenInApp(convChatId) },
-        onEditChat = { onOpenInApp(convChatId) },
-        onOpenJoinRequests = { onOpenInApp(convChatId) },
+        onOpenUserProfile = { userChatId -> if (sidePanel) showSide(ChatProfileRoute(route.slot, userChatId)) else onOpenInApp(userChatId) },
+        onCreatePoll = { onOpenInApp(route.chatId) },
+        onCreateChecklist = { onOpenInApp(route.chatId) },
+        onOpenWebApp = { onOpenInApp(route.chatId) },
+        onOpenBotShare = { onOpenInApp(route.chatId) },
+        onAddBotToGroup = { onOpenInApp(route.chatId) },
+        onOpenScreen = { onOpenInApp(route.chatId) },
+        onSwitchInline = { onOpenInApp(route.chatId) },
+        onAddMembers = { onOpenInApp(route.chatId) },
+        onShareContact = { onOpenInApp(route.chatId) },
+        onEditChat = { onOpenInApp(route.chatId) },
+        onOpenJoinRequests = { onOpenInApp(route.chatId) },
     )
 
     val provider = entryProvider<NavKey> {
-        entry<ConversationRoute> { route ->
-            val clearance = LocalWindowControlsClearance.current
-            val open = side
-            // Panely vedle sebe jako v hlavním okně: hlavička konverzace dostane přepínač panelu
-            // (`ProfilePaneButton`) a vlákno ve sloupci se chová jako sloupec vedle kanálu.
-            CompositionLocalProvider(
-                LocalPanesSideBySide provides sidePanel,
-                LocalPaneNeighbours provides PaneNeighbours(extraBeside = open != null, extraCard = true),
-            ) {
-                Row(Modifier.fillMaxSize()) {
-                    // Tlačítka okna vpravo (Windows) leží nad panelem, ne nad konverzací.
-                    CompositionLocalProvider(LocalWindowControlsClearance provides if (open != null) clearance.copy(end = 0.dp) else clearance) {
-                        Box(Modifier.weight(1f).fillMaxHeight()) {
-                            ChatColorTheme(route.chatId, onBack = onClose) {
-                                ConversationScreen(
-                                    viewModel = koinViewModel(
-                                        key = "bubble-conversation-${route.chatId}",
-                                        parameters = { parametersOf(route.chatId, route.messageId, route.threadId, route.topicId, route.savedTopicId) },
-                                    ),
-                                    // Šipka zpět v bublině: konverzace je kořen, pod ní nic není — bublinu sbalí.
-                                    navigation = navigation(route.slot, route.chatId, onBack = onClose, back = showBack),
-                                )
-                            }
-                        }
-                    }
-                    if (open != null) {
-                        VerticalDivider()
-                        CompositionLocalProvider(
-                            LocalWindowControlsClearance provides clearance.copy(start = 0.dp),
-                            LocalPaneRole provides PaneRole.Extra,
-                        ) {
-                            Box(Modifier.width(BUBBLE_SIDE_WIDTH).fillMaxHeight()) {
-                                BubbleSidePanel(open, route.slot, backStack, onOpenInApp, ::navigation, onClose = { side = null })
-                            }
-                        }
-                    }
+        entry<ConversationRoute>(
+            metadata = { route ->
+                // V okně s chatem kreslí konverzaci a sloupec scéna panelů, jako zadokovaný chat v hlavním okně.
+                if (sidePanel) {
+                    (if (route.beside) Panes.extra(ChatWindowScene) else Panes.detail(ChatWindowScene)) + Panes.ownSurface() + Panes.headerOutside()
+                } else {
+                    emptyMap()
                 }
+            },
+        ) { route ->
+            ChatColorTheme(route.chatId, onBack = if (route.beside) { { pop(route) } } else onClose) {
+                ConversationScreen(
+                    viewModel = koinViewModel(
+                        key = if (route.beside) "bubble-thread-${route.chatId}-${route.threadId}" else "bubble-conversation-${route.chatId}",
+                        parameters = { parametersOf(route.chatId, route.messageId, route.threadId, route.topicId, route.savedTopicId) },
+                    ),
+                    navigation = navigation(route),
+                )
+            }
+        }
+        entry<ChatProfileRoute>(metadata = Panes.extra(ChatWindowScene) + Panes.headerOutside()) { route ->
+            ChatColorTheme(route.chatId, onBack = { pop(route) }) {
+                ChatProfileScreen(
+                    viewModel = koinViewModel(key = "bubble-profile-${route.chatId}", parameters = { parametersOf(route.chatId) }),
+                    onBack = { pop(route) },
+                    // Hledat patří konverzaci vedle: sloupec se zavře a konverzace otevře hledání.
+                    onSearch = {
+                        searchRequests.request(route.chatId)
+                        pop(route)
+                    },
+                    onOpenChat = onOpenInApp,
+                    onOpenMedia = { messageId, articleMedia ->
+                        backStack.add(MediaRoute(route.slot, route.chatId, messageId, fromSharedMedia = true, articleMedia = articleMedia))
+                    },
+                    onOpenPhotos = { backStack.add(MediaRoute(route.slot, route.chatId, messageId = 0L, profilePhotos = true)) },
+                    onEdit = { onOpenInApp(route.chatId) },
+                    onShareContact = { onOpenInApp(route.chatId) },
+                    onAddMembers = { onOpenInApp(route.chatId) },
+                    onOpenMemberRights = { _, _ -> onOpenInApp(route.chatId) },
+                    onOpenMainWebApp = { onOpenInApp(route.chatId) },
+                    onOpenMessage = { messageId -> jumpRequests.request(route.chatId, messageId) },
+                    onOpenBookmarks = { onOpenInApp(route.chatId) },
+                    onOpenCommunity = { onOpenInApp(route.chatId) },
+                    onOpenStories = { _, _ -> onOpenInApp(route.chatId) },
+                    // Kořen sloupce vedle konverzace: zavírá ho přepínač v její hlavičce.
+                    paneRoot = true,
+                    besideOwnConversation = route.chatId == chatId,
+                )
             }
         }
         entry<MediaRoute> { route ->
@@ -236,69 +255,57 @@ private fun BubbleContent(
         }
     }.inRouteAccount(accounts)
     val transitions = rememberNavTransitions(chatContainer = false)
-    NavDisplay(
-        entries = rememberDecoratedNavEntries(backStack, decorators, provider),
-        transitionSpec = transitions.forward(),
-        popTransitionSpec = transitions.pop(),
-        predictivePopTransitionSpec = transitions.predictivePop(),
-        onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) else onClose() },
-    )
-}
+    val onBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) else onClose() }
+    if (!sidePanel) {
+        val decorators = listOf<NavEntryDecorator<NavKey>>(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        )
+        NavDisplay(
+            entries = rememberDecoratedNavEntries(backStack, decorators, provider),
+            transitionSpec = transitions.forward(),
+            popTransitionSpec = transitions.pop(),
+            predictivePopTransitionSpec = transitions.predictivePop(),
+            onBack = onBack,
+        )
+        return
+    }
 
-/** Profil chatu, nebo vlákno komentářů v bočním panelu okna s chatem. */
-@Composable
-private fun BubbleSidePanel(
-    side: BubbleSide,
-    slot: AccountSlot,
-    backStack: MutableList<NavKey>,
-    onOpenInApp: (chatId: Long) -> Unit,
-    navigation: (AccountSlot, Long, () -> Unit, Boolean) -> ConversationNavigation,
-    onClose: () -> Unit,
-) {
-    when (side) {
-        is BubbleSide.Profile -> {
-            val searchRequests = koinInject<ConversationSearchRequests>()
-            val jumpRequests = koinInject<ConversationJumpRequests>()
-            ChatColorTheme(side.chatId, onBack = onClose) {
-                ChatProfileScreen(
-                    viewModel = koinViewModel(key = "bubble-profile-${side.chatId}", parameters = { parametersOf(side.chatId) }),
-                    onBack = onClose,
-                    // Hledat patří konverzaci vedle: panel se zavře a konverzace otevře hledání.
-                    onSearch = {
-                        searchRequests.request(side.chatId)
-                        onClose()
-                    },
-                    onOpenChat = onOpenInApp,
-                    onOpenMedia = { messageId, articleMedia ->
-                        backStack.add(MediaRoute(slot, side.chatId, messageId, fromSharedMedia = true, articleMedia = articleMedia))
-                    },
-                    onOpenPhotos = { backStack.add(MediaRoute(slot, side.chatId, messageId = 0L, profilePhotos = true)) },
-                    onEdit = { onOpenInApp(side.chatId) },
-                    onShareContact = { onOpenInApp(side.chatId) },
-                    onAddMembers = { onOpenInApp(side.chatId) },
-                    onOpenMemberRights = { _, _ -> onOpenInApp(side.chatId) },
-                    onOpenMainWebApp = { onOpenInApp(side.chatId) },
-                    onOpenMessage = { messageId -> jumpRequests.request(side.chatId, messageId) },
-                    onOpenBookmarks = { onOpenInApp(side.chatId) },
-                    onOpenCommunity = { onOpenInApp(side.chatId) },
-                    onOpenStories = { _, _ -> onOpenInApp(side.chatId) },
-                    // Kořen panelu vedle vlastní konverzace: zavírá ho přepínač v její hlavičce.
-                    paneRoot = true,
-                    besideOwnConversation = true,
-                )
-            }
-        }
-        is BubbleSide.Thread -> ChatColorTheme(side.chatId, onBack = onClose) {
-            ConversationScreen(
-                viewModel = koinViewModel(
-                    key = "bubble-thread-${side.chatId}-${side.threadId}",
-                    parameters = { parametersOf(side.chatId, side.messageId, side.threadId, null, null) },
-                ),
-                navigation = navigation(slot, side.chatId, onClose, false),
-            )
-        }
+    // Okno s chatem: scéna panelů jako v hlavním okně — jedna lišta nad konverzací i sloupcem, akce
+    // konverzace na konci lišty, odjezd sloupce a zavření zpět / Esc drží scéna (`PaneScene`).
+    val paneCard = rememberPaneCardDecorator()
+    val decorators = listOf(
+        rememberSaveableStateHolderNavEntryDecorator(),
+        rememberViewModelStoreNavEntryDecorator(),
+        paneCard,
+    )
+    // Čí karta smí hlásit polohu a nechat místo pro akce v pásu: jen sloupec, který je vidět.
+    val owners = backStack.lastOrNull { it.isSide() }?.let { setOf(provider(it).contentKey) }.orEmpty()
+    val spec = PaneSceneSpec(
+        layout = PaneSceneLayout(
+            twoPane = true,
+            sideBesideList = true,
+            listWidth = 0.dp,
+            sideWidth = BUBBLE_SIDE_WIDTH,
+            instant = false,
+        ),
+        detailPlaceholder = null,
+        conversationActions = true,
+        withList = false,
+    )
+    CompositionLocalProvider(
+        LocalPanesSideBySide provides true,
+        LocalPaneNeighbours provides PaneNeighbours(listBeside = false, extraBeside = sideOpen, extraCard = true),
+        LocalPaneBand provides rememberPaneBand(),
+        LocalPaneResizeOwners provides owners,
+    ) {
+        NavDisplay(
+            entries = rememberDecoratedNavEntries(backStack, decorators, provider),
+            transitionSpec = transitions.forward(),
+            popTransitionSpec = transitions.pop(),
+            predictivePopTransitionSpec = transitions.predictivePop(),
+            onBack = onBack,
+            sceneStrategies = listOf(PaneSceneStrategy { scene -> spec.takeIf { scene == ChatWindowScene } }),
+        )
     }
 }
-
-/** Šířka bočního panelu okna s chatem — jako panel seznamu (`ContentWidth.Pane`). */
-internal val BUBBLE_SIDE_WIDTH = ContentWidth.Pane

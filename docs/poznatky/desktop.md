@@ -1093,25 +1093,30 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
   Androidu. Druhý `AppShell` by si s hlavním oknem přebíral navigační požadavky, které jsou na
   proces (`ChatOpenRequests`, zkratky). Přeposlání, jiný chat, úprava, mini aplikace a další
   otevře hlavní okno (`ChatOpenRequests` + `DesktopWindow.activate`).
-- **Profil a komentáře kanálu jsou boční panel v okně** (`BubbleShell(sidePanel = true)`), jako
-  v hlavním okně: ťuknutí na hlavičku nebo přepínač panelu (`ProfilePaneButton`) otevře / zavře
-  profil, „N komentářů" otevře vlákno vedle kanálu. Napřed obojí předávalo do hlavního okna
-  a uživatel to bral jako chybu. Přepínač se kreslí, protože okno konverzaci řekne, že stojí
-  vedle panelů (`LocalPanesSideBySide`, `LocalPaneNeighbours.extraBeside`); vlákno má roli
-  `PaneRole.Extra` (`inSideColumn`), tedy bez šipky a s akcemi ve vlastní hlavičce. Místo pro
-  tlačítka okna dostane konverzace na začátku a panel na konci (Windows), ne oba.
-  Z profilu v panelu jdou média a fotky do prohlížeče v okně, hledání a skok na zprávu do
-  konverzace vedle, zbytek (úprava, členové, příběhy…) do hlavního okna.
-- **Okno se o panel roztáhne** (`ContentWidth.Pane`) a po jeho zavření o tolik zúží; maximalizované
-  okno se nemění. Bublina na telefonu panel nemá (`sidePanel` výchozí `false`) a předává dál.
+- **Konverzaci a boční sloupec kreslí scéna panelů** (`PaneSceneStrategy`, scéna `ChatWindowScene`,
+  `BubbleShell(sidePanel = true)`), tatáž jako zadokovaný chat v hlavním okně: jedna lišta nad
+  konverzací i sloupcem (`SceneBar`), přepínač panelu a ⋮ na konci lišty (`PaneBandEnd`), karty
+  `PaneCard` s místem pro tlačítka okna, odjezd sloupce a jeho zavření Esc / gestem zpět. Scéna má
+  jen detail a sloupec (`PaneSceneSpec.withList = false`); seznam zůstává povinný pro Chaty,
+  archiv i Nastavení. Sloupec jsou položky zásobníku okna: `ChatProfileRoute` a vlákno komentářů
+  jako `ConversationRoute(beside = true)`; prohlížeč médií metadata panelu nemá a je přes celé okno.
+  - **Napřed to byl ruční řádek** (konverzace | předěl | panel) a uživatel ho chtěl jako v hlavním
+    okně: hlavička panelu stála vedle hlavičky konverzace zvlášť a akce konverzace se při
+    otevření panelu nepřesouvaly. S hotovou scénou to nebylo potřeba skládat znovu.
+  - Ťuknutí na hlavičku nebo přepínač otevře / zavře profil, „N komentářů" otevře vlákno.
+    Z profilu jdou média a fotky do prohlížeče v okně, hledání a skok na zprávu do konverzace
+    vedle, zbytek (úprava, členové, příběhy…) do hlavního okna.
+  - **Esc na konverzaci bez sloupce okno zavře** (zpět z kořene je `onClose`), jako Esc
+    v hlavním okně zavírá konverzaci.
+- **Okno se o sloupec roztáhne** (`BUBBLE_SIDE_WIDTH`: výchozí šířka profilu s okraji karty)
+  a po jeho zavření o tolik zúží; maximalizované okno se nemění. Táhlo šířky sloupce okno nemá.
+- **Hlavičku do řádku se semafory dává karta** (`PaneCard`: detail bez seznamu leží pod tlačítky
+  okna a nechá jim místo), ne obal okna. Bublina na telefonu panel nemá (`sidePanel` výchozí `false`) a předává dál.
 - **Bez šipky zpět** (`ConversationNavigation.showBack = false`): okno se zavírá tlačítkem okna
   jako každé jiné a šipka by vedla „zpět" do ničeho. S ní zmizí i „Přepnout chat" v ⋮ — rychlý
   přepínač se otevírá pod šipkou.
-- **Hlavička v řádku se semafory**, jako v hlavním okně: okno zkonzumuje horní inset titulku
-  (`consumeWindowInsets(safeDrawing.only(Top))`) a dá liště místo pro tlačítka okna
-  (`FullWindowControls`). Bez šipky stojí za semafory rovnou avatar, tedy plocha, takže dostane
-  i `FilledShapeGap` (jinak k zelenému semaforu přiléhal na ~12 b, teď ~17 b). Sheety z konverzace
-  dědí místo pro tlačítka taky; dnešní žádnou `TopAppBar` nemají.
+- **Bez šipky stojí za semafory rovnou avatar**, tedy plocha, takže dostane i `FilledShapeGap`
+  (jinak k zelenému semaforu přiléhal na ~12 b, teď ~17 b).
 - **Vlastní `AppRoot(mainWindow = false)`**: motiv a zámek aplikace (zamčená aplikace zakryje
   i okno s chatem, každé okno má svůj dialog zámku), ale bez přihlašování dalšího účtu a dialogů
   od Telegramu — ty by se v každém okně ukázaly zvlášť.
@@ -1132,9 +1137,10 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
   ⋮ v okně jen s položkami jedné konverzace a „Upravit" vytáhlo hlavní okno; druhé otevření
   téhož chatu z hlavního okna jen vytáhlo existující okno (pořád dvě okna); v logu žádná výjimka.
   Po úpravě: nabídka nad chatem v seznamu (pravé tlačítko) → „Otevřít v novém okně", hlavička
-  bez šipky v řádku se semafory; přepínač panelu otevřel profil vedle konverzace (okno se
-  roztáhlo) a zavřel ho (okno se zúžilo), „1 komentář" otevřel vlákno vedle kanálu, přepínač ho
-  zavřel. **Neověřeno**: psaní z okna, zámek aplikace nad oknem, popředí
+  bez šipky v řádku se semafory. Se scénou panelů: konverzace jako karta pod lištou, přepínač
+  otevřel profil jako kartu vpravo (akce se přesunuly na konec lišty nad profil, okno se
+  roztáhlo), Esc sloupec zavřel (okno se zúžilo), „1 komentář" otevřel vlákno s vlastním ⋮
+  a akcemi kanálu za ním, přepínač ho zavřel; v hlavním okně profil vedle chatu beze změny. **Neověřeno**: psaní z okna, zámek aplikace nad oknem, popředí
   a oznámení se schovaným hlavním oknem, Windows (tlačítka vpravo) a Linux.
 
 ## Bubliny (tooltip)

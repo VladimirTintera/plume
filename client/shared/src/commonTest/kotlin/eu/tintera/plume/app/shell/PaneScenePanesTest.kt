@@ -14,6 +14,7 @@ class PaneScenePanesTest {
 
     private val archive = "archive"
     private val settings = "settings"
+    private val window = "window"
 
     private val pane = mapOf(
         "chats" to PaneInfo(PaneRole.List, Unit),
@@ -27,6 +28,9 @@ class PaneScenePanesTest {
         "archProfileY" to PaneInfo(PaneRole.Extra, archive),
         "settings" to PaneInfo(PaneRole.List, settings),
         "section" to PaneInfo(PaneRole.Detail, settings),
+        // Okno s chatem na desktopu: scéna bez seznamu.
+        "winConv" to PaneInfo(PaneRole.Detail, window),
+        "winProfile" to PaneInfo(PaneRole.Extra, window),
         // "media" je přes celou plochu a metadata panelu nemá.
     )
 
@@ -114,5 +118,16 @@ class PaneScenePanesTest {
     fun zpetZPodstrankyJenJiZavre() {
         val stack = listOf("chats", "settings", "section", "blocked")
         assertEquals(listOf("chats", "settings", "section"), scenePreviousEntries(stack, listOf("settings", "section", "blocked"), leaves = false))
+    }
+
+    @Test
+    fun oknoSChatemSeObejdeBezSeznamu() {
+        val noList = { scene: Any -> scene != window }
+        val panes = selectScenePanes(listOf("winConv", "winProfile"), { pane[it] }, { true }, noList)!!
+        assertNull(panes.list)
+        assertEquals("winConv", panes.detail)
+        assertEquals("winProfile", panes.side)
+        assertNull(selectScenePanes(listOf("winProfile"), { pane[it] }, { true }, noList), "bez detailu scéna není")
+        assertNull(selectScenePanes(listOf("convA", "profileA"), { pane[it] }, { true }), "Chaty bez seznamu scénou nejsou")
     }
 }

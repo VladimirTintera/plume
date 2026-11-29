@@ -672,7 +672,9 @@ a emulátoru Fold zmizel ještě před sloučením (VladimirTintera/plume#70), a
 rozvržení s jiným chováním lišty a obcházky knihovního třípanelu se daly uklidit.
 
 - **Strategie stojí za `SheetSceneStrategy`** a na úzkém okně vrací `null`. Scénu staví jen se
-  seznamem; obrazovky přes celou plochu uprostřed zásobníku přeskakuje (viz níž).
+  seznamem; obrazovky přes celou plochu uprostřed zásobníku přeskakuje (viz níž). Výjimka je
+  okno s chatem na desktopu (`PaneSceneSpec.withList = false`, `ChatWindowScene` v `BubbleShell`):
+  detail a boční sloupec bez seznamu, viz „Chat v samostatném okně" v `desktop.md`.
 - **Nastavení jsou táž scéna s jiným popisem** (`PaneSceneSpec`): seznam sekcí a podstránka na
   výchozí šířce panelu bez táhel, bez placeholderu (sekce je v širokém okně otevřená vždycky,
   `ensureSettingsSection`) a bez akcí konverzace na konci lišty. Podstránka je boční sloupec, pod
