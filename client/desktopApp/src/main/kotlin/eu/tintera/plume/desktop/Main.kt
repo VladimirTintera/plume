@@ -50,6 +50,7 @@ import eu.tintera.plume.core.accounts.CallAccountScope
 import eu.tintera.plume.di.startKoin
 import eu.tintera.plume.core.video.DesktopPictureInPictureWindow
 import eu.tintera.plume.features.calls.IncomingCallWindow
+import eu.tintera.plume.app.shell.DesktopChatWindowHost
 import io.github.kdroidfilter.platformtools.darkmodedetector.mac.setMacOsAdaptiveTitleBar
 import java.awt.Desktop
 import java.awt.desktop.AppReopenedListener
@@ -144,6 +145,9 @@ fun main(args: Array<String>) {
 
         // Video v okénku obrazu v obraze; přežije zavření prohlížeče, ze kterého přišlo.
         CallAccountScope { DesktopPictureInPictureWindow() }
+
+        // Chaty v samostatných oknech (nabídka nad chatem, ⋮ konverzace → Další).
+        key(language) { DesktopChatWindowHost(icon) }
 
         // Klávesové zkratky (Ctrl/⌘+K, Alt+šipky…) dřív, než klávesu dostane zaostřený prvek.
         val shortcuts = rememberDesktopShortcutHandler()

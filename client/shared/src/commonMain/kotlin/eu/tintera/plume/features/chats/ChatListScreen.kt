@@ -8,6 +8,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.lazy.LazyItemScope
 import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.accounts.LocalAccount
+import eu.tintera.plume.core.platform.chatWindowsSupported
+import eu.tintera.plume.core.platform.openChatWindow
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.accounts.AccountScope
 import eu.tintera.plume.resources.accounts_already_signed_in
@@ -938,6 +940,8 @@ internal fun ChatActionsHost(
             onDismiss = { sheets.snooze = null },
         )
     }
+    // Nabídka jedná za účet, ve kterém se skládá (ve společném seznamu účet řádku).
+    val actionsSlot = LocalAccount.current.slot
     sheets.actions?.let { chat ->
         // Co nabídnout, se dočítá až teď; položka se ukáže, až odpověď dorazí.
         LaunchedEffect(chat.id) { viewModel.loadActionDetails(chat) }
@@ -983,6 +987,9 @@ internal fun ChatActionsHost(
             },
             onAddToHomeScreen = if (viewModel.canAddToHomeScreen) {
                 { close(); viewModel.addToHomeScreen(chat) }
+            } else null,
+            onOpenInWindow = if (chatWindowsSupported) {
+                { close(); openChatWindow(actionsSlot, chat.id) }
             } else null,
             onClearHistory = details?.clearHistory?.let { rights ->
                 {

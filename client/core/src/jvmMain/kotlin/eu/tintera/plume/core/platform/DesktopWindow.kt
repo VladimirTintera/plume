@@ -16,11 +16,36 @@ object DesktopWindow {
 
     private val _focused = MutableStateFlow(false)
 
-    /** Okno aplikace má fokus — uživatel se dívá do Plume. Zapisuje vstupní bod. */
+    /**
+     * Některé okno aplikace má fokus — uživatel se dívá do Plume. Hlavní okno zapisuje vstupní bod
+     * ([setFocused]), okna s chatem každé za sebe ([setExtraWindow]).
+     */
     val focused: StateFlow<Boolean> = _focused.asStateFlow()
 
-    fun setFocused(focused: Boolean) {
-        _focused.value = focused
+    private var mainFocused = false
+    private var mainShown = true
+
+    /** Okna s chatem (`DesktopChatWindows`): id → (vidět, fokus). */
+    private val extraWindows = HashMap<String, Pair<Boolean, Boolean>>()
+
+    fun setFocused(focused: Boolean) = synchronized(this) {
+        mainFocused = focused
+        recompute()
+    }
+
+    /**
+     * Stav okna s chatem [id]: je vidět ([shown]) a má fokus ([focused]). `null` = okno zaniklo.
+     * Aplikace je v popředí, když je vidět aspoň jedno okno, ať hlavní, nebo okno s chatem —
+     * jinak by se v okně s chatem nehlásilo přečtení, když je hlavní okno schované.
+     */
+    fun setExtraWindow(id: String, state: Pair<Boolean, Boolean>?) = synchronized(this) {
+        if (state == null) extraWindows.remove(id) else extraWindows[id] = state
+        recompute()
+    }
+
+    private fun recompute() {
+        _focused.value = mainFocused || extraWindows.values.any { it.second }
+        _shown.value = mainShown || extraWindows.values.any { it.first }
     }
 
     /**
@@ -46,8 +71,9 @@ object DesktopWindow {
      */
     val shown: StateFlow<Boolean> = _shown.asStateFlow()
 
-    fun setShown(shown: Boolean) {
-        _shown.value = shown
+    fun setShown(shown: Boolean) = synchronized(this) {
+        mainShown = shown
+        recompute()
     }
 
     private val _fullscreen = MutableStateFlow(false)

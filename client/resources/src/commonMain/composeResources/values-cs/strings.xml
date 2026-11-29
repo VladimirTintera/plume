@@ -5426,4 +5426,5 @@
     <string name="chat_translation_missing">%1$s · ťuknutím stáhnete (~40 MB)</string>
     <string name="chat_translation_unsupported">Do jazyka %1$s telefon překládat neumí</string>
     <string name="chat_translation_stop">Vypnout překlad</string>
+    <string name="chat_open_in_window">Otevřít v novém okně</string>
 </resources>
