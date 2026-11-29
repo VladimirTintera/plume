@@ -1092,7 +1092,15 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
 - **V okně je `BubbleShell`**, tatáž jedna konverzace s prohlížečem médií jako v bublině na
   Androidu. Druhý `AppShell` by si s hlavním oknem přebíral navigační požadavky, které jsou na
   proces (`ChatOpenRequests`, zkratky). Profil, přeposlání, jiný chat, mini aplikace a další
-  otevře hlavní okno (`ChatOpenRequests` + `DesktopWindow.activate`). Šipka zpět okno zavře.
+  otevře hlavní okno (`ChatOpenRequests` + `DesktopWindow.activate`).
+- **Bez šipky zpět** (`ConversationNavigation.showBack = false`): okno se zavírá tlačítkem okna
+  jako každé jiné a šipka by vedla „zpět" do ničeho. S ní zmizí i „Přepnout chat" v ⋮ — rychlý
+  přepínač se otevírá pod šipkou.
+- **Hlavička v řádku se semafory**, jako v hlavním okně: okno zkonzumuje horní inset titulku
+  (`consumeWindowInsets(safeDrawing.only(Top))`) a dá liště místo pro tlačítka okna
+  (`FullWindowControls`). Bez šipky stojí za semafory rovnou avatar, tedy plocha, takže dostane
+  i `FilledShapeGap` (jinak k zelenému semaforu přiléhal na ~12 b, teď ~17 b). Sheety z konverzace
+  dědí místo pro tlačítka taky; dnešní žádnou `TopAppBar` nemají.
 - **Vlastní `AppRoot(mainWindow = false)`**: motiv a zámek aplikace (zamčená aplikace zakryje
   i okno s chatem, každé okno má svůj dialog zámku), ale bez přihlašování dalšího účtu a dialogů
   od Telegramu — ty by se v každém okně ukázaly zvlášť.
@@ -1104,9 +1112,6 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
 - **Co okno neumí**: klávesové zkratky (`KeyboardShortcuts` je na proces a patří hlavnímu oknu),
   celá obrazovka videa z prohlížeče v okně (`DesktopWindow.fullscreenRequests` vyřizuje hlavní
   okno), zapamatování oken a jejich polohy mezi spuštěními.
-- **Hlavička v okně sedí pod tlačítky okna**, ne v řádku s nimi jako v hlavním okně: titulek je
-  inset (`DesktopTitleBar`) a konverzace v `BubbleShell` ho bere celý. Prohlížeč médií v řádku
-  s tlačítky okna sedí. Vědomě nechané, okno je úzké a pruh nad hlavičkou nevadí.
 - **Ověření přes computer-use: klik do hlavičky okna s chatem na pozadí (`app_click`) trefí obsah
   POD skleněnou hlavičkou** — přístupnost tam nejdřív najde fotku ve zprávě (`AXPress on 'Fotka'`)
   a otevře prohlížeč, i když se cílí na ⋮ nebo název chatu. Na hlavičku jde jen klik přes celou
@@ -1114,9 +1119,10 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
 - **Ověřeno na macOS 26** (ladicí běh, 29. 11. 2026): ⋮ → Další → „Otevřít v novém okně" otevřelo
   okno 480 × 760 s konverzací a názvem chatu v titulku; prohlížeč fotek v okně a jeho zavření;
   ⋮ v okně jen s položkami jedné konverzace a „Upravit" vytáhlo hlavní okno; druhé otevření
-  téhož chatu z hlavního okna jen vytáhlo existující okno (pořád dvě okna); šipka zpět okno
-  zavřela; v logu žádná výjimka. **Neověřeno**: psaní z okna, zámek aplikace nad oknem, popředí
-  a oznámení se schovaným hlavním oknem, nabídka nad chatem v seznamu, Windows a Linux.
+  téhož chatu z hlavního okna jen vytáhlo existující okno (pořád dvě okna); v logu žádná výjimka.
+  Po úpravě: nabídka nad chatem v seznamu (pravé tlačítko) → „Otevřít v novém okně", hlavička
+  bez šipky v řádku se semafory. **Neověřeno**: psaní z okna, zámek aplikace nad oknem, popředí
+  a oznámení se schovaným hlavním oknem, Windows (tlačítka vpravo) a Linux.
 
 ## Bubliny (tooltip)
 

@@ -84,6 +84,7 @@ import eu.tintera.plume.core.adaptive.inSideColumn
 import eu.tintera.plume.core.adaptive.publishToPaneBand
 import eu.tintera.plume.core.adaptive.PaneBandSpace
 import eu.tintera.plume.features.profile.chatActionsViewModel
+import eu.tintera.plume.core.adaptive.FilledShapeGap
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
 
 /**
@@ -178,7 +179,7 @@ private fun ConversationHeaderRow(
             onViewAsChats = navigation.onViewAsChats?.takeIf { state.info?.isSavedMessages == true && !state.narrowed },
             // Skupina s tématy otevřená jako zprávy: zpátky na seznam témat, jen z celé skupiny.
             onViewAsTopics = navigation.onViewAsTopics?.takeIf { state.info?.isForum == true && !state.narrowed },
-            onSwitchChat = switcher::open.takeIf { switcher.canSwitch },
+            onSwitchChat = switcher::open.takeIf { switcher.canSwitch && navigation.showBack },
             onOpenCalendar = navigation.onOpenCalendar?.let { open -> { open(viewModel.calendarAnchor()) } },
             onOpenInsights = navigation.onOpenInsights,
             onOpenPlaces = navigation.onOpenPlaces,
@@ -421,9 +422,11 @@ private fun ConversationHeaderRow(
             }
         },
         navigationIcon = {
-            WindowControlsSpace {
+            // Bez šipky (okno s chatem na desktopu) stojí za semafory rovnou avatar, tedy plocha —
+            // ta má od tlačítek okna dál než holá ikona (FilledShapeGap).
+            WindowControlsSpace(extra = if (navigation.showBack) 0.dp else FilledShapeGap) {
                 // Podržení nabídne rychlý přepínač chatů; ťuknutí je dál „zpět".
-                if (!inColumn) ChatSwitcherBackButton(state = switcher, onBack = navigation.onBack)
+                if (!inColumn && navigation.showBack) ChatSwitcherBackButton(state = switcher, onBack = navigation.onBack)
             }
         },
         actions = {
