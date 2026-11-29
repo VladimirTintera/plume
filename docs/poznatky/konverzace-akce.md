@@ -200,6 +200,18 @@ chatu s kontaktem až 18 řádků v pěti skupinách. Teď má dvě úrovně jak
   v něm zaregistrované jako handler. `NavigationBackHandler` uvnitř obsahu nabídky se registruje
   později, takže má přednost: zpět vede z podnabídky nahoru a nabídka zůstane otevřená (ověřeno
   na emulátoru). Ťuknutí mimo nabídku ji zavře celou.
+  - **Pád „This input is not added to any dispatcher" při gestu zpět v podnabídce** (Crashlytics,
+    0.4.17, Android 16; hlášeno uživatelem: ⋮ → podnabídka → gesto zpět). Vstup gesta okna nabídky
+    (`OnBackInvokedOverlayInput`) se při zavření okna odpojí od dispečera (`PopupLayout`:
+    `onDetachedFromWindow` → `removeInput`) a odregistruje systémový callback. Běží-li zrovna
+    gesto, systém mu ho dojede jako zrušené — pružinou `BackProgressAnimator`, která dál volá
+    `onBackProgressed` — a `NavigationEventInput` do 1.1.x na odpojeném vstupu hodil
+    `IllegalStateException` přímo z `Choreographer`u. Upstream b/515890298, opraveno
+    v navigationevent 1.2.0-alpha01 (událost na odpojeném vstupu zahodí). Activity 1.13 i Compose
+    ui 1.13.0-rc01 tahají 1.0/1.1, proto je 1.2.0 v `:client:shared` výslovně; constraint knihovny
+    zvedne i `navigationevent-compose`. **Až to dorovnají activity a Compose, řádek může pryč.**
+    Co přesně okno zavřelo uprostřed gesta, se z trasy nepozná (je v ní jen animace) a na emulátoru
+    to ověřené není; oprava platí pro každé okno s vlastním dispečerem (`Popup`, `Dialog`, sheet).
 - **Okno nabídky má velikost NEJVĚTŠÍ úrovně** (`LargestLevelSize`), ne té, která je vidět.
   Okno `Popup` na Androidu je `WRAP_CONTENT` a jeho poloha se po změně velikosti dopočítá až
   o snímek později. Dokud se šířka při přepnutí úrovně animovala (`SizeTransform`), měnilo okno
