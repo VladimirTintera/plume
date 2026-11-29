@@ -639,9 +639,9 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
    OK / zrušením Zpět, stažená část v průběhu, hlavička s chatem, odesílatelem a dnem (u videa
    bez popisku název souboru) a řada akcí pod šipkou dolů (Předchozí, Další, Rychlost, Kvalita,
    Zobrazit v chatu). Kapitoly z časů v popisku, číslice 0–9 pro skok, „Konec 21:34" a celý
-   popisek v dialogu hotové taky. Zbývá:
-   - **obraz v obraze** — video v rohu a procházení chatů; velký zásah do přehrávače i navigace,
-   - titulky.
+   popisek v dialogu hotové taky, stejně jako přehrávač zmenšený do rohu (video hraje dál a chaty
+   se dají procházet). Zbývá: titulky; obraz v obraze systému (video nad jinými aplikacemi po
+   tlačítku Domů) jen kdyby o něj byl zájem.
 2. ~~**Kanály jako feed a komentáře**~~ — hotovo (mřížka karet 16 : 9 podle návodu Google,
    detail s rolovaným textem a vláknem komentářů). Formátovaný text, spoilery, odkazy na Telegram, náhled odkazu
    a čtečka Instant View hotové. Příspěvek s videem se z feedu pouští rovnou (OK na kartě, podržení = detail; ověřené
@@ -680,7 +680,9 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
    - světlejší úsek stažené části roste před přehranou částí (na emulátoru se rozestažený
      stav nepodařilo vyvolat),
    - hlavička u videa z kanálu (bez odesílatele), tlačítko Kvalita u videa s víc kvalitami,
-     Zobrazit v chatu spuštěné z Rozkoukaných videí.
+     Zobrazit v chatu spuštěné z Rozkoukaných videí,
+   - přehrávač zmenšený do rohu: plynulost videa v okně nad seznamem s avatary na slabém
+     procesoru, šipka doprava na okno z feedu kanálu.
 
 10. ~~**Příběhy**~~ — hotovo (řada nad Všemi chaty, prohlížeč ovladačem, lem u avatarů v řádcích
     chatů a v hlavičce konverzace). Zbývá: reakce

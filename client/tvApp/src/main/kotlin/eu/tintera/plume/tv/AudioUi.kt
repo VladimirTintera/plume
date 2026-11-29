@@ -196,7 +196,12 @@ fun AudioDock(audio: TvAudioPlayer, modifier: Modifier) {
  * a zaostřený řádek u spodního okraje by byl pod ním.
  */
 @Composable
-fun audioDockInset(): androidx.compose.ui.unit.Dp = if (LocalAudioPlayer.current?.current != null) DOCK_INSET else 0.dp
+fun audioDockInset(): androidx.compose.ui.unit.Dp = maxOf(
+    if (LocalAudioPlayer.current?.current != null) DOCK_INSET else 0.dp,
+    // Zmenšený přehrávač vpravo dole zakrýval nejnovější (odchozí, vpravo zarovnanou) zprávu
+    // i poslední řádky seznamů (ověřeno na emulátoru) — seznamy pod něj nechají místo stejně.
+    if (LocalMiniPlayerShown.current) MINI_PLAYER_INSET else 0.dp,
+)
 
 private val DOCK_INSET = 96.dp
 
