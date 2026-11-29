@@ -66,8 +66,8 @@ import org.jetbrains.compose.resources.stringResource
  * plánování, efekty, náhled přílohy, seznam připnutých. Dialogy, které otevírá stav ViewModelu
  * (`state.sheet`, `state.dialog`…), sem nepatří — ty si řídí ViewModel sám.
  *
- * Jeden držák místo deseti proměnných v [ConversationScreen]: ta je v dexu na hraně registrů
- * a každá `var … by rememberSaveable` v ní stála registry navíc.
+ * Jeden držák místo deseti proměnných v [ConversationScreen]: ta bývala v dexu na hraně registrů
+ * (dnes jich má kolem 90 z 255) a každá `var … by rememberSaveable` v ní stála registry navíc.
  *
  * **Otočení přežijí jen příznaky, které ho přežívaly dřív** (ukládá je [Saver]). Plánování
  * a výběr efektu se zapomenou: [ScheduleTarget] nese samolepku nebo GIF, které uložit nejde,

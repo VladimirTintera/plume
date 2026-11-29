@@ -572,12 +572,16 @@ testy `ForumLayoutTest`) a mění se živě s `UpdateSupergroup`.
   čtené znovu od `null` po návratu z profilu na první snímek ukázalo téma položky a úklid
   vybrané téma zahodil. `rememberSaveable` s výběrem nepřežil rozložení Foldu (položka přešla
   do jiné scény a uložený stav se nevrátil), ViewModel položky ano.
-- **Panel stojí vedle CELÉ konverzace**, i vedle její hlavičky: hlavička je částí
-  `ConversationScreen`, která je v dexu na hraně registrů. Na široké ploše je hlavička nad kartou
-  (`Panes.headerOutside`) a panel leží v kartě; na telefonu je hlavička vpravo od pruhu. Panel si
-  bere systémové lišty a výřez (`systemBars ∪ displayCutout`), konverzaci vedle něj začátek okna
-  zkonzumuje; semaforům na Macu dělá místo panel, ne hlavička (`LocalWindowControlsClearance`
-  zmenšené o šířku pruhu).
+- **Pruh stojí jen vedle seznamu zpráv**, v kartě konverzace mezi hlavičkou a vstupním polem,
+  které jdou přes celou šířku (`TopicSidebarRail` v obsahu Scaffoldu `ConversationScreen`,
+  s odsazením o výšku skleněné hlavičky a pole). Dřív stál vedle CELÉ konverzace a ukrajoval
+  i hlavičku a pole; na telefonu visela šipka zpět vpravo od pruhu. Zkoušela se i varianta s pruhem
+  na ploše okna a konverzací jako kartou vedle něj — uživatel chtěl pruh v kartě. Konverzace se
+  s vybraným tématem skládá znovu (`key`), proto stav pruhu (posun `LazyListState`, ViewModel
+  témat, sheety správy) drží rámeček a podává ho přes `LocalTopicSidebar`, jako záložky přes
+  `LocalTopicTabs`. Systémové lišty a výřez pruh neřeší, obsah Scaffoldu je už odsadil.
+  Ověřeno na emulátoru (Fold rozložený i složený, Notifikátor s panelem): výběr tématu (pruh
+  neodskočí), nabídka podržením, tři cykly složení a rozložení s vybraným tématem bez pádu.
 - **Pruh je `NavigationRailItem` v `LazyColumn`** (80 dp, výchozí barvy M3), data dává tentýž
   `ForumTopicsViewModel` jako seznam témat (stránky, změny po tématech, pořadí připnutých). Do
   úzkého pruhu se tři odznaky nevejdou: počet nepřečtených (strop 999), bez něj tečka za zmínku
@@ -603,7 +607,7 @@ testy `ForumLayoutTest`) a mění se živě s `UpdateSupergroup`.
   a zpět na „Vše" (ViewModel tématu vznikne jednou a s návratem se uvolní, ověřeno logem
   v `init`/`onCleared`), profil nad konverzací a zpět, složení a rozložení Foldu s vybraným
   tématem. **Neověřeno:** skupina s víc tématy a odznaky (testovací skupina má jen General),
-  desktop (semafory nad panelem), iOS.
+  desktop, iOS.
 - **Bot s panelem** (`UserTypeBot.hasTopicSidebar`) dostane tentýž panel, viz „Témata v chatu
   s botem".
 
@@ -722,7 +726,7 @@ názvem, panel po straně, výběr v hlavičce); čipy uživatel nechtěl.
   panelu rámeček podá hlavičce konverzace stav lišty přes `LocalTopicTabs`.
 - **Lišta je SOUČÁST HLAVIČKY** (`ConversationTopBar` = řádek hlavičky + lišta), ne další pruh
   nad seznamem: Scaffold ji změří spolu s hlavičkou a seznam se odsadí sám. `ConversationScreen`
-  (hranice registrů) se nezměnil — proto lokál, ne parametr. Na široké ploše leží lišta i s
+  se nezměnil — lokál, ne parametr protažený přes ni. Na široké ploše leží lišta i s
   hlavičkou nad kartou (`Panes.headerOutside`).
 - **Akce v pásu scény zůstávají v řádku s názvem** (`PaneBandRowBelow`): pás je kreslí ve
   spodním řádku lišty scény a s vyšší hlavičkou sjely vedle záložek. Konverzace pásu hlásí

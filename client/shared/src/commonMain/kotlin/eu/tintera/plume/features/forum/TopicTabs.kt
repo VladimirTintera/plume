@@ -59,7 +59,7 @@ class TopicTabs internal constructor(
 /**
  * Záložky témat pro hlavičku konverzace; `null` = konverzace žádné nemá (běžný chat, skupina se
  * seznamem témat nebo s panelem po straně). Lokál místo parametru: hlavička je o dvě úrovně níž
- * v `ConversationScreen`, která je v dexu na hraně registrů.
+ * v `ConversationScreen` a záložky by se musely protáhnout přes ni i přes `ConversationNavigation`.
  */
 val LocalTopicTabs = compositionLocalOf<TopicTabs?> { null }
 

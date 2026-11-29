@@ -322,7 +322,7 @@ private fun ConversationHeaderRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         // Tajný chat: zámek a zákaz snímků obrazovky. Efekt patří celé
-                        // obrazovce; tady je proto, že `ConversationScreen` je v dexu na
+                        // obrazovce; tady je proto, že `ConversationScreen` bývala v dexu na
                         // hraně registrů (viz CLAUDE.md) a hlavička je vlastní lambda.
                         val secret = state.info?.isSecret == true
                         SecureScreen(enabled = secret)

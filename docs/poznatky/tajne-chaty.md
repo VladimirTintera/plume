@@ -44,7 +44,7 @@ a ukončit je (konverzace tajného chatu → ⋮ → „Ukončit tajný chat").
   měl jen jméno — a protějšek s tajným chatem má obvykle i obyčejný chat se stejným jménem.
 - **Zámek před jménem** (`SecretChatLock`) v seznamu i v hlavičce, barvou štítku ověření.
 - **Zákaz snímků obrazovky** (`SecureScreen`) celé konverzace. Volá se z lambdy hlavičky, ne
-  z těla `ConversationScreen` — ta je v dexu na hraně registrů (viz CLAUDE.md, Gotchas).
+  z těla `ConversationScreen` — ta tehdy byla v dexu na hraně registrů (viz CLAUDE.md, Gotchas).
 - **Časovač zpráv** je `setChatMessageAutoDeleteTime` jako u obyčejného chatu, jen v tajném
   chatu bere libovolné sekundy a běží od PŘEČTENÍ. Výběr nabízí 10 s, 30 s, 1 min, 1 h, den
   a týden (`autoDeleteOptions(secret = true)`) s vlastní větou. Kvůli tomu převod doby na text

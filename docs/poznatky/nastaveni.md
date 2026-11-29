@@ -1562,7 +1562,7 @@ Táž hodnota jde měnit i v konverzaci: **štípnutím nad seznamem zpráv** a 
 - **Klávesy chytá `onPreviewKeyEvent` na kořeni obrazovky konverzace**, takže fungují i s fokusem
   ve vstupním poli a znak `=` se do pole nenapíše. Plus jde psát s Shiftem i bez (`=`) a z numerické
   klávesnice; `0` vrací výchozích 16.
-- **Kód obrazovky je v `MessageTextZoom.kt`** — `ConversationScreen` (na hraně registrů, viz CLAUDE.md)
+- **Kód obrazovky je v `MessageTextZoom.kt`** — `ConversationScreen` (tehdy na hraně registrů, viz CLAUDE.md)
   dostal jen `rememberMessageTextZoom()` a modifikátor kláves.
 - **Ověřeno na emulátoru** (Fold, Uložené zprávy): Ctrl + = dvakrát → štítek „Velikost písma 18",
   bubliny větší, do pole se nic nenapsalo; Ctrl + 0 → zpět na 16.
