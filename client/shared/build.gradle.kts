@@ -413,6 +413,9 @@ kotlin {
 
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
+            // Zvedá navigationevent nad verzi z activity a Compose: do 1.1.x shodila aplikaci
+            // gesta zpět do okna nabídky, které se mezitím zavřelo (viz libs.versions.toml).
+            implementation(libs.androidx.navigationevent)
             // Widget s chaty na ploše (core/widget).
             implementation(libs.androidx.glance.appwidget)
             implementation(libs.androidx.core.ktx)
