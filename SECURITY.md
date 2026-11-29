@@ -14,7 +14,7 @@ Please include:
 
 - what the problem is and what an attacker could do with it,
 - steps to reproduce, or a proof of concept,
-- the app version and platform (Android, Wear OS, iOS, desktop).
+- the app version and platform (Android, Wear OS, Android TV, iOS, desktop).
 
 Plume is maintained by one person in their spare time. You can expect a reply within
 about a week. Fixes go out in the next release, and you will be credited in the release

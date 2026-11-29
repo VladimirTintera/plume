@@ -1,7 +1,8 @@
 # Contributing to Plume
 
 Thanks for your interest. Plume is a Material 3 Expressive Telegram client built with
-Kotlin Multiplatform and shared Compose UI for Android, iOS and desktop.
+Kotlin Multiplatform: shared Compose UI for Android, iOS and desktop, and separate apps for
+Wear OS and Android TV on top of the same `:client:core`.
 
 **Most developer documentation is in Czech.** [`CLAUDE.md`](CLAUDE.md) holds the rules for
 the whole project, and [`docs/poznatky/`](docs/poznatky) has the notes for each feature area.
@@ -36,6 +37,8 @@ went public is in Czech.
 
 ```bash
 ./gradlew :client:androidApp:assembleDebug   # Android APK
+./gradlew :client:wearApp:assembleDebug      # Wear OS
+./gradlew :client:tvApp:assembleDebug        # Android TV
 ./gradlew :client:desktopApp:run             # desktop
 ./gradlew :client:shared:testAndroidHostTest :client:core:testAndroidHostTest   # tests on the JVM
 ```
