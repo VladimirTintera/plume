@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
 import eu.tintera.plume.AppRoot
@@ -44,9 +45,11 @@ import java.awt.event.WindowFocusListener
  * Okna s chatem (desktop, [DesktopChatWindows]): každé otevřené je samostatné okno vedle hlavního.
  * Skládá se v `application {}` vstupního bodu, vedle hlavního okna a okénka hovoru.
  *
- * **V okně je [BubbleShell]**, tatáž jedna konverzace s prohlížečem médií jako v bublině na Androidu.
+ * **V okně je [BubbleShell]**, tatáž jedna konverzace s prohlížečem médií jako v bublině na Androidu,
+ * jen s bočním panelem: profil a vlákno komentářů kanálu se otevřou vedle konverzace a okno se
+ * o panel roztáhne (po zavření zase zúží).
  * Druhý `AppShell` by si s hlavním oknem přebíral navigační požadavky (`ChatOpenRequests`, zkratky),
- * které jsou na proces. Co do konverzace nepatří (profil, přeposlání, jiný chat, mini aplikace),
+ * které jsou na proces. Co do konverzace nepatří (přeposlání, jiný chat, úprava, mini aplikace),
  * otevře hlavní okno ([ChatOpenRequests] a [DesktopWindow.activate]).
  *
  * **Okno má vlastní [AppRoot]** (`mainWindow = false`): motiv a zámek aplikace — zamčená aplikace
@@ -64,6 +67,18 @@ fun DesktopChatWindowHost(icon: Painter?) {
 private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
     val state = rememberWindowState(position = WindowPosition.PlatformDefault, size = DpSize(WIDTH.dp, HEIGHT.dp))
     var title by remember { mutableStateOf(APP_NAME) }
+    // O kolik se okno roztáhlo kvůli bočnímu panelu; po zavření panelu se o tolik zase zúží.
+    var widenedBy by remember { mutableStateOf(0.dp) }
+    val onSidePanel: (Boolean) -> Unit = { open ->
+        val floating = state.placement == WindowPlacement.Floating
+        if (open && widenedBy == 0.dp && floating) {
+            widenedBy = BUBBLE_SIDE_WIDTH
+            state.size = DpSize(state.size.width + widenedBy, state.size.height)
+        } else if (!open && widenedBy > 0.dp) {
+            if (floating) state.size = DpSize((state.size.width - widenedBy).coerceAtLeast(WIDTH.dp), state.size.height)
+            widenedBy = 0.dp
+        }
+    }
     val close = { DesktopChatWindows.close(chat) }
     Window(
         onCloseRequest = close,
@@ -126,6 +141,9 @@ private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
                             // Zavírá se tlačítkem okna; šipka zpět by vedla do ničeho.
                             onClose = close,
                             showBack = false,
+                            // Profil a komentáře kanálu vedle konverzace, jako v hlavním okně.
+                            sidePanel = true,
+                            onSidePanel = onSidePanel,
                         )
                     }
                 }
