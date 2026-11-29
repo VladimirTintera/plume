@@ -1,0 +1,123 @@
+package eu.tintera.plume.app.shell
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.rememberWindowState
+import eu.tintera.plume.AppRoot
+import eu.tintera.plume.core.accounts.AccountScope
+import eu.tintera.plume.core.accounts.Accounts
+import eu.tintera.plume.core.navigation.ChatOpenRequests
+import eu.tintera.plume.core.platform.ChatWindow
+import eu.tintera.plume.core.platform.DesktopChatWindows
+import eu.tintera.plume.core.platform.DesktopDevMark
+import eu.tintera.plume.core.platform.DesktopTitleBar
+import eu.tintera.plume.core.platform.DesktopWindow
+import eu.tintera.plume.features.profile.rememberChatTitle
+import kotlinx.coroutines.flow.filter
+import org.koin.compose.koinInject
+import java.awt.event.WindowEvent
+import java.awt.event.WindowFocusListener
+
+/**
+ * Okna s chatem (desktop, [DesktopChatWindows]): každé otevřené je samostatné okno vedle hlavního.
+ * Skládá se v `application {}` vstupního bodu, vedle hlavního okna a okénka hovoru.
+ *
+ * **V okně je [BubbleShell]**, tatáž jedna konverzace s prohlížečem médií jako v bublině na Androidu.
+ * Druhý `AppShell` by si s hlavním oknem přebíral navigační požadavky (`ChatOpenRequests`, zkratky),
+ * které jsou na proces. Co do konverzace nepatří (profil, přeposlání, jiný chat, mini aplikace),
+ * otevře hlavní okno ([ChatOpenRequests] a [DesktopWindow.activate]).
+ *
+ * **Okno má vlastní [AppRoot]** (`mainWindow = false`): motiv a zámek aplikace — zamčená aplikace
+ * zakryje i okno s chatem —, ale bez přihlašování dalšího účtu a dialogů od Telegramu, ty jsou
+ * v hlavním okně.
+ */
+@Composable
+fun DesktopChatWindowHost(icon: Painter?) {
+    // `collectAsState`, ne `…WithLifecycle`: v `application {}` lifecycle není (viz „Okno mimo hlavní").
+    val windows by DesktopChatWindows.open.collectAsState()
+    windows.forEach { chat -> key(chat.id) { ChatWindowFrame(chat, icon) } }
+}
+
+@Composable
+private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
+    val state = rememberWindowState(position = WindowPosition.PlatformDefault, size = DpSize(WIDTH.dp, HEIGHT.dp))
+    var title by remember { mutableStateOf(APP_NAME) }
+    val close = { DesktopChatWindows.close(chat) }
+    Window(
+        onCloseRequest = close,
+        title = DesktopDevMark.name(title),
+        icon = icon,
+        state = state,
+    ) {
+        // Druhé otevření téhož chatu: okno dopředu, i minimalizované.
+        LaunchedEffect(chat) {
+            DesktopChatWindows.focusRequests.filter { it == chat }.collect {
+                state.isMinimized = false
+                window.toFront()
+                window.requestFocus()
+            }
+        }
+        // Popředí aplikace a oznámení počítají i s tímhle oknem (DesktopWindow.setExtraWindow).
+        DisposableEffect(window) {
+            val report = { DesktopWindow.setExtraWindow(chat.id, !state.isMinimized to window.isFocused) }
+            val listener = object : WindowFocusListener {
+                override fun windowGainedFocus(event: WindowEvent) = report()
+
+                override fun windowLostFocus(event: WindowEvent) = report()
+            }
+            window.addWindowFocusListener(listener)
+            report()
+            onDispose {
+                window.removeWindowFocusListener(listener)
+                DesktopWindow.setExtraWindow(chat.id, null)
+            }
+        }
+        LaunchedEffect(window) {
+            snapshotFlow { state.isMinimized }.collect { DesktopWindow.setExtraWindow(chat.id, !it to window.isFocused) }
+        }
+        DesktopTitleBar.Content(window) {
+            AppRoot(mainWindow = false) {
+                val accounts = koinInject<Accounts>()
+                val account = accounts.find(chat.slot)
+                if (account == null) {
+                    // Účet se mezitím odhlásil: okno nemá co ukázat.
+                    LaunchedEffect(Unit) { close() }
+                    return@AppRoot
+                }
+                val openRequests = koinInject<ChatOpenRequests>()
+                AccountScope(account) {
+                    val chatTitle = rememberChatTitle(chat.chatId)
+                    LaunchedEffect(chatTitle) { if (chatTitle.isNotBlank()) title = chatTitle }
+                }
+                BubbleShell(
+                    slot = chat.slot,
+                    chatId = chat.chatId,
+                    onOpenInApp = { chatId ->
+                        openRequests.request(chat.slot, chatId)
+                        DesktopWindow.activate()
+                    },
+                    // Šipka zpět v hlavičce: konverzace je v okně kořen, okno se zavře.
+                    onClose = close,
+                )
+            }
+        }
+    }
+}
+
+/** Jméno aplikace, než se načte název chatu; nepřekládá se. */
+private const val APP_NAME = "Plume"
+private const val WIDTH = 480
+private const val HEIGHT = 760

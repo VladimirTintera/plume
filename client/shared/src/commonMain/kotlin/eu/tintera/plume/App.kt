@@ -106,14 +106,18 @@ fun SettingsTheme(content: @Composable () -> Unit) {
  * aplikace, přihlášení a hodnoty, které přihlášená část čte (`LocalAutoDownload`, velikost
  * písma). [content] je obsah přihlášené části — v aplikaci shell, v bublině jedna konverzace.
  * Zámek tak platí i v bublině: jinak by obešla PIN.
+ *
+ * [mainWindow] `false` = další okno vedle hlavního (desktop: chat v samostatném okně). Přihlášení
+ * přidávaného účtu a dialogy od Telegramu (podmínky, oznámení) patří jen do hlavního okna —
+ * v každém okně zvlášť by se ukázaly dvakrát. Zámek ne: ten kryje obsah každého okna.
  */
 @Composable
-fun AppRoot(content: @Composable () -> Unit) {
-    AppRootContent(content)
+fun AppRoot(mainWindow: Boolean = true, content: @Composable () -> Unit) {
+    AppRootContent(mainWindow, content)
 }
 
 @Composable
-private fun AppRootContent(content: @Composable () -> Unit) {
+private fun AppRootContent(mainWindow: Boolean, content: @Composable () -> Unit) {
     val settings = koinInject<AppSettings>()
     val messageTextSize by settings.messageTextSize.collectAsStateWithLifecycle()
     val chatPreviewLines by settings.chatPreviewLines.collectAsStateWithLifecycle()
@@ -177,12 +181,12 @@ private fun AppRootContent(content: @Composable () -> Unit) {
                                     content()
                                 }
                                 // Přihlášení dalšího účtu přes obsah; pod zámkem s ním (Inert, kryt).
-                                AddAccountHost()
+                                if (mainWindow) AddAccountHost()
                             }
 
                             // Dialogy od Telegramu (oznámení, podmínky) až nad odemčený obsah — pod
                             // zámkem by z nich byl vidět text, který zámek chrání.
-                            if (!covered) AccountNoticesHost()
+                            if (!covered && mainWindow) AccountNoticesHost()
 
                             if (covered) {
                                 // Kryt v hlavním okně: okno zámku se ukáže až s animací a během

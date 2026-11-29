@@ -56,6 +56,11 @@ import eu.tintera.plume.resources.call_24dp
 import eu.tintera.plume.resources.call_start
 import eu.tintera.plume.resources.call_start_video
 import eu.tintera.plume.resources.chat_add_to_home_screen
+import eu.tintera.plume.resources.chat_open_in_window
+import eu.tintera.plume.resources.open_in_new_24dp
+import eu.tintera.plume.core.platform.chatWindowsSupported
+import eu.tintera.plume.core.platform.openChatWindow
+import eu.tintera.plume.core.accounts.LocalAccount
 import eu.tintera.plume.resources.contact_add
 import eu.tintera.plume.resources.contact_edit
 import eu.tintera.plume.resources.edit_24dp
@@ -146,6 +151,7 @@ internal fun ChatActions(
     var needsAppLock by rememberSaveable { mutableStateOf(false) }
     var showLabels by rememberSaveable { mutableStateOf(false) }
     val accountSettings = koinInject<AccountSettings>()
+    val account = LocalAccount.current
     val appLock = koinInject<AppLock>()
     val lockedChats by accountSettings.lockedChats.collectAsStateWithLifecycle()
     val photoPicker = rememberAttachmentPicker(onPicked = viewModel::suggestPhotoFrom, onError = viewModel::reportError)
@@ -214,6 +220,12 @@ internal fun ChatActions(
         },
         if (viewModel.canAddToHomeScreen) {
             MenuAction(stringResource(Res.string.chat_add_to_home_screen), Res.drawable.add_to_home_screen_24dp, onClick = viewModel::addToHomeScreen)
+        } else {
+            null
+        },
+        // Desktop: chat v samostatném okně (v okně samém ho jen vytáhne dopředu).
+        if (chatWindowsSupported) {
+            MenuAction(stringResource(Res.string.chat_open_in_window), Res.drawable.open_in_new_24dp, onClick = { openChatWindow(account.slot, viewModel.chatId) })
         } else {
             null
         },

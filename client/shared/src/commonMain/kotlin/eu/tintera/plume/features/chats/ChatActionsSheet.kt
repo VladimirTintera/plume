@@ -3,6 +3,8 @@ package eu.tintera.plume.features.chats
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.resources.add_to_home_screen_24dp
 import eu.tintera.plume.resources.chat_add_to_home_screen
+import eu.tintera.plume.resources.chat_open_in_window
+import eu.tintera.plume.resources.open_in_new_24dp
 import androidx.compose.runtime.Immutable
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import androidx.compose.material3.ShapeDefaults
@@ -145,6 +147,8 @@ fun ChatActionsSheet(
     onLabels: () -> Unit,
     /** Zástupce chatu na ploše; `null` = nenabízet (platforma nebo launcher to neumí). */
     onAddToHomeScreen: (() -> Unit)?,
+    /** Desktop: chat v samostatném okně (`openChatWindow`); jinde `null`. */
+    onOpenInWindow: (() -> Unit)? = null,
     /**
      * Vymazání historie (chat v seznamu zůstane); otevře sheet s volbami. `null` = nenabízet
      * (TDLib to u chatu nedovolí, nebo práva ještě nedorazila).
@@ -324,6 +328,15 @@ fun ChatActionsSheet(
                     shape = ShapeDefaults.ExtraSmall,
                     onClick = onLabels,
                 )
+
+                if (onOpenInWindow != null) {
+                    SheetActionRow(
+                        icon = Res.drawable.open_in_new_24dp,
+                        label = stringResource(Res.string.chat_open_in_window),
+                        shape = ShapeDefaults.ExtraSmall,
+                        onClick = onOpenInWindow,
+                    )
+                }
 
                 if (onAddToHomeScreen != null) {
                     SheetActionRow(

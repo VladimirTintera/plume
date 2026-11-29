@@ -1082,6 +1082,31 @@ Druhé okno (`IncomingCallWindow`) se skládá přímo v `application {}` vedle 
 - **Motiv si okno bere samo** (`SettingsTheme`, tentýž jako `AppRoot`) — kompozice
   `application {}` žádný motiv nemá.
 
+## Chat v samostatném okně
+
+Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v novém okně" (jen desktop,
+`chatWindowsSupported` / `openChatWindow` v `core/platform`). Okna drží `DesktopChatWindows`
+(seznam, jeden chat = jedno okno, druhé otevření okno jen vytáhne), skládá je
+`DesktopChatWindowHost` v `application {}` vedle hlavního okna. Testy `DesktopChatWindowsTest`.
+
+- **V okně je `BubbleShell`**, tatáž jedna konverzace s prohlížečem médií jako v bublině na
+  Androidu. Druhý `AppShell` by si s hlavním oknem přebíral navigační požadavky, které jsou na
+  proces (`ChatOpenRequests`, zkratky). Profil, přeposlání, jiný chat, mini aplikace a další
+  otevře hlavní okno (`ChatOpenRequests` + `DesktopWindow.activate`). Šipka zpět okno zavře.
+- **Vlastní `AppRoot(mainWindow = false)`**: motiv a zámek aplikace (zamčená aplikace zakryje
+  i okno s chatem, každé okno má svůj dialog zámku), ale bez přihlašování dalšího účtu a dialogů
+  od Telegramu — ty by se v každém okně ukázaly zvlášť.
+- **Popředí a oznámení počítají se všemi okny** (`DesktopWindow.setExtraWindow`): aplikace je
+  v popředí, když je vidět kterékoli okno, a oznámení nechodí, když má fokus kterékoli. Jinak by
+  se se schovaným hlavním oknem v okně s chatem nehlásilo přečtení a chodila by oznámení na
+  zprávy, které uživatel právě čte.
+- **Název okna je název chatu** (`rememberChatTitle` v kontejneru účtu chatu), do načtení „Plume".
+- **Co okno neumí**: klávesové zkratky (`KeyboardShortcuts` je na proces a patří hlavnímu oknu),
+  celá obrazovka videa z prohlížeče v okně (`DesktopWindow.fullscreenRequests` vyřizuje hlavní
+  okno), zapamatování oken a jejich polohy mezi spuštěními.
+- **Ověřeno jen překladem, testy a startem ladicího běhu bez chyby** — otevření okna, psaní v něm,
+  médií a zámku v UI ověřené NENÍ (přístup k oknu ladicího běhu pro computer-use nebyl povolen).
+
 ## Bubliny (tooltip)
 
 **Do Compose Multiplatform 1.12 holý M3 `TooltipBox` na desktopu shodil vykreslování**, když

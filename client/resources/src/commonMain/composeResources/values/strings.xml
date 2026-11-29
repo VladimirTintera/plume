@@ -5226,4 +5226,5 @@
     <string name="chat_translation_missing">%1$s · tap to download (~40 MB)</string>
     <string name="chat_translation_unsupported">This device can’t translate into %1$s</string>
     <string name="chat_translation_stop">Turn off translation</string>
+    <string name="chat_open_in_window">Open in new window</string>
 </resources>
