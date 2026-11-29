@@ -14,6 +14,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,6 +101,13 @@ import eu.tintera.plume.resources.media_show_in_chat
 import eu.tintera.plume.resources.skip_next_24dp
 import eu.tintera.plume.resources.skip_previous_24dp
 import eu.tintera.plume.resources.tune_24dp
+import eu.tintera.plume.resources.description_24dp
+import eu.tintera.plume.resources.format_list_bulleted_24dp
+import eu.tintera.plume.resources.tv_player_caption
+import eu.tintera.plume.resources.tv_player_chapters
+import eu.tintera.plume.resources.tv_player_ends_at
+import eu.tintera.plume.resources.tv_time_chapter
+import eu.tintera.plume.core.ui.asTimeOfDay
 import eu.tintera.plume.resources.tv_player_more
 import eu.tintera.plume.resources.tv_player_next
 import eu.tintera.plume.resources.tv_player_previous
@@ -189,7 +199,9 @@ fun VideoPlayerScreen(
     // Popisek zprávy, a když není, název souboru — jen když o videu něco říká (`meaningfulFileName`).
     val caption = request.caption.ifBlank { meaningfulFileName(video.fileName).orEmpty() }
     // Odkud video je (chat, odesílatel, den) pro hlavičku vlevo nahoře.
-    val origin = rememberVideoOrigin(request.chatId, request.messageId)
+    val origin = rememberVideoOrigin(request.chatId, request.messageId, video.durationSeconds * 1000L)
+    // Kapitoly z časů v popisku (značky v průběhu, název v náhledu přetáčení, akce Kapitoly).
+    val chapters = origin?.chapters.orEmpty()
     val context = LocalContext.current
     val files = koinInject<FileRepository>()
     val positions = koinInject<TvVideoPositions>()
@@ -206,6 +218,12 @@ fun VideoPlayerScreen(
     val chosen = quality?.playing
     val chosenId = chosen?.fileId
     var choosingQuality by remember { mutableStateOf(false) }
+    var choosingChapter by remember { mutableStateOf(false) }
+    var showingCaption by remember { mutableStateOf(false) }
+    // Popisek se do dvou řádků v liště nevešel: v řadě akcí je tlačítko Popisek s celým textem.
+    var captionTruncated by remember { mutableStateOf(false) }
+    // Otevřený dialog (vlastní okno): fokus si po zavření vrací sám, ovládání zůstává vidět.
+    val dialogOpen = choosingQuality || choosingChapter || showingCaption
     // Zavřené video (i opuštěná kvalita) se přestane stahovat: odběr `files.file` stahování
     // spustil a sám ho nezruší. Televize mívají kolem 8 GB, a náhled pár vteřin dlouhého videa
     // z kanálu by jinak stáhl celé. V aplikačním scope: scope kompozice je při zavření už zrušený.
@@ -486,13 +504,13 @@ fun VideoPlayerScreen(
         }
     }
     var focusLossReported by remember { mutableStateOf(false) }
-    LaunchedEffect(focused, choosingQuality) {
+    LaunchedEffect(focused, dialogOpen) {
         if (focused) {
             everFocused = true
             return@LaunchedEffect
         }
-        // Výběr kvality je dialog (vlastní okno), fokus si po zavření vrací sám.
-        if (!everFocused || choosingQuality) return@LaunchedEffect
+        // Výběr kvality, kapitoly a popisek jsou dialogy (vlastní okno), fokus si po zavření vrací samy.
+        if (!everFocused || dialogOpen) return@LaunchedEffect
         if (!focusLossReported) {
             focusLossReported = true
             logger.e(IllegalStateException("Přehrávač na televizi ztratil fokus")) {
@@ -505,7 +523,7 @@ fun VideoPlayerScreen(
     // aspoň stopa v záznamu, ať se to od úniku fokusu uvnitř aplikace pozná.
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(windowFocused) {
-        if (!windowFocused && !choosingQuality) logger.w { "Video ${video.fileId}: okno aplikace ztratilo fokus." }
+        if (!windowFocused && !dialogOpen) logger.w { "Video ${video.fileId}: okno aplikace ztratilo fokus." }
     }
     Box(
         Modifier
@@ -611,6 +629,15 @@ fun VideoPlayerScreen(
                         scrubPressedAt = System.nanoTime()
                         true
                     }
+                    // Číslice 0–9 míří na 0–90 % délky (jako YouTube); jako šipky jen posouvají cíl
+                    // přetáčení, skočí se až na OK — číslice se na ovladači mačkají omylem snadno.
+                    in AndroidKeyEvent.KEYCODE_0..AndroidKeyEvent.KEYCODE_9 -> {
+                        if (durationMs > 0) {
+                            scrubMs = durationMs * (key - AndroidKeyEvent.KEYCODE_0) / 10
+                            scrubPressedAt = System.nanoTime()
+                        }
+                        true
+                    }
                     // Šipka nahoru při vidět ovládání otevře výběr kvality (nápověda je v liště),
                     // jinak šipky nahoru a dolů jen ukážou ovládání; jinam fokus nemá kam jít.
                     AndroidKeyEvent.KEYCODE_DPAD_UP -> {
@@ -656,7 +683,7 @@ fun VideoPlayerScreen(
         val seekHint = stringResource(Res.string.tv_seek_confirm_hint)
         // Hlavička se ukazuje a schovává spolu s ovládáním dole; přes video tmavý přechod shora.
         AnimatedVisibility(
-            visible = origin != null && (controlsVisible || choosingQuality || actionsOpen) && !failed && upNext == null,
+            visible = origin != null && (controlsVisible || dialogOpen || actionsOpen) && !failed && upNext == null,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(300)),
             modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(),
@@ -672,7 +699,7 @@ fun VideoPlayerScreen(
         }
         AnimatedVisibility(
             // Během odpočtu do dalšího videa ovládání ustoupí kartě (jinak by ji překrývalo).
-            visible = (controlsVisible || choosingQuality || actionsOpen) && !failed && upNext == null,
+            visible = (controlsVisible || dialogOpen || actionsOpen) && !failed && upNext == null,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(300)),
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -680,13 +707,30 @@ fun VideoPlayerScreen(
             // Stav souboru se čte jen při vidět ovládání: updaty stahování chodí často a jinde
             // by přehrávač zbytečně překresloval.
             val file by fileState.collectAsState()
+            // Kdy video skončí (s rychlostí přehrávání); u krátkých videí by jen zabíralo místo.
+            val endsAt = if (durationMs >= ENDS_AT_MIN_DURATION_MS) {
+                val remainingMs = ((durationMs - positionMs).coerceAtLeast(0) / speed).toLong()
+                stringResource(Res.string.tv_player_ends_at, ((System.currentTimeMillis() + remainingMs) / 1000).toInt().asTimeOfDay())
+            } else {
+                null
+            }
             PlayerControls(
                 caption = caption,
                 playing = playing,
                 positionMs = scrubMs ?: positionMs,
                 durationMs = durationMs,
                 downloaded = downloadedSpan(file),
-                scrub = scrubMs?.let { at -> { SeekPreview(storyboard, at, at.asClock(), hint = seekHint) } },
+                chapters = chapters,
+                endsAt = endsAt,
+                onCaptionTruncated = { captionTruncated = it },
+                scrub = scrubMs?.let { at ->
+                    {
+                        // V náhledu přetáčení i název kapitoly, kam se skočí.
+                        val title = chapters.chapterAt(at)?.title?.takeIf { it.isNotBlank() }
+                        val label = title?.let { stringResource(Res.string.tv_time_chapter, at.asClock(), it) } ?: at.asClock()
+                        SeekPreview(storyboard, at, label, hint = seekHint)
+                    }
+                },
                 actions = if (!actionsOpen) null else {
                     {
                         val next = upNext ?: request.next()
@@ -698,6 +742,8 @@ fun VideoPlayerScreen(
                             onSpeed = { onSpeed(nextSpeed(speed)) },
                             quality = chosen?.takeIf { (quality?.options?.size ?: 0) > 1 }?.let { qualityLabel(it) },
                             onQuality = { choosingQuality = true },
+                            onChapters = if (chapters.isEmpty()) null else { { choosingChapter = true } },
+                            onCaption = if (!captionTruncated) null else { { showingCaption = true } },
                             onShowInChat = { onShowInChat(request) },
                         )
                     }
@@ -717,6 +763,29 @@ fun VideoPlayerScreen(
             UpNextCard(next, Modifier.align(Alignment.BottomEnd).padding(end = SAFE_HORIZONTAL, bottom = SAFE_VERTICAL))
         }
     }
+    // Zavření dialogu z řady akcí: zavře i řadu a fokus jde na přehrávač.
+    val closeDialog = {
+        choosingChapter = false
+        showingCaption = false
+        actionsOpen = false
+        lastInteraction = System.nanoTime()
+        runCatching { focus.requestFocus() }
+        Unit
+    }
+    if (choosingChapter) {
+        ChaptersDialog(
+            chapters = chapters,
+            current = chapters.chapterAt(positionMs),
+            onChoose = { chapter ->
+                scrubMs = null
+                player.seekTo(chapter.startMs)
+                positionMs = chapter.startMs
+                closeDialog()
+            },
+            onDismiss = closeDialog,
+        )
+    }
+    if (showingCaption) CaptionDialog(caption, onDismiss = closeDialog)
     if (choosingQuality && quality != null) {
         val close = {
             choosingQuality = false
@@ -847,6 +916,12 @@ private fun PlayerControls(
     scrub: (@Composable () -> Unit)?,
     /** Řada akcí pod průběhem ([PlayerActions]); `null` = zavřená. */
     actions: (@Composable () -> Unit)?,
+    /** Kapitoly videa: značky v průběhu a název té, ve které se stojí. */
+    chapters: List<VideoChapter>,
+    /** „Konec 21:34"; `null` = neukazuje se (krátké video). */
+    endsAt: String?,
+    /** Jestli se popisek do dvou řádků nevešel (tlačítko Popisek v řadě akcí). */
+    onCaptionTruncated: (Boolean) -> Unit,
 ) {
     Column(
         Modifier
@@ -862,8 +937,27 @@ private fun PlayerControls(
                 color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                onTextLayout = { onCaptionTruncated(it.hasVisualOverflow) },
             )
             Spacer(Modifier.height(16.dp))
+        }
+        // Kapitola, ve které se stojí, a kdy video skončí — jen když je co ukázat.
+        val chapterTitle = chapters.chapterAt(positionMs)?.title?.takeIf { it.isNotBlank() }
+        if (chapterTitle != null || endsAt != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    chapterTitle.orEmpty(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (endsAt != null) {
+                    Text(endsAt, style = MaterialTheme.typography.labelLarge.tabularNums(), color = Color.White.copy(alpha = 0.8f))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Box(
@@ -881,6 +975,9 @@ private fun PlayerControls(
             ProgressBar(
                 progress = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
                 downloaded = downloaded,
+                chapterMarks = remember(chapters, durationMs) {
+                    if (durationMs <= 0) emptyList() else chapters.filter { it.startMs > 0 }.map { it.startMs.toFloat() / durationMs }
+                },
                 scrub = scrub,
                 modifier = Modifier.weight(1f),
             )
@@ -923,14 +1020,26 @@ private fun PlayerActions(
     /** Hrající kvalita, `null` = video jinou nemá (tlačítko chybí). */
     quality: String?,
     onQuality: () -> Unit,
+    /** `null` = video kapitoly nemá (tlačítko chybí). */
+    onChapters: (() -> Unit)?,
+    /** `null` = popisek se do lišty vešel celý (tlačítko chybí). */
+    onCaption: (() -> Unit)?,
     onShowInChat: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Sedm tlačítek se na šířku televize nemusí vejít: řada roluje a zaostřené tlačítko si
+    // do obrazu dosune sama (bring into view).
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+    ) {
         PlayerActionButton(Res.drawable.skip_previous_24dp, stringResource(Res.string.tv_player_previous), onPrevious, Modifier.focusRequester(firstFocus))
         PlayerActionButton(Res.drawable.skip_next_24dp, stringResource(Res.string.tv_player_next), onNext ?: {}, enabled = onNext != null)
+        if (onChapters != null) PlayerActionButton(Res.drawable.format_list_bulleted_24dp, stringResource(Res.string.tv_player_chapters), onChapters)
         val locale = LocalConfiguration.current.locales[0]
         PlayerActionButton(null, stringResource(Res.string.tv_player_speed, speedLabel(speed, locale)), onSpeed)
         if (quality != null) PlayerActionButton(Res.drawable.tune_24dp, stringResource(Res.string.tv_player_quality, quality), onQuality)
+        if (onCaption != null) PlayerActionButton(Res.drawable.description_24dp, stringResource(Res.string.tv_player_caption), onCaption)
         PlayerActionButton(Res.drawable.chat_24dp, stringResource(Res.string.media_show_in_chat), onShowInChat)
     }
 }
@@ -943,7 +1052,9 @@ private fun PlayerActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Button(onClick = onClick, enabled = enabled, modifier = modifier) {
+    // Vypnuté tlačítko (Další bez fronty) tv-material nechává zaostřitelné: šipka na něm uvízla
+    // a OK nic nedělalo (ověřeno na emulátoru). Fokus ho přeskočí.
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.focusProperties { canFocus = enabled }) {
         if (icon != null) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
@@ -961,6 +1072,12 @@ internal fun nextSpeed(current: Float): Float = SPEEDS[(SPEEDS.indexOf(current).
 internal fun speedLabel(speed: Float, locale: java.util.Locale): String =
     java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(speed)
 
+/** Od jaké délky se ukazuje, kdy video skončí. */
+private const val ENDS_AT_MIN_DURATION_MS = 60_000L
+
+/** Šířka předělu kapitol v průběhu. */
+private val CHAPTER_GAP = 3.dp
+
 /** Do kolika ms přehrávání vede Předchozí na předchozí video; potom na začátek toho, co hraje. */
 private const val RESTART_INSTEAD_OF_PREVIOUS_MS = 3_000L
 
@@ -968,6 +1085,8 @@ private const val RESTART_INSTEAD_OF_PREVIOUS_MS = 3_000L
 private fun ProgressBar(
     progress: Float,
     downloaded: ClosedFloatingPointRange<Float>?,
+    /** Začátky kapitol jako zlomek délky (bez první od nuly). */
+    chapterMarks: List<Float>,
     scrub: (@Composable () -> Unit)?,
     modifier: Modifier,
 ) {
@@ -991,6 +1110,15 @@ private fun ProgressBar(
                 },
         ) {
             Box(Modifier.fillMaxWidth(progress).height(6.dp).background(MaterialTheme.colorScheme.primary))
+            // Předěly kapitol jako mezery v pruhu (jako YouTube), přes přehranou část i podklad.
+            if (chapterMarks.isNotEmpty()) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val gap = CHAPTER_GAP.toPx()
+                    for (mark in chapterMarks) {
+                        drawRect(Color.Black.copy(alpha = 0.7f), topLeft = Offset(mark * size.width - gap / 2, 0f), size = Size(gap, size.height))
+                    }
+                }
+            }
         }
         if (scrub != null) Box(Modifier.seekPreviewAbove(progress, gap = 16.dp)) { scrub() }
     }
