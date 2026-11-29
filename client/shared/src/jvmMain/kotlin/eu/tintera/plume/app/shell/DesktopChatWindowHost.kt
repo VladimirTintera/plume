@@ -1,6 +1,15 @@
 package eu.tintera.plume.app.shell
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import eu.tintera.plume.core.adaptive.FullWindowControls
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -102,16 +111,24 @@ private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
                     val chatTitle = rememberChatTitle(chat.chatId)
                     LaunchedEffect(chatTitle) { if (chatTitle.isNotBlank()) title = chatTitle }
                 }
-                BubbleShell(
-                    slot = chat.slot,
-                    chatId = chat.chatId,
-                    onOpenInApp = { chatId ->
-                        openRequests.request(chat.slot, chatId)
-                        DesktopWindow.activate()
-                    },
-                    // Šipka zpět v hlavičce: konverzace je v okně kořen, okno se zavře.
-                    onClose = close,
-                )
+                // Hlavička v řádku se semafory, jako v hlavním okně: inset titulku se tu zkonzumuje
+                // a lišta dostane místo pro tlačítka okna (FullWindowControls). Prohlížeč médií si
+                // totéž dělá sám a s tímhle se nepere.
+                Box(Modifier.fillMaxSize().consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
+                    FullWindowControls {
+                        BubbleShell(
+                            slot = chat.slot,
+                            chatId = chat.chatId,
+                            onOpenInApp = { chatId ->
+                                openRequests.request(chat.slot, chatId)
+                                DesktopWindow.activate()
+                            },
+                            // Zavírá se tlačítkem okna; šipka zpět by vedla do ničeho.
+                            onClose = close,
+                            showBack = false,
+                        )
+                    }
+                }
             }
         }
     }

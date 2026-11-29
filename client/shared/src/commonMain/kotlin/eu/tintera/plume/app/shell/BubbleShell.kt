@@ -44,15 +44,29 @@ import org.koin.core.parameter.parametersOf
  * `LocalNavAnimatedContentScope`, který mimo něj neexistuje.
  */
 @Composable
-fun BubbleShell(slot: AccountSlot, chatId: Long, onOpenInApp: (chatId: Long) -> Unit, onClose: () -> Unit) {
+fun BubbleShell(
+    slot: AccountSlot,
+    chatId: Long,
+    onOpenInApp: (chatId: Long) -> Unit,
+    onClose: () -> Unit,
+    /** Šipka zpět v hlavičce konverzace; okno na desktopu ji nemá (zavírá se tlačítkem okna). */
+    showBack: Boolean = true,
+) {
     val accounts = koinInject<Accounts>()
     // Účet mezitím odhlášený: bublina systému dožije, není co v ní ukázat.
     val account = accounts.find(slot) ?: return
-    AccountScope(account) { BubbleContent(accounts, slot, chatId, onOpenInApp, onClose) }
+    AccountScope(account) { BubbleContent(accounts, slot, chatId, onOpenInApp, onClose, showBack) }
 }
 
 @Composable
-private fun BubbleContent(accounts: Accounts, slot: AccountSlot, chatId: Long, onOpenInApp: (chatId: Long) -> Unit, onClose: () -> Unit) {
+private fun BubbleContent(
+    accounts: Accounts,
+    slot: AccountSlot,
+    chatId: Long,
+    onOpenInApp: (chatId: Long) -> Unit,
+    onClose: () -> Unit,
+    showBack: Boolean,
+) {
     val backStack = key(SAVED_ROUTES_VERSION) {
         rememberNavBackStack(NavSavedStateConfiguration, ConversationRoute(slot, chatId))
     }
@@ -73,6 +87,7 @@ private fun BubbleContent(accounts: Accounts, slot: AccountSlot, chatId: Long, o
                     navigation = ConversationNavigation(
                         // Šipka zpět v bublině: konverzace je kořen, pod ní nic není — bublinu sbalí.
                         onBack = onClose,
+                        showBack = showBack,
                         onOpenMedia = { messageId -> backStack.add(MediaRoute(route.slot, route.chatId, messageId)) },
                         onOpenMediaAt = { messageId, seconds -> backStack.add(MediaRoute(route.slot, route.chatId, messageId, startSeconds = seconds)) },
                         onOpenPollMedia = { messageId, index -> backStack.add(MediaRoute(route.slot, route.chatId, messageId, pollMedia = index)) },

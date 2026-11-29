@@ -22,6 +22,12 @@ import eu.tintera.plume.core.telegram.AppScreen
  */
 data class ConversationNavigation(
     val onBack: () -> Unit,
+    /**
+     * Šipka zpět v hlavičce. Konverzace v samostatném okně desktopu (`DesktopChatWindowHost`) ji
+     * nemá: okno se zavírá jako každé jiné a šipka by vedla „zpět" do ničeho. S ní zmizí i rychlý
+     * přepínač chatů, který se otevírá pod šipkou.
+     */
+    val showBack: Boolean = true,
     val onOpenMedia: (messageId: Long) -> Unit,
     /** Video od daného místa — čas v médiu („1:23" v textu). */
     val onOpenMediaAt: (messageId: Long, seconds: Int) -> Unit = { messageId, _ -> onOpenMedia(messageId) },
