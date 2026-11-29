@@ -74,7 +74,13 @@ fun rememberTvStoryboard(storyboard: VideoStoryboard?): TvStoryboard? {
  * z jeho šířky.
  */
 @Composable
-fun SeekPreview(storyboard: TvStoryboard?, positionMs: Long, label: String) {
+fun SeekPreview(
+    storyboard: TvStoryboard?,
+    positionMs: Long,
+    label: String,
+    /** Nápověda pod časem (jak cíl potvrdit nebo zrušit); `null` = žádná. */
+    hint: String? = null,
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (storyboard != null) {
             val frame = storyboard.frames.frameAt(positionMs)
@@ -104,6 +110,16 @@ fun SeekPreview(storyboard: TvStoryboard?, positionMs: Long, label: String) {
             color = Color.Black,
             modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White).padding(horizontal = 12.dp, vertical = 4.dp),
         )
+        if (hint != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                hint,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                maxLines = 1,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 10.dp, vertical = 2.dp),
+            )
+        }
     }
 }
 

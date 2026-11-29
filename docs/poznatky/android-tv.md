@@ -338,11 +338,24 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 
 ## Přetáčení s náhledem snímku
 
-- **Šipka posouvá CÍL, skočí se až 0,7 s po posledním stisku** (`scrubMs` ve
-  `VideoPlayerScreen`, `SCRUB_COMMIT_MS`). Dřív každý stisk hned volal `seekBack/seekForward`:
-  pět stisků k minutě dál znamenalo pět skoků a video se pětkrát začalo načítat (u streamu
-  z rozestavěného souboru každý skok přesune stahování). Mezitím video hraje dál, průběh a čas
-  vlevo ukazují cíl.
+- **Šipka posouvá CÍL, skočí se až na OK, Zpět přetáčení zruší** (`scrubMs`, `commitScrub`
+  ve `VideoPlayerScreen`). Každý stisk zvlášť skákat nemůže: pět stisků k minutě dál by
+  znamenalo pět skoků a video by se pětkrát začalo načítat (u streamu z rozestavěného souboru
+  každý skok přesune stahování). Mezitím video hraje dál, průběh a čas vlevo ukazují cíl, pod
+  časem nad průběhem je nápověda „OK přejít · Zpět zrušit".
+- **Dřív se skočilo samo 0,7 s po posledním stisku** — šipku zmáčknutou omylem pak nešlo
+  vzít zpátky a člověk přišel o místo, kde se díval. Proto potvrzení (jako Netflix), ne kratší
+  či delší prodleva.
+- **Nepotvrzený cíl po 8 s bez stisku zmizí, nic se nestane** (`SCRUB_IDLE_CANCEL_MS`).
+  Tiché potvrzení by byla přesně ta nechtěná změna, které se potvrzením předchází. Ovládání
+  se během přetáčení neschovává (jinak by po 4 s zmizelo i s náhledem).
+- **Zpět během přetáčení jen zruší cíl** (vlastní `BackHandler`, složený po zavření
+  přehrávače, má přednost), video zavře až další Zpět — jako u odpočtu dalšího videa.
+- **OK potvrdí cíl dřív, než se ptá na „Od začátku" a odpočet dalšího videa.** Dohraje-li
+  video uprostřed přetáčení, odpočet se nespustí: OK by místo skoku na cíl pustilo další video.
+- **Tlačítka přetáčení na ovladači (`MEDIA_REWIND` / `MEDIA_FAST_FORWARD`) skáčou o 10 s
+  hned**, bez potvrzení: jsou vyhrazená, omylem se nemačkají. Uprostřed přetáčení skočí
+  o 10 s od cíle.
 - **Nad průběhem stojí náhled** (`SeekPreview.kt`): snímek ze storyboardu, který server
   vyrábí k delším videím (`MessageVideo.storyboards`), a pod ním čas, kam se skočí. Video bez
   storyboardu (krátké) má jen čas. Parser mapy (`parseStoryboardMap`, `frameAt`, testy
@@ -353,14 +366,21 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   (`min / (sample · 2) >= 0` platí vždycky) — „bez zmenšení" je proto nekonečný cíl, ne nula.
 - **Náhled místo v řádku nebere** (`seekPreviewAbove`: měří se bez omezení a klade nad pruh,
   sevřený do jeho šířky). Jinak by řádek s časy při přetáčení poskočil.
-- **Podržená šipka po osmi opakováních přetáčí po 30 s** (`FAST_SCRUB_AFTER`), hodinové video
-  by jinak šlo přetáčet minuty. **Neověřené** — `adb shell input` opakování klávesy neumí.
+- **Podržená šipka po osmi opakováních posouvá cíl po 30 s** (`FAST_SCRUB_AFTER`), hodinové
+  video by jinak šlo přetáčet minuty. **Neověřené** — `adb shell input` opakování klávesy neumí.
 - **`MediaSession` přetáčí dál po 10 s okamžitě** (`setSeekBack/ForwardIncrementMs`): tlačítka
   z karty „Právě hraje" na Google TV jdou mimo klávesy aplikace.
 - **Ověřeno 28. 11. 2026** na emulátoru v kanálu Pavla Durova: video 1:15 se storyboardem —
   tři stisky vpravo, náhled snímku z 0:30 nad průběhem s časem „0:30", po chvíli skok a video
   hraje od 0:30; šipka vlevo z 1:01 na 0:51 s náhledem. Video 0:21 bez storyboardu: jen čas
   „0:10" nad průběhem.
+
+- **Potvrzení ověřeno 29. 11. 2026** na `Plume_TV_Play` na 46s videu od testovacího bota
+  (záznam obrazovky emulátoru): dvě šipky vpravo — cíl 0:24 s nápovědou, po 2,5 s pořád cíl
+  a video hraje dál, OK skočí na 0:24; tři šipky vlevo a Zpět — cíl zmizí, přehrávač zůstal
+  otevřený na původním místě; šipka vlevo na 0:06 a 9 s nic — cíl zmizel a video hrálo dál
+  na 0:26, bez skoku; `MEDIA_FAST_FORWARD` z 0:16 hned na 0:26 bez náhledu. **Na Shieldu
+  neověřené.**
 
 ## Kvalita videa
 

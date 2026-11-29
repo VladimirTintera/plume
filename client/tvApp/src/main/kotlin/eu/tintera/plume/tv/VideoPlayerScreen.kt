@@ -95,6 +95,7 @@ import eu.tintera.plume.resources.media_video_resumed
 import eu.tintera.plume.resources.pause_24dp
 import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.resources.replay_24dp
+import eu.tintera.plume.resources.tv_seek_confirm_hint
 import eu.tintera.plume.resources.tv_up_next
 import eu.tintera.plume.resources.tv_video_downloading_whole
 import eu.tintera.plume.resources.tv_up_next_cancel
@@ -116,8 +117,11 @@ private val logger = Logger.withTag("TvVideo")
 /** Krok skoku šipkou vlevo / vpravo a tlačítky přetáčení na ovladači. */
 private const val SEEK_STEP_MS = 10_000L
 
-/** Za jak dlouho po posledním stisku šipky se na přetočené místo skočí. */
-private const val SCRUB_COMMIT_MS = 700L
+/**
+ * Za jak dlouho po posledním stisku šipky nepotvrzený cíl přetáčení zmizí. Tiše se ZRUŠÍ, ne
+ * potvrdí: šipka zmáčknutá omylem nesmí sama přesunout místo, kde se člověk díval.
+ */
+private const val SCRUB_IDLE_CANCEL_MS = 8_000L
 
 /** Po kolika opakováních podržené šipky se přetáčí rychleji, a o kolik. */
 private const val FAST_SCRUB_AFTER = 8
@@ -141,8 +145,9 @@ private const val SAVE_EVERY_TICKS = 40
  * [PartialFileDataSource] z `:client:core` (tentýž, který používá telefon) a když přehrávač
  * chce data mimo stažený úsek (`moov` na konci souboru, skok), přesune tam stahování.
  *
- * Ovládání ovladačem: OK / Přehrát-Pozastavit přepíná, šipky vlevo a vpravo skáčou o 10 s,
- * Zpět zavře. Ovládací prvky se po čtyřech vteřinách přehrávání schovají a vrátí se s každým
+ * Ovládání ovladačem: OK / Přehrát-Pozastavit přepíná, šipky vlevo a vpravo posouvají cíl
+ * přetáčení po 10 s (OK na něj skočí, Zpět ho zruší), tlačítka přetáčení na ovladači skáčou
+ * o 10 s hned, Zpět zavře. Ovládací prvky se po čtyřech vteřinách přehrávání schovají a vrátí se s každým
  * stiskem. `MediaSession` dává přehrávač systému — tlačítka médií na ovladači a karta
  * „Právě hraje" na Google TV fungují i bez fokusu v aplikaci.
  */
@@ -286,17 +291,23 @@ fun VideoPlayerScreen(
     var buffering by remember { mutableStateOf(true) }
     var positionMs by remember { mutableLongStateOf(0L) }
     var durationMs by remember { mutableLongStateOf(video.durationSeconds * 1000L) }
-    // Přetáčení šipkami: kam se míří (`null` = nepřetáčí se). Skočí se až chvíli po posledním
-    // stisku — každý skok o 10 s zvlášť by video pokaždé znovu načítal, a s náhledem snímku
-    // ze storyboardu je vidět, kam se dojde, dřív, než se tam skočí.
+    // Přetáčení šipkami: kam se míří (`null` = nepřetáčí se). Šipka jen posouvá cíl, skočí se
+    // až na OK, Zpět přetáčení zruší (jako Netflix). Dřív se skočilo samo 0,7 s po posledním
+    // stisku a šipku zmáčknutou omylem nešlo vzít zpátky. Video mezitím hraje dál a náhled
+    // snímku ze storyboardu ukazuje, kam se dojde. Bez stisku cíl po chvíli zmizí.
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     var scrubPressedAt by remember { mutableLongStateOf(0L) }
     val storyboard = rememberTvStoryboard(video.storyboard)
     LaunchedEffect(scrubPressedAt) {
-        val target = scrubMs ?: return@LaunchedEffect
-        delay(SCRUB_COMMIT_MS)
-        player.seekTo(target)
-        positionMs = target
+        if (scrubMs == null) return@LaunchedEffect
+        delay(SCRUB_IDLE_CANCEL_MS)
+        scrubMs = null
+    }
+    val commitScrub = {
+        scrubMs?.let { target ->
+            player.seekTo(target)
+            positionMs = target
+        }
         scrubMs = null
     }
 
@@ -309,6 +320,8 @@ fun VideoPlayerScreen(
     }
     // Zpět během odpočtu ho jen zruší (video zůstane na konci); složeno po Zpět přehrávače, má přednost.
     BackHandler(enabled = upNext != null) { upNext = null }
+    // Zpět během přetáčení zruší cíl, video hraje dál od místa, kde bylo; zavře až další Zpět.
+    BackHandler(enabled = scrubMs != null) { scrubMs = null }
     // Pozice se zapisuje jen u videa, které opravdu hrálo: otevření a zavření bez puštění by
     // zapsalo začátek, a tím pamatovanou pozici (třeba z telefonu) smazalo.
     var hasPlayed by remember { mutableStateOf(false) }
@@ -333,8 +346,9 @@ fun VideoPlayerScreen(
                 // Dohrané se zapomene (příště od začátku), jako na telefonu.
                 if (state == Player.STATE_ENDED) {
                     save(durationMs)
-                    // Kanál jako pořad: po dohrání odpočet do dalšího videa z fronty.
-                    upNext = request.next()
+                    // Kanál jako pořad: po dohrání odpočet do dalšího videa z fronty — ne ale
+                    // uprostřed přetáčení, to by OK místo skoku na cíl pustilo další video.
+                    if (scrubMs == null) upNext = request.next()
                 }
             }
 
@@ -398,9 +412,11 @@ fun VideoPlayerScreen(
     // Ovládání: vidět při pauze, čekání a chvíli po každém stisku.
     var lastInteraction by remember { mutableLongStateOf(0L) }
     var controlsVisible by remember { mutableStateOf(true) }
-    LaunchedEffect(playing, lastInteraction) {
+    // Během přetáčení zůstává vidět i s náhledem, dokud se cíl nepotvrdí nebo nezruší.
+    val scrubbing = scrubMs != null
+    LaunchedEffect(playing, lastInteraction, scrubbing) {
         controlsVisible = true
-        if (playing) {
+        if (playing && !scrubbing) {
             delay(CONTROLS_TIMEOUT_MS)
             controlsVisible = false
         }
@@ -460,6 +476,13 @@ fun VideoPlayerScreen(
                     onNext(queued)
                     return@onPreviewKeyEvent true
                 }
+                val confirm = key == AndroidKeyEvent.KEYCODE_DPAD_CENTER || key == AndroidKeyEvent.KEYCODE_ENTER ||
+                    key == AndroidKeyEvent.KEYCODE_NUMPAD_ENTER
+                // OK potvrdí cíl přetáčení (před „Od začátku" i odpočtem, ty během přetáčení nejsou vidět).
+                if (scrubMs != null && confirm) {
+                    commitScrub()
+                    return@onPreviewKeyEvent true
+                }
                 if (upNext != null) {
                     if (key == AndroidKeyEvent.KEYCODE_DPAD_CENTER || key == AndroidKeyEvent.KEYCODE_ENTER) {
                         onNext(queued!!)
@@ -493,10 +516,18 @@ fun VideoPlayerScreen(
                         player.pause()
                         true
                     }
-                    AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_MEDIA_REWIND,
-                    AndroidKeyEvent.KEYCODE_DPAD_RIGHT, AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
-                    -> {
-                        val back = key == AndroidKeyEvent.KEYCODE_DPAD_LEFT || key == AndroidKeyEvent.KEYCODE_MEDIA_REWIND
+                    // Tlačítka přetáčení na ovladači skáčou hned: jsou vyhrazená, omylem se nemačkají
+                    // (a přes `MediaSession` z karty „Právě hraje" skáčou hned tak jako tak).
+                    AndroidKeyEvent.KEYCODE_MEDIA_REWIND, AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                        val from = scrubMs ?: player.currentPosition.coerceAtLeast(0)
+                        val end = durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE
+                        val target = (from + if (key == AndroidKeyEvent.KEYCODE_MEDIA_REWIND) -SEEK_STEP_MS else SEEK_STEP_MS).coerceIn(0, end)
+                        scrubMs = target
+                        commitScrub()
+                        true
+                    }
+                    AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        val back = key == AndroidKeyEvent.KEYCODE_DPAD_LEFT
                         // Podržená šipka po chvíli zrychlí (30 s na krok), jinak by hodinové
                         // video šlo přetáčet minuty.
                         val step = if (event.nativeKeyEvent.repeatCount >= FAST_SCRUB_AFTER) FAST_SCRUB_STEP_MS else SEEK_STEP_MS
@@ -544,6 +575,7 @@ fun VideoPlayerScreen(
             !loaded || switching || (buffering && !playing && !hasPlayed) ->
                 LoadingScreen(stringResource(Res.string.connection_connecting))
         }
+        val seekHint = stringResource(Res.string.tv_seek_confirm_hint)
         AnimatedVisibility(
             // Během odpočtu do dalšího videa ovládání ustoupí kartě (jinak by ji překrývalo).
             visible = (controlsVisible || choosingQuality) && !failed && upNext == null,
@@ -556,7 +588,7 @@ fun VideoPlayerScreen(
                 playing = playing,
                 positionMs = scrubMs ?: positionMs,
                 durationMs = durationMs,
-                scrub = scrubMs?.let { at -> { SeekPreview(storyboard, at, at.asClock()) } },
+                scrub = scrubMs?.let { at -> { SeekPreview(storyboard, at, at.asClock(), hint = seekHint) } },
                 quality = chosen?.takeIf { (quality?.options?.size ?: 0) > 1 }?.let { qualityLabel(it) },
             )
         }
