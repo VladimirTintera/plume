@@ -92,7 +92,8 @@ internal class ScenePanes<E>(
     val sceneKey: Any,
     /** Všechny položky téže scény v pořadí zásobníku, i ty, které se nekreslí (zakryté). */
     val sceneEntries: List<E>,
-    val list: E,
+    /** `null` = scéna bez seznamu (okno s chatem na desktopu: konverzace a boční sloupec). */
+    val list: E?,
     /** `null` = placeholder „vyber chat". */
     val detail: E?,
     /** Boční sloupec nad [detail]; `null` = zavřený. */
@@ -117,6 +118,11 @@ internal fun <E> selectScenePanes(
     entries: List<E>,
     paneOf: (E) -> PaneInfo?,
     isScene: (Any) -> Boolean,
+    /**
+     * Potřebuje scéna seznam? Chaty, archiv a Nastavení ano (bez něj to scéna není); okno s chatem
+     * ne — tam stačí detail.
+     */
+    needsList: (Any) -> Boolean = { true },
 ): ScenePanes<E>? {
     val top = entries.lastOrNull() ?: return null
     val sceneKey = paneOf(top)?.scene ?: return null
@@ -132,13 +138,13 @@ internal fun <E> selectScenePanes(
     scene.reverse()
     roles.reverse()
     val listIndex = roles.lastIndexOf(PaneRole.List)
-    if (listIndex < 0) return null
     val detailIndex = roles.lastIndexOf(PaneRole.Detail)
+    if (listIndex < 0 && (needsList(sceneKey) || detailIndex < 0)) return null
     val sideIndex = roles.lastIndexOf(PaneRole.Extra).takeIf { it > detailIndex }
     return ScenePanes(
         sceneKey = sceneKey,
         sceneEntries = scene,
-        list = scene[listIndex],
+        list = scene.getOrNull(listIndex),
         detail = scene.getOrNull(detailIndex),
         side = sideIndex?.let(scene::get),
     )
@@ -171,8 +177,10 @@ internal data class PaneSceneSpec(
     val layout: PaneSceneLayout,
     /** Pravý panel bez otevřeného detailu; `null` = nic (Nastavení mají sekci otevřenou vždycky). */
     val detailPlaceholder: (@Composable () -> Unit)?,
-    /** Na konci lišty akce konverzace (`PaneBandEnd`) — jen Chaty a archiv. */
+    /** Na konci lišty akce konverzace (`PaneBandEnd`) — jen Chaty, archiv a okno s chatem. */
     val conversationActions: Boolean,
+    /** Scéna stojí na seznamu (Chaty, archiv, Nastavení); `false` = jen detail a sloupec (okno s chatem). */
+    val withList: Boolean = true,
 )
 
 /**
@@ -190,7 +198,8 @@ internal class PaneSceneStrategy(
 ) : SceneStrategy<NavKey> {
     override fun SceneStrategyScope<NavKey>.calculateScene(entries: List<NavEntry<NavKey>>): Scene<NavKey>? {
         val isScene = { scene: Any -> specs(scene) != null }
-        val panes = selectScenePanes(entries, { it.paneInfo }, isScene) ?: return null
+        val needsList = { scene: Any -> specs(scene)?.withList != false }
+        val panes = selectScenePanes(entries, { it.paneInfo }, isScene, needsList) ?: return null
         val spec = specs(panes.sceneKey) ?: return null
         val leaves = entries.last().backLeavesScene
         val previousEntries = scenePreviousEntries(entries, panes.sceneEntries, leaves)
@@ -198,7 +207,7 @@ internal class PaneSceneStrategy(
         val previous = if (leaves) {
             null
         } else {
-            selectScenePanes(previousEntries, { it.paneInfo }, isScene)?.takeIf { it.sceneKey == panes.sceneKey }
+            selectScenePanes(previousEntries, { it.paneInfo }, isScene, needsList)?.takeIf { it.sceneKey == panes.sceneKey }
         }
         return PaneScene(
             key = PaneSceneKey(panes.sceneKey),
@@ -295,12 +304,12 @@ private fun PaneSceneContent(
         }
     }
 
-    if (!layout.twoPane) {
+    if (!layout.twoPane && panes.list != null) {
         Box(Modifier.fillMaxSize()) { PaneSlot(panes.list, placeholder = null) }
         return
     }
 
-    val listShown = panes.side == null || layout.sideBesideList
+    val listShown = panes.list != null && (panes.side == null || layout.sideBesideList)
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
     val listWidth by animateDpAsState(layout.listWidth, if (layout.instant) snap() else spatial, label = "chat-scene-list")
     val sideWidth by animateDpAsState(layout.sideWidth, if (layout.instant) snap() else spatial, label = "chat-scene-side")
