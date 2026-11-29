@@ -1,4 +1,4 @@
 type: fix
-units: android
-cs: Gesto zpět v podnabídce už aplikaci neshodí
-en: The back gesture in a nested menu no longer crashes the app
+units: android, wear
+cs: Gesto zpět u nabídky nebo dialogu, který se právě zavírá, už aplikaci neshodí
+en: A back gesture on a menu or dialog that is just closing no longer crashes the app
