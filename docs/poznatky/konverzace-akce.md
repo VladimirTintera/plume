@@ -212,6 +212,8 @@ chatu s kontaktem až 18 řádků v pěti skupinách. Teď má dvě úrovně jak
     zvedne i `navigationevent-compose`. **Až to dorovnají activity a Compose, řádek může pryč.**
     Co přesně okno zavřelo uprostřed gesta, se z trasy nepozná (je v ní jen animace) a na emulátoru
     to ověřené není; oprava platí pro každé okno s vlastním dispečerem (`Popup`, `Dialog`, sheet).
+    **Hodinky mají řádek taky** (`:client:wearApp` na `:client:shared` nezávisí a bral by 1.0
+    z activity); televize ne, zpět je tam klávesa bez průběhu gesta.
 - **Okno nabídky má velikost NEJVĚTŠÍ úrovně** (`LargestLevelSize`), ne té, která je vidět.
   Okno `Popup` na Androidu je `WRAP_CONTENT` a jeho poloha se po změně velikosti dopočítá až
   o snímek později. Dokud se šířka při přepnutí úrovně animovala (`SizeTransform`), měnilo okno
