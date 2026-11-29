@@ -9,6 +9,7 @@ import eu.tintera.plume.core.video.VideoQualityChoice
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableFloatStateOf
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -70,7 +71,18 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
     // Ruční volba kvality videa platí, dokud je přehrávač otevřený (i pro další videa z fronty),
     // jako na telefonu, kde ji drží prohlížeč. Po zavření zase automatika.
     var videoQuality by remember { mutableStateOf<VideoQualityChoice>(VideoQualityChoice.Auto) }
-    LaunchedEffect(playing == null) { if (playing == null) videoQuality = VideoQualityChoice.Auto }
+    // Rychlost přehrávání platí stejně: pro další videa z fronty, po zavření zase 1×.
+    var videoSpeed by remember { mutableFloatStateOf(1f) }
+    // Videa z fronty, která už hrála (nejnovější na konci): „Předchozí" se vrací po nich. Fronta
+    // sama vede jen dopředu. Nové spuštění videa i zavření přehrávače historii zahodí.
+    val playedBefore = remember { mutableStateListOf<VideoRequest>() }
+    LaunchedEffect(playing == null) {
+        if (playing == null) {
+            videoQuality = VideoQualityChoice.Auto
+            videoSpeed = 1f
+            playedBefore.clear()
+        }
+    }
     var viewer by remember { mutableStateOf<Pair<List<ViewerItem>, Int>?>(null) }
     // Otevřený článek (Instant View): adresa stránky.
     var article by remember { mutableStateOf<String?>(null) }
@@ -84,7 +96,10 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
     val chatsRepository = koinInject<ChatRepository>()
     val actions = remember(audio, videoNotes) {
         MediaActions(
-            playVideo = { playing = it },
+            playVideo = {
+                playedBefore.clear()
+                playing = it
+            },
             openViewer = { items, index -> viewer = items to index },
             playAudio = audio::play,
             toggleVideoNote = videoNotes::toggle,
@@ -228,7 +243,28 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
                         request = request,
                         qualityChoice = videoQuality,
                         onQualityChoice = { videoQuality = it },
-                        onNext = { playing = it },
+                        speed = videoSpeed,
+                        onSpeed = { videoSpeed = it },
+                        onNext = { next ->
+                            playedBefore.add(request)
+                            playing = next
+                        },
+                        onPrevious = if (playedBefore.isEmpty()) null else { { playing = playedBefore.removeAt(playedBefore.lastIndex) } },
+                        // Zavře přehrávač (i prohlížeč a článek pod ním) a otevře chat na zprávě
+                        // s videem. Je-li to chat, který je otevřený, stačí zavřít: konverzace
+                        // má fokus na zprávě posledního přehraného videa sama.
+                        onShowInChat = {
+                            playing = null
+                            viewer = null
+                            article = null
+                            storiesOf = null
+                            if (opened != request.chatId) {
+                                linkHistory.clear()
+                                lastOpened = request.chatId
+                                openedAt = request.messageId
+                                opened = request.chatId
+                            }
+                        },
                         onClose = { playing = null },
                     )
                 }

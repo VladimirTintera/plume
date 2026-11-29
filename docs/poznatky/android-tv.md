@@ -382,6 +382,50 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   na 0:26, bez skoku; `MEDIA_FAST_FORWARD` z 0:16 hned na 0:26 bez náhledu. **Na Shieldu
   neověřené.**
 
+## Řada akcí přehrávače
+
+- **Šipka dolů vysune pod průběhem řadu tlačítek** (`PlayerActions` ve `VideoPlayerScreen`):
+  Předchozí, Další, Rychlost, Kvalita (jen má-li video víc kvalit), Zobrazit v chatu. Šipkami
+  do strany se mezi nimi chodí, OK je spustí, šipka nahoru nebo Zpět řadu zavře a fokus vrátí
+  na přehrávač. Dřív přehrávač tlačítka neměl vůbec a šipka dolů nedělala nic; o kvalitě za
+  šipkou nahoru se nikdo nedozvěděl. V liště vpravo je trvale nápověda „⌄ Další možnosti"
+  (při otevřené řadě zešedne, nezmizí — průběh by se jinak roztáhl).
+- **Je to jediné místo, kde má přehrávač cíle fokusu.** Jinak bere klávesy box přehrávače celý;
+  při otevřené řadě `onPreviewKeyEvent` pouští šipky do strany a OK tlačítkům, tlačítka médií
+  jdou dál jako vždycky. Ovládání se při otevřené řadě neschovává. Pojistka proti úniku fokusu
+  (viz „Fokus přehrávače") hlídá `hasFocus`, ne `isFocused` — fokus na tlačítku je potomek
+  boxu, s `isFocused` by si ho pojistka hned vzala zpátky.
+- **Zpět s otevřenou řadou se chytá v `onPreviewKeyEvent`, ne v `BackHandler`.** S fokusem na
+  tlačítku Compose převede nespotřebovaný Zpět na pohyb fokusu ven (`FocusDirection.Exit`):
+  fokus skočil na box přehrávače, událost se spotřebovala a k aktivitě nedošla — řada zůstala
+  otevřená bez fokusu (ověřeno na emulátoru). Když je fokus na samotném boxu, Exit zruší
+  `onExit` skupiny a Zpět dojde k `BackHandler` jako dřív.
+- **Předchozí: do 3 s přehrávání předchozí video, potom začátek toho, co hraje**
+  (`RESTART_INSTEAD_OF_PREVIOUS_MS`), jako u hudebních přehrávačů. Fronta vede jen dopředu,
+  takže si přehraná videa pamatuje `TvNavigation` (`playedBefore`): „Další" (tlačítko, karta,
+  `MEDIA_NEXT`) přidá právě hrající, Předchozí ho vrátí. Nové spuštění videa i zavření
+  přehrávače historii zahodí. Totéž dělá tlačítko „předchozí" na ovladači (`MEDIA_PREVIOUS`),
+  dřív ho přehrávač nebral a `MediaSession` jen vrátila video na začátek.
+- **Další zešedne, když ve frontě nic není** (`enabled = false`, tlačítko pak fokus nebere).
+- **Rychlost přepíná dokola 1× → 1,25× → 1,5× → 2× → 0,75×** (`nextSpeed`, testy
+  `PlayerSpeedTest`), bez dialogu — na televizi je to rychlejší než výběr. Číslo podle jazyka
+  aplikace („1,25" / „1.25", `NumberFormat` s `LocalConfiguration`). Drží ji `TvNavigation`
+  jako kvalitu: platí pro další videa z fronty, po zavření přehrávače zase 1×. Výšku tónu
+  ExoPlayer při zrychlení drží sám.
+- **Zobrazit v chatu zavře přehrávač (i prohlížeč, článek a příběhy pod ním)** a je-li video
+  z jiného chatu, než který je otevřený (Rozkoukaná videa na seznamu chatů), otevře ho na zprávě
+  s videem. V otevřeném chatu stačí zavřít: fokus už stojí na zprávě naposled přehraného videa.
+- **Ikona Předchozí je zrcadlo `skip_next`** (`skip_previous_24dp`, cesta přepočtená x → 960 − x,
+  shodná s Material Symbols). Rychlost ikonu nemá, číslo na tlačítku ji zastoupí.
+- **Ověřeno 29. 11. 2026** na `Plume_TV_Play` v chatu s Notifikátorem (videa od testovacího
+  bota): šipka dolů — řada s fokusem na Předchozí; Další pustí další video, Předchozí do 3 s
+  vrátí původní; Rychlost dvakrát → 1,5× (`dumpsys media_session` `speed=1.5`), platí i po Další,
+  po zavření a novém spuštění 1×; šipka nahoru i Zpět řadu zavřou a přehrávač zůstane;
+  u nejnovějšího videa Další zešedlé; Zobrazit v chatu zavře přehrávač s fokusem na zprávě
+  posledního videa; `MEDIA_PREVIOUS` na dohraném videu ho pustí od začátku. Video s víc
+  kvalitami (tlačítko Kvalita) a Zobrazit v chatu z Rozkoukaných videí jen v logice.
+  **Na Shieldu neověřené.**
+
 ## Odkud video je (hlavička přehrávače)
 
 - **Vlevo nahoře je hlavička: avatar a název chatu, pod ním odesílatel a den zprávy**
@@ -453,10 +497,11 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   platí poslední známá). Na telefonu `None` znamená úroveň mobilních dat; v přehrávači by krátký
   výpadek zrušil rozstahovanou kvalitu a začal stahovat jinou, a bez sítě se stejně nic nestáhne.
   Jen v logice, výpadek se na emulátoru vyvolat nepodařilo.
-- **Ruční volba: šipka nahoru** při vidět ovládání otevře dialog (Automaticky s tím, co by
-  vybrala, pak kvality od nejlepší s velikostí). V liště vpravo je pilulka se šipkou a hrající
-  kvalitou — jen když má video víc kvalit. Dialog, ne nabídka u tlačítka: přehrávač nemá tlačítka
-  jako cíle fokusu, klávesy bere celý. První stisk při schovaném ovládání ho jen ukáže, jako OK.
+- **Ruční volba: tlačítko Kvalita v řadě akcí** (šipka dolů, viz „Řada akcí přehrávače"),
+  a dál i šipka nahoru při vidět ovládání. Obojí otevře dialog (Automaticky s tím, co by
+  vybrala, pak kvality od nejlepší s velikostí); tlačítko je jen u videa s víc kvalitami a nese
+  hrající kvalitu. Dřívější pilulku s kvalitou v liště nahradila nápověda „Další možnosti".
+  První stisk šipky nahoru při schovaném ovládání ho jen ukáže, jako OK.
 - **Volbu drží `TvNavigation`**, ne přehrávač: každé video z fronty je nová instance přehrávače
   (`key(fileId)`) a volba má platit pro další videa, dokud je přehrávač otevřený (jako
   v prohlížeči na telefonu). Po zavření zase Automaticky.

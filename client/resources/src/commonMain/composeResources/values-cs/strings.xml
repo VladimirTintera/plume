@@ -5298,6 +5298,11 @@
     <string name="tv_video_downloading_whole">Video nejde přehrát během stahování. Stahuji ho celé… %1$d %</string>
     <string name="tv_seek_confirm_hint">OK přejít · Zpět zrušit</string>
     <string name="tv_video_sender_day">%1$s · %2$s</string>
+    <string name="tv_player_more">Další možnosti</string>
+    <string name="tv_player_previous">Předchozí</string>
+    <string name="tv_player_next">Další</string>
+    <string name="tv_player_speed">Rychlost %1$s×</string>
+    <string name="tv_player_quality">Kvalita %1$s</string>
     <string name="tv_up_next_cancel">Zrušit</string>
     <string name="tv_dream_empty">Zatím tu nejsou žádné fotky. V nastavení spořiče vyberte chat s fotkami.</string>
     <string name="tv_dream_settings_title">Fotky pro spořič obrazovky</string>
