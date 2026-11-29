@@ -382,6 +382,29 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   na 0:26, bez skoku; `MEDIA_FAST_FORWARD` z 0:16 hned na 0:26 bez náhledu. **Na Shieldu
   neověřené.**
 
+## Stažená část v průběhu
+
+- **Pruh průběhu ukazuje i staženou část**: světlejší úsek podkladu (`downloadedSpan`,
+  `ProgressBar` ve `VideoPlayerScreen`), přehraná část se kreslí přes něj — jako u YouTube.
+  S potvrzováním přetáčení přes OK je vidět, jestli cíl leží ve stažené části, nebo se bude čekat.
+- **Zdroj je souvislý úsek od TDLib** (`FileState.Downloading.downloadOffset`
+  + `downloadedPrefixSize`), tedy přesně to, z čeho jde hned hrát; hotový soubor celý. Úsek
+  nemusí začínat od nuly: po skoku za stažené místo TDLib stahuje odtamtud a úsek se ukáže tam.
+  Dřív stažený začátek pak vidět není, i když na disku zůstal — TDLib hlásí jen úsek od místa,
+  odkud stahuje.
+- **Bajty, ne čas**: převádí se poměrem k velikosti souboru, takže u proměnlivého datového toku
+  a s indexem (`moov`) na konci se úsek proti času trochu posune. Vyrovnávací paměť ExoPlayeru
+  (`bufferedPosition`) se nebere: drží jen kolem 50 s dopředu, kolik je staženo, neřekne.
+- **Stav souboru se čte jen při vidět ovládání** (`collectAsState` uvnitř `AnimatedVisibility`):
+  updaty stahování chodí často a jinde by přehrávač zbytečně překresloval.
+- **Rozestažený stav se na emulátoru zachytit nepodařilo** (29. 11. 2026). Omezení rychlosti
+  (`adb emu network speed`) platí jen pro mobilní data, s Wi-Fi zapnutou se nic nezpomalí; po
+  `svc wifi disable` a omezení (7 až 190 kB/s) TDLib stahování vůbec nerozjel („Připojování…"
+  přes minutu, žádný update souboru) a po vrácení plné rychlosti se 4MB soubor stáhl dřív, než
+  se ukázal první snímek. Ověřeno tedy: hotový soubor má celý pruh světlejší (po stažení
+  i během hraní) a sondou s pevným úsekem 20–60 % (vráceno), že se částečný úsek kreslí na
+  správném místě pod přehranou částí. **Úsek během skutečného stahování ověřený NENÍ.**
+
 ## Kvalita videa
 
 - **Tatáž pravidla jako v prohlížeči na telefonu** (`docs/poznatky/prohlizec-medii.md`,

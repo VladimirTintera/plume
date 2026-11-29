@@ -44,6 +44,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -583,11 +586,15 @@ fun VideoPlayerScreen(
             exit = fadeOut(tween(300)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
+            // Stav souboru se čte jen při vidět ovládání: updaty stahování chodí často a jinde
+            // by přehrávač zbytečně překresloval.
+            val file by fileState.collectAsState()
             PlayerControls(
                 caption = caption,
                 playing = playing,
                 positionMs = scrubMs ?: positionMs,
                 durationMs = durationMs,
+                downloaded = downloadedSpan(file),
                 scrub = scrubMs?.let { at -> { SeekPreview(storyboard, at, at.asClock(), hint = seekHint) } },
                 quality = chosen?.takeIf { (quality?.options?.size ?: 0) > 1 }?.let { qualityLabel(it) },
             )
@@ -726,6 +733,8 @@ private fun PlayerControls(
     playing: Boolean,
     positionMs: Long,
     durationMs: Long,
+    /** Stažená část souboru jako zlomek délky ([downloadedSpan]); `null` = neví se. */
+    downloaded: ClosedFloatingPointRange<Float>?,
     quality: String?,
     /** Náhled nad posuvníkem při přetáčení ([SeekPreview]); `null` = nepřetáčí se. */
     scrub: (@Composable () -> Unit)?,
@@ -762,6 +771,7 @@ private fun PlayerControls(
             Text(positionMs.asClock(), style = MaterialTheme.typography.labelLarge.tabularNums(), color = Color.White)
             ProgressBar(
                 progress = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
+                downloaded = downloaded,
                 scrub = scrub,
                 modifier = Modifier.weight(1f),
             )
@@ -782,14 +792,57 @@ private fun PlayerControls(
 }
 
 @Composable
-private fun ProgressBar(progress: Float, scrub: (@Composable () -> Unit)?, modifier: Modifier) {
+private fun ProgressBar(
+    progress: Float,
+    downloaded: ClosedFloatingPointRange<Float>?,
+    scrub: (@Composable () -> Unit)?,
+    modifier: Modifier,
+) {
     // Náhled leží nad pruhem mimo ořez (ořezává se jen pruh sám), místo v řádku nebere.
     Box(modifier.height(6.dp)) {
-        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.3f))) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(3.dp))
+                .background(Color.White.copy(alpha = 0.3f))
+                // Stažený úsek světlejší než zbytek podkladu, jako u YouTube: je vidět, kam se dá
+                // skočit bez čekání. Přehraná část se kreslí přes něj.
+                .drawBehind {
+                    val span = downloaded ?: return@drawBehind
+                    val start = span.start * size.width
+                    drawRect(
+                        color = Color.White.copy(alpha = DOWNLOADED_ALPHA),
+                        topLeft = Offset(start, 0f),
+                        size = Size(span.endInclusive * size.width - start, size.height),
+                    )
+                },
+        ) {
             Box(Modifier.fillMaxWidth(progress).height(6.dp).background(MaterialTheme.colorScheme.primary))
         }
         if (scrub != null) Box(Modifier.seekPreviewAbove(progress, gap = 16.dp)) { scrub() }
     }
+}
+
+/** Kolik bílé přidá stažený úsek k podkladu pruhu (ten má 0,3). */
+private const val DOWNLOADED_ALPHA = 0.35f
+
+/**
+ * Stažená část souboru jako zlomek jeho velikosti: hotový soubor celý, rozestavěný SOUVISLÝ
+ * úsek od místa, odkud TDLib stahuje (`downloadOffset` + `downloadedPrefixSize`) — tedy to,
+ * z čeho jde hrát hned. Po skoku za stažené místo TDLib stahuje odtamtud a úsek se ukáže tam.
+ *
+ * TDLib počítá bajty, ne čas, takže je to odhad: u proměnlivého datového toku nebo s indexem
+ * (`moov`) na konci souboru se úsek proti času trochu posune. Na „kam skočit bez čekání"
+ * stačí. Vyrovnávací paměť ExoPlayeru se nebere — drží jen pár desítek vteřin dopředu.
+ */
+private fun downloadedSpan(state: FileState): ClosedFloatingPointRange<Float>? = when (state) {
+    is FileState.Ready -> 0f..1f
+    is FileState.Downloading -> state.totalSize.takeIf { it > 0 }?.let { total ->
+        val start = (state.downloadOffset.toFloat() / total).coerceIn(0f, 1f)
+        val end = ((state.downloadOffset + state.downloadedPrefixSize).toFloat() / total).coerceIn(start, 1f)
+        start..end
+    }
+    else -> null
 }
 
 private fun Player.togglePlayback() {
