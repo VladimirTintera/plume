@@ -581,8 +581,23 @@ testy `ForumLayoutTest`) a mění se živě s `UpdateSupergroup`.
 - **Pruh je `NavigationRailItem` v `LazyColumn`** (80 dp, výchozí barvy M3), data dává tentýž
   `ForumTopicsViewModel` jako seznam témat (stránky, změny po tématech, pořadí připnutých). Do
   úzkého pruhu se tři odznaky nevejdou: počet nepřečtených (strop 999), bez něj tečka za zmínku
-  nebo reakci. Nabídka nad tématem a „Nové téma" v panelu NEJSOU — správa zůstává v seznamu
-  témat (⋮ → Zobrazit jako témata).
+  nebo reakci.
+- **Správa témat je i v panelu**: podržení tématu (i pravé tlačítko myši) otevře tutéž nabídku
+  jako v seznamu a nahoře v pruhu je FAB „Nové téma" (hlavička navigačního pruhu M3, bez stínu),
+  když smí uživatel zakládat. Sheety, potvrzení smazání a formulář jsou s obrazovkou seznamu
+  společné (`TopicSheets`). Rozdíly: přeskládání připnutých v panelu není (je to režim seznamu),
+  nové téma se rovnou VYBERE a smazané vybrané téma vrátí výběr na „Vše". Hlášky (chyby,
+  zkopírovaný odkaz bez systémového okénka) jdou do vlastního snackbaru rámečku — konverzace vedle
+  má svůj ve vlastním Scaffoldu.
+  - **Podržení nejde přes `contextClickable`**: `NavigationRailItem` má vlastní `selectable`, který
+    stisk spotřebuje dřív, než by ho vnější klik viděl. Panel proto čte gesto v průchodu Initial
+    (`onHold` v `TopicSidebar.kt`): po limitu podržení zavolá nabídku a zbytek gesta spotřebuje,
+    aby puštění téma nevybralo; posun přes práh dotyku podržení zruší. Haptiku hlásí sám
+    (`longPress()`), čtečka dostane akci podržení „Možnosti tématu".
+  - **Ověřeno na emulátoru** (Pixel 10 Pro Fold, 29. 11. 2026): podržení u Notifikátora otevře
+    nabídku bez Uzavřít a téma se nevybere; ve skupině „Plume test pozvánek" (přepnuté na panel
+    a vrácené na Seznam) „+" založí téma a vybere ho, smazání z nabídky vrátí výběr na „Vše",
+    ťuknutí téma dál vybírá. **Neověřeno:** pravé tlačítko myši na desktopu, čtečka obrazovky, iOS.
 - **Ověřeno na emulátoru** (Pixel 10 Pro Fold, „Plume test pozvánek" přepnutá v úpravě skupiny
   a pak vrácená na Seznam): panel se objeví i zmizí živě po změně v úpravě skupiny, výběr General
   a zpět na „Vše" (ViewModel tématu vznikne jednou a s návratem se uvolní, ověřeno logem
@@ -634,8 +649,12 @@ jako ve skupině (`inForumTopic`).
   správce není).
 - **Hlavička seznamu témat má u bota tvar soukromého chatu** (`ChatInfo.isGroup`), stejný,
   s jakým avatar přiletěl ze seznamu chatů — jinak by se při letu přeměnil.
-- **Upozornění tématu u bota** jdou toutéž cestou (`setForumTopicNotificationSettings`, třetí
-  vrstva je rozsah soukromých chatů); texty sheetu mluví o skupině („jako ve skupině").
+- **Upozornění tématu u bota** jdou toutéž cestou (`setForumTopicNotificationSettings`). Třetí
+  vrstva je rozsah SOUKROMÝCH chatů — čtení tématu dřív bralo natvrdo rozsah skupin („témata má
+  jen supergroupa"), takže téma u bota bez vlastního nastavení ukazovalo výchozí nastavení skupin.
+  Rozsah se dnes bere z chatu (`notificationScope`) a sheet mluví o chatu, ne o skupině
+  („Zapnuto · jako v chatu", „Vrátit nastavení chatu"; `NotificationDefaults.BotChat`, test
+  `temaUBotaJedePodleChatu`). Ověřeno na emulátoru u Notifikátora i se zvukem.
 - **Seznam bota má nahoře řádek „Všechny zprávy"** (celý chat NAD seznamem, zpět vede do
   seznamu; prázdný seznam nabízí totéž tlačítkem). Zpráva poslaná bez tématu nové vlákno
   NEZALOŽÍ a zůstane mimo témata, stejně jako celá historie z doby před zapnutím vláken —
@@ -668,7 +687,9 @@ jako ve skupině (`inForumTopic`).
   z panelu skončí v tématu, „Vše" ukáže celý proud, zpět do seznamu chatů. **Zapnutí panelu se
   živě neprojevilo**: ani po šesti minutách ho nehlásil `getMe`, ani aplikace (`UpdateUser`
   nepřišel); po restartu aplikace ho TDLib znal hned. Vypadá to na šíření změny na serveru,
-  ne na Plume — živou změnu `layoutUpdates` tak ověřenou nemáme. **Smazání ověřené** (téma
+  ne na Plume — živou změnu `layoutUpdates` tak ověřenou nemáme. Aplikace navíc při každém
+  otevření chatu s botem čte jeho plné údaje (tlačítko menu, `getUserFullInfo`), takže TDLib má
+  příležitost bota obnovit; víc z klienta udělat nejde. **Smazání ověřené** (téma
   „Plume test smazani" založené a smazané z nabídky v seznamu): zmizí ze seznamu i z panelu a ve
   „Vše" po něm nezůstane ani servisní zpráva; potvrzení u bota říká „u vás i u bota", ne „u všech
   členů" (`DeleteTopicDialog(inBotChat)`). **Bot bez svolení zakládat ověřený** (v BotFatheru

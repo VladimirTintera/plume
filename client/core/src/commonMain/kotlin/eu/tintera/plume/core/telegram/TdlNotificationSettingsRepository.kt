@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.Chat
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.ChatNotificationSettings
@@ -150,11 +151,7 @@ class TdlNotificationSettingsRepository(
         val chat = client.getChat(chatId).toResult()
             .onFailure { logger.w(it) { "Chat $chatId se nepodařilo přečíst." } }
             .getOrNull() ?: return null
-        val scope = when (chat.type.chatKind()) {
-            ChatKind.Private -> NotificationScope.Private
-            ChatKind.Group -> NotificationScope.Groups
-            ChatKind.Channel -> NotificationScope.Channels
-        }
+        val scope = chat.notificationScope()
         val defaults = readScope(scope) ?: return null
         return notificationPrefs(
             own = chat.notificationSettings,
@@ -163,6 +160,12 @@ class TdlNotificationSettingsRepository(
             scope = scope,
             nowEpochSeconds = Clock.System.now().epochSeconds,
         )
+    }
+
+    private fun Chat.notificationScope(): NotificationScope = when (type.chatKind()) {
+        ChatKind.Private -> NotificationScope.Private
+        ChatKind.Group -> NotificationScope.Groups
+        ChatKind.Channel -> NotificationScope.Channels
     }
 
     override suspend fun setChatOption(chatId: Long, option: ChatNotificationOption, value: Boolean): Result<Unit> {
@@ -199,13 +202,14 @@ class TdlNotificationSettingsRepository(
             .onFailure { logger.w(it) { "Téma $topicId ve skupině $chatId se nepodařilo přečíst." } }
             .getOrNull() ?: return null
         val chat = client.getChat(chatId).toResult().getOrNull() ?: return null
-        // Témata má jen supergroupa, takže rozsah je vždycky skupiny.
-        val defaults = readScope(NotificationScope.Groups) ?: return null
+        // Témata má supergroupa (rozsah skupin) a chat s botem s vlákny (rozsah soukromých chatů).
+        val scope = chat.notificationScope()
+        val defaults = readScope(scope) ?: return null
         return notificationPrefs(
             own = topic.notificationSettings,
             inherited = chat.notificationSettings,
             scopeDefaults = defaults,
-            scope = NotificationScope.Groups,
+            scope = scope,
             nowEpochSeconds = Clock.System.now().epochSeconds,
         )
     }

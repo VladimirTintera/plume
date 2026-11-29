@@ -2285,6 +2285,8 @@
     <string name="profile_notif_reset">Reset to default settings</string>
     <string name="profile_notif_default_group">%1$s · same as the group</string>
     <string name="profile_notif_reset_group">Use group settings</string>
+    <string name="profile_notif_default_bot">%1$s · same as the chat</string>
+    <string name="profile_notif_reset_bot">Use chat settings</string>
     <string name="edit_profile_title">Edit profile</string>
     <string name="edit_profile_save">Save</string>
     <string name="edit_profile_main_tab_failed">Couldn't change the main profile tab.</string>
@@ -3536,6 +3538,7 @@
     <string name="forum_layout_tabs">Tabs at the top</string>
     <string name="forum_sidebar_all">All</string>
     <string name="forum_sidebar_label">Topics</string>
+    <string name="forum_sidebar_topic_actions">Topic options</string>
     <string name="topic_color_blue">Blue</string>
     <string name="topic_color_yellow">Yellow</string>
     <string name="topic_color_violet">Violet</string>

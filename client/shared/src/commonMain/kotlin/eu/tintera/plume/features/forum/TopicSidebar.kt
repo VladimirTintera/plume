@@ -1,5 +1,29 @@
 package eu.tintera.plume.features.forum
 
+import kotlinx.coroutines.launch
+import eu.tintera.plume.resources.forum_sidebar_topic_actions
+import eu.tintera.plume.resources.forum_topic_new
+import eu.tintera.plume.resources.add_24dp
+import eu.tintera.plume.core.ui.resolve
+import eu.tintera.plume.core.ui.onSecondaryClick
+import eu.tintera.plume.core.ui.longPress
+import eu.tintera.plume.core.ui.WithTooltip
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -128,27 +152,38 @@ fun TopicSidebarFrame(
     val clearance = LocalWindowControlsClearance.current
     // Zpátky na téma položky: konverzace jiného tématu už nejsou vidět, jejich ViewModely pryč.
     LaunchedEffect(holder, shown, layout) { if (layout != null && shown == initialTopicId) holder.keepOnly(initialTopicId) }
-    Row(Modifier.fillMaxSize()) {
-        if (sidebar) {
-            TopicSidebar(chatId = chatId, selected = selected, onSelect = { selected = it })
-        }
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                // Začátek okna (výřez naležato) odsadil panel; konverzace vedle něj ho už nemá.
-                .then(if (sidebar) Modifier.consumeWindowInsets(SidebarInsets.only(WindowInsetsSides.Start)) else Modifier),
-        ) {
-            // Semafory na Macu leží nad panelem, ne nad hlavičkou konverzace — ta jim místo nedělá.
-            val inner = if (sidebar) clearance.copy(start = (clearance.start - SIDEBAR_WIDTH).coerceAtLeast(0.dp)) else clearance
-            CompositionLocalProvider(LocalWindowControlsClearance provides inner, LocalTopicTabs provides tabs) {
-                if (shown == initialTopicId) {
-                    content(initialTopicId, entryOwner)
-                } else {
-                    key(shown) { content(shown, rememberTopicViewModels(holder, shown)) }
+    // Hlášky správy témat z panelu (odkaz zkopírován, chyba) — konverzace vedle má svůj snackbar
+    // ve vlastním Scaffoldu, kam panel nedosáhne.
+    val snackbarHostState = remember { SnackbarHostState() }
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize()) {
+            if (sidebar) {
+                TopicSidebar(chatId = chatId, selected = selected, onSelect = { selected = it }, snackbarHostState = snackbarHostState)
+            }
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    // Začátek okna (výřez naležato) odsadil panel; konverzace vedle něj ho už nemá.
+                    .then(if (sidebar) Modifier.consumeWindowInsets(SidebarInsets.only(WindowInsetsSides.Start)) else Modifier),
+            ) {
+                // Semafory na Macu leží nad panelem, ne nad hlavičkou konverzace — ta jim místo nedělá.
+                val inner = if (sidebar) clearance.copy(start = (clearance.start - SIDEBAR_WIDTH).coerceAtLeast(0.dp)) else clearance
+                CompositionLocalProvider(LocalWindowControlsClearance provides inner, LocalTopicTabs provides tabs) {
+                    if (shown == initialTopicId) {
+                        content(initialTopicId, entryOwner)
+                    } else {
+                        key(shown) { content(shown, rememberTopicViewModels(holder, shown)) }
+                    }
                 }
             }
         }
+        SnackbarHost(
+            snackbarHostState,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
+        )
     }
 }
 
@@ -163,15 +198,46 @@ private fun rememberTopicTabs(chatId: Long, selected: Int?, onSelect: (Int?) -> 
     return remember(viewModel, selected, scroll) { TopicTabs(viewModel, selected, onSelect, scroll) }
 }
 
-/** Svislý pruh: „Vše", pak témata v pořadí seznamu témat; stránkuje jako seznam. */
+/**
+ * Svislý pruh: „Nové téma" (smí-li uživatel zakládat), „Vše", pak témata v pořadí seznamu témat;
+ * stránkuje jako seznam. Podržení tématu otevře tutéž nabídku jako v seznamu témat
+ * ([TopicSheets]), jen bez přeskládání připnutých — to je režim seznamu.
+ */
 @Composable
-private fun TopicSidebar(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit) {
+private fun TopicSidebar(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit, snackbarHostState: SnackbarHostState) {
     // Tentýž ViewModel jako seznam témat: stránky, změny po tématech, řazení připnutých.
     val viewModel: ForumTopicsViewModel = koinViewModel(key = "forum-sidebar-$chatId", parameters = { parametersOf(chatId) })
     val state by viewModel.state.collectAsState()
     val listState = rememberLazyListState()
     val clearance = LocalWindowControlsClearance.current
     val label = stringResource(Res.string.forum_sidebar_label)
+    var actionsFor by remember { mutableStateOf<ForumTopic?>(null) }
+    val scope = rememberCoroutineScope()
+    val noticeText = state.notice?.resolve()
+    // Snackbar mimo tělo efektu: vynulování hlášky mění klíč a zrušilo by ho (jako v seznamu).
+    LaunchedEffect(state.notice) {
+        if (noticeText != null) {
+            viewModel.noticeShown()
+            scope.launch { snackbarHostState.showSnackbar(noticeText) }
+        }
+    }
+    // Nové téma se rovnou vybere, jako se ze seznamu rovnou otevře.
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    LaunchedEffect(state.createdTopicId) {
+        val created = state.createdTopicId ?: return@LaunchedEffect
+        currentOnSelect(created)
+        viewModel.createdTopicOpened()
+    }
+    TopicSheets(
+        viewModel = viewModel,
+        state = state,
+        actionsFor = actionsFor,
+        onDismissActions = { actionsFor = null },
+        onReorder = null,
+        snackbarHostState = snackbarHostState,
+        // Smazané vybrané téma: zpátky na „Vše", jinak by vedle zůstala konverzace tématu, které není.
+        onDeleted = { topic -> if (topic.id == selected) onSelect(null) },
+    )
 
     // Vybrané téma z odkazu může ležet hluboko — po první stránce se na něj panel posune.
     LaunchedEffect(state.loading) {
@@ -197,6 +263,22 @@ private fun TopicSidebar(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit)
             .semantics { contentDescription = label }
             .selectableGroup(),
     ) {
+        if (state.rights.canCreate) {
+            item(key = "new") {
+                val newTopic = stringResource(Res.string.forum_topic_new)
+                // Hlavička pruhu je místo pro FAB (M3 navigation rail), bez stínu jako v pruhu.
+                Box(Modifier.width(SIDEBAR_WIDTH).padding(vertical = ITEM_GAP), contentAlignment = Alignment.Center) {
+                    WithTooltip(newTopic) {
+                        FloatingActionButton(
+                            onClick = viewModel::openCreate,
+                            elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation(),
+                        ) {
+                            Icon(painterResource(Res.drawable.add_24dp), contentDescription = newTopic)
+                        }
+                    }
+                }
+            }
+        }
         item(key = "all") {
             val isSelected = selected == null
             NavigationRailItem(
@@ -222,10 +304,54 @@ private fun TopicSidebar(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit)
                     }
                 },
                 label = { SidebarLabel(topic.name) },
-                modifier = Modifier.padding(vertical = ITEM_GAP),
+                modifier = Modifier
+                    .padding(vertical = ITEM_GAP)
+                    .onHold(stringResource(Res.string.forum_sidebar_topic_actions)) { actionsFor = topic },
             )
         }
     }
+}
+
+/**
+ * Podržení a pravé tlačítko myši nad prvkem, který má vlastní klik (`NavigationRailItem`).
+ * **`contextClickable` tu nejde**: vnitřní `selectable` stisk spotřebuje dřív, než ho vnější klik
+ * uvidí, a podržení by se nikdy nespustilo. Gesto se proto čte v průchodu Initial (rodič dřív než
+ * potomek) a po podržení se zbytek gesta spotřebuje — puštění tak téma nevybere. Pohyb přes
+ * práh dotyku podržení zruší (posun pruhu). Haptiku hlásí samo, jako `RichText` u odkazu
+ * (CLAUDE.md, „Haptika"). Čtečka obrazovky dostane akci podržení se jménem [label].
+ */
+@Composable
+private fun Modifier.onHold(label: String, onHold: () -> Unit): Modifier {
+    val haptics = LocalHapticFeedback.current
+    val currentOnHold by rememberUpdatedState(onHold)
+    return this
+        .semantics { onLongClick(label) { currentOnHold(); true } }
+        .onSecondaryClick { currentOnHold() }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                if (down.type == PointerType.Mouse && !currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
+                // Puštění, posun přes práh nebo konec gesta před limitem = obyčejné ťuknutí / posun.
+                val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+                        if (change == null || !change.pressed ||
+                            (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                        ) break
+                    }
+                    true
+                }
+                val held = ended == null
+                if (!held) return@awaitEachGesture
+                haptics.longPress()
+                currentOnHold()
+                // Zbytek gesta (puštění) patří podržení, ne výběru tématu.
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    event.changes.forEach { it.consume() }
+                } while (event.changes.any { it.pressed })
+            }
+        }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.resources.profile_notif_default_bot
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +36,7 @@ internal fun chatSoundLabel(prefs: ChatNotificationPrefs, tones: List<Notificati
     return when {
         !prefs.soundIsDefault -> label
         prefs.defaults == NotificationDefaults.Chat -> stringResource(Res.string.profile_notif_default_group, label)
+        prefs.defaults == NotificationDefaults.BotChat -> stringResource(Res.string.profile_notif_default_bot, label)
         else -> stringResource(Res.string.profile_notif_default, label)
     }
 }
@@ -66,8 +68,13 @@ internal fun ChatSoundHost(
     if (!open || prefs == null) return
     // Co zní o vrstvu níž: „Soukromé chaty: Výchozí", u tématu „Výchozí · jako ve skupině" —
     // aby bylo vidět, co volba znamená.
-    val followSummary = if (prefs.defaults == NotificationDefaults.Chat) {
-        stringResource(Res.string.profile_notif_default_group, soundLabel(prefs.defaultSoundId, tones))
+    val followSummary = if (prefs.defaults != NotificationDefaults.Scope) {
+        val inherited = if (prefs.defaults == NotificationDefaults.BotChat) {
+            Res.string.profile_notif_default_bot
+        } else {
+            Res.string.profile_notif_default_group
+        }
+        stringResource(inherited, soundLabel(prefs.defaultSoundId, tones))
     } else {
         stringResource(
             Res.string.notif_sound_scope_value,

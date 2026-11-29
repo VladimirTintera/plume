@@ -98,10 +98,6 @@ import eu.tintera.plume.core.ui.rememberDragReorderState
 import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.resources.forum_topics_reorder_title
 import eu.tintera.plume.resources.forum_topics_reorder_hint
-import eu.tintera.plume.features.profile.ChatNotificationSheet
-import eu.tintera.plume.features.profile.rememberChatSounds
-import eu.tintera.plume.features.profile.chatSoundLabel
-import eu.tintera.plume.features.profile.ChatSoundHost
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.ForumTopicIcon
@@ -195,7 +191,6 @@ fun ForumTopicsScreen(
     // ✕ schová pruh do další žádosti, stejně jako nad konverzací (pamatuje se počet).
     var joinRequestsHiddenAt by rememberSaveable(viewModel.chatId) { mutableIntStateOf(0) }
     var actionsFor by remember { mutableStateOf<ForumTopic?>(null) }
-    var deleteTarget by remember { mutableStateOf<ForumTopic?>(null) }
 
     // Režim uspořádání připnutých: zpět ho zruší bez uložení, teprve další zpět odejde.
     val reorder = state.reorder
@@ -439,81 +434,14 @@ fun ForumTopicsScreen(
             }
         }
     }
-    actionsFor?.let { topic ->
-        TopicActionsSheet(
-            topic = topic,
-            rights = state.rights,
-            onDismiss = { actionsFor = null },
-            onPin = { viewModel.setPinned(topic, it) },
-            onMute = { viewModel.setMuted(topic, it) },
-            onNotifications = { viewModel.openNotifications(topic) },
-            onReorder = viewModel::startReorder.takeIf { canReorderPinned(state.topics, state.rights) },
-            onCopyLink = { viewModel.copyLink(topic) },
-            onEdit = { viewModel.openEdit(topic) },
-            onClose = { viewModel.setClosed(topic, it) },
-            onHideGeneral = { viewModel.setGeneralHidden(true) },
-            onDelete = { deleteTarget = topic },
-        )
-    }
-    // Zvuk tématu: tentýž výběr jako u chatu v profilu. Téma, kterému se vybírá, si drží
-    // obrazovka — sheet upozornění se při výběru zvuku zavře (dva sheety přes sebe ne).
-    val sounds = rememberChatSounds(viewModel.chatId)
-    val tones by sounds.tones.collectAsStateWithLifecycle()
-    var soundFor by remember { mutableStateOf<ForumTopic?>(null) }
-    state.notificationsFor?.let { topic ->
-        state.topicNotifications?.let { prefs ->
-            ChatNotificationSheet(
-                prefs = prefs,
-                title = topic.name,
-                // Kanál konverzace je jeden na CHAT: notifikace všech témat skupiny jdou jím.
-                supportsConversationSettings = false,
-                onMute = viewModel::muteTopic,
-                onUnmute = viewModel::unmuteTopic,
-                onOption = viewModel::setTopicOption,
-                onOpenConversationSettings = {},
-                onReset = viewModel::resetTopicNotifications,
-                onDismiss = viewModel::closeNotifications,
-                soundLabel = chatSoundLabel(prefs, tones),
-                onPickSound = {
-                    soundFor = topic
-                    viewModel.closeNotifications()
-                },
-            )
-        }
-    }
-    soundFor?.let { topic ->
-        val prefs by remember(topic.id) { viewModel.topicSettings(topic.id) }.collectAsStateWithLifecycle(null)
-        ChatSoundHost(
-            viewModel = sounds,
-            chatId = viewModel.chatId,
-            prefs = prefs,
-            topicId = topic.id,
-            open = true,
-            onClose = { soundFor = null },
-            snackbarHostState = snackbarHostState,
-        )
-    }
-    deleteTarget?.let { topic ->
-        DeleteTopicDialog(
-            topic = topic,
-            onConfirm = {
-                deleteTarget = null
-                viewModel.delete(topic)
-            },
-            onDismiss = { deleteTarget = null },
-            inBotChat = state.rights.inBotChat,
-        )
-    }
-    state.editor?.let { editor ->
-        TopicEditorSheet(
-            editor = editor,
-            icons = state.topicIcons,
-            busy = state.busy,
-            onChange = viewModel::updateEditor,
-            onSave = viewModel::saveEditor,
-            onDismiss = viewModel::closeEditor,
-        )
-    }
+    TopicSheets(
+        viewModel = viewModel,
+        state = state,
+        actionsFor = actionsFor,
+        onDismissActions = { actionsFor = null },
+        onReorder = viewModel::startReorder.takeIf { canReorderPinned(state.topics, state.rights) },
+        snackbarHostState = snackbarHostState,
+    )
 }
 
 /**

@@ -989,14 +989,16 @@ stejně jako záložky. Co zbývá:
   Plume přepis ukazuje jako holý text, nemá kam ho dát) a ověřit kolečko a iOS.
 - ~~**Témata jako boční panel** (`Supergroup.hasForumSidebar`)~~ — hotovo: konverzace skupiny
   s pruhem „Vše" a témat po straně, volba v úpravě skupiny (`docs/poznatky/typy-zprav.md`,
-  „Panel témat po straně"). Zbývá ověřit skupinu s víc tématy, desktop a iOS; nabídka nad
-  tématem a „Nové téma" v panelu; ~~záložky nahoře (`hasForumTabs`)~~ — hotovo (lišta záložek pod hlavičkou,
+  „Panel témat po straně"). Zbývá ověřit skupinu s víc tématy, desktop a iOS;
+  ~~nabídka nad tématem a „Nové téma" v panelu~~ — hotovo („Panel témat po straně"); ~~záložky nahoře (`hasForumTabs`)~~ — hotovo (lišta záložek pod hlavičkou,
   `docs/poznatky/typy-zprav.md`, „Záložky témat nahoře"; ověřit víc témat, desktop a iOS).
 - ~~**Boti s tématy** (`UserTypeBot.hasTopics`, `hasTopicSidebar`)~~ — hotovo: chat s botem se
   otevírá panelem nebo seznamem témat podle bota, seznam má nahoře „Všechny zprávy"
   (`docs/poznatky/typy-zprav.md`, „Témata v chatu s botem"). Seznam i panel ověřené na emulátoru
   s Notifikátorem; zbývá živá změna rozložení (zapnutí panelu i zákaz zakládání se
-  projevily až po restartu) a iOS. Texty upozornění tématu u bota mluví o skupině.
+  projevily až po restartu — nejspíš šíření na serveru, aplikace bota čte při každém otevření)
+  a iOS. ~~Texty upozornění tématu u bota mluví o skupině~~ — opraveno i s rozsahem (bral se
+  rozsah skupin místo soukromých chatů).
 - ~~**Hudba v příběhu** (`Story.music`)~~ — hotovo: prohlížeč ji přehrává a ukazuje skladbu
   (`docs/poznatky/pribehy.md`, „Hudba příběhu"). ~~Hudba k vlastnímu
   příběhu~~ — hotovo (blok Hudba v novém příběhu, ⋮ u zveřejněného; `docs/poznatky/pribehy.md`,
@@ -1151,7 +1153,8 @@ hledání v komunitě)~~ hotovo; zbývá ověřit na zařízení skutečné vylo
 chat (správce povýšit TDLib neumí)
 a iOS bez pádu na komunitě bez fotky — g000sha256/tdl-coroutines#197), ~~mizející
 zprávy botů (`sendEphemeralMessage`, `ephemeralContent`)~~ (hotovo, `docs/poznatky/boti.md`,
-„Mizející zprávy botů"; zbývá ověřit média, téma skupiny a iOS), živé příběhy. ~~AI úpravy textu od serveru
+„Mizející zprávy botů"; zbývá ověřit média, téma skupiny a iOS), živé příběhy (sledování
+na Androidu hotové, zprávy ve vysílání a vlastní vysílání ne). ~~AI úpravy textu od serveru
 (`composeTextWithAi`, `fixTextWithAi`, styly psaní)~~ — hotovo v sheetu „Zkontrolovat
 a přepsat…" (`docs/poznatky/ai-v-zarizeni.md`, „Úpravy textu od Telegramu"); ~~překlad
 a emoji z `composeTextWithAi`~~ (hotovo, čipy „Přeložit…" a „Přidat emoji"); ~~vlastní styly (`isCustom`, odkazy na styl)~~ (hotovo: odebrání, smazání, odkaz

@@ -2351,6 +2351,8 @@
     <string name="profile_notif_reset">Obnovit výchozí nastavení</string>
     <string name="profile_notif_default_group">%1$s · jako ve skupině</string>
     <string name="profile_notif_reset_group">Vrátit nastavení skupiny</string>
+    <string name="profile_notif_default_bot">%1$s · jako v chatu</string>
+    <string name="profile_notif_reset_bot">Vrátit nastavení chatu</string>
     <string name="edit_profile_title">Upravit profil</string>
     <string name="edit_profile_save">Uložit</string>
     <string name="edit_profile_main_tab_failed">Hlavní záložku profilu se nepodařilo změnit.</string>
@@ -3655,6 +3657,7 @@
     <string name="forum_layout_tabs">Záložky nahoře</string>
     <string name="forum_sidebar_all">Vše</string>
     <string name="forum_sidebar_label">Témata</string>
+    <string name="forum_sidebar_topic_actions">Možnosti tématu</string>
     <string name="topic_color_blue">Modrá</string>
     <string name="topic_color_yellow">Žlutá</string>
     <string name="topic_color_violet">Fialová</string>

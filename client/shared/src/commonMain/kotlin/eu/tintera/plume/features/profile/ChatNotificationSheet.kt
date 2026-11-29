@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.resources.profile_notif_reset_bot
+import eu.tintera.plume.resources.profile_notif_default_bot
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.resources.settings_notif_stories_chat_summary
 import eu.tintera.plume.resources.settings_notif_stories_chat
@@ -83,6 +85,7 @@ internal fun ChatNotificationPrefs.summary(): String {
     return when (defaults) {
         NotificationDefaults.Scope -> stringResource(Res.string.profile_notif_default, state)
         NotificationDefaults.Chat -> stringResource(Res.string.profile_notif_default_group, state)
+        NotificationDefaults.BotChat -> stringResource(Res.string.profile_notif_default_bot, state)
     }
 }
 
@@ -199,6 +202,7 @@ internal fun ChatNotificationSheet(
                 val reset = when (prefs.defaults) {
                     NotificationDefaults.Scope -> Res.string.profile_notif_reset
                     NotificationDefaults.Chat -> Res.string.profile_notif_reset_group
+                    NotificationDefaults.BotChat -> Res.string.profile_notif_reset_bot
                 }
                 Spacer(Modifier.height(GROUP_SPACING))
                 GroupedColumn(Modifier.padding(horizontal = 16.dp)) {
