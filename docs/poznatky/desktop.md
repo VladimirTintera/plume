@@ -1137,7 +1137,21 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
 - **Název okna je název chatu** (`rememberChatTitle` v kontejneru účtu chatu), do načtení „Plume".
 - **Co okno neumí**: klávesové zkratky (`KeyboardShortcuts` je na proces a patří hlavnímu oknu),
   celá obrazovka videa z prohlížeče v okně (`DesktopWindow.fullscreenRequests` vyřizuje hlavní
-  okno), zapamatování oken a jejich polohy mezi spuštěními.
+  okno).
+- **Okna se pamatují mezi spuštěními** (`chat-windows.properties` v datech aplikace vedle
+  `window.properties`, `DesktopChatWindows.restore`): které chaty a kde a jak velká okna byla.
+  Okno zavřené uživatelem se zapomene, okna otevřená při ukončení se vrátí. Poloha jde přes tutéž
+  kontrolu monitorů jako u hlavního okna (`DesktopWindowBounds.fitted`) a ukládá se se zpožděním
+  půl vteřiny, BEZ rozšíření o boční sloupec (po startu je sloupec zavřený).
+  - **Obnova až s prvním zobrazením hlavního okna**: po spuštění schovaně (`--autostart`) by okna
+    s chatem vyskočila samotná. Tréninkový běh (AOT) je neobnovuje.
+  - **Před obnovou se soubor nepřepisuje** — prázdný seznam by smazal okna z minula, kdyby aplikace
+    skončila dřív, než je hlavní okno vidět.
+  - Okno odhlášeného účtu se po obnově zavře samo (účet nenajde) a tím se i zapomene.
+  - **Ověřeno na macOS** (ladicí běh): okno zapsané do souboru se po startu otevřelo na uložené
+    poloze a velikosti s názvem chatu; přesun a změna velikosti (`osascript … set position / set
+    size`) se uložily a po restartu okno stálo tam; zavření tlačítkem okna ho zapomnělo (`count=0`).
+    Tah oknem přes computer-use na pozadí okno nepohne — přesun jen přes System Events.
 - **Ověření přes computer-use: klik do hlavičky okna s chatem na pozadí (`app_click`) trefí obsah
   POD skleněnou hlavičkou** — přístupnost tam nejdřív najde fotku ve zprávě (`AXPress on 'Fotka'`)
   a otevře prohlížeč, i když se cílí na ⋮ nebo název chatu. Na hlavičku jde jen klik přes celou
