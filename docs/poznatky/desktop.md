@@ -1091,8 +1091,19 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
 
 - **V okně je `BubbleShell`**, tatáž jedna konverzace s prohlížečem médií jako v bublině na
   Androidu. Druhý `AppShell` by si s hlavním oknem přebíral navigační požadavky, které jsou na
-  proces (`ChatOpenRequests`, zkratky). Profil, přeposlání, jiný chat, mini aplikace a další
+  proces (`ChatOpenRequests`, zkratky). Přeposlání, jiný chat, úprava, mini aplikace a další
   otevře hlavní okno (`ChatOpenRequests` + `DesktopWindow.activate`).
+- **Profil a komentáře kanálu jsou boční panel v okně** (`BubbleShell(sidePanel = true)`), jako
+  v hlavním okně: ťuknutí na hlavičku nebo přepínač panelu (`ProfilePaneButton`) otevře / zavře
+  profil, „N komentářů" otevře vlákno vedle kanálu. Napřed obojí předávalo do hlavního okna
+  a uživatel to bral jako chybu. Přepínač se kreslí, protože okno konverzaci řekne, že stojí
+  vedle panelů (`LocalPanesSideBySide`, `LocalPaneNeighbours.extraBeside`); vlákno má roli
+  `PaneRole.Extra` (`inSideColumn`), tedy bez šipky a s akcemi ve vlastní hlavičce. Místo pro
+  tlačítka okna dostane konverzace na začátku a panel na konci (Windows), ne oba.
+  Z profilu v panelu jdou média a fotky do prohlížeče v okně, hledání a skok na zprávu do
+  konverzace vedle, zbytek (úprava, členové, příběhy…) do hlavního okna.
+- **Okno se o panel roztáhne** (`ContentWidth.Pane`) a po jeho zavření o tolik zúží; maximalizované
+  okno se nemění. Bublina na telefonu panel nemá (`sidePanel` výchozí `false`) a předává dál.
 - **Bez šipky zpět** (`ConversationNavigation.showBack = false`): okno se zavírá tlačítkem okna
   jako každé jiné a šipka by vedla „zpět" do ničeho. S ní zmizí i „Přepnout chat" v ⋮ — rychlý
   přepínač se otevírá pod šipkou.
@@ -1121,7 +1132,9 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
   ⋮ v okně jen s položkami jedné konverzace a „Upravit" vytáhlo hlavní okno; druhé otevření
   téhož chatu z hlavního okna jen vytáhlo existující okno (pořád dvě okna); v logu žádná výjimka.
   Po úpravě: nabídka nad chatem v seznamu (pravé tlačítko) → „Otevřít v novém okně", hlavička
-  bez šipky v řádku se semafory. **Neověřeno**: psaní z okna, zámek aplikace nad oknem, popředí
+  bez šipky v řádku se semafory; přepínač panelu otevřel profil vedle konverzace (okno se
+  roztáhlo) a zavřel ho (okno se zúžilo), „1 komentář" otevřel vlákno vedle kanálu, přepínač ho
+  zavřel. **Neověřeno**: psaní z okna, zámek aplikace nad oknem, popředí
   a oznámení se schovaným hlavním oknem, Windows (tlačítka vpravo) a Linux.
 
 ## Bubliny (tooltip)
