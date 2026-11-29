@@ -165,7 +165,10 @@ fun VideoPlayerScreen(
     onClose: () -> Unit,
 ) {
     val video = request.video
-    val caption = request.caption
+    // Popisek zprávy, a když není, název souboru — jen když o videu něco říká (`meaningfulFileName`).
+    val caption = request.caption.ifBlank { meaningfulFileName(video.fileName).orEmpty() }
+    // Odkud video je (chat, odesílatel, den) pro hlavičku vlevo nahoře.
+    val origin = rememberVideoOrigin(request.chatId, request.messageId)
     val context = LocalContext.current
     val files = koinInject<FileRepository>()
     val positions = koinInject<TvVideoPositions>()
@@ -579,6 +582,22 @@ fun VideoPlayerScreen(
                 LoadingScreen(stringResource(Res.string.connection_connecting))
         }
         val seekHint = stringResource(Res.string.tv_seek_confirm_hint)
+        // Hlavička se ukazuje a schovává spolu s ovládáním dole; přes video tmavý přechod shora.
+        AnimatedVisibility(
+            visible = origin != null && (controlsVisible || choosingQuality) && !failed && upNext == null,
+            enter = fadeIn(tween(200)),
+            exit = fadeOut(tween(300)),
+            modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.85f), Color.Transparent)))
+                    .padding(start = SAFE_HORIZONTAL, end = SAFE_HORIZONTAL, top = SAFE_VERTICAL, bottom = 48.dp),
+            ) {
+                origin?.let { PlayerHeader(it) }
+            }
+        }
         AnimatedVisibility(
             // Během odpočtu do dalšího videa ovládání ustoupí kartě (jinak by ji překrývalo).
             visible = (controlsVisible || choosingQuality) && !failed && upNext == null,
@@ -603,7 +622,8 @@ fun VideoPlayerScreen(
             visible = resumeHint && hasPlayed && !failed,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(300)),
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = SAFE_VERTICAL),
+            // Pod úrovní hlavičky vlevo nahoře, ať se s ní nepřekrývá.
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = SAFE_VERTICAL + PLAYER_HEADER_HEIGHT + 16.dp),
         ) {
             ResumeHint(remembered ?: 0L)
         }
@@ -673,7 +693,8 @@ private fun UpNextCard(next: VideoRequest, modifier: Modifier) {
                 style = MaterialTheme.typography.labelLarge.tabularNums(),
                 color = Color.White.copy(alpha = 0.75f),
             )
-            val title = next.caption.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
+            val title = next.caption.ifBlank { meaningfulFileName(next.video.fileName).orEmpty() }
+                .lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
             if (title.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
