@@ -54,7 +54,7 @@ object DesktopWindowBounds {
     }
 
     /** Pracovní plochy monitorů (bez hlavního panelu a Docku), v logických bodech. */
-    private fun screenBounds(): List<Rectangle> {
+    internal fun screenBounds(): List<Rectangle> {
         val environment = GraphicsEnvironment.getLocalGraphicsEnvironment()
         if (GraphicsEnvironment.isHeadless()) return emptyList()
         val toolkit = java.awt.Toolkit.getDefaultToolkit()

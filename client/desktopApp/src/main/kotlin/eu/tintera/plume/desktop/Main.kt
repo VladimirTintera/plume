@@ -51,6 +51,8 @@ import eu.tintera.plume.di.startKoin
 import eu.tintera.plume.core.video.DesktopPictureInPictureWindow
 import eu.tintera.plume.features.calls.IncomingCallWindow
 import eu.tintera.plume.app.shell.DesktopChatWindowHost
+import eu.tintera.plume.core.platform.DesktopChatWindows
+import kotlinx.coroutines.flow.first
 import io.github.kdroidfilter.platformtools.darkmodedetector.mac.setMacOsAdaptiveTitleBar
 import java.awt.Desktop
 import java.awt.desktop.AppReopenedListener
@@ -148,6 +150,13 @@ fun main(args: Array<String>) {
 
         // Chaty v samostatných oknech (nabídka nad chatem, ⋮ konverzace → Další).
         key(language) { DesktopChatWindowHost(icon) }
+        // Okna s chatem z minula, až je hlavní okno poprvé vidět: po spuštění schovaně do oznamovací
+        // oblasti (`--autostart`) by jinak vyskočila samotná. Tréninkový běh (AOT) je neobnovuje.
+        LaunchedEffect(Unit) {
+            if (desktopTrainingRun) return@LaunchedEffect
+            snapshotFlow { visible }.first { it }
+            DesktopChatWindows.restore()
+        }
 
         // Klávesové zkratky (Ctrl/⌘+K, Alt+šipky…) dřív, než klávesu dostane zaostřený prvek.
         val shortcuts = rememberDesktopShortcutHandler()

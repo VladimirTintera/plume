@@ -29,7 +29,11 @@ import eu.tintera.plume.core.platform.DesktopDevMark
 import eu.tintera.plume.core.platform.DesktopTitleBar
 import eu.tintera.plume.core.platform.DesktopWindow
 import eu.tintera.plume.features.profile.rememberChatTitle
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
+import eu.tintera.plume.core.platform.SavedWindowBounds
+import kotlin.math.roundToInt
 import org.koin.compose.koinInject
 import java.awt.event.WindowEvent
 import java.awt.event.WindowFocusListener
@@ -56,9 +60,15 @@ fun DesktopChatWindowHost(icon: Painter?) {
     windows.forEach { chat -> key(chat.id) { ChatWindowFrame(chat, icon) } }
 }
 
+@OptIn(FlowPreview::class)
 @Composable
 private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
-    val state = rememberWindowState(position = WindowPosition.PlatformDefault, size = DpSize(WIDTH.dp, HEIGHT.dp))
+    // Kde okno bylo minule (DesktopChatWindows pamatuje okna mezi spuštěními), jinak kam ho dá systém.
+    val saved = remember(chat) { DesktopChatWindows.boundsOf(chat) }
+    val state = rememberWindowState(
+        position = saved?.x?.let { x -> saved.y?.let { y -> WindowPosition(x.dp, y.dp) } } ?: WindowPosition.PlatformDefault,
+        size = DpSize((saved?.width ?: WIDTH).dp, (saved?.height ?: HEIGHT).dp),
+    )
     var title by remember { mutableStateOf(APP_NAME) }
     // O kolik se okno roztáhlo kvůli bočnímu panelu; po zavření panelu se o tolik zase zúží.
     var widenedBy by remember { mutableStateOf(0.dp) }
@@ -79,6 +89,27 @@ private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
         icon = icon,
         state = state,
     ) {
+        // Poloha a velikost se ukládají se zpožděním (tah oknem pošle desítky změn), bez rozšíření
+        // o boční sloupec — po dalším spuštění je sloupec zavřený.
+        LaunchedEffect(chat) {
+            snapshotFlow { Triple(state.placement, state.position, state.size) to widenedBy }
+                .filter { (window, _) -> window.first == WindowPlacement.Floating && window.second is WindowPosition.Absolute && !state.isMinimized }
+                .debounce(BOUNDS_SAVE_DELAY_MS)
+                .collect { (window, widened) ->
+                    val (_, position, size) = window
+                    val absolute = position as? WindowPosition.Absolute ?: return@collect
+                    DesktopChatWindows.setBounds(
+                        chat,
+                        SavedWindowBounds(
+                            x = absolute.x.value.roundToInt(),
+                            y = absolute.y.value.roundToInt(),
+                            width = (size.width - widened).value.roundToInt().coerceAtLeast(WIDTH),
+                            height = size.height.value.roundToInt(),
+                            maximized = false,
+                        ),
+                    )
+                }
+        }
         // Druhé otevření téhož chatu: okno dopředu, i minimalizované.
         LaunchedEffect(chat) {
             DesktopChatWindows.focusRequests.filter { it == chat }.collect {
@@ -147,3 +178,4 @@ private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
 private const val APP_NAME = "Plume"
 private const val WIDTH = 480
 private const val HEIGHT = 760
+private const val BOUNDS_SAVE_DELAY_MS = 500L
