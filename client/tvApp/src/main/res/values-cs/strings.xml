@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Systémové hledání televize (searchable.xml). -->
+    <string name="search_hint">Hledat chaty</string>
+    <string name="search_settings_description">Názvy chatů</string>
+</resources>

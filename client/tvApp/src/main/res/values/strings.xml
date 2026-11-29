@@ -2,4 +2,7 @@
 <resources>
     <!-- Jméno aplikace v launcheru televize. Texty UI jsou v composeResources (client/resources). -->
     <string name="app_name">Plume</string>
+    <!-- Systémové hledání televize (searchable.xml). -->
+    <string name="search_hint">Search chats</string>
+    <string name="search_settings_description">Chat names</string>
 </resources>

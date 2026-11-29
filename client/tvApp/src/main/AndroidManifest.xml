@@ -36,10 +36,14 @@
 
         <!-- LEANBACK_LAUNCHER: ikona (banner) v launcheru televize. LAUNCHER navíc, aby šla
              aplikace spustit i z „Aplikací" v Google TV a přes `monkey`. -->
+        <!-- singleTask: chat zvenčí (výsledek hledání) musí dojít do běžící instance přes
+             onNewIntent. Se standardním režimem systém intent shodný se zakladatelským (extras se
+             do shody nepočítají) jen přenesl úlohu dopředu a nedoručil ho (ověřeno na emulátoru). -->
         <activity
             android:name=".MainActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
             android:exported="true"
+            android:launchMode="singleTask"
             android:screenOrientation="landscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -63,6 +67,39 @@
                 android:name="android.service.dream"
                 android:resource="@xml/photo_dream" />
         </service>
+
+        <!-- Chaty v systémovém hledání televize (docs/poznatky/android-tv.md, „Hledání přes
+             Asistenta"). Exportovaný kvůli systémovému hledání, číst smí jen to: názvy chatů
+             jiné aplikaci nepatří (GLOBAL_SEARCH má jen systém). -->
+        <provider
+            android:name=".TvSearchProvider"
+            android:authorities="eu.tintera.plume.tv.search"
+            android:exported="true"
+            android:readPermission="android.permission.GLOBAL_SEARCH" />
+
+        <!-- Cíl hledání: výsledek (VIEW s odkazem z poskytovatele, i s tajným klíčem) otevře chat,
+             napsaný dotaz (SEARCH) aplikaci. Bez okna. -->
+        <activity
+            android:name=".TvSearchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEARCH" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:scheme="content"
+                    android:host="eu.tintera.plume.tv.search"
+                    android:mimeType="vnd.android.cursor.item/vnd.eu.tintera.plume.tv.chat" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.searchable"
+                android:resource="@xml/searchable" />
+        </activity>
 
         <!-- Výběr chatu pro spořič; otevírá ho systém (exported kvůli němu), ne launcher. -->
         <activity

@@ -695,23 +695,13 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
     jen sondou). Zbývá: reakci a odpověď ověřit na skutečném příběhu, vlastní příběh, ověřit
     přechod mezi autory na účtu s příběhy lidí (testovací účet).
 11. ~~**Hledání i hlasem**~~ — hotovo (záložka s lupou, chaty, globální výsledky a zprávy,
-    hlasové zadání a tlačítko hledání na ovladači). Zbývá: globální hledání přes Asistenta
-    Google TV (`searchable`). Skok ze zprávy ve výsledcích na zprávu v konverzaci hotový.
+    hlasové zadání a tlačítko hledání na ovladači). Chaty v systémovém hledání televize
+    (`searchable`, 29. 11. 2026) hotové; zbývá ověřit hledání Asistentem na Shieldu a jestli
+    ho bere i Google TV. Skok ze zprávy ve výsledcích na zprávu v konverzaci hotový.
 12. ~~**Kanál jako pořad**~~ — hotovo (po dohrání odpočet a další video, v kanálu starší
     příspěvky, v konverzaci novější zprávy). Feed se během přehrávání dočítá a po zavření stojí na
     příspěvku posledního přehraného videa (ověřeno na kanálu Pavla Durova). Zbývá: totéž
     v konverzaci ověřit na chatu s víc videi.
-14. **Živé změny se v seznamu a konverzaci za běhu neukazují** (nalezeno při focení snímků
-    28. 11. 2026 na emulátoru, neopravené):
-    - otevřená konverzace nové zprávy nezobrazí — příchozí od bota se neukázaly vůbec, u vlastní
-      odeslané přibyl jen předěl „Dnes" bez zprávy a fokus skočil na starší zprávu; po znovuotevření
-      chatu je všechno na místě,
-    - chaty, do kterých přišla nová zpráva (Notifikátor, skupina s botem), ze seznamu chatů ZMIZELY
-      a vrátily se až po restartu aplikace; vlastní odeslané zprávy chat správně posunuly nahoru,
-    - náhled vpravo v seznamu chvíli ukazoval starou poslední zprávu, když řádek už měl novou,
-    - po přidání reakce šipka dolů nedojela na poslední (vlastní) zprávu.
-    Telefon sdílí repository z `core`, takže napřed zjistit, jestli jde o vrstvu TV (klíče
-    a stav `LazyColumn`, `ConversationState`), nebo o `core`.
 13. ~~**Spořič obrazovky s fotkami**~~ — hotovo (`DreamService`, Uložené zprávy nebo vybraný chat).
     Zbývá: ověřit na skutečné Google TV, jestli jde spořič vybrat jinak než přes `adb`.
 14. ~~**Živé změny v seznamu a konverzaci**~~ — opraveno (nalezeno při focení snímků 28. 11. 2026):
