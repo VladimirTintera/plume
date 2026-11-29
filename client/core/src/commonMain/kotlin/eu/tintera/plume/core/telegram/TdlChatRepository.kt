@@ -45,6 +45,7 @@ import dev.g000sha256.tdl.dto.FoundMessages
 import dev.g000sha256.tdl.dto.ChatMemberStatusAdministrator
 import dev.g000sha256.tdl.dto.InternalLinkTypeBotStartInGroup
 import dev.g000sha256.tdl.dto.SearchMessagesChatTypeFilterChannel
+import dev.g000sha256.tdl.dto.SearchMessagesChatTypeFilterCommunity
 import dev.g000sha256.tdl.dto.SearchMessagesChatTypeFilterGroup
 import dev.g000sha256.tdl.dto.SearchMessagesChatTypeFilterPrivate
 import dev.g000sha256.tdl.dto.ChatJoinRequestResultApproved
@@ -1792,7 +1793,7 @@ class TdlChatRepository(
             limit = MESSAGE_SEARCH_PAGE,
             filter = filter.content?.toTdl(),
             chatTypeFilter = when (filter.chatKind) {
-                null -> null
+                null -> filter.community?.let { SearchMessagesChatTypeFilterCommunity(communityId = it.id) }
                 ChatKind.Private -> SearchMessagesChatTypeFilterPrivate()
                 ChatKind.Group -> SearchMessagesChatTypeFilterGroup()
                 ChatKind.Channel -> SearchMessagesChatTypeFilterChannel()

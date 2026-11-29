@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.resources.community_ban
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.OutlinedSecureTextField
@@ -115,6 +116,8 @@ fun MemberActionsSheet(
     onBan: () -> Unit,
     onTransferOwnership: () -> Unit,
     onDismiss: () -> Unit,
+    /** Vyloučit člena z celé komunity, do které chat patří; `null` = nenabízet. */
+    onBanFromCommunity: (() -> Unit)? = null,
 ) {
     /*
      * Celý, bez napůl rozbaleného stavu, a obsah ještě scrollovatelný. S výchozím sheetem
@@ -198,6 +201,10 @@ fun MemberActionsSheet(
                             destructive = true,
                         ),
                     )
+                }
+                // Vyloučení z komunity platí pro všechny její chaty — vlastní položka, ne volba vyhození.
+                if (onBanFromCommunity != null) {
+                    add(MemberSheetItem(Res.drawable.logout_24dp, Res.string.community_ban, onBanFromCommunity, destructive = true))
                 }
             }
 

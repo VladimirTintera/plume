@@ -1,5 +1,20 @@
 package eu.tintera.plume.features.communities
 
+import eu.tintera.plume.resources.photo_camera_24dp
+import eu.tintera.plume.resources.search_24dp
+import eu.tintera.plume.resources.edit_profile_delete_photo_confirm
+import eu.tintera.plume.resources.community_add_hidden_hint
+import eu.tintera.plume.resources.community_add_hidden
+import eu.tintera.plume.resources.community_members_add_chats_hint
+import eu.tintera.plume.resources.community_members_add_chats
+import eu.tintera.plume.resources.community_members
+import eu.tintera.plume.resources.community_propose_chat
+import eu.tintera.plume.resources.community_delete_photo_text
+import eu.tintera.plume.resources.community_delete_photo
+import eu.tintera.plume.resources.community_change_photo
+import eu.tintera.plume.resources.community_search
+import eu.tintera.plume.core.ui.rememberAttachmentPicker
+import eu.tintera.plume.core.ui.PhotoCropOverlay
 import eu.tintera.plume.resources.community_collapse_hint
 import eu.tintera.plume.resources.community_collapse
 import eu.tintera.plume.resources.community_chat_list
@@ -131,8 +146,11 @@ fun CommunityScreen(
     onBack: () -> Unit,
     onOpenChat: (chatId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    /** Hledání zpráv ve chatech komunity; `null` = nenabízet. */
+    onSearch: ((communityId: Long, name: String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val photoPicker = rememberAttachmentPicker(onPicked = viewModel::pickPhoto, onError = {})
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val info = state.info
@@ -164,7 +182,7 @@ fun CommunityScreen(
                     }
                 },
                 actions = {
-                    if (info != null && (info.canChangeInfo || info.canDelete)) {
+                    if (info != null && (info.canChangeInfo || info.canDelete || onSearch != null)) {
                         Box {
                             IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
                                 Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.common_more_options))
@@ -174,9 +192,20 @@ fun CommunityScreen(
                                 onDismiss = { menuOpen = false },
                                 groups = listOf(
                                     listOfNotNull(
+                                        MenuAction(stringResource(Res.string.community_search), Res.drawable.search_24dp) {
+                                            onSearch?.invoke(info.id, info.name)
+                                        }.takeIf { onSearch != null },
+                                    ),
+                                    listOfNotNull(
                                         MenuAction(stringResource(Res.string.community_rename), Res.drawable.edit_24dp) {
                                             dialog = CommunityDialog.Rename
                                         }.takeIf { info.canChangeInfo },
+                                        MenuAction(stringResource(Res.string.community_change_photo), Res.drawable.photo_camera_24dp) {
+                                            photoPicker.pickMedia()
+                                        }.takeIf { info.canChangeInfo },
+                                        MenuAction(stringResource(Res.string.community_delete_photo), Res.drawable.delete_24dp) {
+                                            dialog = CommunityDialog.DeletePhoto
+                                        }.takeIf { info.canChangeInfo && info.photoFileId != null },
                                     ),
                                     listOfNotNull(
                                         MenuAction(stringResource(Res.string.community_delete), Res.drawable.delete_24dp, destructive = true) {
@@ -224,6 +253,7 @@ fun CommunityScreen(
                     },
                     onMutedChange = viewModel::setMuted,
                     onCollapsedChange = viewModel::setChatsCollapsed,
+                    onMembersCanEditChange = viewModel::setMembersCanEditChats,
                 )
             }
         }
@@ -231,12 +261,14 @@ fun CommunityScreen(
 
     when (sheet) {
         CommunitySheet.AddChat -> ChatsSheet(
-            title = stringResource(Res.string.community_add_chat),
+            title = stringResource(if (info?.addsChatsDirectly == true) Res.string.community_add_chat else Res.string.community_propose_chat),
             chats = state.suitable,
             empty = stringResource(Res.string.community_add_chat_empty),
-            onPick = {
+            // Skrytý chat (jen pro správce) nabízí jen ten, kdo chaty spravuje.
+            offerHidden = info?.canEditChats == true,
+            onPick = { chatId, hidden ->
                 sheet = null
-                viewModel.addChat(it)
+                viewModel.addChat(chatId, hidden)
             },
             onDismiss = { sheet = null },
         )
@@ -259,6 +291,19 @@ fun CommunityScreen(
             onConfirm = {
                 dialog = null
                 viewModel.rename(it)
+            },
+            onDismiss = { dialog = null },
+        )
+
+        CommunityDialog.DeletePhoto -> ConfirmDialog(
+            title = stringResource(Res.string.community_delete_photo),
+            text = stringResource(Res.string.community_delete_photo_text),
+            confirmLabel = stringResource(Res.string.edit_profile_delete_photo_confirm),
+            icon = Res.drawable.delete_24dp,
+            destructive = true,
+            onConfirm = {
+                dialog = null
+                viewModel.deletePhoto()
             },
             onDismiss = { dialog = null },
         )
@@ -291,6 +336,13 @@ fun CommunityScreen(
 
         null -> Unit
     }
+
+    PhotoCropOverlay(
+        path = viewModel.cropping,
+        onCancel = viewModel::cancelCrop,
+        onConfirm = viewModel::cropPhoto,
+        video = viewModel.croppingVideo,
+    )
 }
 
 private enum class CommunitySheet { AddChat, Requests }
@@ -298,6 +350,7 @@ private enum class CommunitySheet { AddChat, Requests }
 private sealed interface CommunityDialog {
     data object Rename : CommunityDialog
     data object Delete : CommunityDialog
+    data object DeletePhoto : CommunityDialog
     data class Remove(val chat: CommunityChatItem) : CommunityDialog
 }
 
@@ -314,6 +367,7 @@ private fun CommunityContent(
     onOpenRequests: () -> Unit,
     onMutedChange: (Boolean) -> Unit,
     onCollapsedChange: (Boolean) -> Unit,
+    onMembersCanEditChange: (Boolean) -> Unit,
 ) {
     Column(
         Modifier
@@ -345,12 +399,13 @@ private fun CommunityContent(
                     },
                 )
             }
-            if (info.canEditChats) {
+            // Člen bez práva chaty měnit chat jen navrhne — správci dostanou žádost.
+            if (info.isMember) {
                 ListItem(
                     leadingContent = { Icon(painterResource(Res.drawable.add_24dp), contentDescription = null) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable(enabled = !busy, onClick = onAddChat),
-                ) { Text(stringResource(Res.string.community_add_chat)) }
+                ) { Text(stringResource(if (info.addsChatsDirectly) Res.string.community_add_chat else Res.string.community_propose_chat)) }
             }
         }
         if (info.canEditChats && requestCount > 0) {
@@ -368,6 +423,18 @@ private fun CommunityContent(
         GroupTitle(stringResource(Res.string.community_notifications))
         GroupedColumn {
             SwitchListItem(stringResource(Res.string.community_mute), checked = muted, onCheckedChange = onMutedChange)
+        }
+        if (info.canBanMembers) {
+            Spacer(Modifier.height(8.dp))
+            GroupTitle(stringResource(Res.string.community_members))
+            GroupedColumn {
+                SwitchListItem(
+                    headline = stringResource(Res.string.community_members_add_chats),
+                    checked = info.membersCanEditChats,
+                    supporting = stringResource(Res.string.community_members_add_chats_hint),
+                    onCheckedChange = onMembersCanEditChange,
+                )
+            }
         }
         Spacer(Modifier.height(8.dp))
         GroupTitle(stringResource(Res.string.community_chat_list))
@@ -442,20 +509,33 @@ private fun ChatsSheet(
     title: String,
     chats: List<CommunityChatItem>?,
     empty: String,
-    onPick: (Long) -> Unit,
+    /** Nabídnout „Jen pro správce" (skrytý chat, `addCommunityChat.is_hidden`). */
+    offerHidden: Boolean,
+    onPick: (chatId: Long, hidden: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var hidden by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberRestoringScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SheetTitle(title)
+            if (offerHidden && !chats.isNullOrEmpty()) {
+                GroupedColumn {
+                    SwitchListItem(
+                        headline = stringResource(Res.string.community_add_hidden),
+                        checked = hidden,
+                        supporting = stringResource(Res.string.community_add_hidden_hint),
+                        onCheckedChange = { hidden = it },
+                    )
+                }
+            }
             when {
                 chats == null -> LoadingIndicator(Modifier.align(Alignment.CenterHorizontally))
                 chats.isEmpty() -> GroupEmptyRow(empty)
                 else -> GroupedColumn {
-                    chats.forEach { chat -> CommunityChatRow(chat = chat, onClick = { onPick(chat.chatId) }) }
+                    chats.forEach { chat -> CommunityChatRow(chat = chat, onClick = { onPick(chat.chatId, hidden && offerHidden) }) }
                 }
             }
         }

@@ -731,7 +731,14 @@ data class NewChatRoute(override val slot: AccountSlot = AccountSlot.Primary) : 
  * zvenku (hashtag ťuknutý v konverzaci).
  */
 @Serializable
-data class ChatSearchRoute(override val slot: AccountSlot = AccountSlot.Primary, val query: String = "") : AccountRoute
+data class ChatSearchRoute(
+    override val slot: AccountSlot = AccountSlot.Primary,
+    val query: String = "",
+    /** Hledání jen ve zprávách komunity (z detailu komunity); `null` = všude. */
+    val communityId: Long? = null,
+    /** Název komunity pro štítek filtru. */
+    val communityName: String = "",
+) : AccountRoute
 
 /** Nový kontakt podle telefonního čísla; po přidání se otevře konverzace s ním. */
 @Serializable

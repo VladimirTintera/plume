@@ -1,5 +1,13 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.resources.logout_24dp
+import eu.tintera.plume.resources.community_error_action
+import eu.tintera.plume.resources.community_ban_title
+import eu.tintera.plume.resources.community_ban_text
+import eu.tintera.plume.resources.community_ban_owned
+import eu.tintera.plume.resources.community_ban_done
+import eu.tintera.plume.resources.community_ban
+import eu.tintera.plume.core.ui.ConfirmDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -59,10 +67,7 @@ import org.koin.core.parameter.parametersOf
  */
 @Composable
 internal fun ProfileCommunity(profile: ChatProfile, onOpenCommunity: (communityId: Long) -> Unit) {
-    val viewModel = koinViewModel<ProfileCommunityViewModel>(
-        key = "profile-community-${profile.chatId}",
-        parameters = { parametersOf(profile.chatId) },
-    )
+    val viewModel = rememberProfileCommunityViewModel(profile.chatId)
     LaunchedEffect(profile.communityId, profile.canCreateCommunity) {
         viewModel.bind(profile.communityId, profile.canCreateCommunity)
     }
@@ -124,7 +129,17 @@ internal data class ProfileCommunityState(
     val error: UiText? = null,
     /** Založená komunita, kterou má obrazovka otevřít; jednorázové. */
     val open: Long? = null,
+    /** Potvrzení vyloučení člena z komunity; `null` = zavřené. */
+    val ban: CommunityBan? = null,
+    /** Hláška po vyloučení (povedlo se / nepovedlo); jednorázová, ukazuje ji profil. */
+    val notice: UiText? = null,
 )
+
+/**
+ * Člen, kterého správce vylučuje z komunity, a názvy chatů, které vlastní — ty se s vyloučením
+ * z komunity odeberou (`getCommunityMemberChats`). [ownedChats] `null` = ještě se načítají.
+ */
+internal data class CommunityBan(val userId: Long, val name: String, val ownedChats: List<String>? = null)
 
 class ProfileCommunityViewModel(
     private val chatId: Long,
@@ -181,4 +196,64 @@ class ProfileCommunityViewModel(
     }
 
     fun consumeOpen() = _state.update { it.copy(open = null) }
+
+    /**
+     * „Vyloučit z komunity" u člena: potvrzení se otevře hned a chaty, které člen vlastní, se do
+     * něj doplní, až je server vrátí. Smí jen správce s `canBanMembers` (nabídka to hlídá).
+     */
+    fun askBan(userId: Long, name: String) {
+        val community = community.value ?: return
+        _state.update { it.copy(ban = CommunityBan(userId, name)) }
+        viewModelScope.launch {
+            val owned = repository.memberChats(community.id, userId)
+                .onFailure { logger.w(it) { "Chaty člena $userId v komunitě se nepodařilo načíst." } }
+                .getOrNull()?.owned?.map { it.title }.orEmpty()
+            _state.update { state -> state.copy(ban = state.ban?.takeIf { it.userId == userId }?.copy(ownedChats = owned)) }
+        }
+    }
+
+    fun cancelBan() = _state.update { it.copy(ban = null) }
+
+    fun confirmBan() {
+        val ban = _state.value.ban ?: return
+        val community = community.value ?: return
+        _state.update { it.copy(ban = null) }
+        viewModelScope.launch {
+            repository.setMemberBanned(community.id, ban.userId, banned = true)
+                .onSuccess { _state.update { it.copy(notice = UiText(Res.string.community_ban_done, ban.name)) } }
+                .onFailure { failure ->
+                    logger.w(failure) { "Člena ${ban.userId} se z komunity nepodařilo vyloučit." }
+                    _state.update { it.copy(notice = failure.userMessage(Res.string.community_error_action)) }
+                }
+        }
+    }
+
+    fun consumeNotice() = _state.update { it.copy(notice = null) }
+}
+
+/** ViewModel komunity v profilu chatu [chatId] — tentýž, který kreslí řádek „Komunita". */
+@Composable
+internal fun rememberProfileCommunityViewModel(chatId: Long): ProfileCommunityViewModel =
+    koinViewModel(key = "profile-community-$chatId", parameters = { parametersOf(chatId) })
+
+/** Potvrzení vyloučení z komunity ([ProfileCommunityViewModel.askBan]). */
+@Composable
+internal fun CommunityBanDialog(viewModel: ProfileCommunityViewModel) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val ban = state.ban ?: return
+    val owned = ban.ownedChats
+    ConfirmDialog(
+        title = stringResource(Res.string.community_ban_title, ban.name),
+        text = buildString {
+            append(stringResource(Res.string.community_ban_text))
+            if (!owned.isNullOrEmpty()) append("\n\n").append(stringResource(Res.string.community_ban_owned, owned.joinToString(", ")))
+        },
+        confirmLabel = stringResource(Res.string.community_ban),
+        onConfirm = viewModel::confirmBan,
+        onDismiss = viewModel::cancelBan,
+        icon = Res.drawable.logout_24dp,
+        destructive = true,
+        // Dokud se neví, které chaty člen vlastní, nejde potvrdit — s vyloučením by z komunity zmizely.
+        confirmEnabled = owned != null,
+    )
 }

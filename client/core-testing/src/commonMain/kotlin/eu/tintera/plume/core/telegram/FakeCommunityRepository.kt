@@ -44,7 +44,29 @@ class FakeCommunityRepository(
         return suitable
     }
 
-    override suspend fun addChat(communityId: Long, chatId: Long): Result<Unit> = record("add $communityId $chatId")
+    var addResult: Result<CommunityAddChat> = Result.success(CommunityAddChat.Added)
+
+    override suspend fun addChat(communityId: Long, chatId: Long, hidden: Boolean): Result<CommunityAddChat> {
+        calls += "add $communityId $chatId $hidden"
+        return addResult
+    }
+
+    override suspend fun setPhoto(communityId: Long, photo: ProfilePhotoFile): Result<Unit> = record("photo $communityId")
+
+    override suspend fun deletePhoto(communityId: Long): Result<Unit> = record("delete photo $communityId")
+
+    override suspend fun setMembersCanEditChats(communityId: Long, allowed: Boolean): Result<Unit> =
+        record("members edit $communityId $allowed")
+
+    var memberChatsResult: Result<CommunityMemberChats> = Result.success(CommunityMemberChats(emptyList(), emptyList()))
+
+    override suspend fun memberChats(communityId: Long, userId: Long): Result<CommunityMemberChats> {
+        calls += "member chats $communityId $userId"
+        return memberChatsResult
+    }
+
+    override suspend fun setMemberBanned(communityId: Long, userId: Long, banned: Boolean): Result<Unit> =
+        record("ban $communityId $userId $banned")
 
     override suspend fun removeChat(communityId: Long, chatId: Long): Result<Unit> = record("remove $communityId $chatId")
 

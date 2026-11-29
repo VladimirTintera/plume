@@ -4,6 +4,8 @@ import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.ChatNotificationSettings
 import dev.g000sha256.tdl.dto.Community
+import dev.g000sha256.tdl.dto.CommunityPermissions
+import dev.g000sha256.tdl.dto.MessageSenderUser
 import dev.g000sha256.tdl.dto.CommunityMemberStatusAdministrator
 import dev.g000sha256.tdl.dto.CommunityMemberStatusBanned
 import dev.g000sha256.tdl.dto.CommunityMemberStatusCreator
@@ -146,8 +148,38 @@ class TdlCommunityRepository(
             chats.chatIds.toList().mapNotNull { chat(it) }
         }
 
-    override suspend fun addChat(communityId: Long, chatId: Long): Result<Unit> =
-        client.addCommunityChat(communityId = communityId, chatId = chatId, isHidden = false).toResult().map { }
+    override suspend fun addChat(communityId: Long, chatId: Long, hidden: Boolean): Result<CommunityAddChat> =
+        client.addCommunityChat(communityId = communityId, chatId = chatId, isHidden = hidden).toResult()
+            .map { CommunityAddChat.Added }
+            .recoverCatching { failure ->
+                // Kdo seznam chatů měnit nesmí, poslal žádost — TDLib to hlásí chybou.
+                if (failure.message?.contains(REQUEST_CREATED) == true) CommunityAddChat.Requested else throw failure
+            }
+
+    override suspend fun setPhoto(communityId: Long, photo: ProfilePhotoFile): Result<Unit> =
+        client.setCommunityPhoto(communityId = communityId, photo = photo.toInputChatPhoto()).toResult().map { }
+
+    override suspend fun deletePhoto(communityId: Long): Result<Unit> =
+        client.setCommunityPhoto(communityId = communityId, photo = null).toResult().map { }
+
+    override suspend fun setMembersCanEditChats(communityId: Long, allowed: Boolean): Result<Unit> =
+        client.setCommunityPermissions(communityId = communityId, permissions = CommunityPermissions(canEditChatList = allowed))
+            .toResult()
+            .map { }
+
+    override suspend fun memberChats(communityId: Long, userId: Long): Result<CommunityMemberChats> =
+        client.getCommunityMemberChats(communityId = communityId, memberId = MessageSenderUser(userId = userId)).toResult()
+            .map { chats ->
+                CommunityMemberChats(
+                    owned = chats.ownedChatIds.toList().mapNotNull { chat(it) },
+                    joined = chats.joinedChatIds.toList().mapNotNull { chat(it) },
+                )
+            }
+
+    override suspend fun setMemberBanned(communityId: Long, userId: Long, banned: Boolean): Result<Unit> =
+        client.toggleCommunityMemberIsBanned(communityId = communityId, memberId = MessageSenderUser(userId = userId), isBanned = banned)
+            .toResult()
+            .map { }
 
     override suspend fun removeChat(communityId: Long, chatId: Long): Result<Unit> =
         client.removeCommunityChat(communityId = communityId, chatId = chatId).toResult().map { }
@@ -221,11 +253,14 @@ class TdlCommunityRepository(
             canChangeInfo = creator || rights?.canChangeInfo == true,
             canEditChats = creator || rights?.canEditChatList == true,
             areChatsCollapsed = areChatsCollapsed,
+            canBanMembers = creator || rights?.canBanMembers == true,
+            membersCanEditChats = permissions.canEditChatList,
         )
     }
 
     private companion object {
         const val REQUEST_LIMIT = 100
+        const val REQUEST_CREATED = "COMMUNITY_REQUEST_CREATED"
         const val MUTE_FOREVER = Int.MAX_VALUE
     }
 }

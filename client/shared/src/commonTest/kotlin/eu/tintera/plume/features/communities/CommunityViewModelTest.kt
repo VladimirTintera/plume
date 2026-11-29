@@ -1,5 +1,13 @@
 package eu.tintera.plume.features.communities
 
+import kotlinx.coroutines.launch
+import eu.tintera.plume.resources.community_ban_done
+import eu.tintera.plume.resources.community_chat_added
+import eu.tintera.plume.resources.community_chat_requested
+import eu.tintera.plume.resources.Res
+import eu.tintera.plume.core.ui.UiText
+import eu.tintera.plume.core.telegram.CommunityMemberChats
+import eu.tintera.plume.core.telegram.CommunityAddChat
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.CommunityChatItem
 import eu.tintera.plume.core.telegram.CommunityChatRequest
@@ -158,6 +166,59 @@ class CommunityViewModelTest {
         assertFalse(viewModel.state.value.canCreate)
         viewModel.consumeOpen()
         assertNull(viewModel.state.value.open)
+    }
+
+    /** Člen bez práva chaty měnit chat jen navrhne — hláška to řekne a skrytý chat neposílá. */
+    @Test
+    fun navrhChatuOdClenaOhlasiZadost() = runTest {
+        val repository = FakeCommunityRepository(
+            communities = listOf(info.copy(role = CommunityRole.Member, canChangeInfo = false, canEditChats = false)),
+        )
+        repository.addResult = Result.success(CommunityAddChat.Requested)
+        val viewModel = CommunityViewModel(COMMUNITY, repository)
+        advanceUntilIdle()
+
+        viewModel.addChat(5)
+        advanceUntilIdle()
+
+        assertTrue("add $COMMUNITY 5 false" in repository.calls)
+        assertEquals(UiText(Res.string.community_chat_requested), viewModel.state.value.notice)
+    }
+
+    @Test
+    fun spravcePridaSkrytyChatAPovoliClenumPridavat() = runTest {
+        val repository = FakeCommunityRepository(communities = listOf(info.copy(canBanMembers = true)))
+        val viewModel = CommunityViewModel(COMMUNITY, repository)
+        advanceUntilIdle()
+
+        viewModel.addChat(5, hidden = true)
+        viewModel.setMembersCanEditChats(true)
+        advanceUntilIdle()
+
+        assertTrue("add $COMMUNITY 5 true" in repository.calls)
+        assertTrue("members edit $COMMUNITY true" in repository.calls)
+        assertEquals(UiText(Res.string.community_chat_added), viewModel.state.value.notice)
+    }
+
+    /** Vyloučení se potvrdí až s chaty, které člen vlastní — ty z komunity zmizí. */
+    @Test
+    fun vylouceniZKomunityUkazeVlastneneChaty() = runTest {
+        val repository = FakeCommunityRepository(communities = listOf(info.copy(canBanMembers = true)))
+        repository.memberChatsResult = Result.success(CommunityMemberChats(owned = listOf(chat(9, "Jeho skupina")), joined = listOf(chat(1))))
+        val viewModel = ProfileCommunityViewModel(chatId = 1, repository = repository)
+        backgroundScope.launch { viewModel.community.collect {} }
+        viewModel.bind(communityId = COMMUNITY, ownedOutsideCommunity = false)
+        advanceUntilIdle()
+
+        viewModel.askBan(userId = 77, name = "Jana")
+        advanceUntilIdle()
+        assertEquals(listOf("Jeho skupina"), viewModel.state.value.ban?.ownedChats)
+
+        viewModel.confirmBan()
+        advanceUntilIdle()
+        assertTrue("ban $COMMUNITY 77 true" in repository.calls)
+        assertNull(viewModel.state.value.ban)
+        assertEquals(UiText(Res.string.community_ban_done, "Jana"), viewModel.state.value.notice)
     }
 
     private companion object {

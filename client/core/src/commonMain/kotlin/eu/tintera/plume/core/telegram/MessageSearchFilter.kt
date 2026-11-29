@@ -22,10 +22,18 @@ data class MessageSearchFilter(
      * nebo ho vyplní hledání přirozeným jazykem.
      */
     val content: SearchContent? = null,
+    /**
+     * Jen zprávy z chatů komunity (`SearchMessagesChatTypeFilterCommunity`); `null` = odkudkoli.
+     * Vylučuje se s [chatKind] — TDLib bere jeden filtr druhu chatu.
+     */
+    val community: SearchCommunity? = null,
 ) {
     /** Zužuje filtr výsledky? Volba veřejných příspěvků nic nezužuje, jen mění zdroj. */
-    val isEmpty: Boolean get() = chatKind == null && period == null && content == null
+    val isEmpty: Boolean get() = chatKind == null && period == null && content == null && community == null
 }
+
+/** Komunita, ve které se hledá ([MessageSearchFilter.community]); název je jen pro štítek filtru. */
+data class SearchCommunity(val id: Long, val name: String)
 
 /** Druh obsahu hledaných zpráv (`SearchMessagesFilter*` v TDLib). */
 enum class SearchContent { Photos, Videos, Files, Links, Voice, Music }

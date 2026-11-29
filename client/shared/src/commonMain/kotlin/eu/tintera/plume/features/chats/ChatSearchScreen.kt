@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.telegram.MessageSearchFilter
+import eu.tintera.plume.core.telegram.SearchCommunity
 import org.koin.compose.koinInject
 import eu.tintera.plume.core.accounts.SharedChats
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -116,12 +118,17 @@ internal fun ChatSearchScreen(
     initialQuery: String,
     navigation: ChatSearchNavigation,
     modifier: Modifier = Modifier,
+    /**
+     * Hledání jen ve zprávách komunity (z jejího detailu). Komunita patří jednomu účtu, takže se
+     * hledá jen v něm, i v režimu Všechny účty — ostatní účty by komunitu neznaly.
+     */
+    initialCommunity: SearchCommunity? = null,
 ) {
     // Klíč s účtem: v režimu Všechny účty bere obrazovka ViewModely i ostatních účtů ze stejného
     // úložiště, a ten účtu hledání musí být tentýž (návrhy, sponzorované chaty).
     val viewModel: ChatSearchViewModel = koinViewModel(key = searchViewModelKey(slot))
     val switcher = rememberAccountSwitcher()
-    val sources: List<Pair<AccountSlot, ChatSearchViewModel>> = if (switcher.allAccounts) {
+    val sources: List<Pair<AccountSlot, ChatSearchViewModel>> = if (switcher.allAccounts && initialCommunity == null) {
         switcher.accounts.map { entry ->
             val accountSlot = entry.account.slot
             key(accountSlot) {
@@ -164,6 +171,14 @@ internal fun ChatSearchScreen(
             onFilterChange = { filter -> searchers.forEach { it.search.setFilter(filter) } },
             onLoadMoreMessages = { searchers.forEach { it.search.loadMoreMessages() } },
         )
+    }
+    // Filtr komunity platí jen pro tohle otevření: hledání (ViewModel účtu) filtr drží i dál
+    // a příští běžné hledání by se jinak omezilo na komunitu.
+    DisposableEffect(viewModel, initialCommunity) {
+        if (initialCommunity != null) viewModel.search.setFilter(MessageSearchFilter(community = initialCommunity))
+        onDispose {
+            if (initialCommunity != null) viewModel.search.setFilter(viewModel.search.state.value.filter.copy(community = null))
+        }
     }
     // Návrhy (nejčastější, historie, doporučené kanály) se načítají jen při otevřeném hledání.
     DisposableEffect(viewModel) {

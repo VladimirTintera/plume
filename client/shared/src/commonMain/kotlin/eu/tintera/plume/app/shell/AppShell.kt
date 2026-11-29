@@ -1,5 +1,6 @@
 package eu.tintera.plume.app.shell
 
+import eu.tintera.plume.core.telegram.SearchCommunity
 import eu.tintera.plume.core.navigation.CommunitiesRoute
 import eu.tintera.plume.core.navigation.CommunityRoute
 import eu.tintera.plume.features.communities.CommunitiesScreen
@@ -1005,6 +1006,7 @@ private fun shellEntryProvider(
         ChatSearchScreen(
             slot = slot,
             initialQuery = route.query,
+            initialCommunity = route.communityId?.let { SearchCommunity(it, route.communityName) },
             navigation = ChatSearchNavigation(
                 onClose = { chatsStack.remove(route) },
                 onChatClick = { chatId, chatSlot, forum ->
@@ -1126,6 +1128,8 @@ private fun shellEntryProvider(
             ),
             onBack = { chatsStack.remove(route) },
             onOpenChat = { chatId -> chatsStack.openConversation(route.slot, chatId) },
+            // Hledání nad detailem komunity: zpět z něj vede do komunity.
+            onSearch = { communityId, name -> chatsStack.add(ChatSearchRoute(route.slot, communityId = communityId, communityName = name)) },
         )
     }
 

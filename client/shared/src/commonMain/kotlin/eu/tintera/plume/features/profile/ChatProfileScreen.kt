@@ -367,9 +367,28 @@ fun ChatProfileScreen(
         )
     }
 
+    // Komunita chatu: „Vyloučit z komunity" u člena a potvrzení s chaty, které vlastní.
+    val communityViewModel = state.profile?.communityId?.let { rememberProfileCommunityViewModel(viewModel.chatId) }
+    val community = communityViewModel?.community?.collectAsStateWithLifecycle()?.value
+    communityViewModel?.let { CommunityBanDialog(it) }
+    val communityNotice = communityViewModel?.state?.collectAsStateWithLifecycle()?.value?.notice
+    // Snackbar mimo efekt (jako `state.error` níž): vynulování hlášky by efekt zrušilo dřív.
+    val communityScope = rememberCoroutineScope()
+    LaunchedEffect(communityNotice) {
+        val notice = communityNotice ?: return@LaunchedEffect
+        val text = notice.resolveNow()
+        communityViewModel?.consumeNotice()
+        communityScope.launch { snackbarHostState.showSnackbar(text) }
+    }
     state.memberSheet?.let { member ->
         MemberActionsSheet(
             member = member,
+            onBanFromCommunity = communityViewModel?.takeIf { community?.canBanMembers == true }?.let { vm ->
+                {
+                    viewModel.closeMemberActions()
+                    vm.askBan(member.userId, member.name)
+                }
+            },
             onMessage = {
                 viewModel.closeMemberActions()
                 viewModel.openMember(member.userId)

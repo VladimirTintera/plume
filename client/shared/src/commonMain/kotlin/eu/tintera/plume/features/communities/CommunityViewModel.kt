@@ -1,5 +1,13 @@
 package eu.tintera.plume.features.communities
 
+import eu.tintera.plume.resources.edit_profile_not_photo
+import eu.tintera.plume.resources.community_error_photo
+import eu.tintera.plume.resources.community_chat_requested
+import eu.tintera.plume.core.ui.VideoCropControl
+import eu.tintera.plume.core.ui.ProfilePhotoCrop
+import eu.tintera.plume.core.ui.CropRegion
+import eu.tintera.plume.core.telegram.OutgoingAttachment
+import eu.tintera.plume.core.telegram.CommunityAddChat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -50,6 +58,8 @@ data class CommunityState(
 class CommunityViewModel(
     private val communityId: Long,
     private val repository: CommunityRepository,
+    /** Ořez nové fotky komunity na čtverec, stejně jako u fotky skupiny. */
+    private val photoCrop: ProfilePhotoCrop? = null,
 ) : ViewModel() {
 
     private val logger = Logger.withTag("Communities")
@@ -122,7 +132,69 @@ class CommunityViewModel(
         }
     }
 
-    fun addChat(chatId: Long) = act(done = Res.string.community_chat_added) { repository.addChat(communityId, chatId) }
+    /**
+     * Přidá chat; [hidden] = uvidí ho jen správci. Kdo seznam chatů měnit nesmí, chat jen navrhne
+     * — správci dostanou žádost a hláška to řekne.
+     */
+    fun addChat(chatId: Long, hidden: Boolean = false) {
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true) }
+            repository.addChat(communityId, chatId, hidden)
+                .onSuccess { outcome ->
+                    val done = if (outcome == CommunityAddChat.Requested) Res.string.community_chat_requested else Res.string.community_chat_added
+                    _state.update { it.copy(notice = UiText(done)) }
+                }
+                .onFailure { failure ->
+                    logger.w(failure) { "Chat $chatId se do komunity $communityId nepodařilo přidat." }
+                    _state.update { it.copy(notice = failure.userMessage(Res.string.community_error_action)) }
+                }
+            load()
+            _state.update { it.copy(busy = false) }
+        }
+    }
+
+    /** Smějí členové přidávat chaty bez schválení? Přepínač se pohne hned. */
+    fun setMembersCanEditChats(allowed: Boolean) {
+        _state.update { state -> state.copy(info = state.info?.copy(membersCanEditChats = allowed)) }
+        act(done = null) { repository.setMembersCanEditChats(communityId, allowed) }
+    }
+
+    /** Obrázek čekající na ořez (`PhotoCropOverlay`); `null` = ořez zavřený. */
+    val cropping: String? get() = photoCrop?.image
+
+    /** V ořezu je snímek videa. */
+    val croppingVideo: VideoCropControl? get() = photoCrop?.video
+
+    /** Z výběru příloh; bere se první fotka nebo video. */
+    fun pickPhoto(attachments: List<OutgoingAttachment>) {
+        val crop = photoCrop ?: return
+        viewModelScope.launch {
+            runCatching { crop.open(attachments) }
+                .onSuccess { opened -> if (!opened) _state.update { it.copy(notice = UiText(Res.string.edit_profile_not_photo)) } }
+                .onFailure { failure -> _state.update { it.copy(notice = failure.userMessage(Res.string.community_error_photo)) } }
+        }
+    }
+
+    fun cancelCrop() {
+        photoCrop?.cancel()
+    }
+
+    /** Ořez je hotový: fotka jde na server; komunitu s novou fotkou pošle `updateCommunity`. */
+    fun cropPhoto(region: CropRegion) {
+        val crop = photoCrop ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true) }
+            runCatching { crop.crop(region) }
+                .mapCatching { prepared -> prepared?.let { repository.setPhoto(communityId, it.file).getOrThrow() } }
+                .onFailure { failure ->
+                    logger.w(failure) { "Fotku komunity $communityId se nepodařilo nastavit." }
+                    _state.update { it.copy(notice = failure.userMessage(Res.string.community_error_photo)) }
+                }
+            _state.update { it.copy(busy = false) }
+        }
+    }
+
+    fun deletePhoto() = act(done = null) { repository.deletePhoto(communityId) }
 
     fun loadRequests() {
         _state.update { it.copy(requests = null) }
