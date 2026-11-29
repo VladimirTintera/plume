@@ -12,7 +12,15 @@ import eu.tintera.plume.core.adaptive.PROFILE_CARD_MARGINS
 import eu.tintera.plume.core.adaptive.Panes
 import eu.tintera.plume.core.adaptive.rememberPaneBand
 import eu.tintera.plume.core.adaptive.rememberPaneCardDecorator
+import eu.tintera.plume.core.navigation.ChatCalendarRoute
+import eu.tintera.plume.core.navigation.ChatExportRoute
+import eu.tintera.plume.core.navigation.ChatInsightsRoute
+import eu.tintera.plume.core.navigation.ChatPlacesRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
+import eu.tintera.plume.features.chatexport.ChatExportScreen
+import eu.tintera.plume.features.chatinsights.ChatInsightsScreen
+import eu.tintera.plume.features.conversation.ChatCalendarPaneHost
+import eu.tintera.plume.features.places.ChatPlacesScreen
 import eu.tintera.plume.core.adaptive.LocalPaneNeighbours
 import eu.tintera.plume.core.adaptive.PaneNeighbours
 import eu.tintera.plume.core.ui.LocalPanesSideBySide
@@ -89,8 +97,12 @@ internal object ChatWindowScene
 /** Šířka bočního sloupce okna s chatem včetně okrajů karty — jako výchozí profil v hlavním okně. */
 internal val BUBBLE_SIDE_WIDTH = ContentWidth.Pane + PROFILE_CARD_MARGINS
 
-/** Položka bočního sloupce: profil, nebo vlákno komentářů vedle kanálu. */
-private fun NavKey.isSide(): Boolean = this is ChatProfileRoute || this is ConversationRoute && beside
+/**
+ * Položka bočního sloupce: profil, vlákno komentářů vedle kanálu, nebo nástroje nad historií
+ * (kalendář zpráv, statistika chatu, místa, export) — jako třetí panel v hlavním okně.
+ */
+private fun NavKey.isSide(): Boolean = this is ChatProfileRoute || this is ConversationRoute && beside ||
+    this is ChatCalendarRoute || this is ChatInsightsRoute || this is ChatPlacesRoute || this is ChatExportRoute
 
 @Composable
 private fun BubbleContent(
@@ -165,6 +177,19 @@ private fun BubbleContent(
         onShareContact = { onOpenInApp(route.chatId) },
         onEditChat = { onOpenInApp(route.chatId) },
         onOpenJoinRequests = { onOpenInApp(route.chatId) },
+        // Nástroje nad historií celého chatu do sloupce, jako v hlavním okně (ne ve vlákně ve sloupci).
+        // Kalendář je přepínač: otevřený zavře (`toggleCalendar` v hlavním okně).
+        onOpenCalendar = if (sidePanel && !route.beside) {
+            { anchor ->
+                val open = backStack.lastOrNull() is ChatCalendarRoute
+                showSide(if (open) null else ChatCalendarRoute(route.slot, route.chatId, anchor = anchor))
+            }
+        } else {
+            null
+        },
+        onOpenInsights = if (sidePanel && !route.beside) { { showSide(ChatInsightsRoute(route.slot, route.chatId)) } } else null,
+        onOpenPlaces = if (sidePanel && !route.beside) { { showSide(ChatPlacesRoute(route.slot, route.chatId)) } } else null,
+        onOpenExport = if (sidePanel && !route.beside) { { showSide(ChatExportRoute(route.slot, route.chatId)) } } else null,
     )
 
     val provider = entryProvider<NavKey> {
@@ -187,6 +212,29 @@ private fun BubbleContent(
                     navigation = navigation(route),
                 )
             }
+        }
+        entry<ChatCalendarRoute>(metadata = Panes.extra(ChatWindowScene) + Panes.headerOutside()) { route ->
+            ChatColorTheme(route.chatId, onBack = { pop(route) }) {
+                ChatCalendarPaneHost(route.chatId, route.savedTopicId, route.directTopicId, route.anchor, onClose = { pop(route) })
+            }
+        }
+        entry<ChatInsightsRoute>(metadata = Panes.extra(ChatWindowScene) + Panes.headerOutside()) { route ->
+            ChatInsightsScreen(
+                viewModel = koinViewModel(key = "bubble-insights-${route.chatId}", parameters = { parametersOf(route.chatId) }),
+                onBack = { pop(route) },
+            )
+        }
+        entry<ChatPlacesRoute>(metadata = Panes.extra(ChatWindowScene) + Panes.headerOutside()) { route ->
+            ChatPlacesScreen(
+                viewModel = koinViewModel(key = "bubble-places-${route.chatId}", parameters = { parametersOf(route.chatId) }),
+                onBack = { pop(route) },
+            )
+        }
+        entry<ChatExportRoute>(metadata = Panes.extra(ChatWindowScene) + Panes.headerOutside()) { route ->
+            ChatExportScreen(
+                viewModel = koinViewModel(key = "bubble-export-${route.chatId}", parameters = { parametersOf(route.chatId) }),
+                onBack = { pop(route) },
+            )
         }
         entry<ChatProfileRoute>(metadata = Panes.extra(ChatWindowScene) + Panes.headerOutside()) { route ->
             ChatColorTheme(route.chatId, onBack = { pop(route) }) {

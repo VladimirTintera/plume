@@ -1,6 +1,8 @@
 package eu.tintera.plume.app.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import eu.tintera.plume.core.platform.LocalInChatWindow
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -119,20 +121,23 @@ private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
                 }
                 // Konverzace a boční sloupec kreslí scéna panelů s kartami (`PaneCard`), jako zadokovaný
                 // chat v hlavním okně: hlavička v řádku se semafory a místo pro tlačítka okna zařídí karta.
-                BubbleShell(
-                    slot = chat.slot,
-                    chatId = chat.chatId,
-                    onOpenInApp = { chatId ->
-                        openRequests.request(chat.slot, chatId)
-                        DesktopWindow.activate()
-                    },
-                    // Zavírá se tlačítkem okna; šipka zpět by vedla do ničeho.
-                    onClose = close,
-                    showBack = false,
-                    // Profil a komentáře kanálu vedle konverzace, jako v hlavním okně.
-                    sidePanel = true,
-                    onSidePanel = onSidePanel,
-                )
+                // „Otevřít v novém okně" se v okně s chatem nenabízí (LocalInChatWindow).
+                CompositionLocalProvider(LocalInChatWindow provides true) {
+                    BubbleShell(
+                        slot = chat.slot,
+                        chatId = chat.chatId,
+                        onOpenInApp = { chatId ->
+                            openRequests.request(chat.slot, chatId)
+                            DesktopWindow.activate()
+                        },
+                        // Zavírá se tlačítkem okna; šipka zpět by vedla do ničeho.
+                        onClose = close,
+                        showBack = false,
+                        // Profil a komentáře kanálu vedle konverzace, jako v hlavním okně.
+                        sidePanel = true,
+                        onSidePanel = onSidePanel,
+                    )
+                }
             }
         }
     }

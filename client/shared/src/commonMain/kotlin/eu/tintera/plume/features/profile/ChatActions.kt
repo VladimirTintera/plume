@@ -58,6 +58,7 @@ import eu.tintera.plume.resources.call_start_video
 import eu.tintera.plume.resources.chat_add_to_home_screen
 import eu.tintera.plume.resources.chat_open_in_window
 import eu.tintera.plume.resources.open_in_new_24dp
+import eu.tintera.plume.core.platform.LocalInChatWindow
 import eu.tintera.plume.core.platform.chatWindowsSupported
 import eu.tintera.plume.core.platform.openChatWindow
 import eu.tintera.plume.core.accounts.LocalAccount
@@ -223,8 +224,8 @@ internal fun ChatActions(
         } else {
             null
         },
-        // Desktop: chat v samostatném okně (v okně samém ho jen vytáhne dopředu).
-        if (chatWindowsSupported) {
+        // Desktop: chat v samostatném okně; v okně s chatem ne, to už samostatné je.
+        if (chatWindowsSupported && !LocalInChatWindow.current) {
             MenuAction(stringResource(Res.string.chat_open_in_window), Res.drawable.open_in_new_24dp, onClick = { openChatWindow(account.slot, viewModel.chatId) })
         } else {
             null
