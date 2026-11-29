@@ -1,6 +1,11 @@
 package eu.tintera.plume.app.shell
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -347,13 +352,18 @@ private fun BubbleContent(
         LocalPaneBand provides rememberPaneBand(),
         LocalPaneResizeOwners provides owners,
     ) {
-        NavDisplay(
-            entries = rememberDecoratedNavEntries(backStack, decorators, provider),
-            transitionSpec = transitions.forward(),
-            popTransitionSpec = transitions.pop(),
-            predictivePopTransitionSpec = transitions.predictivePop(),
-            onBack = onBack,
-            sceneStrategies = listOf(PaneSceneStrategy { scene -> spec.takeIf { scene == ChatWindowScene } }),
-        )
+        // Plocha okna pod kartami jako v hlavním okně (`AppShell`, široká plocha). Bez ní byla plocha
+        // `surface` z kořene aplikace a lišta stránky s bloky řádků (statistika, kalendář) na ní
+        // svítila tónem stránky, kdežto hlavička konverzace vedle ne.
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
+            NavDisplay(
+                entries = rememberDecoratedNavEntries(backStack, decorators, provider),
+                transitionSpec = transitions.forward(),
+                popTransitionSpec = transitions.pop(),
+                predictivePopTransitionSpec = transitions.predictivePop(),
+                onBack = onBack,
+                sceneStrategies = listOf(PaneSceneStrategy { scene -> spec.takeIf { scene == ChatWindowScene } }),
+            )
+        }
     }
 }
