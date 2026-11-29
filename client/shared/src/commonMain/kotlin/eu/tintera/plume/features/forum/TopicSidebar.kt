@@ -146,15 +146,15 @@ fun TopicSidebarFrame(
     var selected by holder.selected
     val sidebar = layout == ForumLayout.Sidebar
     // Záložky nahoře: tentýž výběr a tatáž úložiště, jen lištu kreslí hlavička konverzace.
-    val tabs = if (layout == ForumLayout.Tabs) rememberTopicTabs(chatId, selected) { selected = it } else null
+    val snackbarHostState = remember { SnackbarHostState() }
+    val tabs = if (layout == ForumLayout.Tabs) rememberTopicTabs(chatId, selected, snackbarHostState) { selected = it } else null
     // Správce může panel vypnout za běhu; pak zbude konverzace, se kterou se položka otevřela.
     val shown = if (sidebar || tabs != null) selected else initialTopicId
     val clearance = LocalWindowControlsClearance.current
     // Zpátky na téma položky: konverzace jiného tématu už nejsou vidět, jejich ViewModely pryč.
     LaunchedEffect(holder, shown, layout) { if (layout != null && shown == initialTopicId) holder.keepOnly(initialTopicId) }
-    // Hlášky správy témat z panelu (odkaz zkopírován, chyba) — konverzace vedle má svůj snackbar
-    // ve vlastním Scaffoldu, kam panel nedosáhne.
-    val snackbarHostState = remember { SnackbarHostState() }
+    // Hlášky správy témat z panelu i záložek (odkaz zkopírován, chyba) jdou do snackbaru rámečku
+    // (`snackbarHostState` výš) — konverzace má svůj ve vlastním Scaffoldu, kam rámeček nedosáhne.
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
             if (sidebar) {
@@ -190,27 +190,30 @@ fun TopicSidebarFrame(
 /**
  * Stav záložek nahoře ([TopicTabs]). ViewModel témat má tentýž klíč jako panel po straně —
  * je to tatáž data — a posun lišty drží rámeček, ne hlavička konverzace, která se s tématem mění.
+ * Správu témat (nabídka po podržení záložky, nové téma) hostí rámeček taky: hlavička se
+ * s tématem skládá znovu a otevřený sheet by s ní zmizel.
  */
 @Composable
-private fun rememberTopicTabs(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit): TopicTabs {
+private fun rememberTopicTabs(chatId: Long, selected: Int?, snackbarHostState: SnackbarHostState, onSelect: (Int?) -> Unit): TopicTabs {
     val viewModel: ForumTopicsViewModel = koinViewModel(key = "forum-sidebar-$chatId", parameters = { parametersOf(chatId) })
     val scroll = rememberScrollState()
-    return remember(viewModel, selected, scroll) { TopicTabs(viewModel, selected, onSelect, scroll) }
+    val onHold = rememberTopicManagement(viewModel, selected, onSelect, snackbarHostState)
+    return remember(viewModel, selected, scroll, onHold) { TopicTabs(viewModel, selected, onSelect, scroll, onHold) }
 }
 
 /**
- * Svislý pruh: „Nové téma" (smí-li uživatel zakládat), „Vše", pak témata v pořadí seznamu témat;
- * stránkuje jako seznam. Podržení tématu otevře tutéž nabídku jako v seznamu témat
- * ([TopicSheets]), jen bez přeskládání připnutých — to je režim seznamu.
+ * Správa témat mimo obrazovku seznamu (panel po straně, záložky nahoře): sheety a potvrzení
+ * z [TopicSheets], hlášky do [snackbarHostState] a výběr právě založeného tématu. Vrací, čím se
+ * otevře nabídka nad tématem (podržení). Přeskládání připnutých tu není — to je režim seznamu.
  */
 @Composable
-private fun TopicSidebar(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit, snackbarHostState: SnackbarHostState) {
-    // Tentýž ViewModel jako seznam témat: stránky, změny po tématech, řazení připnutých.
-    val viewModel: ForumTopicsViewModel = koinViewModel(key = "forum-sidebar-$chatId", parameters = { parametersOf(chatId) })
+private fun rememberTopicManagement(
+    viewModel: ForumTopicsViewModel,
+    selected: Int?,
+    onSelect: (Int?) -> Unit,
+    snackbarHostState: SnackbarHostState,
+): (ForumTopic) -> Unit {
     val state by viewModel.state.collectAsState()
-    val listState = rememberLazyListState()
-    val clearance = LocalWindowControlsClearance.current
-    val label = stringResource(Res.string.forum_sidebar_label)
     var actionsFor by remember { mutableStateOf<ForumTopic?>(null) }
     val scope = rememberCoroutineScope()
     val noticeText = state.notice?.resolve()
@@ -235,9 +238,26 @@ private fun TopicSidebar(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit,
         onDismissActions = { actionsFor = null },
         onReorder = null,
         snackbarHostState = snackbarHostState,
-        // Smazané vybrané téma: zpátky na „Vše", jinak by vedle zůstala konverzace tématu, které není.
+        // Smazané vybrané téma: zpátky na „Vše", jinak by zůstala konverzace tématu, které není.
         onDeleted = { topic -> if (topic.id == selected) onSelect(null) },
     )
+    return remember { { topic: ForumTopic -> actionsFor = topic } }
+}
+
+/**
+ * Svislý pruh: „Nové téma" (smí-li uživatel zakládat), „Vše", pak témata v pořadí seznamu témat;
+ * stránkuje jako seznam. Podržení tématu otevře tutéž nabídku jako v seznamu témat
+ * ([TopicSheets]), jen bez přeskládání připnutých — to je režim seznamu.
+ */
+@Composable
+private fun TopicSidebar(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit, snackbarHostState: SnackbarHostState) {
+    // Tentýž ViewModel jako seznam témat: stránky, změny po tématech, řazení připnutých.
+    val viewModel: ForumTopicsViewModel = koinViewModel(key = "forum-sidebar-$chatId", parameters = { parametersOf(chatId) })
+    val state by viewModel.state.collectAsState()
+    val listState = rememberLazyListState()
+    val clearance = LocalWindowControlsClearance.current
+    val label = stringResource(Res.string.forum_sidebar_label)
+    val openActions = rememberTopicManagement(viewModel, selected, onSelect, snackbarHostState)
 
     // Vybrané téma z odkazu může ležet hluboko — po první stránce se na něj panel posune.
     LaunchedEffect(state.loading) {
@@ -306,14 +326,14 @@ private fun TopicSidebar(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit,
                 label = { SidebarLabel(topic.name) },
                 modifier = Modifier
                     .padding(vertical = ITEM_GAP)
-                    .onHold(stringResource(Res.string.forum_sidebar_topic_actions)) { actionsFor = topic },
+                    .onHold(stringResource(Res.string.forum_sidebar_topic_actions)) { openActions(topic) },
             )
         }
     }
 }
 
 /**
- * Podržení a pravé tlačítko myši nad prvkem, který má vlastní klik (`NavigationRailItem`).
+ * Podržení a pravé tlačítko myši nad prvkem, který má vlastní klik (`NavigationRailItem`, `Tab`).
  * **`contextClickable` tu nejde**: vnitřní `selectable` stisk spotřebuje dřív, než ho vnější klik
  * uvidí, a podržení by se nikdy nespustilo. Gesto se proto čte v průchodu Initial (rodič dřív než
  * potomek) a po podržení se zbytek gesta spotřebuje — puštění tak téma nevybere. Pohyb přes
@@ -321,7 +341,7 @@ private fun TopicSidebar(chatId: Long, selected: Int?, onSelect: (Int?) -> Unit,
  * (CLAUDE.md, „Haptika"). Čtečka obrazovky dostane akci podržení se jménem [label].
  */
 @Composable
-private fun Modifier.onHold(label: String, onHold: () -> Unit): Modifier {
+internal fun Modifier.onHold(label: String, onHold: () -> Unit): Modifier {
     val haptics = LocalHapticFeedback.current
     val currentOnHold by rememberUpdatedState(onHold)
     return this

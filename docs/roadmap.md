@@ -994,7 +994,8 @@ stejně jako záložky. Co zbývá:
   ~~nabídka nad tématem a „Nové téma" v panelu~~ — hotovo („Panel témat po straně"); ~~záložky nahoře (`hasForumTabs`)~~ — hotovo (lišta záložek pod hlavičkou,
   `docs/poznatky/typy-zprav.md`, „Záložky témat nahoře"; ověřit víc témat, desktop a iOS).
 - ~~**Boti s tématy** (`UserTypeBot.hasTopics`, `hasTopicSidebar`)~~ — hotovo: chat s botem se
-  otevírá panelem nebo seznamem témat podle bota, seznam má nahoře „Všechny zprávy"
+  otevírá panelem nebo záložkami v hlavičce podle bota (dřív bez panelu seznamem; seznam z ⋮ má
+  nahoře „Všechny zprávy"; záložky u bota a správa témat v záložkách na emulátoru zatím neověřené)
   (`docs/poznatky/typy-zprav.md`, „Témata v chatu s botem"). Seznam i panel ověřené na emulátoru
   s Notifikátorem; zbývá živá změna rozložení (zapnutí panelu i zákaz zakládání se
   projevily až po restartu — nejspíš šíření na serveru, aplikace bota čte při každém otevření)

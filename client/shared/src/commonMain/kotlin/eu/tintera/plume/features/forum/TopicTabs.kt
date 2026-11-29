@@ -22,9 +22,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import eu.tintera.plume.core.telegram.ForumTopic
 import eu.tintera.plume.core.ui.ForumTopicIcon
 import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.resources.forum_sidebar_all
+import eu.tintera.plume.resources.forum_sidebar_topic_actions
+import eu.tintera.plume.resources.forum_topic_new
+import org.jetbrains.compose.resources.painterResource
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import org.jetbrains.compose.resources.stringResource
@@ -43,6 +52,8 @@ class TopicTabs internal constructor(
     val selected: Int?,
     internal val onSelect: (Int?) -> Unit,
     internal val scroll: ScrollState,
+    /** Podržení záložky tématu: nabídka nad tématem, jako v panelu a seznamu. */
+    internal val onHold: (ForumTopic) -> Unit,
 )
 
 /**
@@ -55,7 +66,8 @@ val LocalTopicTabs = compositionLocalOf<TopicTabs?> { null }
 /**
  * Lišta záložek pod hlavičkou: „Vše" a témata v pořadí seznamu témat, s ikonou tématu a počtem
  * nepřečtených. Standardní záložky M3 s podtržením (návrh A — žádné čipy); roluje do stran
- * a vybranou záložku si posune do obrazu sama.
+ * a vybranou záložku si posune do obrazu sama. Podržení tématu otevře nabídku nad tématem,
+ * a smí-li uživatel zakládat, na konci lišty je „Nové téma" (ikona plus, jako v panelu).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,10 +103,12 @@ fun TopicTabsRow(tabs: TopicTabs, containerColor: Color) {
             onClick = { tabs.onSelect(null) },
             text = { Text(stringResource(Res.string.forum_sidebar_all), maxLines = 1) },
         )
+        val topicActions = stringResource(Res.string.forum_sidebar_topic_actions)
         topics.forEach { topic ->
             Tab(
                 selected = tabs.selected == topic.id,
                 onClick = { tabs.onSelect(topic.id) },
+                modifier = Modifier.onHold(topicActions) { tabs.onHold(topic) },
                 text = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ForumTopicIcon(icon = topic.icon, name = topic.name, isGeneral = topic.isGeneral, size = TAB_ICON)
@@ -102,6 +116,16 @@ fun TopicTabsRow(tabs: TopicTabs, containerColor: Color) {
                         TopicUnreadBadge(topic)
                     }
                 },
+            )
+        }
+        if (state.rights.canCreate) {
+            val newTopic = stringResource(Res.string.forum_topic_new)
+            // Záložka, která nic nevybírá: založené téma se vybere samo (rámeček, `createdTopicId`).
+            Tab(
+                selected = false,
+                onClick = tabs.viewModel::openCreate,
+                modifier = Modifier.semantics { role = Role.Button },
+                icon = { Icon(painterResource(Res.drawable.add_24dp), contentDescription = newTopic) },
             )
         }
     }

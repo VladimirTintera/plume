@@ -16,11 +16,11 @@ class BotTopicsTest {
         assertNull(botForumLayout(hasTopics = false, hasTopicSidebar = false))
     }
 
-    /** Bez panelu seznam, ne záložky: TDLib bota vede jako záložky, ty ale Plume nekreslí. */
+    /** Bez panelu záložky nahoře: TDLib chat s botem vede jako fórum se záložkami. */
     @Test
     fun botSPanelemABezNej() {
         assertEquals(ForumLayout.Sidebar, botForumLayout(hasTopics = true, hasTopicSidebar = true))
-        assertEquals(ForumLayout.List, botForumLayout(hasTopics = true, hasTopicSidebar = false))
+        assertEquals(ForumLayout.Tabs, botForumLayout(hasTopics = true, hasTopicSidebar = false))
     }
 
     @Test
@@ -56,17 +56,17 @@ class BotTopicsTest {
         assertFalse(canReorderPinned(pinned, TopicRights()))
     }
 
+    /** Panel i záložky jsou v konverzaci, takže se bot s tématy seznamem neotevírá nikdy. */
     @Test
-    fun botBezPaneluSeOteviraSeznamemTemat() {
-        assertTrue(summary(ChatKind.Private, isForum = true, botTopicSidebar = false).opensAsTopics)
-        assertFalse(summary(ChatKind.Private, isForum = true, botTopicSidebar = true).opensAsTopics)
-        assertFalse(summary(ChatKind.Private, isForum = false, botTopicSidebar = false).opensAsTopics)
+    fun botSeOteviraKonverzaci() {
+        assertFalse(summary(ChatKind.Private, isForum = true).opensAsTopics)
+        assertFalse(summary(ChatKind.Private, isForum = false).opensAsTopics)
     }
 
     /** `viewAsTopics` od TDLib je u bota vždycky `false` a o otevření nerozhoduje. */
     @Test
     fun uBotaSeViewAsTopicsNepouziva() {
-        assertTrue(summary(ChatKind.Private, isForum = true, viewAsTopics = false).opensAsTopics)
+        assertFalse(summary(ChatKind.Private, isForum = true, viewAsTopics = true).opensAsTopics)
         // Skupina se dál řídí volbou účtu.
         assertFalse(summary(ChatKind.Group, isForum = true, viewAsTopics = false).opensAsTopics)
         assertTrue(summary(ChatKind.Group, isForum = true, viewAsTopics = true).opensAsTopics)
@@ -87,7 +87,6 @@ class BotTopicsTest {
     private fun summary(
         kind: ChatKind,
         isForum: Boolean,
-        botTopicSidebar: Boolean = false,
         viewAsTopics: Boolean = false,
     ) = ChatSummary(
         id = 8875105705,
@@ -109,7 +108,6 @@ class BotTopicsTest {
         activity = null,
         draft = null,
         isForum = isForum,
-        botTopicSidebar = botTopicSidebar,
         viewAsTopics = viewAsTopics,
     )
 }
