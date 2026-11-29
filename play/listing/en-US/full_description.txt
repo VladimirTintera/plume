@@ -1,31 +1,51 @@
-Plume is an unofficial Telegram client. Same chats, same account, in the form Android users know from Google's own apps: Material 3 Expressive, colors from your wallpaper (Material You), smooth motion and a layout that adapts to phones, tablets and unfolded foldables.
+Plume is an unofficial Telegram client. Same chats, same account, in the form Android users know from Google's own apps: Material 3 Expressive, colors from your wallpaper (Material You), smooth motion and a layout that adapts to phones, tablets and unfolded foldables. Plume also comes to your watch and your TV.
 
 CHATS
 • A chat list grouped into clear blocks: pinned, optionally unread, everything else
-• Archive, pin, mute, mark as unread
-• See who is online and who is typing right in the list
+• Folders, archive, pin, mute, mark as unread
+• Several accounts side by side
 • Search chats, public chats and messages across all conversations
+• Create groups and channels, join communities
 
 CONVERSATIONS
 • Replies (also by swiping a message), reactions, editing, forwarding and pinned messages
 • Photos, videos and files, one at a time or as an album
-• Record and play voice messages right in the conversation
-• Stickers (animated too) and emoji with their own picker, favorites and trending sets
-• Unsent text is saved as a draft and waits for you on your other devices too
-• Jump to the first unread message and search inside a conversation
+• Voice messages and video messages, recorded and played right in the conversation
+• Stickers, GIFs and emoji, including animated and custom emoji
+• Polls and quizzes, topics in groups, scheduled and silent messages
 • Formatted text, clickable links, mentions and hashtags, link previews
+• Unsent text is saved as a draft and waits for you on your other devices too
+
+STORIES, BOTS AND CALLS
+• Watch and post stories
+• Bots with buttons, commands and mini apps
+• Voice and video calls
 
 MEDIA
-• Photo and video viewer with zoom and swiping
+• Photo and video viewer with zoom, swiping and picture-in-picture
+• Music playback in the background
 • Save to gallery, share to other apps
 
-AND MORE
-• Notifications that open the right conversation
-• Share into Plume from other apps, with your chats right in the Share menu
-• Active devices overview, signing out devices and logging in on desktop with a QR code
-• Sign in with your phone number or a QR code, including two-step verification
-• Light, dark and system theme
+PRIVACY
+• Secret chats
+• App lock with a PIN or fingerprint, encrypted local database
+• Privacy settings, two-step verification, passkeys and an overview of signed-in devices
 
-Plume is in development and some things are still missing, for example secret chats, calls or creating new groups.
+ON-DEVICE AI (OPTIONAL)
+• Summaries, reply suggestions, scam warnings and photo descriptions
+• Runs on your device. Models are downloaded only when you ask, and nothing is sent to an AI service
+
+WATCH AND TV
+• Wear OS: chat list, conversations with replies, reactions and voice messages, tiles and complications
+• Android TV: chat list with folders, conversations, channels as a feed, photos, video, music, stories and voice search
+• Watch and TV sign in on their own with a QR code and don't need the phone app
+
+AND MORE
+• Notifications by chat type, with exceptions and quiet hours
+• Share into Plume from other apps, with your chats right in the Share menu
+• Sign in with your phone number or a QR code
+• Light, dark and system theme, text size, app language
+
+Plume is in active development and some things are still missing.
 
 Plume uses the Telegram API and the TDLib library. It is not an official Telegram app and is not affiliated with Telegram in any way. Your account and messages stay on Telegram's servers; Plume is just another app to access them.
