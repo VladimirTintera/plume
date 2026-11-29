@@ -733,8 +733,9 @@ snadno na to uživatel narazí.
   mazání zpráv"). ~~Výchozí doba pro nové chaty~~ — hotovo (Nastavení → Obecné → Soukromí;
   samotný zápis ověřený není, mění účet). Ve skupině ověřené (vlastník).
 - ~~**Překlad zprávy**~~ (`translateMessageText`) — hotovo, sheet z nabídky nad zprávou
-  (`docs/poznatky/konverzace-akce.md`, „Překlad zprávy"). ~~Volba cílového jazyka~~ — hotovo. Zbývá překlad celého chatu
-  (`UpdateChatIsTranslatable`, Premium). ~~Skrýt „Přeložit" u zprávy, která už je v jazyce
+  (`docs/poznatky/konverzace-akce.md`, „Překlad zprávy"). ~~Volba cílového jazyka~~ — hotovo. ~~Překlad celého chatu~~ — hotovo v telefonu
+  bez Premium (`docs/poznatky/konverzace-akce.md`, „Překlad celého chatu v telefonu"); serverový
+  (`UpdateChatIsTranslatable`, Premium) Plume nevolá. ~~Skrýt „Přeložit" u zprávy, která už je v jazyce
   překladu~~ — hotovo (rozpoznání jazyka v zařízení; na iOS jen přeložené). ~~**Shrnutí od serveru**~~ (`summarizeMessage`)
   — hotovo, „Shrnout" v nabídce nad zprávou (`docs/poznatky/konverzace-akce.md`, „Shrnutí od serveru"). Samotné shrnutí
   ověřené NENÍ: testovací účet bez Premium dostane hned `SUMMARY_FLOOD_PREMIUM`.

@@ -528,6 +528,24 @@ class ConversationViewModel(
     fun translateOnServer() = translation.translateOnServer()
     fun copyTranslation() = translation.copyTranslation()
 
+    /** Překlad celého chatu v telefonu — viz [ConversationChatTranslation]. */
+    private val chatTranslation: ConversationChatTranslation = ConversationChatTranslation(
+        chatId = chatId,
+        state = _state,
+        scope = viewModelScope,
+        account = accountSettings,
+        translator = onDeviceTranslator,
+        detector = languageDetector,
+        target = translation::translationTarget,
+        logger = logger,
+    ).also { it.restore() }
+    /** Jde chat přeložit v telefonu (Android s ML Kit)? */
+    val canTranslateChat: Boolean get() = chatTranslation.available
+    fun translateChat() = chatTranslation.start()
+    fun stopChatTranslation() = chatTranslation.stop()
+    fun toggleChatTranslationOriginal() = chatTranslation.toggleOriginal()
+    fun downloadChatTranslationModels() = chatTranslation.downloadMissing()
+
     /** Akce u zprávy a posudky modelu (termíny, podvod) — viz [ConversationMessageContext]. */
     private val messageContext: ConversationMessageContext = ConversationMessageContext(
         chatId = chatId,

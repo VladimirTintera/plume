@@ -529,6 +529,45 @@ text neodchází na server. Volba se pamatuje pro další překlady, výchozí j
   výzvy, hned), vypnutí zpět na server. **Neověřeno**: nerozpoznaný jazyk a nepodporovaný pár
   v praxi (logika je jen přeložená), iOS (přepínač tam není).
 
+### Překlad celého chatu v telefonu
+
+⋮ v konverzaci → „Přeložit chat" (vedle shrnutí): text zpráv v načteném okně se v bublinách vymění
+za překlad z ML Kit a nad konverzací stojí pruh „Přeloženo v telefonu · ťuknutím zobrazíte
+originál" (`ConversationChatTranslation`, `ChatTranslationBar`, testy `ConversationChatTranslationTest`).
+Nic neodchází na server a nechce to Premium — překlad chatu od Telegramu (`toggleChatIsTranslatable`)
+ho chce. Jen tam, kde je překladač v telefonu (Android); jinde se položka nekreslí.
+
+- **Výměna jen v blocích seznamu** (`withTranslations` v `conversationItems`, vedle mizejících
+  médií). `state.messages` zůstávají v originále, takže kopírování, úprava, odpověď i citace berou
+  originál. Formátování se ztratí (překlad neví, kam ho dát); odkazy, zmínky, hashtagy a příkazy,
+  které překlad nechal doslova, zůstanou klikací na novém místě (`carryLinks`).
+- **Překládá se jen okno** (`state.messages`) a s každou dotaženou stránkou, novou nebo upravenou
+  zprávou to, co přibylo (`collectLatest` nad zprávami; hotové si pamatuje id → text, ze kterého se
+  překládalo, takže úprava přeloží znovu). Celá historie ne.
+- **Jazyk každé zprávy zvlášť** (`LanguageDetector`): zpráva v cílovém jazyce zůstane, chat se
+  smíšenými jazyky jde. Krátká PŘÍCHOZÍ zpráva, kterou rozpoznání nepozná („ok"), dostane jazyk,
+  který v chatu převládá; odchozí ne — vlastní „Jo" by se „přeložilo" z cizího jazyka.
+- **Cílový jazyk je tentýž jako u překladu jedné zprávy** (`translationTarget`); změní-li se
+  v sheetu „Přeložit", chat se přeloží znovu do nového.
+- **Chybějící balíček pruh nabídne a jmenuje ten, který opravdu chybí.** Napřed hlásil jazyk
+  zprávy, takže u anglické zprávy bez českého balíčku tvrdil „chybí angličtina" (ta je v ML Kit
+  vestavěná). Teď zdroj i cíl proti `downloadedPacks` + vestavěná angličtina. Stažení až ťuknutím
+  (~40 MB na jazyk), během něj indikátor místo ikony.
+- **Zapnutí se pamatuje pro chat** (`AccountSettings.translatedChats`, po účtech jako zamčené chaty,
+  `null` dokud se čte); po otevření se obnoví, křížek ho vypne a zapomene.
+- **Chat s ochranou obsahu přeložit jde** — na rozdíl od překladu jedné zprávy, který stojí na
+  `canCopy`: tady nic neodchází z telefonu a nic přeloženého nejde zkopírovat (kopírování bere
+  originál a ochrana ho dál blokuje).
+- **Test s odběrem na pozadí: `runCurrent`, ne `advanceUntilIdle`.** Část odebírá zprávy napořád,
+  proto v testu běží v `backgroundScope` — a `advanceUntilIdle` úlohy na pozadí nepouští, takže
+  překlad v testu vůbec nezačal a vypadalo to jako chyba v kódu.
+- **Ověřeno na emulátoru** (`Plume_Barvy`, česky, „Plume test moderace"): anglická zpráva v bublině
+  česky, české zprávy beze změny; přepnutí na originál a zpět ťuknutím na pruh; obnova po vynuceném
+  zastavení aplikace; vypnutí křížkem a „Přeložit chat" zpět v ⋮; po smazání českého balíčku
+  (Nastavení → Úložiště) pruh „Chybí jazykové balíčky · Čeština", stažení ťuknutím a překlad.
+  **Neověřené**: chat s víc cizími jazyky naráz, dlouhý chat (rychlost překladu při rolování),
+  nepodporovaný cíl (`zh-TW`) na zařízení, ochrana obsahu na zařízení.
+
 ## Shrnutí od serveru
 
 „Shrnout" v nabídce nad dlouhou zprávou otevře tentýž sheet jako překlad, jen s jinými texty

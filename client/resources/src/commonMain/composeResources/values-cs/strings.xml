@@ -5417,4 +5417,13 @@
         <item quantity="other">%1$d zpráv v exportu není, protože je nejde uložit (ochrana obsahu nebo mizející média).</item>
     </plurals>
     <string name="chat_export_html_language">cs</string>
+    <string name="chat_translate">Přeložit chat</string>
+    <string name="chat_translation_title">Přeloženo v telefonu</string>
+    <string name="chat_translation_subtitle">%1$s · ťuknutím zobrazíte originál</string>
+    <string name="chat_translation_original_title">Zobrazen originál</string>
+    <string name="chat_translation_original_subtitle">Ťuknutím zobrazíte překlad</string>
+    <string name="chat_translation_missing_title">Chybí jazykové balíčky</string>
+    <string name="chat_translation_missing">%1$s · ťuknutím stáhnete (~40 MB)</string>
+    <string name="chat_translation_unsupported">Do jazyka %1$s telefon překládat neumí</string>
+    <string name="chat_translation_stop">Vypnout překlad</string>
 </resources>

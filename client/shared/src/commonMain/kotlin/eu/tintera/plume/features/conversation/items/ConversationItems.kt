@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.features.conversation.withTranslations
 import eu.tintera.plume.core.ai.VOICE_SUMMARY_MIN_SECONDS
 import eu.tintera.plume.ui.model.delivery
 import eu.tintera.plume.ui.model.Delivery
@@ -42,7 +43,8 @@ import eu.tintera.plume.features.conversation.rowPlacements
  * v `docs/architektura-konverzace.md`.
  */
 internal fun conversationItems(state: ConversationState, expired: Set<Long> = emptySet()): List<ConversationItem> {
-    val messages = state.messages.withExpiredNotices(expired)
+    // Překlad chatu v telefonu jen v blocích: `state.messages` (kopírování, úprava) zůstávají v originále.
+    val messages = state.messages.withExpiredNotices(expired).withTranslations(state.chatTranslation)
     return buildItems(if (messages === state.messages) state else state.copy(messages = messages))
 }
 
