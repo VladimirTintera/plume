@@ -1118,9 +1118,33 @@ most `WidgetBridge`, dokument `WidgetDocument`, motiv `WidgetTheme`), WebView je
 - **Výška**: pevná od bota, jinak podle obsahu (`ResizeObserver` → zpráva `size`), vždy
   50–600; změřená se pamatuje v procesu (`WidgetHeights`), aby položka při scrollu zpátky
   nezačínala na zástupné výšce. Čas v bublině není, takže `contentSafeAreaInset` je nula.
-- **Gesta**: svislý tah po widgetu posouvá konverzaci (WebView bez rolovatelného obsahu tah
-  nevezme — ověřeno). Podržení otevře nabídku nad zprávou; vlastní podržení WebView (výběr,
-  nabídka odkazu) je vypnuté. Jemné dělení podle `touch-action` (vodorovný tah widgetu) není.
+- **Kotva změny výšky** (`setResizeAnchor`, zpráva `anchor`): obrácený seznam konverzace sám
+  drží SPODNÍ okraj — zpráva nad kotvou seznamu roste nahoru. To je `'bottom'` a nic se nedělá.
+  Výchozí `'top'` (bublina roste dolů) vyrovná seznam posunem o přírůstek ve stejném snímku
+  (`keepWidgetTop` v `ConversationScrolling.kt`, `dispatchRawDelta`; kladně = obsah dolů), přes
+  `LocalWidgetResize` z `ConversationContent`. Neposouvá se, když seznam stojí dole (dno drží jako
+  u nové zprávy, jinak by rostoucí widget zajel pod vstupní pole) a když horní okraj zprávy není
+  v okně. Ověřeno sondou: `'top'` — widget i zprávy nad ním stojí, zprávy pod ním sjedou;
+  `'bottom'` — spodek i zprávy pod ním stojí, widget roste nahoru.
+- **Gesta podle CSS `touch-action`** (Bot API, „Gestures"; `WidgetGestureClaims`): svislý tah
+  patří chatu vždycky (stránka dostane `pointercancel`), `pan-y` si bere vodorovný tah a `none`
+  i podržení; `auto` nechá oboje chatu (odpověď tahem, nabídka nad zprávou). První pohyb přes práh
+  dotyku rozhodne za celý stisk; prvních 20 dp od začátku widgetu si nárokovat nejde (gesto zpět).
+  - **Nárok se zná PŘEDEM, ne z `pointerdown`.** Hlášení ze stránky při stisku jde přes most
+    a přišlo až PO prvním pohybu (naměřeno 25 ms pozdě) — tah se rozhodl podle starého nároku
+    a vzala ho odpověď tahem. Skript proto hlásí obdélníky prvků s vlastním `touch-action` po
+    každé změně rozložení (`claims`, `MutationObserver` a `ResizeObserver`, nejvýš 64) a WebView
+    nárok čte v bodě stisku (`claimAt`); hlášení z `pointerdown` je jen oprava.
+  - **Vodorovný tah na nárokovaném prvku**: WebView rodiči zakáže zachytávání
+    (`requestDisallowInterceptTouchEvent`), takže se nespustí odpověď tahem ani posun.
+  - **Podržení na prvku s `none`** WebView sám nevydá (jeho podržení je vypnuté kvůli nabídce),
+    takže ho aplikace doručí stránce jako `contextmenu` na místo stisku (`hold`) a nabídku nad
+    zprávou neotevře.
+  - **iOS dělení podle `touch-action` nemá** (jen přeložené): rozpoznávače gest tam běží souběžně
+    a nárok nečtou — tah i podržení jdou jako dřív chatu.
+  - Ověřeno sondou (Fold): tah do strany po `pan-y` dostal widget (`dx=223`) bez odpovědi tahem,
+    tah mimo něj odpověď spustil, podržení `none` → `contextmenu` bez nabídky, svislý tah
+    začatý na `pan-y` posunul konverzaci a stránka dostala `pointercancel`.
 - **Kopie zprávy v nabídce widget NESPOUŠTÍ** (`ItemWidgets.host() == null`): druhé WebView by
   pustilo kód bota podruhé i s dotazy na pozadí. Je tam karta stejné výšky — stejná jako na
   desktopu, který WebView nemá.
@@ -1130,6 +1154,12 @@ most `WidgetBridge`, dokument `WidgetDocument`, motiv `WidgetTheme`), WebView je
 - **Stav**: `chatData` a statický `publicData` přichází úpravou zprávy (`updateMessageContent`),
   sdílený `publicData` dotazem `getWidgetPublicData`, jen když o to widget požádal
   (`watchPublicData`), je na obrazovce a aplikace v popředí, v periodě od serveru.
+  - **Jeden dotaz na SDÍLENÝ widget, ne na zprávu** (Bot API: „one poll per shared widget,
+    whatever the number of messages showing it"). `ChatWidget.widgetId` nese id sdíleného widgetu
+    a konverzace drží pro každé id jeden sdílený tok (`ConversationWidgets.watchPublicData`,
+    `shareIn` s `WhileSubscribed` a posledním stavem pro zprávu, která se připojí později).
+    `getWidgetPublicData` ale chce ZPRÁVU, takže se ptá přes tu, která začala sledovat první.
+    Ověřeno sondou: dvě zprávy se stejným sdíleným widgetem na obrazovce, dotaz jednou za 30 s.
 - **Bot API widgety běžným botům NEPUSTÍ** (od 13. 11. 2026 po hlášení o spouštění kódu bez
   ťuknutí): `sendWidget` testovacího bota vrátí `INPUT_MEDIA_WIDGET_NOT_ALLOWED`. Skutečnou
   zprávu s widgetem si tedy nevyrobíme.

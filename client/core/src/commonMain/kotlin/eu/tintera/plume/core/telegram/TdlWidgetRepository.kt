@@ -73,7 +73,7 @@ internal fun MessageWidget.toChatWidget(): ChatWidget = ChatWidget(
     height = height,
     publicData = publicData.ifEmpty { null },
     chatData = chatData.ifEmpty { null },
-    isShared = widgetId != 0L,
+    widgetId = widgetId,
     captionAbove = showCaptionAboveMedia,
     canSendQueries = canSendQueries,
     canSendBackgroundQueries = canSendBackgroundQueries,

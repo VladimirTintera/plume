@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.widget
 
+import kotlinx.serialization.json.JsonArray
 import eu.tintera.plume.core.telegram.ChatWidget
 import eu.tintera.plume.core.telegram.WidgetErrorCode
 import kotlinx.serialization.json.Json
@@ -84,6 +85,12 @@ internal class WidgetBridge(
                 ?.let { WidgetCommand.OpenTelegramLink(it) }
             "haptic" -> haptic(message)
             "watch" -> message.boolean("on")?.takeIf { widget.isShared || !it }?.let { WidgetCommand.WatchPublicData(it) }
+            "anchor" -> message.boolean("bottom")?.let { WidgetCommand.ResizeAnchor(bottom = it) }
+            "claims" -> WidgetCommand.ClaimRegions(claimRegions(message))
+            "gesture" -> WidgetCommand.Gesture(
+                horizontal = message.boolean("h") == true,
+                hold = message.boolean("hold") == true,
+            )
             else -> null
         }
     }
@@ -178,7 +185,51 @@ internal sealed interface WidgetCommand {
     data class Haptic(val kind: WidgetHaptic) : WidgetCommand
 
     data class WatchPublicData(val on: Boolean) : WidgetCommand
+
+    /** `setResizeAnchor`: při změně výšky zůstane na místě spodní ([bottom]), jinak horní okraj. */
+    data class ResizeAnchor(val bottom: Boolean) : WidgetCommand
+
+    /**
+     * Co si právě stisknutý prvek nárokuje podle CSS `touch-action`: [horizontal] vodorovný tah
+     * (`pan-y`, `none`), [hold] podržení (`none`). Svislý tah patří chatu vždycky.
+     */
+    data class Gesture(val horizontal: Boolean, val hold: Boolean) : WidgetCommand
+
+    /** Kde ve widgetu leží prvky s vlastním `touch-action` — WebView podle nich rozhodne už při stisku. */
+    data class ClaimRegions(val regions: List<WidgetClaimRegion>) : WidgetCommand
 }
+
+/**
+ * Prvek s vlastním `touch-action` v CSS pixelech widgetu (= dp): [horizontal] si bere vodorovný
+ * tah, [hold] podržení; [depth] hloubka v DOM — u vnořených prvků rozhoduje ten nejhlubší.
+ */
+internal data class WidgetClaimRegion(
+    val left: Int,
+    val top: Int,
+    val width: Int,
+    val height: Int,
+    val horizontal: Boolean,
+    val hold: Boolean,
+    val depth: Int,
+)
+
+/** `{"r":[[left,top,width,height,bity,hloubka],…]}`; bit 1 vodorovný tah, bit 2 podržení. Nejvýš 64. */
+private fun claimRegions(message: JsonObject): List<WidgetClaimRegion> =
+    (message["r"] as? JsonArray).orEmpty().take(MAX_CLAIM_REGIONS).mapNotNull { item ->
+        val values = (item as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.intOrNull } ?: return@mapNotNull null
+        if (values.size < 6) return@mapNotNull null
+        WidgetClaimRegion(
+            left = values[0],
+            top = values[1],
+            width = values[2],
+            height = values[3],
+            horizontal = values[4] and 1 != 0,
+            hold = values[4] and 2 != 0,
+            depth = values[5],
+        )
+    }
+
+private const val MAX_CLAIM_REGIONS = 64
 
 /** Haptika widgetu převedená na slovník aplikace (`core/ui/Haptics.kt`). */
 internal enum class WidgetHaptic { Light, Strong, Success, Failure, Selection }
@@ -226,6 +277,9 @@ internal fun statePayload(publicData: String?, chatData: String?): JsonObject = 
     put("publicData", publicData?.let(::JsonPrimitive) ?: JsonNull)
     put("chatData", chatData?.let(::JsonPrimitive) ?: JsonNull)
 }
+
+/** Podržení prvku, který si ho nárokuje (`touch-action: none`) — stránka dostane `contextmenu`. */
+internal fun holdPayload(): JsonObject = buildJsonObject { put("t", "hold") }
 
 internal fun activePayload(active: Boolean): JsonObject = buildJsonObject {
     put("t", "active")

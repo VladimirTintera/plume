@@ -22,7 +22,7 @@ class WidgetBridgeTest {
         height = 0,
         publicData = null,
         chatData = null,
-        isShared = isShared,
+        widgetId = if (isShared) 42L else 0L,
         captionAbove = false,
         canSendQueries = canSendQueries,
         canSendBackgroundQueries = canSendBackgroundQueries,
@@ -36,6 +36,16 @@ class WidgetBridgeTest {
 
     private fun request(id: Int = 1, data: String = "vote:1", wallet: Boolean = false) =
         """{"t":"request","id":$id,"data":"$data","wallet":$wallet}"""
+
+    /** `setResizeAnchor` jde aplikaci; nárok gest podle `touch-action` taky (bez ťuknutí, nic nedělá). */
+    @Test
+    fun kotvaANarokGest() {
+        val bridge = bridge()
+        assertEquals(WidgetCommand.ResizeAnchor(bottom = true), bridge.handle("""{"t":"anchor","bottom":true}"""))
+        assertEquals(WidgetCommand.ResizeAnchor(bottom = false), bridge.handle("""{"t":"anchor","bottom":false}"""))
+        assertEquals(WidgetCommand.Gesture(horizontal = true, hold = true), bridge.handle("""{"t":"gesture","h":true,"hold":true}"""))
+        assertEquals(WidgetCommand.Gesture(horizontal = false, hold = false), bridge.handle("""{"t":"gesture"}"""))
+    }
 
     @Test
     fun dotazPoTuknutiProjde() {
