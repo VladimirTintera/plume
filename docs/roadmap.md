@@ -957,8 +957,8 @@ zpráva `MessageUnpaidMessagesAllowedByLink` má větu. Co zbývá:
 - ~~**Odkaz na psaní zdarma**~~ — hotovo: přepínač v „Můj QR kód" u účtu s placenými zprávami
   (`docs/poznatky/hledani-a-zakladani-chatu.md`); neověřeno, testovací účty placené zprávy nemají.
   Trvalý odkaz (`UserLink.canGetPermanentLink`) Plume nenabízí.
-- **Citace z článku** (`InputTextQuote.richTexts`) — citace v nabídce nad zprávou u článků
-  (`MessageRichMessage`) zatím není.
+- ~~**Citace z článku** (`InputTextQuote.richTexts`)~~ — hotovo (`docs/poznatky/konverzace-akce.md`,
+  „Citace z článku"); ověřit citaci přes média a tabulky, iOS a desktop.
 - **Drobnosti:** ~~smazání dárku~~ (hotovo z karty dárku ve zprávě, neověřeno na skutečném
   dárku; `docs/poznatky/typy-zprav.md`, „Dárek"), motiv sdílení
   profilu (`setProfileShareTheme`), stažení a vklad sběratelského dárku do TON

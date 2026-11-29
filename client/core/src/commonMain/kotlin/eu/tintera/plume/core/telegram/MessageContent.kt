@@ -756,18 +756,17 @@ internal suspend fun Message.captionBody(
  * zpráva v konverzaci ([captionBody]) i rozepsaná odpověď bota ([pendingBody]).
  */
 internal suspend fun RichMessage.articleBody(hideSensitive: Boolean): MessageBody =
-    blocks.toRichBody(
-        RichMediaLabels(
-            photo = getString(Res.string.media_photo),
-            video = getString(Res.string.media_video),
-            gif = getString(Res.string.content_gif),
-            audio = getString(Res.string.content_audio),
-            voice = getString(Res.string.conversation_voice_message),
-            file = getString(Res.string.content_file),
-        ),
-        isFull = isFull,
-        hideSensitive = hideSensitive,
-    )
+    blocks.toRichBody(richMediaLabels(), isFull = isFull, hideSensitive = hideSensitive)
+
+/** Slova za média článku v aktuálním jazyce — text bubliny i citace z něj ([toRichQuoteSource]). */
+internal suspend fun richMediaLabels() = RichMediaLabels(
+    photo = getString(Res.string.media_photo),
+    video = getString(Res.string.media_video),
+    gif = getString(Res.string.content_gif),
+    audio = getString(Res.string.content_audio),
+    voice = getString(Res.string.conversation_voice_message),
+    file = getString(Res.string.content_file),
+)
 
 /**
  * Text rozepsané odpovědi bota. TDLib ji posílá jen jako `messageText` nebo `messageRichMessage`;

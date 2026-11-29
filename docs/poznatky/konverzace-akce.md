@@ -270,6 +270,41 @@ na iOS. Dlouhý stisk v SEZNAMU dál otevírá nabídku — o gesto se nedělí,
   kolem něj, pak kdekoli. Úryvek, který v textu není, znamená odpověď na celou zprávu, ne chybu.
 - **Strop 1024 znaků** (`MAX_QUOTE_LENGTH`, server `message_reply_quote_length_max`): delší výběr
   se zkrátí na začátek, i ten je platný úryvek.
+
+#### Citace z článku
+
+Z článku (`MessageRichMessage`) se cituje stejně — označením v kopii a „Citovat" — ale TDLib
+chce úryvek jinak (`inputTextQuote.rich_texts`, TDLib 1.8.69; `articleQuoteInput`
+v `core/telegram/ArticleQuote.kt`, testy `ArticleQuoteTest`). Dřív se `rich_texts` posílalo
+prázdné, z článku nebylo co vzít (`quotableText` u něj vrací `null`) a odpověď mířila na celý
+článek.
+
+- **Citace je po kusech článku, ne jeden text.** Jeden `RichText` za každý citovaný text článku
+  (odstavec, nadpis, položka, buňka, popisek, podpis citace), v pořadí; krajní smějí být
+  useknuté, prostřední celé; nejvýš 32 kusů a 1024 znaků. `text` TDLib u neprázdných `rich_texts`
+  ignoruje — nese úryvek, jak ho vidí uživatel (koncept citaci ukáže stejně).
+- **Bublina kreslí článek jako JEDEN text** (odrážky, volné řádky, „[Fotka]"), takže se výběr
+  převádí zpátky: průchod `RichWriter` u každého citovatelného textu zapíše jeho rozsah
+  (`QuotableSpan`, `toRichQuoteSource`), repository článek převede znovu se STEJNÝMI slovy za média
+  (`richMediaLabels`) a z dočteného celého článku, když ho bublina ukazuje (`cachedFullArticle`),
+  a výběr rozřízne. Co leží mimo texty (odrážka, „[Fotka]", oddělovač buněk), odpadne.
+- **`position` se u článku počítá jinak** než v textu bubliny: v textu ze VŠECH citovatelných
+  textů spojených koncem řádku (dokumentace TDLib). Ověřeno serverem: úryvek za nadpisem „Test
+  citace z článku" (20 znaků) a „První odstavec má " měl `position: 39`.
+- **Formátování jen povolené**: tučné, kurzíva, podtržení, přeškrtnutí, spoiler, indexy, datum,
+  vlastní emoji a vzorec (`quoteSlice`). Odkaz, kód, zmínka zůstanou jen jako text. Vlastní emoji
+  a vzorec se citují celé, i když výběr zasáhne jen jejich kus.
+- **Došlá citace z článku má `textQuote.text` prázdný** a úryvek nese v `rich_texts`; Plume ho
+  spojí koncem řádku (`quoteText`). Bez toho se citace z článku kreslila jako odpověď na celou
+  zprávu (prázdný text citace = „necitováno").
+- **Citovatelné texty Plume zná, jak je kreslí bublina** — bloky, které bublina nekreslí (kotva,
+  tlačítka, mapa, vložená stránka) ani blokový vzorec mezi ně nepočítá. Kdyby je TDLib počítal,
+  posune se `position` u úryvku za nimi (server ji zatím přijal).
+- **Ověřeno na emulátoru a serverem** (článek od testovacího bota `sendRichMessage`, odpověď
+  z Plume): výběr přes tučné slovo, odkaz a první položku seznamu; Bot API u odpovědi vrátilo
+  `quote.rich_texts` se dvěma kusy (tučné zachované, odkaz jako text, odrážka pryč)
+  a `position: 39`; Plume citaci v odpovědi kreslí úryvkem. **Neověřeno:** citace přes médium
+  s popiskem a tabulku, dočtený celý článek, iOS a desktop.
 - **Ověřeno na emulátoru (Fold, složený) i na serveru**: Bot API u odeslané zprávy vrátilo
   `quote: {text, position: 24, is_manual: true}`; odpověď bota s `reply_parameters.quote` se
   nakreslila s úryvkem; koncept s citací přežil odchod z chatu.

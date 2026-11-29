@@ -100,6 +100,17 @@ internal fun Array<PageBlock>.toRichBody(
     return writer.build(isPartial = !isFull)
 }
 
+/**
+ * Text článku, jak ho kreslí bublina, a citovatelné texty v něm ([QuotableSpan]) — pro citaci
+ * úryvku z článku ([articleQuoteInput]). Stejný průchod a stejné [labels] jako [toRichBody],
+ * jinak by úryvek označený v bublině ležel jinde.
+ */
+internal fun Array<PageBlock>.toRichQuoteSource(labels: RichMediaLabels): Pair<String, List<QuotableSpan>> {
+    val writer = RichWriter(labels, hideSensitive = false, spacious = false)
+    forEach { writer.block(it, indent = "") }
+    return writer.quoteSource()
+}
+
 private class RichWriter(
     private val labels: RichMediaLabels,
     private val hideSensitive: Boolean,
@@ -108,6 +119,19 @@ private class RichWriter(
     private val text = StringBuilder()
     private val entities = mutableListOf<MessageEntity>()
     private val media = mutableListOf<ArticleMedia>()
+
+    /** Citovatelné texty v pořadí, v jakém je čte TDLib ([QuotableSpan]). */
+    private val quotables = mutableListOf<QuotableSpan>()
+
+    fun quoteSource(): Pair<String, List<QuotableSpan>> = text.toString() to quotables.toList()
+
+    /** [rich] jednoho citovatelného textu bloku; zapíše, kde v textu leží. */
+    private fun quotable(richText: RichText?) {
+        if (richText == null) return
+        val start = text.length
+        rich(richText)
+        quotables += QuotableSpan(start, text.length, richText)
+    }
 
     /** Koláž, uvnitř které se právě píše; `null` mimo ni. */
     private var group: Int? = null
@@ -183,17 +207,17 @@ private class RichWriter(
 
     fun block(block: PageBlock, indent: String) {
         when (block) {
-            is PageBlockTitle -> line(indent) { styled(MessageEntityType.Bold) { rich(block.title) } }
-            is PageBlockSubtitle -> line(indent) { styled(MessageEntityType.Italic) { rich(block.subtitle) } }
+            is PageBlockTitle -> line(indent) { styled(MessageEntityType.Bold) { quotable(block.title) } }
+            is PageBlockSubtitle -> line(indent) { styled(MessageEntityType.Italic) { quotable(block.subtitle) } }
             is PageBlockHeader -> heading(block.header, indent)
             is PageBlockSubheader -> heading(block.subheader, indent)
             is PageBlockSectionHeading -> heading(block.text, indent)
-            is PageBlockKicker -> line(indent) { styled(MessageEntityType.Bold) { rich(block.kicker) } }
-            is PageBlockParagraph -> line(indent) { rich(block.text) }
-            is PageBlockPreformatted -> line(indent) { styled(MessageEntityType.Code(block = true)) { rich(block.text) } }
-            is PageBlockFooter -> line(indent) { styled(MessageEntityType.Italic) { rich(block.footer) } }
-            is PageBlockThinking -> line(indent) { styled(MessageEntityType.Italic) { rich(block.text) } }
-            is PageBlockAuthorDate -> line(indent) { styled(MessageEntityType.Italic) { rich(block.author) } }
+            is PageBlockKicker -> line(indent) { styled(MessageEntityType.Bold) { quotable(block.kicker) } }
+            is PageBlockParagraph -> line(indent) { quotable(block.text) }
+            is PageBlockPreformatted -> line(indent) { styled(MessageEntityType.Code(block = true)) { quotable(block.text) } }
+            is PageBlockFooter -> line(indent) { styled(MessageEntityType.Italic) { quotable(block.footer) } }
+            is PageBlockThinking -> line(indent) { styled(MessageEntityType.Italic) { quotable(block.text) } }
+            is PageBlockAuthorDate -> line(indent) { styled(MessageEntityType.Italic) { quotable(block.author) } }
             is PageBlockMathematicalExpression -> line(indent) { styled(MessageEntityType.Code()) { text.append(block.expression) } }
             is PageBlockDivider -> line(indent) { text.append(DIVIDER) }
             is PageBlockList -> list(block, indent)
@@ -207,14 +231,14 @@ private class RichWriter(
             is PageBlockPullQuote -> {
                 newLine()
                 styled(MessageEntityType.Quote(expandable = false)) {
-                    rich(block.text)
+                    quotable(block.text)
                     credit(block.credit)
                 }
             }
             is PageBlockExpandableBlockQuote -> {
                 newLine()
                 styled(MessageEntityType.Quote(expandable = true)) {
-                    rich(block.text)
+                    quotable(block.text)
                     credit(block.credit)
                 }
             }
@@ -230,14 +254,14 @@ private class RichWriter(
                         row.forEachIndexed { i, cell ->
                             if (i > 0) text.append(CELL_SEPARATOR)
                             if (cell.isHeader) {
-                                styled(MessageEntityType.Bold) { rich(cell.text) }
+                                styled(MessageEntityType.Bold) { quotable(cell.text) }
                             } else {
-                                rich(cell.text)
+                                quotable(cell.text)
                             }
                         }
                     }
                 } }
-                line(indent) { styled(MessageEntityType.Italic) { rich(block.caption) } }
+                line(indent) { styled(MessageEntityType.Italic) { quotable(block.caption) } }
             }
             is PageBlockPhoto -> media(
                 labels.photo,
@@ -304,7 +328,7 @@ private class RichWriter(
     /** Blok za odrážkou: text bez vlastního nového řádku, jinak jako samostatný blok. */
     private fun inline(block: PageBlock) {
         when (block) {
-            is PageBlockParagraph -> rich(block.text)
+            is PageBlockParagraph -> quotable(block.text)
             else -> {
                 continueLine = true
                 block(block, indent = "")
@@ -321,7 +345,7 @@ private class RichWriter(
             newLine()
             if (!text.endsWith("\n\n")) text.append('\n')
         }
-        line(indent) { styled(MessageEntityType.Bold) { rich(richText) } }
+        line(indent) { styled(MessageEntityType.Bold) { quotable(richText) } }
         afterHeading = spacious
     }
 
@@ -330,7 +354,7 @@ private class RichWriter(
         val start = text.length
         text.append('\n').append(CREDIT_DASH)
         val before = text.length
-        styled(MessageEntityType.Italic) { rich(credit) }
+        styled(MessageEntityType.Italic) { quotable(credit) }
         if (text.length == before) text.setLength(start)
     }
 
@@ -346,7 +370,7 @@ private class RichWriter(
             text.append(' ')
             val captionStart = text.length
             // Popisek média kurzívou: pod fotkou by jinak splynul s textem článku.
-            styled(MessageEntityType.Italic) { rich(caption?.text) }
+            styled(MessageEntityType.Italic) { quotable(caption?.text) }
             if (text.length == before + 1) text.setLength(before)
             if (shown != null) {
                 media += ArticleMedia(
@@ -371,7 +395,7 @@ private class RichWriter(
     }
 
     private fun caption(caption: PageBlockCaption?, indent: String) {
-        line(indent) { styled(MessageEntityType.Italic) { rich(caption?.text) } }
+        line(indent) { styled(MessageEntityType.Italic) { quotable(caption?.text) } }
     }
 
     /** Formátovaný text. Co vykreslit neumíme (ikona, tlačítko), vypadne; text zůstane. */

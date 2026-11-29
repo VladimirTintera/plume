@@ -1622,10 +1622,16 @@ class TdlConversationRepository(
         val external = externalReplies.value[chatId]?.takeIf { it.messageId == messageId }
         val sourceChatId = external?.fromChatId ?: chatId
         val inputQuote = quote?.let {
-            val original = client.getMessage(chatId = sourceChatId, messageId = messageId).toResult()
-                .getOrNull()?.content?.quotableText()
-            original?.let { text -> quoteInput(text, it) }
-                ?: null.also { logger.w { "Citovaný úryvek se ve zprávě $messageId nenašel, odpovídám na celou." } }
+            val message = client.getMessage(chatId = sourceChatId, messageId = messageId).toResult().getOrNull()
+            when (val content = message?.content) {
+                // Článek: úryvek z textu bubliny po kusech článku (dočtený celý, když ho bublina ukazuje).
+                is MessageRichMessage -> {
+                    val (rendered, spans) = (message.cachedFullArticle() ?: content.message).blocks
+                        .toRichQuoteSource(richMediaLabels())
+                    articleQuoteInput(rendered, spans, it)
+                }
+                else -> content?.quotableText()?.let { text -> quoteInput(text, it) }
+            } ?: null.also { logger.w { "Citovaný úryvek se ve zprávě $messageId nenašel, odpovídám na celou." } }
         }
         if (external != null) {
             return InputMessageReplyToExternalMessage(
@@ -3510,7 +3516,7 @@ class TdlConversationRepository(
                 ?.takeIf { it.chatId == chatId }
                 ?.quote
                 ?.takeIf { it.isManual }
-                ?.text?.text
+                ?.quoteText()
                 ?.takeIf { it.isNotEmpty() },
             isService = content.serviceText(isChannelPost) != null,
             upgradeLink = content.upgradeLink(),
@@ -3590,7 +3596,7 @@ class TdlConversationRepository(
         val origin = origin?.toForwardOrigin()
         val sourceChat = chatId.takeIf { it != 0L }
         val name = origin?.name ?: sourceChat?.let { resolveSender(it)?.title }
-        val text = quote?.text?.text?.takeIf { it.isNotBlank() }
+        val text = quote?.quoteText()?.takeIf { it.isNotBlank() }
         // Obsah z jiného chatu nese jen `origin`; příspěvek kanálu se pozná z něj.
         val description = if (text == null) {
             content?.previewTextOrNull(isOutgoing = false, isChannelPost = this.origin is MessageOriginChannel)
