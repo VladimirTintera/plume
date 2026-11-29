@@ -104,6 +104,21 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.window.Dialog
+import androidx.tv.material3.Button
+import eu.tintera.plume.core.stories.StoryKey
+import eu.tintera.plume.core.telegram.customEmojiIdOf
+import org.jetbrains.compose.resources.StringResource
+import eu.tintera.plume.resources.story_reaction_failed
+import eu.tintera.plume.resources.story_reply_failed
+import eu.tintera.plume.resources.story_reply_hint
+import eu.tintera.plume.resources.story_reply_sent
+import eu.tintera.plume.resources.tv_action_reply
+import eu.tintera.plume.resources.tv_reply_send
+import eu.tintera.plume.resources.tv_story_hold_hint
+import eu.tintera.plume.resources.tv_story_reply_title
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
 
@@ -275,7 +290,8 @@ private const val READ_SHARE = 0.6f
  * Prohlížeč příběhů ovladačem. Příběh stojí uprostřed na výšku (9 : 16), autoři i jejich příběhy
  * se při otevření zmrazí (`StoriesState` z `core`, tentýž jako na telefonu): šipky vlevo
  * a vpravo jdou na předchozí a další příběh (za posledním autora na dalšího autora), nahoru
- * a dolů rovnou na předchozího a dalšího autora, OK pozastaví, Zpět zavře.
+ * a dolů rovnou na předchozího a dalšího autora, OK pozastaví, Zpět zavře. Podržení OK
+ * u cizího příběhu otevře nabídku: rychlé reakce a Odpovědět (zpráva do chatu s autorem).
  *
  * - **Zhlédnutí**: `openStory` při přechodu na příběh, `closeStory` při odchodu (i zavření, přes
  *   aplikační scope). Bez nich se zhlédnutí nepočítá a lem zůstane barevný.
@@ -312,6 +328,27 @@ fun StoriesViewerScreen(startChatId: Long, onClose: () -> Unit) {
     }
 
     var paused by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // Reakce, které jde na příběh dát; vlastní emoji ne (rychlá řada je kreslí jen jako znak).
+    val reactions by produceState(emptyList<String>()) {
+        value = stories.availableReactions().getOrDefault(emptyList()).filter { customEmojiIdOf(it) == null }.take(MAX_QUICK_REACTIONS)
+    }
+    // Nabídka podržením OK a psaní odpovědi; obojí příběh pozastaví (nic neodjede pod rukama).
+    var menuOpen by remember { mutableStateOf(false) }
+    var replyTo by remember { mutableStateOf<StoryKey?>(null) }
+    // Podržené OK už nabídku otevřelo: puštění OK pak pauzu nepřepne.
+    var longPressed by remember { mutableStateOf(false) }
+    // Krátké oznámení dole (odpověď odeslána, reakce se nepovedla); zmizí samo.
+    var notice by remember { mutableStateOf<StringResource?>(null) }
+    LaunchedEffect(notice) {
+        if (notice != null) {
+            delay(NOTICE_MS)
+            notice = null
+        }
+    }
+    val page = current?.let { state.pages[it] }
+    // Reagovat a odpovídat jde jen na cizí příběh, který je k dispozici.
+    val canInteract = page != null && !page.isOwn && page.isAvailable && (page.canBeReplied || reactions.isNotEmpty())
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     BoxWithConstraints(
@@ -321,8 +358,24 @@ fun StoriesViewerScreen(startChatId: Long, onClose: () -> Unit) {
             .focusRequester(focus)
             .focusable()
             .onPreviewKeyEvent { event ->
+                val code = event.nativeKeyEvent.keyCode
+                // OK: krátké stisknutí pozastaví (až při puštění), podržené otevře nabídku.
+                // Pauza se proto přepíná na KeyUp — na KeyDown by podržení příběh napřed pozastavilo.
+                if (code == AndroidKeyEvent.KEYCODE_DPAD_CENTER || code == AndroidKeyEvent.KEYCODE_ENTER) {
+                    when (event.type) {
+                        KeyEventType.KeyDown -> if (event.nativeKeyEvent.repeatCount > 0 && !longPressed && canInteract) {
+                            longPressed = true
+                            menuOpen = true
+                        }
+                        KeyEventType.KeyUp -> {
+                            if (!longPressed) paused = !paused
+                            longPressed = false
+                        }
+                    }
+                    return@onPreviewKeyEvent true
+                }
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (event.nativeKeyEvent.keyCode) {
+                when (code) {
                     AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_MEDIA_PREVIOUS, AndroidKeyEvent.KEYCODE_MEDIA_REWIND -> {
                         paused = false
                         state = state.previous()
@@ -344,7 +397,7 @@ fun StoriesViewerScreen(startChatId: Long, onClose: () -> Unit) {
                         state = if (state.poster + 1 < state.posters.size) state.showPoster(state.poster + 1) else state.copy(closed = true)
                         true
                     }
-                    AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER, AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+                    AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
                         paused = !paused
                         true
                     }
@@ -370,9 +423,22 @@ fun StoriesViewerScreen(startChatId: Long, onClose: () -> Unit) {
                 androidx.compose.runtime.key(current, state.restart) {
                     StoryPage(
                         page = state.pages[current],
-                        paused = paused,
+                        paused = paused || menuOpen || replyTo != null,
                         onFinished = { state = state.next() },
                         progressOf = { progress -> StoryHeader(poster, state.storyIndex(state.poster), progress, state.pages[current]?.postedAt ?: 0) },
+                    )
+                }
+                // Vlastní reakce na příběhu vpravo nahoře pod hlavičkou: je vidět, že se uložila.
+                page?.chosenReaction?.takeIf { customEmojiIdOf(it) == null }?.let { emoji ->
+                    Text(
+                        emoji,
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 72.dp, end = 16.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.55f))
+                            .padding(8.dp),
                     )
                 }
                 if (paused) {
@@ -394,8 +460,120 @@ fun StoriesViewerScreen(startChatId: Long, onClose: () -> Unit) {
                 StoryEdgeHint(Res.drawable.chevron_right_24dp)
             }
         }
+        // Že podržení OK nabízí reakce a odpověď, by se jinak nikdo nedozvěděl.
+        if (canInteract) {
+            Text(
+                stringResource(Res.string.tv_story_hold_hint),
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = SAFE_HORIZONTAL, bottom = SAFE_VERTICAL),
+            )
+        }
+        notice?.let { text ->
+            Text(
+                stringResource(text),
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = SAFE_VERTICAL + 16.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.75f))
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+        }
+    }
+    val closeMenu = {
+        menuOpen = false
+        longPressed = false
+        runCatching { focus.requestFocus() }
+        Unit
+    }
+    if (menuOpen && page != null && current != null) {
+        val key = current
+        StoryActionsDialog(
+            reactions = reactions,
+            chosen = page.chosenReaction,
+            canReply = page.canBeReplied,
+            onReact = { emoji ->
+                closeMenu()
+                // Táž reakce znovu ji sundá, jako u zpráv.
+                val target = emoji.takeIf { it != page.chosenReaction }
+                scope.launch {
+                    stories.react(key.posterChatId, key.storyId, target)
+                        .onSuccess { state.pages[key]?.let { shown -> state = state.copy(pages = state.pages + (key to shown.copy(chosenReaction = target))) } }
+                        .onFailure { notice = Res.string.story_reaction_failed }
+                }
+            },
+            onReply = {
+                closeMenu()
+                replyTo = key
+            },
+            onDismiss = closeMenu,
+        )
+    }
+    replyTo?.let { key ->
+        TextInputDialog(
+            title = stringResource(Res.string.tv_story_reply_title),
+            header = null,
+            initial = "",
+            hint = stringResource(Res.string.story_reply_hint),
+            sendLabel = stringResource(Res.string.tv_reply_send),
+            failedText = stringResource(Res.string.story_reply_failed),
+            onSend = { text -> stories.reply(key.posterChatId, key.storyId, text).onSuccess { notice = Res.string.story_reply_sent } },
+            onDismiss = {
+                replyTo = null
+                runCatching { focus.requestFocus() }
+            },
+        )
     }
 }
+
+/**
+ * Nabídka u příběhu (podržení OK): řada rychlých reakcí (vybraná podbarvená, znovu ji sundá)
+ * a Odpovědět, když autor odpovědi dovolí. Jako nabídka nad zprávou v konverzaci.
+ */
+@Composable
+private fun StoryActionsDialog(
+    reactions: List<String>,
+    chosen: String?,
+    canReply: Boolean,
+    onReact: (String) -> Unit,
+    onReply: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss, properties = WideDialog) {
+        DialogPanel {
+            val first = remember { FocusRequester() }
+            LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+            if (reactions.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    reactions.forEachIndexed { index, emoji ->
+                        Surface(
+                            onClick = { onReact(emoji) },
+                            modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
+                            shape = ClickableSurfaceDefaults.shape(CircleShape),
+                            colors = ClickableSurfaceDefaults.colors(
+                                containerColor = if (emoji == chosen) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            ),
+                        ) {
+                            Text(emoji, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(10.dp))
+                        }
+                    }
+                }
+            }
+            if (canReply) {
+                if (reactions.isNotEmpty()) Spacer(Modifier.height(20.dp))
+                Button(onClick = onReply, modifier = if (reactions.isEmpty()) Modifier.focusRequester(first) else Modifier) {
+                    Text(stringResource(Res.string.tv_action_reply))
+                }
+            }
+        }
+    }
+}
+
+/** Jak dlouho je vidět oznámení dole (odpověď odeslána, reakce se nepovedla). */
+private const val NOTICE_MS = 3_000L
 
 /**
  * Obsah jednoho příběhu a jeho průběh. [progressOf] kreslí hlavičku s průběhem nahoře na kartě

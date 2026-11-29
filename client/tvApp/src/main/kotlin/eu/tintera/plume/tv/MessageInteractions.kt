@@ -318,8 +318,7 @@ private fun MessageActionsDialog(
 
 /**
  * Odpověď ([replyTo]) nebo nová zpráva (`null`, bez citace; ve vlákně komentářů jde kořeni):
- * citace, pole a Odeslat. Pole dostane fokus hned, takže naskočí systémová klávesnice
- * televize (na Google TV i s diktováním z ovladače); OK na klávesnici rovnou odešle.
+ * citace, pole a Odeslat. Pole a odesílání je [TextInputDialog] (bere ho i odpověď na příběh).
  */
 @Composable
 private fun ReplyDialog(
@@ -330,10 +329,51 @@ private fun ReplyDialog(
     editing: ChatMessage? = null,
     onDismiss: () -> Unit,
 ) {
+    TextInputDialog(
+        title = stringResource(
+            when {
+                editing != null -> Res.string.tv_edit_title
+                replyTo != null -> Res.string.tv_reply_title
+                else -> Res.string.tv_compose_title
+            },
+        ),
+        header = replyTo?.let { { QuoteCard(it, chatTitle) } },
+        initial = editing?.text.orEmpty(),
+        hint = stringResource(Res.string.tv_reply_hint),
+        sendLabel = stringResource(if (editing != null) Res.string.tv_edit_save else Res.string.tv_reply_send),
+        failedText = stringResource(if (editing != null) Res.string.tv_edit_failed else Res.string.tv_send_failed),
+        onSend = { text ->
+            if (editing != null) {
+                if (text == editing.text) Result.success(Unit) else state.edit(editing, text)
+            } else {
+                state.send(text, replyTo?.id)
+            }
+        },
+        onDismiss = onDismiss,
+    )
+}
+
+/**
+ * Dialog s polem pro text: nadpis, [header] (citace), pole s mikrofonem a tlačítko. Pole dostane
+ * fokus hned, takže naskočí systémová klávesnice televize (na Google TV i s diktováním
+ * z ovladače); OK na klávesnici rovnou odešle. [onSend] dostane oříznutý text; po úspěchu se
+ * dialog zavře, po chybě ukáže [failedText] a zůstane.
+ */
+@Composable
+internal fun TextInputDialog(
+    title: String,
+    header: (@Composable () -> Unit)?,
+    initial: String,
+    hint: String,
+    sendLabel: String,
+    failedText: String,
+    onSend: suspend (String) -> Result<Unit>,
+    onDismiss: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     // Kurzor na konec předvyplněného textu: s holým řetězcem stál na začátku a dopsat
     // k upravované zprávě slovo chtělo napřed dojet šipkami na konec (ověřeno na emulátoru).
-    var value by remember { editing?.text.orEmpty().let { mutableStateOf(TextFieldValue(it, TextRange(it.length))) } }
+    var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     val text = value.text
     var sending by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -342,12 +382,7 @@ private fun ReplyDialog(
             sending = true
             failed = false
             scope.launch {
-                val result = if (editing != null) {
-                    if (text.trim() == editing.text) Result.success(Unit) else state.edit(editing, text.trim())
-                } else {
-                    state.send(text.trim(), replyTo?.id)
-                }
-                result.onSuccess { onDismiss() }.onFailure { failed = true }
+                onSend(text.trim()).onSuccess { onDismiss() }.onFailure { failed = true }
                 sending = false
             }
         }
@@ -366,19 +401,10 @@ private fun ReplyDialog(
     LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
     Dialog(onDismissRequest = onDismiss, properties = WideDialog) {
         DialogPanel {
-            Text(
-                stringResource(
-                    when {
-                        editing != null -> Res.string.tv_edit_title
-                        replyTo != null -> Res.string.tv_reply_title
-                        else -> Res.string.tv_compose_title
-                    },
-                ),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            if (replyTo != null) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            if (header != null) {
                 Spacer(Modifier.height(12.dp))
-                QuoteCard(replyTo, chatTitle)
+                header()
             }
             Spacer(Modifier.height(20.dp))
             var focused by remember { mutableStateOf(false) }
@@ -446,7 +472,7 @@ private fun ReplyDialog(
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             if (text.isEmpty()) {
-                                Text(stringResource(Res.string.tv_reply_hint), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+                                Text(hint, style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
                             }
                             inner()
                         }
@@ -455,15 +481,11 @@ private fun ReplyDialog(
             }
             if (failed) {
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(if (editing != null) Res.string.tv_edit_failed else Res.string.tv_send_failed),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.error,
-                )
+                Text(failedText, style = MaterialTheme.typography.bodyMedium, color = colors.error)
             }
             Spacer(Modifier.height(20.dp))
             Button(onClick = send, enabled = text.isNotBlank() && !sending, modifier = Modifier.focusRequester(sendButton)) {
-                Text(stringResource(if (editing != null) Res.string.tv_edit_save else Res.string.tv_reply_send))
+                Text(sendLabel)
             }
         }
     }
@@ -659,5 +681,5 @@ private val TV_REACTION_CHIP = ReactionChipMetrics(
 )
 
 /** Kolik rychlých reakcí nabídka ukáže; víc se do řady na televizi nevejde. */
-private const val MAX_QUICK_REACTIONS = 7
+internal const val MAX_QUICK_REACTIONS = 7
 
