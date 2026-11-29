@@ -385,7 +385,9 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 ## Řada akcí přehrávače
 
 - **Šipka dolů vysune pod průběhem řadu tlačítek** (`PlayerActions` ve `VideoPlayerScreen`):
-  Předchozí, Další, Rychlost, Kvalita (jen má-li video víc kvalit), Zobrazit v chatu. Šipkami
+  Předchozí, Další, Kapitoly (jen s osnovou v popisku), Rychlost, Kvalita (jen má-li video víc
+  kvalit), Popisek (jen když se do lišty nevešel), Zobrazit v chatu. Sedm tlačítek se na šířku
+  nemusí vejít, řada proto roluje (`horizontalScroll`, zaostřené si dosune samo). Šipkami
   do strany se mezi nimi chodí, OK je spustí, šipka nahoru nebo Zpět řadu zavře a fokus vrátí
   na přehrávač. Dřív přehrávač tlačítka neměl vůbec a šipka dolů nedělala nic; o kvalitě za
   šipkou nahoru se nikdo nedozvěděl. V liště vpravo je trvale nápověda „⌄ Další možnosti"
@@ -406,7 +408,9 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   `MEDIA_NEXT`) přidá právě hrající, Předchozí ho vrátí. Nové spuštění videa i zavření
   přehrávače historii zahodí. Totéž dělá tlačítko „předchozí" na ovladači (`MEDIA_PREVIOUS`),
   dřív ho přehrávač nebral a `MediaSession` jen vrátila video na začátek.
-- **Další zešedne, když ve frontě nic není** (`enabled = false`, tlačítko pak fokus nebere).
+- **Další zešedne, když ve frontě nic není, a fokus ho přeskočí** (`focusProperties { canFocus =
+  enabled }`). Samotné `enabled = false` z tv-material tlačítko zaostřitelné nechá: šipka na něm
+  uvízla a OK nic nedělalo (ověřeno na emulátoru).
 - **Rychlost přepíná dokola 1× → 1,25× → 1,5× → 2× → 0,75×** (`nextSpeed`, testy
   `PlayerSpeedTest`), bez dialogu — na televizi je to rychlejší než výběr. Číslo podle jazyka
   aplikace („1,25" / „1.25", `NumberFormat` s `LocalConfiguration`). Drží ji `TvNavigation`
@@ -425,6 +429,38 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   posledního videa; `MEDIA_PREVIOUS` na dohraném videu ho pustí od začátku. Video s víc
   kvalitami (tlačítko Kvalita) a Zobrazit v chatu z Rozkoukaných videí jen v logice.
   **Na Shieldu neověřené.**
+
+## Kapitoly, číslice, konec a celý popisek
+
+- **Kapitoly z časů v popisku** (`videoChapters`, `VideoChapters.kt`, testy `VideoChaptersTest`):
+  časy hledá TDLib sám a dává je jako entity `MessageEntityType.MediaTimestamp` — i v popisku,
+  který poslal bot, přestože Bot API v `caption_entities` nic nevrátí (ověřeno na emulátoru:
+  „0:00 Úvod / 0:20 … / 1:05 Závěr" se rozpoznalo). Z textu se tedy nic neparsuje, k času se
+  jen vezme zbytek jeho řádku jako název (oddělovače kolem, „0:00 – Úvod", „Úvod (0:00)", se
+  odříznou). Kapitoly jsou až od dvou různých časů v délce videa: jeden čas v popisku osnova
+  není, časy za koncem se zahodí. Popisek se čte ze zprávy, kterou si přehrávač dočítá pro
+  hlavičku (`rememberVideoOrigin`).
+- **Kde jsou vidět:** předěly v průběhu (3dp mezery přes přehranou část i podklad, jako
+  YouTube), nad průběhem vlevo název kapitoly, ve které se stojí (při přetáčení ta, kam se
+  míří), v náhledu přetáčení „0:38 · Seznam chatů" (`tv_time_chapter`) a tlačítko Kapitoly
+  v řadě akcí: dialog s osnovou, hrající kapitola zaškrtnutá a zaostřená, OK na ni skočí.
+- **Číslice 0–9 míří na 0–90 % délky** (jako YouTube), ale stejně jako šipky jen posouvají cíl
+  přetáčení s náhledem a skočí se až na OK — číslice se na ovladači mačkají omylem snadno.
+- **„Konec 21:34" vpravo nad průběhem** (`tv_player_ends_at`): kdy video dohraje při právě
+  nastavené rychlosti; jen u videí od minuty (u krátkého by zabíralo místo). Česky „Konec",
+  ne „Skončí v/ve" — předložka by se musela řídit číslem hodiny.
+- **Popisek**: v liště zůstává na dva řádky; když se nevešel (`hasVisualOverflow`), je v řadě
+  akcí tlačítko Popisek a dialog s celým textem. Odstavce jsou cíle fokusu (zaostřený plně,
+  ostatní tlumeně), jinak by holý text na televizi šipkami rolovat nešel.
+- **Dialogy (kvalita, kapitoly, popisek) jsou vlastní okna**: pojistka proti úniku fokusu
+  a záznam o ztrátě fokusu okna je po dobu dialogu vynechávají (`dialogOpen`), zavření dialogu
+  zavře i řadu akcí a vrátí fokus na přehrávač.
+- **Ověřeno 29. 11. 2026** na `Plume_TV_Play` na 75s videu od testovacího bota s osnovou
+  v popisku: předěly v průběhu, „Úvod" a „Konec 19:22" nad průběhem, popisek oříznutý; dvě
+  šipky vpravo — náhled „0:38 · Seznam chatů"; číslice 8 — cíl „0:59 · Procházení dolů", OK
+  skočí; řada akcí s Kapitolami a Popiskem, dialog kapitol s „Závěr" zaškrtnutým, výběr
+  „Seznam chatů" skočí na 0:20 („Konec" se přepočítal); dialog popisku s celým textem, Zpět ho
+  zavře i s řadou a OK pak pozastaví video. **Na Shieldu neověřené.**
 
 ## Odkud video je (hlavička přehrávače)
 

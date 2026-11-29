@@ -5303,6 +5303,10 @@
     <string name="tv_player_next">Další</string>
     <string name="tv_player_speed">Rychlost %1$s×</string>
     <string name="tv_player_quality">Kvalita %1$s</string>
+    <string name="tv_player_chapters">Kapitoly</string>
+    <string name="tv_player_caption">Popisek</string>
+    <string name="tv_player_ends_at">Konec %1$s</string>
+    <string name="tv_time_chapter">%1$s · %2$s</string>
     <string name="tv_up_next_cancel">Zrušit</string>
     <string name="tv_dream_empty">Zatím tu nejsou žádné fotky. V nastavení spořiče vyberte chat s fotkami.</string>
     <string name="tv_dream_settings_title">Fotky pro spořič obrazovky</string>

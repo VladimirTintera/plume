@@ -638,13 +638,8 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
    fokus, který z přehrávače neuteče (zaseknuté ovládání na Shieldu), přetáčení s potvrzením
    OK / zrušením Zpět, stažená část v průběhu, hlavička s chatem, odesílatelem a dnem (u videa
    bez popisku název souboru) a řada akcí pod šipkou dolů (Předchozí, Další, Rychlost, Kvalita,
-   Zobrazit v chatu). Zbývá (podle užitku):
-   - **kapitoly z časů v popisku** („0:00 Úvod, 2:15 Demo"; Telegram je značí jako entity
-     `MediaTimestamp`): značky v průběhu, název kapitoly v náhledu přetáčení, položka Kapitoly
-     v řadě akcí,
-   - **číslice 0–9 na ovladači** skočí na 0–90 % videa (jako YouTube), taky přes potvrzení OK,
-   - **kdy video skončí** („Skončí ve 21:34") vedle délky,
-   - **celý popisek** — dnes je oříznutý na dva řádky; panel z řady akcí,
+   Zobrazit v chatu). Kapitoly z časů v popisku, číslice 0–9 pro skok, „Konec 21:34" a celý
+   popisek v dialogu hotové taky. Zbývá:
    - **obraz v obraze** — video v rohu a procházení chatů; velký zásah do přehrávače i navigace,
    - titulky.
 2. ~~**Kanály jako feed a komentáře**~~ — hotovo (mřížka karet 16 : 9 podle návodu Google,

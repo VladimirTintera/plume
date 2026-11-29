@@ -36,21 +36,29 @@ import org.koin.compose.koinInject
  * Odkud video je, pro hlavičku přehrávače: chat a zpráva s videem. Odesílatel je jen ve skupině
  * (v soukromém chatu a kanálu je jasný z názvu chatu), [timestamp] je čas odeslání zprávy.
  */
-class VideoOrigin(val chatId: Long, val info: ChatInfo, val senderName: String?, val timestamp: Int)
+class VideoOrigin(
+    val chatId: Long,
+    val info: ChatInfo,
+    val senderName: String?,
+    val timestamp: Int,
+    /** Kapitoly z časů v popisku zprávy ([videoChapters]); prázdné = video kapitoly nemá. */
+    val chapters: List<VideoChapter> = emptyList(),
+)
 
 /**
  * Dočte k videu chat a zprávu ([VideoRequest] nese jen id). `null`, dokud se neví, nebo když
  * se chat nepodařilo načíst; zpráva sama je nepovinná (bez ní hlavička jen bez data).
  */
 @Composable
-fun rememberVideoOrigin(chatId: Long, messageId: Long): VideoOrigin? {
+fun rememberVideoOrigin(chatId: Long, messageId: Long, durationMs: Long): VideoOrigin? {
     val conversations = koinInject<ConversationRepository>()
     val origin by produceState<VideoOrigin?>(null, chatId, messageId) {
         value = null
         val info = conversations.chatInfo(chatId).getOrNull() ?: return@produceState
         val message = conversations.message(chatId, messageId).getOrNull()
         val sender = message?.senderName?.takeIf { info.kind == ChatKind.Group && it.isNotBlank() }
-        value = VideoOrigin(chatId, info, sender, message?.timestamp ?: 0)
+        val chapters = message?.let { videoChapters(it.text, it.entities, durationMs) }.orEmpty()
+        value = VideoOrigin(chatId, info, sender, message?.timestamp ?: 0, chapters)
     }
     return origin
 }
