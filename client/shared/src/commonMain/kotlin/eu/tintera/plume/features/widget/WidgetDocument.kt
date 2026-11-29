@@ -93,7 +93,9 @@ private fun baseCss(dark: Boolean): String =
  * widget kdy udělat (ťuknutí, dotazy na pozadí), rozhoduje aplikace ([WidgetBridge]) — kód bota
  * běží ve stejné stránce a skript by obešel.
  *
- * Peněženka TON chybí (`wallet: null`), `setResizeAnchor` se přijme, ale nic nemění.
+ * Peněženka TON chybí (`wallet: null`). `setResizeAnchor` jde aplikaci (`anchor`), která podle
+ * něj drží při změně výšky horní nebo spodní okraj bubliny. Při každém stisku skript ohlásí, co si
+ * prvek pod prstem nárokuje podle CSS `touch-action` (`gesture`; Bot API, „Gestures").
  */
 internal const val WIDGET_SHIM = """(function(){
 'use strict';
@@ -195,7 +197,10 @@ TW = {
     if (typeof url !== 'string' || url.length > 256 || url.indexOf('https://t.me/') !== 0) throw new TypeError('Invalid Telegram URL');
     post({ t: 'tglink', url: url });
   },
-  setResizeAnchor: function (anchor) { if (anchor !== 'top' && anchor !== 'bottom') throw new TypeError('anchor must be top or bottom'); },
+  setResizeAnchor: function (anchor) {
+    if (anchor !== 'top' && anchor !== 'bottom') throw new TypeError('anchor must be top or bottom');
+    post({ t: 'anchor', bottom: anchor === 'bottom' });
+  },
   ready: function () { if (!readySent) { readySent = true; post({ t: 'ready' }); } },
   onEvent: function (type, handler) {
     if (typeof handler !== 'function') return;
@@ -248,6 +253,9 @@ function receive(m) {
       applyVars();
       emit('themeChanged');
       break;
+    case 'hold':
+      hold();
+      break;
     case 'active':
       if (st.active !== !!m.v) {
         st.active = !!m.v;
@@ -258,11 +266,57 @@ function receive(m) {
   }
 }
 Object.defineProperty(window, '__plumeWidget', { value: Object.freeze({ receive: receive }), writable: false, configurable: false });
+function claimOf(el) {
+  for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+    var ta = '';
+    try { ta = getComputedStyle(n).touchAction || ''; } catch (e) {}
+    if (ta && ta !== 'auto' && ta !== 'manipulation') {
+      if (ta.indexOf('none') >= 0) return { h: true, hold: true };
+      if (ta.indexOf('pan-y') >= 0 && ta.indexOf('pan-x') < 0) return { h: true, hold: false };
+      return { h: false, hold: false };
+    }
+  }
+  return { h: false, hold: false };
+}
+var holdX = 0, holdY = 0;
+document.addEventListener('pointerdown', function (e) {
+  holdX = e.clientX; holdY = e.clientY;
+  var c = claimOf(e.target);
+  post({ t: 'gesture', h: c.h, hold: c.hold });
+}, { capture: true, passive: true });
+// Podržení prvku s `touch-action: none` hlásí aplikace (WebView ho sám nevydá, jeho podržení je
+// vypnuté kvůli nabídce nad zprávou); skript ho doručí jako `contextmenu` na místo stisku.
+function hold() {
+  var el = document.elementFromPoint(holdX, holdY);
+  if (!el || !claimOf(el).hold) return;
+  try { el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: holdX, clientY: holdY })); } catch (e) {}
+}
+var claimTimer = 0;
+function scanClaims() {
+  claimTimer = 0;
+  var out = [];
+  var all = document.body ? document.body.getElementsByTagName('*') : [];
+  for (var i = 0; i < all.length && out.length < 64; i++) {
+    var el = all[i], ta = '';
+    try { ta = getComputedStyle(el).touchAction || ''; } catch (e) {}
+    if (!ta || ta === 'auto' || ta === 'manipulation') continue;
+    var c = ta.indexOf('none') >= 0 ? 3 : (ta.indexOf('pan-y') >= 0 && ta.indexOf('pan-x') < 0 ? 1 : 0);
+    var r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    var depth = 0;
+    for (var n = el; n; n = n.parentElement) depth++;
+    out.push([Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), c, depth]);
+  }
+  post({ t: 'claims', r: out });
+}
+function scheduleClaims() { if (!claimTimer) claimTimer = setTimeout(scanClaims, 50); }
+try { new MutationObserver(scheduleClaims).observe(document.documentElement, { attributes: true, childList: true, subtree: true }); } catch (e) {}
 var lastHeight = -1;
 function measure() {
   var root = document.documentElement;
   var h = Math.ceil(root.getBoundingClientRect().height);
   if (h !== lastHeight) { lastHeight = h; post({ t: 'size', h: h }); }
+  scheduleClaims();
 }
 function observe() {
   measure();

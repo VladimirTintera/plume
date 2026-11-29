@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.features.widget.LocalWidgetResize
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveable
 import eu.tintera.plume.ui.components.chatTitle
@@ -126,6 +127,13 @@ internal fun BoxScope.ConversationContent(
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val photoDescriptions by viewModel.photoDescriptions.collectAsStateWithLifecycle()
     val revealMax = with(LocalDensity.current) { TIME_COLUMN_WIDTH.toPx() }
+    // Kotva výšky widgetu (`setResizeAnchor`), viz keepWidgetTop.
+    val density = LocalDensity.current
+    val widgetResize = remember(listState, density) {
+        { messageId: Long, change: Dp, anchorBottom: Boolean ->
+            if (!anchorBottom) listState.keepWidgetTop(messageId, with(density) { change.toPx() })
+        }
+    }
     val revealSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val timesPin = remember { TimesPin() }
     when {
@@ -278,6 +286,7 @@ internal fun BoxScope.ConversationContent(
               LocalVideoDownload provides videoDownload,
               LocalSelectionDragTargets provides selectionTargets.takeIf { state.selection != null },
               LocalMessageTextSize provides (textZoom.preview ?: LocalMessageTextSize.current),
+              LocalWidgetResize provides widgetResize,
           ) {
           // Na široké ploše zprávy ve sloupci uprostřed; scroll zůstává přes celou plochu.
           ConversationColumn { inset ->

@@ -973,10 +973,10 @@ stejně jako záložky. Co zbývá:
 - ~~**Widgety ve zprávách** (`MessageWidget`)~~ — hotovo: WebView se sandboxem na Androidu
   a iOS, most `TelegramWidget` (profil 1), desktop a kopie v nabídce kreslí kartu s popiskem
   (`docs/poznatky/typy-zprav.md`, „Widgety ve zprávách"). Zbývá: ověřit iOS a skutečný widget
-  ze serveru (Telegram je běžným botům zatím nepouští), sdílený widget a dotazování jeho stavu
-  (jeden dotaz na sdílený widget místo jednoho na zprávu), kotva změny výšky
-  (`setResizeAnchor('bottom')` se přijme, ale nic nemění), vodorovné tahy podle `touch-action`,
-  peněženka TON (`wallet`, spadá pod „Vědomě mimo") a widget na desktopu.
+  ze serveru (Telegram je běžným botům zatím nepouští), ~~jeden dotaz na sdílený widget,
+  kotva změny výšky, vodorovné tahy a podržení podle `touch-action`~~ (hotovo na Androidu, sondou;
+  na iOS gesta podle `touch-action` nejsou), peněženka TON (`wallet`, spadá pod „Vědomě mimo")
+  a widget na desktopu.
 - ~~**Přepis zvuku ze souboru** (`recognizeSpeechInFile`)~~ — hotovo: náhled hlasovky jde
   přepsat a poslat jako text (`docs/poznatky/zvuk.md`, „Nahrávání"). Zbývá ověřit skutečný
   přepis (chce Premium nebo zkušební přepisy).

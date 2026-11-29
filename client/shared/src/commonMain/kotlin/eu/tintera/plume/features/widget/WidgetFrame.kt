@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.widget
 
+import eu.tintera.plume.core.webview.WidgetGestureClaims
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,6 +121,9 @@ internal fun WidgetFrame(
     var booted by remember(document) { mutableStateOf(false) }
     var watching by remember(document) { mutableStateOf(false) }
     var polledPublicData by remember(messageId) { mutableStateOf<String?>(null) }
+    val claims = remember(document) { WidgetGestureClaims() }
+    var anchorBottom by remember(document) { mutableStateOf(false) }
+    val resize = LocalWidgetResize.current
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val currentTheme by rememberUpdatedState(theme)
@@ -148,8 +153,20 @@ internal fun WidgetFrame(
                 }
                 is WidgetCommand.Resize -> {
                     val measured = command.height.toInt()
+                    val before = widgetHeight(currentWidget.height, contentHeight)
                     contentHeight = measured
                     WidgetHeights[heightKey] = measured
+                    val change = widgetHeight(currentWidget.height, measured) - before
+                    // Kotvu drží seznam konverzace (jen ten ví, kde zpráva leží); viz LocalWidgetResize.
+                    if (change != 0.dp) resize?.invoke(messageId, change, anchorBottom)
+                }
+                is WidgetCommand.ResizeAnchor -> anchorBottom = command.bottom
+                is WidgetCommand.ClaimRegions -> claims.regions = command.regions.map {
+                    WidgetGestureClaims.ClaimArea(it.left, it.top, it.width, it.height, it.horizontal, it.hold, it.depth)
+                }
+                is WidgetCommand.Gesture -> {
+                    claims.horizontal = command.horizontal
+                    claims.hold = command.hold
                 }
                 is WidgetCommand.Request -> scope.launch {
                     val result = host.query(messageId, command.data)
@@ -175,7 +192,8 @@ internal fun WidgetFrame(
             }
         },
         onTap = bridge::onTap,
-        onLongPress = onLongPress,
+        // Prvek s `touch-action: none` si podržení bere sám (Bot API); nabídka nad zprávou ne.
+        onLongPress = { if (claims.holdsPress) send(holdPayload()) else onLongPress() },
         // Ťuknutí na odkaz `<a href>` je gesto uživatele samo o sobě; otevírá se jako openLink.
         onLink = { url ->
             when {
@@ -183,6 +201,7 @@ internal fun WidgetFrame(
                 isAllowedLink(url) -> host.openLink(url)
             }
         },
+        claims = claims,
         modifier = modifier.height(height),
     )
 
@@ -193,15 +212,15 @@ internal fun WidgetFrame(
         send(statePayload(widget.publicData, widget.chatData))
     }
     LaunchedEffect(active) { send(activePayload(active)) }
-    LaunchedEffect(watching, active, widget.isShared, booted) {
+    // Jeden dotaz na SDÍLENÝ widget, ne na zprávu: tok od hostitele sdílí všechny zprávy, které
+    // tentýž widget ukazují (Bot API: „one poll per shared widget").
+    LaunchedEffect(watching, active, widget.widgetId, booted) {
         if (!watching || !active || !widget.isShared || !booted) return@LaunchedEffect
-        while (true) {
-            val state = host.publicData(messageId)
-            if (state != null && state.data != publicData()) {
+        host.watchPublicData(widget.widgetId, messageId).collect { state ->
+            if (state.data != publicData()) {
                 polledPublicData = state.data
                 send(statePayload(state.data, currentWidget.chatData))
             }
-            delay((state?.pollPeriodSeconds ?: DEFAULT_POLL_SECONDS).coerceAtLeast(MIN_POLL_SECONDS) * 1000L)
         }
     }
 }
@@ -272,5 +291,9 @@ private sealed interface ViewerState {
 private const val MIN_HEIGHT = 50
 private const val MAX_HEIGHT = 600
 private const val PLACEHOLDER_HEIGHT = 120
-private const val DEFAULT_POLL_SECONDS = 30
-private const val MIN_POLL_SECONDS = 5
+/**
+ * Změna výšky widgetu pro seznam konverzace: zpráva [messageId] se změnila o [change]
+ * a widget chce držet spodní ([anchorBottom]), jinak horní okraj bubliny (`setResizeAnchor`).
+ * Kotvu umí jen seznam, který ví, kde zpráva leží; mimo konverzaci (náhled) `null`.
+ */
+internal val LocalWidgetResize = staticCompositionLocalOf<((messageId: Long, change: Dp, anchorBottom: Boolean) -> Unit)?> { null }

@@ -174,3 +174,21 @@ internal suspend fun LazyListState.animateScrollToBottom(sizeAt: (index: Int) ->
     val rest = layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }?.offset
     if (rest == null) scrollToItem(0) else if (rest != 0) animateScrollBy(rest.toFloat(), spec)
 }
+
+/**
+ * Widget zprávy [messageId] změnil výšku o [changePx] a chce držet HORNÍ okraj bubliny (výchozí
+ * `setResizeAnchor('top')`: bublina roste dolů). Obrácený seznam drží spodní okraj sám — zpráva
+ * nad kotvou seznamu (nejspodnější viditelnou) roste nahoru —, takže se seznam posune o přírůstek
+ * ve stejném snímku (`dispatchRawDelta`, kladně = obsah dolů).
+ *
+ * Neposouvá se, když seznam stojí dole (nejnovější zpráva celá vidět: dno drží jako u každé
+ * nové zprávy, jinak by rostoucí widget zajel pod vstupní pole) a když horní okraj zprávy není
+ * v okně — tam není co držet a posun by pohnul jen tím, co je vidět.
+ */
+internal fun LazyListState.keepWidgetTop(messageId: Long, changePx: Float) {
+    if (firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0) return
+    val info = layoutInfo
+    val item = info.visibleItemsInfo.firstOrNull { it.key == messageId } ?: return
+    if (item.offset + item.size > info.viewportEndOffset - info.afterContentPadding) return
+    dispatchRawDelta(changePx)
+}

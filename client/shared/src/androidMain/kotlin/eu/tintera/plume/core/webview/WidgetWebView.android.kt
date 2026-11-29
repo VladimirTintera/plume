@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.webview
 
+import kotlin.math.abs
+import android.view.ViewConfiguration
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.os.Handler
@@ -40,6 +42,10 @@ import java.io.ByteArrayInputStream
  *   vypnuté — widget má barvy od nás.
  * - **Dotyky**: `GestureDetector` hlásí ťuknutí a podržení a nic nespotřebuje, takže stránka
  *   dostane všechny události; vlastní podržení WebView (výběr textu, nabídka) je vypnuté.
+ * - **Vodorovný tah podle `touch-action`** ([WidgetGestureClaims]): první pohyb přes práh
+ *   dotyku rozhodne za celý stisk. Do strany na nárokovaném prvku (mimo pruh u začátku) → rodič
+ *   tah nedostane (`requestDisallowInterceptTouchEvent`), takže se nespustí odpověď tahem ani
+ *   posun konverzace; jinak tah jde chatu jako dřív.
  */
 @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility", "JavascriptInterface")
 @Composable
@@ -53,6 +59,7 @@ actual fun WidgetWebView(
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onLink: (String) -> Unit,
+    claims: WidgetGestureClaims,
     modifier: Modifier,
 ) {
     val currentMessage by rememberUpdatedState(onMessage)
@@ -139,7 +146,38 @@ actual fun WidgetWebView(
                             }
                         },
                     )
-                    setOnTouchListener { _, event ->
+                    val slop = ViewConfiguration.get(context).scaledTouchSlop
+                    val edge = WIDGET_LEADING_EDGE_DP * resources.displayMetrics.density
+                    var downX = 0f
+                    var downY = 0f
+                    var decided = false
+                    setOnTouchListener { view, event ->
+                        when (event.actionMasked) {
+                            MotionEvent.ACTION_DOWN -> {
+                                downX = event.x
+                                downY = event.y
+                                decided = false
+                                claims.reset()
+                                val density = resources.displayMetrics.density
+                                claims.claimAt(event.x / density, event.y / density)
+                                claims.leadingEdge = if (view.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+                                    event.x > view.width - edge
+                                } else {
+                                    event.x < edge
+                                }
+                            }
+                            MotionEvent.ACTION_MOVE -> if (!decided) {
+                                val dx = event.x - downX
+                                val dy = event.y - downY
+                                if (dx * dx + dy * dy > slop * slop) {
+                                    decided = true
+                                    // Do strany na nárokovaném prvku: celý stisk patří widgetu.
+                                    if (abs(dx) > abs(dy) && claims.horizontal && !claims.leadingEdge) {
+                                        view.parent?.requestDisallowInterceptTouchEvent(true)
+                                    }
+                                }
+                            }
+                        }
                         gestures.onTouchEvent(event)
                         false
                     }

@@ -57,6 +57,7 @@ actual fun WidgetWebView(
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onLink: (String) -> Unit,
+    claims: WidgetGestureClaims,
     modifier: Modifier,
 ) {
     val currentMessage by rememberUpdatedState(onMessage)

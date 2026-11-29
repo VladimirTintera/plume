@@ -1,5 +1,9 @@
 package eu.tintera.plume.features.conversation
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.Flow
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.telegram.ChatInfo
 import eu.tintera.plume.core.telegram.WidgetErrorCode
@@ -66,7 +70,21 @@ internal class ConversationWidgets(
         repository?.query(chatId, messageId, data, withWallet = false)
             ?: WidgetQueryResult.Error(WidgetErrorCode.FAILED)
 
-    override suspend fun publicData(messageId: Long): WidgetPublicState? = repository?.publicData(chatId, messageId)
+    /** Dotazování sdílených widgetů podle id; tok žije, dokud ho sbírá aspoň jedna zpráva. */
+    private val publicDataPolls = mutableMapOf<Long, Flow<WidgetPublicState>>()
+
+    override fun watchPublicData(widgetId: Long, messageId: Long): Flow<WidgetPublicState> =
+        publicDataPolls.getOrPut(widgetId) {
+            flow {
+                while (true) {
+                    val state = repository?.publicData(chatId, messageId)
+                    if (state != null) emit(state)
+                    delay((state?.pollPeriodSeconds ?: DEFAULT_POLL_SECONDS).coerceAtLeast(MIN_POLL_SECONDS) * 1000L)
+                }
+            }
+                // Poslední stav dostane i zpráva, která se připojí mezi dotazy.
+                .shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
+        }
 
     override fun openLink(url: String) {
         state.update { it.copy(dialog = ConversationDialog.ConfirmLink(url)) }
@@ -82,3 +100,9 @@ internal class ConversationWidgets(
         }
     }
 }
+
+/** Perioda dotazování sdíleného stavu, když ji server nedá (Bot API: výchozí 30 s). */
+private const val DEFAULT_POLL_SECONDS = 30
+
+/** Server pod 5 s nepůjde (`cache_time` 5–3600). */
+private const val MIN_POLL_SECONDS = 5

@@ -18,12 +18,18 @@ data class ChatWidget(
     val publicData: String?,
     /** Stav pro tenhle chat; `null` = žádný. V přeposlané zprávě ho server nikdy nedá. */
     val chatData: String?,
-    /** Sdílený widget (`widgetId != 0`): jeden objekt pro všechny zprávy, stav se dotazuje. */
-    val isShared: Boolean,
+    /**
+     * Id sdíleného widgetu (`widget_id`): jeden objekt na serveru pro všechny zprávy, které ho
+     * ukazují, se společným stavem. 0 = statický widget jen v téhle zprávě.
+     */
+    val widgetId: Long = 0,
     val captionAbove: Boolean,
     val canSendQueries: Boolean,
     val canSendBackgroundQueries: Boolean,
-)
+) {
+    /** Sdílený widget: stav se dotazuje, jednou na widget ([widgetId]), ne na zprávu. */
+    val isShared: Boolean get() = widgetId != 0L
+}
 
 /**
  * Volání, která widget potřebuje od serveru. Bez stavu; co smí widget kdy zavolat, hlídá most

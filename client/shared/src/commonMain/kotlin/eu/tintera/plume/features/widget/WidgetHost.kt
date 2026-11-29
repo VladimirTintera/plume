@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.widget
 
+import kotlinx.coroutines.flow.Flow
 import androidx.compose.runtime.Stable
 import eu.tintera.plume.core.telegram.WidgetPublicState
 import eu.tintera.plume.core.telegram.WidgetQueryResult
@@ -33,7 +34,11 @@ interface WidgetHost {
 
     suspend fun query(messageId: Long, data: String): WidgetQueryResult
 
-    suspend fun publicData(messageId: Long): WidgetPublicState?
+    /**
+     * Sdílený stav widgetu [widgetId], dokud se sbírá: JEDNO dotazování na widget, ať ho ukazuje
+     * kolik zpráv chce (Bot API). [messageId] je zpráva, přes kterou se ptá první odběratel.
+     */
+    fun watchPublicData(widgetId: Long, messageId: Long): Flow<WidgetPublicState>
 
     /** Webový odkaz z widgetu — vždycky s potvrzením celé adresy (Bot API to předepisuje). */
     fun openLink(url: String)
