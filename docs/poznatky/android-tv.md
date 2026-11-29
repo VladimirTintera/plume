@@ -929,6 +929,42 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   chtělo `searchable` a obsahového poskytovatele, zatím není.
 - **Zpráva z výsledků otevře chat rovnou na sobě** (viz „Skok na zprávu").
 
+## Hledání přes Asistenta (systémové hledání)
+
+- **Chaty se ukazují v systémovém hledání televize** (`TvSearchProvider`, `res/xml/searchable.xml`):
+  podle návodu Google pro Android TV („Make TV apps searchable") poskytovatel návrhů
+  s `includeInGlobalSearch` a `searchSuggestSelection=" ?"`; systém ho volá při každém písmenu
+  a dotaz je v `selectionArgs[0]`. **Jestli z něj čerpá i Google TV, dokumentace neříká** —
+  ověřit na skutečném zařízení. Systém poskytovatele zaregistroval (`dumpsys search` ho vypíše).
+- **Jen názvy chatů z místního hledání** (`ChatRepository.searchChats`, bez serveru, nejvýš
+  10, od 2 znaků), žádný obsah zpráv. Zamčené chaty vynechá `summariesFor` v `core`. Fotka chatu
+  jen už stažená (`openFile` nad souborem TDLib) — kvůli hledání se nic nestahuje. Sloupce rok
+  a délka jsou `NULL`: návod je vede jako povinné, chat je nemá.
+- **Číst smí jen systémové hledání**: poskytovatel musí být exportovaný, a proto má
+  `android:readPermission="android.permission.GLOBAL_SEARCH"` (oprávnění má jen systém).
+  Ověřeno: `adb shell content query` skončí `SecurityException … requires GLOBAL_SEARCH`.
+  Na zkoušku dotazu se oprávnění musí dočasně vyndat (sonda, viz níž).
+- **Výsledek otevře chat přes `TvSearchActivity`**: odkaz výsledku je celý v
+  `SUGGEST_COLUMN_INTENT_DATA` (`content://eu.tintera.plume.tv.search/chat/<id>?k=<klíč>`).
+  Aktivita je exportovaná (spouští ji systém) a otevření chatu označí zprávy jako přečtené, proto
+  odkaz nese **tajný klíč** (`TvSearchToken`: náhodný, jednou na instalaci, soukromé předvolby),
+  který zná jen poskytovatel; bez něj se otevře jen aplikace. Totéž platí pro `MainActivity`:
+  chat zvenčí bere v release buildu jen s klíčem (`EXTRA_SEARCH_TOKEN`), ladicí extra bez klíče
+  zůstává jen v ladicím buildu. Napsaný dotaz (`ACTION_SEARCH`) jen otevře aplikaci.
+- **Odkaz na chat má vlastní typ** (`getType` → `vnd.android.cursor.item/vnd.eu.tintera.plume.tv.chat`,
+  filtr aktivity ho chce): s holým `content://` nabízel systém k otevření i jiné aplikace
+  (výběr „Plume / Zprávy", ověřeno na emulátoru).
+- **`MainActivity` je `singleTask`.** Chat zvenčí do BĚŽÍCÍ aplikace nedorazil — ani dosavadní
+  ladicí extra: se standardním režimem systém intent shodný se zakladatelským intentem úlohy
+  (extras se do shody nepočítají, `filterEquals`) jen přenesl úlohu dopředu (`result code=3`)
+  a `onNewIntent` nezavolal. Ze studeného startu to fungovalo, proto si toho nikdo nevšiml.
+- **Ověřeno 29. 11. 2026** na `Plume_TV_Play` (s dočasně vyndaným `readPermission`, vráceno):
+  dotaz „Noti" → Notifikator, „Plume test" → šest testovacích skupin a kanálů, „Ulo" nic
+  (Uložené zprávy místní hledání podle „Uložené" nenajde — TDLib je hledá pod jménem účtu);
+  odkaz se špatným klíčem otevře jen aplikaci, se správným chat (i do běžící aplikace); bez
+  oprávnění `SecurityException`. **Samotné hledání Asistentem ověřené NENÍ** — emulátor
+  z obrazu telefonu systémové hledání televize nemá; na Shieldu (Android TV) vyzkoušet.
+
 ## Spořič obrazovky s fotkami
 
 - **Systémový spořič** (`PhotoDreamService`, `DreamService`): fotky z Uložených zpráv, nebo
