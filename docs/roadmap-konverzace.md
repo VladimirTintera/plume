@@ -331,10 +331,6 @@ a scrollování" u duplicitního klíče po potvrzení odeslání).
 - ~~**Téma otevřené z notifikace nehlásí přečtení.**~~ — opraveno (`readRecheck`,
   `docs/poznatky/konverzace-pohyb.md`, „Hlášení přečtení a indexy"). Zbývá ověřit dlouhý chat
   se skokem daleko nahoru.
-- ~~**Gesto zpět v podnabídce ⋮ zavře celou nabídku, místo aby vedlo o úroveň výš.**~~ —
-  opraveno (dotyk mimo nabídku s úrovněmi zavírá až puštěním, `docs/poznatky/konverzace-akce.md`,
-  „⋮ v hlavičce konverzace a jeho „Další""). Nabídky nad zprávou se netýkalo (vrstva v hlavním
-  okně). Zbývá ověřit na zařízení.
 
 **Chybějící základ**
 
