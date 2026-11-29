@@ -159,10 +159,20 @@ class TdlAccountRepository(
             .map { }
             .onFailure { logger.w(it) { "Přístupový klíč se nepodařilo odebrat." } }
 
-    override suspend fun contactLink(): Result<ContactLink> =
-        client.getUserLink(removeMessagesFee = false, returnPermanentLink = false, revokePreviousLinks = false)
-            .toResult().map { ContactLink(url = it.url, expiresInSeconds = it.expiresIn) }
+    override suspend fun contactLink(): Result<ContactLink> = contactLink(withoutFee = false)
+
+    override suspend fun contactLink(withoutFee: Boolean): Result<ContactLink> {
+        val link = client.getUserLink(removeMessagesFee = withoutFee, returnPermanentLink = false, revokePreviousLinks = false)
+            .toResult()
             .onFailure { logger.w(it) { "Kontaktní odkaz se nepodařilo vyrobit." } }
+            .getOrElse { return Result.failure(it) }
+        // Cenu zprávy od lidí mimo kontakty nese nastavení soukromí nových chatů, ne odkaz.
+        // Nepovedené čtení odkaz nezdrží — přepínač bez poplatku se jen nenabídne.
+        val paidStars = client.getNewChatPrivacySettings().toResult()
+            .onFailure { logger.w(it) { "Nastavení nových chatů se nepodařilo přečíst." } }
+            .getOrNull()?.incomingPaidMessageStarCount ?: 0L
+        return Result.success(ContactLink(url = link.url, expiresInSeconds = link.expiresIn, incomingPaidStars = paidStars))
+    }
 
     /** Veřejná fotka (`isPublic`) je jen pro ty, kdo vidí skutečnou fotku zakázanou nastavením — tady ne. */
     override suspend fun setPhoto(photo: ProfilePhotoFile): Result<Unit> =

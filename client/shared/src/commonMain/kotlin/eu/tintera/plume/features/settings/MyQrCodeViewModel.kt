@@ -58,16 +58,33 @@ class MyQrCodeViewModel(
             val fresh = current.link != null && (expiresAt == null || expiresAt - now > RENEW_BEFORE_SECONDS)
             if (!fresh) {
                 _state.update { it.copy(loading = it.link == null, failed = false) }
-                val link = accounts.contactLink().getOrNull()
+                val link = accounts.contactLink(withoutFee = current.withoutFee).getOrNull()
                 if (link == null) {
                     _state.update { it.copy(loading = false, failed = true) }
                     return
                 }
-                _state.update { it.copy(link = link, expiresAt = link.expiresAt(now), loading = false) }
+                _state.update {
+                    it.copy(
+                        link = link,
+                        expiresAt = link.expiresAt(now),
+                        loading = false,
+                        // Cenu zprávy hlásí běžný odkaz; u odkazu bez poplatku by mohla chybět.
+                        paidStars = if (current.withoutFee) it.paidStars else link.incomingPaidStars,
+                    )
+                }
             }
             val until = _state.value.expiresAt ?: return
             delay((until - now - RENEW_BEFORE_SECONDS).coerceAtLeast(MIN_WAIT_SECONDS).seconds)
         }
+    }
+
+    /**
+     * Kód, přes který se píše zdarma (účet si jinak za zprávy bere hvězdy, [MyQrCodeState.paidStars]).
+     * Starý odkaz se zahodí a sheet načte nový — mění se klíč efektu, jako u [retry].
+     */
+    fun setWithoutFee(on: Boolean) {
+        if (_state.value.withoutFee == on) return
+        _state.update { it.copy(withoutFee = on, link = null, expiresAt = null, loading = true, failed = false, attempt = it.attempt + 1) }
     }
 
     /** Po selhání: sheet zavolá [keepFresh] znovu (mění se klíč jeho efektu). */
@@ -129,4 +146,8 @@ data class MyQrCodeState(
     val copied: Boolean = false,
     /** Hláška v sheetu (nesdíleno, není to kód Telegramu). */
     val message: UiText? = null,
+    /** Kolik hvězd si účet bere za zprávu od lidí mimo kontakty; nula = přepínač se nenabízí. */
+    val paidStars: Long = 0,
+    /** Kód je odkaz, přes který se píše zdarma ([MyQrCodeViewModel.setWithoutFee]). */
+    val withoutFee: Boolean = false,
 )

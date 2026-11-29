@@ -1647,6 +1647,19 @@
     <string name="gift_code_title">Dárkový kód Telegram Premium</string>
     <string name="gift_code_unclaimed">Kód zatím nikdo neuplatnil</string>
     <string name="gift_code_hint">Kód jde uplatnit v oficiální aplikaci Telegramu.</string>
+    <string name="gift_delete">Smazat dárek</string>
+    <string name="gift_delete_title">Smazat tenhle dárek?</string>
+    <string name="gift_delete_text">Dárek zmizí z tvých dárků. Vrátit to nepůjde.</string>
+    <string name="gift_deleted">Dárek smazán</string>
+    <string name="gift_delete_failed">Dárek se nepodařilo smazat.</string>
+    <string name="ton_wallet_unsupported">Plume nemá peněženku TON. Odkaz otevři v oficiální aplikaci Telegramu nebo v jiné peněžence.</string>
+    <string name="my_qr_without_fee">Psaní zdarma přes tenhle kód</string>
+    <plurals name="my_qr_without_fee_hint">
+        <item quantity="one">Kdo ho naskenuje, nezaplatí za zprávu %1$d hvězdu</item>
+        <item quantity="few">Kdo ho naskenuje, nezaplatí za zprávu %1$d hvězdy</item>
+        <item quantity="many">Kdo ho naskenuje, nezaplatí za zprávu %1$d hvězdy</item>
+        <item quantity="other">Kdo ho naskenuje, nezaplatí za zprávu %1$d hvězd</item>
+    </plurals>
     <string name="gift_ton_title">%1$s TON</string>
     <string name="gift_stars_giveaway">Výhra v soutěži</string>
     <plurals name="gift_value_stars">

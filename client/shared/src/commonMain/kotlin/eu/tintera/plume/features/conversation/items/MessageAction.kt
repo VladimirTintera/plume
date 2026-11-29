@@ -184,6 +184,9 @@ sealed interface MessageAction {
     /** Zkopírovat jen označený úryvek; vzniká z [MessageMenuAction.Copy]. */
     data class CopyText(val text: String) : MessageAction
 
+    /** Smazat přijatý dárek z karty dárku (už potvrzené v dialogu karty). */
+    data class DeleteGift(val receivedGiftId: String) : MessageAction
+
     data class JumpTo(val messageId: Long) : MessageAction
 
     /**

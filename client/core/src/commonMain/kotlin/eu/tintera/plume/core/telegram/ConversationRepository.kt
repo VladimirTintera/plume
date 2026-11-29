@@ -458,6 +458,9 @@ interface ConversationRepository {
      */
     suspend fun deleteMessages(chatId: Long, messageIds: List<Long>, revoke: Boolean): Result<Unit>
 
+    /** Smaže přijatý dárek ([MessageMedia.Gift.deletableGiftId], `deleteGift`). */
+    suspend fun deleteGift(receivedGiftId: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+
     /**
      * Co smí správce supergroupy při smazání [messageIds] udělat s jejich autorem navíc
      * ([senderModerationRights]). `null` = nic: zprávy od víc lidí nebo vlastní, soukromý chat,
@@ -3169,6 +3172,11 @@ sealed interface MessageMedia {
         val text: String,
         val senderName: String?,
         val receiverName: String?,
+        /**
+         * Id přijatého dárku, když ho smí příjemce smazat (`MessageGift.canBeDeleted`, TDLib
+         * 1.8.69: dárek, který nejde proměnit na hvězdy); `null` = smazat nejde.
+         */
+        val deletableGiftId: String? = null,
     ) : MessageMedia
 
     /**

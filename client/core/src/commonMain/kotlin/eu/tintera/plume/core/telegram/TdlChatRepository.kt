@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.InternalLinkTypeTonWalletTransfer
+import dev.g000sha256.tdl.dto.InternalLinkTypeTonConnect
 import dev.g000sha256.tdl.dto.InternalLinkTypeUnknownDeepLink
 import dev.g000sha256.tdl.dto.SearchMessagesFilterAudio
 import dev.g000sha256.tdl.dto.SearchMessagesFilterVoiceNote
@@ -1244,6 +1246,7 @@ class TdlChatRepository(
 
             is InternalLinkTypeAuthenticationCode -> Result.success(InternalLink.LoginWarning(LoginLinkKind.Code))
             is InternalLinkTypeQrCodeAuthentication -> Result.success(InternalLink.LoginWarning(LoginLinkKind.QrCode))
+            is InternalLinkTypeTonWalletTransfer, is InternalLinkTypeTonConnect -> Result.success(InternalLink.TonWallet)
 
             // `tg://…`, které TDLib nezná: server k některým má vysvětlení. Když nemá (404), zůstává
             // to, co dřív — prohlížeč, který odkaz případně předá oficiálnímu klientovi.

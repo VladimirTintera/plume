@@ -929,8 +929,8 @@ pro kryptoměny, ne jen o fakturaci. Co z toho stojí za to i bez peněženky:
 - ~~**Adresa TON v článku zmizí.**~~ — opraveno (`docs/poznatky/typy-zprav.md`, „Článek").
 - ~~**Převod z peněženky jako zpráva**~~ — hotovo, popis ve zprávě, seznamu i notifikaci
   (`docs/poznatky/typy-zprav.md`, „Převod TON"); neověřeno na skutečném převodu.
-- **Odkazy na převod a TON Connect** (`InternalLinkTypeTonWalletTransfer`,
-  `InternalLinkTypeTonConnect`) — ověřit, že skončí srozumitelně (neznámý odkaz), ne tichem.
+- ~~**Odkazy na převod a TON Connect**~~ — hotovo: hláška „Plume nemá peněženku TON"
+  (`docs/poznatky/hledani-a-zakladani-chatu.md`, „Odkazy TON").
 - **Drobnosti:** `MessageProperties.customEmojiIds` (vlastní emoji zprávy předem, bez procházení
   entit — případně pro přednačtení), `AnimatedEmoji.isRegularEmoji`, druhé uživatelské jméno
   bota pro vlastníky s Premium (`addBotSecondaryUsername`, `Usernames.secondaryUsername`;
@@ -954,11 +954,13 @@ zpráva `MessageUnpaidMessagesAllowedByLink` má větu. Co zbývá:
   `processWebProxyCarrierMessage`, `reportWebProxyCarrierError`). Obchází blokace, kde běžná
   proxy neprojde; dnes odkaz skončí hláškou „nepodporovaná proxy" a z `getProxies` se
   vynechává.
-- **Odkaz na psaní zdarma** (`getUserLink(removeMessagesFee = true, …)`,
-  `UserLink.canGetPermanentLink`) — pro účet s placenými zprávami; patří k „Můj QR kód".
+- ~~**Odkaz na psaní zdarma**~~ — hotovo: přepínač v „Můj QR kód" u účtu s placenými zprávami
+  (`docs/poznatky/hledani-a-zakladani-chatu.md`); neověřeno, testovací účty placené zprávy nemají.
+  Trvalý odkaz (`UserLink.canGetPermanentLink`) Plume nenabízí.
 - **Citace z článku** (`InputTextQuote.richTexts`) — citace v nabídce nad zprávou u článků
   (`MessageRichMessage`) zatím není.
-- **Drobnosti:** smazání dárku (`deleteGift`, `MessageGift.canBeDeleted`), motiv sdílení
+- **Drobnosti:** ~~smazání dárku~~ (hotovo z karty dárku ve zprávě, neověřeno na skutečném
+  dárku; `docs/poznatky/typy-zprav.md`, „Dárek"), motiv sdílení
   profilu (`setProfileShareTheme`), stažení a vklad sběratelského dárku do TON
   (`withdrawUpgradedGift`, `getUpgradedGiftDepositInfo`; spadá pod „Vědomě mimo").
 

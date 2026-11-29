@@ -101,6 +101,8 @@ internal suspend fun MessageGift.toMedia(senderName: suspend (Long) -> String?) 
     text = text.text,
     senderName = senderId?.let { nameOf(it.key(), senderName) },
     receiverName = receiverId?.let { nameOf(it.key(), senderName) },
+    // `receivedGiftId` má jen příjemce, takže odesílatel tlačítko nedostane.
+    deletableGiftId = receivedGiftId.takeIf { canBeDeleted && it.isNotBlank() },
 )
 
 internal suspend fun MessageUpgradedGift.toMedia(senderName: suspend (Long) -> String?) = MessageMedia.Gift(

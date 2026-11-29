@@ -61,7 +61,7 @@ actual class UrlOpener(
         )
     }
 
-    actual fun open(url: String) {
+    actual fun open(url: String, onUnavailable: () -> Unit) {
         val targetUrl = if (settings.stripTrackingParameters.value) UrlCleaner.cleanUrl(url) else url
         val uri = targetUrl.toUri()
         val web = uri.scheme?.lowercase() in WEB_SCHEMES
@@ -75,6 +75,7 @@ actual class UrlOpener(
         } catch (e: ActivityNotFoundException) {
             // Odkaz může mít schéma, které zařízení neumí. Spadnout kvůli tomu nesmíme.
             logger.w(e) { "Odkaz nejde otevřít: $targetUrl" }
+            onUnavailable()
         }
     }
 

@@ -1,5 +1,9 @@
 package eu.tintera.plume.features.settings
 
+import org.jetbrains.compose.resources.pluralStringResource
+import eu.tintera.plume.resources.my_qr_without_fee_hint
+import eu.tintera.plume.resources.my_qr_without_fee
+import eu.tintera.plume.core.ui.SwitchListItem
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -159,6 +163,20 @@ fun MyQrCodeSheet(onDismiss: () -> Unit, viewModel: MyQrCodeViewModel = koinView
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
+            )
+        }
+        // Účet s placenými zprávami: kód, přes který druhý napíše zdarma (kvůli tomu si ho lidé
+        // vedle sebe ukazují — známý nemá platit za první zprávu).
+        if (state.paidStars > 0) {
+            SwitchListItem(
+                headline = stringResource(Res.string.my_qr_without_fee),
+                supporting = pluralStringResource(
+                    Res.plurals.my_qr_without_fee_hint,
+                    state.paidStars.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                    state.paidStars,
+                ),
+                checked = state.withoutFee,
+                onCheckedChange = viewModel::setWithoutFee,
             )
         }
     }

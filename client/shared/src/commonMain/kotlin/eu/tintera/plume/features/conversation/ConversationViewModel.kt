@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.resources.gift_delete_failed
+import eu.tintera.plume.resources.gift_deleted
 import eu.tintera.plume.core.accounts.SharedChats
 import eu.tintera.plume.core.accounts.isSharedHistoryChat
 import kotlin.time.Duration
@@ -685,6 +687,7 @@ class ConversationViewModel(
         repository = repository,
         chatRepository = chatRepository,
         openUrl = urlOpener::open,
+        openApp = urlOpener::open,
         shareRequests = shareRequests,
         botStartRequests = botStartRequests,
         contactOffers = contactOffers,
@@ -2422,6 +2425,7 @@ class ConversationViewModel(
             MessageMenuAction.Copy -> menu.copyMessage(messageId)
             is MessageAction.QuoteReply -> composer.quoteReply(messageId, action.text)
             is MessageAction.CopyText -> menu.copyText(action.text)
+            is MessageAction.DeleteGift -> deleteGift(action.receivedGiftId)
             MessageMenuAction.ToggleFavoriteSticker -> menu.toggleFavoriteSticker(messageId)
             MessageMenuAction.ToggleSavedGif -> menu.toggleSavedGif(messageId)
             MessageMenuAction.ToggleProfileAudio -> menu.toggleProfileAudio(messageId)
@@ -2457,6 +2461,15 @@ class ConversationViewModel(
     }
 
     /** Obrazovka oznámení ukázala. */
+    /** Smazání dárku z karty (potvrzené tam); zpráva se pak obnoví updatem od TDLib. */
+    private fun deleteGift(receivedGiftId: String) {
+        viewModelScope.launch {
+            repository.deleteGift(receivedGiftId)
+                .onSuccess { _state.update { it.copy(notice = UiText(Res.string.gift_deleted)) } }
+                .onFailure { failure -> _state.update { it.copy(error = failure.reported(logger, Res.string.gift_delete_failed)) } }
+        }
+    }
+
     fun consumeNotice() {
         _state.update { it.copy(notice = null) }
     }

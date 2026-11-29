@@ -75,6 +75,12 @@ interface AccountRepository {
     suspend fun contactLink(): Result<ContactLink>
 
     /**
+     * Kontaktní odkaz; s [withoutFee] takový, přes který se účtu píše ZDARMA, i když si jinak
+     * za zprávy bere hvězdy (`getUserLink.remove_messages_fee`).
+     */
+    suspend fun contactLink(withoutFee: Boolean): Result<ContactLink> = contactLink()
+
+    /**
      * Smaže účet natrvalo (`deleteAccount`). Účet s dvoufázovým ověřením musí poslat heslo:
      * bez něj by server smazání jen naplánoval na týden (`2FA_CONFIRM_WAIT_…`). Po úspěchu TDLib
      * zahodí klíče a klient se zavře stejně jako po odhlášení.
@@ -148,7 +154,12 @@ data class PersonalChannel(
     val subscribers: Int?,
 )
 
-data class ContactLink(val url: String, val expiresInSeconds: Int)
+/**
+ * Odkaz na vlastní účet. [incomingPaidStars] je cena zprávy, kterou si účet bere od lidí mimo
+ * kontakty (`NewChatPrivacySettings.incoming_paid_message_star_count`); nula = zprávy jsou zdarma a odkaz bez
+ * poplatku nemá smysl nabízet.
+ */
+data class ContactLink(val url: String, val expiresInSeconds: Int, val incomingPaidStars: Long = 0)
 
 data class EditableProfile(
     val id: Long,

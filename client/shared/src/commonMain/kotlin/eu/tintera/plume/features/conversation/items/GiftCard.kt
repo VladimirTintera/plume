@@ -1,5 +1,11 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.resources.gift_delete_title
+import eu.tintera.plume.resources.gift_delete_text
+import eu.tintera.plume.resources.gift_delete
+import eu.tintera.plume.resources.delete_24dp
+import eu.tintera.plume.core.ui.ConfirmDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,8 +76,9 @@ import org.jetbrains.compose.resources.stringResource
  * ne zpráva od někoho, takže nemá bublinu ani stranu — jen samolepku dárku, co se darovalo,
  * kdo komu a vzkaz.
  *
- * Proměnit, vylepšit ani předat dárek Plume neumí, takže karta nic z toho nenabízí. Jediná akce
- * je zkopírovat dárkový kód Premium; uplatnit ho jde v oficiální aplikaci a věta pod ním to říká.
+ * Proměnit, vylepšit ani předat dárek Plume neumí, takže karta nic z toho nenabízí. Akce jsou
+ * dvě: zkopírovat dárkový kód Premium (uplatnit ho jde v oficiální aplikaci a věta pod ním to
+ * říká) a smazat dárek, který TDLib smazat dovolí ([MessageMedia.Gift.deletableGiftId]).
  */
 @Composable
 internal fun GiftCard(gift: MessageMedia.Gift, onAction: (MessageAction) -> Unit, modifier: Modifier = Modifier) {
@@ -117,7 +124,39 @@ internal fun GiftCard(gift: MessageMedia.Gift, onAction: (MessageAction) -> Unit
             (gift.kind as? GiftKind.PremiumCode)?.takeIf { it.code.isNotBlank() }?.let { code ->
                 GiftCode(code.code, onAction)
             }
+            gift.deletableGiftId?.let { id -> DeleteGift(id, onAction) }
         }
+    }
+}
+
+/**
+ * „Smazat dárek" s potvrzením. Servisní oznámení nemá nabídku, takže akce leží v kartě; dialog
+ * drží karta sama — je to stav ovládacího prvku, ne obrazovky.
+ */
+@Composable
+private fun DeleteGift(receivedGiftId: String, onAction: (MessageAction) -> Unit) {
+    var confirm by remember(receivedGiftId) { mutableStateOf(false) }
+    TextButton(
+        onClick = { confirm = true },
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        shapes = ButtonDefaults.shapes(),
+    ) {
+        Icon(painterResource(Res.drawable.delete_24dp), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(stringResource(Res.string.gift_delete), modifier = Modifier.padding(start = 8.dp))
+    }
+    if (confirm) {
+        ConfirmDialog(
+            title = stringResource(Res.string.gift_delete_title),
+            text = stringResource(Res.string.gift_delete_text),
+            confirmLabel = stringResource(Res.string.gift_delete),
+            onConfirm = {
+                confirm = false
+                onAction(MessageAction.DeleteGift(receivedGiftId))
+            },
+            onDismiss = { confirm = false },
+            icon = Res.drawable.delete_24dp,
+            destructive = true,
+        )
     }
 }
 

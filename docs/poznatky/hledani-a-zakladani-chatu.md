@@ -396,6 +396,13 @@ nabízí sheet („Naskenovat kód druhého") a řádek „Naskenovat QR kód" v
   ani řádek tam nejsou.
 - **„Zkopírováno" nese tlačítko** (fajfka na dvě vteřiny), ne snackbar — stav ovládacího prvku
   uvnitř sheetu, viz „Hláška Zkopírováno" v CLAUDE.md.
+- **Psaní zdarma přes kód** (`getUserLink(removeMessagesFee = true)`, TDLib 1.8.69): účet, který
+  si od lidí mimo kontakty bere za zprávu hvězdy, má pod kódem přepínač — kdo kód naskenuje,
+  napíše zdarma. Cenu nenese `UserLink`, ale nastavení nových chatů
+  (`getNewChatPrivacySettings.incoming_paid_message_star_count`, `ContactLink.incomingPaidStars`);
+  bez placených zpráv se přepínač neukáže. Přepnutí zahodí odkaz a sheet načte nový (mění se
+  klíč efektu jako u „Zkusit znovu"). Cena se bere jen z běžného odkazu. **Neověřeno**: testovací
+  účty placené zprávy nemají (chce Premium); ověřené je jen, že bez nich kód funguje jako dřív.
 
 ### QR kód odkazu na chat a pozvánku (`LinkQrSheet`)
 
@@ -491,6 +498,26 @@ aktualizovat", když server řekne, že pomůže novější verze (`need_update_
 - **Ověřeno na emulátoru testovacími odkazy z dokumentace TDLib**: `tg://need_update_for_some_feature`
   (nadpis o aktualizaci, tučné „new feature") a `tg:some_unsupported_feature` („Feature is not
   supported in this app"), obojí přes `am start -a VIEW -d …`.
+
+### Odkazy TON
+
+Převod TON a připojení peněženky (TON Connect) patří vestavěné peněžence oficiálních aplikací;
+Plume ji nemá (zásady Play pro kryptoměny). Odkaz proto řekne „Plume nemá peněženku TON. Odkaz
+otevři v oficiální aplikaci Telegramu nebo v jiné peněžence." (`InternalLink.TonWallet`) — dřív
+skončil tichem.
+
+- **TDLib pozná převod jen jako `tg://sendgrams?to=…&amount=…`** (i `t.me/sendgrams`) a TON
+  Connect jako `tc://…` nebo `startapp=tonconnect-…` (`LinkManager.cpp`). `amount` je tam v celých
+  TON, ne v nanoTON. Tyhle jdou přes `internalLinkTypeTonWalletTransfer` / `…TonConnect`.
+- **`ton://transfer/…` TDLib NEROZPOZNÁ** — je to pro něj cizí odkaz a jde do systému, kde ho
+  vezme peněženka v telefonu (Tonkeeper a spol.). Bez ní `startActivity` skončil
+  `ActivityNotFoundException`, kterou `UrlOpener` jen zalogoval. Konverzace proto `ton:` otevírá
+  přes `UrlOpener.open(url, onUnavailable)` a při nezdaru ukáže tutéž hlášku. Ohlášení nezdaru
+  umí `open` na všech platformách (Android výjimka, desktop selhání `Desktop.browse`, iOS
+  dokončení `openURL`).
+- **Ověřeno na emulátoru** (odkazy jako `text_link` od testovacího bota): `ton://transfer/…` bez
+  peněženky i `tg://sendgrams?…` ukážou hlášku, druhý bez pokusu o systém. `tc://` a odkaz zvenčí
+  ověřené nejsou.
 
 ### Kontaktní odkaz do profilu
 

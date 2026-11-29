@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.links
 
+import eu.tintera.plume.resources.ton_wallet_unsupported
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.accounts.Accounts
 import eu.tintera.plume.core.navigation.ChannelLimitRequests
@@ -158,6 +159,7 @@ class ExternalLinkViewModel(
             }
             is InternalLink.StickerSet -> _state.update { it.copy(stickerSet = link.setId) }
             is InternalLink.WritingStyle -> _state.update { it.copy(writingStyle = link.name) }
+            InternalLink.TonWallet -> _state.update { it.copy(message = UiText(Res.string.ton_wallet_unsupported)) }
             is InternalLink.BotStart -> {
                 botStartRequests.request(link.chatId, link.parameter)
                 navigate(ExternalDestination.Chat(ChatTarget(link.chatId)))

@@ -108,6 +108,36 @@ class GiftTest {
         assertEquals(11, media.sticker?.stickerFileId)
     }
 
+    /** Smazat jde jen dárek, který TDLib smazat dovolí — a jen u příjemce, který má jeho id. */
+    @Test
+    fun smazatelnyDarekNeseIdPrijatehoDarku() = runTest {
+        fun message(receivedGiftId: String, canBeDeleted: Boolean) = MessageGift(
+            gift = gift(),
+            senderId = MessageSenderUser(7),
+            receiverId = MessageSenderUser(8),
+            receivedGiftId = receivedGiftId,
+            text = text(""),
+            uniqueGiftNumber = 0,
+            sellStarCount = 0,
+            prepaidUpgradeStarCount = 0,
+            isUpgradeSeparate = false,
+            isFromAuction = false,
+            isPrivate = false,
+            isSaved = false,
+            isPrepaidUpgrade = false,
+            canBeUpgraded = false,
+            wasConverted = false,
+            wasUpgraded = false,
+            wasRefunded = false,
+            upgradedReceivedGiftId = "",
+            prepaidUpgradeHash = "",
+            canBeDeleted = canBeDeleted,
+        )
+        assertEquals("g1", message("g1", canBeDeleted = true).toMedia(senderName).deletableGiftId)
+        assertNull(message("g1", canBeDeleted = false).toMedia(senderName).deletableGiftId)
+        assertNull(message("", canBeDeleted = true).toMedia(senderName).deletableGiftId)
+    }
+
     @Test
     fun sberatelskyDarekBereSamolepkuModeluABarvyPozadi() = runTest {
         val upgraded = UpgradedGift(
