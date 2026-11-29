@@ -3689,6 +3689,9 @@
     <string name="proxy_kind_mtproto">MTProto</string>
     <string name="proxy_kind_socks5">SOCKS5</string>
     <string name="proxy_kind_http">HTTP</string>
+    <string name="proxy_kind_web">Web</string>
+    <string name="proxy_field_path">Relay path</string>
+    <string name="proxy_field_path_hint">Path of the relay page on the server; may be empty. Web proxies always use port 443.</string>
     <string name="proxy_ping_measuring">Measuring…</string>
     <string name="proxy_ping_ms">%1$d ms</string>
     <string name="proxy_ping_failed">Unavailable</string>

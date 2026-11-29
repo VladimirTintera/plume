@@ -1,5 +1,7 @@
 package eu.tintera.plume.di
 
+import eu.tintera.plume.core.webview.AndroidWebProxyCarrierHost
+import eu.tintera.plume.core.telegram.WebProxyCarrierHost
 import eu.tintera.plume.core.accounts.SharedChats
 import eu.tintera.ai.core.AudioClipDecoder
 import eu.tintera.ai.core.ModelDownloadNotifications
@@ -228,6 +230,8 @@ actual fun Module.platformModule() {
     single { NotificationPermission(androidContext()) }
     single { LaunchAtLogin() }
     single { UrlOpener(androidContext(), settings = get()) }
+    // Nosiče webové proxy (skryté WebView); bere je `TdlWebProxyCarriers` v kontejneru každého účtu.
+    single<WebProxyCarrierHost> { AndroidWebProxyCarrierHost(androidContext()) }
     single { AppLanguage(androidContext()) }
     single { FileOpener(androidContext()) }
     single { WebFileDownloader(androidContext()) }

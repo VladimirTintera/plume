@@ -57,6 +57,9 @@ class ProxySettingsViewModel(
     private val _state = MutableStateFlow(ProxySettingsState())
     val state: StateFlow<ProxySettingsState> = _state.asStateFlow()
 
+    /** Nabízet v editoru webovou proxy? Jen kde ji platforma umí ([ProxyRepository.webProxySupported]). */
+    val webProxySupported: Boolean get() = repository.webProxySupported
+
     init {
         reload(measure = true)
     }

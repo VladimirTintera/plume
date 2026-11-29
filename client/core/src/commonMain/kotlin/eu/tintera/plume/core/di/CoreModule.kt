@@ -1,5 +1,8 @@
 package eu.tintera.plume.core.di
 
+import eu.tintera.plume.core.telegram.NoWebProxyCarrierHost
+import eu.tintera.plume.core.telegram.WebProxyCarrierHost
+import eu.tintera.plume.core.telegram.TdlWebProxyCarriers
 import kotlinx.coroutines.flow.flowOf
 import eu.tintera.plume.core.accounts.AccountVisibility
 import eu.tintera.plume.core.accounts.LockedChats
@@ -446,7 +449,19 @@ internal fun accountModule(slot: AccountSlot): Module = module {
 
     single<AccountRepository> { TdlAccountRepository(holder = get()) }
 
-    single<ProxyRepository> { TdlProxyRepository(holder = get()) }
+    single<ProxyRepository> {
+        TdlProxyRepository(holder = get(), carrierHost = getOrNull<WebProxyCarrierHost>() ?: NoWebProxyCarrierHost)
+    }
+
+    // Eager: nosič webové proxy TDLib žádá hned po startu, i před přihlášením (viz TdlWebProxyCarriers).
+    // Hostitele dává `shared` (Android); hodinky a televize ho nemají, nosič se pak odmítne.
+    single(createdAtStart = true) {
+        TdlWebProxyCarriers(
+            holder = get(),
+            host = getOrNull<WebProxyCarrierHost>() ?: NoWebProxyCarrierHost,
+            scope = get(named(APP_SCOPE)),
+        )
+    }
 
     single<StorageRepository> { TdlStorageRepository(holder = get()) }
 

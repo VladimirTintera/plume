@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.proxy
 
+import eu.tintera.plume.resources.proxy_unsupported
+import eu.tintera.plume.core.telegram.ProxyKind
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +53,11 @@ class ProxyLinkFlow(
     val outcome: StateFlow<UiText?> = _outcome.asStateFlow()
 
     fun open(config: ProxyConfig) {
+        // Webová proxy chce skrytý WebView (jen Android); jinde by se přidala a nikdy nespojila.
+        if (config.kind is ProxyKind.Web && !repository.webProxySupported) {
+            _outcome.value = UiText(Res.string.proxy_unsupported)
+            return
+        }
         _state.value = ProxyLinkState(config)
         scope.launch {
             val ping = repository.ping(config).fold({ ProxyPing.Measured(it) }, { ProxyPing.Failed })

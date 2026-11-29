@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.proxy
 
+import eu.tintera.plume.resources.proxy_kind_web
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,6 +46,7 @@ fun proxyKindLabel(kind: ProxyKind): String = stringResource(
         is ProxyKind.Mtproto -> Res.string.proxy_kind_mtproto
         is ProxyKind.Socks5 -> Res.string.proxy_kind_socks5
         is ProxyKind.Http -> Res.string.proxy_kind_http
+        is ProxyKind.Web -> Res.string.proxy_kind_web
     },
 )
 

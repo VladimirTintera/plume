@@ -38,4 +38,12 @@ class ProxyTest {
         assertNull(ProxyConfig("h", 443, ProxyKind.Mtproto("ee")).problem())
         assertNull(ProxyConfig("h", 1080, ProxyKind.Socks5()).problem())
     }
+
+    /** Webová proxy bez klíče nejde uložit a odkaz `t.me/proxy` nemá (tvar neznáme). */
+    @Test
+    fun webovaProxy() {
+        assertEquals(ProxyProblem.MissingSecret, ProxyConfig("relay.example", WEB_PROXY_PORT, ProxyKind.Web("")).problem())
+        assertNull(ProxyConfig("relay.example", WEB_PROXY_PORT, ProxyKind.Web("dd00", path = "relay")).problem())
+        assertNull(ProxyConfig("relay.example", WEB_PROXY_PORT, ProxyKind.Web("dd00")).shareLink())
+    }
 }

@@ -21,7 +21,18 @@ sealed interface ProxyKind {
      * připojuje přes HTTP, pomaleji.
      */
     data class Http(val username: String = "", val password: String = "", val httpOnly: Boolean = false) : ProxyKind
+
+    /**
+     * Webová proxy (TDLib 1.8.69): MTProto přes HTTPS přenosovou stránku ve skrytém WebView
+     * ([WebProxyCarrierHost]). Projde i tam, kde běžnou proxy blokují — vypadá jako web.
+     * Server musí být doménové jméno a port 443 ([WEB_PROXY_PORT]); [path] je cesta přenosové
+     * stránky na serveru bez lomítek na krajích (smí být prázdná), [secret] tajný klíč MTProto hex.
+     */
+    data class Web(val secret: String, val path: String = "") : ProxyKind
 }
+
+/** Webová proxy jede jen na portu 443 (dokumentace TDLib `proxyTypeWeb`). */
+const val WEB_PROXY_PORT = 443
 
 /** Proxy uložená v TDLib. Jen jedna smí být zapnutá ([enabled]). */
 data class SavedProxy(
@@ -43,6 +54,7 @@ fun ProxyConfig.problem(): ProxyProblem? = when {
     server.isBlank() -> ProxyProblem.MissingServer
     port !in 1..65535 -> ProxyProblem.InvalidPort
     kind is ProxyKind.Mtproto && kind.secret.isBlank() -> ProxyProblem.MissingSecret
+    kind is ProxyKind.Web && kind.secret.isBlank() -> ProxyProblem.MissingSecret
     else -> null
 }
 
@@ -60,7 +72,8 @@ fun ProxyConfig.shareLink(): String? {
             if (kind.username.isNotEmpty()) append("&user=${kind.username.urlEncoded()}")
             if (kind.password.isNotEmpty()) append("&pass=${kind.password.urlEncoded()}")
         }
-        is ProxyKind.Http -> null
+        // Webová proxy ani HTTP odkaz `t.me/proxy` nemají (tvar odkazu webové proxy neznáme).
+        is ProxyKind.Http, is ProxyKind.Web -> null
     }
 }
 
@@ -85,6 +98,12 @@ private const val HEX = "0123456789ABCDEF"
  * nepošle, a co se po zapnutí jedné proxy stalo s ostatními, ví jen on.
  */
 interface ProxyRepository {
+    /**
+     * Umí platforma webovou proxy ([ProxyKind.Web])? Jen Android (skrytý WebView); jinde se
+     * nenabízí v editoru a odkaz na ni skončí hláškou o nepodporované proxy.
+     */
+    val webProxySupported: Boolean get() = false
+
     suspend fun proxies(): Result<List<SavedProxy>>
 
     /** Přidá proxy; s [enable] ji rovnou zapne (a vypne tu dosavadní). */
