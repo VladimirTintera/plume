@@ -5100,6 +5100,11 @@
     <string name="tv_video_downloading_whole">This video can't play while downloading. Downloading it whole… %1$d %</string>
     <string name="tv_seek_confirm_hint">OK to jump · Back to cancel</string>
     <string name="tv_video_sender_day">%1$s · %2$s</string>
+    <string name="tv_player_more">More options</string>
+    <string name="tv_player_previous">Previous</string>
+    <string name="tv_player_next">Next</string>
+    <string name="tv_player_speed">Speed %1$s×</string>
+    <string name="tv_player_quality">Quality %1$s</string>
     <string name="tv_up_next_cancel">Cancel</string>
     <string name="tv_dream_empty">No photos here yet. Choose a chat with photos in the screen saver settings.</string>
     <string name="tv_dream_settings_title">Screen saver photos</string>

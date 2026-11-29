@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,6 +76,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.session.MediaSession
 import androidx.media3.ui.PlayerView
+import androidx.tv.material3.Button
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -89,7 +92,17 @@ import eu.tintera.plume.core.video.streamOriginalVideo
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.connection_connecting
 import eu.tintera.plume.resources.error_24dp
-import eu.tintera.plume.resources.keyboard_arrow_up_24dp
+import eu.tintera.plume.resources.chat_24dp
+import eu.tintera.plume.resources.keyboard_arrow_down_24dp
+import eu.tintera.plume.resources.media_show_in_chat
+import eu.tintera.plume.resources.skip_next_24dp
+import eu.tintera.plume.resources.skip_previous_24dp
+import eu.tintera.plume.resources.tune_24dp
+import eu.tintera.plume.resources.tv_player_more
+import eu.tintera.plume.resources.tv_player_next
+import eu.tintera.plume.resources.tv_player_previous
+import eu.tintera.plume.resources.tv_player_quality
+import eu.tintera.plume.resources.tv_player_speed
 import eu.tintera.plume.resources.media_pause
 import eu.tintera.plume.resources.media_play
 import eu.tintera.plume.resources.media_video_from_start
@@ -111,6 +124,7 @@ import org.koin.core.qualifier.named
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -161,7 +175,14 @@ fun VideoPlayerScreen(
     /** Ruční volba kvality; drží ji navigace, ať platí i pro další videa z fronty. */
     qualityChoice: VideoQualityChoice,
     onQualityChoice: (VideoQualityChoice) -> Unit,
+    /** Rychlost přehrávání; drží ji navigace jako kvalitu. */
+    speed: Float,
+    onSpeed: (Float) -> Unit,
     onNext: (VideoRequest) -> Unit,
+    /** Předchozí video z fronty, které už hrálo; `null` = žádné (Předchozí vrátí na začátek). */
+    onPrevious: (() -> Unit)?,
+    /** Zavře přehrávač a otevře chat na zprávě s tímhle videem. */
+    onShowInChat: (VideoRequest) -> Unit,
     onClose: () -> Unit,
 ) {
     val video = request.video
@@ -292,6 +313,8 @@ fun VideoPlayerScreen(
         loaded = true
     }
 
+    LaunchedEffect(player, speed) { player.setPlaybackSpeed(speed) }
+
     // Stav přehrávače pro ovládání; pozice se čte tiknutím, ExoPlayer ji neohlašuje.
     var playing by remember { mutableStateOf(false) }
     var buffering by remember { mutableStateOf(true) }
@@ -308,6 +331,12 @@ fun VideoPlayerScreen(
         if (scrubMs == null) return@LaunchedEffect
         delay(SCRUB_IDLE_CANCEL_MS)
         scrubMs = null
+    }
+    // Předchozí: po pár vteřinách přehrávání zpátky na začátek videa, jinak předchozí video
+    // z fronty (je-li), jako u hudebních přehrávačů.
+    val previous = {
+        scrubMs = null
+        if (onPrevious != null && player.currentPosition < RESTART_INSTEAD_OF_PREVIOUS_MS) onPrevious() else player.seekTo(0)
     }
     val commitScrub = {
         scrubMs?.let { target ->
@@ -328,6 +357,10 @@ fun VideoPlayerScreen(
     BackHandler(enabled = upNext != null) { upNext = null }
     // Zpět během přetáčení zruší cíl, video hraje dál od místa, kde bylo; zavře až další Zpět.
     BackHandler(enabled = scrubMs != null) { scrubMs = null }
+    // Řada akcí pod průběhem (šipka dolů): Předchozí, Další, Rychlost, Kvalita, Ukázat v chatu.
+    // Je to jediné místo, kde má přehrávač tlačítka jako cíle fokusu; jinak bere klávesy celý.
+    var actionsOpen by remember { mutableStateOf(false) }
+    BackHandler(enabled = actionsOpen) { actionsOpen = false }
     // Pozice se zapisuje jen u videa, které opravdu hrálo: otevření a zavření bez puštění by
     // zapsalo začátek, a tím pamatovanou pozici (třeba z telefonu) smazalo.
     var hasPlayed by remember { mutableStateOf(false) }
@@ -352,6 +385,7 @@ fun VideoPlayerScreen(
                 // Dohrané se zapomene (příště od začátku), jako na telefonu.
                 if (state == Player.STATE_ENDED) {
                     save(durationMs)
+                    actionsOpen = false
                     // Kanál jako pořad: po dohrání odpočet do dalšího videa z fronty — ne ale
                     // uprostřed přetáčení, to by OK místo skoku na cíl pustilo další video.
                     if (scrubMs == null) upNext = request.next()
@@ -420,9 +454,9 @@ fun VideoPlayerScreen(
     var controlsVisible by remember { mutableStateOf(true) }
     // Během přetáčení zůstává vidět i s náhledem, dokud se cíl nepotvrdí nebo nezruší.
     val scrubbing = scrubMs != null
-    LaunchedEffect(playing, lastInteraction, scrubbing) {
+    LaunchedEffect(playing, lastInteraction, scrubbing, actionsOpen) {
         controlsVisible = true
-        if (playing && !scrubbing) {
+        if (playing && !scrubbing && !actionsOpen) {
             delay(CONTROLS_TIMEOUT_MS)
             controlsVisible = false
         }
@@ -441,6 +475,16 @@ fun VideoPlayerScreen(
      */
     var focused by remember { mutableStateOf(false) }
     var everFocused by remember { mutableStateOf(false) }
+    // Otevřená řada akcí: fokus na první tlačítko (až je složené); zavřená: zpátky na box.
+    val firstAction = remember { FocusRequester() }
+    LaunchedEffect(actionsOpen) {
+        if (actionsOpen) {
+            withFrameNanos { }
+            runCatching { firstAction.requestFocus() }
+        } else if (everFocused) {
+            runCatching { focus.requestFocus() }
+        }
+    }
     var focusLossReported by remember { mutableStateOf(false) }
     LaunchedEffect(focused, choosingQuality) {
         if (focused) {
@@ -470,12 +514,36 @@ fun VideoPlayerScreen(
             .focusProperties { onExit = { cancelFocusChange() } }
             .focusGroup()
             .focusRequester(focus)
-            .onFocusChanged { focused = it.isFocused }
+            // `hasFocus`, ne `isFocused`: tlačítko v řadě akcí je potomek boxu a fokus na něm
+            // je pořád fokus přehrávače — jinak by si ho pojistka vzala zpátky.
+            .onFocusChanged { focused = it.hasFocus }
             .focusable()
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 lastInteraction = System.nanoTime()
                 val key = event.nativeKeyEvent.keyCode
+                // Otevřená řada akcí: šipky do strany a OK patří tlačítkům, nahoru řadu zavře.
+                // Tlačítka médií jdou dál jako vždycky.
+                if (actionsOpen) {
+                    when (key) {
+                        // Zpět se musí chytit tady, ne v `BackHandler`: s fokusem na tlačítku ho
+                        // Compose převede na pohyb fokusu ven (`FocusDirection.Exit`, fokus
+                        // skočil na box přehrávače) a událost spotřebuje dřív, než dojde
+                        // k aktivitě. Řada pak zůstala otevřená bez fokusu (ověřeno na emulátoru).
+                        AndroidKeyEvent.KEYCODE_BACK, AndroidKeyEvent.KEYCODE_DPAD_UP -> {
+                            actionsOpen = false
+                            return@onPreviewKeyEvent true
+                        }
+                        AndroidKeyEvent.KEYCODE_DPAD_DOWN -> return@onPreviewKeyEvent true
+                        AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_DPAD_RIGHT,
+                        AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER, AndroidKeyEvent.KEYCODE_NUMPAD_ENTER,
+                        -> return@onPreviewKeyEvent false
+                    }
+                }
+                if (key == AndroidKeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+                    previous()
+                    return@onPreviewKeyEvent true
+                }
                 // Další video: OK během odpočtu, nebo kdykoli tlačítko „další" na ovladači.
                 val queued = upNext ?: request.next()
                 if (key == AndroidKeyEvent.KEYCODE_MEDIA_NEXT && queued != null) {
@@ -549,7 +617,11 @@ fun VideoPlayerScreen(
                         if (controlsVisible && (quality?.options?.size ?: 0) > 1) choosingQuality = true
                         true
                     }
-                    AndroidKeyEvent.KEYCODE_DPAD_DOWN -> true
+                    // Šipka dolů vysune řadu akcí (Předchozí, Další, Rychlost…).
+                    AndroidKeyEvent.KEYCODE_DPAD_DOWN -> {
+                        if (!failed) actionsOpen = true
+                        true
+                    }
                     else -> false
                 }
             },
@@ -584,7 +656,7 @@ fun VideoPlayerScreen(
         val seekHint = stringResource(Res.string.tv_seek_confirm_hint)
         // Hlavička se ukazuje a schovává spolu s ovládáním dole; přes video tmavý přechod shora.
         AnimatedVisibility(
-            visible = origin != null && (controlsVisible || choosingQuality) && !failed && upNext == null,
+            visible = origin != null && (controlsVisible || choosingQuality || actionsOpen) && !failed && upNext == null,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(300)),
             modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(),
@@ -600,7 +672,7 @@ fun VideoPlayerScreen(
         }
         AnimatedVisibility(
             // Během odpočtu do dalšího videa ovládání ustoupí kartě (jinak by ji překrývalo).
-            visible = (controlsVisible || choosingQuality) && !failed && upNext == null,
+            visible = (controlsVisible || choosingQuality || actionsOpen) && !failed && upNext == null,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(300)),
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -615,7 +687,21 @@ fun VideoPlayerScreen(
                 durationMs = durationMs,
                 downloaded = downloadedSpan(file),
                 scrub = scrubMs?.let { at -> { SeekPreview(storyboard, at, at.asClock(), hint = seekHint) } },
-                quality = chosen?.takeIf { (quality?.options?.size ?: 0) > 1 }?.let { qualityLabel(it) },
+                actions = if (!actionsOpen) null else {
+                    {
+                        val next = upNext ?: request.next()
+                        PlayerActions(
+                            firstFocus = firstAction,
+                            onPrevious = previous,
+                            onNext = next?.let { { onNext(it) } },
+                            speed = speed,
+                            onSpeed = { onSpeed(nextSpeed(speed)) },
+                            quality = chosen?.takeIf { (quality?.options?.size ?: 0) > 1 }?.let { qualityLabel(it) },
+                            onQuality = { choosingQuality = true },
+                            onShowInChat = { onShowInChat(request) },
+                        )
+                    }
+                },
             )
         }
         AnimatedVisibility(
@@ -634,6 +720,7 @@ fun VideoPlayerScreen(
     if (choosingQuality && quality != null) {
         val close = {
             choosingQuality = false
+            actionsOpen = false
             lastInteraction = System.nanoTime()
             runCatching { focus.requestFocus() }
             Unit
@@ -756,9 +843,10 @@ private fun PlayerControls(
     durationMs: Long,
     /** Stažená část souboru jako zlomek délky ([downloadedSpan]); `null` = neví se. */
     downloaded: ClosedFloatingPointRange<Float>?,
-    quality: String?,
     /** Náhled nad posuvníkem při přetáčení ([SeekPreview]); `null` = nepřetáčí se. */
     scrub: (@Composable () -> Unit)?,
+    /** Řada akcí pod průběhem ([PlayerActions]); `null` = zavřená. */
+    actions: (@Composable () -> Unit)?,
 ) {
     Column(
         Modifier
@@ -797,20 +885,84 @@ private fun PlayerControls(
                 modifier = Modifier.weight(1f),
             )
             Text(durationMs.asClock(), style = MaterialTheme.typography.labelLarge.tabularNums(), color = Color.White)
-            if (quality != null) {
-                // Výběr kvality je šipkou nahoru; pilulka to říká ikonou, text je hrající kvalita.
-                Row(
-                    Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.15f)).padding(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(painterResource(Res.drawable.keyboard_arrow_up_24dp), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                    Text(quality, style = MaterialTheme.typography.labelLarge.tabularNums(), color = Color.White)
-                }
+            // Že šipka dolů vysune řadu akcí, by se jinak nikdo nedozvěděl. Pilulka zůstává i při
+            // otevřené řadě (jen zešedne), jinak by se průběh při otevření roztáhl.
+            Row(
+                Modifier
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = if (actions == null) 0.15f else 0.06f))
+                    .padding(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val tint = Color.White.copy(alpha = if (actions == null) 1f else 0.5f)
+                Icon(painterResource(Res.drawable.keyboard_arrow_down_24dp), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+                Text(stringResource(Res.string.tv_player_more), style = MaterialTheme.typography.labelLarge, color = tint)
             }
+        }
+        if (actions != null) {
+            Spacer(Modifier.height(20.dp))
+            actions()
         }
     }
 }
+
+/**
+ * Řada akcí pod průběhem (šipka dolů): Předchozí, Další, Rychlost, Kvalita (jen má-li video víc
+ * kvalit), Ukázat v chatu. Tlačítka jsou cíle fokusu, chodí se mezi nimi šipkami a OK je spustí;
+ * šipka nahoru nebo Zpět řadu zavře (obsluhuje přehrávač).
+ */
+@Composable
+private fun PlayerActions(
+    firstFocus: FocusRequester,
+    onPrevious: () -> Unit,
+    /** `null` = ve frontě nic dalšího není (tlačítko zešedne). */
+    onNext: (() -> Unit)?,
+    speed: Float,
+    onSpeed: () -> Unit,
+    /** Hrající kvalita, `null` = video jinou nemá (tlačítko chybí). */
+    quality: String?,
+    onQuality: () -> Unit,
+    onShowInChat: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        PlayerActionButton(Res.drawable.skip_previous_24dp, stringResource(Res.string.tv_player_previous), onPrevious, Modifier.focusRequester(firstFocus))
+        PlayerActionButton(Res.drawable.skip_next_24dp, stringResource(Res.string.tv_player_next), onNext ?: {}, enabled = onNext != null)
+        val locale = LocalConfiguration.current.locales[0]
+        PlayerActionButton(null, stringResource(Res.string.tv_player_speed, speedLabel(speed, locale)), onSpeed)
+        if (quality != null) PlayerActionButton(Res.drawable.tune_24dp, stringResource(Res.string.tv_player_quality, quality), onQuality)
+        PlayerActionButton(Res.drawable.chat_24dp, stringResource(Res.string.media_show_in_chat), onShowInChat)
+    }
+}
+
+@Composable
+private fun PlayerActionButton(
+    icon: DrawableResource?,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Button(onClick = onClick, enabled = enabled, modifier = modifier) {
+        if (icon != null) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelLarge.tabularNums(), maxLines = 1)
+    }
+}
+
+/** Rychlosti, mezi kterými tlačítko Rychlost přepíná dokola (od 1× nahoru, pak zpomalení). */
+private val SPEEDS = listOf(1f, 1.25f, 1.5f, 2f, 0.75f)
+
+internal fun nextSpeed(current: Float): Float = SPEEDS[(SPEEDS.indexOf(current).coerceAtLeast(0) + 1) % SPEEDS.size]
+
+/** „1,25" česky, „1.25" anglicky — číslo podle jazyka aplikace, bez zbytečných nul. */
+internal fun speedLabel(speed: Float, locale: java.util.Locale): String =
+    java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(speed)
+
+/** Do kolika ms přehrávání vede Předchozí na předchozí video; potom na začátek toho, co hraje. */
+private const val RESTART_INSTEAD_OF_PREVIOUS_MS = 3_000L
 
 @Composable
 private fun ProgressBar(
