@@ -35,7 +35,8 @@ androidx-activity = "1.13.0"
 # Gesto zpět (NavigationBackHandler, dispečer v okně Popup). Výslovně kvůli pádu „This input is not
 # added to any dispatcher" na Androidu: do 1.1.x házel vstup odpojený uprostřed gesta (zavřené okno
 # nabídky) výjimku, od 1.2.0 událost zahodí. Activity a Compose dnes tahají starší, viz
-# docs/poznatky/konverzace-akce.md, „Zpět z podnabídky".
+# docs/poznatky/konverzace-akce.md, „⋮ v hlavičce konverzace a jeho „Další"" (odrážka „Zpět
+# z podnabídky"). Bere ho telefon (androidMain v :client:shared) i hodinky (:client:wearApp).
 androidx-navigationevent = "1.2.0"
 androidx-core = "1.19.0"
 androidx-browser = "1.10.0"

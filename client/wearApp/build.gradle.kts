@@ -103,6 +103,9 @@ dependencies {
     // Zadání hesla (dvoufázové ověření) systémovou klávesnicí hodinek — Wear Compose pole nemá.
     implementation(libs.wear.input)
     implementation(libs.androidx.activity.compose)
+    // Zvedá navigationevent nad 1.0 z activity: do 1.1.x shodil aplikaci tah zpět do okna
+    // (dialog, potvrzení), které se mezitím zavřelo (viz libs.versions.toml).
+    implementation(libs.androidx.navigationevent)
     // Stav konverzace ve ViewModelu položky navigace (přežije výběr reakce a vrátí se na místo).
     implementation(libs.androidx.lifecycle.viewmodelCompose)
 
