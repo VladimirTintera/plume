@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.platform
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import eu.tintera.plume.core.accounts.AccountSlot
 
 /**
@@ -10,3 +11,9 @@ expect val chatWindowsSupported: Boolean
 
 /** Otevře chat [chatId] účtu [slot] v samostatném okně; je-li už otevřený, okno vytáhne dopředu. */
 expect fun openChatWindow(slot: AccountSlot, chatId: Long)
+
+/**
+ * Obsah stojí v okně s chatem (desktop). „Otevřít v novém okně" se tam nenabízí — okno už samostatné
+ * je a nabídka by jen vytáhla tohle okno dopředu.
+ */
+val LocalInChatWindow = staticCompositionLocalOf { false }

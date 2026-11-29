@@ -1103,6 +1103,12 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
   - **Napřed to byl ruční řádek** (konverzace | předěl | panel) a uživatel ho chtěl jako v hlavním
     okně: hlavička panelu stála vedle hlavičky konverzace zvlášť a akce konverzace se při
     otevření panelu nepřesouvaly. S hotovou scénou to nebylo potřeba skládat znovu.
+  - **Nástroje nad historií jsou ve sloupci taky** (`ChatCalendarRoute`, `ChatInsightsRoute`,
+    `ChatPlacesRoute`, `ChatExportRoute`): ⋮ nabízí „Přejít na datum", statistiku, místa i export
+    (Další) jako v hlavním okně. Kalendář je přepínač (otevřený zavře, jako `toggleCalendar`)
+    a skok na den nechá kalendář vedle. Ve vlákně ve sloupci nástroje nejsou — patří celému chatu.
+  - **„Otevřít v novém okně" se v okně s chatem nenabízí** (`LocalInChatWindow`, nastavuje ho
+    `DesktopChatWindowHost`): okno už samostatné je. Platí i pro profil ve sloupci.
   - Ťuknutí na hlavičku nebo přepínač otevře / zavře profil, „N komentářů" otevře vlákno.
     Z profilu jdou média a fotky do prohlížeče v okně, hledání a skok na zprávu do konverzace
     vedle, zbytek (úprava, členové, příběhy…) do hlavního okna.
@@ -1140,7 +1146,11 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
   bez šipky v řádku se semafory. Se scénou panelů: konverzace jako karta pod lištou, přepínač
   otevřel profil jako kartu vpravo (akce se přesunuly na konec lišty nad profil, okno se
   roztáhlo), Esc sloupec zavřel (okno se zúžilo), „1 komentář" otevřel vlákno s vlastním ⋮
-  a akcemi kanálu za ním, přepínač ho zavřel; v hlavním okně profil vedle chatu beze změny. **Neověřeno**: psaní z okna, zámek aplikace nad oknem, popředí
+  a akcemi kanálu za ním, přepínač ho zavřel; v hlavním okně profil vedle chatu beze změny.
+  Nástroje (29. 11. 2026, „Plume test moderace"): ⋮ v okně s kalendářem, statistikou a místy,
+  v Další export a bez „Otevřít v novém okně"; statistika ve sloupci, kalendář místo ní a skok na
+  14. listopadu v konverzaci vedle s kalendářem pořád otevřeným. Místa a export ve sloupci
+  ověřené nejsou (stejná cesta jako statistika). **Neověřeno**: psaní z okna, zámek aplikace nad oknem, popředí
   a oznámení se schovaným hlavním oknem, Windows (tlačítka vpravo) a Linux.
 
 ## Bubliny (tooltip)
