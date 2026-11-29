@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.window.PopupProperties
 
 /**
@@ -25,3 +26,27 @@ import androidx.compose.ui.window.PopupProperties
  * **iOS:** výchozí M3 (fokusovatelné); jen přeložené, chování klávesnice ověřené není.
  */
 expect val MenuPopupProperties: PopupProperties
+
+/**
+ * Vlastnosti okna nabídky s úrovněmi (podnabídky vyměněné na místě, [ExpressiveMenu]): jako
+ * [MenuPopupProperties], ale **dotyk mimo okno ho nezavírá hned při stisku** — zavírá ho
+ * [CloseOnTapOutside], složený uvnitř okna, až po puštění prstu.
+ *
+ * **Proč (Android):** gesto zpět začíná u okraje obrazovky, tedy mimo okno nabídky. Okno
+ * s `dismissOnClickOutside` bere první dotyk mimo sebe (DOWN) jako ťuknutí vedle a zavře se dřív,
+ * než systém gesto pozná — gesto v podnabídce tak zavřelo celou nabídku místo o úroveň výš
+ * (a s navigationevent do 1.1.x i shodilo aplikaci, `docs/poznatky/konverzace-akce.md`).
+ * Když si gesto vezme systém, okno dostane místo puštění CANCEL, nabídka zůstane otevřená
+ * a gesto obslouží její `NavigationBackHandler`.
+ *
+ * Nabídky bez úrovní to nepotřebují: gesto je zavře tak jako tak, jen o stisk dřív.
+ * Na iOS a desktopu je to totéž co [MenuPopupProperties] a [CloseOnTapOutside] nic nedělá.
+ */
+expect val LeveledMenuPopupProperties: PopupProperties
+
+/**
+ * Zavře nabídku ([onClose]) ťuknutím mimo její okno, ale až po PUŠTĚNÍ prstu; dotyk, který si
+ * vezme systém (gesto zpět), nabídku nezavře. Patří do obsahu okna s [LeveledMenuPopupProperties].
+ */
+@Composable
+expect fun CloseOnTapOutside(onClose: () -> Unit)

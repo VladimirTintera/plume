@@ -217,11 +217,22 @@ chatu s kontaktem až 18 řádků v pěti skupinách. Teď má dvě úrovně jak
     nabídka u ⋮ k němu nedosahuje. Na emulátoru (`Plume_Barvy`, Android 16, navigace gesty,
     ⋮ → Další v Notifikátoru, `input swipe 1 1300 600 1300 600`) build s 1.1.1 spadl prvním gestem
     s trasou shodnou s Crashlytics; s 1.2.0 deset gest (dokončená, zrušená, rychle po sobě,
-    z hlavní úrovně i od pravého okraje) bez pádu. **Gesto proto nabídku zavře CELOU, o úroveň
-    výš vede jen klávesa / tlačítko zpět** (navigace třemi tlačítky) — oprava pádu na tom nic
-    nemění. Oprava platí pro každé okno s vlastním dispečerem (`Popup`, `Dialog`, sheet).
+    z hlavní úrovně i od pravého okraje) bez pádu. Oprava pádu platí pro každé okno s vlastním
+    dispečerem (`Popup`, `Dialog`, sheet). Že gesto zavřelo nabídku celou, řeší další odrážka.
     **Hodinky mají řádek taky** (`:client:wearApp` na `:client:shared` nezávisí a bral by 1.0
     z activity); televize ne, zpět je tam klávesa bez průběhu gesta.
+- **Dotyk mimo nabídku s úrovněmi ji zavírá až PUŠTĚNÍM prstu** (`LeveledMenuPopupProperties`
+  s `dismissOnClickOutside = false` a `CloseOnTapOutside` v obsahu okna, `core/ui/MenuPopup.kt`).
+  Jinak by gesto zpět, které začíná mimo okno, zavřelo celou nabídku místo o úroveň výš (viz
+  odrážka výš). Fokusovatelné okno bez `FLAG_NOT_TOUCH_MODAL` dostává všechny dotyky na
+  obrazovce, i mimo svůj rámeček; ty, které obsah nevzal, dojdou na kořen okna (`PopupLayout`)
+  a posluchač dotyku na něm je dřív než jeho `onTouchEvent`. Stisk mimo si podrží, zavře až
+  při UP; vezme-li si dotyk systém (`pilferPointers` gesta zpět), přijde CANCEL a nabídka zůstane,
+  takže gesto dojde k `NavigationBackHandler` podnabídky. Jen nabídky s podnabídkami na místě
+  (telefon): ostatní gesto zavře tak jako tak a stisk mimo je zavírá dál při DOWN jako
+  `PopupWindow`. Nabídka nad zprávou to nepotřebuje — je to vrstva v hlavním okně a závoj
+  zavírá `detectTapGestures`, tedy až při puštění a ne po zrušeném dotyku.
+  **Ověřeno jen překladem v CI, ne na zařízení.**
 - **Okno nabídky má velikost NEJVĚTŠÍ úrovně** (`LargestLevelSize`), ne té, která je vidět.
   Okno `Popup` na Androidu je `WRAP_CONTENT` a jeho poloha se po změně velikosti dopočítá až
   o snímek později. Dokud se šířka při přepnutí úrovně animovala (`SizeTransform`), měnilo okno

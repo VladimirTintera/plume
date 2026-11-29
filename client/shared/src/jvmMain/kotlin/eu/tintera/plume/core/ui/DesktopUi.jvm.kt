@@ -19,6 +19,12 @@ import androidx.compose.ui.window.PopupProperties
  */
 actual val MenuPopupProperties: PopupProperties = PopupProperties(focusable = true, usePlatformInsets = false)
 
+/** Podnabídky se na desktopu otevírají do strany ([submenusCascade]) a gesto zpět tu není. */
+actual val LeveledMenuPopupProperties: PopupProperties = MenuPopupProperties
+
+@Composable
+actual fun CloseOnTapOutside(onClose: () -> Unit) = Unit
+
 /** Na desktopu jiná klávesnice než fyzická není. */
 actual val KeyEvent.isFromHardwareKeyboard: Boolean
     get() = true
