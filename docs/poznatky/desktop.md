@@ -1135,8 +1135,22 @@ Nabídka nad chatem v seznamu a ⋮ konverzace → Další → „Otevřít v no
   se se schovaným hlavním oknem v okně s chatem nehlásilo přečtení a chodila by oznámení na
   zprávy, které uživatel právě čte.
 - **Název okna je název chatu** (`rememberChatTitle` v kontejneru účtu chatu), do načtení „Plume".
-- **Co okno neumí**: klávesové zkratky (`KeyboardShortcuts` je na proces a patří hlavnímu oknu),
-  celá obrazovka videa z prohlížeče v okně (`DesktopWindow.fullscreenRequests` vyřizuje hlavní
+- **Klávesové zkratky má okno vlastní** (`KeyboardShortcuts(accepted = …)` v `DesktopChatWindowHost`,
+  `LocalKeyboardShortcuts`): ⌘F hledání v konverzaci okna, ⌥⌘I panel profilu ve sloupci, ⌘K vytáhne
+  hlavní okno s hledáním v chatech, ⌘W / Ctrl+W okno zavře (a tím zapomene), Esc jako dřív.
+  Přepínání chatů a sbalení seznamu okno nebere — klávesa propadne dál (`trigger` vrací `false`).
+  - **Společné zkratky z Koinu by se pletly**: přepínač panelu poslouchá zkratky okna, ve kterém
+    stojí (`windowKeyboardShortcuts()`); se společnými by ⌥⌘I v okně s chatem přepnul panel
+    i v hlavním okně.
+  - **Nabídka „Chaty" v liště macOS patří oknu s fokusem**, takže ji okno s chatem kreslí taky
+    (`DesktopMenuBar(windowShortcuts)`), jen s položkami, které bere — jinak by s oknem s chatem
+    vpředu z lišty zmizela.
+  - ⌘F otevírá hledání přes `ConversationSearchRequests` (podle id chatu): je-li tentýž chat
+    otevřený i v hlavním okně, otevře se hledání v obou.
+  - **Ověřeno na macOS** (ladicí běh, okno obnovené ze souboru, „Plume test moderace"): ⌘F
+    hledání v okně, Esc ho zavřel, ⌥⌘I otevřel a zavřel profil ve sloupci, v liště „Chaty" tři
+    položky, ⌘K vytáhl hlavní okno s hledáním, ⌥↓ v okně nic, ⌘W okno zavřel.
+- **Co okno neumí**: celá obrazovka videa z prohlížeče v okně (`DesktopWindow.fullscreenRequests` vyřizuje hlavní
   okno).
 - **Okna se pamatují mezi spuštěními** (`chat-windows.properties` v datech aplikace vedle
   `window.properties`, `DesktopChatWindows.restore`): které chaty a kde a jak velká okna byla.

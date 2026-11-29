@@ -2,6 +2,10 @@ package eu.tintera.plume.core.ui
 
 import androidx.compose.ui.input.key.Key
 import kotlin.test.Test
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -160,5 +164,18 @@ class KeyboardShortcutsTest {
             }
         }
         assertEquals(MenuKeys(Key.K, meta = true), SHORTCUT_BINDINGS.first().menuKeys(commandIsMeta = true))
+    }
+
+    @Test
+    fun windowTakesOnlyItsShortcuts() = runTest {
+        val window = KeyboardShortcuts(accepted = { it == KeyboardShortcut.SearchInChat || it == KeyboardShortcut.ToggleProfilePane })
+        assertFalse(window.trigger(KeyboardShortcut.SearchInChat), "bez posluchače klávesa jde dál")
+        backgroundScope.launch { window.shortcuts.collect { } }
+        runCurrent()
+        assertTrue(window.trigger(KeyboardShortcut.SearchInChat))
+        assertFalse(window.trigger(KeyboardShortcut.NextChat), "přepínání chatů okno s chatem nebere")
+        assertTrue(window.accepts(KeyboardShortcut.ToggleProfilePane))
+        assertFalse(window.accepts(KeyboardShortcut.ToggleChatList))
+        assertTrue(KeyboardShortcuts().accepts(KeyboardShortcut.NextChat), "hlavní okno bere všechny")
     }
 }

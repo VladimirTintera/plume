@@ -10,7 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import eu.tintera.plume.core.adaptive.LocalPaneNeighbours
 import eu.tintera.plume.core.ui.KeyboardShortcut
-import eu.tintera.plume.core.ui.KeyboardShortcuts
+import eu.tintera.plume.core.ui.windowKeyboardShortcuts
 import eu.tintera.plume.core.ui.LocalPanesSideBySide
 import eu.tintera.plume.core.ui.WithTooltip
 import eu.tintera.plume.resources.Res
@@ -47,7 +47,8 @@ internal fun ProfilePaneButton(
     val sideBySide = LocalPanesSideBySide.current
     val paneOpen = LocalPaneNeighbours.current.extraBeside
     val usable = sideBySide && (paneOpen || hasProfile)
-    val shortcuts = koinInject<KeyboardShortcuts>()
+    // Okno s chatem má zkratky vlastní; ⌥⌘I v něm nesmí přepnout panel v hlavním okně.
+    val shortcuts = windowKeyboardShortcuts()
     val currentToggle by rememberUpdatedState(onToggleProfile)
     val enabled by rememberUpdatedState(usable)
     LaunchedEffect(shortcuts) {
