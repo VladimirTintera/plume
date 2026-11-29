@@ -408,6 +408,15 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   `MEDIA_NEXT`) přidá právě hrající, Předchozí ho vrátí. Nové spuštění videa i zavření
   přehrávače historii zahodí. Totéž dělá tlačítko „předchozí" na ovladači (`MEDIA_PREVIOUS`),
   dřív ho přehrávač nebral a `MediaSession` jen vrátila video na začátek.
+- **Krajní tlačítko bylo zaostřené useknuté** (na Shieldu nalezl uživatel: levé vlevo, pravé
+  vpravo). Zaostřené tlačítko z tv-material se zvětší asi o 10 %, ale řada roluje
+  (`horizontalScroll`) a rolovací kontejner ořezává na své hranice. Dvě části opravy, obě
+  potřeba: řada je o `ACTION_ROW_BLEED` (24 dp) širší, než jí dává rozvržení (`layout`
+  s posunutím vlevo), a okraj vrací jako odsazení obsahu — tlačítka zůstanou zarovnaná
+  s průběhem a krajní se zvětšené vejde; a zaostřené tlačítko se do obrazu dosouvá i s tímhle
+  okrajem (`BringIntoViewRequester` s rozšířeným obdélníkem). Bez druhé části zůstávalo useknuté
+  poslední tlačítko: výchozí posun ho dorovná ke kraji podle nezvětšené velikosti. Ověřeno na
+  emulátoru (první, prostřední a poslední tlačítko celé), na Shieldu po opravě ne.
 - **Další zešedne, když ve frontě nic není, a fokus ho přeskočí** (`focusProperties { canFocus =
   enabled }`). Samotné `enabled = false` z tv-material tlačítko zaostřitelné nechá: šipka na něm
   uvízla a OK nic nedělalo (ověřeno na emulátoru).

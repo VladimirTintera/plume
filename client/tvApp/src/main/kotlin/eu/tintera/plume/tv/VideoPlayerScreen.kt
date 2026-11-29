@@ -15,6 +15,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +53,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.Modifier
@@ -1085,12 +1091,24 @@ private fun PlayerActions(
     onShowInChat: () -> Unit,
     onMinimize: () -> Unit,
 ) {
-    // Sedm tlačítek se na šířku televize nemusí vejít: řada roluje a zaostřené tlačítko si
-    // do obrazu dosune sama (bring into view).
+    // Osm tlačítek se na šířku televize nemusí vejít: řada roluje a zaostřené tlačítko si
+    // do obrazu dosune sama (bring into view). Rolovací kontejner ale ořezává na své hranice
+    // a zaostřené tlačítko z tv-material se zvětší (asi o 10 %) — krajní pak bylo useknuté
+    // (Shield: levé zaostřené vlevo, pravé vpravo). Řada je proto o okraj širší, než kolik jí
+    // dává rozvržení, a okraj vrací jako odsazení obsahu: tlačítka zůstanou zarovnaná
+    // s průběhem nad nimi a zvětšené krajní se do okraje vejde.
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        modifier = Modifier
+            .layout { measurable, constraints ->
+                val extra = ACTION_ROW_BLEED.roundToPx()
+                val wider = constraints.copy(maxWidth = constraints.maxWidth + 2 * extra, minWidth = constraints.minWidth)
+                val placeable = measurable.measure(wider)
+                layout((placeable.width - 2 * extra).coerceAtLeast(0), placeable.height) { placeable.place(-extra, 0) }
+            }
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = ACTION_ROW_BLEED),
     ) {
         PlayerActionButton(Res.drawable.skip_previous_24dp, stringResource(Res.string.tv_player_previous), onPrevious, Modifier.focusRequester(firstFocus))
         PlayerActionButton(Res.drawable.skip_next_24dp, stringResource(Res.string.tv_player_next), onNext ?: {}, enabled = onNext != null)
@@ -1112,9 +1130,28 @@ private fun PlayerActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    // Zaostřené tlačítko se do obrazu dosouvá i s okrajem: výchozí posun řady ho dorovná ke
+    // kraji podle NEzvětšené velikosti a zvětšené pak přeteklo a uřízlo se (ověřeno na emulátoru
+    // u posledního tlačítka; na Shieldu u krajních).
+    val bring = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val margin = with(LocalDensity.current) { ACTION_ROW_BLEED.toPx() }
     // Vypnuté tlačítko (Další bez fronty) tv-material nechává zaostřitelné: šipka na něm uvízla
     // a OK nic nedělalo (ověřeno na emulátoru). Fokus ho přeskočí.
-    Button(onClick = onClick, enabled = enabled, modifier = modifier.focusProperties { canFocus = enabled }) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .bringIntoViewRequester(bring)
+            .onSizeChanged { size = it }
+            .onFocusChanged { state ->
+                if (state.isFocused) {
+                    scope.launch { bring.bringIntoView(Rect(-margin, 0f, size.width + margin, size.height.toFloat())) }
+                }
+            }
+            .focusProperties { canFocus = enabled },
+    ) {
         if (icon != null) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
@@ -1174,6 +1211,9 @@ private val MEDIA_KEYS = setOf(
 
 /** Od jaké délky se ukazuje, kdy video skončí. */
 private const val ENDS_AT_MIN_DURATION_MS = 60_000L
+
+/** O kolik řada akcí přesahuje do stran, aby se do ní vešlo zvětšené zaostřené krajní tlačítko. */
+private val ACTION_ROW_BLEED = 24.dp
 
 /** Šířka předělu kapitol v průběhu. */
 private val CHAPTER_GAP = 3.dp
