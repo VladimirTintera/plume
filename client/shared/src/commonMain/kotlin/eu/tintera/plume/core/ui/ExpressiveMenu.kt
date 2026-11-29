@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
@@ -313,23 +314,18 @@ private class MenuHost(
     val onAction: (MenuAction) -> Unit,
 )
 
-/**
- * Skupiny pod sebou. [back] = jsme v podnabídce na telefonu, první řádek je šipka zpět s jejím
- * názvem. [interactionSource] sdílí podnabídka na desktopu s řádkem, který ji otevřel: najetí
- * myší na ni se počítá jako najetí na řádek, takže cesta myší k podnabídce ji nezavře.
- */
+/** Skupiny pod sebou. [back] = jsme v podnabídce na telefonu, první řádek je šipka zpět s jejím názvem. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MenuGroups(
     groups: List<List<MenuAction>>,
     host: MenuHost,
     back: String? = null,
-    interactionSource: MutableInteractionSource? = null,
 ) {
     Column {
         groups.forEachIndexed { groupIndex, group ->
             if (groupIndex > 0) Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-            DropdownMenuGroup(shapes = menuGroupShape(groupIndex, groups.size), interactionSource = interactionSource) {
+            DropdownMenuGroup(shapes = menuGroupShape(groupIndex, groups.size)) {
                 val backRow = back != null && groupIndex == 0
                 val count = group.size + if (backRow) 1 else 0
                 if (backRow) {
@@ -384,6 +380,13 @@ private fun MenuItem(action: MenuAction, index: Int, count: Int, host: MenuHost)
  * Na desktopu nese i podnabídku samu — vnořený `DropdownMenuPopup` ukotvený vedle řádku
  * (`MenuAnchorPosition.End`, vzor `MenuWithCascadingMenusSample` z material3), bez fokusu, jinak
  * by najetí myší na hlavní nabídku přestalo chodit.
+ *
+ * Podnabídka otevřená najetím (ne kliknutím) drží jen díky [interaction], kterou sdílí s řádkem:
+ * najetí na ni se počítá jako najetí na řádek, takže cesta myší k ní ji nezavře. Hlídá se CELÉ
+ * okno podnabídky (`hoverable` v modifikátoru `DropdownMenuPopup`, i mezery a okraj pro stín),
+ * ne skupiny: `DropdownMenuGroup` má `hoverable` jen na své ploše, takže přejetí mezery mezi
+ * skupinami vyslalo `Exit`, podnabídka se začala zavírat a v další skupině zas otevírat —
+ * probliknutí na každé mezeře.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -411,12 +414,12 @@ private fun SubmenuItem(action: MenuAction, index: Int, count: Int, host: MenuHo
             DropdownMenuPopup(
                 expanded = host.expanded && (open || hovered),
                 onDismissRequest = { if (open) host.onOpenSubmenu(null) },
-                modifier = Modifier.menuScroll(),
+                modifier = Modifier.hoverable(interaction).menuScroll(),
                 popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.End),
                 properties = PopupProperties(focusable = false),
             ) {
                 MenuColors {
-                    MenuGroups(action.submenu, host, interactionSource = interaction)
+                    MenuGroups(action.submenu, host)
                 }
             }
         }

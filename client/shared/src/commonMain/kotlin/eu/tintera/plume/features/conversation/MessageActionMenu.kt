@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -99,7 +100,9 @@ private sealed interface MenuRow {
  * **Desktop: „Další" se otevře do strany** po najetí myší nebo kliknutím — kaskádová nabídka
  * z material3 (vzor `MenuWithCascadingMenusSample`: vnořený `DropdownMenuPopup`
  * s `MenuAnchorPosition.End`). Najetí se počítá na řádku i na podnabídce (sdílený
- * `interactionSource`), takže cesta myší k podnabídce ji nezavře.
+ * `interactionSource`), takže cesta myší k podnabídce ji nezavře. Na podnabídce se hlídá celé
+ * okno (`hoverable` v jeho modifikátoru), ne skupiny: mezera mezi skupinami by jinak vyslala
+ * `Exit` a podnabídka otevřená najetím by na ní problikla (viz `SubmenuItem` v `ExpressiveMenu`).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -201,7 +204,7 @@ internal fun ActionMenu(
                 )
                 if (cascade) {
                     DropdownMenuPopup(
-                        modifier = Modifier.menuScroll(),
+                        modifier = Modifier.hoverable(moreInteraction).menuScroll(),
                         expanded = open && (showMore || moreHovered),
                         onDismissRequest = { onShowMore(false) },
                         popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.End),
@@ -209,7 +212,7 @@ internal fun ActionMenu(
                         // myší na hlavní nabídku přestalo chodit.
                         properties = PopupProperties(focusable = false),
                     ) {
-                        Groups(levels.more.map { group -> group.map(MenuRow::Item) }, moreInteraction) { row, i, n -> Entry(row, i, n) }
+                        Groups(levels.more.map { group -> group.map(MenuRow::Item) }) { row, i, n -> Entry(row, i, n) }
                     }
                 }
             }
@@ -255,7 +258,6 @@ internal fun ActionMenu(
         ) { more ->
             Groups(
                 if (more) moreRows else topRows,
-                interactionSource = null,
                 // V těsném okně má nabídka strop výšky a posouvá se (viz `placeMenuMessage`).
                 modifier = Modifier.heightIn(max = height).verticalScroll(rememberRestoringScrollState()),
             ) { row, i, n -> Entry(row, i, n) }
@@ -268,7 +270,6 @@ internal fun ActionMenu(
 @Composable
 private fun Groups(
     groups: List<List<MenuRow>>,
-    interactionSource: MutableInteractionSource?,
     modifier: Modifier = Modifier,
     row: @Composable (MenuRow, Int, Int) -> Unit,
 ) {
@@ -278,7 +279,6 @@ private fun Groups(
                 DropdownMenuGroup(
                     shapes = menuGroupShape(groupIndex, groups.size),
                     contentPadding = PaddingValues(vertical = MENU_GROUP_PADDING),
-                    interactionSource = interactionSource,
                     modifier = Modifier.width(MENU_WIDTH),
                 ) {
                     group.forEachIndexed { index, item -> row(item, index, group.size) }
