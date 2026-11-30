@@ -711,6 +711,9 @@ vybraným) a soubor pošle sám.
   Teď `configureTdlibLog` (expect v `core/telegram`, volá `TelegramClientHolder` s každým novým
   klientem, účinné jednou za proces) pošle `setLogVerbosityLevel` a `setLogStream` jako běžné
   požadavky; řádky z prvních milisekund jdou ještě na `stderr`.
+  **Ten požadavek je PRVNÍ, který klient dostane** — rozjede TDLib a úvodní stav přihlášení
+  přijde dřív, než ho session začne odebírat. Aplikace kvůli tomu zůstávala na „Připojuji se“,
+  viz „Start klienta: zaseknutí na „Připojuji se““ v `docs/poznatky/databaze-spojeni-proxy.md`.
 - **`install()` až po zámku jediné instance** (druhá by psala do týchž souborů) a před
   `startKoin` (zachytí pád při startu). Bez `install()` (testy) `tdlibLogFile` vrací `null`
   a TDLib zůstane na výchozím logu.
