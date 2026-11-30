@@ -1590,11 +1590,27 @@ a odpověď se dopíše tam, jako v oficiálním klientu. Nabízí se jen u `can
   při každém přečtení přemapovat celá historie.
 - **Scroll po odeslání je bezpodmínečný**, u příchozí zprávy jen když je uživatel dole. Jinak by
   ho nová zpráva vytrhla ze čtení historie — místo toho se dole objeví odznak s počtem.
-- **Sdílený prvek při odeslání jde přes `sharedElementWithCallerManagedVisibility`.** Běžné
-  `sharedElement` chce `AnimatedVisibilityScope`, který položka `LazyColumn` ani obsah vstupního
-  pole nemají; tahle varianta bere jen `visible: Boolean`. `SharedTransitionLayout` už obaluje
-  celou aplikaci v `AppTheme` — **další obalení by vyrobilo vnořený scope a klíče by se
-  nespárovaly**.
+- **Let je container transform (Material motion), ne sdílený prvek** (`SendFlight.kt`). Dřív
+  letěla přes `sharedElementWithCallerManagedVisibility` jen cílová bublina a Compose ji v každém
+  snímku PŘEMĚŘIL do animovaných hranic (`SharedContentNode.approachMeasure`, `Constraints.fixed`):
+  text se zalamoval znovu podle zrovna animované šířky a výšku dostal vnucenou. Když měla zpráva
+  v poli jiný počet řádků než v bublině, konce řádků po cestě přeskakovaly a let blikal. Teď letí
+  obě strany naráz, každá ve svém rozvržení: plocha startu (jen tvar s barvou) roste přeměřováním,
+  jeho text na začátku zmizí, cíl se rozvrhne jednou ve finální podobě (`skipToLookaheadSize`)
+  a objeví se nad plochou (fade through). Plocha startu zmizí až pod úplně viditelným cílem.
+- **Obě strany vykreslí naráz jen `sharedBounds`, a ten chce `AnimatedVisibilityScope`.** Položka
+  `LazyColumn` ani obsah vstupního pole v něm nejsou, takže scope staví `FlightVisibilityScope` nad
+  vlastním `Transition` (`sharedBounds` ze scope čte jen `transition`). Start jede `Visible` →
+  `PostExit`, cíl `PreEnter` → `Visible`. **Start po odletu zprůhlední sám**: složený zůstává do
+  úklidu letu a `sharedBounds` mimo přechod kreslí na místě, takže by se bublina po doletu znovu
+  ukázala u pole. `SharedTransitionLayout` už obaluje celou aplikaci v `AppTheme` — **další obalení
+  by vyrobilo vnořený scope a klíče by se nespárovaly**.
+- **Cíl se neškáluje.** S `ScaleToBounds` (jako konverzace u otevření chatu) byl text na snímku
+  před dosednutím o dva řádky níž a přečníval vpravo.
+- **Start nemá ořez v překryvu (`clipInOverlayDuringTransition`).** S ním, vlastním i
+  `OverlayClip(shape)` z Compose, se start během letu kreslil POD kartou vstupního pole a cíl se
+  prolínal do prázdna; bez ořezu letí nad ní (Compose 1.13.0-rc01, nahrávka emulátoru). Mechanismus
+  ověřený není. Cíl ořez má (obsah ve finální velikosti z plochy přečnívá) a nevadí mu.
 - **Sdílí se CELÁ bublina, ne jen text.** Se sdíleným textem doletí text sám a pozadí pod ním
   na konci skokem naskočí.
 - **Startovní strana letu musí přežít vyprázdnění pole.** Text se zapamatuje do `MessageFlight`

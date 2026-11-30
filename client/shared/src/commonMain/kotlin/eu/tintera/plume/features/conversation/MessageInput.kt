@@ -190,7 +190,6 @@ import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.strongestAccentOn
 import eu.tintera.plume.core.ui.tintedSurface
 import eu.tintera.plume.core.ui.label
-import eu.tintera.plume.core.ui.sharedFlight
 import eu.tintera.plume.features.conversation.items.BUBBLE_CORNER
 import eu.tintera.plume.features.conversation.items.QuotedMessage
 import eu.tintera.plume.resources.Res
@@ -812,6 +811,9 @@ internal fun MessageInput(
             // Kreslí se přes vyprázdněné pole, takže odeslání vypadá, jako by se napsaný text
             // proměnil v bublinu a odletěl.
             flight?.let { current ->
+                // Container transform: plocha letí a roste, text zmizí a v cíli se objeví text
+                // bubliny ve svém zalomení (viz `SendFlight.kt`).
+                val flightSource = rememberSendFlightSource(current)
                 Surface(
                     // MUSÍ sedět s barvou cílové bubliny, jinak zpráva po cestě změní barvu.
                     color = MaterialTheme.colorScheme.primary,
@@ -824,14 +826,14 @@ internal fun MessageInput(
                         .align(Alignment.CenterEnd)
                         // Start nahlásí, že se rozvrhl; teprve pak se ukáže cíl a let začne.
                         .onGloballyPositioned { if (!current.launched) send.onFlightLaunched(current.id) }
-                        .sharedFlight(current.sharedKey, visible = current.sourceVisible),
+                        .then(flightSource.container),
                 ) {
                     Text(
                         text = current.text,
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = flightSource.content.padding(horizontal = 14.dp, vertical = 8.dp),
                     )
                 }
             }

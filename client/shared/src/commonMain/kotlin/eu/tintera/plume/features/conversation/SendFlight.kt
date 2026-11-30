@@ -1,0 +1,173 @@
+package eu.tintera.plume.features.conversation
+
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import eu.tintera.plume.core.ui.LocalSharedTransitionScope
+import eu.tintera.plume.core.ui.flightSpec
+import eu.tintera.plume.core.ui.sharedKey
+import eu.tintera.plume.features.conversation.items.BUBBLE_CORNER
+
+/*
+ * Let odeslané zprávy ze vstupního pole do konverzace jako container transform (Material motion),
+ * stejně jako otevření chatu ze seznamu (`ChatContainerTransform`).
+ *
+ * Dřív letěla jen cílová bublina (`sharedElementWithCallerManagedVisibility`) a Compose ji
+ * v každém snímku letu PŘEMĚŘIL do animovaných hranic (`SharedContentNode.approachMeasure`,
+ * `Constraints.fixed`). Text se tak zalamoval znovu v každém snímku podle zrovna animované šířky
+ * a výšku dostal vnucenou: když měla zpráva v poli jiný počet řádků než v bublině, konce řádků
+ * po cestě přeskakovaly a čas s fajfkou skákal mezi řádky — let blikal.
+ *
+ * Teď letí obě strany naráz, každá ve SVÉM rozvržení, a obsah se prolne (fade through):
+ * - **start u pole je kontejner**: plocha bubliny roste přeměřováním (je to jen tvar s barvou),
+ *   jeho text drží svou velikost a hned na začátku zmizí;
+ * - **cíl v seznamu se rozvrhne jednou, ve finální podobě** (`skipToLookaheadSize`), objeví se,
+ *   až text startu zmizí, a co z něj zatím přečnívá, ořízne tvar bubliny;
+ * - plocha startu zmizí až pod úplně viditelným cílem. U bubliny to není vidět (stejná barva),
+ *   zpráva bez bubliny (velké emoji) ale nedosedne s barevnou plochou, která na konci skokem zmizí.
+ *
+ * **Cíl se neškáluje** (`ScaleToBounds`, jako konverzace u otevření chatu): s ním byl na snímku
+ * před dosednutím text o dva řádky níž a přečníval vpravo (nahrávka emulátoru). Přeměřovaný
+ * kontejner s obsahem ve finální velikosti je totéž, co dělá řádek seznamu u otevření chatu.
+ *
+ * Veřejné API umí obě strany vykreslit naráz jen u `sharedBounds`, a ten chce
+ * `AnimatedVisibilityScope`. Viditelnost tu ale řídí stav letu, ne `AnimatedVisibility`
+ * (položka `LazyColumn` ani pole v něm nejsou), takže scope staví [FlightVisibilityScope] nad
+ * vlastním `Transition` — `sharedBounds` ze scope čte jen `transition`.
+ */
+
+/** Start letu u pole: [container] patří na plochu bubliny, [content] na text v ní. */
+@Stable
+internal class SendFlightSource(val container: Modifier, val content: Modifier)
+
+private val NoSendFlightSource = SendFlightSource(Modifier, Modifier)
+
+/**
+ * Startovní strana letu. Po odletu zůstane složená, dokud se let neuklidí
+ * (`FLIGHT_DURATION_MS`), a `sharedBounds` mimo přechod kreslí na místě — proto plocha
+ * na konci zprůhlední, jinak by se bublina po doletu znovu ukázala u pole.
+ */
+@Composable
+internal fun rememberSendFlightSource(flight: MessageFlight): SendFlightSource {
+    val shared = LocalSharedTransitionScope.current ?: return NoSendFlightSource
+    val transition = updateTransition(
+        targetState = if (flight.sourceVisible) EnterExitState.Visible else EnterExitState.PostExit,
+        label = "send-flight-source",
+    )
+    val scope = remember(transition) { FlightVisibilityScope(transition) }
+    val contentAlpha = transition.animateFloat(
+        transitionSpec = { tween(SOURCE_CONTENT_FADE_MS, easing = LinearEasing) },
+        label = "send-flight-source-content",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
+    val containerAlpha = transition.animateFloat(
+        transitionSpec = {
+            if (targetState == EnterExitState.Visible) {
+                snap()
+            } else {
+                tween(CONTAINER_FADE_MS, delayMillis = CONTAINER_FADE_DELAY_MS, easing = LinearEasing)
+            }
+        },
+        label = "send-flight-source-container",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
+    val state = with(shared) { rememberSharedContentState(key = sharedKey(flight.sharedKey)) }
+    return with(shared) {
+        SendFlightSource(
+            container = Modifier
+                .sharedBounds(
+                    sharedContentState = state,
+                    animatedVisibilityScope = scope,
+                    enter = EnterTransition.None,
+                    exit = ExitTransition.None,
+                    boundsTransform = { _, _ -> flightSpec },
+                    resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                    // Ořez tvarem bubliny tu NENÍ, i když by se hodil: s ním (vlastním i
+                    // `OverlayClip(shape)` z Compose) se start během letu kreslil POD kartou
+                    // vstupního pole a cíl se prolínal do prázdna (nahrávka emulátoru, Compose
+                    // 1.13.0-rc01). Proč, ověřené není; tvar bubliny si start kreslí sám (`Surface`).
+                    zIndexInOverlay = SOURCE_Z,
+                )
+                // Čte se až ve vrstvě: průběh se mění každý snímek a nic se kvůli tomu nerekomponuje.
+                .graphicsLayer { alpha = containerAlpha.value },
+            content = Modifier.skipToLookaheadSize().graphicsLayer { alpha = contentAlpha.value },
+        )
+    }
+}
+
+/**
+ * Cílová strana letu: celá zpráva v seznamu. Skládá se, až let odstartoval
+ * (`MessageFlight.targetVisible`), a hned se rozjede z `PreEnter` do `Visible`.
+ */
+@Composable
+internal fun Modifier.sendFlightTarget(flight: MessageFlight): Modifier {
+    val shared = LocalSharedTransitionScope.current ?: return this
+    val visibleState = remember {
+        MutableTransitionState(EnterExitState.PreEnter).apply { targetState = EnterExitState.Visible }
+    }
+    val transition = rememberTransition(visibleState, label = "send-flight-target")
+    val scope = remember(transition) { FlightVisibilityScope(transition) }
+    val alpha = transition.animateFloat(
+        transitionSpec = {
+            tween(TARGET_FADE_MS, delayMillis = SOURCE_CONTENT_FADE_MS, easing = LinearEasing)
+        },
+        label = "send-flight-target-alpha",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
+    val state = with(shared) { rememberSharedContentState(key = sharedKey(flight.sharedKey)) }
+    val clip = remember(shared) { shared.OverlayClip(BubbleFlightShape) }
+    return with(shared) {
+        this@sendFlightTarget
+            .sharedBounds(
+                sharedContentState = state,
+                animatedVisibilityScope = scope,
+                enter = EnterTransition.None,
+                exit = ExitTransition.None,
+                boundsTransform = { _, _ -> flightSpec },
+                // Přeměřuje se jen plocha; obsah pod ní se rozvrhne jednou ve finální podobě
+                // (`skipToLookaheadSize`) — přeměřování obsahu v každém snímku je právě to, co text
+                // zalamovalo pořád znovu.
+                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                clipInOverlayDuringTransition = clip,
+                zIndexInOverlay = TARGET_Z,
+            )
+            .skipToLookaheadSize()
+            .graphicsLayer { this.alpha = alpha.value }
+    }
+}
+
+/** `AnimatedVisibilityScope` nad vlastním přechodem; `sharedBounds` z něj čte jen [transition]. */
+private class FlightVisibilityScope(
+    override val transition: Transition<EnterExitState>,
+) : AnimatedVisibilityScope
+
+/**
+ * Ořez cíle v překryvu tvarem bubliny v animovaných hranicích: obsah ve finální velikosti bývá
+ * větší než plocha letu a bez ořezu by z ní během prolnutí přečníval.
+ */
+private val BubbleFlightShape = RoundedCornerShape(BUBBLE_CORNER)
+
+/** Pořadí v překryvu: start pod cílem, takže se cíl objevuje PŘES plochu startu. */
+private const val SOURCE_Z = 0f
+private const val TARGET_Z = 0.5f
+
+/** Text startu zmizí dřív, než se začne objevovat cíl — dvojí expozice textu nenastane. */
+private const val SOURCE_CONTENT_FADE_MS = 75
+private const val TARGET_FADE_MS = 150
+
+/** Plocha startu mizí až pod úplně viditelným cílem. */
+private const val CONTAINER_FADE_DELAY_MS = SOURCE_CONTENT_FADE_MS + TARGET_FADE_MS
+private const val CONTAINER_FADE_MS = 75
