@@ -309,6 +309,25 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   `logger.e` s výjimkou (v Crashlytics jako problém, „Přehrávač na televizi ztratil fokus"),
   ztrátu fokusu celého okna jen `logger.w`. Výjimka: otevřený výběr kvality (dialog je vlastní
   okno).
+- **Pojistka hlídá i přehrávač, který fokus ještě nikdy neměl** (30. 11. 2026). Na Shieldu se
+  ovládání znovu zaseklo hned po dohrání videa, když odpočet pustil další z fronty; pomohl až
+  Zpět. Každé video z fronty je nová instance přehrávače (`key(fileId)`) a ta si o fokus řekla
+  JEDNOU, kdežto pojistka se zapínala až po prvním fokusu (`everFocused`). Když ta jediná žádost
+  nevyšla, fokus neměl nikdo, klávesy nešly nikam a nic to nehlídalo; Zpět pak (fokus nikde,
+  Compose ho dá prvnímu zaostřitelnému prvku) vrátil fokus přehrávači a ovládání naskočilo.
+  Teď si přehrávač fokus bere, dokud ho nemá: 10 pokusů po snímcích (box starého videa právě
+  mizí), pak každou půlvteřinu; když nový přehrávač fokus nedostane ani po deseti, nahlásí to
+  (`logger.e`, „Nový přehrávač na televizi nedostal fokus"). **Proč na Shieldu žádost nevyšla,
+  ověřené NENÍ** — na emulátoru nová instance fokus dostala napoprvé (`requestFocus` → `true`).
+- **Převzetí fokusu jiným View pojistka zachytí sama**: sonda přidala do okna zaostřitelný
+  `View` a předala mu fokus Androidu — Compose ztrátu ohlásil (`hasFocus` false) a pojistka fokus
+  vrátila. Klávesy do Compose posílá `AndroidComposeView` jen s fokusem na sobě, takže to bylo
+  podezření; samostatná hlídka na úrovni View (`OnGlobalFocusChangeListener`) se proto nepřidala.
+  `PlayerView` (má `FOCUS_AFTER_DESCENDANTS`) je přesto nezaostřitelný i s potomky
+  (`FOCUS_BLOCK_DESCENDANTS`), fokus Androidu nemá k čemu.
+- **Ověřeno 30. 11. 2026** sondou (vráceno), která u každé instance přeskočila prvních pět pokusů:
+  video spuštěné ručně i další video z fronty (kanál jako pořad, po odpočtu) fokus v šestém pokusu
+  dostaly a OK video pozastavilo. **Na Shieldu neověřené.**
 - **Ověřeno 29. 11. 2026 sondou na `Plume_TV_Play`** (vráceno): konverzace osm vteřin po
   otevření přehrávače zavolala `requestFocus` na zprávu pod ním. Bez opravy `Success(true)`
   a OK na dohraném videu nic neudělalo (`dumpsys media_session` zůstal `STOPPED`) — tentýž

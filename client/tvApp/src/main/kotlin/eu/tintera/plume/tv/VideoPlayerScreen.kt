@@ -73,6 +73,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
+import android.view.ViewGroup
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -513,7 +514,6 @@ fun VideoPlayerScreen(
     }
     // Fokus si přehrávač bere přes celou obrazovku (i po návratu z rohu); zmenšený ne — další
     // video z fronty v rohu by jinak fokus vzalo seznamu, ve kterém se zrovna listuje.
-    LaunchedEffect(minimized) { if (!minimized) runCatching { focus.requestFocus() } }
     /*
      * Klávesy bere jen zaostřený box přehrávače. Na Shieldu se stalo, že video hrálo dál, ale
      * na ovladač nereagovalo vůbec — ani lištu ovládání neukázalo, takže stisk do přehrávače
@@ -543,14 +543,31 @@ fun VideoPlayerScreen(
         }
         // Výběr kvality, kapitoly a popisek jsou dialogy (vlastní okno), fokus si po zavření vrací samy.
         // Zmenšený přehrávač fokus pouští: aplikace pod ním se dá procházet.
-        if (!everFocused || dialogOpen || minimized) return@LaunchedEffect
-        if (!focusLossReported) {
+        if (dialogOpen || minimized) return@LaunchedEffect
+        if (everFocused && !focusLossReported) {
             focusLossReported = true
             logger.e(IllegalStateException("Přehrávač na televizi ztratil fokus")) {
                 "Video ${video.fileId}: přehrávač ztratil fokus (hraje=$playing, ovládání=$controlsVisible), beru ho zpátky."
             }
         }
-        runCatching { focus.requestFocus() }
+        /*
+         * Fokus se bere, dokud ho přehrávač nemá — i když ho ještě NIKDY neměl. Dřív si nová
+         * instance (další video z fronty) řekla jednou a pojistka se zapínala až po prvním
+         * fokusu: když ta jediná žádost nevyšla, fokus neměl nikdo, klávesy nešly nikam a pomohl
+         * až Zpět, který fokus dal prvnímu zaostřitelnému prvku (Shield, kanál jako pořad).
+         * Napřed několik pokusů po snímcích (box starého videa právě mizí), pak každou půlvteřinu.
+         */
+        var attempt = 0
+        while (true) {
+            if (runCatching { focus.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+            attempt++
+            if (attempt == INITIAL_FOCUS_ATTEMPTS && !everFocused) {
+                logger.e(IllegalStateException("Nový přehrávač na televizi nedostal fokus")) {
+                    "Video ${video.fileId}: přehrávač nedostal fokus ani po $attempt pokusech, zkouším dál."
+                }
+            }
+            if (attempt < INITIAL_FOCUS_ATTEMPTS) withFrameNanos { } else delay(FOCUS_RETRY_MS)
+        }
     }
     // Ztratí-li fokus celé okno (systémový panel, cizí okno), klávesy do aplikace nechodí vůbec;
     // aspoň stopa v záznamu, ať se to od úniku fokusu uvnitř aplikace pozná.
@@ -714,6 +731,11 @@ fun VideoPlayerScreen(
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
+                    // Fokus Androidu nesmí dostat ani on, ani nic v něm (má FOCUS_AFTER_DESCENDANTS):
+                    // klávesy pošle `AndroidComposeView` do Compose jen s fokusem na sobě.
+                    descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                    isFocusable = false
+                    isFocusableInTouchMode = false
                     useController = false
                     keepScreenOn = true
                     setShutterBackgroundColor(android.graphics.Color.BLACK)
@@ -1191,6 +1213,10 @@ private fun BoxScope.MiniPlayerOverlay(focused: Boolean, progress: Float) {
         )
     }
 }
+
+/** Kolikrát po snímcích si přehrávač zkusí vzít fokus, než přejde na [FOCUS_RETRY_MS]. */
+private const val INITIAL_FOCUS_ATTEMPTS = 10
+private const val FOCUS_RETRY_MS = 500L
 
 /** Velikost okna zmenšeného přehrávače (16 : 9, asi třetina šířky televize). */
 private val MINI_WIDTH = 320.dp
