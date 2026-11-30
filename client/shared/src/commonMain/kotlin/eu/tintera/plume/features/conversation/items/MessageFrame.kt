@@ -137,7 +137,7 @@ import eu.tintera.plume.core.ui.TextHighlights
 import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.senderColor
 import eu.tintera.plume.core.ui.surfaceApart
-import eu.tintera.plume.core.ui.sharedFlight
+import eu.tintera.plume.features.conversation.sendFlightTarget
 import eu.tintera.plume.features.conversation.MessageFlight
 import eu.tintera.plume.features.conversation.MessageMenu
 import eu.tintera.plume.features.conversation.REACTION_BADGE_ROOM
@@ -810,7 +810,7 @@ private fun MessageFrame(
                         // kdyby se sdílel jen text, doletěl by sám a pozadí by pod ním na konci
                         // skokem naskočilo.
                         beforeClip = frame.flight?.takeIf { it.targetVisible }
-                            ?.let { Modifier.sharedFlight(it.sharedKey, visible = true) } ?: Modifier,
+                            ?.let { Modifier.sendFlightTarget(it) } ?: Modifier,
                         /*
                          * Ťuknutí na VLASTNÍ zprávu si vyžádá odznak přečtení, druhé ho schová.
                          *
