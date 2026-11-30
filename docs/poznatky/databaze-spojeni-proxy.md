@@ -166,6 +166,33 @@ i `device-transfer`. Klíč databáze v Keystore se nepřenáší, takže nový 
 přihlásit znovu a přenesená data by na něm neměla co dělat. Za běhu neověřené (přenos chce dvě
 zařízení).
 
+## Start klienta: zaseknutí na „Připojuji se“
+
+**Desktop občas po startu zůstal natrvalo na „Připojuji se“ a pomohl jen restart** — typicky
+první start po aktualizaci, jednou i ladicí běh vedle běžící produkční verze. V `plume.log` byl
+v takovém běhu každý řádek účtu (`AutoDownloadSync`, `CloudSync`) jen jednou místo dvakrát
+(dva účty) a `tdlib.log` při zavření hlásil u prvního klienta `Close Td in state 0` — TDLib
+celou dobu čekal na `setTdlibParameters`, druhý klient běžel (`state 1`).
+
+- **Úvodní update se ztratil.** TDLib pošle `updateAuthorizationState(WaitTdlibParameters)`
+  hned po PRVNÍM požadavku, který klient dostane, a wrapper updaty rozesílá přes `SharedFlow`
+  bez paměti (`MutableSharedFlow(replay = 0)` v `TdlRepository`). Na desktopu prvnímu klientovi
+  posílá požadavek `configureTdlibLog` (z `Dispatchers.IO`, hned v `TelegramClientHolder`), tedy
+  dřív, než se session přihlásí k odběru. Když vlákno IO souboj vyhrálo, update nikdo neslyšel.
+  Týká se jen prvního klienta procesu (log se nastavuje jednou), proto vždy hlavní účet.
+- **`getAuthorizationState` stav VRACÍ, nejen posílá updatem.** Session odpověď zahazovala
+  (komentář tvrdil opak), takže ztracený update už nic nenahradilo. Teď se odpověď použije,
+  když do té doby žádný update nepřišel (`InitialStateGate`, test `InitialStateGateTest`),
+  a první update stejný jako zpracovaná odpověď se zahodí — `setTdlibParameters` podruhé by
+  TDLib odmítla a start by skončil chybou. Kdy odpověď update předběhla, ukáže v logu
+  `W/Telegram: Stav přihlášení (…) převzat z odpovědi`.
+- **Nastavení logu se kvůli tomu nepřesouvá.** Statické `execute` před vznikem klienta shazovalo
+  TDLib (viz „Záznamy o pádech (logy)“ v `docs/poznatky/desktop.md`) a souboj s odběrem by mohl začít
+  kdokoli další, kdo klientovi pošle požadavek dřív — oprava proto patří do session, ne k logu.
+- **Proč hlavně po aktualizaci, ověřené není.** Souboj vláken; pomalejší první start nové verze
+  (AOT cache, ladicí build bez ní, druhá instance vedle) okno mezi vznikem klienta a odběrem
+  prodlužuje. Na zařízení se oprava ověřit nedá jinak než tím, že se zaseknutí nevrátí.
+
 ## Stav spojení a obnova po pozadí
 
 Spojení s Telegramem je **něco jiného než přihlášení**. `AuthStage` říká, jestli máme účet;

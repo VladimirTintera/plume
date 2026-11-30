@@ -118,10 +118,13 @@ class TdlTelegramSession(
     /**
      * Rozjede přihlašovací automat nad [target].
      *
-     * Odběr MUSÍ běžet dřív, než odejde první request. TDLib odpoví na `getAuthorizationState`
-     * updatem, ne návratovou hodnotou — kdybychom se přihlásili až po requestu, první stav se
-     * ztratí a přihlašovací automat se nikdy nerozjede. `UNDISPATCHED` to zaručuje: korutina
+     * Odběr MUSÍ běžet dřív, než odejde náš první request: úvodní stav posílá TDLib updatem hned
+     * po prvním požadavku a update bez odběratele se zahodí. `UNDISPATCHED` to zaručuje: korutina
      * se až k prvnímu uspání (tedy k registraci odběru) provede hned, ne až ji dispatcher naplánuje.
+     *
+     * **Na update se ale spolehnout nejde** — první požadavek klientovi může poslat i někdo jiný
+     * dřív, než sem dojdeme (na desktopu nastavení logu TDLib). Proto se bere i stav z odpovědi
+     * na `getAuthorizationState`; jak se ty dvě cesty slévají, je v [InitialStateGate].
      *
      * **Konec odběru = zavřený klient, a teprve podle něj se vyrábí nový.** Na samotný stav
      * `AuthorizationStateClosed` se spolehnout nejde: wrapper ukončuje update flows jedním
@@ -133,9 +136,13 @@ class TdlTelegramSession(
      * spolehlivý signál v obou případech.
      */
     private suspend fun attach(target: TdlClient) {
+        val states = InitialStateGate<AuthorizationState>(
+            isInitial = { it is AuthorizationStateWaitTdlibParameters },
+            handle = ::handleAuthorizationState,
+        )
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             target.authorizationStateUpdates.collect { update ->
-                handleAuthorizationState(update.authorizationState)
+                states.update(update.authorizationState)
             }
             onClientClosed(target)
         }
@@ -154,6 +161,13 @@ class TdlTelegramSession(
 
         target.getAuthorizationState()
             .toResult()
+            .onSuccess { state ->
+                // `w`, ať je v logu vidět, jak často update prohraje — když se úvodní stav ztratil,
+                // bez tohohle by aplikace zůstala na „Připojuji se“.
+                if (states.response(state)) {
+                    logger.w { "Stav přihlášení (${state.stateName()}) převzat z odpovědi, update zatím nepřišel." }
+                }
+            }
             .onFailure { logger.e(it) { "Nepodařilo se přečíst authorization state." } }
     }
 
