@@ -266,8 +266,31 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   `androidMain`). Dřív bylo ve `shared` a televize by ho musela kopírovat. Balíček zůstal
   stejný, takže telefon se změnou importů nemusel měnit. `core` kvůli tomu táhne jen
   `media3-datasource` (`api`, typ je ve veřejném API zdroje), přehrávač si přidává, kdo přehrává.
-- **`VideoPlayerScreen`**: ExoPlayer, obraz v `PlayerView` bez vlastního ovládání (jen povrch
-  a poměr stran), ovládání v Compose. OK / Přehrát-Pozastavit přepíná, šipky vlevo a vpravo
+- **Skladba přehrávače** (30. 11. 2026 rozdělený z jednoho souboru o 1 300 řádcích):
+  - `TvVideoPlayback` (`VideoPlayback.kt`) v `TvNavigation`: JEDEN ExoPlayer a jedna
+    `MediaSession` po celou dobu, kdy je přehrávač otevřený; videa z fronty se v nich střídají
+    (`play` zvenčí, `next`, `previous`). Drží i to, co platí pro celé sledování: historii pro
+    Předchozí (fronta vede jen dopředu), rychlost, ruční volbu kvality, zmenšení do rohu a fokus.
+    Relace nabízí další/předchozí z fronty (obal `ForwardingPlayer`, jako `TvAudioPlayer`).
+  - `VideoItemState` (`VideoItem.kt`): stav JEDNOHO videa (pozice, délka, přetáčení, odpočet,
+    „Pokračuje od…", načtení a chyba), nový s každým videem (`remember(request)`) — nic
+    z předchozího videa do dalšího nepřeteče.
+  - `VideoSourceLoader` (`VideoSource.kt`): kvalita, soubor a zdroj (i stream a čekání na celý
+    soubor); `VideoProgressTracker` (`VideoProgress.kt`): události přehrávače, pozice a její
+    ukládání, odpočet do dalšího videa.
+  - `VideoPlayerScreen`: jen poskládání kolem jednoho boxu s fokusem; fokus
+    (`VideoPlayerFocus.kt`), klávesy (`VideoPlayerKeys.kt`), lišta (`VideoPlayerControls.kt`),
+    řada akcí (`VideoPlayerActions.kt`) a vrstvy přes video (`VideoPlayerOverlays.kt`) zvlášť.
+  - **Proč ne nová instance pro každé video**: tak to bylo (`key(fileId)` kolem celé obrazovky)
+    a s každým videem z fronty zanikl a vznikl ExoPlayer, relace i zaostřený box. Právě při té
+    výměně se fokus nejsnáz ztratil (Shield, viz „Fokus přehrávače") a karta „Právě hraje" na
+    Google TV pokaždé zanikla.
+  - **Události ExoPlayeru se počítají jen k hrajícímu videu** (`mediaId` položky,
+    `VideoItemState.mediaId`): přehrávač je jeden a opožděné dohrání předchozího videa by jinak
+    spustilo odpočet u nového. Výměna videa starý zdroj hned odebere (`stop` + `clearMediaItems`)
+    a zapne `playWhenReady` — Předchozí nebo Další z pauzy nové video pustí, jako dřív s novým
+    přehrávačem (bez toho zůstalo pozastavené, ověřeno na emulátoru).
+- **Obraz** v `PlayerView` bez vlastního ovládání (jen povrch a poměr stran), ovládání v Compose. OK / Přehrát-Pozastavit přepíná, šipky vlevo a vpravo
   (i přetáčení na ovladači) přetáčejí po 10 s (viz „Přetáčení s náhledem snímku"), Zpět zavře. Ovládání se po 4 s přehrávání schová,
   vrátí se s každým stiskem; první OK při schovaném ovládání ho jen ukáže, jako u systémových
   přehrávačů. Fokus zvuku a „sluchátka vytažena" řeší ExoPlayer (`handleAudioFocus`).
@@ -294,8 +317,8 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   klávesou vyvolalo ANR a zastavilo čas v liště. Klávesy bere jen zaostřený box přehrávače
   (`onPreviewKeyEvent`) a každý stisk lištu ukáže, takže stisk do přehrávače nedošel — fokus
   utekl. Obrazovka POD přehrávačem (konverzace, feed kanálu, prohlížeč) zůstává v kompozici
-  a fokus brát smí; šipky a OK pak chodí do neviditelného seznamu. „Samo se rozjelo" sedí na
-  další video z fronty: nová instance přehrávače si fokus vyžádá znovu.
+  a fokus brát smí; šipky a OK pak chodí do neviditelného seznamu. „Samo se rozjelo" sedělo na
+  další video z fronty: tehdy nová instance přehrávače, která si fokus vyžádala znovu.
 - **Kudy přesně fokus na Shieldu utekl, ověřené NENÍ.** Všechna `requestFocus` pod
   přehrávačem hlídají `playerOpen`; zbývá implicitní přesun, který z kódu nevyčteš.
 - **Pojistka 1: box přehrávače je skupina fokusu s `onExit = { cancelFocusChange() }`.**
@@ -309,6 +332,35 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   `logger.e` s výjimkou (v Crashlytics jako problém, „Přehrávač na televizi ztratil fokus"),
   ztrátu fokusu celého okna jen `logger.w`. Výjimka: otevřený výběr kvality (dialog je vlastní
   okno).
+- **Pojistka hlídá i přehrávač, který fokus ještě nikdy neměl** (30. 11. 2026). Na Shieldu se
+  ovládání znovu zaseklo hned po dohrání videa, když odpočet pustil další z fronty; pomohl až
+  Zpět. Každé video z fronty je nová instance přehrávače (`key(fileId)`) a ta si o fokus řekla
+  JEDNOU, kdežto pojistka se zapínala až po prvním fokusu (`everFocused`). Když ta jediná žádost
+  nevyšla, fokus neměl nikdo, klávesy nešly nikam a nic to nehlídalo; Zpět pak (fokus nikde,
+  Compose ho dá prvnímu zaostřitelnému prvku) vrátil fokus přehrávači a ovládání naskočilo.
+  Teď si přehrávač fokus bere, dokud ho nemá: 10 pokusů po snímcích (box starého videa právě
+  mizí), pak každou půlvteřinu; když nový přehrávač fokus nedostane ani po deseti, nahlásí to
+  (`logger.e`, „Nový přehrávač na televizi nedostal fokus"). **Proč na Shieldu žádost nevyšla,
+  ověřené NENÍ** — na emulátoru nová instance fokus dostala napoprvé (`requestFocus` → `true`).
+- **Převzetí fokusu jiným View pojistka zachytí sama**: sonda přidala do okna zaostřitelný
+  `View` a předala mu fokus Androidu — Compose ztrátu ohlásil (`hasFocus` false) a pojistka fokus
+  vrátila. Klávesy do Compose posílá `AndroidComposeView` jen s fokusem na sobě, takže to bylo
+  podezření; samostatná hlídka na úrovni View (`OnGlobalFocusChangeListener`) se proto nepřidala.
+  `PlayerView` (má `FOCUS_AFTER_DESCENDANTS`) je přesto nezaostřitelný i s potomky
+  (`FOCUS_BLOCK_DESCENDANTS`), fokus Androidu nemá k čemu.
+- **Od přestavby (30. 11. 2026) je box s fokusem jeden po celé sledování** a videa z fronty se
+  v něm jen střídají (viz „Skladba přehrávače"), takže výměna videa už fokus nebere vůbec.
+  Pojistka zůstává: fokus může utéct i jinudy a stojí málo.
+- **Ověřeno 30. 11. 2026** sondou (vráceno), která u každé instance přeskočila prvních pět pokusů:
+  video spuštěné ručně i další video z fronty (kanál jako pořad, po odpočtu) fokus v šestém pokusu
+  dostaly a OK video pozastavilo. **Na Shieldu neověřené.**
+- **Přestavba ověřena 30. 11. 2026** na `Plume_TV_Play` (videa od testovacího bota v chatu
+  s Notifikátorem): A po odpočtu pustí B a OK na B pozastaví (fokus na tomtéž boxu); Předchozí do
+  3 s vrátí předchozí video, po 3 s začátek; Další z pauzy nové video pustí; rychlost 1,5× vydrží
+  přes Další i Předchozí; zmenšení do rohu, tlačítka médií v okně, šipka na okno a OK zpátky;
+  výběr kapitoly skočí a OK po dialogu pozastaví; Zpět zavře přehrávač, relace zanikne a fokus stojí
+  na zprávě videa. **Pokračování od pamatované pozice ověřené nebylo** (pamatuje se až od 2 min,
+  testovací videa jsou kratší); výběr kvality jen v logice.
 - **Ověřeno 29. 11. 2026 sondou na `Plume_TV_Play`** (vráceno): konverzace osm vteřin po
   otevření přehrávače zavolala `requestFocus` na zprávu pod ním. Bez opravy `Success(true)`
   a OK na dohraném videu nic neudělalo (`dumpsys media_session` zůstal `STOPPED`) — tentýž
@@ -444,8 +496,8 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 - **„Zmenšit do rohu" v řadě akcí**: video hraje dál v okně 320 × 180 dp vpravo dole (v bezpečných
   okrajích) a aplikace pod ním se dá procházet — listovat konverzací, vrátit se na seznam, otevřít
   jiný chat. Je to okno uvnitř aplikace, ne obraz v obraze systému: ten zmenší celou aktivitu
-  a v aplikaci by se procházet nedalo. Stav drží `TvNavigation` (`playerMini`), takže přežije i
-  další video z fronty (nová instance přehrávače); nové spuštění videa jde zase přes celou obrazovku.
+  a v aplikaci by se procházet nedalo. Stav drží `TvVideoPlayback` (`minimized`), takže přežije i
+  další video z fronty; nové spuštění videa jde zase přes celou obrazovku.
 - **Tentýž přehrávač, jen jiný modifikátor boxu** (`wrapContentSize(BottomEnd)` + velikost), takže
   se nic nenačítá znovu. V okně je jen video, tenký průběh a u zaostřeného okna nápověda
   „OK: celá obrazovka". Okno je hranaté: `SurfaceView` z `PlayerView` zaoblení ořezem nedostane.
@@ -582,9 +634,8 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   vybrala, pak kvality od nejlepší s velikostí); tlačítko je jen u videa s víc kvalitami a nese
   hrající kvalitu. Dřívější pilulku s kvalitou v liště nahradila nápověda „Další možnosti".
   První stisk šipky nahoru při schovaném ovládání ho jen ukáže, jako OK.
-- **Volbu drží `TvNavigation`**, ne přehrávač: každé video z fronty je nová instance přehrávače
-  (`key(fileId)`) a volba má platit pro další videa, dokud je přehrávač otevřený (jako
-  v prohlížeči na telefonu). Po zavření zase Automaticky.
+- **Volbu drží `TvVideoPlayback`**, ne stav videa: má platit pro další videa z fronty, dokud je
+  přehrávač otevřený (jako v prohlížeči na telefonu). Po zavření zase Automaticky.
 - **Výměna za běhu**: tentýž `ExoPlayer` dostane nový zdroj a skočí na pozici, kde starý byl;
   `playWhenReady` se nemění, takže hrající video hraje dál. Do rozběhnutí se točí čekání
   (`switching`). Telefon nechává do první dávky dat hrát starý soubor; tady se čeká na černé
@@ -766,8 +817,8 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   se pouštělo. Během přehrávání se na něj přesouvá cíl fokusu (`focusTarget`), otevřený detail
   příspěvku se přepne na jeho příspěvek; po zavření se k němu mřížka (seznam) dosune, je-li mimo
   obrazovku, a teprve pak dostane fokus. Dřív Zpět vracelo na první video, i když se mezitím
-  dívalo o deset příspěvků níž. Přehrávač je jedna vrstva nad obrazovkou a každé video z fronty
-  je nová instance (`key(fileId)`) téže vrstvy.
+  dívalo o deset příspěvků níž. Přehrávač je jedna vrstva nad obrazovkou a videa z fronty se
+  v ní střídají (`TvVideoPlayback.current`).
 - **Ověřeno 27. 11. 2026** v chatu s Notifikátorem na dvou patnáctivteřinových videích od
   testovacího bota: po dohrání karta „Další za 5 s" s náhledem a popiskem videa B, samo pustí B;
   Zpět během odpočtu zůstane na konci A; tlačítko „další" (`KEYCODE_MEDIA_NEXT`) pustí B hned;
