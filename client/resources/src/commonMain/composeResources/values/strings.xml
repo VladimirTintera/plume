@@ -1824,6 +1824,8 @@
     <string name="reactions_recent_clear_text">Recently used reactions will no longer be listed first in the picker, on all your devices.</string>
     <string name="reactions_recent_clear_failed">Couldn’t clear recent reactions.</string>
     <string name="attachment_remove_file">Remove the file</string>
+    <string name="attachment_preparing_file">Preparing the file…</string>
+    <string name="attachment_preparing_media">Preparing a photo or video</string>
     <string name="attachment_remove_photo">Remove the photo</string>
     <string name="attachment_remove_video">Remove the video</string>
     <string name="emoji_search">Search emoji</string>

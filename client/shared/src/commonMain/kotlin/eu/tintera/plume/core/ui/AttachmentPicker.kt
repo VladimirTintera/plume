@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,54 @@ interface AttachmentPicker {
 
     /** Natočit video systémovým fotoaparátem; přijde do `onPicked` jako vybrané video. */
     fun captureVideo() {}
+
+    /**
+     * Kolik vybraných příloh se ještě připravuje (stav Compose). Počet je známý hned po výběru,
+     * kopie a náhledy trvají u velkého videa vteřiny — obrazovka mezitím ukáže zástupné dlaždice
+     * a řádky, ať je vidět, že výběr zabral. Kde platforma nic nekopíruje (desktop), je prázdné.
+     */
+    val pending: PendingAttachments get() = PendingAttachments.None
+}
+
+/**
+ * Jedna vybraná příloha, která se ještě připravuje: kam se nad polem postaví ([media] = fotka nebo
+ * video nahoře, jinak řádek souboru) a pod jakým jménem ([name], jen u souborů; jméno je známé
+ * hned, kopie trvá). Zástupce tak vypadá jako hotová příloha a po doběhnutí se vymění jen ikona.
+ */
+@Immutable
+data class PendingAttachment(val media: Boolean, val name: String? = null)
+
+/**
+ * Přílohy, které už jsou vybrané, ale ještě se připravují, v pořadí výběru. Druh se odhaduje
+ * z typu před přípravou; když příprava rozhodne jinak (video, které nejde přečíst, odejde jako
+ * soubor), hotová příloha se prostě objeví o oddíl jinde.
+ */
+@Immutable
+data class PendingAttachments(val items: List<PendingAttachment> = emptyList()) {
+    val isEmpty: Boolean get() = items.isEmpty()
+
+    /** Kolik dlaždic fotek a videí. */
+    val media: Int get() = items.count { it.media }
+
+    /** Řádky souborů v pořadí výběru. */
+    val files: List<PendingAttachment> get() = items.filterNot { it.media }
+
+    operator fun plus(other: PendingAttachments) =
+        if (other.isEmpty) this else if (isEmpty) other else PendingAttachments(items + other.items)
+
+    /** Odebere hotovou dávku — každou její položku jednou, ať souběžná dávka se stejným jménem zůstane. */
+    operator fun minus(other: PendingAttachments): PendingAttachments {
+        val rest = items.toMutableList()
+        other.items.forEach { rest.remove(it) }
+        return PendingAttachments(rest)
+    }
+
+    companion object {
+        val None = PendingAttachments()
+
+        /** [count] fotek nebo videí (Photo Picker, fotoaparát, galerie) — jméno se u nich neukazuje. */
+        fun media(count: Int) = if (count <= 0) None else PendingAttachments(List(count) { PendingAttachment(media = true) })
+    }
 }
 
 /**

@@ -53,9 +53,11 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 
 /**
@@ -74,14 +76,34 @@ actual fun rememberAttachmentPicker(
     val picked by rememberUpdatedState(onPicked)
     val failed by rememberUpdatedState(onError)
 
-    fun prepare(uris: List<Uri>, block: (Context, Uri) -> OutgoingAttachment) {
+    var preparing by remember { mutableStateOf(PendingAttachments.None) }
+
+    /**
+     * [describe] říká, kam se položka nad polem zařadí a pod jakým jménem, než je hotová (viz
+     * [PendingAttachment]); `null` = všechno jsou fotky a videa (Photo Picker, fotoaparát).
+     */
+    fun prepare(uris: List<Uri>, describe: ((Uri) -> PendingAttachment)? = null, block: (Context, Uri) -> OutgoingAttachment) {
         if (uris.isEmpty()) return
         scope.launch {
+            // Typ a jméno od poskytovatele jsou dotazy do cizího procesu — mimo hlavní vlákno, ale
+            // hned: zástupné řádky mají naskočit dřív, než se začne kopírovat.
+            val waiting = if (describe == null) {
+                PendingAttachments.media(uris.size)
+            } else {
+                withContext(Dispatchers.IO) {
+                    PendingAttachments(uris.map { runCatching { describe(it) }.getOrDefault(PendingAttachment(media = false)) })
+                }
+            }
+            preparing += waiting
             // Kopie a zmenšení fotek jsou práce na disku a procesoru — mimo hlavní vlákno, souběžně.
             // `awaitAll` drží pořadí výběru.
-            val results = uris
-                .map { uri -> async(AttachmentPrepareDispatcher) { runCatching { block(context, uri) } } }
-                .awaitAll()
+            val results = try {
+                uris
+                    .map { uri -> async(AttachmentPrepareDispatcher) { runCatching { block(context, uri) } } }
+                    .awaitAll()
+            } finally {
+                preparing -= waiting
+            }
             results.forEach { result ->
                 result.exceptionOrNull()?.let { failure ->
                     Logger.withTag("Attachments").w(failure) { "Přílohu se nepodařilo připravit." }
@@ -95,12 +117,12 @@ actual fun rememberAttachmentPicker(
 
     val photoLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(maxItems = systemPickLimit()),
-    ) { uris -> prepare(uris, ::prepareVisual) }
+    ) { uris -> prepare(uris, block = ::prepareVisual) }
     val documentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        prepare(uris.take(PICK_LIMIT)) { ctx, uri -> prepareFile(ctx, uri) }
+        prepare(uris.take(PICK_LIMIT), describe = { pendingFile(context, it) }) { ctx, uri -> prepareFile(ctx, uri) }
     }
     val audioLauncher = rememberLauncherForActivityResult(OpenAudio()) { uri ->
-        uri?.let { audio -> prepare(listOf(audio)) { ctx, u -> prepareFile(ctx, u) } }
+        uri?.let { audio -> prepare(listOf(audio), describe = { pendingFile(context, it) }) { ctx, u -> prepareFile(ctx, u) } }
     }
 
     /*
@@ -184,6 +206,8 @@ actual fun rememberAttachmentPicker(
             override fun capturePhoto() = capture(video = false)
 
             override fun captureVideo() = capture(video = true)
+
+            override val pending: PendingAttachments get() = preparing
         }
     }
 }
@@ -536,6 +560,16 @@ private fun fitInto(width: Int, height: Int, maxEdge: Int = PHOTO_MAX_EDGE): Pai
     if (longest <= maxEdge) return width to height
     val scale = maxEdge.toFloat() / longest
     return (width * scale).roundToInt() to (height * scale).roundToInt()
+}
+
+/**
+ * Zástupce souboru ze sponky „Soubor", než se zkopíruje: jméno, pod kterým ho uživatel vybral,
+ * a jestli odejde jako video ([prepareFile] — tentýž úsudek z typu a jména, jen před kopií).
+ */
+internal fun pendingFile(context: Context, uri: Uri): PendingAttachment {
+    val name = displayName(context, uri)
+    val type = context.contentResolver.getType(uri)
+    return PendingAttachment(media = isFileVideo(name.orEmpty(), type), name = name)
 }
 
 /** Zkopíruje soubor beze změny a se jménem, pod kterým ho uživatel vybral — to jméno TDLib pošle. */

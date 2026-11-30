@@ -472,7 +472,8 @@ internal fun MessageInput(
                     EditingHeader(message = editing.message, onCancel = editing.onCancel, media = editing.media)
                 } else {
                   AnimatedVisibility(
-                      visible = attachments.preparing,
+                      // Známý počet ukážou zástupné dlaždice v pásu; řádek zbývá na vykreslovanou úpravu fotky.
+                      visible = attachments.preparing && attachments.pending.isEmpty,
                       enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
                       exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()),
                   ) {
@@ -480,6 +481,7 @@ internal fun MessageInput(
                   }
                   StagedAttachmentsStrip(
                       attachments = attachments.items,
+                      pending = attachments.pending,
                       onRemove = attachments.onRemove,
                       onOpen = attachments.onOpen,
                       onSetMode = attachments.onSetMode,

@@ -9,7 +9,7 @@ import eu.tintera.plume.core.telegram.OutgoingAttachment
 actual fun embeddedMediaPickerAvailable(): Boolean = false
 
 private object NoSelection : EmbeddedMediaSelection {
-    override val preparing = false
+    override val preparingCount = 0
 }
 
 @Composable

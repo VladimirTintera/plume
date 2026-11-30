@@ -16,6 +16,7 @@ import eu.tintera.plume.core.telegram.LinkPreviewOptions
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.SendOptions
 import eu.tintera.plume.core.ui.KeyboardContent
+import eu.tintera.plume.core.ui.PendingAttachments
 import eu.tintera.plume.core.ui.UiText
 
 /*
@@ -225,6 +226,12 @@ internal data class ComposerAttachments(
      * zavření galerie chvíli nedělo nic a vypadalo by to, že výběr nezabral.
      */
     val preparing: Boolean = false,
+    /**
+     * Co z [preparing] už má známý počet a druh: nad polem za to stojí zástupné dlaždice
+     * a řádky na místě, kam hotové přílohy přijdou. Bez něj (vykreslovaná úprava fotky) jen řádek
+     * „Připravuji soubory…".
+     */
+    val pending: PendingAttachments = PendingAttachments.None,
     val onRemove: (Int) -> Unit,
     val onOpen: (Int) -> Unit = {},
     val onSetMode: (Int, AttachmentMode) -> Unit = { _, _ -> },

@@ -17,7 +17,7 @@ actual fun embeddedMediaPickerAvailable(): Boolean = false
 
 /** Paměť výběru bez výběru: obsah nemá odkud vzniknout. */
 private object NoSelection : EmbeddedMediaSelection {
-    override val preparing = false
+    override val preparingCount = 0
 }
 
 @Composable

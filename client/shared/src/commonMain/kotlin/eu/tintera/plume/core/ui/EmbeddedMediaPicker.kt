@@ -39,8 +39,13 @@ expect fun embeddedMediaPickerAvailable(): Boolean
  * dřív, než člověk ťukne.
  */
 interface EmbeddedMediaSelection {
-    /** Vybrané přílohy se ještě kopírují — obrazovka ukáže, že něco přijde. Stav Compose. */
-    val preparing: Boolean
+    /**
+     * Kolik vybraných příloh se ještě kopíruje — obrazovka za ně ukáže zástupné dlaždice, ať je
+     * vidět, že něco přijde. Stav Compose.
+     */
+    val preparingCount: Int
+
+    val preparing: Boolean get() = preparingCount > 0
 }
 
 @Composable

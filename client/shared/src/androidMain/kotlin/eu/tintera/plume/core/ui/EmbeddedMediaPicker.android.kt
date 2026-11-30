@@ -66,8 +66,7 @@ private val embeddedPickerSupported: Boolean
 private class PickedMedia(val scope: CoroutineScope) : EmbeddedMediaSelection {
     val paths = mutableMapOf<Uri, String>()
     val pending = mutableSetOf<Uri>()
-    var preparingCount by mutableIntStateOf(0)
-    override val preparing: Boolean get() = preparingCount > 0
+    override var preparingCount by mutableIntStateOf(0)
 }
 
 @Composable
