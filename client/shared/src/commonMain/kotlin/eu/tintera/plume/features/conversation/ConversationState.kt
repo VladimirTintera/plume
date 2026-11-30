@@ -57,6 +57,7 @@ import eu.tintera.plume.core.telegram.ReactionModeration
 import eu.tintera.plume.core.telegram.ReactionDetail
 import eu.tintera.plume.core.telegram.SendState
 import eu.tintera.plume.core.telegram.SponsoredMessage
+import eu.tintera.plume.core.ui.PendingAttachments
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.features.conversation.items.MessageAction
 import eu.tintera.plume.features.conversation.items.MessageMenuAction
@@ -695,6 +696,11 @@ data class ConversationState(
     val selection: MessageSelection? = null,
     /** Přílohy vybrané k odeslání, čekající nad vstupním polem na popisek a odeslání. */
     val attachments: List<OutgoingAttachment> = emptyList(),
+    /**
+     * Soubory sdílené do tohohle chatu z jiné aplikace, které se ještě připravují
+     * ([eu.tintera.plume.core.share.ShareRequests.pending]); nad polem za ně stojí zástupné dlaždice.
+     */
+    val sharedPending: PendingAttachments = PendingAttachments.None,
     /**
      * Přílohy odejdou každá zvlášť, ne v albu („Poslat jednotlivě", [attachmentBatches]). Platí
      * pro to, co právě čeká nad polem; odesláním se vrací na album.

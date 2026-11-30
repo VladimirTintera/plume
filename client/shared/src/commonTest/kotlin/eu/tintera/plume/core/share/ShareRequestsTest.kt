@@ -2,6 +2,8 @@ package eu.tintera.plume.core.share
 
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.telegram.OutgoingAttachment
+import eu.tintera.plume.core.ui.PendingAttachment
+import eu.tintera.plume.core.ui.PendingAttachments
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -84,6 +86,44 @@ class ShareRequestsTest {
 
         assertNull(withTimeoutOrNull(50) { requests.deliveries(AccountSlot.Primary, 7).first() })
         assertEquals(listOf(photo), requests.incoming.value?.attachments)
+    }
+
+    /**
+     * Direct Share souborů otevře konverzaci hned, kopie ale trvá — konverzace mezitím ví, kolik
+     * a čeho se připravuje (zástupné dlaždice), a po přípravě už nic.
+     */
+    @Test
+    fun konverzaceVidiCoSeJiPripravuje() = runBlocking {
+        val requests = ShareRequests()
+        val waiting = PendingAttachments.media(2) + PendingAttachments(listOf(PendingAttachment(media = false, name = "smlouva.pdf")))
+        val id = requests.start(
+            text = null,
+            hasFiles = true,
+            target = ShareTarget(AccountSlot.Primary, 7, confirm = false),
+            pending = waiting,
+        )
+
+        assertEquals(waiting, requests.pending(AccountSlot.Primary, 7).first())
+        // Jiný chat ani jiný účet se sdílením nečeká.
+        assertEquals(PendingAttachments.None, requests.pending(AccountSlot.Primary, 8).first())
+        assertEquals(PendingAttachments.None, requests.pending(AccountSlot("a1b2"), 7).first())
+
+        requests.prepared(id, listOf(photo), failed = 0)
+        assertEquals(PendingAttachments.None, requests.pending(AccountSlot.Primary, 7).first())
+    }
+
+    /** Snímek na obrazovce „Komu: …" nad polem konverzace nečeká, ani když se připravuje. */
+    @Test
+    fun potvrzovaneSdileniKonverzaciNicNehlasi() = runBlocking {
+        val requests = ShareRequests()
+        requests.start(
+            text = null,
+            hasFiles = true,
+            target = ShareTarget(AccountSlot.Primary, 7, confirm = true),
+            pending = PendingAttachments.media(1),
+        )
+
+        assertEquals(PendingAttachments.None, requests.pending(AccountSlot.Primary, 7).first())
     }
 
     /** Soukromý chat má v obou účtech totéž id: obsah si smí vyzvednout jen konverzace jeho účtu. */

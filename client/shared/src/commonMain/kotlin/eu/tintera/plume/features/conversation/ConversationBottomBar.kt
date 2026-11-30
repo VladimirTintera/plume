@@ -63,6 +63,7 @@ import eu.tintera.plume.core.telegram.mentionInsertion
 import eu.tintera.plume.core.telegram.mentionQueryAt
 import eu.tintera.plume.core.ui.EmbeddedMediaSelection
 import eu.tintera.plume.core.ui.KeyboardContent
+import eu.tintera.plume.core.ui.PendingAttachments
 import eu.tintera.plume.core.ui.LocalSharedElementOcclusion
 import eu.tintera.plume.core.ui.SharedElementClip
 import eu.tintera.plume.core.ui.UiText
@@ -146,6 +147,10 @@ internal fun ConversationBottomBar(
         onPicked = viewModel::addAttachments,
         onError = viewModel::reportError,
     )
+    // Co je vybrané, ale ještě se kopíruje — ze sponky, z galerie nad polem i sdílené z jiné
+    // aplikace. Nad polem za to stojí zástupné dlaždice a řádky.
+    val pendingAttachments = attachmentPicker.pending + state.sharedPending +
+        PendingAttachments.media(mediaSelection.preparingCount)
     // Nová příloha při úpravě zprávy — jiný cíl než přílohy nad polem, proto vlastní výběr.
     val replacementPicker = rememberAttachmentPicker(
         onPicked = viewModel::replaceEditMedia,
@@ -779,8 +784,10 @@ internal fun ConversationBottomBar(
         ),
         attachments = ComposerAttachments(
             items = state.attachments,
-            // Vykreslovaná úprava fotky blokuje odeslání stejně jako kopírování z galerie.
-            preparing = mediaSelection.preparing || state.markupBusy,
+            pending = pendingAttachments,
+            // Vykreslovaná úprava fotky blokuje odeslání stejně jako kopírování příloh: popisek
+            // by jinak odešel bez souboru, který ještě nedorazil.
+            preparing = !pendingAttachments.isEmpty || state.markupBusy,
             onRemove = viewModel::removeAttachment,
             onOpen = { index -> sheets.previewAttachmentIndex = index },
             onSetMode = viewModel::setAttachmentMode,

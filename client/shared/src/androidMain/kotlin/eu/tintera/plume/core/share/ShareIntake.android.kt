@@ -9,6 +9,9 @@ import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.navigation.ChatOpenRequests
 import eu.tintera.plume.core.ui.AttachmentPrepareDispatcher
 import eu.tintera.plume.core.ui.PICK_LIMIT
+import eu.tintera.plume.core.ui.PendingAttachment
+import eu.tintera.plume.core.ui.PendingAttachments
+import eu.tintera.plume.core.ui.isFileVideo
 import eu.tintera.plume.core.ui.prepareFile
 import eu.tintera.plume.core.ui.displayName
 import eu.tintera.plume.core.ui.prepareVisual
@@ -78,6 +81,16 @@ class ShareIntake(
             text = text,
             hasFiles = limited.isNotEmpty(),
             target = shortcutChat?.let { ShareTarget(it.slot, it.chatId, confirm = visual) },
+            // Druh odhadnutý z typu jako při přípravě níž; export chatu jde celý jako soubory.
+            // Soubor nese jméno, ať zástupný řádek v konverzaci vypadá jako hotový.
+            pending = PendingAttachments(
+                limited.map { uri ->
+                    val type = typeOf(uri)
+                    val name = if (isVisual(type ?: declared)) null else runCatching { displayName(context, uri) }.getOrNull()
+                    val media = !exportLike && (isVisual(type ?: declared) || isFileVideo(name.orEmpty(), type))
+                    PendingAttachment(media = media, name = name.takeIf { !media })
+                },
+            ),
         )
 
         /*

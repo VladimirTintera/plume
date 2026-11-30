@@ -37,6 +37,10 @@ k souborům se píše popisek a uživatel vidí, co odejde.
     a `smlouva.pdf` → Sdílet → zkratka Uložených zpráv otevřela konverzaci s videem
     (náhled) nahoře a řádkem PDF pod ním, „Odejde jako 2 alba". Export chatu po změně
     neověřený (`adb` víc souborů sdílet neumí); iOS jen přeložené.
+- **Soubory sdílené přes zkratku chatu mají nad polem zástupce hned** (`SharedContent.pending`,
+  `ShareRequests.pending`): konverzace se otevře dřív, než se soubory zkopírují, a bez nich by pár
+  vteřin vypadala, že sdílení nezabralo. Druh (médium / soubor) se odhaduje z typu v `ShareIntake`
+  stejně jako při přípravě. Viz „Zástupné dlaždice během přípravy" v `konverzace-psani.md`.
 - **Sdílený text rozepsaný koncept DOPLNÍ, nepřepíše**, a vkládá se až po obnovení konceptu
   z TDLib (`draftRestored`) — koncept jde jen do prázdného pole, takže sdílení před ním by ho
   vytlačilo.

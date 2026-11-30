@@ -11,12 +11,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilledIconButton
@@ -39,11 +43,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.tintera.plume.core.telegram.AttachmentMode
 import eu.tintera.plume.core.telegram.OutgoingAttachment
+import eu.tintera.plume.core.ui.PendingAttachments
 import eu.tintera.plume.core.ui.attachmentKey
 import eu.tintera.plume.core.ui.localImage
 import eu.tintera.plume.core.ui.sharedFlight
@@ -52,6 +59,8 @@ import eu.tintera.plume.features.conversation.items.rememberSpoilerBlurStyle
 import eu.tintera.plume.features.conversation.items.spoilerBlur
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.attachment_mode_title
+import eu.tintera.plume.resources.attachment_preparing_file
+import eu.tintera.plume.resources.attachment_preparing_media
 import eu.tintera.plume.resources.attachment_remove_file
 import eu.tintera.plume.resources.attachment_remove_photo
 import eu.tintera.plume.resources.attachment_remove_video
@@ -86,6 +95,11 @@ import okio.Path.Companion.toPath
 fun StagedAttachmentsStrip(
     attachments: List<OutgoingAttachment>,
     onRemove: (Int) -> Unit,
+    /**
+     * Vybrané přílohy, které se ještě kopírují: za každou stojí zástupná dlaždice nebo řádek na
+     * místě, kam hotová příloha přijde (média na konci carouselu, soubory na konci řádků).
+     */
+    pending: PendingAttachments = PendingAttachments.None,
     onOpen: (Int) -> Unit = {},
     onSetMode: (Int, AttachmentMode) -> Unit = { _, _ -> },
     /** Chat mizení dovoluje; v albu (carousel) se stejně nenabízí. */
@@ -96,12 +110,14 @@ fun StagedAttachmentsStrip(
     onToggleSeparately: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    if (attachments.isEmpty()) return
+    if (attachments.isEmpty() && pending.isEmpty) return
 
     Column(modifier) {
-        StagedAttachmentsItems(attachments, onRemove, onOpen, onSetMode, selfDestructAllowed, previewAttachmentIndex)
-        if (attachments.size > 1 && onToggleSeparately != null) {
-            AlbumGrouping(attachments, separately, onToggleSeparately)
+        StagedAttachmentsItems(attachments, pending, onRemove, onOpen, onSetMode, selfDestructAllowed, previewAttachmentIndex)
+        // Volba alba patří k výběru, ne až k hotovým kopiím — s ní pás od začátku vyroste na
+        // výslednou výšku. Kolik alb odejde, se ale ví až z hotových příloh.
+        if (attachments.size + pending.items.size > 1 && onToggleSeparately != null) {
+            AlbumGrouping(attachments, separately, onToggleSeparately, settled = pending.isEmpty)
         }
     }
 }
@@ -112,7 +128,7 @@ fun StagedAttachmentsStrip(
  * ([attachmentBatches]) a bez seskupení je každá vlastní zprávou.
  */
 @Composable
-private fun AlbumGrouping(attachments: List<OutgoingAttachment>, separately: Boolean, onToggle: () -> Unit) {
+private fun AlbumGrouping(attachments: List<OutgoingAttachment>, separately: Boolean, onToggle: () -> Unit, settled: Boolean) {
     val batches = attachmentBatches(attachments, separately).size
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -130,7 +146,7 @@ private fun AlbumGrouping(attachments: List<OutgoingAttachment>, separately: Boo
             },
             shapes = FilterChipDefaults.shapes(),
         )
-        if (separately || batches > 1) {
+        if (settled && (separately || batches > 1)) {
             Text(
                 pluralStringResource(
                     if (separately) Res.plurals.attachments_separate_messages else Res.plurals.attachments_albums,
@@ -155,6 +171,7 @@ private fun AlbumGrouping(attachments: List<OutgoingAttachment>, separately: Boo
 @Composable
 private fun StagedAttachmentsItems(
     attachments: List<OutgoingAttachment>,
+    pending: PendingAttachments,
     onRemove: (Int) -> Unit,
     onOpen: (Int) -> Unit,
     onSetMode: (Int, AttachmentMode) -> Unit,
@@ -164,8 +181,13 @@ private fun StagedAttachmentsItems(
 ) {
     val mediaIndices = attachments.indices.filter { attachments[it].isVisual }
     val fileIndices = attachments.indices.filterNot { attachments[it].isVisual }
+    // Zástupné dlaždice se počítají do rozvržení předem: jedna fotka s dalšími na cestě je už
+    // carousel, ať se pás po doběhnutí přípravy nepřeskládá.
+    val mediaShown = mediaIndices.size + pending.media
     Column(modifier) {
-        if (mediaIndices.size == 1) {
+        if (mediaShown == 1 && mediaIndices.isEmpty()) {
+            PendingSinglePreview()
+        } else if (mediaShown == 1) {
             val index = mediaIndices.single()
             SinglePhotoPreview(
                 attachment = attachments[index],
@@ -175,9 +197,10 @@ private fun StagedAttachmentsItems(
                 selfDestructAllowed = selfDestructAllowed,
                 isPreviewOpen = previewAttachmentIndex == index,
             )
-        } else if (mediaIndices.size > 1) {
+        } else if (mediaShown > 1) {
             PhotoCarousel(
                 attachments = mediaIndices.map { attachments[it] },
+                pending = pending.media,
                 onRemove = { onRemove(mediaIndices[it]) },
                 onOpen = { onOpen(mediaIndices[it]) },
                 onSetMode = { local, mode -> onSetMode(mediaIndices[local], mode) },
@@ -185,7 +208,7 @@ private fun StagedAttachmentsItems(
                 modifier = Modifier,
             )
         }
-        if (fileIndices.isNotEmpty()) {
+        if (fileIndices.isNotEmpty() || pending.files.isNotEmpty()) {
             // Jak doopravdy odejdou: skladba mezi soubory jde jako soubor, a řádek to má říct.
             val sendable = sendableTogether(attachments)
             Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp)) {
@@ -230,6 +253,7 @@ private fun StagedAttachmentsItems(
                         }
                     }
                 }
+                pending.files.forEach { file -> PendingFileRow(file.name) }
             }
         }
     }
@@ -393,13 +417,15 @@ private fun SinglePhotoPreview(
 @Composable
 private fun PhotoCarousel(
     attachments: List<OutgoingAttachment>,
+    /** Zástupné dlaždice za [attachments] — přílohy, které se ještě připravují. */
+    pending: Int,
     onRemove: (Int) -> Unit,
     onOpen: (Int) -> Unit,
     onSetMode: (Int, AttachmentMode) -> Unit,
     previewingIndex: Int? = null,
     modifier: Modifier,
 ) {
-    val carouselState = rememberCarouselState { attachments.size }
+    val carouselState = rememberCarouselState { attachments.size + pending }
     val spoilerStyle = rememberSpoilerBlurStyle()
     var sheetAttachmentIndex by remember { mutableStateOf<Int?>(null) }
 
@@ -428,7 +454,11 @@ private fun PhotoCarousel(
             .padding(top = 12.dp)
             .height(PHOTO_ITEM_HEIGHT),
     ) { index ->
-        val attachment = attachments.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
+        val attachment = attachments.getOrNull(index)
+        if (attachment == null) {
+            if (index < attachments.size + pending) PendingTile(Modifier.fillMaxSize().maskClip(ShapeDefaults.Large))
+            return@HorizontalMultiBrowseCarousel
+        }
         val mode = attachment.mode
         val hasSpoiler = attachment.hasSpoiler
         val isVideo = attachment is OutgoingAttachment.Video
@@ -538,6 +568,78 @@ private fun PhotoCarousel(
 }
 
 /**
+ * Místo fotky nebo videa, které se ještě připravuje (kopie, zmenšení, náhled z videa). Plocha
+ * jako u přílohy bez náhledu a uprostřed neurčité čekání — počet je známý hned, obsah ne.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PendingTile(modifier: Modifier) {
+    val description = stringResource(Res.string.attachment_preparing_media)
+    Box(
+        modifier
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        LoadingIndicator(Modifier.size(PENDING_INDICATOR_SIZE))
+    }
+}
+
+/**
+ * Fotka nebo video, které se ještě připravuje, samo nad polem: dlaždice i tlačítko režimu stojí
+ * tam, kde budou u hotové přílohy ([SinglePhotoPreview]), tlačítko jen ještě nejde stisknout.
+ */
+@Composable
+private fun PendingSinglePreview() {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PendingTile(Modifier.size(PHOTO_ITEM_WIDTH, PHOTO_ITEM_HEIGHT).clip(ShapeDefaults.Large))
+        FilledTonalIconButton(
+            onClick = {},
+            enabled = false,
+            modifier = Modifier.padding(start = 12.dp).size(48.dp),
+            shape = ShapeDefaults.Large,
+        ) {
+            Icon(
+                painter = painterResource(getAttachmentModeIcon(AttachmentMode.Standard, isVideo = false)),
+                contentDescription = stringResource(Res.string.attachment_mode_title),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Řádek souboru, který se ještě kopíruje — tvar hotového řádku: jméno (známé hned po výběru)
+ * a místo ikony čekání stejně velké jako ikona, místo křížku volné místo. Po doběhnutí se tak
+ * vymění jen ikona a zesílí text, nic se neposune. Bez jména (poskytovatel ho nedal) obecná věta.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PendingFileRow(name: String?) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.heightIn(min = PENDING_FILE_ROW_HEIGHT),
+    ) {
+        Box(Modifier.width(FILE_PREVIEW_SIZE), contentAlignment = Alignment.Center) {
+            LoadingIndicator(Modifier.size(PENDING_FILE_INDICATOR_SIZE))
+        }
+        Text(
+            text = name ?: stringResource(Res.string.attachment_preparing_file),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis,
+            modifier = Modifier.weight(1f).padding(start = 12.dp),
+        )
+        // Místo křížku: zrušit kopii nejde, ale jméno má končit tam, kde u hotového řádku.
+        Spacer(Modifier.width(PENDING_FILE_ROW_HEIGHT))
+    }
+}
+
+/**
  * Štítek samozničujícího média: ikona časovače a typ/doba.
  */
 @Composable
@@ -622,4 +724,16 @@ private val PHOTO_ITEM_WIDTH = 120.dp
 
 /** Náhled obrázku, videa nebo obalu alba v řádku souboru nad polem. */
 private val FILE_PREVIEW_SIZE = 40.dp
+
+/** Indikátor na zástupné dlaždici: výrazný, ale s okrajem kolem — dlaždice má 120 dp. */
+private val PENDING_INDICATOR_SIZE = 48.dp
+
+/**
+ * Čekání v řádku souboru: o kus větší než 24dp ikona, ať se tvar pozná, ale v jejím slotu
+ * a bez toho, aby řádek přerostl hotový.
+ */
+private val PENDING_FILE_INDICATOR_SIZE = 32.dp
+
+/** Výška hotového řádku souboru, kterou dává tlačítko s křížkem (minimální dotyková plocha). */
+private val PENDING_FILE_ROW_HEIGHT = 48.dp
 private val PHOTO_ITEM_HEIGHT = 120.dp

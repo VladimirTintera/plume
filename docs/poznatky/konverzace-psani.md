@@ -293,6 +293,50 @@ album. Bublina ukazuje průběh nahrávání.
   z `loadFileRepresentation` platí jen uvnitř callbacku — kopíruje se hned v něm.
 
 
+### Zástupné dlaždice během přípravy
+
+Kopie velkého videa nebo souboru do cache trvá vteřiny a dřív se po zavření výběru nedělo nic —
+vypadalo to, že výběr nezabral. **Počet a druh příloh je známý hned po výběru**, takže nad polem
+za každou stojí zástupce na místě, kam hotová příloha přijde (`PendingAttachments`,
+`StagedAttachmentsStrip`): fotka nebo video jako dlaždice s `LoadingIndicator` (jedna samostatně
+i s tlačítkem režimu, víc na konci carouselu), soubor jako řádek se SKUTEČNÝM jménem
+a indikátorem místo ikony.
+
+- **Zástupce má tvar hotové přílohy, ne vlastní rozvržení.** První verze kreslila vlastní řádky
+  („Připravuji soubor…" pod sebou tolikrát, kolik souborů) a holou dlaždici, a po doběhnutí se pás
+  přeskládal: přibylo tlačítko režimu, řádek „Seskupit do alba" a všechno poskočilo — uživatel to
+  trefně nazval „cik cak". Teď je od začátku stejná geometrie (řádek souboru 48 dp i s místem po
+  křížku, tlačítko režimu vypnuté, volba alba hned; jen věta „Odejde jako 2 alba" čeká na hotové
+  přílohy) a po doběhnutí se vymění jen ikona, náhled a barva textu. Na emulátoru změřeno: řádky
+  souborů na stejné výšce před i po.
+- **Jméno je známé hned**, kopie trvá: Android ho čte z poskytovatele (`displayName`, spolu
+  s typem mimo hlavní vlákno, `pendingFile`), iOS z URL, sdílení v `ShareIntake`. Jen bez jména
+  zbude obecná věta.
+
+- **Zdroje jsou tři a sčítají se** (`ConversationBottomBar`): sponka (`AttachmentPicker.pending`,
+  Android i iOS), vestavěná galerie (`EmbeddedMediaSelection.preparingCount`) a soubory sdílené
+  z jiné aplikace přes zkratku chatu (`ShareRequests.pending` → `ConversationState.sharedPending`;
+  Direct Share otevře konverzaci hned, obsah přijde po přípravě). Sdílení z čipu sem nespadne,
+  „Vložit sem" jde až s hotovým obsahem.
+- **Druh se odhaduje z typu PŘED přípravou**, stejně jako ho rozhodne příprava: Photo Picker
+  a fotoaparát jsou média, ze sponky „Soubor" je médium jen MP4 podle typu od poskytovatele
+  (`pendingFile`, typ a jméno), u sdílení navíc obrázky a videa. Když příprava
+  rozhodne jinak (video, které nejde přečíst, odejde jako soubor), hotová příloha se objeví
+  o oddíl jinde — nic se neztratí.
+- **Zástupce se počítá do rozvržení**: fotka s dalšími na cestě je hned carousel, ať se pás po
+  doběhnutí nepřeskládá; řádek souboru má výšku hotového řádku s křížkem (48 dp).
+- **Odeslání čeká, dokud se cokoli připravuje** — popisek by jinak odešel bez souboru, který ještě
+  nedorazil. Dřív to platilo jen pro galerii; sponka nechala poslat text a příloha pak zůstala
+  nad polem sama.
+- **Řádek „Připravuji soubory…" zbyl jen pro vykreslovanou úpravu fotky** (`markupBusy`), kde
+  počet nic neříká.
+- **Neumí:** vložení z klávesnice, schránky a přetažení — připravují se uvnitř a ohlásí se až
+  hotové. Zástupce tam nemá kdo ohlásit.
+- **Ověřeno na emulátoru** (Plume_Galerie_Fold, složený, Notifikátor): sponka „Soubor" s videem
+  190 MB, PDF 419 MB a binárkou 734 MB → hned dlaždice a dva řádky „Preparing the file…",
+  odeslání zašedlé, po ~3 s na jejich místě video a dva soubory. Galerie a Direct Share jen
+  testy (`ShareRequestsTest`), iOS jen přeložené.
+
 ### Nahrávání a stahování na pozadí
 
 Nahrává i stahuje TDLib ve vlastních vláknech, takže pokračuje i na pozadí — ale jen dokud proces běží.

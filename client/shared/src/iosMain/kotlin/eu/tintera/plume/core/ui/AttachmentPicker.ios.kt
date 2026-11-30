@@ -2,9 +2,11 @@ package eu.tintera.plume.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.telegram.OutgoingAnimation
 import eu.tintera.plume.core.telegram.OutgoingAttachment
@@ -122,13 +124,26 @@ private class IosAttachmentPicker(
 
     private val logger = Logger.withTag("Attachments")
 
-    /** Připraví položky souběžně; `awaitAll` drží pořadí výběru. */
-    private fun <T> prepare(items: List<T>, block: suspend (T) -> OutgoingAttachment) {
+    private var preparing by mutableStateOf(PendingAttachments.None)
+
+    override val pending: PendingAttachments get() = preparing
+
+    /**
+     * Připraví položky souběžně; `awaitAll` drží pořadí výběru. [describe] říká, kam se položka nad
+     * polem zařadí a pod jakým jménem, než je hotová (`null` = všechno jsou fotky a videa).
+     */
+    private fun <T> prepare(items: List<T>, describe: ((T) -> PendingAttachment)? = null, block: suspend (T) -> OutgoingAttachment) {
         if (items.isEmpty()) return
+        val waiting = if (describe == null) PendingAttachments.media(items.size) else PendingAttachments(items.map(describe))
+        preparing += waiting
         scope.launch {
-            val results = items
-                .map { item -> async(AttachmentPrepareDispatcher) { runCatching { block(item) } } }
-                .awaitAll()
+            val results = try {
+                items
+                    .map { item -> async(AttachmentPrepareDispatcher) { runCatching { block(item) } } }
+                    .awaitAll()
+            } finally {
+                preparing -= waiting
+            }
             results.forEach { result ->
                 result.exceptionOrNull()?.let { failure -> logger.w(failure) { "Přílohu se nepodařilo připravit." } }
             }
@@ -153,7 +168,13 @@ private class IosAttachmentPicker(
 
     private val documentDelegate = object : NSObject(), UIDocumentPickerDelegateProtocol {
         override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
-            prepare(didPickDocumentsAtURLs.filterIsInstance<NSURL>().take(PICK_LIMIT)) { prepareFile(it) }
+            prepare(
+                didPickDocumentsAtURLs.filterIsInstance<NSURL>().take(PICK_LIMIT),
+                describe = { url ->
+                    val name = url.lastPathComponent
+                    PendingAttachment(media = name?.let { isFileVideo(it) } == true, name = name)
+                },
+            ) { prepareFile(it) }
         }
     }
 

@@ -1423,6 +1423,10 @@ class ConversationViewModel(
         }
 
         viewModelScope.launch {
+            shareRequests.pending(slot, chatId).collect { pending -> _state.update { it.copy(sharedPending = pending) } }
+        }
+
+        viewModelScope.launch {
             // Mimo kanály a chaty s botem vrací TDLib prázdný seznam, takže se nemusí ptát na
             // typ chatu. TDLib výsledek drží v keši (specifikace chce 5 minut), proto se může
             // ptát při každém otevření.

@@ -2,6 +2,7 @@ package eu.tintera.plume.core.share
 
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.telegram.OutgoingAttachment
+import eu.tintera.plume.core.ui.PendingAttachments
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -9,9 +10,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -71,13 +74,20 @@ class ShareRequests(
      * ho brala jako „obsah zmizel" a odešla do předchozí aplikace. Opakované sdílení tak zavřelo
      * obrazovku a nové se neukázalo vůbec.
      */
-    fun start(text: String?, hasFiles: Boolean, target: ShareTarget? = null): Long {
+    fun start(
+        text: String?,
+        hasFiles: Boolean,
+        target: ShareTarget? = null,
+        /** Co se připravuje, než přijde [prepared] — konverzace za to ukáže zástupné dlaždice. */
+        pending: PendingAttachments = PendingAttachments.None,
+    ): Long {
         val id = nextId++
         val replaced = current.getAndUpdate {
             SharedContent(
                 id = id,
                 text = text?.takeIf { it.isNotBlank() },
                 attachments = if (hasFiles) null else emptyList(),
+                pending = if (hasFiles) pending else PendingAttachments.None,
                 targetSlot = target?.slot,
                 targetChatId = target?.chatId,
                 awaitingConfirmation = target?.confirm ?: false,
@@ -111,7 +121,13 @@ class ShareRequests(
         var late = false
         current.update { content ->
             if (content?.id == id) {
-                content.copy(attachments = attachments, failed = failed, denied = denied, sources = sources)
+                content.copy(
+                    attachments = attachments,
+                    pending = PendingAttachments.None,
+                    failed = failed,
+                    denied = denied,
+                    sources = sources,
+                )
             } else {
                 late = true
                 content
@@ -186,6 +202,20 @@ class ShareRequests(
     fun deliveries(slot: AccountSlot, chatId: Long): Flow<SharedContent> = current
         .filterNotNull()
         .filter { it.targetSlot == slot && it.targetChatId == chatId && it.attachments != null && !it.awaitingConfirmation }
+
+    /**
+     * Soubory pro chat [chatId], které jsou vybrané, ale ještě se připravují — sdílení přes
+     * zkratku chatu (Direct Share) otevře konverzaci hned a kopie velkého videa trvá vteřiny.
+     * Konverzace za ně ukáže zástupné dlaždice, jinak by pár vteřin vypadala, že sdílení
+     * nezabralo. Obsah z čipu sem nespadne: vložit jde až hotový.
+     */
+    fun pending(slot: AccountSlot, chatId: Long): Flow<PendingAttachments> = current
+        .map { content ->
+            val waiting = content != null && content.targetSlot == slot && content.targetChatId == chatId &&
+                content.attachments == null && !content.awaitingConfirmation
+            if (waiting) content.pending else PendingAttachments.None
+        }
+        .distinctUntilChanged()
 
     /**
      * Vyřízeno — soubory si převzal ten, kdo je posílá, takže se NEmažou. Porovnává se id:
@@ -280,6 +310,8 @@ data class SharedContent(
     val text: String?,
     /** `null`, dokud se soubory připravují. */
     val attachments: List<OutgoingAttachment>?,
+    /** Kolik souborů a jakého druhu se připravuje, dokud je [attachments] `null`. */
+    val pending: PendingAttachments = PendingAttachments.None,
     /** Kolik souborů se nepodařilo připravit. */
     val failed: Int = 0,
     /** Kolik z [failed] sdílející aplikace nedovolila přečíst (viz [ShareRequests.prepared]). */
