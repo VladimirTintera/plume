@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.video.VideoPositionStore
 import android.content.Context
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.settings.sync.CloudRemoteGroup
@@ -51,16 +52,16 @@ import kotlinx.serialization.json.Json
  * do sto kB DataStore nepotřebuje. Zápis jde přes [update], ať se dva zápisy (přehrávač
  * a synchronizace) nepřepíšou.
  */
-class TvVideoPositions(context: Context) {
+class TvVideoPositions(context: Context) : VideoPositionStore {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val state = MutableStateFlow(read())
 
     val all: StateFlow<List<VideoPosition>> = state.asStateFlow()
 
-    fun of(key: String): VideoPosition? = state.value.firstOrNull { it.key == key }
+    override fun of(key: String): VideoPosition? = state.value.firstOrNull { it.key == key }
 
     /** Zapíše pozici, nebo ji zapomene (dohráno, začátek, krátké video) — viz `resumePosition`. */
-    fun record(key: String, positionMs: Long, durationMs: Long, source: VideoSource?) {
+    override fun record(key: String, positionMs: Long, durationMs: Long, source: VideoSource?) {
         val now = Clock.System.now().toEpochMilliseconds()
         update { it.withPosition(key, positionMs, durationMs, source = source, at = now) }
     }

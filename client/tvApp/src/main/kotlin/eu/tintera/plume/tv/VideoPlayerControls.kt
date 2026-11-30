@@ -1,5 +1,7 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.video.VideoChapter
+import eu.tintera.plume.video.chapterAt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

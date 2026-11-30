@@ -3,6 +3,40 @@
 Poznatky k jedné oblasti aplikace. Obecná pravidla projektu a rejstřík ostatních souborů jsou
 v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
 
+## Modul :client:video
+
+Přehrávání videa společné pro všechny klienty (telefon, desktop, iOS, televize). **Rozhraní
+a logika, která platí vždycky, jsou v modulu; platformy přidávají jen UI a vlastní přehrávač.**
+Dřív měl telefon (`VideoPage`) i televize (`VideoSource.kt`) vlastní kopii načítání a ukládání
+pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) každý zvlášť.
+
+- **`VideoLoadController`**: co a jak načíst do přehrávače — hotový soubor má přednost, stream až
+  se začátkem souboru na disku, výměna kvality na téže pozici (hrálo-li video, hraje dál),
+  stream, který se nerozběhne, přejde jednou na čekání na celý soubor. Zdroj streamu čte cestu
+  a stažený úsek ze SVÝCH hodnot (`track` s každou změnou souboru), takže po výměně kvality
+  dohrává starý zdroj se svými a přežije i dokončení stahování. Testy `VideoLoadControllerTest`.
+- **`VideoSink`**: co logika potřebuje od přehrávače (načíst soubor, načíst stream, skočit,
+  pustit). Telefon ho dává přes svůj `VideoPlayer` (`PlayerVideoSink` ve `shared`), televize
+  přes ExoPlayer (`ExoVideoSink` v `androidMain` modulu).
+- **`VideoProgressRecorder` + `VideoPositionStore`**: kdy zapisovat pozici — jen po přehrání,
+  nejvýš jednou za 10 s hraní, při odchodu a dohrané se zapomene. Úložiště si drží platforma
+  (telefon `VideoPositions` nad `AppSettings`, televize `TvVideoPositions` nad
+  `SharedPreferences`), pravidla `withPosition` jsou v `core`. Začátek videa `videoStartMs`
+  (odkaz s časem > pamatovaná pozice > čas od odesílatele). Testy `VideoProgressRecorderTest`.
+- **Přesunuté sem**: výběr kvality (`videoQualities`, `pickVideoQuality`, `VideoDecoder`),
+  storyboard (`parseStoryboardMap`, `frameAt`), kapitoly z časů v popisku (`videoChapters`)
+  a na Androidu `mediaCodecVideoDecoder` a načtení souboru / streamu do ExoPlayeru
+  (`setVideoFile`, `setVideoStream`, berou je telefon i televize).
+- **V `core` zůstalo**, co potřebuje sám `core` nebo i zvuk: `StreamingSource`
+  a `PartialFileDataSource` (streamují i skladby) a model `VideoPosition` (synchronizace).
+- **Balíček `eu.tintera.plume.video`**, modul stojí na `core` (`api`) a Compose runtime: stav
+  načítání a pozice je snímkový stav, obrazovky ho čtou přímo. Žádné UI.
+- **Ověřeno 30. 11. 2026** na emulátorech s 141s videem od testovacího bota: na televizi stream
+  z rozestavěného souboru (přesun stahování k indexu na konci), skok, zavření a znovuotevření
+  od uložené pozice s „Pokračuje od 0:44"; na telefonu tatáž pozice (přes synchronizaci) s „Pokračuje
+  od", stream a uložení po zavření (1:08). Výměna kvality za běhu jen v testech (bot video bez
+  přepočítaných kvalit).
+
 ## Prohlížeč médií
 
 Ťuknutí na fotku nebo video v bublině je otevře přes celou obrazovku: u fotky štípnutí a dvojité
@@ -1650,9 +1684,9 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
 Server k delším videím sám vyrábí menší kvality (`MessageVideo.alternativeVideos`, TDLib
 `alternativeVideo`: rozměry, kodek, soubor s videem a HLS seznam). Doména je nese jako
 `MessageMedia.Video.alternatives` (`VideoQuality`), výběr je čistá funkce `pickVideoQuality`
-v `core/video` (testy `VideoQualitiesTest`), čip a nabídka `VideoQualityChip`. Výběr i dekodér
-pro Android (`mediaCodecVideoDecoder`) leží v modulu `:client:core`, protože je sdílí televize
-(`docs/poznatky/android-tv.md`, „Kvalita videa").
+v modulu `:client:video` (testy `VideoQualitiesTest`), čip a nabídka `VideoQualityChip`. Výběr
+i dekodér pro Android (`mediaCodecVideoDecoder`) sdílí televize (viz „Modul :client:video"
+a `docs/poznatky/android-tv.md`, „Kvalita videa").
 
 - **Každá kvalita je samostatný soubor s vlastním `fileId`** a hraje se stejnou cestou jako
   původní: stahování + streamování z rozestavěného souboru. **HLS seznam se na Androidu nečte**

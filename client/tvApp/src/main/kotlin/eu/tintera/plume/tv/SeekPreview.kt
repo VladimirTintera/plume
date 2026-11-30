@@ -29,9 +29,9 @@ import androidx.tv.material3.Text
 import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.VideoStoryboard
-import eu.tintera.plume.core.video.StoryboardFrame
-import eu.tintera.plume.core.video.frameAt
-import eu.tintera.plume.core.video.parseStoryboardMap
+import eu.tintera.plume.video.StoryboardFrame
+import eu.tintera.plume.video.frameAt
+import eu.tintera.plume.video.parseStoryboardMap
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterIsInstance

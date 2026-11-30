@@ -1,4 +1,4 @@
-package eu.tintera.plume.core.video
+package eu.tintera.plume.video
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

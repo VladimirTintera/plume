@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.video.chapterAt
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -97,7 +98,7 @@ fun VideoPlayerScreen(
 ) {
     val request = playback.current ?: return
     val player = playback.player ?: return
-    val item = rememberVideoItem(request)
+    val item = rememberVideoItem(request, player)
     val ui = remember { PlayerUiState() }
     val firstAction = remember { FocusRequester() }
     val minimized = playback.minimized
@@ -189,7 +190,7 @@ private fun PlayerStatusLayer(playback: TvVideoPlayback, item: VideoItemState) {
     when {
         item.failed -> MessageScreen(stringResource(Res.string.media_video_playback_failed), Res.drawable.error_24dp, error = true)
         // Čeká se na celý soubor (stream se nerozběhl): kolik je staženo, ať to není nekonečné kolečko.
-        !item.loaded && item.streamFailedFor != null && item.streamFailedFor == item.quality?.playing?.fileId -> {
+        item.loader.waitingForWholeFile && item.loader.streamFailedKey == item.quality?.playing?.fileId -> {
             val state by item.fileState.collectAsState()
             val percent = ((state as? FileState.Downloading)?.progress ?: 0f).times(100).toInt().coerceIn(0, 100)
             LoadingScreen(stringResource(Res.string.tv_video_downloading_whole, percent))
@@ -331,7 +332,7 @@ private fun PlayerDialogs(playback: TvVideoPlayback, item: VideoItemState, ui: P
             onChoose = { chapter ->
                 item.scrubMs = null
                 player.seekTo(chapter.startMs)
-                item.positionMs = chapter.startMs
+                item.progress.onSeek(chapter.startMs)
                 close()
             },
             onDismiss = close,

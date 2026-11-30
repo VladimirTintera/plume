@@ -85,6 +85,8 @@ dependencies {
     testImplementation(projects.client.coreTesting)
 
     implementation(projects.client.core)
+    // Přehrávání videa společné s telefonem: výběr kvality, načítání, pozice (`eu.tintera.plume.video`).
+    implementation(projects.client.video)
     // Sdílené komponenty jako na telefonu a hodinkách (avatar…), docs/navrh-sdilene-ui.md.
     implementation(projects.client.uiComponents)
 

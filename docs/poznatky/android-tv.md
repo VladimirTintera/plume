@@ -275,9 +275,11 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   - `VideoItemState` (`VideoItem.kt`): stav JEDNOHO videa (pozice, délka, přetáčení, odpočet,
     „Pokračuje od…", načtení a chyba), nový s každým videem (`remember(request)`) — nic
     z předchozího videa do dalšího nepřeteče.
-  - `VideoSourceLoader` (`VideoSource.kt`): kvalita, soubor a zdroj (i stream a čekání na celý
-    soubor); `VideoProgressTracker` (`VideoProgress.kt`): události přehrávače, pozice a její
-    ukládání, odpočet do dalšího videa.
+  - `VideoSourceLoader` (`VideoSource.kt`): kvalita a soubor, které předá společné logice
+    načítání (`VideoLoadController` z modulu `:client:video`, táž jako na telefonu);
+    `VideoProgressTracker` (`VideoProgress.kt`): události přehrávače, pozice přes společný
+    `VideoProgressRecorder` a odpočet do dalšího videa. Viz „Modul :client:video"
+    v `docs/poznatky/prohlizec-medii.md`.
   - `VideoPlayerScreen`: jen poskládání kolem jednoho boxu s fokusem; fokus
     (`VideoPlayerFocus.kt`), klávesy (`VideoPlayerKeys.kt`), lišta (`VideoPlayerControls.kt`),
     řada akcí (`VideoPlayerActions.kt`) a vrstvy přes video (`VideoPlayerOverlays.kt`) zvlášť.
@@ -612,10 +614,9 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 ## Kvalita videa
 
 - **Tatáž pravidla jako v prohlížeči na telefonu** (`docs/poznatky/prohlizec-medii.md`,
-  „Kvalita videa"): `videoQualities` a `pickVideoQuality` se kvůli tomu přesunuly ze `shared` do
-  `:client:core` (`core/video/VideoQualities.kt`, testy `VideoQualitiesTest` s nimi), balíček
-  zůstal. Dekodér z `MediaCodecList` je `mediaCodecVideoDecoder` v `androidMain` modulu `core`;
-  telefonní `actual fun videoDecoder` ho jen volá, takže kopie pravidel nevznikla.
+  „Kvalita videa"): `videoQualities`, `pickVideoQuality` a dekodér `mediaCodecVideoDecoder` jsou
+  v modulu `:client:video` (viz „Modul :client:video" tamtéž); telefonní `actual fun videoDecoder`
+  ho jen volá, takže kopie pravidel nevznikla.
 - **Dřív televize hrála vždycky původní soubor**, i když server nabízel přepočítané kvality.
   Původní soubor bývá, jak ho odesílatel nahrál (index na konci, vysoký datový tok); přepočítaný
   server dělá pro streamování a z AV1 a h264 téže velikosti se nabídne ten s hardwarovým

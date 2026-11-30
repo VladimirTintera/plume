@@ -1,4 +1,4 @@
-package eu.tintera.plume.core.video
+package eu.tintera.plume.video
 
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList

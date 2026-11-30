@@ -44,6 +44,7 @@ include(":client:core-testing")
 // aby si každá aplikace vzala jen, co potřebuje — viz docs/navrh-sdilene-ui.md.
 include(":client:ui-tokens")
 include(":client:ui-model")
+include(":client:video")
 include(":client:ui-components")
 include(":client:shared")
 include(":client:androidApp")

@@ -21,7 +21,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
-import eu.tintera.plume.core.video.VideoQualityChoice
+import eu.tintera.plume.video.VideoQualityChoice
 
 /** Krok skoku šipkou vlevo / vpravo a tlačítky přetáčení na ovladači. */
 const val VIDEO_SEEK_STEP_MS = 10_000L

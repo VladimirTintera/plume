@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.video
 
+import eu.tintera.plume.video.VideoPositionStore
 import eu.tintera.plume.core.settings.AppSettings
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.StateFlow
@@ -9,11 +10,15 @@ import kotlinx.coroutines.flow.StateFlow
  * je soubor. Zvuk a video sdílí jeden seznam: klíč je soubor, takže se nepotkají, a druhý seznam
  * by byl táž věc podruhé.
  */
-class VideoPositions(private val settings: AppSettings) {
+class VideoPositions(private val settings: AppSettings) : VideoPositionStore {
 
     val all: StateFlow<List<VideoPosition>> get() = settings.videoPositions
 
-    fun of(key: String): VideoPosition? = settings.videoPositions.value.firstOrNull { it.key == key }
+    override fun of(key: String): VideoPosition? = settings.videoPositions.value.firstOrNull { it.key == key }
+
+    /** Zapíše pozici videa (společné pravidlo, `VideoProgressRecorder` z `:client:video`). */
+    override fun record(key: String, positionMs: Long, durationMs: Long, source: VideoSource?) =
+        record(key, positionMs, durationMs, MIN_RESUME_DURATION_MS, source)
 
     /** Zapíše pozici, nebo ji zapomene (dohráno, začátek, krátké video) — viz [resumePosition]. */
     fun record(

@@ -8,7 +8,15 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.media3.exoplayer.ExoPlayer
+import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.FileState
+import eu.tintera.plume.core.video.VideoSource
+import eu.tintera.plume.video.ExoVideoSink
+import eu.tintera.plume.video.VideoLoadController
+import eu.tintera.plume.video.VideoPositionStore
+import eu.tintera.plume.video.VideoProgressRecorder
+import eu.tintera.plume.video.videoStartMs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.compose.koinInject
@@ -39,14 +47,32 @@ class VideoItemState(
     val request: VideoRequest,
     /** Pamatovaná pozice (i z telefonu, viz `TvPositionSync`); `null` = video se nesledovalo. */
     val rememberedMs: Long?,
+    player: ExoPlayer,
+    positions: VideoPositionStore,
+    /** Id účtu (Uložené zprávy) pro Rozkoukaná videa; čte se až při zápisu pozice. */
+    accountId: () -> Long?,
 ) {
     val video get() = request.video
 
-    /** Odkud začít: pamatovaná pozice, jinak čas, od kterého video poslal odesílatel. */
-    val startMs: Long = rememberedMs ?: (request.video.startSeconds * 1000L)
-
     /** Značka položky v přehrávači: události ExoPlayeru se počítají jen k tomuhle videu. */
     val mediaId: String = "plume-video-${request.chatId}-${request.messageId}-${request.video.fileId}"
+
+    /**
+     * Co a jak načíst do přehrávače (soubor, stream, čekání na celý soubor, výměna kvality) —
+     * společná logika z `:client:video`, stejná jako na telefonu.
+     */
+    val loader = VideoLoadController(
+        sink = ExoVideoSink(player, mediaId),
+        startMs = videoStartMs(linkStartMs = 0, rememberedMs = rememberedMs, senderStartSeconds = request.video.startSeconds),
+    )
+
+    /** Pozice, délka a Rozkoukaná videa — společné pravidlo z `:client:video`. */
+    val progress = VideoProgressRecorder(
+        store = positions,
+        key = request.video.fileKey,
+        source = { accountId()?.let { VideoSource(it, request.chatId, request.messageId) } },
+        initialDurationMs = request.video.durationSeconds * 1000L,
+    )
 
     /** Kterou kvalitu hrát (automatika podle sítě, nebo ruční volba); `null`, dokud se neví. */
     var quality by mutableStateOf<PlayedQuality?>(null)
@@ -58,28 +84,14 @@ class VideoItemState(
      */
     var fileState by mutableStateOf(MutableStateFlow<FileState>(FileState.Pending))
 
-    var loaded by mutableStateOf(false)
+    /** Video nejde přehrát (ani celý soubor po neúspěšném streamu). */
     var failed by mutableStateOf(false)
 
-    /** Výměna kvality za běhu: od přepnutí do rozběhnutí nové se točí čekání. */
-    var switching by mutableStateOf(false)
-
-    /**
-     * Hraje se z rozestavěného souboru (stream)? Selže-li stream dřív, než video poprvé hrálo,
-     * čeká se na celý soubor ([streamFailedFor] = soubor, u kterého se už nestreamuje).
-     */
-    var streamingLoaded by mutableStateOf(false)
-    var streamFailedFor by mutableStateOf<Int?>(null)
-    var streamFailedAtMs by mutableStateOf<Long?>(null)
-
-    /**
-     * Video opravdu hrálo. Pozice se zapisuje jen pak: otevření a zavření bez puštění by zapsalo
-     * začátek, a tím pamatovanou pozici (třeba z telefonu) smazalo.
-     */
-    var hasPlayed by mutableStateOf(false)
-
-    var positionMs by mutableLongStateOf(0L)
-    var durationMs by mutableLongStateOf(request.video.durationSeconds * 1000L)
+    val loaded: Boolean get() = loader.loaded
+    val switching: Boolean get() = loader.swapping
+    val hasPlayed: Boolean get() = progress.hasPlayed
+    val positionMs: Long get() = progress.positionMs
+    val durationMs: Long get() = progress.durationMs
 
     /**
      * Přetáčení šipkami nebo číslicemi: kam se míří (`null` = nepřetáčí se). Šipka jen posouvá cíl,
@@ -126,17 +138,24 @@ class VideoItemState(
     fun commitScrub(): Long? {
         val target = scrubMs ?: return null
         scrubMs = null
-        positionMs = target
+        progress.onSeek(target)
         return target
     }
 }
 
 /** Stav pro hrající video; nový s každým videem z fronty. */
 @Composable
-fun rememberVideoItem(request: VideoRequest): VideoItemState {
+fun rememberVideoItem(request: VideoRequest, player: ExoPlayer): VideoItemState {
     val positions = koinInject<TvVideoPositions>()
-    val item = remember(request) {
-        VideoItemState(request, rememberedMs = request.video.fileKey?.let(positions::of)?.positionMs)
+    val accountId = koinInject<ChatRepository>().savedMessagesChatId
+    val item = remember(request, player) {
+        VideoItemState(
+            request = request,
+            rememberedMs = request.video.fileKey?.let(positions::of)?.positionMs,
+            player = player,
+            positions = positions,
+            accountId = { accountId.value },
+        )
     }
     // Nepotvrzený cíl přetáčení po chvíli bez stisku zmizí, nic se nestane.
     LaunchedEffect(item, item.scrubPressedAt) {

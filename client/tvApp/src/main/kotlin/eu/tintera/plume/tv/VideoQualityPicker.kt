@@ -32,10 +32,10 @@ import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.VideoQuality
-import eu.tintera.plume.core.video.VideoQualityChoice
-import eu.tintera.plume.core.video.mediaCodecVideoDecoder
-import eu.tintera.plume.core.video.pickVideoQuality
-import eu.tintera.plume.core.video.videoQualities
+import eu.tintera.plume.video.VideoQualityChoice
+import eu.tintera.plume.video.mediaCodecVideoDecoder
+import eu.tintera.plume.video.pickVideoQuality
+import eu.tintera.plume.video.videoQualities
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.media_quality_auto
