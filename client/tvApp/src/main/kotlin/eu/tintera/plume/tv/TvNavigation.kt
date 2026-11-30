@@ -71,30 +71,12 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
     var storiesOf by remember { mutableStateOf<Long?>(null) }
     var lastStories by remember { mutableStateOf<Long?>(null) }
     val listStates = remember { mutableMapOf<ChatFolder, LazyListState>() }
-    var playing by remember { mutableStateOf<VideoRequest?>(null) }
-    // Ruční volba kvality videa platí, dokud je přehrávač otevřený (i pro další videa z fronty),
-    // jako na telefonu, kde ji drží prohlížeč. Po zavření zase automatika.
-    var videoQuality by remember { mutableStateOf<VideoQualityChoice>(VideoQualityChoice.Auto) }
-    // Rychlost přehrávání platí stejně: pro další videa z fronty, po zavření zase 1×.
-    var videoSpeed by remember { mutableFloatStateOf(1f) }
-    // Videa z fronty, která už hrála (nejnovější na konci): „Předchozí" se vrací po nich. Fronta
-    // sama vede jen dopředu. Nové spuštění videa i zavření přehrávače historii zahodí.
-    val playedBefore = remember { mutableStateListOf<VideoRequest>() }
-    // Přehrávač zmenšený do rohu: video hraje dál v malém okně a aplikace pod ním se dá procházet.
-    var playerMini by remember { mutableStateOf(false) }
+    // Přehrávání videa: jeden přehrávač po celou dobu sledování, videa z fronty se v něm mění
+    // (fronta, historie pro Předchozí, rychlost, kvalita, zmenšení do rohu).
+    val video = rememberTvVideoPlayback()
     // Přehrávač přes celou obrazovku: obrazovky pod ním fokus nemají a neberou si ho.
-    val playerFullScreen = playing != null && !playerMini
-    // Fokus přehrávače; se zmenšeným na něj vede šipka doprava z kraje obrazovky (viz kořen).
-    val playerFocus = remember { FocusRequester() }
+    val playerFullScreen = video.fullScreen
     val focusManager = LocalFocusManager.current
-    LaunchedEffect(playing == null) {
-        if (playing == null) {
-            playerMini = false
-            videoQuality = VideoQualityChoice.Auto
-            videoSpeed = 1f
-            playedBefore.clear()
-        }
-    }
     var viewer by remember { mutableStateOf<Pair<List<ViewerItem>, Int>?>(null) }
     // Otevřený článek (Instant View): adresa stránky.
     var article by remember { mutableStateOf<String?>(null) }
@@ -108,12 +90,8 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
     val chatsRepository = koinInject<ChatRepository>()
     val actions = remember(audio, videoNotes) {
         MediaActions(
-            playVideo = {
-                playedBefore.clear()
-                // Nové video jde vždycky přes celou obrazovku, i když předchozí hrálo v rohu.
-                playerMini = false
-                playing = it
-            },
+            // Nové video jde vždycky přes celou obrazovku, i když předchozí hrálo v rohu.
+            playVideo = video::play,
             openViewer = { items, index -> viewer = items to index },
             playAudio = audio::play,
             toggleVideoNote = videoNotes::toggle,
@@ -162,7 +140,7 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
     CompositionLocalProvider(
         LocalAudioPlayer provides audio,
         LocalVideoNotes provides videoNotes,
-        LocalMiniPlayerShown provides (playing != null && playerMini),
+        LocalMiniPlayerShown provides video.miniShown,
     ) {
         // Tlačítko hledání na ovladači (KEYCODE_SEARCH, má ho část ovladačů): odkudkoli rovnou
         // na hledání s hlasovým zadáním. Mikrofon na ovladači Google TV si bere Asistent systému.
@@ -172,7 +150,7 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
                 opened = null
                 viewer = null
                 // Zmenšený přehrávač hraje dál i v hledání; přes celou obrazovku se zavře.
-                if (!playerMini) playing = null
+                if (!video.minimized) video.close()
                 storiesOf = null
                 section = ListSection.Search
                 search.voiceRequests++
@@ -181,22 +159,22 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
                 // Šipka doprava, kterou nikdo nespotřeboval, se zmenšeným přehrávačem: kam fokus
                 // doprava nemůže, jde na okno v rohu. Samotné hledání fokusu Compose ho ze seznamu
                 // zpráv nenašlo (ověřeno na emulátoru), proto takhle výslovně.
-                if (!playerMini || playing == null || event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                if (!video.miniShown || event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 if (event.nativeKeyEvent.keyCode != AndroidKeyEvent.KEYCODE_DPAD_RIGHT) return@onKeyEvent false
-                if (!focusManager.moveFocus(FocusDirection.Right)) runCatching { playerFocus.requestFocus() }
+                if (!focusManager.moveFocus(FocusDirection.Right)) runCatching { video.focus.requestFocus() }
                 true
             },
         ) {
             // Zpět se zmenšeným přehrávačem ho zavře, ale až když Zpět nic jiného nechce (otevřený
             // chat, prohlížeč…): `BackHandler` složený jako první má nejnižší přednost.
-            BackHandler(enabled = playing != null && playerMini) { playing = null }
+            BackHandler(enabled = video.miniShown) { video.close() }
             val current = opened
             if (current != null) {
                 BackHandler {
                     viewer = null
                     // Zmenšený přehrávač odchod z chatu přežije (video v rohu a procházení
                     // chatů); přes celou obrazovku sem Zpět nedojde, ten bere přehrávač sám.
-                    if (!playerMini) playing = null
+                    if (!video.minimized) video.close()
                     article = null
                     // Přišlo se odkazem z jiného chatu: zpátky do něj, na zprávu s odkazem.
                     val previous = linkHistory.removeLastOrNull()
@@ -213,7 +191,7 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
                         chatId = current,
                         startAt = openedAt,
                         overlayOpen = playerFullScreen || viewer != null || article != null,
-                        playingMessage = playing?.takeIf { it.chatId == current }?.messageId,
+                        playingMessage = video.current?.takeIf { it.chatId == current }?.messageId,
                         actions = actions,
                     )
                 }
@@ -269,42 +247,24 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
                 key(chatId) { StoriesViewerScreen(startChatId = chatId, onClose = { storiesOf = null }) }
             }
             if (!playerFullScreen && storiesOf == null) AudioDock(audio, Modifier.align(Alignment.BottomCenter))
-            playing?.let { request ->
-                key(request.video.fileId) {
-                    VideoPlayerScreen(
-                        request = request,
-                        qualityChoice = videoQuality,
-                        onQualityChoice = { videoQuality = it },
-                        speed = videoSpeed,
-                        onSpeed = { videoSpeed = it },
-                        onNext = { next ->
-                            playedBefore.add(request)
-                            playing = next
-                        },
-                        onPrevious = if (playedBefore.isEmpty()) null else { { playing = playedBefore.removeAt(playedBefore.lastIndex) } },
-                        // Zavře přehrávač (i prohlížeč a článek pod ním) a otevře chat na zprávě
-                        // s videem. Je-li to chat, který je otevřený, stačí zavřít: konverzace
-                        // má fokus na zprávě posledního přehraného videa sama.
-                        onShowInChat = {
-                            playing = null
-                            viewer = null
-                            article = null
-                            storiesOf = null
-                            if (opened != request.chatId) {
-                                linkHistory.clear()
-                                lastOpened = request.chatId
-                                openedAt = request.messageId
-                                opened = request.chatId
-                            }
-                        },
-                        focus = playerFocus,
-                        minimized = playerMini,
-                        onMinimize = { playerMini = true },
-                        onRestore = { playerMini = false },
-                        onClose = { playing = null },
-                    )
-                }
-            }
+            // Zavře přehrávač (i prohlížeč a článek pod ním) a otevře chat na zprávě s videem. Je-li
+            // to chat, který je otevřený, stačí zavřít: konverzace má fokus na zprávě posledního
+            // přehraného videa sama.
+            VideoPlayerScreen(
+                playback = video,
+                onShowInChat = { request ->
+                    video.close()
+                    viewer = null
+                    article = null
+                    storiesOf = null
+                    if (opened != request.chatId) {
+                        linkHistory.clear()
+                        lastOpened = request.chatId
+                        openedAt = request.messageId
+                        opened = request.chatId
+                    }
+                },
+            )
         }
     }
 }
