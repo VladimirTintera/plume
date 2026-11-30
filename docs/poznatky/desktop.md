@@ -407,9 +407,20 @@ s hlavičkou (Zprávy, Mail, Finder). Plume to od přechodu na **JetBrains Runti
 - **Stín skupin potřebuje místo uvnitř rolování** (`menuScroll()` přidává svislé odsazení):
   `verticalScroll` ořezává ve směru rolování, takže stín horní skupiny nahoře a spodní dole
   končil rovnou hranou, kdežto po stranách byl.
-- **Výška: Mac 64 dp, Windows 40 dp.** Na Macu je to výška hlavičky, semafory (JBR je centruje
-  na výšku titulku) leží uprostřed řádku s hlavičkou konverzace. Na Windows jsou tlačítka okna
-  vysoká jako titulek a 64 dp by z nich udělalo sloupy; 40 dp mají IDE od JetBrains.
+- **Výška je 64 dp na Macu i na Windows**, tedy výška hlavičky: semafory i symboly tlačítek
+  Windows (JBR obojí centruje na výšku titulku) leží uprostřed řádku s hlavičkou konverzace.
+  Windows měly dřív 40 dp jako IDE od JetBrains, ať tlačítka nejsou „sloupy"; jenže pak seděla
+  nad řádkem hlavičky o ~12 px výš než ikony hovoru a ⋮ a trčela z něj (hlášeno uživatelem).
+- **Tlačítka Windows nejdou posunout, zmenšit ani zaoblit.** JBR (`CustomTitleBar.putProperty`,
+  jbr-api 1.10.1) umí jen `controls.visible`, `controls.width` (šířka celého bloku),
+  `controls.dark`, `controls.rtl` a barvy `controls.<foreground|background>.<normal|hovered|
+  pressed|disabled|inactive>`. Tlačítka jsou vždy vysoká jako titulek, v pravém horním rohu.
+  Vlastní tlačítka v Compose (`controls.visible = false`) by přišla o nabídku rozložení
+  Windows 11 nad maximalizací — hit test JBR zná jen titulek / obsah, ne tlačítko maximalizace.
+- **Barvy tlačítek Windows jdou z motivu** (`DesktopTitleBar.controlsColor` = `onSurface`, plní ho
+  `WindowTitleBarAppearance`): symboly v barvě popředí, podklad po najetí 8 % a po stisku 12 %
+  popředí (stavová vrstva M3), v klidu průhledný, ať prosvítá panel pod nimi. Podklad po najetí
+  je kvůli výšce 46 × 64, ale vidět je jen pod myší.
 - **Na celé obrazovce je inset nula** (`DesktopWindow.fullscreen`): titulek tam není, na Macu
   sjede jen s lištou nabídek přes obsah, jako u ostatních aplikací.
 

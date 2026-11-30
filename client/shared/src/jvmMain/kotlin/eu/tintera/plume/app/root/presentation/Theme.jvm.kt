@@ -40,7 +40,10 @@ actual fun SystemBarsAppearance(isDark: Boolean) = Unit
 @Composable
 actual fun WindowTitleBarAppearance(isDark: Boolean, background: Color, content: Color) {
     // Vlastní titulek (JBR): tlačítka okna na Windows ve světlé, nebo tmavé variantě podle motivu.
-    SideEffect { DesktopTitleBar.dark.value = isDark }
+    SideEffect {
+        DesktopTitleBar.dark.value = isDark
+        DesktopTitleBar.controlsColor.value = content
+    }
     val window by DesktopWindow.window.collectAsState()
     val current = window ?: return
     if (mac) {
