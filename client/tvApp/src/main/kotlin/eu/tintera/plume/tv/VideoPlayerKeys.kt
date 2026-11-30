@@ -106,7 +106,7 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
         AndroidKeyEvent.KEYCODE_MEDIA_REWIND, AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
             val target = item.jumpBy(forward = key == AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD, currentMs = player.currentPosition)
             player.seekTo(target)
-            item.positionMs = target
+            item.progress.onSeek(target)
             true
         }
         AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {

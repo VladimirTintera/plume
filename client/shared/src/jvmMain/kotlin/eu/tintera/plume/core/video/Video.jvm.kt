@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.video
 
+import eu.tintera.plume.video.VideoDecoder
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect

@@ -1,4 +1,4 @@
-package eu.tintera.plume.core.video
+package eu.tintera.plume.video
 
 import eu.tintera.plume.core.telegram.VideoQuality
 import kotlin.test.Test

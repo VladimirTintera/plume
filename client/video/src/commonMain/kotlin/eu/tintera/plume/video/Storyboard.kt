@@ -1,4 +1,4 @@
-package eu.tintera.plume.core.video
+package eu.tintera.plume.video
 
 /** Dlaždice storyboardu platná od [atMs]: levý horní roh v obrázku ([left], [top], px). */
 data class StoryboardFrame(val atMs: Long, val left: Int, val top: Int)

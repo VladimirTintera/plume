@@ -1,5 +1,9 @@
 package eu.tintera.plume.core.video
 
+import eu.tintera.plume.video.VideoDecoder
+import eu.tintera.plume.video.mediaCodecVideoDecoder
+import eu.tintera.plume.video.setVideoFile
+import eu.tintera.plume.video.setVideoStream
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.graphics.Color
@@ -12,7 +16,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -20,9 +23,6 @@ import android.view.Gravity
 import android.view.TextureView
 import android.widget.FrameLayout
 import androidx.media3.common.VideoSize
-import androidx.media3.datasource.DataSource
-import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import java.io.File
 
 /**
  * Android: Media3 ExoPlayer, audio focus si drží sám ([VideoAudioFocus]) — video hudbu jiné
@@ -51,7 +51,7 @@ actual class VideoPlayer(internal val exo: ExoPlayer, audioManager: AudioManager
          * zastavil, přestože žádný zvuk nemá.
          */
         exo.setHandleAudioBecomingNoisy(!muted)
-        exo.setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(File(path))))
+        exo.setVideoFile(path)
         exo.prepare()
     }
 
@@ -67,11 +67,8 @@ actual class VideoPlayer(internal val exo: ExoPlayer, audioManager: AudioManager
         exo.volume = if (muted) 0f else 1f
         this.muted = muted
         exo.setHandleAudioBecomingNoisy(!muted)
-        val factory = DataSource.Factory { PartialFileDataSource(source) }
-        exo.setMediaSource(
-            ProgressiveMediaSource.Factory(factory)
-                .createMediaSource(MediaItem.fromUri(android.net.Uri.parse("tdlib://${source.path()}"))),
-        )
+        // Zdroj nad rozestavěným souborem je společný s televizí (`:client:video`).
+        exo.setVideoStream(source)
         exo.prepare()
     }
 

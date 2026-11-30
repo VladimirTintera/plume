@@ -5,7 +5,7 @@ import org.jetbrains.compose.resources.getString
 import kotlinx.coroutines.launch
 import eu.tintera.plume.resources.tv_link_unsupported
 import eu.tintera.plume.core.telegram.InternalLink
-import eu.tintera.plume.core.video.VideoQualityChoice
+import eu.tintera.plume.video.VideoQualityChoice
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateListOf

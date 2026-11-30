@@ -371,6 +371,8 @@ kotlin {
             // Sdílené komponenty pro všechny klienty (avatar…) a jejich barvy a písmo;
             // televize a hodinky berou totéž (docs/navrh-sdilene-ui.md).
             implementation(projects.client.uiComponents)
+            // Přehrávání videa společné s televizí: výběr kvality, načítání, pozice (`eu.tintera.plume.video`).
+            api(projects.client.video)
             // Model v zařízení (poskytovatelé, stahování, engine) z knihovny ai-engine
             // (submodul external/ai-engine, :ai-core). `api`: jeho typy (OnDeviceAi, ModelVariant…) nesou ViewModely
             // i nastavení a iOS framework ho exportuje do Swiftu.

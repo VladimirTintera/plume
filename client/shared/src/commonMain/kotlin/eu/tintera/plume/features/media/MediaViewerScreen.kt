@@ -25,7 +25,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import eu.tintera.plume.core.video.VideoQualityChoice
+import eu.tintera.plume.video.VideoQualityChoice
 import eu.tintera.plume.resources.text_select_24dp
 import eu.tintera.plume.resources.media_text_hide
 import eu.tintera.plume.resources.auto_awesome_24dp

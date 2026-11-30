@@ -11,10 +11,17 @@ import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.telegram.VideoStoryboard
 import eu.tintera.plume.core.telegram.VideoQuality
 import eu.tintera.plume.core.ui.LocalAutoDownload
-import eu.tintera.plume.core.video.VideoQualityChoice
-import eu.tintera.plume.core.video.pickVideoQuality
+import eu.tintera.plume.core.video.PlayerVideoSink
+import eu.tintera.plume.video.VideoLoadController
+import eu.tintera.plume.video.VideoPositionStore
+import eu.tintera.plume.video.VideoProgressRecorder
+import eu.tintera.plume.video.VideoQualityChoice
+import eu.tintera.plume.video.VideoSourceInput
+import eu.tintera.plume.video.resumedFromMs
+import eu.tintera.plume.video.videoStartMs
+import eu.tintera.plume.video.pickVideoQuality
 import eu.tintera.plume.core.video.videoDecoder
-import eu.tintera.plume.core.video.videoQualities
+import eu.tintera.plume.video.videoQualities
 import eu.tintera.plume.core.video.videoFragmentedStreamingNeedsHls
 import eu.tintera.plume.core.video.videoFragmentedStreamingSupported
 import kotlinx.coroutines.flow.first
@@ -325,22 +332,14 @@ internal fun VideoPage(
     val positionKey = video.fileKey?.takeIf { rememberPosition && !video.isSecret }
     // Čte se jednou: během sledování se pozice zapisuje a začátek se tím měnit nemá.
     val resumeMs = remember(positionKey) { positionKey?.let(positions::of)?.positionMs }
-    /*
-     * Odkud začít: čas z odkazu ve zprávě (výslovná žádost) > kde uživatel sám přestal > odkud
-     * video pustil odesílatel (přeposlání „od 1:23").
-     */
-    val resumed = resumeMs?.takeIf { startMs <= 0L }
+    // Odkud začít a jestli ukázat „Pokračuje od…" — společné pravidlo z `:client:video`.
     VideoPage(
         progress = VideoProgress(
-            startMs = when {
-                startMs > 0L -> startMs
-                resumed != null -> resumed
-                else -> video.startSeconds * 1000L
-            },
-            resumedFromMs = resumed,
-            onProgress = positionKey?.let { key ->
-                { position, duration -> positions.record(key, position, duration, source = positionSource) }
-            },
+            startMs = videoStartMs(linkStartMs = startMs, rememberedMs = resumeMs, senderStartSeconds = video.startSeconds),
+            resumedFromMs = resumedFromMs(linkStartMs = startMs, rememberedMs = resumeMs),
+            store = positions,
+            positionKey = positionKey,
+            positionSource = positionSource,
         ),
         storyboard = video.storyboard,
         fullscreen = fullscreen,
@@ -501,44 +500,33 @@ internal fun VideoPage(
     val path = (file as? FileState.Ready)?.path
 
     val downloading = file as? FileState.Downloading
-    /*
-     * Souvisle stažený úsek a cesta se čtou z vlákna přehrávače, proto `MutableStateFlow`, ne
-     * Compose stav. Každý zdroj má svoje: po výběru jiné kvality dohrává stará do výměny ze
-     * svých hodnot a nová by jí je jinak přepsala cestou a úsekem úplně jiného souboru.
-     */
-    val downloadedRange = remember(sourceKey) { MutableStateFlow(LongRange.EMPTY) }
-    val currentPath = remember(sourceKey) { MutableStateFlow("") }
-    /*
-     * Stream musí přežít DOKONČENÍ stahování. TDLib hotový soubor přesune z `temp/` na konečnou
-     * cestu a `FileState.Downloading` vystřídá `Ready` — bez `downloaded` i bez dočasné cesty.
-     * Přehrávač se kvůli tomu nepřenačítá (hrající video by zaškobrtlo), jen zdroj dostane
-     * novou cestu a celý soubor jako stažený: další otevření (skok, přehrání od začátku) čte
-     * odtud. Dřív zůstala dočasná cesta a opakované přehrání skončilo na ENOENT.
-     */
-    when (file) {
-        is FileState.Downloading -> {
-            downloadedRange.value = file.downloaded
-            file.path?.let { currentPath.value = it }
-        }
-        // Hotový soubor je celý; kolik ho je, hlídá zdroj sám podle `totalSize`.
-        is FileState.Ready -> {
-            downloadedRange.value = 0L until Long.MAX_VALUE
-            currentPath.value = file.path
-        }
-        else -> downloadedRange.value = LongRange.EMPTY
-    }
-    /*
-     * Zdroj, u kterého se stream nerozběhl (přehrávač ohlásil chybu dřív, než video poprvé
-     * hrálo): u něj se už nestreamuje a čeká se na celý soubor. Týká se hlavně MP4 bez příznaku
-     * `supportsStreaming`, kde se stream zkouší naslepo (viz [streamOriginalVideo]). Jednou na
-     * zdroj, takže se nezacyklí: selže-li i celý soubor, ukáže se chyba jako dřív.
-     */
-    var streamFailedKey by remember { mutableStateOf<Any?>(null) }
-    val streamPath = downloading?.path?.takeIf { source.streamable && streamFailedKey != sourceKey }
-    val streamTotal = downloading?.totalSize ?: 0L
 
     val player = rememberVideoPlayer()
-    var loaded by remember { mutableStateOf(false) }
+    /*
+     * Co a jak načíst do přehrávače (hotový soubor, stream z rozestavěného souboru, výměna kvality
+     * na téže pozici, čekání na celý soubor po streamu, který se nerozběhne) — společná logika
+     * z `:client:video` (`VideoLoadController`), táž jako na televizi.
+     */
+    val loader = remember(player) { VideoLoadController(PlayerVideoSink(player), startMs) }
+    // Stream čte cestu a stažený úsek z hodnot svého zdroje: hlásí se s každou změnou souboru.
+    loader.track(sourceKey ?: Unit, file)
+    val loaded = loader.loaded
+    val loadedKey = loader.loadedKey
+    val swapping = loader.swapping
+    /*
+     * Kdy a jak se zapisuje pozice (jen po přehrání, průběžně, při odchodu, dohrané se zapomene)
+     * — společné pravidlo z `:client:video` (`VideoProgressRecorder`).
+     */
+    val currentProgress by rememberUpdatedState(progress)
+    val recorder = remember(player) {
+        VideoProgressRecorder(
+            store = progress.store,
+            key = progress.positionKey,
+            source = { currentProgress.positionSource },
+            initialDurationMs = durationSeconds * 1000L,
+        )
+    }
+    val hasPlayed = recorder.hasPlayed
     var controlsVisible by remember { mutableStateOf(true) }
     var positionMs by remember { mutableLongStateOf(0L) }
     var durationMs by remember { mutableLongStateOf(durationSeconds * 1000L) }
@@ -546,14 +534,8 @@ internal fun VideoPage(
     var ended by remember { mutableStateOf(false) }
     // Přehrávač skončil chybou (zmizelý soubor, nečitelná data): nehraje, ať tvrdí UI cokoli.
     var failed by remember { mutableStateOf(false) }
-    // Video se opravdu rozběhlo (ne jen načetlo): do té doby točí velký průběh uprostřed.
-    var hasPlayed by remember { mutableStateOf(false) }
     // Během tažení posuvníku se ukazuje místo pod prstem, ne kde přehrávač zrovna je.
     var seekingFraction by remember { mutableStateOf<Float?>(null) }
-    // Který zdroj ([VideoFileSource.key]) přehrávač právě má; jiný = čeká se na výměnu kvality.
-    var loadedKey by remember { mutableStateOf<Any?>(null) }
-    // Po výměně kvality hrající video čeká na data nového souboru: točí se průběh uprostřed.
-    var swapping by remember { mutableStateOf(false) }
     /*
      * Poměr stran podle přehrávače (poměr pixelu, otočení), jakmile ho zná; do té doby z rozměrů
      * ve zprávě. Ty uvádí odesílatel a u videa s nečtvercovými pixely jsou to uložené rozměry:
@@ -563,10 +545,6 @@ internal fun VideoPage(
     var playerAspect by remember { mutableStateOf<Float?>(null) }
     val targetAspect = playerAspect ?: aspectRatio
     val shownAspect by animateFloatAsState(targetAspect, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "video-aspect")
-    // Přehrávač má rozestavěný soubor (`loadStreaming`), ne hotový — jen pak má smysl návrat k čekání.
-    var loadedStreaming by remember { mutableStateOf(false) }
-    // Kde se stream vzdal; po načtení celého souboru se pokračuje odtud.
-    var streamFailedAtMs by remember { mutableStateOf<Long?>(null) }
 
     // `load` hlasitost i rychlost přenastaví, takže se obojí zapisuje až PO načtení — i po
     // výměně kvality (klíč `loadedKey`).
@@ -578,55 +556,24 @@ internal fun VideoPage(
      * Výměna kvality: dokud nový soubor nemá na disku nic, hraje dál ten starý (bez čekání na
      * černé obrazovce); pak přehrávač dostane nový zdroj, skočí na pozici, kde starý zrovna byl,
      * a pokud hrál, hraje dál. Přehrávač ani povrch se nezakládají znovu, takže zůstává obraz
-     * v obraze, rychlost i ztlumení.
+     * v obraze, rychlost i ztlumení. Rozhoduje `VideoLoadController`; tady jen kdy se zeptat:
+     * se zdrojem, s hotovým souborem, se začátkem streamu na disku a po zahozeném streamu.
      */
-    LaunchedEffect(sourceKey, path, streamPath) {
-        if (loaded && loadedKey == sourceKey) return@LaunchedEffect
-        val swap = loaded
-        val wasPlaying = swap && player.isPlaying
-        val resumeAt = if (swap) player.positionMs else streamFailedAtMs ?: startMs
-        when {
-            // Hotový soubor má přednost: jednodušší cesta a nic se na něj nečeká.
-            path != null -> {
-                player.load(path)
-                loadedStreaming = false
-            }
-            // Streamovat se dá, teprve až je na disku začátek souboru s indexem.
-            streamPath != null && streamTotal > 0 -> {
-                // Bez seznamu (nestáhl se) zbývá počkat na celý soubor: efekt se znovu spustí s `path`.
-                val hlsPlaylist = source.hlsPlaylist
-                val playlist = if (hlsPlaylist != null) hlsPlaylist() ?: return@LaunchedEffect else null
-                player.loadStreaming(
-                    StreamingSource(
-                        path = { currentPath.value },
-                        totalSize = streamTotal,
-                        downloaded = { downloadedRange.value },
-                        requestFrom = source.requestFrom,
-                        hlsPlaylist = playlist,
-                    ),
-                )
-                loadedStreaming = true
-            }
-            else -> return@LaunchedEffect
-        }
-        if (resumeAt > 0) player.seekTo(resumeAt)
-        if (wasPlaying) {
-            player.play()
-            swapping = true
-        }
-        loadedKey = sourceKey
-        loaded = true
+    val streamReady = downloading?.path != null && downloading.totalSize > 0
+    LaunchedEffect(sourceKey, path, streamReady, loaded) {
+        loader.update(
+            VideoSourceInput(
+                key = sourceKey ?: Unit,
+                file = file,
+                streamable = source.streamable,
+                requestFrom = source.requestFrom,
+                hlsPlaylist = source.hlsPlaylist,
+            ),
+        )
     }
 
-    /*
-     * Pozice se zapisuje jen u videa, které opravdu hrálo — jinak by otevření a zavření bez
-     * puštění zapsalo nulu, a tím pamatovanou pozici smazalo. Čte se z posledního tiknutí
-     * (`positionMs`), ne z přehrávače: při odchodu z kompozice už může být uvolněný.
-     */
-    val currentProgress by rememberUpdatedState(progress.onProgress)
-    fun saveProgress(at: Long = positionMs) {
-        if (hasPlayed) currentProgress?.invoke(at, durationMs)
-    }
+    // Pozice z posledního tiknutí: při odchodu z kompozice už může být přehrávač uvolněný.
+    fun saveProgress() = recorder.save()
 
     LaunchedEffect(loaded, active) {
         if (!loaded) return@LaunchedEffect
@@ -636,13 +583,6 @@ internal fun VideoPage(
             player.play()
         } else {
             player.pause()
-            saveProgress()
-        }
-    }
-    // Průběžně, ať pozici nevezme ani zabitý proces; zápis do DataStore jednou za pár vteřin.
-    LaunchedEffect(playing) {
-        while (playing) {
-            delay(PROGRESS_SAVE_MS)
             saveProgress()
         }
     }
@@ -668,6 +608,8 @@ internal fun VideoPage(
             positionMs = player.positionMs
             player.durationMs.takeIf { it > 0 }?.let { durationMs = it }
             playing = player.isPlaying
+            // Průběžné zápisy pozice (nejvýš jednou za 10 s hraní) podle společného pravidla.
+            recorder.onTick(positionMs, durationMs, playing, (TimeSource.Monotonic.markNow() - PROGRESS_EPOCH).inWholeMilliseconds)
             ended = player.isEnded
             failed = player.isFailed
             player.aspectRatio?.takeIf { it.isFinite() && it > 0f }?.let { playerAspect = it }
@@ -678,18 +620,12 @@ internal fun VideoPage(
              * náhled místo obrazu). Chyba až po rozběhnutí zůstává chybou — bývá to výpadek sítě
              * a tlačítko přehrát zkusí stream znovu, kdežto čekání na celé video by trvalo.
              */
-            if (failed && loadedStreaming && !hasPlayed) {
+            if (failed && loader.onPlaybackFailed(hasPlayed = recorder.hasPlayed)) {
                 logger.w { "Video ${sourceKey}: stream se nerozběhl, čeká se na celý soubor." }
-                streamFailedKey = sourceKey
-                streamFailedAtMs = player.positionMs.takeIf { it > 0 }
-                loadedStreaming = false
                 failed = false
-                loaded = false
-                loadedKey = null
                 break
             }
-            if (playing) hasPlayed = true
-            if (playing || failed) swapping = false
+            if (playing || failed) loader.onSwapSettled()
             delay(POSITION_TICK_MS)
         }
     }
@@ -708,7 +644,7 @@ internal fun VideoPage(
         if (ended) {
             controlsVisible = true
             // Dokoukané video se zapomene (konec se nepamatuje, viz `resumePosition`).
-            saveProgress(at = durationMs)
+            recorder.onEnded()
         }
     }
     // Po chybě taky: tlačítko přehrání přehrávač připraví znovu.
@@ -830,6 +766,7 @@ internal fun VideoPage(
         val target = (player.positionMs + delta).coerceIn(0L, durationMs.coerceAtLeast(0L))
         player.seekTo(target)
         positionMs = target
+        recorder.onSeek(target)
         ended = false
         pageHaptics.tick()
     }
@@ -1588,11 +1525,12 @@ internal data class VideoProgress(
      * s tlačítkem Od začátku. Bez něj by video hrálo uprostřed a nebylo by jasné proč.
      */
     val resumedFromMs: Long? = null,
-    /**
-     * Kde se sledování zastavilo (pozice, délka v ms) — při pozastavení stránkou, odchodu,
-     * dohrání a průběžně během hraní. `null` = nepamatuje se.
-     */
-    val onProgress: ((positionMs: Long, durationMs: Long) -> Unit)? = null,
+    /** Kam zapisovat, kde se sledování zastavilo (`VideoProgressRecorder`); `null` = nepamatuje se. */
+    val store: VideoPositionStore? = null,
+    /** Klíč pozice (soubor na serveru); `null` = nepamatuje se (mizející, tajné, sdílené). */
+    val positionKey: String? = null,
+    /** Zpráva, ze které video hraje — pro seznam Rozkoukaná videa. */
+    val positionSource: VideoSource? = null,
 )
 
 /**
@@ -1804,7 +1742,8 @@ private const val POSITION_TICK_MS = 200L
 
 /** Jak dlouho po zavření okénka obrazu v obraze se `ON_STOP` bere jako jeho zavření, ne odchod. */
 private val PIP_DISMISS_WINDOW = 2.seconds
-private const val PROGRESS_SAVE_MS = 10_000L
+/** Počátek monotónního času pro odstup zápisů pozice (`VideoProgressRecorder.onTick`). */
+private val PROGRESS_EPOCH = TimeSource.Monotonic.markNow()
 private const val RESUME_HINT_MS = 6_000L
 private const val SEEK_STEP_MS = 10_000L
 private const val SEEK_HINT_MS = 800L

@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.Color
 import eu.tintera.plume.core.telegram.VideoQuality
 import eu.tintera.plume.core.ui.MenuPopupProperties
 import eu.tintera.plume.core.ui.fileSizeText
-import eu.tintera.plume.core.video.VideoQualityChoice
+import eu.tintera.plume.video.VideoQualityChoice
 import eu.tintera.plume.features.conversation.LabelChip
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.check_24dp
