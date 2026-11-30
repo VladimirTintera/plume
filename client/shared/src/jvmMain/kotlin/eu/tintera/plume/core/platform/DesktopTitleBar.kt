@@ -14,6 +14,7 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -87,12 +88,19 @@ object DesktopTitleBar {
     internal val dark = MutableStateFlow(false)
 
     /**
-     * Výška titulku. Na Macu je to výška hlavičky (64 dp, hlavička konverzace i pilulka hledání),
-     * takže semafory leží uprostřed řádku s hlavičkou konverzace. Na Windows jako titulek
-     * aplikací pro Windows 11 a IDE od JetBrains — tlačítka okna jsou vysoká jako titulek
-     * a 64 dp by z nich udělalo sloupy.
+     * Barva popředí ikon v hlavičkách (`onSurface` motivu). Na Windows z ní JBR kreslí symboly
+     * tlačítek okna a podklad po najetí a stisku, takže ladí s ikonami hlavičky vedle nich
+     * a s tónovanou paletou; výchozí šedé obdélníky Windows k ní nepatřily.
      */
-    private val height: Dp = if (mac) 64.dp else 40.dp
+    internal val controlsColor = MutableStateFlow<Color?>(null)
+
+    /**
+     * Výška titulku = výška hlavičky (64 dp, hlavička konverzace i pilulka hledání), takže
+     * semafory na Macu i symboly tlačítek na Windows leží uprostřed řádku s hlavičkou. Na
+     * Windows jsou tlačítka vysoká jako titulek: se 40 dp seděla nad řádkem hlavičky a trčela
+     * z něj; podklad po najetí je teď vyšší (46 × 64), ale vidět je jen pod myší.
+     */
+    private val height: Dp = 64.dp
 
     /**
      * Obsah okna s vlastním titulkem. Bez [supported] jen [content], beze změny.
@@ -108,11 +116,15 @@ object DesktopTitleBar {
         val decorations = remember { JBR.getWindowDecorations() }
         val titleBar = remember(window) { decorations.createCustomTitleBar() }
         val isDark by dark.collectAsState()
+        val contentColor by controlsColor.collectAsState()
         // Šířka tlačítek okna od kraje (dp = logické body AWT); JBR ji zná až po nastavení titulku.
         var controlsWidth by remember { mutableStateOf(0.dp) }
-        LaunchedEffect(titleBar, isDark) {
+        LaunchedEffect(titleBar, isDark, contentColor) {
             titleBar.height = height.value
-            if (windows) titleBar.putProperty("controls.dark", isDark)
+            if (windows) {
+                titleBar.putProperty("controls.dark", isDark)
+                contentColor?.let { titleBar.putProperties(windowsControlColors(it)) }
+            }
             decorations.setCustomTitleBar(window, titleBar)
             if (mac) MacTitleBar.prepareDrag()
             // Na Macu je v `leftInset` i okraj ZA semafory (stejný jako před nimi) a hlavičky mají
@@ -288,6 +300,33 @@ object DesktopTitleBar {
      */
     private fun PointerEvent.overTextField(): Boolean =
         (nativeEvent as? MouseEvent)?.component?.cursor?.type == Cursor.TEXT_CURSOR
+
+    /**
+     * Barvy tlačítek okna Windows (`controls.<vrstva>.<stav>` z JBR) z popředí motivu:
+     * symboly v barvě ikon hlavičky, podklad po najetí a stisku jako stavová vrstva M3
+     * (8 % a 12 % popředí), v klidu bez podkladu, ať pod tlačítky prosvítá panel. Neaktivní
+     * okno má symboly ztlumené, jak to dělá Windows.
+     */
+    private fun windowsControlColors(content: Color): Map<String, java.awt.Color> {
+        fun alpha(fraction: Float) = content.copy(alpha = fraction).toAwt()
+        return mapOf(
+            "controls.foreground.normal" to content.toAwt(),
+            "controls.foreground.hovered" to content.toAwt(),
+            "controls.foreground.pressed" to content.toAwt(),
+            "controls.foreground.inactive" to alpha(INACTIVE_ALPHA),
+            "controls.foreground.disabled" to alpha(INACTIVE_ALPHA),
+            "controls.background.normal" to alpha(0f),
+            "controls.background.inactive" to alpha(0f),
+            "controls.background.hovered" to alpha(HOVER_ALPHA),
+            "controls.background.pressed" to alpha(PRESSED_ALPHA),
+        )
+    }
+
+    private fun Color.toAwt() = java.awt.Color(red, green, blue, alpha)
+
+    private const val HOVER_ALPHA = 0.08f
+    private const val PRESSED_ALPHA = 0.12f
+    private const val INACTIVE_ALPHA = 0.38f
 
     private const val TAG = "TitleBar"
 
