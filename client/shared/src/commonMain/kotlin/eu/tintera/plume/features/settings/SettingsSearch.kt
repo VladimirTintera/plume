@@ -75,6 +75,9 @@ import eu.tintera.plume.resources.settings_search_kw_chat_preview_lines
 import eu.tintera.plume.resources.settings_search_kw_sticker_size
 import eu.tintera.plume.resources.settings_search_kw_about
 import eu.tintera.plume.resources.settings_sticker_size
+import eu.tintera.plume.resources.settings_ui_scale
+import eu.tintera.plume.resources.settings_search_kw_ui_scale
+import eu.tintera.plume.core.ui.supportsUiScale
 import eu.tintera.plume.resources.settings_notif_contact_joined
 import eu.tintera.plume.resources.settings_notif_mentions
 import eu.tintera.plume.resources.settings_notif_pinned
@@ -213,6 +216,9 @@ internal val SETTINGS_SEARCH_INDEX: List<SettingsSearchEntry> = buildList {
     add(SettingsSearchEntry(Res.string.settings_sticker_size, section(appearance), Res.string.settings_search_kw_sticker_size))
     add(SettingsSearchEntry(Res.string.settings_chat_preview_lines, section(appearance), Res.string.settings_search_kw_chat_preview_lines))
     add(SettingsSearchEntry(Res.string.settings_chat_row_gaps, section(appearance), Res.string.settings_search_kw_chat_row_gaps))
+    if (supportsUiScale) {
+        add(SettingsSearchEntry(Res.string.settings_ui_scale, section(appearance), Res.string.settings_search_kw_ui_scale))
+    }
 
     val storage = SettingsSection.Storage
     add(SettingsSearchEntry(Res.string.storage_used, section(storage), Res.string.settings_search_kw_storage))

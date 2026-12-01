@@ -44,6 +44,7 @@ import eu.tintera.plume.core.platform.LaunchAtLogin
 import eu.tintera.plume.core.platform.desktopTrainingRun
 import eu.tintera.plume.core.platform.desktopClosesToTray
 import eu.tintera.plume.core.ui.DesktopImageLoader
+import eu.tintera.plume.core.ui.UiScaled
 import eu.tintera.plume.core.ui.rememberDesktopShortcutHandler
 import eu.tintera.plume.core.ui.DesktopMenuBar
 import eu.tintera.plume.core.accounts.CallAccountScope
@@ -231,8 +232,9 @@ fun main(args: Array<String>) {
             // macOS: nabídka „Chaty" v liště se zkratkami (jinde nic, viz DesktopMenuBar).
             key(language) {
                 DesktopMenuBar()
-                // Obsah až k hornímu kraji okna, tlačítka okna přes něj (jen na JBR, jinak beze změny).
-                DesktopTitleBar.Content(window) { App() }
+                // Měřítko rozhraní z nastavení, i pro titulek (UiScaled). Obsah až k hornímu kraji
+                // okna, tlačítka okna přes něj (jen na JBR, jinak beze změny).
+                UiScaled { DesktopTitleBar.Content(window) { App() } }
             }
         }
     }

@@ -424,6 +424,21 @@ s hlavičkou (Zprávy, Mail, Finder). Plume to od přechodu na **JetBrains Runti
 - **Na celé obrazovce je inset nula** (`DesktopWindow.fullscreen`): titulek tam není, na Macu
   sjede jen s lištou nabídek přes obsah, jako u ostatních aplikací.
 
+### Měřítko rozhraní a titulek
+
+Měřítko rozhraní (`UiScaled`, viz `nastaveni.md`) mění `LocalDensity`, takže **dp obsahu
+přestanou být body AWT**, ve kterých počítá JBR. `DesktopTitleBar.Content` proto leží UVNITŘ
+`UiScaled` a čte `LocalUiScale`:
+
+- **Výška titulku = 64 dp × měřítko v bodech** (`titleBar.height`). Hlavička je 64 dp obsahu;
+  s titulkem pořád 64 bodů by při 80 % ležely semafory a tlačítka Windows pod středem řádku
+  s hlavičkou. Výška v pixelech pro inset a hit test (`heightPx`) jde z přeškálované hustoty
+  a s titulkem tak sedí sama.
+- **Šířka tlačítek se dělí měřítkem** (`leftInset` / `rightInset` jsou body). Na Macu se ubírá
+  `MAC_CONTROLS_TRIM` až po převodu — je to mezera v dp obsahu k ikoně, která se škáluje s ním.
+- **Změna měřítka za běhu titulek nastaví znovu** (klíč `LaunchedEffect`), stejně jako změna
+  motivu.
+
 ### Tah oknem a klik v pruhu titulku
 
 **Na Macu tah oknem začíná jen náš kód, ne JBR** (`macTitleBarGestures` v `DesktopTitleBar`,

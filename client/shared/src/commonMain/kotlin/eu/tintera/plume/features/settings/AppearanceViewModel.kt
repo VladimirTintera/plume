@@ -68,4 +68,8 @@ class AppearanceViewModel(
     val chatRowGaps: StateFlow<Boolean> = settings.chatRowGaps
 
     fun setChatRowGaps(gaps: Boolean) = settings.setChatRowGaps(gaps)
+
+    val uiScale: StateFlow<Int> = settings.uiScale
+
+    fun setUiScale(percent: Int) = settings.setUiScale(percent)
 }

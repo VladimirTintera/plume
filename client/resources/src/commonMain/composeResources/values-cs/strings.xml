@@ -309,6 +309,7 @@
     <string name="settings_search_kw_sticker_size">samolepky, nálepky, větší, menší</string>
     <string name="settings_search_kw_chat_preview_lines">seznam chatů, náhled zprávy, počet řádků, kompaktní</string>
     <string name="settings_search_kw_chat_row_gaps">seznam chatů, rozestupy, kompaktní, panel</string>
+    <string name="settings_search_kw_ui_scale">přiblížení, hustota, kompaktní, větší, menší, zoom</string>
     <string name="settings_search_kw_storage">mezipaměť, cache, místo, paměť, uvolnit, vyčistit</string>
     <string name="settings_search_kw_proxy">VPN, SOCKS, MTProto, připojení</string>
     <string name="settings_search_kw_devices">relace, sezení, odhlásit, přihlášená zařízení</string>
@@ -379,6 +380,11 @@
     <string name="settings_chat_preview_sample_title">Jana</string>
     <string name="settings_chat_preview_sample_text">Zítra se stavím kolem desáté a vezmu s sebou fotky z výletu i tu mapu. Kdyby se něco změnilo, napíšu ti ještě ráno, ať na mě nečekáš zbytečně.</string>
     <string name="settings_chats">Seznam chatů</string>
+    <string name="settings_window">Okno</string>
+    <string name="settings_ui_scale">Měřítko rozhraní</string>
+    <string name="settings_ui_scale_value">%1$d %</string>
+    <string name="settings_ui_scale_default">%1$d % (výchozí)</string>
+    <string name="settings_ui_scale_summary">Celé okno včetně písma. Pod 100 % se na velký monitor vejde víc.</string>
     <string name="media_photo">Fotka</string>
     <string name="media_self_destruct_photo">Mizející fotka</string>
     <string name="media_self_destruct_video">Mizející video</string>

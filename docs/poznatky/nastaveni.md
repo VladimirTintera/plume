@@ -1519,7 +1519,7 @@ zkratky" v `navigace.md`).
 - **Náhled bublin leží na `surface`**, ne přímo na kartě nastavení: příchozí `surfaceContainerHigh`
   by s kartou (`surfaceContainerHighest`) splývala.
 
-### Velikost samolepek a řádky náhledu (`LocalStickerSize`, `LocalChatPreviewLines`)
+### Velikost samolepek, řádky náhledu a měřítko rozhraní (`LocalStickerSize`, `LocalChatPreviewLines`, `UiScaled`)
 
 Další dvě volby Vzhledu mají týž vzor jako velikost písma: statický local z `AppRoot`, výchozí
 hodnota se neukládá, hodnota mimo rozsah se při čtení přitáhne k mezi.
@@ -1543,6 +1543,34 @@ hodnota se neukládá, hodnota mimo rozsah se při čtení přitáhne k mezi.
   v Nastavení, tmavý motiv a Vzhled i ve světlém. Výchozí hodnoty z úložiště zmizí. Z češtiny jen
   vykreslení mimo obrazovku; iOS a desktop za běhu ne. Tah z levé meze ve vzdálenosti 90 px od
   okraje posuvníkem nepohnul, 170 px ano; příčina ani chování pod prstem ověřené nejsou.
+
+#### Měřítko rozhraní na desktopu (`UiScaled`, `AppSettings.uiScale`)
+
+Vzhled → Okno → Měřítko rozhraní, 70–150 % po deseti, výchozí 100. Jen desktop
+(`supportsUiScale`); řádek i heslo v hledání Nastavení jinde nejsou.
+
+- **Proč měřítko, a ne „kompaktní režim".** M3 Expressive je na velkém monitoru vzdušné, ale
+  Compose material3 nemá tokeny hustoty: výšky `ListItem`, `TopAppBar` (64 dp) a odsazení
+  komponent jsou v knihovně natvrdo, takže kompaktní varianta by znamenala sahat místo po místu
+  a odchýlit se od defaultů (viz „Preferuj defaulty" v CLAUDE.md). Měřítko je jeden
+  `LocalDensity` v kořeni okna, zachová všechny poměry a odpovídá „Interface scale" v Telegram
+  Desktop. Škálování systému by zmenšilo všechny aplikace, ne jen Plume.
+- **Hustota okna × měřítko, `fontScale` beze změny** (`UiScaled` v `jvmMain/core/ui`): sp se
+  přepočítávají přes hustotu, písmo tedy jde s měřítkem samo a velikost písma zpráv se s ním
+  násobí. Třídy okna (jeden / dva / tři panely) se počítají v dp, takže při 80 % se dva panely
+  vejdou do užšího okna.
+- **Nesynchronizuje se** (není v `SYNCED_KEYS`): patří monitoru, ne účtu.
+- **Uloží se a projeví až po puštění posuvníku.** Za tahu by měřítko změnilo i posuvník pod
+  myší a ten by uskočil. Náhled proto nemá; náhledem je celé okno.
+- **Obaluje hlavní okno a okna s chatem i s vlastním titulkem**, ne `App()` uvnitř — titulek
+  musí měřítko znát, viz „Měřítko rozhraní a titulek" v `desktop.md`. Okénko příchozího hovoru
+  a obraz v obraze měřítko nemají: mají pevný rozměr okna v bodech a obsah by z něj vytekl.
+- **Velikost okna v dp se přepočítává zvlášť** (`LocalWindowInfo`): `currentWindowAdaptiveInfoV2`
+  bere `containerDpSize`, kterou okno počítá z vlastní hustoty, ne z `LocalDensity` (ověřeno ve
+  zdrojích adaptive 1.4.0-alpha01). Bez toho by při 150 % hlásila třída okna místo na dva panely.
+- **Ověřeno jen testem** (`UiScaleTest`: 100 dp při 80 % = 80 dp okna, šířka okna v dp ÷ 0,8)
+  a překladem desktopu. **V běžící aplikaci neověřené**: titulek a tlačítka okna na Windows
+  i Macu, nabídky, dialogy a sheety (popup bere hustotu z kompozice, okno ze scény).
 
 #### Velikost písma přímo v konverzaci (`MessageTextZoom`)
 

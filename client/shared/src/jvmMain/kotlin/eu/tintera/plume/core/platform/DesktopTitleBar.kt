@@ -35,6 +35,7 @@ import com.jetbrains.WindowDecorations
 import eu.tintera.plume.core.adaptive.LocalWindowControls
 import eu.tintera.plume.core.adaptive.WindowControls
 import eu.tintera.plume.core.adaptive.WindowControlsSide
+import eu.tintera.plume.core.ui.LocalUiScale
 import java.awt.Cursor
 import java.awt.event.MouseEvent
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -117,10 +118,13 @@ object DesktopTitleBar {
         val titleBar = remember(window) { decorations.createCustomTitleBar() }
         val isDark by dark.collectAsState()
         val contentColor by controlsColor.collectAsState()
-        // Šířka tlačítek okna od kraje (dp = logické body AWT); JBR ji zná až po nastavení titulku.
+        // Měřítko rozhraní (`UiScaled`): dp obsahu už nejsou body AWT, ve kterých počítá JBR.
+        // Titulek dostane výšku hlavičky v bodech a šířka tlačítek se převede zpátky na dp.
+        val scale = LocalUiScale.current
+        // Šířka tlačítek okna od kraje v dp obsahu; JBR ji zná až po nastavení titulku.
         var controlsWidth by remember { mutableStateOf(0.dp) }
-        LaunchedEffect(titleBar, isDark, contentColor) {
-            titleBar.height = height.value
+        LaunchedEffect(titleBar, isDark, contentColor, scale) {
+            titleBar.height = height.value * scale
             if (windows) {
                 titleBar.putProperty("controls.dark", isDark)
                 contentColor?.let { titleBar.putProperties(windowsControlColors(it)) }
@@ -132,7 +136,7 @@ object DesktopTitleBar {
             // pro Mac (Zprávy, Finder). Měří se k viditelnému tvaru, tedy u holé ikony ke glyfu,
             // ne k hraně tlačítka; plocha (pilulka) si přidá `WindowControlsSpace(extra)`.
             // Změřeno ze snímku okna, viz docs/poznatky/desktop.md.
-            controlsWidth = if (mac) (titleBar.leftInset - MAC_CONTROLS_TRIM).coerceAtLeast(0f).dp else titleBar.rightInset.dp
+            controlsWidth = if (mac) (titleBar.leftInset / scale - MAC_CONTROLS_TRIM).coerceAtLeast(0f).dp else (titleBar.rightInset / scale).dp
             Logger.withTag(TAG).i { "Tlačítka okna: left ${titleBar.leftInset}, right ${titleBar.rightInset}" }
         }
         // Na celé obrazovce titulek není (na Macu sjede jen s lištou nabídek), inset tedy taky ne.
@@ -145,7 +149,7 @@ object DesktopTitleBar {
             LocalWindowControls provides when {
                 // Na celé obrazovce tlačítka přes obsah nejsou.
                 fullscreen -> WindowControls(if (mac) WindowControlsSide.Left else WindowControlsSide.Right)
-                windowsPreview -> WindowControls(WindowControlsSide.Right, WINDOWS_PREVIEW_WIDTH, height)
+                windowsPreview -> WindowControls(WindowControlsSide.Right, WINDOWS_PREVIEW_WIDTH / scale, height)
                 mac -> WindowControls(WindowControlsSide.Left, controlsWidth, height)
                 else -> WindowControls(WindowControlsSide.Right, controlsWidth, height)
             },

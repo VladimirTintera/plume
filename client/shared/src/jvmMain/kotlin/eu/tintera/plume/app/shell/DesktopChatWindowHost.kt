@@ -16,6 +16,7 @@ import eu.tintera.plume.core.ui.KeyboardShortcut
 import eu.tintera.plume.core.ui.KeyboardShortcuts
 import eu.tintera.plume.core.ui.LocalKeyboardShortcuts
 import eu.tintera.plume.core.ui.rememberDesktopShortcutHandler
+import eu.tintera.plume.core.ui.UiScaled
 import eu.tintera.plume.features.conversation.ConversationSearchRequests
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -169,7 +170,7 @@ private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
         // Nabídka „Chaty" v liště macOS patří oknu, které má fokus: bez ní by s oknem s chatem vpředu
         // z lišty zmizela. Ukazuje jen zkratky, které okno bere.
         DesktopMenuBar(windowShortcuts)
-        DesktopTitleBar.Content(window) {
+        UiScaled { DesktopTitleBar.Content(window) {
             AppRoot(mainWindow = false) {
                 val accounts = koinInject<Accounts>()
                 val account = accounts.find(chat.slot)
@@ -219,7 +220,7 @@ private fun ChatWindowFrame(chat: ChatWindow, icon: Painter?) {
                     )
                 }
             }
-        }
+        } }
     }
 }
 
