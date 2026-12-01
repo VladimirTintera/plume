@@ -10,6 +10,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,6 +70,8 @@ import eu.tintera.plume.resources.secret_chat_close_title
 import eu.tintera.plume.resources.summarize_24dp
 import eu.tintera.plume.resources.summary_action
 import eu.tintera.plume.resources.translate_24dp
+import eu.tintera.plume.resources.history_24dp
+import eu.tintera.plume.resources.on_this_day_show_again
 import eu.tintera.plume.resources.chat_translate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -176,6 +179,7 @@ private fun ConversationMenuContent(
     var clearHistory by rememberSaveable { mutableStateOf(false) }
     val inOwnTopic = state.inOwnTopic
     val clearRights = state.clearHistoryRights()
+    val onThisDayHidden by viewModel.onThisDayHiddenHere.collectAsStateWithLifecycle()
 
     val groups = listOf(
         // Přepnutí je pohyb mezi chaty, ne práce s tímhle, proto skupina sama. Je tu hlavně kvůli
@@ -202,6 +206,13 @@ private fun ConversationMenuContent(
             // dnech — vidět, kdy se psalo, je při hledání dne polovina práce.
             if (showsContent && viewModel.canJumpToDate && onOpenCalendar != null) {
                 MenuAction(stringResource(Res.string.conversation_jump_to_date), Res.drawable.event_24dp, onClick = onOpenCalendar)
+            } else {
+                null
+            },
+            // Skrytý pruh „Před rokem" zpátky: ve skrytém chatu pruh není, takže ani jeho ⋮.
+            // Vedle kalendáře — obojí je cesta do minulosti chatu.
+            if (showsContent && viewModel.canJumpToDate && onThisDayHidden) {
+                MenuAction(stringResource(Res.string.on_this_day_show_again), Res.drawable.history_24dp, onClick = viewModel::showOnThisDayAgain)
             } else {
                 null
             },

@@ -5011,6 +5011,8 @@
     <string name="on_this_day_turn_off">Vypnout ve všech chatech</string>
     <string name="on_this_day_hidden_chat">Před rokem se v tomto chatu už nezobrazí</string>
     <string name="on_this_day_turned_off">Před rokem je vypnuté. Zapnout ho jde v Nastavení → Chaty</string>
+    <string name="on_this_day_show_again">Zobrazovat Před rokem</string>
+    <string name="on_this_day_shown_again">Před rokem je v tomto chatu zpět. Dnes tu není co připomenout</string>
     <string name="settings_on_this_day_show_all">Znovu zobrazovat ve všech chatech</string>
     <plurals name="settings_on_this_day_hidden">
         <item quantity="one">Skryto v %1$d chatu</item>
