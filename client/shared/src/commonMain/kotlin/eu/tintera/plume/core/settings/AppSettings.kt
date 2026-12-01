@@ -1565,6 +1565,14 @@ class DataStoreAppSettings(
             }
         }
 
+        override fun setOnThisDayHiddenChats(chats: Set<Long>) {
+            scope.launch {
+                edit { preferences ->
+                    if (chats.isEmpty()) preferences.remove(onThisDayHiddenKey) else preferences[onThisDayHiddenKey] = chats.joinToString(" ")
+                }
+            }
+        }
+
         override val usedOneTimeKeyboards: StateFlow<Map<Long, Long>> = value(emptyMap()) { preferences ->
             preferences[keyboardsKey]?.decodeKeyboards().orEmpty()
         }

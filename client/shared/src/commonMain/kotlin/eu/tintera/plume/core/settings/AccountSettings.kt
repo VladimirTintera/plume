@@ -87,6 +87,9 @@ interface AccountSettings {
     /** Pruh „Před rokem" zase ve všech chatech (Nastavení → Chaty). Neblokuje. */
     fun clearOnThisDayHidden() = Unit
 
+    /** Celá sada skrytých chatů naráz — zápis po synchronizaci (`CloudSync`). Neblokuje. */
+    fun setOnThisDayHiddenChats(chats: Set<Long>) = Unit
+
     /**
      * Použité jednorázové klávesnice botů: chat → zpráva, ze které klávesnice pochází. Klávesnice
      * po použití v chatu ZŮSTÁVÁ (Bot API ji jen schová) a TDLib si nepamatuje, že byla použitá —

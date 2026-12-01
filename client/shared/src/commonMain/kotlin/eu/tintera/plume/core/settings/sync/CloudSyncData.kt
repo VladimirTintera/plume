@@ -60,6 +60,17 @@ fun preferenceChanges(entries: SyncEntries, current: Map<String, JsonPrimitive>,
         if (wanted?.toString() == now?.toString()) null else name to wanted
     }.toMap()
 
+/**
+ * Chaty se skrytým pruhem „Před rokem" jako položky: id chatu → `1`. Sada už je za účet
+ * (`AccountSettings`), takže se nefiltruje podle id účtu jako barvy chatů.
+ */
+fun onThisDayHiddenEntries(chats: Set<Long>): SyncEntries = chats.associate { it.toString() to HIDDEN_MARK }
+
+/** Sada skrytých chatů po sloučení; neplatné id vypadne. */
+fun onThisDayHiddenWith(entries: SyncEntries): Set<Long> = entries.keys.mapNotNullTo(HashSet()) { it.toLongOrNull() }
+
+private const val HIDDEN_MARK = "1"
+
 /** Barvy konverzací účtu [accountId] jako položky: id chatu → název barvy. */
 fun chatColorEntries(colors: List<StoredChatColor>, accountId: Long): SyncEntries =
     colors.filter { it.accountId == accountId }.associate { it.chatId.toString() to it.color }

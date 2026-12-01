@@ -754,7 +754,11 @@ a „Vypnout ve všech chatech"; to poslední je totéž co Nastavení → Chaty
   Facebook na to u „On This Day" narazil). Dřív byl na pruhu jen křížek na dnešek, takže z chatu
   s bolestnou vzpomínkou vedla jediná cesta: vypnout funkci v Nastavení pro všechny chaty.
 - **Skrytí v chatu je po účtech** (`AccountSettings.onThisDayHiddenChats`, jako překlad chatu)
-  a nesynchronizuje se. Čte se až po odstupu před dotazem (`first { it != null }`), kdy je soubor
+  **a synchronizuje se** přes úložiště bota (skupina `plume_on_this_day_hidden`, položka na chat):
+  skrytí je rozhodnutí o člověku, ne o zařízení — skrytá vzpomínka z telefonu nemá vyskočit na
+  desktopu. Odebrání („Vrátit", „Znovu zobrazovat ve všech chatech") se propíše jako smazání
+  položky. Přepínač celé funkce jde ve skupině přehrávání (`on_this_day`); „Skrýt na dnešek" se
+  nepřenáší, platí jen do půlnoci. Čte se až po odstupu před dotazem (`first { it != null }`), kdy je soubor
   nastavení dávno načtený. Obě trvalé volby jdou hned vrátit snackbarem „Vrátit" (pruh se vrátí na
   místo); skryté chaty vrátí řádek „Znovu zobrazovat ve všech chatech" pod přepínačem v Nastavení
   → Chaty, který je vidět jen tehdy, když nějaký chat skrytý je.

@@ -52,6 +52,12 @@ enum class CloudSyncGroup(val cloudKey: String) {
      * každého účtu píše totéž (jako volby vzhledu); slévá se po zkratkách podle jejich id.
      */
     TextShortcuts("plume_text_shortcuts"),
+
+    /**
+     * Chaty účtu, ve kterých uživatel skryl pruh „Před rokem" (`AccountSettings.onThisDayHiddenChats`).
+     * Položka na chat: skrytí i jeho zrušení na jednom zařízení se slévá po chatech.
+     */
+    OnThisDayHidden("plume_on_this_day_hidden"),
 }
 
 /** Položky skupiny: id → hodnota jako text JSON. Rovnost textu = táž hodnota. */
