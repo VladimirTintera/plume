@@ -533,6 +533,15 @@ interface AppSettings {
     fun setStickerSize(size: Int)
 
     /**
+     * Měřítko celého rozhraní v procentech (Nastavení → Vzhled, jen desktop), v rozsahu
+     * [UI_SCALES]. Výchozí [DEFAULT_UI_SCALE]. Patří monitoru, ne účtu — proto se nesynchronizuje.
+     */
+    val uiScale: StateFlow<Int>
+
+    /** Uloží měřítko rozhraní; výchozí se neukládá. Neblokuje. */
+    fun setUiScale(percent: Int)
+
+    /**
      * Webové odkazy otevírat uvnitř aplikace (Custom Tabs / `SFSafariViewController`), ne
      * v prohlížeči. Výchozí `true`, jako v oficiálním klientovi; odkaz, který si vezme jiná
      * aplikace (YouTube), jde do ní v obou režimech — viz `UrlOpener`.
@@ -594,6 +603,15 @@ val STICKER_SIZES = 100..200
 
 /** Krok velikosti samolepek na posuvníku (dp). */
 const val STICKER_SIZE_STEP = 20
+
+/** Výchozí měřítko rozhraní (%): hustota, jakou okno dostalo od systému. */
+const val DEFAULT_UI_SCALE = 100
+
+/** Nabízená měřítka rozhraní (%): pod 100 hustší rozhraní na velký monitor, nad 100 větší. */
+val UI_SCALES = 70..150
+
+/** Krok měřítka rozhraní na posuvníku (%). */
+const val UI_SCALE_STEP = 10
 
 /** Kolik nedávných emoji se drží. Zhruba pět řádků mřížky na telefonu. */
 const val MAX_RECENT_EMOJIS = 40
@@ -1403,6 +1421,23 @@ class DataStoreAppSettings(
         }
     }
 
+    override val uiScale: StateFlow<Int> = value(DEFAULT_UI_SCALE) { preferences ->
+        preferences[UI_SCALE]?.coerceIn(UI_SCALES) ?: DEFAULT_UI_SCALE
+    }
+
+    override fun setUiScale(percent: Int) {
+        val clamped = percent.coerceIn(UI_SCALES)
+        scope.launch {
+            edit { preferences ->
+                if (clamped == DEFAULT_UI_SCALE) {
+                    preferences.remove(UI_SCALE)
+                } else {
+                    preferences[UI_SCALE] = clamped
+                }
+            }
+        }
+    }
+
     override val openLinksInApp: StateFlow<Boolean> = value(true) { preferences ->
         preferences[OPEN_LINKS_IN_APP] ?: true
     }
@@ -1717,6 +1752,7 @@ class DataStoreAppSettings(
         val MESSAGE_TEXT_SIZE = intPreferencesKey("message_text_size")
         val CHAT_PREVIEW_LINES_KEY = intPreferencesKey("chat_preview_lines")
         val STICKER_SIZE = intPreferencesKey("sticker_size")
+        val UI_SCALE = intPreferencesKey("ui_scale")
         val OPEN_LINKS_IN_APP = booleanPreferencesKey("open_links_in_app")
         val DOUBLE_TAP_REACTION = booleanPreferencesKey("double_tap_reaction")
         val ON_THIS_DAY = booleanPreferencesKey("on_this_day")

@@ -421,6 +421,17 @@ class DataStoreAppSettingsTest {
     }
 
     @Test
+    fun meritkoRozhraniSeUloziAOrizneDoRozsahu() = settingsTest { settings, _ ->
+        assertEquals(DEFAULT_UI_SCALE, settings.uiScale.value)
+        settings.setUiScale(80)
+        assertEquals(80, settings.uiScale.awaitValue("uložených 80 %") { it == 80 })
+        settings.setUiScale(10)
+        assertEquals(UI_SCALES.first, settings.uiScale.awaitValue("oříznutá dolní mez") { it == UI_SCALES.first })
+        settings.setUiScale(DEFAULT_UI_SCALE)
+        assertEquals(DEFAULT_UI_SCALE, settings.uiScale.awaitValue("návrat na výchozí") { it == DEFAULT_UI_SCALE })
+    }
+
+    @Test
     fun mezeryMeziChatySeUlozi() = settingsTest { settings, _ ->
         assertEquals(true, settings.chatRowGaps.value)
         settings.setChatRowGaps(false)

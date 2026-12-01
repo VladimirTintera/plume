@@ -144,6 +144,8 @@ open class UnimplementedAppSettings : AppSettings {
     override fun setChatPreviewLines(lines: Int): Unit = error("setChatPreviewLines")
     override val stickerSize: StateFlow<Int> get() = error("stickerSize")
     override fun setStickerSize(size: Int): Unit = error("setStickerSize")
+    override val uiScale: StateFlow<Int> get() = error("uiScale")
+    override fun setUiScale(percent: Int): Unit = error("setUiScale")
     override val openLinksInApp: StateFlow<Boolean> get() = error("openLinksInApp")
     override fun setOpenLinksInApp(enabled: Boolean): Unit = error("setOpenLinksInApp")
     override val doubleTapReaction: StateFlow<Boolean> get() = error("doubleTapReaction")

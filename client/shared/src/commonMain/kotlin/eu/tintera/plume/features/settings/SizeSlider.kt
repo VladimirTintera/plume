@@ -37,6 +37,9 @@ internal fun SizeSlider(
     default: Int,
     range: IntRange,
     step: Int = 1,
+    /** Hodnota a výchozí hodnota slovy (`%1$d`); měřítko rozhraní je má s procenty. */
+    valueText: StringResource = Res.string.settings_size_value,
+    defaultText: StringResource = Res.string.settings_size_default,
     onSizeChange: (Int) -> Unit,
     onChangeFinished: () -> Unit,
 ) {
@@ -52,15 +55,15 @@ internal fun SizeSlider(
         )
         Text(
             if (size == default) {
-                stringResource(Res.string.settings_size_default, size)
+                stringResource(defaultText, size)
             } else {
-                stringResource(Res.string.settings_size_value, size)
+                stringResource(valueText, size)
             },
             style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    val valueLabel = stringResource(Res.string.settings_size_value, size)
+    val valueLabel = stringResource(valueText, size)
     // Varianta se stavem (`Slider(value)` je od material3 1.13 zastaralý); stav si pamatuje rozsah
     // a dílky a hodnota se do něj zapisuje stejně, jako to dělala zastaralá varianta uvnitř.
     val valueRange = range.first.toFloat()..range.last.toFloat()

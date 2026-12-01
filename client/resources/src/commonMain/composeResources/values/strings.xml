@@ -299,6 +299,7 @@
     <string name="settings_search_kw_sticker_size">stickers, bigger, smaller</string>
     <string name="settings_search_kw_chat_preview_lines">chat list, message preview, rows, compact</string>
     <string name="settings_search_kw_chat_row_gaps">chat list, spacing, compact, panel</string>
+    <string name="settings_search_kw_ui_scale">zoom, density, compact, bigger, smaller, scale</string>
     <string name="settings_search_kw_storage">cache, space, memory, free up, clear</string>
     <string name="settings_search_kw_proxy">VPN, SOCKS, MTProto, connection</string>
     <string name="settings_search_kw_devices">sessions, log out, logged in, devices</string>
@@ -368,6 +369,11 @@
     <string name="settings_chat_preview_sample_title">Jane</string>
     <string name="settings_chat_preview_sample_text">I will stop by around ten tomorrow and bring the photos from the trip, along with the map. If anything changes, I will let you know in the morning so you do not have to wait for me.</string>
     <string name="settings_chats">Chat list</string>
+    <string name="settings_window">Window</string>
+    <string name="settings_ui_scale">Interface scale</string>
+    <string name="settings_ui_scale_value">%1$d%</string>
+    <string name="settings_ui_scale_default">%1$d% (default)</string>
+    <string name="settings_ui_scale_summary">Everything in the window, including text. Below 100% fits more on a large monitor.</string>
     <string name="media_photo">Photo</string>
     <string name="media_self_destruct_photo">Self-destructing photo</string>
     <string name="media_self_destruct_video">Self-destructing video</string>

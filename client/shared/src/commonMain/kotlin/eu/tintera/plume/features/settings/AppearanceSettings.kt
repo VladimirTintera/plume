@@ -64,10 +64,12 @@ import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.ui.SwitchListItem
 import eu.tintera.plume.core.ui.highlightAnchor
 import eu.tintera.plume.core.ui.TitledGroup
+import eu.tintera.plume.core.ui.supportsUiScale
+import eu.tintera.plume.resources.settings_window
 
 /**
- * Sekce „Vzhled": motiv, barva aplikace, písmo a samolepky ve zprávách a řádky náhledu v seznamu
- * chatů. Řazení seznamu chatů je v sekci Chaty.
+ * Sekce „Vzhled": motiv, barva aplikace, měřítko okna (desktop), písmo a samolepky ve zprávách
+ * a řádky náhledu v seznamu chatů. Řazení seznamu chatů je v sekci Chaty.
  *
  * Obsah do sloupce sekce, ne celá obrazovka — hlavičku a scrollování drží [SettingsSectionScreen].
  */
@@ -80,6 +82,7 @@ fun AppearanceSettings(viewModel: AppearanceViewModel) {
     val stickerSize by viewModel.stickerSize.collectAsStateWithLifecycle()
     val chatPreviewLines by viewModel.chatPreviewLines.collectAsStateWithLifecycle()
     val chatRowGaps by viewModel.chatRowGaps.collectAsStateWithLifecycle()
+    val uiScale by viewModel.uiScale.collectAsStateWithLifecycle()
 
     // Dokud si uživatel nevybral, je vybraná ta možnost, podle které se aplikace opravdu kreslí —
     // prázdný výběr by vypadal jako chyba a nikdo by z něj nepoznal, co teď platí.
@@ -121,6 +124,13 @@ fun AppearanceSettings(viewModel: AppearanceViewModel) {
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 )
             }
+        }
+    }
+
+    // Desktop: měřítko celého okna, na velkém monitoru hustší rozhraní (UiScaled).
+    if (supportsUiScale) {
+        TitledGroup(Res.string.settings_window) {
+            UiScaleSetting(stored = uiScale, onChange = viewModel::setUiScale)
         }
     }
 
