@@ -854,11 +854,16 @@ class ConversationViewModel(
         scope = viewModelScope,
         repository = repository,
         settings = settings,
+        account = accountSettings,
         jumpToDate = { epochSeconds -> search.jumpToDate(epochSeconds) },
         logger = logger,
     )
     fun openOnThisDay() = onThisDay.open()
     fun dismissOnThisDay() = onThisDay.dismiss()
+    fun hideOnThisDayInChat() = onThisDay.hideInChat()
+    fun turnOffOnThisDay() = onThisDay.turnOffEverywhere()
+    fun consumeOnThisDayHidden() = onThisDay.consumeHidden()
+    fun undoHideOnThisDay(kind: OnThisDayHidden) = onThisDay.undoHide(kind)
 
     fun openScheduled() = scheduled.openScheduled()
     fun closeScheduled() = scheduled.closeScheduled()

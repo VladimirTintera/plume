@@ -50,6 +50,18 @@ class CloudSyncDataTest {
     }
 
     @Test
+    fun onThisDayHiddenChatsRoundTripAndMergePerChat() {
+        val entries = onThisDayHiddenEntries(setOf(42L, -1002943317957L))
+        assertEquals(setOf(42L, -1002943317957L), onThisDayHiddenWith(entries))
+        assertEquals(emptySet(), onThisDayHiddenWith(mapOf("nesmysl" to "1")))
+
+        // Tady znovu ukázaný 42, tam mezitím skrytý 7: obojí se slije, nic se nepřepíše celé.
+        val base = onThisDayHiddenEntries(setOf(42L))
+        val merged = merge3(base, local = emptyMap(), remote = onThisDayHiddenEntries(setOf(42L, 7L)), keepRemote)
+        assertEquals(setOf(7L), onThisDayHiddenWith(merged))
+    }
+
+    @Test
     fun chunksNeverSplitASurrogatePair() {
         val text = "a".repeat(9) + "😀" + "b".repeat(5)
         val parts = chunkForCloud(text, limit = 10)

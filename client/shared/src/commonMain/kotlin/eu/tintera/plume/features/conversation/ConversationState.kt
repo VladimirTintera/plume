@@ -595,6 +595,8 @@ data class ConversationState(
     val sheet: ConversationSheet? = null,
     /** Pruh „Před rokem" ([ConversationOnThisDay]); `null` = není co ukázat, nebo je zavřený. */
     val onThisDay: OnThisDay? = null,
+    /** Pruh „Před rokem" se právě skryl z nabídky — snackbar s „Vrátit"; `null` = nic. */
+    val onThisDayHidden: OnThisDayHidden? = null,
     /** Překlad celého chatu v telefonu ([ConversationChatTranslation]); `null` = vypnutý. */
     val chatTranslation: ChatTranslation? = null,
     /** Dostupnost protějšku pro podtitul hlavičky. `null` u skupin a kanálů. */

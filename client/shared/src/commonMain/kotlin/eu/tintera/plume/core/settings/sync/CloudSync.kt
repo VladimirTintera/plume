@@ -21,7 +21,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Synchronizace nastavení, rozkoukaných videí, záložek a barev chatů mezi zařízeními přes úložiště bota
+ * Synchronizace nastavení, rozkoukaných videí, záložek, barev chatů a chatů se skrytým „Před rokem"
+ * mezi zařízeními přes úložiště bota
  * ([CloudStore], `@PlumeSyncBot`). Bez vlastního serveru: data leží u Telegramu na účtu.
  *
  * - **Kdy**: po každém `Ready` (start aplikace i přihlášení), po místní změně (s prodlevou
@@ -76,11 +77,12 @@ class CloudSync(
             settings.syncedPreferences.filterNotNull(),
             settings.videoPositions,
             settings.messageBookmarks,
-            settings.chatColors,
-            // Štítky a přiřazení jako jeden tok: `combine` se pěti toky typově končí.
+            // Barvy a skryté „Před rokem" jako jeden tok: `combine` se pěti toky typově končí.
+            combine(settings.chatColors, account.onThisDayHiddenChats.filterNotNull(), ::Pair),
+            // Štítky a přiřazení jako jeden tok, z téhož důvodu.
             combine(settings.chatLabels, settings.labelAssignments, settings.textShortcuts, ::Triple),
-        ) { preferences, positions, bookmarks, colors, (labels, assignments, shortcuts) ->
-            localEntries(preferences, positions, bookmarks, colors, labels, assignments, shortcuts, accountId)
+        ) { preferences, positions, bookmarks, (colors, hidden), (labels, assignments, shortcuts) ->
+            localEntries(preferences, positions, bookmarks, colors, labels, assignments, shortcuts, hidden, accountId)
         }
             .distinctUntilChanged()
             .filter { it != synced }
@@ -107,6 +109,7 @@ class CloudSync(
             settings.chatLabels.value,
             settings.labelAssignments.value,
             settings.textShortcuts.value,
+            account.onThisDayHiddenChats.filterNotNull().first(),
             accountId,
         )
 
@@ -137,6 +140,9 @@ class CloudSync(
         merged[CloudSyncGroup.TextShortcuts]?.takeIf { it != local[CloudSyncGroup.TextShortcuts] }?.let { entries ->
             settings.setTextShortcuts(textShortcutsWith(entries))
         }
+        merged[CloudSyncGroup.OnThisDayHidden]?.takeIf { it != local[CloudSyncGroup.OnThisDayHidden] }?.let { entries ->
+            account.setOnThisDayHiddenChats(onThisDayHiddenWith(entries))
+        }
 
         // Tam: skupiny, které se v úložišti liší.
         merged.forEach { (group, entries) ->
@@ -160,6 +166,7 @@ class CloudSync(
         labels: List<eu.tintera.plume.core.chatlabels.StoredChatLabel>,
         assignments: List<eu.tintera.plume.core.chatlabels.StoredLabelAssignment>,
         shortcuts: List<eu.tintera.plume.core.shortcuts.TextShortcut>,
+        onThisDayHidden: Set<Long>,
         accountId: Long,
     ): Map<CloudSyncGroup, SyncEntries> = buildMap {
         SYNCED_PREFERENCE_GROUPS.forEach { (group, names) -> put(group, preferenceEntries(preferences, names)) }
@@ -168,11 +175,12 @@ class CloudSync(
         put(CloudSyncGroup.ChatColors, chatColorEntries(colors, accountId))
         put(CloudSyncGroup.ChatLabels, chatLabelEntries(labels, assignments, accountId))
         put(CloudSyncGroup.TextShortcuts, textShortcutEntries(shortcuts))
+        put(CloudSyncGroup.OnThisDayHidden, onThisDayHiddenEntries(onThisDayHidden))
     }
 
     private fun resolverFor(group: CloudSyncGroup): (String, String) -> String = when (group) {
         CloudSyncGroup.Appearance, CloudSyncGroup.Playback, CloudSyncGroup.ChatColors, CloudSyncGroup.ChatLabels,
-        CloudSyncGroup.TextShortcuts -> ::resolvePreference
+        CloudSyncGroup.TextShortcuts, CloudSyncGroup.OnThisDayHidden -> ::resolvePreference
         CloudSyncGroup.Positions -> ::resolvePosition
         CloudSyncGroup.Bookmarks -> ::resolveBookmark
     }

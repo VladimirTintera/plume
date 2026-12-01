@@ -121,6 +121,32 @@ class CloudSyncTest {
     }
 
     @Test
+    fun onThisDayHiddenChatAndItsUndoReachTheOtherDevice() = twoDevices { phone, desktop, _ ->
+        val phoneAccount = phone.settings.forAccount(AccountSlot.Primary)
+        val desktopAccount = desktop.settings.forAccount(AccountSlot.Primary)
+        phoneAccount.setOnThisDayHidden(42, hidden = true)
+        phoneAccount.setOnThisDayHidden(43, hidden = true)
+        phoneAccount.onThisDayHiddenChats.await { it?.size == 2 }
+        phone.sync.sync(ACCOUNT)
+        desktop.sync.sync(ACCOUNT)
+        assertEquals(setOf(42L, 43L), desktopAccount.onThisDayHiddenChats.await { it?.size == 2 })
+
+        // „Vrátit" (znovu ukázat) na desktopu → chat se skrytých zbaví i na telefonu.
+        desktopAccount.setOnThisDayHidden(42, hidden = false)
+        desktopAccount.onThisDayHiddenChats.await { it?.size == 1 }
+        desktop.sync.sync(ACCOUNT)
+        phone.sync.sync(ACCOUNT)
+        assertEquals(setOf(43L), phoneAccount.onThisDayHiddenChats.await { it?.size == 1 })
+
+        // „Znovu zobrazovat ve všech chatech" vyprázdní sadu všude.
+        phoneAccount.clearOnThisDayHidden()
+        phoneAccount.onThisDayHiddenChats.await { it?.isEmpty() == true }
+        phone.sync.sync(ACCOUNT)
+        desktop.sync.sync(ACCOUNT)
+        desktopAccount.onThisDayHiddenChats.await { it?.isEmpty() == true }
+    }
+
+    @Test
     fun watchedVideoAndItsRemovalReachTheOtherDevice() = twoDevices { phone, desktop, _ ->
         val position = VideoPosition("file", 60_000, HOUR, VideoSource(ACCOUNT, 5, 6), at = 1)
         phone.settings.updateVideoPositions { listOf(position) }

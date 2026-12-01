@@ -4999,6 +4999,18 @@
     <string name="on_this_day_preview">%1$s: %2$s</string>
     <string name="settings_on_this_day">Před rokem v chatech</string>
     <string name="settings_on_this_day_summary">Nad konverzací připomene, o čem jste si psali v tentýž den před rokem nebo dřív</string>
+    <string name="on_this_day_menu">Možnosti připomínky Před rokem</string>
+    <string name="on_this_day_hide_today">Skrýt na dnešek</string>
+    <string name="on_this_day_hide_chat">Nezobrazovat v tomto chatu</string>
+    <string name="on_this_day_turn_off">Vypnout ve všech chatech</string>
+    <string name="on_this_day_hidden_chat">Před rokem se v tomto chatu už nezobrazí</string>
+    <string name="on_this_day_turned_off">Před rokem je vypnuté. Zapnout ho jde v Nastavení → Chaty</string>
+    <string name="settings_on_this_day_show_all">Znovu zobrazovat ve všech chatech</string>
+    <plurals name="settings_on_this_day_hidden">
+        <item quantity="one">Skryto v %1$d chatu</item>
+        <item quantity="few">Skryto ve %1$d chatech</item>
+        <item quantity="other">Skryto v %1$d chatech</item>
+    </plurals>
     <string name="digest_title">Přehled kanálů</string>
     <string name="digest_subtitle">Ztlumené kanály za posledních 24 hodin</string>
     <string name="digest_empty_title">Nic nového</string>

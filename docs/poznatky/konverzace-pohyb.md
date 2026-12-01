@@ -734,8 +734,9 @@ Logika `core/telegram/ChatCalendar.kt`, testy `ChatCalendarTest`, `ConversationC
 Při otevření chatu se aplikace podívá, jestli se v něm psalo v tentýž den před rokem, a když
 ne, před dvěma až pěti lety. Najde-li, ukáže pod ostatními pruhy pilulku „Před rokem" / „Před
 3 lety" s počtem zpráv a ukázkou první z nich („3 zprávy · Jana: Sraz v sobotu…"). Ťuknutí
-skočí na začátek toho dne, křížek pruh zavře (`ConversationOnThisDay`, `OnThisDayBar`, testy
-`ConversationOnThisDayTest`). Vypnout jde v Nastavení → Chaty → „Před rokem v chatech"
+skočí na začátek toho dne (`ConversationOnThisDay`, `OnThisDayBar`, testy
+`ConversationOnThisDayTest`). ⋮ na pruhu nabídne „Skrýt na dnešek", „Nezobrazovat v tomto chatu"
+a „Vypnout ve všech chatech"; to poslední je totéž co Nastavení → Chaty → „Před rokem v chatech"
 (`AppSettings.onThisDay`, synchronizuje se).
 
 - **Den se čte stejně jako shrnutí dne v kalendáři** (`messagesBetween`, vytažené
@@ -748,6 +749,21 @@ skočí na začátek toho dne, křížek pruh zavře (`ConversationOnThisDay`, `
   roku by jinak stál pět zbytečných dotazů na server.
 - **S odstupem 1,5 s po otevření** (`START_DELAY_MS`) — dotaz jde přes server a nemá zdržet
   úvodní historii. Jen nad celým chatem (`canJumpToDate`), ne ve vlákně nebo tématu.
+- **Výchozí ZAPNUTO, ale vypnout jde přímo z pruhu i pro jeden chat.** Vypnutá funkce, o které
+  uživatel neví, je skoro jako žádná; připomínka ale umí bolet (zemřelý člověk, rozchod —
+  Facebook na to u „On This Day" narazil). Dřív byl na pruhu jen křížek na dnešek, takže z chatu
+  s bolestnou vzpomínkou vedla jediná cesta: vypnout funkci v Nastavení pro všechny chaty.
+- **Skrytí v chatu je po účtech** (`AccountSettings.onThisDayHiddenChats`, jako překlad chatu)
+  **a synchronizuje se** přes úložiště bota (skupina `plume_on_this_day_hidden`, položka na chat):
+  skrytí je rozhodnutí o člověku, ne o zařízení — skrytá vzpomínka z telefonu nemá vyskočit na
+  desktopu. Odebrání („Vrátit", „Znovu zobrazovat ve všech chatech") se propíše jako smazání
+  položky. Přepínač celé funkce jde ve skupině přehrávání (`on_this_day`); „Skrýt na dnešek" se
+  nepřenáší, platí jen do půlnoci. Čte se až po odstupu před dotazem (`first { it != null }`), kdy je soubor
+  nastavení dávno načtený. Obě trvalé volby jdou hned vrátit snackbarem „Vrátit" (pruh se vrátí na
+  místo); skryté chaty vrátí řádek „Znovu zobrazovat ve všech chatech" pod přepínačem v Nastavení
+  → Chaty, který je vidět jen tehdy, když nějaký chat skrytý je.
+- **⋮ místo křížku**, ne obojí vedle sebe: dvě tlačítka by z jednořádkové pilulky ukrojila
+  ukázku a „Skrýt na dnešek" je v nabídce první.
 - **Zavření i ťuknutí platí do konce dne** (`AppSettings.dismissOnThisDay`, „den:chat"
   v jednom řetězci; záznamy jiných dnů se při dalším zavření zahodí, takže seznam nenaroste).
 - **Počet stojí PŘED ukázkou** („3 zprávy · …"). Za ní ho jeden řádek pilulky usekl
