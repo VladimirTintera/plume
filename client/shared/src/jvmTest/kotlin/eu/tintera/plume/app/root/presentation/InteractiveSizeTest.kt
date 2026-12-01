@@ -1,4 +1,4 @@
-package eu.tintera.plume.core.ui
+package eu.tintera.plume.app.root.presentation
 
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import eu.tintera.plume.app.root.presentation.AppTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
