@@ -864,6 +864,15 @@ class ConversationViewModel(
     fun turnOffOnThisDay() = onThisDay.turnOffEverywhere()
     fun consumeOnThisDayHidden() = onThisDay.consumeHidden()
     fun undoHideOnThisDay(kind: OnThisDayHidden) = onThisDay.undoHide(kind)
+    fun showOnThisDayAgain() = onThisDay.showAgain()
+
+    /**
+     * „Před rokem" je v tomhle chatu skrytý — ⋮ v hlavičce nabídne „Zobrazovat Před rokem".
+     * Líně: nastavení se čte až při prvním čtení z hlavičky, ne při vzniku ViewModelu.
+     */
+    val onThisDayHiddenHere: StateFlow<Boolean> by lazy {
+        onThisDay.hiddenHere.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    }
 
     fun openScheduled() = scheduled.openScheduled()
     fun closeScheduled() = scheduled.closeScheduled()

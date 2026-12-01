@@ -762,6 +762,12 @@ a „Vypnout ve všech chatech"; to poslední je totéž co Nastavení → Chaty
   nastavení dávno načtený. Obě trvalé volby jdou hned vrátit snackbarem „Vrátit" (pruh se vrátí na
   místo); skryté chaty vrátí řádek „Znovu zobrazovat ve všech chatech" pod přepínačem v Nastavení
   → Chaty, který je vidět jen tehdy, když nějaký chat skrytý je.
+- **Zpátky v JEDNOM chatu jde přes ⋮ v hlavičce → „Zobrazovat Před rokem"** (`hiddenHere`,
+  `showAgain`, vedle „Skočit na datum"). Ve skrytém chatu pruh není, takže chybí i jeho nabídka;
+  bez téhle položky šlo skrytí vrátit jen snackbarem, nebo v Nastavení naráz pro všechny chaty.
+  Položka je vidět jen se zapnutou funkcí (jinak by nic neukázala). Ťuknutí hledá HNED, bez
+  odstupu a i přes dnešní zavření — uživatel o pruh výslovně požádal; když se ten den nepsalo,
+  řekne to hláška, jinak by ťuknutí vypadalo, že nic neudělalo.
 - **⋮ místo křížku**, ne obojí vedle sebe: dvě tlačítka by z jednořádkové pilulky ukrojila
   ukázku a „Skrýt na dnešek" je v nabídce první.
 - **Zavření i ťuknutí platí do konce dne** (`AppSettings.dismissOnThisDay`, „den:chat"

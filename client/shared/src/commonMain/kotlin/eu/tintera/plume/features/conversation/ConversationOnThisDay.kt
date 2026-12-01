@@ -7,9 +7,14 @@ import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.settings.onThisDayKey
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ConversationRepository
+import eu.tintera.plume.core.ui.UiText
+import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.on_this_day_shown_again
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -64,6 +69,8 @@ enum class OnThisDayHidden {
  *   — chat s bolestnými vzpomínkami nemá kvůli tomu přijít o funkci jinde), nebo všude
  *   ([AppSettings.onThisDay], totéž co přepínač v Nastavení → Chaty). Obojí se dá hned vrátit
  *   ze snackbaru; skrytí v chatech ruší Nastavení → Chaty.
+ * - **Zpátky v jednom chatu** přes ⋮ v hlavičce → Zobrazovat Před rokem ([hiddenHere], [showAgain]):
+ *   ve skrytém chatu pruh není, takže chybí i jeho nabídka.
  *
  * Část [ConversationViewModel] — ten na ni deleguje.
  */
@@ -80,6 +87,15 @@ internal class ConversationOnThisDay(
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val today: () -> LocalDate = { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date },
 ) {
+    /**
+     * Pruh je v tomhle chatu skrytý a funkce jinak zapnutá — tehdy ⋮ v hlavičce nabídne
+     * „Zobrazovat Před rokem". S vypnutou funkcí by položka nic neukázala; zapíná se v Nastavení.
+     */
+    val hiddenHere: Flow<Boolean>
+        get() = combine(settings.onThisDay, account.onThisDayHiddenChats) { enabled, hidden ->
+            enabled && hidden.orEmpty().contains(chatId)
+        }
+
     /** Spustí hledání; volá ViewModel jednou při otevření chatu (jen celého chatu). */
     fun check() {
         if (!settings.onThisDay.value) return
@@ -89,31 +105,49 @@ internal class ConversationOnThisDay(
             delay(START_DELAY_MS)
             // Čte se až tady: po odstupu je soubor nastavení dávno načtený, takže `first` nečeká.
             if (chatId in account.onThisDayHiddenChats.first { it != null }.orEmpty()) return@launch
-            for (years in 1..MAX_YEARS) {
-                val date = day.minus(DatePeriod(years = years))
-                val start = date.atStartOfDayIn(zone()).epochSeconds.toInt()
-                val end = date.plus(DatePeriod(days = 1)).atStartOfDayIn(zone()).epochSeconds.toInt()
-                val found = repository.messagesBetween(chatId, start, end, cap = MAX_PAGES * PAGE_SIZE, pages = MAX_PAGES, pageSize = PAGE_SIZE)
-                val messages = found.messages
-                if (messages.isNotEmpty()) {
-                    val preview = messages.firstOrNull { it.text.isNotBlank() || it.description != null } ?: messages.first()
-                    logger.d { "Před rokem: chat $chatId, před $years lety ${messages.size} zpráv." }
-                    state.update {
-                        it.copy(
-                            onThisDay = OnThisDay(
-                                yearsAgo = years,
-                                dayStart = start,
-                                count = messages.size,
-                                capped = !found.complete,
-                                preview = preview,
-                            ),
-                        )
-                    }
-                    return@launch
-                }
-                if (found.chatStartsAfter) return@launch
-            }
+            search(day)
         }
+    }
+
+    /**
+     * ⋮ v hlavičce → Zobrazovat Před rokem: chat ze skrytých pryč a hledá se HNED — bez odstupu
+     * i přes dnešní zavření, uživatel o pruh výslovně požádal. Když se ten den nepsalo, řekne to
+     * hláška; jinak by ťuknutí vypadalo, že nic neudělalo.
+     */
+    fun showAgain() {
+        account.setOnThisDayHidden(chatId, hidden = false)
+        scope.launch {
+            if (!search(today())) state.update { it.copy(notice = UiText(Res.string.on_this_day_shown_again)) }
+        }
+    }
+
+    /** Hledá den v minulých letech a ukáže pruh; `false` = nic se nenašlo. */
+    private suspend fun search(day: LocalDate): Boolean {
+        for (years in 1..MAX_YEARS) {
+            val date = day.minus(DatePeriod(years = years))
+            val start = date.atStartOfDayIn(zone()).epochSeconds.toInt()
+            val end = date.plus(DatePeriod(days = 1)).atStartOfDayIn(zone()).epochSeconds.toInt()
+            val found = repository.messagesBetween(chatId, start, end, cap = MAX_PAGES * PAGE_SIZE, pages = MAX_PAGES, pageSize = PAGE_SIZE)
+            val messages = found.messages
+            if (messages.isNotEmpty()) {
+                val preview = messages.firstOrNull { it.text.isNotBlank() || it.description != null } ?: messages.first()
+                logger.d { "Před rokem: chat $chatId, před $years lety ${messages.size} zpráv." }
+                state.update {
+                    it.copy(
+                        onThisDay = OnThisDay(
+                            yearsAgo = years,
+                            dayStart = start,
+                            count = messages.size,
+                            capped = !found.complete,
+                            preview = preview,
+                        ),
+                    )
+                }
+                return true
+            }
+            if (found.chatStartsAfter) return false
+        }
+        return false
     }
 
     /** Ťuknutí na pruh: skočit na začátek toho dne. Pruh tím zmizí do konce dne. */

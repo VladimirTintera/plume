@@ -10,7 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -214,4 +216,44 @@ class ConversationOnThisDayTest {
         assertEquals(true, settings.onThisDay.value)
         assertNotNull(state.value.onThisDay)
     }
+
+    @Test
+    fun hiddenHereJenSeZapnutouFunkciVeSkrytemChatu() = runTest {
+        val settings = Settings()
+        val account = Account(hidden = setOf(TEST_CHAT))
+        val memories = part(this, FakeRepository(emptyList()), settings, testState(), account)
+        assertEquals(true, memories.hiddenHere.first())
+
+        settings.setOnThisDay(false)
+        assertEquals(false, memories.hiddenHere.first())
+
+        settings.setOnThisDay(true)
+        account.setOnThisDayHidden(TEST_CHAT, hidden = false)
+        assertEquals(false, memories.hiddenHere.first())
+    }
+
+    @Test
+    fun zobrazitZnovuOdkryjeChatAHledaHnedIPresDnesniZavreni() = runTest {
+        val account = Account(hidden = setOf(TEST_CHAT))
+        val dismissed = Settings(dismissed = setOf(onThisDayKey(today.toEpochDays(), TEST_CHAT)))
+        val state = testState()
+        part(this, FakeRepository(listOf(at(2025, 11, 27))), dismissed, state, account).showAgain()
+        // Bez odstupu START_DELAY_MS: stačí doběhnout, co je naplánované teď.
+        runCurrent()
+
+        assertEquals(emptySet(), account.onThisDayHiddenChats.value)
+        assertEquals(1, state.value.onThisDay?.yearsAgo)
+        assertNull(state.value.notice)
+    }
+
+    @Test
+    fun zobrazitZnovuBezVzpominkyToRekneHlaskou() = runTest {
+        val state = testState()
+        part(this, FakeRepository(listOf(at(2026, 7, 1))), Settings(), state, Account(hidden = setOf(TEST_CHAT))).showAgain()
+        advanceUntilIdle()
+
+        assertNull(state.value.onThisDay)
+        assertNotNull(state.value.notice)
+    }
 }
+

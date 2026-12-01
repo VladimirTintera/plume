@@ -4830,6 +4830,8 @@
     <string name="on_this_day_turn_off">Turn off in all chats</string>
     <string name="on_this_day_hidden_chat">A year ago won't show in this chat anymore</string>
     <string name="on_this_day_turned_off">A year ago is off. You can turn it back on in Settings → Chats</string>
+    <string name="on_this_day_show_again">Show A year ago</string>
+    <string name="on_this_day_shown_again">A year ago is back in this chat. Nothing to remind you of today</string>
     <string name="settings_on_this_day_show_all">Show in all chats again</string>
     <plurals name="settings_on_this_day_hidden">
         <item quantity="one">Hidden in %1$d chat</item>
