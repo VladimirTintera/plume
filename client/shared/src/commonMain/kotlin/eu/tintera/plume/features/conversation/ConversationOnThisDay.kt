@@ -2,6 +2,7 @@ package eu.tintera.plume.features.conversation
 
 import androidx.compose.runtime.Immutable
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.core.settings.AccountSettings
 import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.settings.onThisDayKey
 import eu.tintera.plume.core.telegram.ChatMessage
@@ -9,6 +10,7 @@ import eu.tintera.plume.core.telegram.ConversationRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
@@ -37,6 +39,15 @@ data class OnThisDay(
     val preview: ChatMessage,
 )
 
+/** Co uživatel z nabídky pruhu vypnul — snackbar s „Vrátit" ([ConversationState.onThisDayHidden]). */
+enum class OnThisDayHidden {
+    /** Nezobrazovat v tomto chatu ([AccountSettings.onThisDayHiddenChats]). */
+    Chat,
+
+    /** Vypnout ve všech chatech ([AppSettings.onThisDay]). */
+    Everywhere,
+}
+
 /**
  * **„Před rokem"**: při otevření chatu se podívá, jestli se v něm psalo v tentýž den před
  * rokem, a když ne, před dvěma až [MAX_YEARS] lety; najde-li, ukáže pruh. Telegram nic takového
@@ -48,8 +59,11 @@ data class OnThisDay(
  *   stránek — na počet a ukázku stačí, u rušného dne je počet „N+".
  * - **Chat, který začal později, se dál neprohledává** ([MessagesBetween.chatStartsAfter]):
  *   chat starý půl roku by jinak stál pět zbytečných dotazů.
- * - **Zavření i ťuknutí platí do konce dne** (`AppSettings.dismissOnThisDay`) a vypnout se to
- *   dá v Nastavení → Chaty.
+ * - **Zavření i ťuknutí platí do konce dne** (`AppSettings.dismissOnThisDay`).
+ * - **Natrvalo vypnout jde z nabídky pruhu**: v jednom chatu ([AccountSettings.onThisDayHiddenChats]
+ *   — chat s bolestnými vzpomínkami nemá kvůli tomu přijít o funkci jinde), nebo všude
+ *   ([AppSettings.onThisDay], totéž co přepínač v Nastavení → Chaty). Obojí se dá hned vrátit
+ *   ze snackbaru; skrytí v chatech ruší Nastavení → Chaty.
  *
  * Část [ConversationViewModel] — ten na ni deleguje.
  */
@@ -59,6 +73,7 @@ internal class ConversationOnThisDay(
     private val scope: CoroutineScope,
     private val repository: ConversationRepository,
     private val settings: AppSettings,
+    private val account: AccountSettings,
     /** Skok na začátek dne (sekundy epochy) — jako výběr data v hledání. */
     private val jumpToDate: (Int) -> Unit,
     private val logger: Logger,
@@ -72,6 +87,8 @@ internal class ConversationOnThisDay(
         if (onThisDayKey(day.toEpochDays(), chatId) in settings.onThisDayDismissed.value) return
         scope.launch {
             delay(START_DELAY_MS)
+            // Čte se až tady: po odstupu je soubor nastavení dávno načtený, takže `first` nečeká.
+            if (chatId in account.onThisDayHiddenChats.first { it != null }.orEmpty()) return@launch
             for (years in 1..MAX_YEARS) {
                 val date = day.minus(DatePeriod(years = years))
                 val start = date.atStartOfDayIn(zone()).epochSeconds.toInt()
@@ -106,11 +123,41 @@ internal class ConversationOnThisDay(
         jumpToDate(shown.dayStart)
     }
 
-    /** Křížek: pruh pryč do konce dne. */
+    /** Skrýt na dnešek: pruh pryč do konce dne. */
     fun dismiss() {
         state.value.onThisDay ?: return
         settings.dismissOnThisDay(today().toEpochDays(), chatId)
         state.update { it.copy(onThisDay = null) }
+    }
+
+    /** Pruh, který zmizel skrytím z nabídky — „Vrátit" ho vrátí na místo. */
+    private var hidden: OnThisDay? = null
+
+    /** Nezobrazovat v tomto chatu (natrvalo, po účtech). */
+    fun hideInChat() = hide(OnThisDayHidden.Chat) { account.setOnThisDayHidden(chatId, hidden = true) }
+
+    /** Vypnout ve všech chatech — totéž co přepínač v Nastavení → Chaty. */
+    fun turnOffEverywhere() = hide(OnThisDayHidden.Everywhere) { settings.setOnThisDay(false) }
+
+    private inline fun hide(kind: OnThisDayHidden, store: () -> Unit) {
+        val shown = state.value.onThisDay ?: return
+        hidden = shown
+        store()
+        state.update { it.copy(onThisDay = null, onThisDayHidden = kind) }
+    }
+
+    /** Snackbar o skrytí se ukázal; vynulovat hned, ať se po otočení neukáže znovu. */
+    fun consumeHidden() = state.update { it.copy(onThisDayHidden = null) }
+
+    /** „Vrátit" ve snackbaru: nastavení zpátky a pruh na místo. */
+    fun undoHide(kind: OnThisDayHidden) {
+        when (kind) {
+            OnThisDayHidden.Chat -> account.setOnThisDayHidden(chatId, hidden = false)
+            OnThisDayHidden.Everywhere -> settings.setOnThisDay(true)
+        }
+        val restored = hidden ?: return
+        hidden = null
+        state.update { it.copy(onThisDay = restored) }
     }
 }
 

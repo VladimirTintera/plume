@@ -315,6 +315,8 @@ internal fun BoxScope.ConversationBars(
                         isChannel = state.info?.isChannel == true,
                         onOpen = viewModel::openOnThisDay,
                         onDismiss = viewModel::dismissOnThisDay,
+                        onHideInChat = viewModel::hideOnThisDayInChat,
+                        onTurnOff = viewModel::turnOffOnThisDay,
                         glass = pillGlass(listHaze),
                     )
                 }

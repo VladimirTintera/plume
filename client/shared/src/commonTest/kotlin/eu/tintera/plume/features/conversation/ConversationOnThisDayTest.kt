@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.settings.UnimplementedAccountSettings
 import eu.tintera.plume.core.settings.UnimplementedAppSettings
 import eu.tintera.plume.core.settings.onThisDayKey
 import eu.tintera.plume.core.telegram.ChatMessage
@@ -45,10 +46,20 @@ class ConversationOnThisDayTest {
 
     private class Settings(enabled: Boolean = true, dismissed: Set<String> = emptySet()) : UnimplementedAppSettings() {
         val dismissedNow = mutableListOf<Pair<Long, Long>>()
-        override val onThisDay: StateFlow<Boolean> = MutableStateFlow(enabled)
+        override val onThisDay = MutableStateFlow(enabled)
         override val onThisDayDismissed: StateFlow<Set<String>> = MutableStateFlow(dismissed)
         override fun dismissOnThisDay(epochDay: Long, chatId: Long) {
             dismissedNow += epochDay to chatId
+        }
+        override fun setOnThisDay(enabled: Boolean) {
+            onThisDay.value = enabled
+        }
+    }
+
+    private class Account(hidden: Set<Long> = emptySet()) : UnimplementedAccountSettings() {
+        override val onThisDayHiddenChats = MutableStateFlow<Set<Long>?>(hidden)
+        override fun setOnThisDayHidden(chatId: Long, hidden: Boolean) {
+            onThisDayHiddenChats.value = onThisDayHiddenChats.value.orEmpty().let { if (hidden) it + chatId else it - chatId }
         }
     }
 
@@ -59,8 +70,13 @@ class ConversationOnThisDayTest {
 
     private val jumps = mutableListOf<Int>()
 
-    private fun part(scope: CoroutineScope, repository: FakeRepository, settings: Settings, state: MutableStateFlow<ConversationState>) =
-        ConversationOnThisDay(TEST_CHAT, state, scope, repository, settings, { jumps += it }, testLogger, zone = { zone }, today = { today })
+    private fun part(
+        scope: CoroutineScope,
+        repository: FakeRepository,
+        settings: Settings,
+        state: MutableStateFlow<ConversationState>,
+        account: Account = Account(),
+    ) = ConversationOnThisDay(TEST_CHAT, state, scope, repository, settings, account, { jumps += it }, testLogger, zone = { zone }, today = { today })
 
     @Test
     fun najdeDenPredRokem() = runTest {
@@ -140,5 +156,62 @@ class ConversationOnThisDayTest {
         assertTrue(memory.capped)
         // Dvě stránky po stu; první zpráva každé je ta, od které se čte.
         assertTrue(memory.count in 190..200, "počet ${memory.count}")
+    }
+
+    @Test
+    fun skrytyChatNehleda() = runTest {
+        val repository = FakeRepository(listOf(at(2025, 11, 27)))
+        val state = testState()
+        part(this, repository, Settings(), state, Account(hidden = setOf(TEST_CHAT))).check()
+        advanceUntilIdle()
+
+        assertNull(state.value.onThisDay)
+        assertEquals(0, repository.calls)
+    }
+
+    @Test
+    fun skrytiVChatuSeZapamatujeAVratitHoVrati() = runTest {
+        val account = Account()
+        val state = testState()
+        val memories = part(this, FakeRepository(listOf(at(2025, 11, 27))), Settings(), state, account)
+        memories.check()
+        advanceUntilIdle()
+        val shown = assertNotNull(state.value.onThisDay)
+
+        memories.hideInChat()
+
+        assertNull(state.value.onThisDay)
+        assertEquals(OnThisDayHidden.Chat, state.value.onThisDayHidden)
+        assertEquals(setOf(TEST_CHAT), account.onThisDayHiddenChats.value)
+
+        memories.consumeHidden()
+        memories.undoHide(OnThisDayHidden.Chat)
+
+        assertNull(state.value.onThisDayHidden)
+        assertEquals(emptySet(), account.onThisDayHiddenChats.value)
+        assertEquals(shown, state.value.onThisDay)
+    }
+
+    @Test
+    fun vypnutiVsudeAVratit() = runTest {
+        val settings = Settings()
+        val account = Account()
+        val state = testState()
+        val memories = part(this, FakeRepository(listOf(at(2025, 11, 27))), settings, state, account)
+        memories.check()
+        advanceUntilIdle()
+
+        memories.turnOffEverywhere()
+
+        assertNull(state.value.onThisDay)
+        assertEquals(OnThisDayHidden.Everywhere, state.value.onThisDayHidden)
+        assertEquals(false, settings.onThisDay.value)
+        // Vypnutí všude se do skrytých chatů nepíše.
+        assertEquals(emptySet(), account.onThisDayHiddenChats.value)
+
+        memories.undoHide(OnThisDayHidden.Everywhere)
+
+        assertEquals(true, settings.onThisDay.value)
+        assertNotNull(state.value.onThisDay)
     }
 }

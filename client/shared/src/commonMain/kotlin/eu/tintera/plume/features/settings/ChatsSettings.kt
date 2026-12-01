@@ -19,6 +19,10 @@ import eu.tintera.plume.resources.settings_message_context_summary
 import eu.tintera.plume.resources.settings_open_links_in_app
 import eu.tintera.plume.resources.settings_on_this_day
 import eu.tintera.plume.resources.settings_on_this_day_summary
+import eu.tintera.plume.resources.settings_on_this_day_hidden
+import eu.tintera.plume.resources.settings_on_this_day_show_all
+import eu.tintera.plume.resources.visibility_24dp
+import eu.tintera.plume.core.accounts.LocalAccount
 import eu.tintera.plume.resources.history_24dp
 import eu.tintera.plume.resources.settings_open_links_in_app_summary
 import eu.tintera.plume.resources.headphones_24dp
@@ -80,6 +84,8 @@ import eu.tintera.plume.resources.settings_chats
 import eu.tintera.plume.resources.settings_messages
 import eu.tintera.plume.resources.settings_links
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import androidx.compose.runtime.remember
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.ui.SwitchListItem
 import eu.tintera.plume.core.ui.TitledGroup
@@ -175,11 +181,18 @@ private fun ReplaceEmoticonsRow() {
     )
 }
 
-/** Pruh „Před rokem" nad konverzací (`ConversationOnThisDay`). */
+/**
+ * Pruh „Před rokem" nad konverzací (`ConversationOnThisDay`). Pod přepínačem řádek, který vrátí
+ * pruh do chatů, kde ho uživatel skryl z nabídky pruhu — jinak by skrytí v chatu šlo vrátit jen
+ * ze snackbaru, který za pár vteřin zmizí. Skrytí je po účtech (účet Nastavení, `LocalAccount`).
+ */
 @Composable
 private fun OnThisDayRow() {
     val settings = koinInject<AppSettings>()
     val enabled by settings.onThisDay.collectAsStateWithLifecycle()
+    val slot = LocalAccount.current.slot
+    val account = remember(slot) { settings.forAccount(slot) }
+    val hiddenChats = account.onThisDayHiddenChats.collectAsStateWithLifecycle().value.orEmpty()
     SwitchListItem(
         headline = stringResource(Res.string.settings_on_this_day),
         checked = enabled,
@@ -187,6 +200,16 @@ private fun OnThisDayRow() {
         icon = Res.drawable.history_24dp,
         onCheckedChange = settings::setOnThisDay,
     )
+    if (enabled && hiddenChats.isNotEmpty()) {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            leadingContent = { Icon(painterResource(Res.drawable.visibility_24dp), contentDescription = null) },
+            supportingContent = {
+                Text(pluralStringResource(Res.plurals.settings_on_this_day_hidden, hiddenChats.size, hiddenChats.size))
+            },
+            modifier = Modifier.clickable(onClick = account::clearOnThisDayHidden),
+        ) { Text(stringResource(Res.string.settings_on_this_day_show_all)) }
+    }
 }
 
 /**

@@ -74,6 +74,20 @@ interface AccountSettings {
     fun setChatTranslated(chatId: Long, translated: Boolean) = Unit
 
     /**
+     * Chaty, ve kterých si uživatel pruh „Před rokem" vypnul (⋮ na pruhu → Nezobrazovat v tomto
+     * chatu, `ConversationOnThisDay`). Po účtech jako překlad chatu; `null`, dokud se nastavení
+     * čte. Celou funkci vypíná [AppSettings.onThisDay]. Výchozí implementace nic nepamatuje
+     * (testovací náhražky).
+     */
+    val onThisDayHiddenChats: StateFlow<Set<Long>?> get() = NO_HIDDEN_CHATS
+
+    /** Skryje / znovu ukáže pruh „Před rokem" v chatu [chatId]. Neblokuje. */
+    fun setOnThisDayHidden(chatId: Long, hidden: Boolean) = Unit
+
+    /** Pruh „Před rokem" zase ve všech chatech (Nastavení → Chaty). Neblokuje. */
+    fun clearOnThisDayHidden() = Unit
+
+    /**
      * Použité jednorázové klávesnice botů: chat → zpráva, ze které klávesnice pochází. Klávesnice
      * po použití v chatu ZŮSTÁVÁ (Bot API ji jen schová) a TDLib si nepamatuje, že byla použitá —
      * bez tohohle by se při každém otevření chatu ukázala zase rozbalená. Tak to drží i oficiální
@@ -96,3 +110,4 @@ interface AccountSettings {
 }
 
 private val NO_TRANSLATED_CHATS: StateFlow<Set<Long>?> = MutableStateFlow(emptySet())
+private val NO_HIDDEN_CHATS: StateFlow<Set<Long>?> = MutableStateFlow(emptySet())

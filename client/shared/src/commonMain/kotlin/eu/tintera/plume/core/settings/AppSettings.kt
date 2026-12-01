@@ -1473,6 +1473,7 @@ class DataStoreAppSettings(
         private val webAppBotsKey = stringPreferencesKey(slot.secretName("confirmed_web_app_bots"))
         private val lockedChatsKey = stringPreferencesKey(slot.secretName("locked_chats"))
         private val translatedChatsKey = stringPreferencesKey(slot.secretName("translated_chats"))
+        private val onThisDayHiddenKey = stringPreferencesKey(slot.secretName("on_this_day_hidden_chats"))
         private val keyboardsKey = stringPreferencesKey(slot.secretName("used_one_time_keyboards"))
         private val storageCleanupKey = longPreferencesKey(slot.secretName("last_storage_cleanup"))
         private val cloudSyncBaseKey = stringPreferencesKey(slot.secretName("cloud_sync_base"))
@@ -1541,6 +1542,26 @@ class DataStoreAppSettings(
                     val next = if (translated) (current + chatId).distinct() else current - chatId
                     if (next.isEmpty()) preferences.remove(translatedChatsKey) else preferences[translatedChatsKey] = next.joinToString(" ")
                 }
+            }
+        }
+
+        override val onThisDayHiddenChats: StateFlow<Set<Long>?> = loadedValue { preferences ->
+            preferences[onThisDayHiddenKey]?.split(' ')?.mapNotNullTo(HashSet()) { it.toLongOrNull() }.orEmpty()
+        }
+
+        override fun setOnThisDayHidden(chatId: Long, hidden: Boolean) {
+            scope.launch {
+                edit { preferences ->
+                    val current = preferences[onThisDayHiddenKey]?.split(' ')?.mapNotNull { it.toLongOrNull() }.orEmpty()
+                    val next = if (hidden) (current + chatId).distinct() else current - chatId
+                    if (next.isEmpty()) preferences.remove(onThisDayHiddenKey) else preferences[onThisDayHiddenKey] = next.joinToString(" ")
+                }
+            }
+        }
+
+        override fun clearOnThisDayHidden() {
+            scope.launch {
+                edit { preferences -> preferences.remove(onThisDayHiddenKey) }
             }
         }
 

@@ -41,6 +41,8 @@ import eu.tintera.plume.features.proxy.ProxyLinkHost
 import eu.tintera.plume.features.report.ReportHost
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.conversation_undo
+import eu.tintera.plume.resources.on_this_day_hidden_chat
+import eu.tintera.plume.resources.on_this_day_turned_off
 import eu.tintera.plume.resources.conversation_unpinned
 import eu.tintera.plume.resources.media_video_from_start
 import eu.tintera.plume.resources.media_video_resumed
@@ -133,6 +135,25 @@ internal fun ConversationSnackbars(
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) viewModel.restartAudio(resumed.messageId)
+        }
+    }
+
+    // Pruh „Před rokem" skrytý z nabídky: stejný vzor jako odepnutí — vynulovat hned, snackbar mimo efekt.
+    val hiddenInChatMessage = stringResource(Res.string.on_this_day_hidden_chat)
+    val turnedOffMessage = stringResource(Res.string.on_this_day_turned_off)
+    LaunchedEffect(state.onThisDayHidden) {
+        val kind = state.onThisDayHidden ?: return@LaunchedEffect
+        viewModel.consumeOnThisDayHidden()
+        snackbarScope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = when (kind) {
+                    OnThisDayHidden.Chat -> hiddenInChatMessage
+                    OnThisDayHidden.Everywhere -> turnedOffMessage
+                },
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoHideOnThisDay(kind)
         }
     }
 
