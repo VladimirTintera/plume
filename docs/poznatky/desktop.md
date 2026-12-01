@@ -1407,6 +1407,31 @@ berou jen levé tlačítko. Teď pravé tlačítko udělá totéž co podržení
 - **Ověřeno na Windows 11** (ladicí běh, uživatel): pravé tlačítko otevírá nabídky jako
   podržení. macOS a Android s myší neověřené.
 
+## Plocha prvků pro myš (40 dp místo 48)
+
+Material3 dorovnává každý ovládací prvek na `LocalMinimumInteractiveComponentSize`, výchozích
+48 dp — cíl pro prst. Ikonové tlačítko M3 má 40 dp, takže kolem každého zůstával neviditelný
+okraj 4 dp a o něj byla vyšší každá lišta s akcemi, řada čipů a tlačítek. Na desktopu, kde se
+ovládá myší, dává `AppTheme` 40 dp (`platformMinimumInteractiveSize`, `core/ui/InteractiveSize.kt`).
+
+- **40 dp, ne vypnuto (`Dp.Unspecified`).** Bez minima by zaškrtávátko měřilo 24 dp a úchyt
+  mezi panely (`PaneResize`, viditelně 4 dp) by se musel trefovat přesně. 40 dp je velikost
+  ikonového tlačítka, takže se zmenší jen okraj, ne tlačítka samotná. Pilulka po najetí nad
+  zprávou (`MessageHoverActions`) má minimum vypnuté vlastním `CompositionLocalProvider` dál.
+- **V `AppTheme`, ne v `PlumeMaterialTheme`.** `MaterialTheme` hodnotu nepřepisuje, takže platí
+  i ve vnořených tématech (barva chatu, nabídky). Snímkové testy komponent jedou přes
+  `PlumeMaterialTheme` bez `AppTheme`, takže zůstávají na 48 dp jako telefon a reference se nemění.
+- **material3 s menším minimem počítá sám**: `ListItem` dopočítává odsazení ikon, textové pole
+  vzduch kolem ikon (`textFieldHorizontalIconPadding`), `AlertDialog` mezery mezi tlačítky.
+- **Mezera za semafory na Macu se posune.** `MAC_CONTROLS_TRIM` (24) a `FilledShapeGap` (8) jsou
+  naměřené se 48 dp: holá ikona ve 40dp tlačítku má teď v řádku o 4 dp méně, glyf by měl stát
+  ~17 b od zeleného semaforu místo 21. Plochy (pilulka) se nehnou. **Neověřené** — přeladit až
+  podle snímku okna, ne odhadem.
+- **Dotykový displej na Windows** dostane 40 dp taky; M3 pro prst chce 48, ale volba „podle
+  vstupu" by v jednom okně měnila rozvržení podle toho, čím se zrovna ovládá.
+- **Ověřeno testem** (`InteractiveSizeTest`: `IconButton` v `AppTheme` měří 40 × 40 dp)
+  a překladem; v běžící aplikaci neověřené.
+
 ## Kolečko u vodorovných řad
 
 Řada, která se posouvá do strany, myší bez Shiftu nešla posunout: Compose u vodorovného posunu

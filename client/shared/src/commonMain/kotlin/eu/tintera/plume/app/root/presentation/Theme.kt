@@ -1,5 +1,7 @@
 package eu.tintera.plume.app.root.presentation
 
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import eu.tintera.plume.core.ui.platformMinimumInteractiveSize
 import eu.tintera.plume.core.ui.RootOverlayHost
 import eu.tintera.plume.core.ui.CoilFileImageLoader
 import eu.tintera.plume.ui.components.LocalFileImageLoader
@@ -111,6 +113,10 @@ fun AppTheme(
                 LocalAppColorScheme provides target,
                 // Fotky pro sdílené komponenty (avatar z :client:ui-components).
                 LocalFileImageLoader provides CoilFileImageLoader,
+                // Desktop: menší plocha pro myš (platformMinimumInteractiveSize); MaterialTheme ji
+                // nepřepisuje, takže platí i ve vnořených tématech.
+                LocalMinimumInteractiveComponentSize provides
+                    (platformMinimumInteractiveSize ?: LocalMinimumInteractiveComponentSize.current),
             ) {
                 // Bubliny z kořene kompozice, mimo měření obrazovek — viz WithTooltip.
                 RootOverlayHost(content)
