@@ -1047,7 +1047,8 @@ zamčené chaty, galerie, komunity, rozkoukaná videa, stahování, moje příb�
 VladimirTintera/plume#279), prohlížeč médií, příběhy a jejich tvorba, videochat, tvorba samolepky
 a mini aplikace (VladimirTintera/plume#281), nová konverzace a založení chatu, formuláře ankety
 a seznamu úkolů, výběry chatu (přeposlání, odpověď jinde, sdílení kontaktu, boti, inline,
-sdílení ze systému) a sheety (Můj QR kód, koncepty, záložky).
+sdílení ze systému) a sheety (Můj QR kód, koncepty, záložky; VladimirTintera/plume#282), seznam
+chatů, hledání a archiv. V zásobníku Chatů už ruční `entry` nezbývá; zbývá Nastavení.
 Zbytek `shellEntryProvider` se převádí po oblastech (roadmapa, „Zdraví kódu").
 
 - **Proč KSP, ne ruční seznam ani Koin `getAll`:** zapomenutá obrazovka by v obou případech
@@ -1088,9 +1089,10 @@ Zbytek `shellEntryProvider` se převádí po oblastech (roadmapa, „Zdraví kó
 - **Dlouhou obrazovku hlídá `verifyFunctionLength` i po přesunu**: konverzace má obrazovku
   (`ConversationEntry`) a zvlášť sestavení `ConversationNavigation` (`conversationNavigation`),
   jinak by funkce měla přes sto řádků kódu.
-- **Metadata jsou jen parametry anotace** (role panelu, `ownSurface`, `headerOutside`,
-  `chatScreen`). Scénu doplní `shellEntryMetadata` podle routy: archivní `ChatBranchRoute` jde do
-  `ARCHIVE_SCENE`, takže táž obrazovka slouží oběma větvím. Jediná role závislá na instanci je
+- **Metadata jsou jen parametry anotace** (role panelu, `ownSurface`, `headerOutside`, druh
+  pro přechody `kind`: seznam chatů / obrazovka chatu / hledání, scéna `scene`, `sheet`). Scénu
+  doplní `shellEntryMetadata` podle routy: archivní `ChatBranchRoute` jde do `ARCHIVE_SCENE`,
+  takže táž obrazovka slouží oběma větvím; obrazovka mimo větve (seznam archivu) ji má v `scene`. Jediná role závislá na instanci je
   vlákno komentářů v bočním sloupci (`ConversationRoute.beside` → Extra), řeší ji tamtéž.
 - **KSP běží pro každou platformu zvlášť** (`kspAndroid`, `kspJvm`, `kspIosArm64`,
   `kspIosSimulatorArm64` v `client/shared/build.gradle.kts`) a generuje `actual` k ručně psaným

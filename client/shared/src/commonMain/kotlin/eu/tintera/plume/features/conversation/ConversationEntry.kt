@@ -15,6 +15,7 @@ import eu.tintera.plume.core.navigation.ChatsEntryScope
 import eu.tintera.plume.core.navigation.ConversationRoute
 import eu.tintera.plume.core.navigation.DirectTopicsRoute
 import eu.tintera.plume.core.navigation.EditChatRoute
+import eu.tintera.plume.core.navigation.EntryKind
 import eu.tintera.plume.core.navigation.EntryPane
 import eu.tintera.plume.core.navigation.ForwardRoute
 import eu.tintera.plume.core.navigation.JoinRequestsRoute
@@ -38,7 +39,7 @@ import org.koin.core.parameter.parametersOf
  * `shellEntryMetadata`), v hlavní větvi i v archivu. Kam vedou akce z ní, je
  * v [conversationNavigation].
  */
-@ShellEntry(pane = EntryPane.Detail, ownSurface = true, headerOutside = true, chatScreen = true)
+@ShellEntry(pane = EntryPane.Detail, ownSurface = true, headerOutside = true, kind = EntryKind.ChatScreen)
 @Composable
 internal fun ChatsEntryScope.ConversationEntry(route: ConversationRoute) {
     val sharedChats = koinInject<SharedChats>()
@@ -101,7 +102,7 @@ private fun ChatsEntryScope.conversationNavigation(
         // Zmínka i odkaz otevře chat NAD touhle konverzací (ne místo ní), takže zpět vede sem;
         // komentáře, téma a seznam témat rozliší `openTarget` v shellu.
         onOpenChat = { target -> openChat(route, target) },
-        onSearch = { query -> openSearch(route, query) },
+        onSearch = { query -> openSearch(slot, query, archive = route.archive) },
         onOpenProfile = { toggleProfile(route) },
         // Kalendář zpráv jako třetí panel (na telefonu přes celou obrazovku) — tam, kde jde
         // skok na datum (ne vlákno komentářů, ne téma skupiny).
@@ -134,7 +135,7 @@ private fun ChatsEntryScope.conversationNavigation(
         onOpenWebApp = { request -> push(webAppRoute(slot, route.chatId, request, archive = route.archive)) },
         onOpenBotShare = { request -> push(botShareRoute(slot, route.chatId, request)) },
         onAddBotToGroup = { link -> push(AddBotToGroupRoute(slot, link.url, link.botChatId, link.asAdmin)) },
-        onOpenScreen = { screen -> openScreen(route, screen) },
+        onOpenScreen = { screen -> openScreen(slot, screen, archive = route.archive) },
         onOpenCommunity = { communityId -> openCommunity(slot, communityId) },
         onSwitchInline = { pick -> push(pick.toRoute(slot)) },
         onAddMembers = { open(AddMembersRoute(slot, route.chatId)) },

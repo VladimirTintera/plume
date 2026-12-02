@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import eu.tintera.plume.core.accounts.SharedChats
 import eu.tintera.plume.core.navigation.ChatsEntryScope
 import eu.tintera.plume.core.navigation.ConversationRoute
+import eu.tintera.plume.core.navigation.EntryKind
 import eu.tintera.plume.core.navigation.EntryPane
 import eu.tintera.plume.core.navigation.SavedTopicsRoute
 import eu.tintera.plume.core.navigation.ShellEntry
@@ -17,7 +18,7 @@ import org.koin.core.parameter.parametersOf
  * Témata Uložených zpráv stojí na místě konverzace (detail panel), jako témata skupiny; téma se
  * otevře jako konverzace nad nimi. Jen v hlavní větvi — Uložené zprávy archivovat nejdou.
  */
-@ShellEntry(pane = EntryPane.Detail, chatScreen = true)
+@ShellEntry(pane = EntryPane.Detail, kind = EntryKind.ChatScreen)
 @Composable
 internal fun ChatsEntryScope.SavedTopicsEntry(route: SavedTopicsRoute) {
     val sharedChats = koinInject<SharedChats>()

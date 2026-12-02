@@ -20,7 +20,13 @@ import eu.tintera.plume.core.navigation.SheetRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
 import eu.tintera.plume.core.telegram.AppScreen
 import eu.tintera.plume.core.navigation.ChatsEntryScope
+import eu.tintera.plume.core.navigation.EntryKind
 import eu.tintera.plume.core.navigation.EntryPane
+import eu.tintera.plume.core.navigation.EntryScene
+import eu.tintera.plume.core.navigation.OpenChat
+import eu.tintera.plume.core.adaptive.PaneInfo
+import eu.tintera.plume.core.adaptive.PaneRole
+import eu.tintera.plume.features.chats.ArchiveChange
 import eu.tintera.plume.core.navigation.ChatTarget
 
 /**
@@ -44,6 +50,8 @@ internal class ShellChatsEntryScope(
     private val wide: Boolean,
     /** Zavření sdílení ze systému: návrat do aplikace, ze které přišlo (`rememberReturnToCaller`). */
     private val closeShare: () -> Unit,
+    /** Role položky v panelech podle jejích metadat (zná ji jen poskytovatel položek). */
+    private val paneOf: (NavKey) -> PaneInfo?,
 ) : ChatsEntryScope {
     override fun back(route: NavKey) {
         stack.pop(route) || settingsStack.pop(route)
@@ -97,11 +105,11 @@ internal class ShellChatsEntryScope(
     override fun toggleCalendar(owner: ConversationRoute, calendar: ChatCalendarRoute) = stack.toggleCalendar(owner, calendar)
 
     // Hledání patří hlavnímu seznamu; archivní konverzaci vedle sebe nenechá.
-    override fun openSearch(from: ConversationRoute, query: String) =
-        navigation.openSearch(from.slot, query, keepConversation = twoPane && !from.archive)
+    override fun openSearch(slot: AccountSlot, query: String, archive: Boolean) =
+        navigation.openSearch(slot, query, keepConversation = twoPane && !archive)
 
-    override fun openScreen(from: ConversationRoute, screen: AppScreen) =
-        navigation.openScreen(from.slot, screen, twoPane && !from.archive)
+    override fun openScreen(slot: AccountSlot, screen: AppScreen, archive: Boolean) =
+        navigation.openScreen(slot, screen, twoPane && !archive)
 
     override fun openVideoChat(slot: AccountSlot, chatId: Long, groupCallId: Int) = stack.openVideoChat(slot, chatId, groupCallId)
 
@@ -153,6 +161,31 @@ internal class ShellChatsEntryScope(
 
     override fun closeSheet(sheet: SheetRoute) = navigation.closeSheet(sheet)
 
+    override fun conversationBesideList(): Boolean =
+        (stack.lastOrNull { it !is SheetRoute && paneOf(it)?.role != PaneRole.Extra } as? ConversationRoute)?.archive == false
+
+    override fun chatOpenInBranch(archive: Boolean): OpenChat? =
+        stack.openBranchDetail(archive)?.let { route -> route.detailChatId?.let { OpenChat(route.slot, it) } }
+
+    override fun closeArchive() = stack.closeArchive()
+
+    override fun closeConversationsOf(slot: AccountSlot, chatIds: List<Long>, archived: Boolean) =
+        stack.closeConversationOf(slot, ArchiveChange(chatIds, archived))
+
+    override val chatListScroll: Long? get() = navigation.chatListScroll
+
+    override fun consumeChatListScroll() = navigation.consumeChatListScroll()
+
+    override fun scrollChatListTo(chatId: Long) = navigation.scrollChatListTo(chatId)
+
+    override fun openSettings() = navigation.openSettings()
+
+    override fun openProxySettings(slot: AccountSlot) = navigation.openProxySettings(slot)
+
+    override fun openChatFolders(slot: AccountSlot, create: Boolean) = navigation.openChatFolders(slot, create)
+
+    override fun openChatFolder(slot: AccountSlot, folderId: Int) = navigation.openChatFolder(slot, folderId)
+
     override fun openStories(slot: AccountSlot, chatId: Long, storyIds: List<Int>, startStoryId: Int) =
         stack.openStories(slot, chatId, storyIds, startStoryId)
 
@@ -187,22 +220,31 @@ internal fun shellEntryMetadata(
     pane: EntryPane,
     ownSurface: Boolean,
     headerOutside: Boolean,
-    chatScreen: Boolean,
+    kind: EntryKind,
+    scene: EntryScene,
     sheet: Boolean,
 ): Map<String, Any> {
-    val scene = (route as? ChatBranchRoute)?.sceneKey ?: Unit
+    val sceneKey = (route as? ChatBranchRoute)?.sceneKey ?: when (scene) {
+        EntryScene.Main -> Unit
+        EntryScene.Archive -> ARCHIVE_SCENE
+    }
     // Vlákno komentářů v bočním sloupci vedle kanálu je třetí panel, ne detail — jediná routa,
     // jejíž role závisí na instanci (viz „Komentáře v bočním sloupci" v navigace.md).
     val role = if ((route as? ConversationRoute)?.beside == true) EntryPane.Extra else pane
     var metadata = when (role) {
         EntryPane.None -> emptyMap()
-        EntryPane.List -> Panes.list(scene)
-        EntryPane.Detail -> Panes.detail(scene)
-        EntryPane.Extra -> Panes.extra(scene)
+        EntryPane.List -> Panes.list(sceneKey)
+        EntryPane.Detail -> Panes.detail(sceneKey)
+        EntryPane.Extra -> Panes.extra(sceneKey)
     }
     if (ownSurface) metadata = metadata + Panes.ownSurface()
     if (headerOutside) metadata = metadata + Panes.headerOutside()
-    if (chatScreen) metadata = metadata + ChatScreenMetadata
+    metadata = metadata + when (kind) {
+        EntryKind.Other -> emptyMap()
+        EntryKind.ChatList -> ChatListMetadata
+        EntryKind.ChatScreen -> ChatScreenMetadata
+        EntryKind.ChatSearch -> ChatSearchMetadata
+    }
     if (sheet) metadata = SheetSceneStrategy.sheet() + metadata
     return metadata
 }
