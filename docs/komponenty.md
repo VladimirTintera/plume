@@ -440,6 +440,12 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `ForumTopicIcon` — Ikona tématu: vlastní emoji, když ho téma má, jinak bublina v barvě tématu s počátečním písmenem. Obecné téma má `#` — tak ho znají lidé z oficiálních klientů.
 
+### UnreadBadge.kt
+
+- `UnreadBadge` — **Odznak nepřečtených** — počet, který se při změně přetočí ([RollingNumber], tabulkové číslice, nad [UNREAD_BADGE_MAX] „999+"), a s [count] 0 tečka (ručně označené jako nepřečtené, zmínka v úzkém pruhu, kam se ikonové odznaky nevejdou).…
+- `UnreadBadgeRow` — Odznaky vpravo v řádku chatu nebo tématu: hlasování v anketě, reakce, zmínka, čeká na odpověď a počet nepřečtených — v tomhle pořadí, počet u kraje. Bez ničeho nekreslí nic (ručně označený chat bez počtu tečku v řadě nemá, na rozdíl od…
+- `UnreadMarkBadge` — Kulatý odznak s ikonou ([UnreadMark]), velký jako [UnreadBadge] s jednou číslicí. Číslo nenese (kolik jich je, řekne tlačítko v konverzaci) — jde o to, ŽE nějaké jsou. Čtečce popis.
+
 ### UploadProgress.kt
 
 - `rememberUploadProgress` — Průběh nahrávání souboru 0f–1f, nebo `null`, když se nenahrává.

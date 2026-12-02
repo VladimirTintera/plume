@@ -2,10 +2,12 @@ package eu.tintera.plume.features.chats
 
 import eu.tintera.plume.core.accounts.AccountBadges
 import eu.tintera.plume.core.accounts.BadgeAccount
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.material3.ripple
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import eu.tintera.plume.core.ui.UnreadBadgeRow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import eu.tintera.plume.core.ui.LocalChatPreviewLines
 import eu.tintera.plume.core.ui.animatedGroupItemShape
 import eu.tintera.plume.ui.tokens.ThemeColor
@@ -13,7 +15,6 @@ import eu.tintera.plume.app.root.presentation.LocalIsDarkTheme
 import eu.tintera.plume.app.root.presentation.theme.chatColorScheme
 import eu.tintera.plume.ui.tokens.seed
 import androidx.compose.material3.ColorScheme
-import androidx.compose.ui.graphics.Color
 import eu.tintera.plume.core.ui.asUpcomingTime
 import eu.tintera.plume.resources.snooze_24dp
 import eu.tintera.plume.resources.chats_snooze_reminder
@@ -38,7 +39,6 @@ import eu.tintera.plume.resources.notifications_24dp
 import eu.tintera.plume.resources.mark_chat_unread_24dp
 import eu.tintera.plume.core.ui.SwipeThresholdBadge
 import androidx.compose.runtime.derivedStateOf
-import eu.tintera.plume.core.ui.RollingNumber
 import eu.tintera.plume.core.ui.SwipeDirection
 import eu.tintera.plume.core.ui.detectHorizontalSwipe
 import androidx.compose.material3.LocalContentColor
@@ -50,19 +50,9 @@ import eu.tintera.plume.core.ui.appendWithCustomEmoji
 import eu.tintera.plume.core.ui.customEmojiInlineContent
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.threshold
-import eu.tintera.plume.resources.favorite_filled_24dp
-import eu.tintera.plume.resources.alternate_email_24dp
-import eu.tintera.plume.resources.chats_unread_reaction
-import eu.tintera.plume.resources.ballot_24dp
-import eu.tintera.plume.resources.chats_unread_poll_vote
-import eu.tintera.plume.resources.chats_unread_mention
-import eu.tintera.plume.resources.chats_awaiting_reply
-import eu.tintera.plume.resources.reply_24dp
 import eu.tintera.plume.ui.components.isSavedMessages
 import eu.tintera.plume.ui.components.chatTitle
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -82,9 +72,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import eu.tintera.plume.core.ui.OnlineDot
 import androidx.compose.material3.Surface
@@ -723,7 +711,7 @@ internal fun ChatRow(
                                 style = MaterialTheme.typography.labelMedium.tabularNumbers(),
                                 // U nepřečteného chatu je čas akcentem, stejně jako odznak pod ním —
                                 // oči jdou po pravém sloupci a hledají, kde se něco stalo.
-                                // Ztlumený chat ne: počet tam je, ale nevolá (viz `UnreadBadges`).
+                                // Ztlumený chat ne: počet tam je, ale nevolá (viz `UnreadBadgeRow`).
                                 color = if (showUnread && !selected && !chat.isMuted) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
@@ -810,7 +798,16 @@ internal fun ChatRow(
                     }
                     // Odznak (16 dp) na střed prvního řádku náhledu (20 sp), i u víc řádků.
                     Box(Modifier.padding(top = 2.dp)) {
-                        UnreadBadges(chat, quiet = sleeping, quietCount = chat.isMuted, accent = accent, awaitingReply = marks.awaitingReply)
+                        UnreadBadgeRow(
+                            count = chat.unreadCount,
+                            pollVote = chat.unreadPollVoteCount > 0,
+                            reaction = chat.unreadReactionCount > 0,
+                            mention = chat.unreadMentionCount > 0,
+                            awaitingReply = marks.awaitingReply,
+                            countMuted = chat.isMuted,
+                            quiet = sleeping,
+                            accent = accent,
+                        )
                     }
                 }
             }
@@ -839,78 +836,6 @@ private fun Modifier.smoothPreviewHeight(chatId: Long, holdHeight: Boolean): Mod
 internal sealed interface RowSnooze {
     data class Sleeping(val until: Long) : RowSnooze
     data object Due : RowSnooze
-}
-
-/**
- * Odznaky vpravo v řádku: reakce, zmínka, počet nepřečtených — v tomhle pořadí, počet u kraje.
- *
- * Zmínka a reakce mají vlastní odznak, protože se v počtu ztratí: „@" ve skupině se stovkou
- * nepřečtených je to jediné, kvůli čemu ji uživatel otevře. Číslo nenesou (kolik jich je, řekne
- * tlačítko v konverzaci) — jde o to, ŽE nějaké jsou.
- *
- * Ztlumený chat ([quietCount]) má neutrální jen počet: zprávy v něm jsou, ale ztlumení říká, že
- * nevolají. Zmínka a reakce míří na uživatele a TDLib na ně upozorní i ve ztlumeném chatu, takže
- * akcent drží. Stejně to kreslí přepínač chatů v konverzaci (`ChatSwitcherButton`).
- *
- * Odznak „čeká na odpověď" ([awaitingReply], šipka odpovědi) je stejného druhu a stojí hned
- * u počtu: týká se právě těch nepřečtených zpráv. Tvar ikonového odznaku, ne štítek s textem —
- * řádek nemá kam růst a slovní štítek by se pral s časem i náhledem.
- */
-@Composable
-private fun UnreadBadges(
-    chat: ChatSummary,
-    /** Odznaky v neutrální barvě — u odloženého chatu, který se má do té doby neozývat. */
-    quiet: Boolean = false,
-    /** Počet nepřečtených v neutrální barvě — u ztlumeného chatu. */
-    quietCount: Boolean = false,
-    /** Paleta z barvy konverzace; odznak je pak jediné místo v řádku, které ji nese. */
-    accent: ColorScheme? = null,
-    awaitingReply: Boolean = false,
-) {
-    val scheme = accent ?: MaterialTheme.colorScheme
-    val container = if (quiet) MaterialTheme.colorScheme.outlineVariant else scheme.primary
-    val content = if (quiet) MaterialTheme.colorScheme.onSurfaceVariant else scheme.onPrimary
-    if (chat.unreadPollVoteCount == 0 && chat.unreadReactionCount == 0 && chat.unreadMentionCount == 0 && chat.unreadCount == 0) return
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (chat.unreadPollVoteCount > 0) {
-            IconBadge(Res.drawable.ballot_24dp, stringResource(Res.string.chats_unread_poll_vote), container, content)
-        }
-        if (chat.unreadReactionCount > 0) {
-            IconBadge(Res.drawable.favorite_filled_24dp, stringResource(Res.string.chats_unread_reaction), container, content)
-        }
-        if (chat.unreadMentionCount > 0) {
-            IconBadge(Res.drawable.alternate_email_24dp, stringResource(Res.string.chats_unread_mention), container, content)
-        }
-        if (awaitingReply) {
-            IconBadge(Res.drawable.reply_24dp, stringResource(Res.string.chats_awaiting_reply), container, content)
-        }
-        if (chat.unreadCount > 0) {
-            // `Badge` je ve výchozím stavu chybově červený. Nepřečtená zpráva ale není
-            // chyba — v odlehčeném seznamu byla ta červená jediná sytá barva na obrazovce
-            // a přebíjela všechno ostatní.
-            Badge(
-                containerColor = if (quietCount) MaterialTheme.colorScheme.outlineVariant else container,
-                contentColor = if (quietCount) MaterialTheme.colorScheme.onSurfaceVariant else content,
-            ) {
-                RollingNumber(chat.unreadCount, style = LocalTextStyle.current.tabularNumbers())
-            }
-        }
-    }
-}
-
-/** Kulatý odznak s ikonou, velký jako odznak s jednou číslicí. */
-@Composable
-private fun IconBadge(icon: DrawableResource, description: String, container: Color, content: Color) {
-    Badge(
-        containerColor = container,
-        contentColor = content,
-        modifier = Modifier.semantics { contentDescription = description },
-    ) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(12.dp))
-    }
 }
 
 /**
