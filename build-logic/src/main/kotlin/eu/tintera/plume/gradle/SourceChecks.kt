@@ -502,7 +502,7 @@ abstract class VerifyParameterCount : SourceCheckTask() {
     private val declaration = Regex("""\bfun\s+(?:<[^>]*>\s*)?(?:[\w.]+\.)?(\w+)\s*\(""")
 
     override fun offenders(file: File, path: String): List<String> {
-        val text = codeOnly(file.readText())
+        val text = kotlinCodeOnly(file.readText())
         return declaration.findAll(text).mapNotNull { match ->
             val open = match.range.last
             val count = parameterCount(text.substring(open + 1, argumentsEnd(text, open) - 1))
@@ -533,40 +533,6 @@ abstract class VerifyParameterCount : SourceCheckTask() {
             if (!char.isWhitespace()) pending = true
         }
         return if (pending) count + 1 else count
-    }
-
-    /** Text bez komentářů a obsahu řetězců; délka i konce řádků zůstávají, aby seděla čísla řádků. */
-    private fun codeOnly(text: String): String {
-        val out = StringBuilder(text.length)
-        var i = 0
-        var blockDepth = 0
-        while (i < text.length) {
-            val char = text[i]
-            val next = text.getOrNull(i + 1)
-            when {
-                // Blokové komentáře se v Kotlinu vnořují.
-                blockDepth > 0 && char == '*' && next == '/' -> { blockDepth--; out.append("  "); i += 2 }
-                char == '/' && next == '*' -> { blockDepth++; out.append("  "); i += 2 }
-                blockDepth > 0 -> { out.append(if (char == '\n') '\n' else ' '); i++ }
-                char == '/' && next == '/' -> {
-                    while (i < text.length && text[i] != '\n') { out.append(' '); i++ }
-                }
-                text.startsWith("\"\"\"", i) -> {
-                    val end = text.indexOf("\"\"\"", i + 3).let { if (it < 0) text.length else it + 3 }
-                    text.substring(i, end).forEach { out.append(if (it == '\n') '\n' else ' ') }
-                    i = end
-                }
-                char == '"' || char == '\'' -> {
-                    var j = i + 1
-                    while (j < text.length && text[j] != char && text[j] != '\n') j += if (text[j] == '\\') 2 else 1
-                    val end = minOf(j + 1, text.length)
-                    repeat(end - i) { out.append(' ') }
-                    i = end
-                }
-                else -> { out.append(char); i++ }
-            }
-        }
-        return out.toString()
     }
 
     private companion object {
@@ -659,7 +625,7 @@ abstract class VerifyPaneHeaders : SourceCheckTask() {
 
     override fun offenders(file: File, path: String): List<String> {
         if (file.name == "PaneHeader.kt") return emptyList()
-        val text = codeOnly(file.readText())
+        val text = kotlinCodeOnly(file.readText())
         val offenders = mutableListOf<String>()
         if (paneHeaderCall.containsMatchIn(text)) {
             barCall.findAll(text).forEach { match ->
@@ -679,32 +645,5 @@ abstract class VerifyPaneHeaders : SourceCheckTask() {
             }
         }
         return offenders
-    }
-
-    /**
-     * Text bez komentářů, se zachovanými konci řádků (čísla řádků v hlášce sedí). Řetězce se
-     * neřeší: `//` v řetězci by zbytek řádku zahodilo, což tu nevadí — hledaná volání v řetězcích nejsou.
-     */
-    private fun codeOnly(text: String): String {
-        val out = StringBuilder(text.length)
-        var i = 0
-        while (i < text.length) {
-            when {
-                text.startsWith("/*", i) -> {
-                    val end = text.indexOf("*/", i + 2).let { if (it < 0) text.length else it + 2 }
-                    text.substring(i, end).forEach { if (it == '\n') out.append('\n') }
-                    i = end
-                }
-                text.startsWith("//", i) -> {
-                    val end = text.indexOf('\n', i).let { if (it < 0) text.length else it }
-                    i = end
-                }
-                else -> {
-                    out.append(text[i])
-                    i++
-                }
-            }
-        }
-        return out.toString()
     }
 }

@@ -18,6 +18,10 @@ gradlePlugin {
             id = "plume.source-checks"
             implementationClass = "eu.tintera.plume.gradle.SourceChecksPlugin"
         }
+        register("codeHealth") {
+            id = "plume.code-health"
+            implementationClass = "eu.tintera.plume.gradle.CodeHealthPlugin"
+        }
         register("translations") {
             id = "plume.translations"
             implementationClass = "eu.tintera.plume.gradle.TranslationsPlugin"

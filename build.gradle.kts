@@ -12,6 +12,8 @@ plugins {
     alias(libs.plugins.buildConfig) apply false
     alias(libs.plugins.googleServices) apply false
     alias(libs.plugins.crashlytics) apply false
+    // Velikost souborů, zkopírovaný kód a katalog komponent napříč klientem (build-logic/…/CodeHealth.kt).
+    id("plume.code-health")
 }
 
 /**
