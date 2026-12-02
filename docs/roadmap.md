@@ -1846,12 +1846,18 @@ Kontroly `plume.code-health` (CLAUDE.md, „Velikost souborů a sdílený kód")
 zastavily růst; dnešní stav leží v `config/code-health/` a má jen ubývat. Rozbor z 2. 12. 2026
 našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew updateCodeHealth`):
 
-- **Jeden odznak nepřečtených a jeden řádek seznamu.** Odznak je čtyřikrát (`ChatRow`,
-  `ForumTopicsScreen`, `TopicSidebar.TopicUnreadBadge`, `DirectTopicsScreen`) a každá kopie
-  je jiná: přetáčí se jen v seznamu chatů, strop má jen postranní panel, ztlumený chat má
-  `outlineVariant`, ztlumené téma `outline`. `IconBadge` je zkopírovaný dvakrát. Řádky
-  `ChatRow`, `TopicRow`, `SavedTopicRow`, `DirectTopicRow`, `PickerRow` a výsledky
-  v `ChatSearchBar` si avatar, název a odznaky skládají každý sám.
+- **Jeden řádek seznamu.** ~~Odznak nepřečtených~~ je sjednocený (`core/ui/UnreadBadge.kt`:
+  `UnreadBadge`, `UnreadMarkBadge`, `UnreadBadgeRow`). Řádky `ChatRow`, `TopicRow`,
+  `SavedTopicRow`, `DirectTopicRow`, `PickerRow` a výsledky v `ChatSearchBar` si avatar,
+  název a čas dál skládají každý sám. Tři řádky témat mají stejnou kostru (`Surface` s tvarem
+  bloku, `contextClickable`, `Row` s odsazením 16/12, ikona nebo avatar, sloupec název + čas
+  nad náhledem), liší se ale v tom, kam patří odznak (`DirectTopicRow` ho má v řádku náhledu,
+  `TopicRow` vpravo přes celou výšku) a v ikonách za názvem — společný řádek se sloty je
+  samostatný PR, ne vedlejší efekt odznaku.
+- **Odznaky počtu v nabídce účtu** (`AccountMenu`: archiv, koncepty, záložky) mají ztlumenou
+  plochu `surfaceContainerHighest` — tutéž jako plocha nabídky, takže je z odznaku vidět jen
+  číslo. Nejsou to nepřečtené zprávy chatu (`UnreadBadge` nesedí 1:1: popis pro čtečku nese
+  číslo, ne odznak), ale barvu ztlumeného stavu by měly vzít z něj.
 - **ViewModely**: `consumeError()` ve 24, `noticeShown()` v 15, `act { busy → akce → hláška }`
   v 9, ořez fotky (`cancelCrop`) v 5; asi 10 tříd `…Requests` (`ChatOpenRequests`…) je tentýž
   jednorázový požadavek — obecná třída.
