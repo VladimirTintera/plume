@@ -21,7 +21,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/calls/CallOverlay.kt 1103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt 728
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt 1498
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt 947
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt 863
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchBar.kt 1390
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatsViewModel.kt 1432
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityScreen.kt 623
@@ -47,7 +47,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/BubbleMessageItem.kt 650
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageAction.kt 861
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageFrame.kt 2026
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt 651
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt 615
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt 1829
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt 1470
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 1787

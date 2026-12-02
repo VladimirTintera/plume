@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.ui.UnreadBadge
 import eu.tintera.plume.core.ui.menuGroupShape
 import eu.tintera.plume.core.ui.menuScroll
 import eu.tintera.plume.core.ui.MenuColors
@@ -7,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -16,8 +16,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
@@ -41,15 +39,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.adaptive.LocalPaneNeighbours
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.grouped
 import eu.tintera.plume.core.ui.onSecondaryClick
-import eu.tintera.plume.core.ui.RollingNumber
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.components.isSavedMessages
 import eu.tintera.plume.core.ui.MenuPopupProperties
 import eu.tintera.plume.core.ui.longPress
-import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.common_back
@@ -186,14 +181,8 @@ internal fun ChatSwitcherBackButton(
             BadgedBox(
                 badge = {
                     if (unread > 0) {
-                        // Barvy jako odznak nepřečtených v seznamu a v nabídce pod šipkou: je to
-                        // týž počet. Výchozí chybová barva by vedle nich hlásila poruchu.
-                        Badge(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ) {
-                            RollingNumber(unread, format = { it.grouped() }, style = LocalTextStyle.current.tabularNumbers())
-                        }
+                        // Týž odznak jako v seznamu a v nabídce pod šipkou: je to týž počet.
+                        UnreadBadge(unread)
                     }
                 },
             ) {
@@ -254,13 +243,7 @@ private fun SwitcherItem(chat: ChatSummary, index: Int, count: Int, onClick: () 
         trailingContent = if (chat.unreadCount > 0) {
             {
                 // Ztlumený chat neutrálně, jako v seznamu chatů — počet tam je, ale nevolá.
-                val colors = MaterialTheme.colorScheme
-                Badge(
-                    containerColor = if (chat.isMuted) colors.outlineVariant else colors.primary,
-                    contentColor = if (chat.isMuted) colors.onSurfaceVariant else colors.onPrimary,
-                ) {
-                    RollingNumber(chat.unreadCount, style = LocalTextStyle.current.tabularNumbers())
-                }
+                UnreadBadge(chat.unreadCount, muted = chat.isMuted)
             }
         } else {
             null
