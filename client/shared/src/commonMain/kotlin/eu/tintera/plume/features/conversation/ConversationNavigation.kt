@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.navigation.ChatTarget
 import eu.tintera.plume.core.accounts.AccountSlot
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

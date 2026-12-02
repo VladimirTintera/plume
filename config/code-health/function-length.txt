@@ -12,7 +12,7 @@ client/shared/src/androidMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicke
 client/shared/src/androidMain/kotlin/eu/tintera/plume/core/webview/WidgetWebView.android.kt WidgetWebView 141
 client/shared/src/androidMain/kotlin/eu/tintera/plume/di/AppModule.android.kt platformModule 124
 client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/AppShell.kt ShellContent 237
-client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/AppShell.kt shellEntryProvider 1032
+client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/AppShell.kt shellEntryProvider 852
 client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/BubbleShell.kt BubbleContent 233
 client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/PaneScene.kt PaneSceneContent 101
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/adaptive/PaneCard.kt PaneCard 107

@@ -99,7 +99,7 @@ import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.resources.smartphone_24dp
 import eu.tintera.plume.resources.webapp_unsupported_text
 import eu.tintera.plume.resources.webapp_unsupported_title
-import eu.tintera.plume.features.conversation.ChatTarget
+import eu.tintera.plume.core.navigation.ChatTarget
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.close_24dp

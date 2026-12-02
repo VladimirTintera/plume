@@ -10,7 +10,7 @@ import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
-import eu.tintera.plume.features.conversation.ChatTarget
+import eu.tintera.plume.core.navigation.ChatTarget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

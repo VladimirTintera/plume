@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.navigation.ChatTarget
 import androidx.compose.foundation.layout.Box
 import eu.tintera.plume.resources.clear_history_all_topic_text
 import eu.tintera.plume.resources.clear_history_all_text

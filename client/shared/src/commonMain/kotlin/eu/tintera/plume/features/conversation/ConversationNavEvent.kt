@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.navigation.ChatTarget
 import eu.tintera.plume.core.telegram.AppScreen
 import eu.tintera.plume.core.telegram.InternalLink
 import eu.tintera.plume.core.telegram.PollComposerMode

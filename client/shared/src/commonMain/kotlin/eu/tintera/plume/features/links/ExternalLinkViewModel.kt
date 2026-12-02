@@ -27,7 +27,7 @@ import eu.tintera.plume.core.telegram.UnsupportedProxyException
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.UrlOpener
-import eu.tintera.plume.features.conversation.ChatTarget
+import eu.tintera.plume.core.navigation.ChatTarget
 import eu.tintera.plume.features.conversation.FolderInviteSheetState
 import eu.tintera.plume.features.conversation.InviteSheetState
 import eu.tintera.plume.features.conversation.WebAppRequest

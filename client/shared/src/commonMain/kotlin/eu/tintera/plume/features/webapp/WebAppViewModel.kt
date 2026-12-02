@@ -17,7 +17,7 @@ import eu.tintera.plume.core.telegram.WebAppRepository
 import eu.tintera.plume.core.telegram.WebAppTheme
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.UrlOpener
-import eu.tintera.plume.features.conversation.ChatTarget
+import eu.tintera.plume.core.navigation.ChatTarget
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.webapp_load_failed
 import eu.tintera.plume.resources.webapp_not_found

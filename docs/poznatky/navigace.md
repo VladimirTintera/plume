@@ -1040,22 +1040,36 @@ Obrazovka shellu je composable funkce v balíčku své funkce s anotací `@Shell
 (`core/navigation/ShellEntry.kt`); `entry` pro `NavDisplay` a registraci serializeru routy z ní
 při překladu vygeneruje procesor KSP `:client:navigation-processor` (`ShellEntryProcessor`).
 `AppShell` ji nevyjmenovává, jen volá vygenerované `chatsEntries(ShellChatsEntryScope(chatsStack))`.
-Od prosince 2026 pilotně podstránky profilu (úprava a co je nad ní), statistiky, místa, export
-a statistika chatu; zbytek `shellEntryProvider` se převádí po oblastech (roadmapa, „Zdraví kódu").
+Převedené: podstránky profilu (úprava a co je nad ní), statistiky, místa, export, statistika chatu
+(pilot, VladimirTintera/plume#273), konverzace, seznamy témat (skupiny, Uložených zpráv, přímých
+zpráv), kalendář a článek. Zbytek `shellEntryProvider` se převádí po oblastech (roadmapa,
+„Zdraví kódu").
 
 - **Proč KSP, ne ruční seznam ani Koin `getAll`:** zapomenutá obrazovka by v obou případech
   prošla překladem a spadla až při navigaci na ni (`entryProvider` je DSL, chybějící `entry`
   překladač nepozná). Procesor naopak zastaví překlad, když jsou pro tutéž routu dvě obrazovky,
   když parametr není `@Serializable` routa, funkce nemá přijímač nebo `@Composable`. Ověřeno
   sondami.
-- **Přijímač (`ChatsEntryScope`) je jediné, co obrazovka se zásobníkem smí**: `back`, `open`,
-  `chatGone`, `chatUpgraded`, `openMessage`. Rozhraní je v `core/navigation`, implementace
-  v `app/shell` nad pravidly `ChatsStack.kt` — obrazovky ve `features` na `app` nesahají a pravidla
-  zásobníku zůstávají na jednom otestovaném místě. Metoda přibude, až ji převáděná obrazovka
-  potřebuje.
-- **Metadata jsou jen parametry anotace** (role panelu, `ownSurface`, `headerOutside`). Scénu
-  doplní `shellEntryMetadata` podle routy: archivní `ChatBranchRoute` jde do `ARCHIVE_SCENE`, takže
-  táž obrazovka slouží oběma větvím.
+- **Přijímač (`ChatsEntryScope`) je jediné, co obrazovka se zásobníkem smí.** Rozhraní je
+  v `core/navigation`, implementace (`ShellChatsEntryScope`) v `app/shell` nad pravidly
+  `ChatsStack.kt` — obrazovky ve `features` na `app` nesahají a pravidla zásobníku zůstávají na
+  jednom otestovaném místě. Metoda přibude, až ji převáděná obrazovka potřebuje.
+  - **Metody nesou význam, ne operaci nad seznamem**: `openChat(from, target)`,
+    `closeConversation(route, sideBySide)`, `toggleProfile(owner)`, `switchAccount(…)`. Co z toho
+    plyne pro zásobník (větev, boční sloupec na široké ploše, seznam pod konverzací, `twoPane`
+    a `wide`), rozhoduje shell; obrazovka šířku okna nezná.
+  - **Typ v rozhraní musí být v `core`** (`verifyCoreLayering`): `ChatTarget` se proto přestěhoval
+    z `features/conversation` do `core/navigation`. Převod požadavků konverzace na routy
+    (`pollComposerRoute`, `webAppRoute`, …) je naopak u požadavků, ve `features/conversation/ConversationRoutes.kt`.
+  - **Pravidla zásobníku patří do `ChatsStack.kt`, ne do `AppShell`** (`openConversation`,
+    `openForum`, `switchSavedTopics`…), aby je implementace přijímače viděla a dala se testovat.
+- **Dlouhou obrazovku hlídá `verifyFunctionLength` i po přesunu**: konverzace má obrazovku
+  (`ConversationEntry`) a zvlášť sestavení `ConversationNavigation` (`conversationNavigation`),
+  jinak by funkce měla přes sto řádků kódu.
+- **Metadata jsou jen parametry anotace** (role panelu, `ownSurface`, `headerOutside`,
+  `chatScreen`). Scénu doplní `shellEntryMetadata` podle routy: archivní `ChatBranchRoute` jde do
+  `ARCHIVE_SCENE`, takže táž obrazovka slouží oběma větvím. Jediná role závislá na instanci je
+  vlákno komentářů v bočním sloupci (`ConversationRoute.beside` → Extra), řeší ji tamtéž.
 - **KSP běží pro každou platformu zvlášť** (`kspAndroid`, `kspJvm`, `kspIosArm64`,
   `kspIosSimulatorArm64` v `client/shared/build.gradle.kts`) a generuje `actual` k ručně psaným
   `expect` (`chatsEntries` v `app/shell/ChatsEntries.kt`, `registerShellEntryRoutes`
