@@ -5120,6 +5120,8 @@
     <string name="tv_video_quality_title">Video quality</string>
     <string name="tv_video_downloading_whole">This video can't play while downloading. Downloading it whole… %1$d %</string>
     <string name="tv_seek_confirm_hint">OK to jump · Back to cancel</string>
+    <string name="tv_seek_delta_back">−%1$s</string>
+    <string name="tv_seek_delta_forward">+%1$s</string>
     <string name="tv_video_sender_day">%1$s · %2$s</string>
     <string name="tv_player_more">More options</string>
     <string name="tv_player_previous">Previous</string>
