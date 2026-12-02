@@ -42,7 +42,6 @@ import eu.tintera.plume.resources.connection_connecting
 import eu.tintera.plume.resources.error_24dp
 import eu.tintera.plume.resources.media_video_playback_failed
 import eu.tintera.plume.resources.tv_seek_confirm_hint
-import eu.tintera.plume.resources.tv_time_chapter
 import eu.tintera.plume.resources.tv_video_downloading_whole
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -257,14 +256,7 @@ private fun BoxScope.PlayerChrome(
             chapters = chapters,
             endsAt = endsAtLabel(item.positionMs, item.durationMs, playback.speed),
             onCaptionTruncated = { item.captionTruncated = it },
-            scrub = item.scrubMs?.let { at ->
-                {
-                    // V náhledu přetáčení i název kapitoly, kam se skočí.
-                    val title = chapters.chapterAt(at)?.title?.takeIf { it.isNotBlank() }
-                    val label = title?.let { stringResource(Res.string.tv_time_chapter, at.asClock(), it) } ?: at.asClock()
-                    SeekPreview(storyboard, at, label, hint = seekHint)
-                }
-            },
+            scrub = item.scrubMs?.let { at -> { ScrubPreview(item, storyboard, chapters, at, seekHint) } },
             actions = if (!ui.actionsOpen) null else {
                 {
                     val next = item.upNext ?: request.next()
