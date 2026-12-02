@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.adaptive.paneHeaderOutside
 import eu.tintera.plume.core.adaptive.PaneHeader
 import eu.tintera.plume.core.adaptive.PaneBandActions
@@ -38,7 +39,6 @@ import eu.tintera.plume.core.ui.RollingNumber
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,8 +52,6 @@ import eu.tintera.plume.resources.chat_calendar_stats_average
 import eu.tintera.plume.resources.chat_calendar_stats_busiest
 import eu.tintera.plume.resources.chat_calendar_stats_streak
 import eu.tintera.plume.resources.chat_calendar_today
-import eu.tintera.plume.resources.arrow_back_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.core.ui.LocalPanesSideBySide
 import eu.tintera.plume.resources.conversation_search_clear
 import eu.tintera.plume.resources.person_search_24dp
@@ -286,9 +284,7 @@ private fun ColumnScope.ChatCalendarContent(
                     // Vedle konverzace je kalendář boční panel: zavírá ho přepínač v její hlavičce
                     // (`ProfilePaneButton`), vlastní ✕ nemá. Na telefonu je to obrazovka se šipkou zpět.
                     if (closeIsBack) {
-                        IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onClose)
                     }
                 }
             },

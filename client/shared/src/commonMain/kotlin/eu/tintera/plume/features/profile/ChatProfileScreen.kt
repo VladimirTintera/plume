@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.groupRowBackground
 import eu.tintera.plume.features.webapp.BotLocationRow
 import eu.tintera.plume.features.webapp.rememberBotLocation
@@ -227,8 +228,6 @@ import eu.tintera.plume.resources.apps_24dp
 import eu.tintera.plume.resources.channel_direct_message
 import eu.tintera.plume.resources.direct_topics_subtitle
 import eu.tintera.plume.resources.mail_24dp
-import eu.tintera.plume.resources.arrow_back_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.invite_members
 import eu.tintera.plume.resources.invite_subscribers
 import eu.tintera.plume.resources.notifications_24dp
@@ -476,9 +475,7 @@ fun ChatProfileScreen(
                             WindowControlsSpace {
                                 // Boční panel v pásu zavírá přepínač panelu, šipku nemá.
                                 if (!paneRoot && !inPaneBand()) {
-                                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                                        Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                                    }
+                                    BackButton(onBack)
                                 }
                             }
                         },

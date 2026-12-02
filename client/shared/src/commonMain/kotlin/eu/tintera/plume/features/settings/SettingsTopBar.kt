@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -7,9 +8,6 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,11 +22,6 @@ import androidx.compose.ui.unit.Dp
 import eu.tintera.plume.core.adaptive.isWindowHeightCompact
 import eu.tintera.plume.core.ui.LocalPanesSideBySide
 import eu.tintera.plume.core.ui.AccountBadgeAction
-import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
-import eu.tintera.plume.resources.common_back
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
 
@@ -78,12 +71,7 @@ internal fun SettingsTopBar(
 ) {
     val navigationIcon: @Composable () -> Unit = {
         if (onBack != null) {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    painterResource(Res.drawable.arrow_back_24dp),
-                    contentDescription = stringResource(Res.string.common_back),
-                )
-            }
+            BackButton(onBack)
         }
     }
     val colors = TopAppBarDefaults.topAppBarColors(

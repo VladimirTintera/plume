@@ -150,9 +150,7 @@ import eu.tintera.plume.resources.chat_folder_share_delete_body
 import eu.tintera.plume.resources.chat_folder_shared_only_chosen
 import eu.tintera.plume.resources.link_24dp
 import eu.tintera.plume.resources.share_24dp
-import androidx.compose.material3.Button
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.foundation.layout.heightIn
 import eu.tintera.plume.core.ui.CheckableChatRows
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.content_copy_24dp
@@ -234,12 +232,8 @@ fun ChatFolderEditScreen(viewModel: ChatFolderEditViewModel, onBack: () -> Unit,
                             Icon(painterResource(Res.drawable.delete_24dp), contentDescription = stringResource(Res.string.chat_folder_delete))
                         }
                     }
-                    if (state.saving) {
-                        LoadingIndicator(Modifier.padding(horizontal = 12.dp))
-                    } else {
-                        SaveActionButton(onClick = viewModel::save, enabled = state.changed && !state.loading) {
-                            Text(stringResource(Res.string.chat_folder_save))
-                        }
+                    SaveActionButton(onClick = viewModel::save, enabled = state.changed && !state.loading, busy = state.saving) {
+                        Text(stringResource(Res.string.chat_folder_save))
                     }
                 },
             )

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.adaptive.paneHeaderContainerColor
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -53,7 +53,6 @@ import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.conversation_search_list
 import eu.tintera.plume.resources.format_list_bulleted_24dp
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.close_24dp
 import eu.tintera.plume.resources.conversation_jump_to_date
 import eu.tintera.plume.resources.conversation_search
@@ -141,12 +140,7 @@ internal fun InChatSearchTopBar(
                 leading = {
                     // Zpět je UVNITŘ pilulky, jako v rozbaleném hledání seznamu chatů: zavírá
                     // hledání, ne obrazovku, takže patří k němu.
-                    IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            painterResource(Res.drawable.arrow_back_24dp),
-                            contentDescription = stringResource(Res.string.conversation_search_close),
-                        )
-                    }
+                    BackButton(onClick = onClose, contentDescription = stringResource(Res.string.conversation_search_close))
                 },
                 prefix = {
                     // Vybraný člen je čip před polem: je vidět, že se hledá jen v jeho zprávách,

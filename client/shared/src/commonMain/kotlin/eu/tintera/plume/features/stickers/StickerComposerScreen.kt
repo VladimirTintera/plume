@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stickers
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.adaptive.isWindowHeightCompact
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -25,8 +26,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -70,8 +69,6 @@ import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.features.conversation.PhotoMarkupEditor
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.sticker_done
 import eu.tintera.plume.resources.edit_24dp
 import eu.tintera.plume.resources.sticker_24dp
@@ -150,9 +147,7 @@ fun StickerComposerScreen(viewModel: StickerComposerViewModel, onBack: () -> Uni
                 title = { Text(stringResource(Res.string.sticker_new_title)) },
                 navigationIcon = {
                     WindowControlsSpace {
-                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onBack)
                     }
                 },
                 actions = { WindowControlsEndSpace() },

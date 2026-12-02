@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.downloads
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.accounts.AccountTopAppBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,9 +60,7 @@ import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.close_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.description_24dp
 import eu.tintera.plume.resources.download_24dp
@@ -181,9 +180,7 @@ internal fun DownloadsScreen(
                 showAccount = sources.size == 1,
                 title = { Text(stringResource(Res.string.downloads_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                    }
+                    BackButton(onBack)
                 },
                 actions = {
                     // Pozastavit / pokračovat vše: jen když se něco stahuje.

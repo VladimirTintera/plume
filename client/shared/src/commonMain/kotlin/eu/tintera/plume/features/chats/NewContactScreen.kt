@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.foundation.layout.Arrangement
 import eu.tintera.plume.core.ui.SaveActionButton
@@ -9,13 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -39,14 +35,11 @@ import eu.tintera.plume.core.ui.PhoneField
 import eu.tintera.plume.core.ui.reject
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.edit_profile_first_name
 import eu.tintera.plume.resources.edit_profile_last_name
 import eu.tintera.plume.resources.new_chat_new_contact
 import eu.tintera.plume.resources.new_contact_add
 import eu.tintera.plume.resources.new_contact_help
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
@@ -84,18 +77,12 @@ fun NewContactScreen(
                 title = { Text(stringResource(Res.string.new_chat_new_contact)) },
                 navigationIcon = {
                     WindowControlsSpace {
-                        IconButton(onClick = onBack, enabled = !viewModel.adding, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onClick = onBack, enabled = !viewModel.adding)
                     }
                 },
                 actions = {
-                    if (viewModel.adding) {
-                        LoadingIndicator(Modifier.padding(end = 12.dp).size(40.dp))
-                    } else {
-                        SaveActionButton(onClick = viewModel::add, enabled = viewModel.canAdd) {
-                            Text(stringResource(Res.string.new_contact_add))
-                        }
+                    SaveActionButton(onClick = viewModel::add, enabled = viewModel.canAdd, busy = viewModel.adding) {
+                        Text(stringResource(Res.string.new_contact_add))
                     }
                     WindowControlsEndSpace()
                 },

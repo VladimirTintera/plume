@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.media
 
+import eu.tintera.plume.core.ui.BackButton
 import kotlinx.datetime.TimeZone
 import eu.tintera.plume.core.files.savedFileName
 import eu.tintera.plume.core.ui.rememberFileState
@@ -67,8 +68,6 @@ import eu.tintera.plume.core.ui.KeepScreenOn
 import eu.tintera.plume.core.ui.statusBarArea
 import eu.tintera.plume.core.ui.toggle
 import eu.tintera.plume.resources.lock_24dp
-import eu.tintera.plume.resources.common_back
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.lock_open_24dp
 import eu.tintera.plume.resources.media_lock_controls
 import eu.tintera.plume.resources.media_rotate_screen
@@ -170,10 +169,8 @@ import eu.tintera.plume.core.ui.photoKey
 import eu.tintera.plume.core.ui.sharedNavElement
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.video.VideoSurface
-import eu.tintera.plume.core.video.StreamingSource
 import eu.tintera.plume.core.video.streamOriginalVideo
 import eu.tintera.plume.core.video.videoStreamingSupported
-import kotlinx.coroutines.flow.MutableStateFlow
 import eu.tintera.plume.core.video.rememberVideoPlayer
 import eu.tintera.plume.core.video.rememberPictureInPicture
 import androidx.lifecycle.Lifecycle
@@ -1587,16 +1584,7 @@ private fun BoxScope.VideoTopControls(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!locked) {
-                IconButton(
-                    onClick = header.onBack,
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        painterResource(Res.drawable.arrow_back_24dp),
-                        contentDescription = stringResource(Res.string.common_back),
-                    )
-                }
+                BackButton(onClick = header.onBack, colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White))
                 Box(Modifier.weight(1f).padding(start = 4.dp, end = 8.dp)) { header.title() }
             } else {
                 Spacer(Modifier.weight(1f))

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.webapp
 
+import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.FilledTonalIconButton
 import eu.tintera.plume.resources.webapp_location_title
@@ -44,7 +45,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -227,9 +227,7 @@ fun WebAppScreen(
                     navigationIcon = {
                         WindowControlsSpace {
                             if (state.backVisible) {
-                                IconButton(onClick = viewModel::back, shapes = IconButtonDefaults.shapes()) {
-                                    Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                                }
+                                BackButton(viewModel::back)
                             } else {
                                 IconButton(onClick = viewModel::requestClose, shapes = IconButtonDefaults.shapes()) {
                                     Icon(painterResource(Res.drawable.close_24dp), contentDescription = stringResource(Res.string.common_close))

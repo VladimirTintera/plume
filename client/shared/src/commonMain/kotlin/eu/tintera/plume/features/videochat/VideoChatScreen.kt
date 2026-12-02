@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.videochat
 
+import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -58,8 +58,6 @@ import eu.tintera.plume.features.calls.AudioOutputButton
 import eu.tintera.plume.features.calls.HangUpButton
 import eu.tintera.plume.features.calls.LabeledButton
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.front_hand_24dp
 import eu.tintera.plume.resources.mic_24dp
 import eu.tintera.plume.resources.mic_off_24dp
@@ -139,9 +137,7 @@ fun VideoChatScreen(viewModel: VideoChatViewModel, onBack: () -> Unit) {
                 },
                 navigationIcon = {
                     WindowControlsSpace {
-                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onBack)
                     }
                 },
                 actions = { WindowControlsEndSpace() },

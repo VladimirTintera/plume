@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stories
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.adaptive.isWindowHeightCompact
 import eu.tintera.plume.resources.story_cover_title
@@ -30,10 +31,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShapeDefaults
@@ -77,11 +74,9 @@ import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.features.chats.NewChatViewModel
 import eu.tintera.plume.features.chats.groupMemberCandidates
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.chats_search_section_chats
 import eu.tintera.plume.resources.chats_search_section_global
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.new_chat_contacts
 import eu.tintera.plume.resources.new_chat_search
 import eu.tintera.plume.resources.story_audience_contacts
@@ -105,7 +100,6 @@ import eu.tintera.plume.resources.story_close_friends_title
 import eu.tintera.plume.resources.story_video_preparing
 import eu.tintera.plume.resources.story_video_trimmed
 import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import eu.tintera.plume.core.ui.SwitchListItem
@@ -198,18 +192,12 @@ fun StoryComposerScreen(
                 },
                 navigationIcon = {
                     WindowControlsSpace {
-                        IconButton(onClick = onBack, enabled = !state.posting, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onClick = onBack, enabled = !state.posting)
                     }
                 },
                 actions = {
-                    if (state.posting) {
-                        LoadingIndicator(Modifier.padding(end = 12.dp).size(40.dp))
-                    } else {
-                        SaveActionButton(onClick = viewModel::post, enabled = true) {
-                            Text(stringResource(if (viewModel.edit != null) Res.string.story_edit_save else Res.string.story_post))
-                        }
+                    SaveActionButton(onClick = viewModel::post, enabled = true, busy = state.posting) {
+                        Text(stringResource(if (viewModel.edit != null) Res.string.story_edit_save else Res.string.story_post))
                     }
                     WindowControlsEndSpace()
                 },

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stories
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.accounts.AccountTopAppBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,6 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -38,9 +37,7 @@ import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.features.profile.ProfileStories
 import eu.tintera.plume.features.profile.ProfileStoriesGrid
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.check_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.my_stories_archive
 import eu.tintera.plume.resources.my_stories_archive_empty
 import eu.tintera.plume.resources.my_stories_failed
@@ -177,9 +174,7 @@ fun MyStoriesScreen(
             AccountTopAppBar(
                 title = { Text(stringResource(Res.string.my_stories_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                    }
+                    BackButton(onBack)
                 },
             )
         },

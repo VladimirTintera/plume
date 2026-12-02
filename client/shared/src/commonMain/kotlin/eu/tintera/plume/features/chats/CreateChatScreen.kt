@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,7 +11,6 @@ import eu.tintera.plume.features.profile.EmojiPhotoPreview
 import eu.tintera.plume.features.profile.EmojiPhotoSheet
 import eu.tintera.plume.resources.mood_24dp
 import eu.tintera.plume.resources.emoji_photo_open
-import androidx.compose.material3.IconButtonDefaults
 import eu.tintera.plume.core.ui.SaveActionButton
 import eu.tintera.plume.core.ui.FormTextField
 import androidx.compose.material3.ButtonDefaults
@@ -24,7 +24,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -35,8 +34,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -72,9 +69,7 @@ import eu.tintera.plume.core.ui.PhotoCropOverlay
 import eu.tintera.plume.core.ui.rememberAttachmentPicker
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.campaign_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.common_close
 import eu.tintera.plume.resources.create_channel_created
 import eu.tintera.plume.resources.create_channel_help
@@ -174,22 +169,12 @@ fun CreateChatScreen(
                     title = { Text(stringResource(if (channel) Res.string.new_chat_new_channel else Res.string.new_chat_new_group)) },
                     navigationIcon = {
                         WindowControlsSpace {
-                            IconButton(
-                                onClick = onBack,
-                                enabled = !viewModel.creating,
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                            }
+                            BackButton(onClick = onBack, enabled = !viewModel.creating)
                         }
                     },
                     actions = {
-                        if (viewModel.creating) {
-                            LoadingIndicator(Modifier.padding(end = 12.dp).size(40.dp))
-                        } else {
-                            SaveActionButton(onClick = viewModel::create, enabled = viewModel.canCreate) {
-                                Text(stringResource(Res.string.create_chat_create))
-                            }
+                        SaveActionButton(onClick = viewModel::create, enabled = viewModel.canCreate, busy = viewModel.creating) {
+                            Text(stringResource(Res.string.create_chat_create))
                         }
                         WindowControlsEndSpace()
                     },

@@ -1,10 +1,9 @@
 package eu.tintera.plume.features.stories
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.resources.story_album_reorder_stories
 import eu.tintera.plume.resources.profile_story_album_empty
-import eu.tintera.plume.resources.common_back
-import eu.tintera.plume.resources.arrow_back_24dp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.ShapeDefaults
@@ -342,9 +341,7 @@ private fun AlbumStoriesReorder(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp),
         ) {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                Icon(painterResource(Res.drawable.arrow_back_24dp), stringResource(Res.string.common_back))
-            }
+            BackButton(onBack)
             SheetTitle(title, maxLines = 1, modifier = Modifier.weight(1f))
             if (!stories.isNullOrEmpty()) {
                 TextButton(onClick = { onDone(order.map { it.storyId }) }, shapes = ButtonDefaults.shapes()) {

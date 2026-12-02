@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.lockedchats
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.UnreadBadge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,8 +43,6 @@ import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.lock_24dp
 import eu.tintera.plume.resources.lock_open_24dp
 import eu.tintera.plume.resources.locked_chats_empty
@@ -83,9 +82,7 @@ fun LockedChatsScreen(
             AccountTopAppBar(
                 title = { Text(stringResource(Res.string.locked_chats_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                    }
+                    BackButton(onBack)
                 },
                 actions = {
                     if (unlocked) {

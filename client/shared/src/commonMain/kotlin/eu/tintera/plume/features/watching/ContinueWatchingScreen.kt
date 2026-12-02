@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.watching
 
+import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,10 +57,8 @@ import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.chat_24dp
 import eu.tintera.plume.resources.close_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.continue_watching_empty
 import eu.tintera.plume.resources.continue_watching_empty_title
 import eu.tintera.plume.resources.continue_watching_progress
@@ -116,9 +115,7 @@ internal fun ContinueWatchingScreen(
             AccountTopAppBar(
                 title = { Text(stringResource(Res.string.continue_watching_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                    }
+                    BackButton(onBack)
                 },
             )
         },

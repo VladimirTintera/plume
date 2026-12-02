@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.forum
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.TopicListTitle
 import eu.tintera.plume.core.ui.TopicListRow
 import eu.tintera.plume.core.ui.TopicListRowLeadingSize
@@ -104,10 +105,8 @@ import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.chats_draft_prefix
 import eu.tintera.plume.resources.chats_muted
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.forum_24dp
 import eu.tintera.plume.resources.forum_topic_closed
 import eu.tintera.plume.resources.forum_topics_empty
@@ -227,9 +226,7 @@ fun ForumTopicsScreen(
                 },
                 navigationIcon = {
                     WindowControlsSpace {
-                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onBack)
                     }
                 },
                 actions = {
