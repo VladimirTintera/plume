@@ -754,6 +754,8 @@ data class BookmarksRoute(override val slot: AccountSlot, val chatId: Long? = nu
 val NavSavedStateConfiguration: SavedStateConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
+            // Routy obrazovek s `@ShellEntry` registruje vygenerovaný kód.
+            registerShellEntryRoutes()
             subclass(ChatsRoute::class, ChatsRoute.serializer())
             subclass(SettingsRoute::class, SettingsRoute.serializer())
             subclass(SettingsSectionRoute::class, SettingsSectionRoute.serializer())
@@ -792,18 +794,7 @@ val NavSavedStateConfiguration: SavedStateConfiguration = SavedStateConfiguratio
             subclass(ChatProfileRoute::class, ChatProfileRoute.serializer())
             subclass(ChatCalendarRoute::class, ChatCalendarRoute.serializer())
             subclass(InstantViewRoute::class, InstantViewRoute.serializer())
-            subclass(EditChatRoute::class, EditChatRoute.serializer())
-            subclass(MemberRightsRoute::class, MemberRightsRoute.serializer())
-            subclass(InviteLinksRoute::class, InviteLinksRoute.serializer())
-            subclass(JoinRequestsRoute::class, JoinRequestsRoute.serializer())
-            subclass(RemovedMembersRoute::class, RemovedMembersRoute.serializer())
-            subclass(EventLogRoute::class, EventLogRoute.serializer())
-            subclass(ChatStatisticsRoute::class, ChatStatisticsRoute.serializer())
-            subclass(ChatInsightsRoute::class, ChatInsightsRoute.serializer())
-            subclass(ChatPlacesRoute::class, ChatPlacesRoute.serializer())
-            subclass(ChatExportRoute::class, ChatExportRoute.serializer())
             subclass(ChannelDigestRoute::class, ChannelDigestRoute.serializer())
-            subclass(PostStatisticsRoute::class, PostStatisticsRoute.serializer())
             subclass(MediaRoute::class, MediaRoute.serializer())
             subclass(StoriesRoute::class, StoriesRoute.serializer())
             subclass(StickerComposerRoute::class, StickerComposerRoute.serializer())

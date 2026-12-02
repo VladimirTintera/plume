@@ -1868,6 +1868,11 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   `#`/`@`/zkratek (`Hashtags`, `Mentions`, `TextShortcuts`).
 - **Dvojí komponenty** z `component-names.txt`: `ConfirmDialog` v `DevicesSettings` vedle
   `core/ui`, `LinkRow` 4×, `InfoRow`, `SectionHeader` a `LoadMoreAtEnd` 3×.
+- **Zbytek `shellEntryProvider` převést na `@ShellEntry`** (pilot: podstránky profilu,
+  statistiky, místa, export; `docs/poznatky/navigace.md`, „Obrazovky přes @ShellEntry"). Po
+  oblastech: konverzace a témata, profil a seznamy z menu účtu, prohlížeč a obrazovky přes celou
+  plochu, sheety, Nastavení (vlastní přijímač). Až nezbude ruční `entry`, může procesor hlásit
+  i `@Serializable` routu bez obrazovky a ruční seznam v `NavSavedStateConfiguration` zmizí.
 - **Rozdělit největší soubory**: `TdlConversationRepository` (5 000 řádků), `ConversationRepository`
   (3 400, z větší části doménové typy), `AppShell` (2 950, roste s každou obrazovkou),
   `TdlChatRepository`, `ConversationViewModel`, `MessageFrame`. Z funkcí (`function-length.txt`)

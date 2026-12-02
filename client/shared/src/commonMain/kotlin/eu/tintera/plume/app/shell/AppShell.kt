@@ -17,21 +17,12 @@ import eu.tintera.plume.core.navigation.AccountRoute
 import eu.tintera.plume.core.accounts.LocalAccount
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.features.stories.StoryEditTarget
-import eu.tintera.plume.features.profile.EventLogScreen
-import eu.tintera.plume.core.navigation.ChatStatisticsRoute
 import eu.tintera.plume.core.navigation.PostStatisticsRoute
-import eu.tintera.plume.features.statistics.ChatStatisticsScreen
-import eu.tintera.plume.features.statistics.PostStatisticsScreen
-import eu.tintera.plume.core.navigation.EventLogRoute
 import eu.tintera.plume.features.forward.ShareContactScreen
 import eu.tintera.plume.core.navigation.ShareContactRoute
 import eu.tintera.plume.core.navigation.AddMembersRoute
 import eu.tintera.plume.features.profile.AddMembersScreen
-import eu.tintera.plume.features.profile.JoinRequestsScreen
-import eu.tintera.plume.features.profile.InviteLinksScreen
 import eu.tintera.plume.core.navigation.JoinRequestsRoute
-import eu.tintera.plume.core.navigation.RemovedMembersRoute
-import eu.tintera.plume.core.navigation.InviteLinksRoute
 import eu.tintera.plume.features.settings.EditProfileScreen
 import eu.tintera.plume.core.navigation.AddBotToGroupRoute
 import eu.tintera.plume.core.navigation.SwitchInlineRoute
@@ -90,20 +81,14 @@ import eu.tintera.plume.features.conversation.SwitchInlinePick
 import eu.tintera.plume.features.conversation.SwitchInlinePickerScreen
 import eu.tintera.plume.features.conversation.ConversationSearchRequests
 import eu.tintera.plume.features.profile.ChatProfileScreen
-import eu.tintera.plume.features.profile.EditChatScreen
-import eu.tintera.plume.features.profile.RemovedMembersScreen
-import eu.tintera.plume.features.profile.MemberRightsScreen
 import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatInsightsRoute
 import eu.tintera.plume.core.navigation.ChatPlacesRoute
 import eu.tintera.plume.core.navigation.ChatExportRoute
-import eu.tintera.plume.features.chatexport.ChatExportScreen
-import eu.tintera.plume.features.places.ChatPlacesScreen
 import eu.tintera.plume.core.navigation.GalleryRoute
 import eu.tintera.plume.features.gallery.GalleryScreen
 import eu.tintera.plume.core.navigation.ChannelDigestRoute
 import eu.tintera.plume.features.digest.ChannelDigestScreen
-import eu.tintera.plume.features.chatinsights.ChatInsightsScreen
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.core.ui.LocalArticleMediaFlight
@@ -281,7 +266,6 @@ import eu.tintera.plume.features.chats.NewContactScreen
 import eu.tintera.plume.features.chats.NewGroupMembersScreen
 import eu.tintera.plume.features.chats.CreateChatScreen
 import eu.tintera.plume.features.conversation.ConversationPlaceholder
-import eu.tintera.plume.features.conversation.ChatTarget
 import eu.tintera.plume.features.conversation.ConversationNavigation
 import eu.tintera.plume.features.conversation.ConversationScreen
 import eu.tintera.plume.features.forward.ForwardScreen
@@ -896,6 +880,9 @@ private fun shellEntryProvider(
     navigation: AppNavigation,
 ): (NavKey) -> NavEntry<NavKey> = entryProvider {
 
+    // Obrazovky s `@ShellEntry` ve `features` (vygenerované, viz `ChatsEntries.kt`).
+    chatsEntries(ShellChatsEntryScope(chatsStack))
+
     entry<ChatsRoute>(
         metadata = Panes.list() + ChatListMetadata,
     ) {
@@ -1502,54 +1489,6 @@ private fun shellEntryProvider(
         }
     }
 
-    // Úprava se vrší nad profil, ve třetím panelu ho nahradí.
-    entry<EditChatRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        val slot = LocalAccount.current.slot
-        EditChatScreen(
-            viewModel = koinViewModel(key = "edit-chat-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-            onOpenInviteLinks = { chatsStack.addOnce(InviteLinksRoute(slot, route.chatId, archive = route.archive)) },
-            onOpenJoinRequests = { chatsStack.addOnce(JoinRequestsRoute(slot, route.chatId, archive = route.archive)) },
-            onOpenRemoved = { banned -> chatsStack.addOnce(RemovedMembersRoute(slot, route.chatId, banned, archive = route.archive)) },
-            onOpenEventLog = { chatsStack.addOnce(EventLogRoute(slot, route.chatId, archive = route.archive)) },
-            onOpenStatistics = { chatsStack.addOnce(ChatStatisticsRoute(slot, route.chatId, archive = route.archive)) },
-            onDeleted = { chatsStack.closeChat(route.slot, route.chatId) },
-            onUpgraded = { old, new -> chatsStack.replaceUpgradedChat(route.slot, old, new) },
-        )
-    }
-
-    // Pozvánky a žádosti se vrší nad úpravu, taky ve třetím panelu.
-    entry<InviteLinksRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        InviteLinksScreen(
-            viewModel = koinViewModel(key = "invite-links-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<JoinRequestsRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        JoinRequestsScreen(
-            viewModel = koinViewModel(key = "join-requests-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<EventLogRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        EventLogScreen(
-            viewModel = koinViewModel(key = "event-log-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    // Statistiky se vrší nad úpravu, statistika příspěvku nad ně nebo nad konverzaci.
-    entry<ChatStatisticsRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        val slot = LocalAccount.current.slot
-        ChatStatisticsScreen(
-            viewModel = koinViewModel(key = "chat-statistics-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-            onOpenPost = { messageId -> chatsStack.addOnce(PostStatisticsRoute(slot, route.chatId, messageId, archive = route.archive)) },
-        )
-    }
-
     // Přehled kanálů: seznam vlevo, kanál vedle (jako ostatní obrazovky z menu účtu).
     entry<ChannelDigestRoute>(metadata = Panes.list()) { route ->
         ChannelDigestScreen(
@@ -1557,70 +1496,6 @@ private fun shellEntryProvider(
             onBack = { chatsStack.remove(route) },
             onOpenChannel = { chatId -> chatsStack.openConversation(route.slot, chatId) },
             onOpenAiSettings = { navigation.openAiSettings(route.slot) },
-        )
-    }
-
-    entry<ChatPlacesRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        ChatPlacesScreen(
-            viewModel = koinViewModel(key = "chat-places-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<ChatExportRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        ChatExportScreen(
-            viewModel = koinViewModel(key = "chat-export-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<ChatInsightsRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        ChatInsightsScreen(
-            viewModel = koinViewModel(key = "chat-insights-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<PostStatisticsRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        val slot = LocalAccount.current.slot
-        PostStatisticsScreen(
-            viewModel = koinViewModel(
-                key = "post-statistics-${route.chatId}-${route.messageId}",
-                parameters = { parametersOf(route.chatId, route.messageId) },
-            ),
-            onBack = { chatsStack.pop(route) },
-            onOpenMessage = { chatId, messageId -> chatsStack.openTarget(slot, ChatTarget(chatId, messageId), archive = route.archive) },
-        )
-    }
-
-    /*
-     * Omezení a vyhození se vrší nad úpravu. Klíč nese i druh seznamu: ViewModel se cachuje
-     * podle klíče a Koin u cachované instance ignoruje nové parametry.
-     */
-    entry<RemovedMembersRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        val slot = LocalAccount.current.slot
-        RemovedMembersScreen(
-            viewModel = koinViewModel(
-                key = "removed-members-${route.chatId}-${route.banned}",
-                parameters = { parametersOf(route.chatId, route.banned) },
-            ),
-            onBack = { chatsStack.pop(route) },
-            onOpenRestriction = { userId -> chatsStack.addOnce(MemberRightsRoute(slot, route.chatId, userId, admin = false, archive = route.archive)) },
-        )
-    }
-
-    /*
-     * Práva člena se vrší nad profil stejně jako úprava skupiny a ve třetím panelu ho
-     * nahradí. Klíč nese i `userId` a druh práv: ViewModel se cachuje
-     * podle klíče a Koin u cachované instance ignoruje nové parametry.
-     */
-    entry<MemberRightsRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        MemberRightsScreen(
-            viewModel = koinViewModel(
-                key = "member-rights-${route.chatId}-${route.userId}-${route.admin}",
-                parameters = { parametersOf(route.chatId, route.userId, route.admin) },
-            ),
-            onBack = { chatsStack.pop(route) },
         )
     }
 
@@ -2410,10 +2285,6 @@ private fun Modifier.listPaneInsets(twoPane: Boolean): Modifier =
  * by v dvoupanelovém rozvržení archiv sdílel scénu s hlavním seznamem a pravý panel by ukazoval
  * cizí otevřenou konverzaci z hlavního seznamu.
  */
-private const val ARCHIVE_SCENE = "archive"
-
-/** Scéna panelů větve, do které [this] patří: archiv má vlastní list-detail scénu ([ARCHIVE_SCENE]). */
-private val ChatBranchRoute.sceneKey: Any get() = if (archive) ARCHIVE_SCENE else Unit
 
 /**
  * Klíč scény list-detail pro nastavení.
@@ -2485,7 +2356,6 @@ private fun pollComposerRoute(slot: AccountSlot, chatId: Long, request: PollComp
     quoteText = request.quote?.text,
     quotePosition = request.quote?.position ?: 0,
 )
-
 
 /**
  * Zobrazit zprávu [messageId] z prohlížeče [route] v konverzaci: prohlížeč se zavře a konverzace

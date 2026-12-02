@@ -1034,6 +1034,47 @@ Soukromí → Dvoufázové ověření → zpět: o 16 dp). Insety v tom nebyly.
   kolem `rememberNavBackStack`: uložený stav se s jinou verzí nenajde a začne se od kořene. Bez
   toho by obnova po aktualizaci skončila výjimkou (chybějící povinné pole).
 
+### Obrazovky přes @ShellEntry
+
+Obrazovka shellu je composable funkce v balíčku své funkce s anotací `@ShellEntry`
+(`core/navigation/ShellEntry.kt`); `entry` pro `NavDisplay` a registraci serializeru routy z ní
+při překladu vygeneruje procesor KSP `:client:navigation-processor` (`ShellEntryProcessor`).
+`AppShell` ji nevyjmenovává, jen volá vygenerované `chatsEntries(ShellChatsEntryScope(chatsStack))`.
+Od prosince 2026 pilotně podstránky profilu (úprava a co je nad ní), statistiky, místa, export
+a statistika chatu; zbytek `shellEntryProvider` se převádí po oblastech (roadmapa, „Zdraví kódu").
+
+- **Proč KSP, ne ruční seznam ani Koin `getAll`:** zapomenutá obrazovka by v obou případech
+  prošla překladem a spadla až při navigaci na ni (`entryProvider` je DSL, chybějící `entry`
+  překladač nepozná). Procesor naopak zastaví překlad, když jsou pro tutéž routu dvě obrazovky,
+  když parametr není `@Serializable` routa, funkce nemá přijímač nebo `@Composable`. Ověřeno
+  sondami.
+- **Přijímač (`ChatsEntryScope`) je jediné, co obrazovka se zásobníkem smí**: `back`, `open`,
+  `chatGone`, `chatUpgraded`, `openMessage`. Rozhraní je v `core/navigation`, implementace
+  v `app/shell` nad pravidly `ChatsStack.kt` — obrazovky ve `features` na `app` nesahají a pravidla
+  zásobníku zůstávají na jednom otestovaném místě. Metoda přibude, až ji převáděná obrazovka
+  potřebuje.
+- **Metadata jsou jen parametry anotace** (role panelu, `ownSurface`, `headerOutside`). Scénu
+  doplní `shellEntryMetadata` podle routy: archivní `ChatBranchRoute` jde do `ARCHIVE_SCENE`, takže
+  táž obrazovka slouží oběma větvím.
+- **KSP běží pro každou platformu zvlášť** (`kspAndroid`, `kspJvm`, `kspIosArm64`,
+  `kspIosSimulatorArm64` v `client/shared/build.gradle.kts`) a generuje `actual` k ručně psaným
+  `expect` (`chatsEntries` v `app/shell/ChatsEntries.kt`, `registerShellEntryRoutes`
+  v `ShellEntry.kt`) — vzor Room pro KMP. KSP nad `commonMain` by byl jeden běh, ale potřebuje
+  přeložit společná metadata závislostí a `:client:core` se tak nepřeloží: `FileSystem.SYSTEM`
+  okio ve společném kódu nemá (okio umí i JS). Ověřeno pokusem.
+- **`expect` se hledají přes `getDeclarationsFromPackage`, ne `getAllFiles`.** Při inkrementálním
+  překladu dostane procesor jen změněné soubory; s `getAllFiles` nenašel nezměněné `expect`
+  a hlásil, že chybí. Soubory s `expect` jsou proto i mezi vstupy agregovaného výstupu. Ověřeno
+  změnou jednoho souboru s obrazovkami i nesouvisejícího souboru: výstup drží všechny obrazovky.
+- **Nová oblast zásobníku** (Nastavení, sheety) = nové rozhraní přijímače v `core/navigation`,
+  `internal expect fun EntryProviderScope<NavKey>.<x>Entries(scope: …)` v `app/shell` a jeho
+  volání v `shellEntryProvider`. Bez `expect` procesor obrazovky na tom přijímači odmítne.
+- **Routa s `@ShellEntry` do ručního seznamu v `NavSavedStateConfiguration` nepatří** — byla by
+  registrovaná dvakrát a modul serializerů by spadl už při startu aplikace.
+- Ověřeno na emulátoru (`Plume_Barvy`, tři panely): úprava skupiny z ⋮ konverzace, pozvánky
+  z úpravy ve třetím panelu s hlavičkou nad kartou, a po zabití procesu (`run-as … kill -9`)
+  obnovený zásobník konverzace → úprava → pozvánky, zpět po jedné položce.
+
 ### Sheety jako navigační destinace
 
 Můj QR kód, Záložky a Přehled konceptů jsou routy (`SheetRoute`: `MyQrCodeRoute`,
