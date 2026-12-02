@@ -58,7 +58,7 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
         }
     }
     if (key == AndroidKeyEvent.KEYCODE_MEDIA_PREVIOUS) {
-        item.scrubMs = null
+        item.cancelScrub()
         playback.previous()
         return true
     }
@@ -133,5 +133,5 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
 
 private fun Player.togglePlayback() {
     if (playbackState == Player.STATE_ENDED) seekTo(0)
-    if (isPlaying) pause() else play()
+    if (playingIgnoringScrub) pause() else play()
 }

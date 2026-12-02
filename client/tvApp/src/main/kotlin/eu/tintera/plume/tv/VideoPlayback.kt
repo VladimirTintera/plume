@@ -157,8 +157,12 @@ class TvVideoPlayback(private val context: Context) {
      * Výměna videa: starý zdroj pryč hned, ať nehraje, než se nový načte (soubor se může
      * stahovat). Nový zdroj nastaví [VideoSourceLoader], až o něm bude co vědět.
      */
+    @OptIn(UnstableApi::class)
     private fun show(request: VideoRequest) {
         player?.run {
+            // Přetáčení s živým snímkem u předchozího videa: přehrávač je pro celou frontu jeden
+            // a v režimu přetáčení by další video nehrálo.
+            setScrubbingModeEnabled(false)
             stop()
             clearMediaItems()
             // Nové video hraje samo, i když bylo předchozí pozastavené (Předchozí / Další
@@ -183,8 +187,10 @@ class TvVideoPlayback(private val context: Context) {
                 playWhenReady = true
                 setPlaybackSpeed(speed)
                 addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        this@TvVideoPlayback.playing = isPlaying
+                    // `onEvents`, ne `onIsPlayingChanged`: v režimu přetáčení se mění i jen
+                    // `playWhenReady` (pauza během přetáčení) a `isPlaying` přitom zůstává `false`.
+                    override fun onEvents(player: Player, events: Player.Events) {
+                        this@TvVideoPlayback.playing = player.playingIgnoringScrub
                     }
 
                     override fun onPlaybackStateChanged(state: Int) {
@@ -240,3 +246,14 @@ fun rememberTvVideoPlayback(): TvVideoPlayback {
     DisposableEffect(playback) { onDispose { playback.close() } }
     return playback
 }
+
+/**
+ * Hraje, nebo by hrálo, kdyby se zrovna nepřetáčelo s živým snímkem: v režimu přetáčení přehrávání
+ * stojí (`PLAYBACK_SUPPRESSION_REASON_SCRUBBING`), `isPlaying` je `false` a `playWhenReady` zůstává.
+ * Ovládání (ikona, OK, `MediaSession`) má vidět stav před přetáčením, ne pauzu.
+ */
+val Player.playingIgnoringScrub: Boolean
+    get() = isPlaying || (
+        playWhenReady && playbackState != Player.STATE_ENDED &&
+            playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_SCRUBBING
+        )
