@@ -21,7 +21,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/calls/CallOverlay.kt 1103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt 728
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt 1498
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt 872
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt 863
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchBar.kt 1390
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatsViewModel.kt 1432
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityScreen.kt 623

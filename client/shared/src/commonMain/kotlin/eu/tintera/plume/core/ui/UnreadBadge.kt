@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.ui
 
+import eu.tintera.plume.core.telegram.ChatSummary
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -140,6 +141,26 @@ fun UnreadBadgeRow(
         if (count > 0) UnreadBadge(count, muted = quiet || countMuted, accent = accent)
     }
 }
+
+/** [UnreadBadgeRow] nad počty chatu ze seznamu: ztlumený chat má neutrální jen počet. */
+@Composable
+fun UnreadBadgeRow(
+    chat: ChatSummary,
+    modifier: Modifier = Modifier,
+    awaitingReply: Boolean = false,
+    quiet: Boolean = false,
+    accent: ColorScheme? = null,
+) = UnreadBadgeRow(
+    count = chat.unreadCount,
+    modifier = modifier,
+    pollVote = chat.unreadPollVoteCount > 0,
+    reaction = chat.unreadReactionCount > 0,
+    mention = chat.unreadMentionCount > 0,
+    awaitingReply = awaitingReply,
+    countMuted = chat.isMuted,
+    quiet = quiet,
+    accent = accent,
+)
 
 @Composable
 private fun unreadBadgeColors(muted: Boolean, accent: ColorScheme?): Pair<Color, Color> {

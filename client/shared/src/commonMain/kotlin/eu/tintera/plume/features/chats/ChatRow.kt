@@ -798,16 +798,7 @@ internal fun ChatRow(
                     }
                     // Odznak (16 dp) na střed prvního řádku náhledu (20 sp), i u víc řádků.
                     Box(Modifier.padding(top = 2.dp)) {
-                        UnreadBadgeRow(
-                            count = chat.unreadCount,
-                            pollVote = chat.unreadPollVoteCount > 0,
-                            reaction = chat.unreadReactionCount > 0,
-                            mention = chat.unreadMentionCount > 0,
-                            awaitingReply = marks.awaitingReply,
-                            countMuted = chat.isMuted,
-                            quiet = sleeping,
-                            accent = accent,
-                        )
+                        UnreadBadgeRow(chat, awaitingReply = marks.awaitingReply, quiet = sleeping, accent = accent)
                     }
                 }
             }
