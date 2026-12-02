@@ -416,6 +416,39 @@ funkce v `ForumTopics.kt` (testy `ForumTopicsTest`).
   `changedPerTopic` (testy `ChangedPerTopicTest`): update téhož tématu jde dál, jen když se
   od posledního LIŠÍ (DTO z TDLib mají `equals`). S ním proběhnou po otevření čtyři čtení.
   **Obecně: kdo na update odpovídá dotazem, musí vědět, jestli ten dotaz sám update nevyrobí.**
+- **Táž smyčka podruhé, v otevřeném tématu** (2. 12. 2026): odznaky zmínek a reakcí v konverzaci
+  tématu (`unreadMarks`) a sheet upozornění tématu (`topicSettings`) četly téma na KAŽDÝ
+  `UpdateForumTopic` bez filtru. Dokud bylo téma otevřené, šlo na server kolem dvanácti
+  `getForumTopic` za vteřinu (dočasný log: 123 updatů General za 10 s, i bez jediného ťuknutí).
+  Teď obě jdou přes `forumTopicChanges` (`ForumTopicUnread.kt`) se `changedPerTopic`.
+  **Kdo přidává další odběr `forumTopicUpdates`, který čte téma, použije `forumTopicChanges`.**
+  `UpdateForumTopicInfo` touhle pastí není: TDLib ho pošle, jen když se info změnilo
+  (`ForumTopicManager::set_topic_info`).
+- **Smyčka vracela odeslaný koncept** („Draft: …" v řádku tématu po odeslání zprávy). Odpověď
+  serveru na `getForumTopic` NAHRADÍ v TDLib celé téma včetně konceptu
+  (`ForumTopicManager::on_get_forum_topic_impl`), takže odpověď na dotaz odeslaný před smazáním
+  konceptu ho po odeslání zprávy vrátila. V logu se koncept tématu střídal `draft → null → draft
+  → null`, podle toho, která odpověď dorazila poslední. Bez smyčky jde o jeden dotaz na skutečnou
+  změnu a okno pro souběh je zlomek; zcela vyloučený souběh není (stejně se chová každý
+  `getForumTopic` v letu během odeslání).
+- **Téma, ve kterém účet ještě nic nečetl, má od serveru `lastReadInboxMessageId` 0 a počet
+  nepřečtených 0 — i s novými zprávami** (`topicReadState` v `ForumTopicUnread.kt`, testy
+  `TopicUnreadTest`). Týká se tématu, které založil někdo jiný, i všech témat skupiny, kterou
+  účet četl jen jako proud zpráv: stav čtení celého chatu se do témat nepropisuje (na …527 se
+  po přečtení General v proudu zpráv počet tématu nepohnul). Seznam témat pak mlčel, zatímco
+  řádek skupiny v seznamu chatů hlásil 4. Ověřeno dočasným logem na …029: „Tema vlastnika P5"
+  se třemi novými zprávami `unreadCount=0, lastReadInboxMessageId=0`; nové téma založené z …527
+  se dvěma zprávami totéž. TDLib hodnotu přebírá beze změny (`ForumTopic.cpp`), tdesktop takový
+  počet dokonce schválně skrývá (`RepliesList::displayedUnreadCount`: hranice ≤ 1 → 0) a oficiální
+  Android si počty témat přičítá sám při každé nové zprávě — chyba Plume to tedy není, jen
+  nedostatek dat. Plume proto u tématu s hranicí 0 počítá od hranice CELÉHO chatu: nepřečtené
+  jsou příchozí zprávy tématu novější než ona a novější než vlastní poslední zpráva
+  (`getForumTopicHistory`, nejvýš 100). Dočítá se, jen když poslední zpráva tématu za hranicí
+  leží; témata stránky se převádějí souběžně. Totéž platí pro hranici a počet v konverzaci tématu
+  (`chatInfo`). Hranice chatu se posune i bez updatu tématu (záložka „Vše", panel), proto
+  `topicChanges` při `UpdateChatReadInbox` ohlásí znovu témata s dopočteným počtem. Po prvním
+  přečtení v tématu (`MessageSourceForumTopicHistory`) má téma hranici vlastní a platí čísla
+  serveru.
 - **Pořadí je `ForumTopic.order` sestupně**, připnutá témata ho mají vyšší — kromě pořadí
   připnutých mezi sebou, to `order` NENESE (viz „Správa témat").
 - **Uzavřené téma = `WriteAccess.TopicClosed`** (`topicWriteAccess`, testy `TopicWriteAccessTest`):

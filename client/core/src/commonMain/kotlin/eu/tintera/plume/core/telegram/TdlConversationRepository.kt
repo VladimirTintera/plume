@@ -807,7 +807,7 @@ class TdlConversationRepository(
             holder.updates { messageUnreadReactionsUpdates }.filter { it.chatId == chatId }.map { },
             holder.updates { chatUnreadPollVoteCountUpdates }.filter { it.chatId == chatId }.map { },
             holder.updates { messageContainsUnreadPollVotesUpdates }.filter { it.chatId == chatId }.map { },
-            holder.updates { forumTopicUpdates }.filter { it.chatId == chatId && it.forumTopicId == forumTopicId }.map { },
+            holder.forumTopicChanges(chatId, forumTopicId),
         )
             .onStart { emit(Unit) }
             .mapNotNull {
@@ -2786,6 +2786,7 @@ class TdlConversationRepository(
                 val forumTopic = forumTopic(chat.id)
                 val savedTopic = savedTopic()
                 val directTopic = directTopic(chat.id)
+                val read = client.conversationReadState(chat, forumTopic, directTopic)
                 val access = chatAccess(chat, forumTopic)
                 val restriction = client.restrictionInfoOf(chat)
                 val supergroup = (chat.type as? ChatTypeSupergroup)
@@ -2802,10 +2803,8 @@ class TdlConversationRepository(
                     title = chat.title,
                     avatarFileId = chat.photo?.small?.id,
                     lastReadOutboxMessageId = chat.lastReadOutboxMessageId,
-                    lastReadInboxMessageId = forumTopic?.lastReadInboxMessageId
-                        ?: directTopic?.lastReadInboxMessageId
-                        ?: chat.lastReadInboxMessageId,
-                    unreadCount = forumTopic?.unreadCount ?: directTopic?.unreadCount?.toInt() ?: chat.unreadCount,
+                    lastReadInboxMessageId = read.lastReadInboxMessageId,
+                    unreadCount = read.unreadCount,
                     isGroup = chat.type is ChatTypeBasicGroup || chat.type is ChatTypeSupergroup,
                     isChannel = (chat.type as? ChatTypeSupergroup)?.isChannel == true,
                     // Uložené zprávy jsou soukromý chat s vlastním účtem. `getMe` je lokální,
