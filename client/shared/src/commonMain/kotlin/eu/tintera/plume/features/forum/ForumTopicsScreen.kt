@@ -1,5 +1,10 @@
 package eu.tintera.plume.features.forum
 
+import eu.tintera.plume.core.ui.TopicListTitle
+import eu.tintera.plume.core.ui.TopicListRow
+import eu.tintera.plume.core.ui.TopicListRowLeadingSize
+import eu.tintera.plume.core.ui.TopicPreviewText
+import eu.tintera.plume.core.ui.TopicRowIcon
 import eu.tintera.plume.core.ui.UnreadBadgeRow
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
@@ -9,7 +14,6 @@ import eu.tintera.plume.resources.forum_bot_all_messages_hint
 import eu.tintera.plume.resources.forum_bot_topics_empty
 import eu.tintera.plume.features.conversation.ProfilePaneButton
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ShapeDefaults
 import eu.tintera.plume.resources.search_off_24dp
 import eu.tintera.plume.core.ui.GroupEmptyRow
 import androidx.compose.foundation.layout.Spacer
@@ -29,8 +33,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.foundation.layout.navigationBarsPadding
-import eu.tintera.plume.core.ui.contextClickable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,10 +70,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -94,29 +94,19 @@ import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.rememberDragReorderState
 import eu.tintera.plume.resources.forum_topics_reorder_title
 import eu.tintera.plume.resources.forum_topics_reorder_hint
-import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.ForumTopicIcon
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.accentOn
-import eu.tintera.plume.core.ui.appendWithCustomEmoji
-import eu.tintera.plume.core.ui.asRelativeTime
 import eu.tintera.plume.ui.components.avatarShape
-import eu.tintera.plume.core.ui.chatAvatarKey
-import eu.tintera.plume.core.ui.chatTitleKey
-import eu.tintera.plume.core.ui.customEmojiInlineContent
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.core.ui.sharedNavElement
-import eu.tintera.plume.core.ui.sharedNavText
-import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.chats_draft_prefix
 import eu.tintera.plume.resources.chats_muted
-import eu.tintera.plume.resources.chats_section_pinned
 import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.forum_24dp
 import eu.tintera.plume.resources.forum_topic_closed
@@ -129,10 +119,7 @@ import eu.tintera.plume.resources.lock_24dp
 import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.notifications_off_24dp
 import eu.tintera.plume.resources.profile_more
-import eu.tintera.plume.resources.profile_open
-import eu.tintera.plume.resources.push_pin_filled_24dp
 import eu.tintera.plume.resources.sender_you
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
@@ -226,38 +213,16 @@ fun ForumTopicsScreen(
                 )
             } else TopAppBar(
                 title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(ShapeDefaults.Medium)
-                            .clickable(onClickLabel = stringResource(Res.string.profile_open), onClick = onOpenProfile)
-                            .padding(4.dp),
-                    ) {
-                        state.info?.let { info ->
-                            Avatar(
-                                chatId = info.id,
-                                title = info.title,
-                                avatarFileId = info.avatarFileId,
-                                size = HEADER_AVATAR,
-                                // Bot s tématy má tvar soukromého chatu — stejný, s jakým přiletěl ze seznamu.
-                                shape = (if (info.isGroup) ChatKind.Group else ChatKind.Private).avatarShape(),
-                                modifier = Modifier.padding(end = 12.dp).sharedNavElement(chatAvatarKey(info.id)),
-                            )
-                            Column {
-                                Text(
-                                    text = info.title,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.sharedNavText(chatTitleKey(info.id)),
-                                )
-                                Text(
-                                    text = stringResource(Res.string.forum_topics_subtitle),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
+                    state.info?.let { info ->
+                        TopicListTitle(
+                            chatId = info.id,
+                            title = info.title,
+                            subtitle = stringResource(Res.string.forum_topics_subtitle),
+                            avatarFileId = info.avatarFileId,
+                            // Bot s tématy má tvar soukromého chatu — stejný, s jakým přiletěl ze seznamu.
+                            avatarShape = (if (info.isGroup) ChatKind.Group else ChatKind.Private).avatarShape(),
+                            onOpenProfile = onOpenProfile,
+                        )
                     }
                 },
                 navigationIcon = {
@@ -370,7 +335,7 @@ fun ForumTopicsScreen(
                                 .then(if (dragged) Modifier else Modifier.animateItem())
                                 .draggedItem(dragState, topic.id),
                         ) {
-                            ForumTopicIcon(icon = topic.icon, name = topic.name, isGeneral = topic.isGeneral, size = ICON_SIZE)
+                            ForumTopicIcon(icon = topic.icon, name = topic.name, isGeneral = topic.isGeneral, size = TopicListRowLeadingSize)
                         }
                     }
                     return@LazyColumn
@@ -455,7 +420,7 @@ private fun AllMessagesRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(
-                Modifier.size(ICON_SIZE).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                Modifier.size(TopicListRowLeadingSize).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -486,63 +451,23 @@ private fun TopicRow(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor = MaterialTheme.colorScheme.groupRow
-    val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(
+    TopicListRow(
+        title = topic.name,
+        timestamp = listOfNotNull(topic.lastMessage?.timestamp, topic.draft?.timestamp).maxOrNull(),
         shape = shape,
-        color = containerColor,
-        // Podržení otevře nabídku nad tématem, jako podržení chatu v seznamu chatů.
-        modifier = modifier.fillMaxWidth().clip(shape).contextClickable(onClick = onClick, onLongClick = onLongClick),
-    ) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            ForumTopicIcon(icon = topic.icon, name = topic.name, isGeneral = topic.isGeneral, size = ICON_SIZE)
-            Column(Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (topic.isPinned) {
-                        SmallIcon(Res.drawable.push_pin_filled_24dp, stringResource(Res.string.chats_section_pinned))
-                    }
-                    // Název a ikony za ním vyplní zbytek řádku, takže čas sedí na konci. Název
-                    // uvnitř má váhu BEZ vyplnění — se dvěma vahami vedle sebe (název a mezera)
-                    // si řádek rozdělily napůl a čas visel uprostřed.
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(
-                            text = topic.name,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (topic.hasUnread) FontWeight.SemiBold else null,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        // Uzavřené téma: psát do něj smí jen správci — zámek to řekne dřív, než se otevře.
-                        if (topic.isClosed) {
-                            SmallIcon(Res.drawable.lock_24dp, stringResource(Res.string.forum_topic_closed))
-                        }
-                        if (topic.isMuted) {
-                            SmallIcon(Res.drawable.notifications_off_24dp, stringResource(Res.string.chats_muted))
-                        }
-                    }
-                    listOfNotNull(topic.lastMessage?.timestamp, topic.draft?.timestamp).maxOrNull()?.let { timestamp ->
-                        Text(
-                            text = timestamp.asRelativeTime(),
-                            style = MaterialTheme.typography.labelMedium.tabularNumbers(),
-                            color = if (topic.hasUnread) MaterialTheme.colorScheme.primary else secondaryColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                TopicPreview(topic, containerColor)
-            }
+        onClick = onClick,
+        onLongClick = onLongClick,
+        leading = { ForumTopicIcon(icon = topic.icon, name = topic.name, isGeneral = topic.isGeneral, size = TopicListRowLeadingSize) },
+        preview = { TopicPreview(topic) },
+        modifier = modifier,
+        pinned = topic.isPinned,
+        unread = topic.hasUnread,
+        titleIcons = {
+            // Uzavřené téma: psát do něj smí jen správci — zámek to řekne dřív, než se otevře.
+            if (topic.isClosed) TopicRowIcon(Res.drawable.lock_24dp, stringResource(Res.string.forum_topic_closed))
+            if (topic.isMuted) TopicRowIcon(Res.drawable.notifications_off_24dp, stringResource(Res.string.chats_muted))
+        },
+        trailing = {
             // Ztlumené téma má neutrální jen počet, jako ztlumený chat v seznamu.
             UnreadBadgeRow(
                 count = topic.unreadCount,
@@ -550,8 +475,8 @@ private fun TopicRow(
                 mention = topic.unreadMentionCount > 0,
                 countMuted = topic.isMuted,
             )
-        }
-    }
+        },
+    )
 }
 
 /**
@@ -559,54 +484,36 @@ private fun TopicRow(
  * nepoznal, jestli odpověděl ten, na koho se čeká.
  */
 @Composable
-private fun TopicPreview(topic: ForumTopic, containerColor: androidx.compose.ui.graphics.Color) {
+private fun TopicPreview(topic: ForumTopic) {
     val contentColor = MaterialTheme.colorScheme.onSurface
-    val draftLabelColor = accentOn(containerColor, MaterialTheme.colorScheme.tertiary, contentColor)
+    val draftLabelColor = accentOn(MaterialTheme.colorScheme.groupRow, MaterialTheme.colorScheme.tertiary, contentColor)
     val you = stringResource(Res.string.sender_you)
     val draftPrefix = stringResource(Res.string.chats_draft_prefix)
-    val customEmoji = mutableSetOf<Long>()
-    val text: AnnotatedString = topic.draft?.let { draft ->
-        buildAnnotatedString {
-            withStyle(SpanStyle(color = draftLabelColor)) { append(draftPrefix) }
-            customEmoji += appendWithCustomEmoji(draft.text.replace('\n', ' '), draft.entities)
-        }
-    } ?: topic.lastMessage?.let { message ->
-        val messageText = message.text.resolve()
-        buildAnnotatedString {
+    val color = if (topic.hasUnread) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
+    val draft = topic.draft
+    val message = topic.lastMessage
+    when {
+        draft != null -> TopicPreviewText(
+            text = draft.text,
+            entities = draft.entities,
+            color = color,
+            prefix = buildAnnotatedString { withStyle(SpanStyle(color = draftLabelColor)) { append(draftPrefix) } },
+        )
+        message != null -> {
             val sender = when {
                 !message.showsSender -> null
                 message.isOutgoing -> you
                 else -> message.senderName
             }
-            sender?.let { withStyle(SpanStyle(color = contentColor)) { append("$it: ") } }
-            customEmoji += appendWithCustomEmoji(messageText.replace('\n', ' '), message.entities)
+            TopicPreviewText(
+                text = message.text.resolve(),
+                entities = message.entities,
+                color = color,
+                prefix = sender?.let { buildAnnotatedString { withStyle(SpanStyle(color = contentColor)) { append("$it: ") } } },
+            )
         }
-    } ?: return
-    Text(
-        text = text,
-        inlineContent = customEmojiInlineContent(customEmoji),
-        style = MaterialTheme.typography.bodyMedium,
-        color = if (topic.hasUnread) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
+    }
 }
-
-@Composable
-private fun SmallIcon(icon: DrawableResource, description: String) {
-    Icon(
-        painterResource(icon),
-        contentDescription = description,
-        modifier = Modifier.size(14.dp),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-/** Stejně jako avatar v hlavičce konverzace — hlavička témat je tatáž plocha. */
-private val HEADER_AVATAR = 36.dp
-
-/** Ikona tématu; menší než avatar chatu, v řádku nese váhu název. */
-private val ICON_SIZE = 44.dp
 
 private const val LOAD_MORE_THRESHOLD = 5
 

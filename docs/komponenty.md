@@ -440,6 +440,17 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `ForumTopicIcon` — Ikona tématu: vlastní emoji, když ho téma má, jinak bublina v barvě tématu s počátečním písmenem. Obecné téma má `#` — tak ho znají lidé z oficiálních klientů.
 
+### TopicListRow.kt
+
+- `TopicListRow` — Řádek vlákna v seznamu uvnitř chatu: téma skupiny, téma Uložených zpráv, vlákno přímých zpráv kanálu. Kostra je společná (plocha bloku, podržení jako u chatu, ikona nebo avatar [leading], nad náhledem [preview] název a čas), liší se jen…
+- `TopicListTitle` — Titul horní lišty seznamu vláken: avatar a název chatu, které přiletí ze seznamu chatů (sdílené klíče jako v hlavičce konverzace), a pod nimi [subtitle] („Témata", „Přímé zprávy"). S [onOpenProfile] se ťuknutím otevře profil; vlnka je v…
+- `TopicPreviewText` — Náhled poslední zprávy v [TopicListRow]: jeden řádek, zalomení jako mezery, vlastní emoji v textu. [prefix] (koncept, odesílatel) stojí před textem ve vlastním stylu.
+- `TopicRowIcon` — Malá ikona v řádku názvu [TopicListRow] (špendlík, zámek, ztlumení); popis čte čtečka.
+
+### TopicMenuSheet.kt
+
+- `TopicMenuSheet` — Nabídka nad vláknem v seznamu (podržení [TopicListRow]: téma skupiny, téma Uložených zpráv, vlákno přímých zpráv): nahoře ikona nebo avatar vlákna [icon] a jeho název, pod nimi blok akcí. Nevratná akce ([MenuAction.destructive]) je v…
+
 ### UnreadBadge.kt
 
 - `UnreadBadge` — **Odznak nepřečtených** — počet, který se při změně přetočí ([RollingNumber], tabulkové číslice, nad [UNREAD_BADGE_MAX] „999+"), a s [count] 0 tečka (ručně označené jako nepřečtené, zmínka v úzkém pruhu, kam se ikonové odznaky nevejdou).…

@@ -365,6 +365,16 @@ téma pak jako konverzace (`ConversationRoute(topicId)`). Hranice: `ForumReposit
 (`TdlForumRepository`) a `TdlConversationRepository(forumTopicId)`; pravidla seznamu jsou čisté
 funkce v `ForumTopics.kt` (testy `ForumTopicsTest`).
 
+- **Seznamy vláken skládají tytéž díly z `core/ui`**: témata skupiny, témata Uložených zpráv
+  i vlákna přímých zpráv kanálu mají řádek `TopicListRow` (sloty pro ikonu, ikony za názvem,
+  náhled a odznaky vpravo), náhled `TopicPreviewText`, titul lišty `TopicListTitle` a nabídku
+  podržením `TopicMenuSheet` nad `MenuAction`. Dřív měl každý seznam vlastní kopii (i velikosti
+  avatarů 44 a 36 dp jako konstanty v každém souboru); vzhled se tím nezměnil.
+  Rozdíly zůstaly ve slotech: přímé zprávy mají odznak v řádku náhledu (jen počet, patří
+  k textu), téma skupiny vpravo přes celou výšku (zmínky, reakce); nepřečtené zvýrazňuje název
+  a čas jen u témat skupiny (`unread`), jak to bylo. Řádek „Všechny zprávy" v chatu s botem
+  zůstal vlastní: nemá podržení.
+
 - **„Zobrazit jako zprávy / jako témata" je volba ÚČTU, ne zařízení** (`toggleChatViewAsTopics`,
   `Chat.viewAsTopics`, `UpdateChatViewAsTopics` → `ChatSummary.viewAsTopics`). Dřív to byla jen
   navigace (konverzace NAD seznamem témat) a příště se skupina otevřela zase tématy; teď si ji

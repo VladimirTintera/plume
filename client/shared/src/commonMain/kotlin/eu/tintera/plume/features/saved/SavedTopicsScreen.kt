@@ -1,20 +1,18 @@
 package eu.tintera.plume.features.saved
 
+import eu.tintera.plume.core.ui.TopicMenuSheet
+import eu.tintera.plume.core.ui.TopicListTitle
+import eu.tintera.plume.core.ui.TopicListRow
+import eu.tintera.plume.core.ui.TopicListRowLeadingSize
+import eu.tintera.plume.core.ui.TopicPreviewText
 import eu.tintera.plume.features.conversation.rememberChatAccounts
 import eu.tintera.plume.features.conversation.AccountSwitchButton
 import eu.tintera.plume.core.accounts.LocalAccount
 import eu.tintera.plume.core.accounts.AccountSlot
-import eu.tintera.plume.core.ui.groupRow
-import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import eu.tintera.plume.core.ui.ConfirmDialog
-import eu.tintera.plume.core.ui.SheetTitle
-import androidx.compose.foundation.clickable
-import eu.tintera.plume.core.ui.contextClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -44,15 +42,11 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -65,35 +59,22 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.telegram.SavedTopic
 import eu.tintera.plume.core.telegram.SavedTopicKind
 import eu.tintera.plume.core.telegram.header
-import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.SavedTopicAvatar
-import eu.tintera.plume.core.ui.appendWithCustomEmoji
-import eu.tintera.plume.core.ui.asRelativeTime
-import eu.tintera.plume.core.ui.chatAvatarKey
-import eu.tintera.plume.core.ui.chatTitleKey
-import eu.tintera.plume.core.ui.customEmojiInlineContent
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.savedTopicTitle
-import eu.tintera.plume.core.ui.sharedNavElement
-import eu.tintera.plume.core.ui.sharedNavText
-import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.bookmark_24dp
-import eu.tintera.plume.resources.chats_section_pinned
 import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.format_list_bulleted_24dp
@@ -102,7 +83,6 @@ import eu.tintera.plume.resources.forum_topic_unpin
 import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.profile_more
 import eu.tintera.plume.resources.push_pin_24dp
-import eu.tintera.plume.resources.push_pin_filled_24dp
 import eu.tintera.plume.resources.saved_messages
 import eu.tintera.plume.resources.saved_topic_delete
 import eu.tintera.plume.resources.saved_topic_delete_body
@@ -177,31 +157,13 @@ fun SavedTopicsScreen(
                 )
             } else TopAppBar(
                 title = {
-                    val title = stringResource(Res.string.saved_messages)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(
-                            chatId = viewModel.chatId,
-                            title = title,
-                            avatarFileId = null,
-                            size = HEADER_AVATAR,
-                            isSavedMessages = true,
-                            modifier = Modifier.padding(end = 12.dp).sharedNavElement(chatAvatarKey(viewModel.chatId)),
-                        )
-                        Column {
-                            Text(
-                                text = title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.sharedNavText(chatTitleKey(viewModel.chatId)),
-                            )
-                            Text(
-                                text = stringResource(Res.string.saved_topics_subtitle),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
-                    }
+                    TopicListTitle(
+                        chatId = viewModel.chatId,
+                        title = stringResource(Res.string.saved_messages),
+                        subtitle = stringResource(Res.string.saved_topics_subtitle),
+                        avatarFileId = null,
+                        isSavedMessages = true,
+                    )
                 },
                 navigationIcon = {
                     WindowControlsSpace {
@@ -344,69 +306,22 @@ private fun SavedTopicRow(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(
+    TopicListRow(
+        title = savedTopicTitle(topic.header),
+        timestamp = topic.lastMessage?.timestamp,
         shape = shape,
-        color = MaterialTheme.colorScheme.groupRow,
-        modifier = modifier.fillMaxWidth().clip(shape).contextClickable(onClick = onClick, onLongClick = onLongClick),
-    ) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            SavedTopicAvatar(topic.header, AVATAR_SIZE)
-            Column(Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (topic.isPinned) {
-                        Icon(
-                            painterResource(Res.drawable.push_pin_filled_24dp),
-                            contentDescription = stringResource(Res.string.chats_section_pinned),
-                            modifier = Modifier.size(14.dp),
-                            tint = secondaryColor,
-                        )
-                    }
-                    Text(
-                        text = savedTopicTitle(topic.header),
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    topic.lastMessage?.let { message ->
-                        Text(
-                            text = message.timestamp.asRelativeTime(),
-                            style = MaterialTheme.typography.labelMedium.tabularNumbers(),
-                            color = secondaryColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                topic.lastMessage?.let { message ->
-                    val messageText = message.text.resolve()
-                    val customEmoji = mutableSetOf<Long>()
-                    val text = buildAnnotatedString {
-                        customEmoji += appendWithCustomEmoji(messageText.replace('\n', ' '), message.entities)
-                    }
-                    Text(
-                        text = text,
-                        inlineContent = customEmojiInlineContent(customEmoji),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = secondaryColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
+        onClick = onClick,
+        onLongClick = onLongClick,
+        leading = { SavedTopicAvatar(topic.header, TopicListRowLeadingSize) },
+        preview = {
+            topic.lastMessage?.let { message -> TopicPreviewText(message.text.resolve(), message.entities) }
+        },
+        modifier = modifier,
+        pinned = topic.isPinned,
+    )
 }
 
 /** Nabídka nad tématem: připnout a smazat. Ztlumit ani přejmenovat Uložené zprávy nejdou. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SavedTopicActionsSheet(
     topic: SavedTopic,
@@ -416,57 +331,21 @@ private fun SavedTopicActionsSheet(
     onReorder: (() -> Unit)?,
     onDelete: () -> Unit,
 ) {
-    val items = listOfNotNull(
-        Triple(
+    val actions = listOfNotNull(
+        MenuAction(
             stringResource(if (topic.isPinned) Res.string.forum_topic_unpin else Res.string.forum_topic_pin),
             Res.drawable.push_pin_24dp,
-            false,
-        ) to { onPin(!topic.isPinned) },
-        onReorder?.let { reorder ->
-            Triple(stringResource(Res.string.forum_topic_reorder), Res.drawable.drag_indicator_24dp, false) to reorder
-        },
+        ) { onPin(!topic.isPinned) },
+        onReorder?.let { reorder -> MenuAction(stringResource(Res.string.forum_topic_reorder), Res.drawable.drag_indicator_24dp, onClick = reorder) },
         // Moje poznámky jsou vlastní zprávy; smazat je jedním ťuknutím by bylo moc snadné.
-        Triple(stringResource(Res.string.saved_topic_delete), Res.drawable.delete_24dp, true) to onDelete,
-    ).filter { (item, _) -> !item.third || topic.kind != SavedTopicKind.MyNotes }
-    ModalBottomSheet(sheetState = rememberExpandedSheetState(), onDismissRequest = onDismiss) {
-        Column(
-            Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(start = 16.dp, bottom = 12.dp),
-            ) {
-                SavedTopicAvatar(topic.header, 32.dp)
-                SheetTitle(savedTopicTitle(topic.header), maxLines = 1)
-            }
-            items.forEachIndexed { index, (item, onClick) ->
-                val (label, icon, destructive) = item
-                val color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                ListItem(
-                    leadingContent = { Icon(painterResource(icon), contentDescription = null) },
-                    colors = ListItemDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.groupRow,
-                        headlineColor = color,
-                        leadingIconColor = color,
-                    ),
-                    modifier = Modifier
-                        .clip(groupItemShape(index, items.size))
-                        .clickable {
-                            onDismiss()
-                            onClick()
-                        },
-                ) { Text(label) }
-            }
-        }
+        MenuAction(stringResource(Res.string.saved_topic_delete), Res.drawable.delete_24dp, destructive = true, onClick = onDelete)
+            .takeIf { topic.kind != SavedTopicKind.MyNotes },
+    )
+    TopicMenuSheet(title = savedTopicTitle(topic.header), actions = actions, onDismiss = onDismiss) { size ->
+        SavedTopicAvatar(topic.header, size)
     }
 }
 
-/** Stejně jako avatar v hlavičce konverzace — hlavička témat je tatáž plocha. */
-private val HEADER_AVATAR = 36.dp
-
-private val AVATAR_SIZE = 44.dp
 
 /** Ikona v řádku uspořádání — menší, řádek nese úchyt a šipky. */
 private val REORDER_AVATAR_SIZE = 32.dp
