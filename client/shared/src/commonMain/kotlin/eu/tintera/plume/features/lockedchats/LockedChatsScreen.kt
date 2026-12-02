@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.lockedchats
 
+import eu.tintera.plume.core.ui.UnreadBadge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -41,7 +41,6 @@ import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.common_back
@@ -164,14 +163,7 @@ private fun LockedChatRow(chat: ChatSummary, onClick: () -> Unit, onUnlock: () -
                 )
             }
         }
-        if (chat.unreadCount > 0) {
-            Badge(
-                containerColor = if (chat.isMuted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.primary,
-                contentColor = if (chat.isMuted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary,
-            ) {
-                Text(chat.unreadCount.toString(), style = MaterialTheme.typography.labelSmall.tabularNumbers())
-            }
-        }
+        if (chat.unreadCount > 0) UnreadBadge(chat.unreadCount, muted = chat.isMuted)
         IconButton(onClick = onUnlock, shapes = IconButtonDefaults.shapes()) {
             Icon(painterResource(Res.drawable.lock_open_24dp), contentDescription = stringResource(Res.string.locked_chats_unlock_chat))
         }
