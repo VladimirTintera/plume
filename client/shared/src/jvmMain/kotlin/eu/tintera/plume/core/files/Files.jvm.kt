@@ -22,6 +22,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.file.Files
 import javax.imageio.ImageIO
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -106,7 +107,7 @@ actual class MediaSharer {
             // Předchozí kopie ve schránce už není; hromadit je by jen plnilo dočasný adresář.
             directory.deleteRecursively()
             directory.mkdirs()
-            val copy = File(path).copyTo(File(directory, fileName), overwrite = true)
+            val copy = linkOrCopy(File(path), File(directory, fileName))
             val image = if (isImage) runCatching { ImageIO.read(copy) }.getOrNull() else null
             val selection = when (desktopOs) {
                 DesktopOs.MacOs -> MacClipboardSelection(copy, macClipboardEntries(copy, image))
@@ -119,6 +120,19 @@ actual class MediaSharer {
             false
         }
     }
+
+    actual fun watchClipboard(): ClipboardWatch = ClipboardCountWatch(::clipboardChangeCount)
+
+    /**
+     * Pevný odkaz na soubor TDLib pod čitelným jménem, kopie jen tam, kde odkaz nejde (jiný
+     * svazek, FAT). Odkaz je hotový hned a nezabere místo: video o 1 GB by se jinak kopírovalo
+     * (na SSD Macu ~250 ms, na pomalém disku s antivirem vteřiny) a leželo by na disku dvakrát,
+     * dokud ho nenahradí další kopírování. Smazání odkazu soubor TDLib nechá být a smazání
+     * souboru TDLib (úklid úložiště) nechá data odkazu.
+     */
+    private fun linkOrCopy(source: File, target: File): File =
+        runCatching { Files.createLink(target.toPath(), source.toPath()).toFile() }
+            .getOrElse { source.copyTo(target, overwrite = true) }
 
     private companion object {
         const val CLIPBOARD_DIRECTORY = "plume-clipboard"

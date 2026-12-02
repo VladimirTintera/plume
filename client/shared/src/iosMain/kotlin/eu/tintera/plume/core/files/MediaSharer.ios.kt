@@ -65,6 +65,9 @@ actual class MediaSharer {
         return true
     }
 
+    /** `changeCount` roste s každou změnou schránky, i v jiné aplikaci. */
+    actual fun watchClipboard(): ClipboardWatch = ClipboardCountWatch { UIPasteboard.generalPasteboard.changeCount }
+
     private fun present(items: List<Any>): Boolean {
         val top = topViewController() ?: return false
         val controller = UIActivityViewController(activityItems = items, applicationActivities = null)

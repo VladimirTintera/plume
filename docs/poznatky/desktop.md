@@ -1331,9 +1331,13 @@ taky. Ven teď vede schránka a „Uložit jako…" (`MediaSharer.copy`, `fileSh
     seznam typů chybu neodhalí. `data(forType:)` na položce z `pasteboardItems` u zápisu přes AWT
     vrací `nil`. **Zápis se ověřuje na Javě 25 jako v aplikaci:** testy (`jvmTest`) běží na Javě 17
     a tam `javaFileListFlavor` `public.file-url` nezapíše vůbec.
-- **Kopíruje se kopie pod čitelným jménem** (`savedFileName`: soubor svoje, fotka
+- **Kopíruje se soubor pod čitelným jménem** (`savedFileName`: soubor svoje, fotka
   `Plume_20260918_233017.jpg`) v `%TEMP%/plume-clipboard` — vložený soubor by jinak nesl jméno
   z TDLib. Další kopírování adresář vyprázdní; dřív to nejde, schránka na soubor odkazuje.
+  **Je to pevný odkaz na soubor TDLib** (`Files.createLink`), kopie jen tam, kde odkaz nejde
+  (jiný svazek). Změřeno na Macu (Java 25, APFS, 1 GB): stream i `Files.copy` ~250 ms (`Files.copy`
+  tedy APFS neklonuje), odkaz 0 ms. Víc než čas je znát místo: video by v dočasném adresáři
+  leželo podruhé. Smazání odkazu soubor TDLib nechá být, úklid úložiště TDLib nechá data odkazu.
 - **Fotka z nabídky se stahuje v ostré verzi** (`fullFileId`, ne zmenšenina z bubliny), video
   celé. Průběh bublina neukazuje (vede ho jen řádek souboru), stažení je vidět ve Stahování.
 - **Telefon kopíruje jen fotku**: Android jako `content://` z `FileProvider` (vlastní adresář

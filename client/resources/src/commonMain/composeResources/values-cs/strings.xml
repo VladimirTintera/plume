@@ -500,6 +500,13 @@
     <string name="media_copy_file">Kopírovat soubor</string>
     <string name="media_copied">Zkopírováno do schránky</string>
     <string name="media_copy_failed">Zkopírovat se nepodařilo</string>
+    <string name="media_copy_ready_video">Video je stažené, ale schránka se mezitím změnila</string>
+    <string name="media_copy_ready_photo">Fotka je stažená, ale schránka se mezitím změnila</string>
+    <string name="media_download_first_video">Video se nejdřív musí celé stáhnout (%1$s)</string>
+    <string name="media_download_first_video_unknown">Video se nejdřív musí celé stáhnout</string>
+    <string name="media_download_first_photo">Fotka se nejdřív musí stáhnout v plné velikosti</string>
+    <string name="media_task_downloading">Stahuje se, %1$d %. Ťuknutím zrušíte</string>
+    <string name="media_task_waiting">Stahuje se. Ťuknutím zrušíte</string>
     <string name="media_photo_load_failed">Fotku se nepodařilo načíst.</string>
     <string name="media_profile_photos_none">Žádné profilové fotky</string>
     <string name="media_profile_photo_set_main">Nastavit jako profilovou</string>

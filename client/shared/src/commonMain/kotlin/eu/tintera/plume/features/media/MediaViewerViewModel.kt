@@ -15,7 +15,7 @@ import eu.tintera.plume.core.files.MediaSaver
 import eu.tintera.plume.core.files.autosavesToGallery
 import eu.tintera.plume.core.files.copiesAnyFile
 import eu.tintera.plume.core.files.MediaSharer
-import eu.tintera.plume.core.files.savedFileName
+import eu.tintera.plume.core.files.UnknownClipboardChanges
 import eu.tintera.plume.ui.model.documentKind
 import eu.tintera.plume.core.files.opensInViewer
 import eu.tintera.plume.core.telegram.ChatMessage
@@ -74,6 +74,8 @@ import eu.tintera.plume.resources.media_share_failed
 import eu.tintera.plume.resources.media_saved
 import eu.tintera.plume.resources.media_saved_downloads
 import eu.tintera.plume.resources.media_copied
+import eu.tintera.plume.resources.media_copy_ready_photo
+import eu.tintera.plume.resources.media_copy_ready_video
 import eu.tintera.plume.resources.media_copy_failed
 import eu.tintera.plume.resources.media_unsupported
 import eu.tintera.plume.resources.story_unavailable
@@ -85,7 +87,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.datetime.TimeZone
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -147,6 +148,9 @@ class MediaViewerViewModel(
 
     private val _state = MutableStateFlow(MediaViewerState(initialMessageId = messageId))
     val state: StateFlow<MediaViewerState> = _state.asStateFlow()
+
+    /** Stažení originálu pro uložení, kopírování a další akce — průběh a zrušení. */
+    private val downloads = ViewerDownloads(files, _state, viewModelScope, logger)
 
     /** Probíhající dotahování. Stránkuje se z `onPageChanged`, které chodí při každém posunu. */
     private var loadingOlder = false
@@ -778,8 +782,11 @@ class MediaViewerViewModel(
             val saved = saver.save(file.path, file.fileName, file.isVideo)
             val done = if (autosavesToGallery) Res.string.media_saved else Res.string.media_saved_downloads
             // Soubor ve Stažených (desktop) jde z hlášky ukázat ve složce; galerie telefonu ne.
-            _state.update { it.copy(savedFile = saved?.file) }
-            finish(messageId, if (saved != null) done else Res.string.media_save_failed)
+            downloads.finish(
+                messageId,
+                UiText(if (saved != null) done else Res.string.media_save_failed),
+                saved?.file?.let { NoticeAction.RevealInFolder(it) },
+            )
         }
     }
 
@@ -796,10 +803,24 @@ class MediaViewerViewModel(
     /**
      * Zkopíruje ostrou verzi média do schránky ([MediaSharer.copy]). Hláška jen tam, kde
      * zkopírování nepotvrdí systém sám (`TextClipboard.confirmsCopy`, Android 13+ ukáže náhled).
+     *
+     * Čekání na stažení videa trvá i minuty. Když si uživatel mezitím zkopíroval něco jiného,
+     * schránka se mu nepřepíše; hláška nabídne „Kopírovat" ([NoticeAction.CopyReady]).
+     * [guard] `false` = to „Kopírovat" z hlášky, tam už se hlídat nemá.
      */
-    fun copy(messageId: Long) {
+    fun copy(messageId: Long, guard: Boolean = true) {
         viewModelScope.launch {
-            val file = prepare(messageId, MediaTask.Copy, failure = Res.string.media_copy_failed) ?: return@launch
+            val watch = if (guard) sharer.watchClipboard() else UnknownClipboardChanges
+            val file = try {
+                prepare(messageId, MediaTask.Copy, failure = Res.string.media_copy_failed)
+            } finally {
+                watch.stop()
+            } ?: return@launch
+            if (watch.changed) {
+                val ready = if (file.isVideo) Res.string.media_copy_ready_video else Res.string.media_copy_ready_photo
+                downloads.finish(messageId, UiText(ready), NoticeAction.CopyReady(messageId))
+                return@launch
+            }
             val copied = sharer.copy(file.path, file.fileName, isImage = !file.isVideo)
             finish(
                 messageId,
@@ -811,6 +832,9 @@ class MediaViewerViewModel(
             )
         }
     }
+
+    /** Zruší akci, která čeká na stažení (kolečko na místě tlačítka, „Zrušit" v hlášce). */
+    fun cancelTask(messageId: Long) = downloads.cancel(messageId)
 
     /** Systémový dialog sdílení. Hláška jen při selhání — úspěch je vidět na dialogu samém. */
     fun share(messageId: Long) {
@@ -839,40 +863,12 @@ class MediaViewerViewModel(
         )
     }
 
-    /**
-     * Stažená ostrá verze média, na kterém uživatel stojí, se jménem pro galerii a sdílení.
-     *
-     * U fotky `fullFileId`, u souboru soubor sám — ne zmenšenina z bubliny. Když ještě není
-     * stažená, počká se na ni; tlačítko akce po tu dobu točí ([MediaViewerState.busy]), takže
-     * druhé ťuknutí nic nespustí. `null`, když se soubor stáhnout nepodařilo (hláška už je ve
-     * stavu) nebo když s tou zprávou už něco běží.
-     */
+    /** Stažená ostrá verze média, viz [ViewerDownloads.prepare]. */
     private suspend fun prepare(
         messageId: Long,
         task: MediaTask,
         failure: StringResource = Res.string.media_save_failed,
-    ): PreparedMedia? {
-        val item = _state.value.items.firstOrNull { it.messageId == messageId } ?: return null
-        if (messageId in _state.value.busy) return null
-        val (fileId, isVideo) = when (val media = item.media) {
-            is MessageMedia.Photo -> media.fullFileId to false
-            is MessageMedia.Video -> media.fileId to true
-            else -> return null
-        }
-        _state.update { it.copy(busy = it.busy + (messageId to task)) }
-
-        val file = files.file(fileId).first { it is FileState.Ready || it is FileState.Failed }
-        if (file !is FileState.Ready) {
-            logger.w { "Soubor $fileId se nepodařilo stáhnout." }
-            finish(messageId, failure)
-            return null
-        }
-        return PreparedMedia(
-            path = file.path,
-            fileName = savedFileName(item.fileName, file.path, item.timestamp, TimeZone.currentSystemDefault()),
-            isVideo = isVideo,
-        )
-    }
+    ): PreparedMedia? = downloads.prepare(messageId, task, failure)
 
     /** Umí platforma text z fotky — jinak tlačítko v liště nebude. */
     val canRecognizeText: Boolean get() = textRecognizer != null
@@ -1015,11 +1011,8 @@ class MediaViewerViewModel(
     fun closePhotoDescription() {
         describeJob?.cancel()
         describeJob = null
-        _state.update { state ->
-            // Zrušené stahování by jinak nechalo ⋮ točit navždy (`prepare` busy nesundá).
-            val stuck = state.busy.filterValues { it == MediaTask.Describe }.keys
-            state.copy(photoDescription = null, busy = state.busy - stuck)
-        }
+        // Zrušené stahování po sobě tlačítko uklidí samo (`ViewerDownloads.prepare`).
+        _state.update { it.copy(photoDescription = null) }
     }
 
     /** Hotový popis do schránky; potvrzení snackbarem, kde ho nedá systém. */
@@ -1030,14 +1023,7 @@ class MediaViewerViewModel(
         if (!clipboard.confirmsCopy) _state.update { it.copy(notice = UiText(Res.string.media_text_copied)) }
     }
 
-    private fun finish(messageId: Long, notice: StringResource?) {
-        _state.update {
-            it.copy(
-                busy = it.busy - messageId,
-                notice = notice?.let { resource -> UiText(resource) } ?: it.notice,
-            )
-        }
-    }
+    private fun finish(messageId: Long, notice: StringResource?) = downloads.finish(messageId, notice?.let { UiText(it) })
 
     /** Systém zápis do galerie nepovolil. Bez hlášky by ťuknutí vypadalo, že nic neudělalo. */
     fun onSaveDenied() {
@@ -1045,7 +1031,7 @@ class MediaViewerViewModel(
     }
 
     fun dismissNotice() {
-        _state.update { it.copy(notice = null, savedFile = null) }
+        _state.update { it.copy(notice = null, noticeAction = null) }
     }
 
     private fun loadOlder() {
@@ -1343,7 +1329,7 @@ internal fun MessageMedia.Document.asViewerMedia(): MessageMedia? {
     }
 }
 
-/** Co s médiem právě běží; podle toho se točí to tlačítko, na které uživatel ťukl. */
+/** Co s médiem právě běží; podle toho ukazuje průběh to tlačítko, na které uživatel ťukl. */
 enum class MediaTask { Gallery, Share, Copy, SaveAs, Text, Describe, Sticker }
 
 /** Stažená fotka, ze které se má udělat samolepka — obrazovka ji předá tvorbě samolepky. */
@@ -1437,15 +1423,14 @@ data class MediaViewerState(
      * (a dostane nové id) a pager by jinak zůstal na indexu, tedy na jiné fotce.
      */
     val focusMessageId: Long? = null,
-    /** Zprávy, se kterými právě běží uložení nebo sdílení, a co to je — točí se místo tlačítka. */
-    val busy: Map<Long, MediaTask> = emptyMap(),
+    /** Zprávy, se kterými právě běží uložení nebo sdílení, a co to je — průběh místo tlačítka. */
+    val busy: Map<Long, BusyMedia> = emptyMap(),
+    /** Akce čeká na dlouhé stahování originálu — snackbar řekne proč ([ViewerDownloads]). */
+    val downloadHint: DownloadHint? = null,
     /** Jednorázová hláška do snackbaru (nepovedená reakce, mazání, uložení). */
     val notice: UiText? = null,
-    /**
-     * Soubor, který hláška [notice] právě uložila na disk (desktop: Stažené) — snackbar k ní
-     * nabídne „Zobrazit ve složce". `null` = hláška bez akce.
-     */
-    val savedFile: String? = null,
+    /** Akce u hlášky [notice] („Zobrazit ve složce", „Kopírovat"); `null` = hláška bez akce. */
+    val noticeAction: NoticeAction? = null,
     /** Text z fotky, zvýrazněný na ní; `null` = žádný. */
     val recognizedText: PhotoText? = null,
     /** Nabídnout popis fotky modelem v telefonu ([MediaViewerViewModel.describePhoto]). */

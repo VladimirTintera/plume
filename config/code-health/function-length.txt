@@ -83,7 +83,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsS
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/instantview/InstantViewScreen.kt InstantViewScreen 109
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/lock/LockScreen.kt LockScreen 146
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/lockedchats/LockedChatGate.kt LockedChatsUnlock 101
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt MediaViewerScreen 212
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt MediaViewerScreen 208
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt ViewerContent 516
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt VideoPage 746
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt VideoTopControls 109

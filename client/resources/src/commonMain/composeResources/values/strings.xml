@@ -487,6 +487,13 @@
     <string name="media_copy_file">Copy file</string>
     <string name="media_copied">Copied to clipboard</string>
     <string name="media_copy_failed">Couldn't copy</string>
+    <string name="media_copy_ready_video">Video downloaded, but your clipboard changed in the meantime</string>
+    <string name="media_copy_ready_photo">Photo downloaded, but your clipboard changed in the meantime</string>
+    <string name="media_download_first_video">The whole video has to download first (%1$s)</string>
+    <string name="media_download_first_video_unknown">The whole video has to download first</string>
+    <string name="media_download_first_photo">The full-size photo has to download first</string>
+    <string name="media_task_downloading">Downloading, %1$d%. Tap to cancel</string>
+    <string name="media_task_waiting">Downloading. Tap to cancel</string>
     <string name="media_photo_load_failed">Couldn't load the photo.</string>
     <string name="media_profile_photos_none">No profile photos</string>
     <string name="media_profile_photo_set_main">Set as profile photo</string>
