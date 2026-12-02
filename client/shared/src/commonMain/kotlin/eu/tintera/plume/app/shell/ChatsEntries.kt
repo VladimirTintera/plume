@@ -10,6 +10,8 @@ import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
 import eu.tintera.plume.core.navigation.SavedTopicsRoute
+import eu.tintera.plume.core.navigation.SheetRoute
+import eu.tintera.plume.core.navigation.ChatsRoute
 import eu.tintera.plume.core.telegram.AppScreen
 import eu.tintera.plume.core.navigation.ChatsEntryScope
 import eu.tintera.plume.core.navigation.EntryPane
@@ -107,6 +109,26 @@ internal class ShellChatsEntryScope(
 
     override fun switchSavedTopics(route: SavedTopicsRoute, slot: AccountSlot, chatId: Long) =
         stack.switchSavedTopics(route, slot, chatId)
+    override fun openConversationAbove(slot: AccountSlot, chatId: Long, archive: Boolean) {
+        if (!stack.isOpenConversation(slot, chatId, archive)) stack.add(ConversationRoute(slot, chatId, archive = archive))
+    }
+
+    override fun showMessageBelowProfile(slot: AccountSlot, chatId: Long, messageId: Long, archive: Boolean) =
+        stack.showMessageBelowProfile(slot, chatId, messageId, archive)
+
+    override fun openFoundMessage(slot: AccountSlot, chatId: Long, messageId: Long) =
+        stack.openFoundMessage(slot, chatId, messageId, topicId = null)
+
+    override fun openStories(slot: AccountSlot, chatId: Long, storyIds: List<Int>, startStoryId: Int) =
+        stack.openStories(slot, chatId, storyIds, startStoryId)
+
+    override fun openSheet(sheet: SheetRoute) = navigation.openSheet(ChatsRoute, sheet)
+
+    override fun openAiSettings(slot: AccountSlot) = navigation.openAiSettings(slot)
+
+    override fun standsOnDetail(route: NavKey): Boolean = stack.standsOnDetail(route)
+
+    override fun standsOnOwnConversation(route: NavKey): Boolean = stack.standsOnOwnConversation(route)
 }
 
 /** Klíč scény archivu: archiv je samostatná list-detail scéna vedle hlavního seznamu. */

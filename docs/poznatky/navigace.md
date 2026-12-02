@@ -1042,8 +1042,9 @@ při překladu vygeneruje procesor KSP `:client:navigation-processor` (`ShellEnt
 `AppShell` ji nevyjmenovává, jen volá vygenerované `chatsEntries(ShellChatsEntryScope(chatsStack))`.
 Převedené: podstránky profilu (úprava a co je nad ní), statistiky, místa, export, statistika chatu
 (pilot, VladimirTintera/plume#273), konverzace, seznamy témat (skupiny, Uložených zpráv, přímých
-zpráv), kalendář a článek. Zbytek `shellEntryProvider` se převádí po oblastech (roadmapa,
-„Zdraví kódu").
+zpráv), kalendář a článek (VladimirTintera/plume#276), profil chatu a seznamy z menu účtu (hovory,
+zamčené chaty, galerie, komunity, rozkoukaná videa, stahování, moje příběhy, přehled kanálů).
+Zbytek `shellEntryProvider` se převádí po oblastech (roadmapa, „Zdraví kódu").
 
 - **Proč KSP, ne ruční seznam ani Koin `getAll`:** zapomenutá obrazovka by v obou případech
   prošla překladem a spadla až při navigaci na ni (`entryProvider` je DSL, chybějící `entry`
@@ -1061,8 +1062,13 @@ zpráv), kalendář a článek. Zbytek `shellEntryProvider` se převádí po obl
   - **Typ v rozhraní musí být v `core`** (`verifyCoreLayering`): `ChatTarget` se proto přestěhoval
     z `features/conversation` do `core/navigation`. Převod požadavků konverzace na routy
     (`pollComposerRoute`, `webAppRoute`, …) je naopak u požadavků, ve `features/conversation/ConversationRoutes.kt`.
-  - **Pravidla zásobníku patří do `ChatsStack.kt`, ne do `AppShell`** (`openConversation`,
-    `openForum`, `switchSavedTopics`…), aby je implementace přijímače viděla a dala se testovat.
+  - **Pravidla zásobníku patří do `ChatsStack.kt`, ne do `AppShell`**, aby je implementace
+    přijímače viděla a dala se testovat. Otevírání chatů a přepnutí účtu (`openConversation`,
+    `openForum`, `switchSavedTopics`, `openStories`, `showMessageBelowProfile`…) je vyčleněné
+    do `ChatsStackOpening.kt`, jinak by `ChatsStack.kt` přerostl 600 řádků.
+  - **Co zná jen `features`, si obrazovka zařídí sama a přijímač dostane jen zásobníkovou část.**
+    Zpráva z profilu: `ConversationJumpRequests.request(…)` volá obrazovka, `showMessageBelowProfile`
+    shell. Rozhraní v `core` typ z `features` nést nesmí.
 - **Dlouhou obrazovku hlídá `verifyFunctionLength` i po přesunu**: konverzace má obrazovku
   (`ConversationEntry`) a zvlášť sestavení `ConversationNavigation` (`conversationNavigation`),
   jinak by funkce měla přes sto řádků kódu.
