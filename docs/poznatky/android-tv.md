@@ -395,7 +395,8 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 - **Šipka posouvá CÍL, skočí se až na OK, Zpět přetáčení zruší** (`scrubMs`, `commitScrub`
   ve `VideoPlayerScreen`). Každý stisk zvlášť skákat nemůže: pět stisků k minutě dál by
   znamenalo pět skoků a video by se pětkrát začalo načítat (u streamu z rozestavěného souboru
-  každý skok přesune stahování). Mezitím video hraje dál, průběh a čas vlevo ukazují cíl, pod
+  každý skok přesune stahování). Mezitím video hraje dál (bez storyboardu ve stažené části ale
+  ukazuje cíl, viz „Bez storyboardu ukazuje cíl samo video"), průběh a čas vlevo ukazují cíl, pod
   časem nad průběhem je nápověda „OK přejít · Zpět zrušit".
 - **Dřív se skočilo samo 0,7 s po posledním stisku** — šipku zmáčknutou omylem pak nešlo
   vzít zpátky a člověk přišel o místo, kde se díval. Proto potvrzení (jako Netflix), ne kratší
@@ -435,6 +436,44 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   otevřený na původním místě; šipka vlevo na 0:06 a 9 s nic — cíl zmizel a video hrálo dál
   na 0:26, bez skoku; `MEDIA_FAST_FORWARD` z 0:16 hned na 0:26 bez náhledu. **Na Shieldu
   neověřené.**
+
+### Bez storyboardu ukazuje cíl samo video
+
+- **Video bez storyboardu (krátké) ukáže snímek v cíli přímo v obraze** (`previewScrub`
+  ve `VideoItemState`): přehrávač jde do režimu přetáčení ExoPlayeru
+  (`setScrubbingModeEnabled`, od media3 1.8; přeskočené skoky zahazuje, dekóduje jen potřebné
+  snímky) a každý stisk šipky nebo číslice do cíle skočí. Přehrávání v režimu stojí. OK
+  režim ukončí a nechá video tam (hrálo-li, hraje dál, stálo-li, stojí). Zpět, zmizení cíle po
+  8 s, zmenšení i Předchozí vrátí video, kde stálo (`cancelScrub`, pozice uložená
+  v `scrubOriginMs`). Telefon to má stejně (posuvník v prohlížeči, `VideoPlayer.setScrubbing`).
+- **Jen ve STAŽENÉM úseku** (`downloadedSpan` hrané kvality). Skok mimo něj by v našem zdroji
+  přesunul stahování v TDLib (`PartialFileDataSource.requestFrom`) a každá šipka by ho
+  přehodila jinam, snímek by stejně nepřišel. Mimo úsek zůstane obraz na posledním ukázaném
+  snímku a po OK se skočí jako dřív.
+- **Videa se storyboardem zůstávají u dlaždice nad průběhem a video hraje dál.** Dvojí
+  náhled (dlaždice i obraz) by nic nepřidal.
+- **Všechna zrušení jdou přes metody `VideoItemState`** (`cancelScrub`, `commitScrub`, `jumpBy`;
+  setter `scrubMs` je soukromý), ne přes efekt nad `scrubMs == null`. Efekt běží až po
+  aplikaci stavu, takže návrat na původní místo by přebil skok, který volající udělal hned
+  po vynulování (kapitola, tlačítko přetáčení na ovladači).
+- **`isPlaying` je v režimu přetáčení `false`** (`PLAYBACK_SUPPRESSION_REASON_SCRUBBING`),
+  i když `playWhenReady` zůstává. `TvVideoPlayback.playing` i OK proto čtou
+  `playingIgnoringScrub` a `playing` se přepočítává v `onEvents`, ne v `onIsPlayingChanged`:
+  pauza během přetáčení mění jen `playWhenReady`, `isPlaying` se nehne a callback nepřijde.
+  Bez toho by ikona během přetáčení skočila na „přehrát" a OK by místo pauzy pustilo.
+- **Ne až na konec** (`LIVE_SCRUB_END_MARGIN_MS`, 0,5 s): skok na samý konec by video dohrál,
+  zapomněl ho v Rozkoukaných a zavřel řadu akcí, i když cíl ještě nikdo nepotvrdil.
+- **Přehrávač je jeden pro celou frontu**, a proto `show()` režim přetáčení vždycky vypne.
+  Další video z fronty by jinak zůstalo stát.
+- **Ověřeno 2. 12. 2026** na `Plume_TV_Play` se 40s videem s počítadlem od testovacího bota
+  (`testsrc` z FFmpeg, `decimals=1`, „234" = 23,4 s):
+  - šipka vpravo z 5,2 s ukázala v obraze 15,4 s, další 25,4 s a obraz stál;
+  - Zpět z cíle 0:28 vrátil video na 18,5 s a hrálo dál;
+  - dvě šipky k cíli 0:40 ukázaly 39,5 s, OK dohrálo;
+  - číslice 2 z dohraného ukázala 8,0 s a po 9 s bez stisku se vrátilo dohrané;
+  - při pauze šipka ukázala 12,9 s, OK nechalo video stát na 12,9 s, další OK pustilo.
+- **Neověřené:** rozestahované video (náhled jen ve staženém úseku), přechod na další video
+  z fronty uprostřed přetáčení a skutečná televize.
 
 ## Řada akcí přehrávače
 

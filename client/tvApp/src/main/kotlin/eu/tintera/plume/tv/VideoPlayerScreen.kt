@@ -118,7 +118,7 @@ fun VideoPlayerScreen(
     // jiného nechce). Pozdější `BackHandler` mají přednost: odpočet, přetáčení, řada akcí.
     BackHandler(enabled = !minimized) { playback.close() }
     BackHandler(enabled = item.upNext != null && !minimized) { item.upNext = null }
-    BackHandler(enabled = item.scrubMs != null) { item.scrubMs = null }
+    BackHandler(enabled = item.scrubMs != null) { item.cancelScrub() }
     BackHandler(enabled = ui.actionsOpen) { ui.actionsOpen = false }
 
     // Ovládání: vidět při pauze, čekání a chvíli po každém stisku; během přetáčení a s otevřenou
@@ -271,7 +271,7 @@ private fun BoxScope.PlayerChrome(
                     PlayerActions(
                         firstFocus = firstAction,
                         onPrevious = {
-                            item.scrubMs = null
+                            item.cancelScrub()
                             playback.previous()
                         },
                         onNext = next?.let { { playback.next(it) } },
@@ -285,7 +285,7 @@ private fun BoxScope.PlayerChrome(
                         // Zmenšení do rohu: zavře, co je v přehrávači otevřené.
                         onMinimize = {
                             ui.actionsOpen = false
-                            item.scrubMs = null
+                            item.cancelScrub()
                             item.resumeHint = false
                             playback.minimize()
                         },
@@ -330,7 +330,7 @@ private fun PlayerDialogs(playback: TvVideoPlayback, item: VideoItemState, ui: P
             chapters = chapters,
             current = chapters.chapterAt(item.positionMs),
             onChoose = { chapter ->
-                item.scrubMs = null
+                item.cancelScrub()
                 player.seekTo(chapter.startMs)
                 item.progress.onSeek(chapter.startMs)
                 close()
