@@ -1840,6 +1840,39 @@ běh ukázal, že se ustálí i native heap. Zbylo:
 
 ---
 
+## Zdraví kódu: kopie a velké soubory
+
+Kontroly `plume.code-health` (CLAUDE.md, „Velikost souborů a sdílený kód") od prosince 2026
+zastavily růst; dnešní stav leží v `config/code-health/` a má jen ubývat. Rozbor z 2. 12. 2026
+našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew updateCodeHealth`):
+
+- **Jeden odznak nepřečtených a jeden řádek seznamu.** Odznak je čtyřikrát (`ChatRow`,
+  `ForumTopicsScreen`, `TopicSidebar.TopicUnreadBadge`, `DirectTopicsScreen`) a každá kopie
+  je jiná: přetáčí se jen v seznamu chatů, strop má jen postranní panel, ztlumený chat má
+  `outlineVariant`, ztlumené téma `outline`. `IconBadge` je zkopírovaný dvakrát. Řádky
+  `ChatRow`, `TopicRow`, `SavedTopicRow`, `DirectTopicRow`, `PickerRow` a výsledky
+  v `ChatSearchBar` si avatar, název a odznaky skládají každý sám.
+- **Archivní routy.** 17 dvojic `XRoute` / `ArchiveXRoute` v `AppShell` se liší jen scénou
+  panelu — parametr scény místo kopie.
+- **ViewModely**: `consumeError()` ve 24, `noticeShown()` v 15, `act { busy → akce → hláška }`
+  v 9, ořez fotky (`cancelCrop`) v 5; asi 10 tříd `…Requests` (`ChatOpenRequests`…) je tentýž
+  jednorázový požadavek — obecná třída.
+- **Kopie bloků**: oprávnění skupiny (`EditChatScreen` / `MemberRightsScreen`), `ChecklistComposer`
+  / `PollComposer`, hlavička statistik (`ChatStatistics`, `PostStatistics`, `ChatInsights`,
+  `ChatPlaces`), `ChannelLimitSheet` / `PublicLinkLimitSheet`, `GifPreviewDialog` /
+  `StickerPreviewDialog`, panely napovídání (příkazy, zmínky, hashtagy, zkratky), rozbor
+  `#`/`@`/zkratek (`Hashtags`, `Mentions`, `TextShortcuts`).
+- **Dvojí komponenty** z `component-names.txt`: `ConfirmDialog` v `DevicesSettings` vedle
+  `core/ui`, `LinkRow` 4×, `InfoRow`, `SectionHeader` a `LoadMoreAtEnd` 3×.
+- **Rozdělit největší soubory**: `TdlConversationRepository` (5 000 řádků), `ConversationRepository`
+  (3 400, z větší části doménové typy), `AppShell` (2 950, roste s každou obrazovkou),
+  `TdlChatRepository`, `ConversationViewModel`, `MessageFrame`. Z funkcí (`function-length.txt`)
+  napřed `shellEntryProvider` v `AppShell` (1 400 řádků kódu, každá obrazovka přidá `entry<…>`;
+  rozdělit po sekcích), `MessageInput` a `VideoPage` (780), `appAccountModule` (640),
+  `ConversationBottomBar` (600).
+
+---
+
 ## Haptika
 
 Slovník je hotový (`core/ui/Haptics.kt`: `threshold`, `confirm`, `reject`, `toggle`, `tick`)
