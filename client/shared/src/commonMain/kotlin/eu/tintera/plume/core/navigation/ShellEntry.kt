@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.telegram.AppScreen
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * Obrazovka shellu: composable funkce, ze které procesor KSP (`:client:navigation-processor`)
@@ -51,6 +52,13 @@ annotation class ShellEntry(
      * navigační destinace" v `docs/poznatky/navigace.md`.
      */
     val sheet: Boolean = false,
+    /** Strop šířky obsahu panelu (`ContentWidth`); [EntryWidth.Default] = podle scény. */
+    val width: EntryWidth = EntryWidth.Default,
+    /**
+     * Zpět z obrazovky vede ze scény pryč (sekce Nastavení: v širokém okně se otevírá sama
+     * a obyčejné zpět by ji efekt hned vrátil, `PaneSceneStrategy`).
+     */
+    val backLeavesScene: Boolean = false,
 )
 
 /** Role obrazovky v rozvržení panelů (`Panes`); [None] = přes celou plochu. */
@@ -64,7 +72,10 @@ enum class EntryPane { None, List, Detail, Extra }
 enum class EntryKind { Other, ChatList, ChatScreen, ChatSearch }
 
 /** Scéna panelů obrazovky, která není [ChatBranchRoute] (u té rozhoduje její větev). */
-enum class EntryScene { Main, Archive }
+enum class EntryScene { Main, Archive, Settings }
+
+/** Strop šířky obsahu panelu: [Reading] = `ContentWidth.Reading` (Nastavení). */
+enum class EntryWidth { Default, Reading }
 
 /** Otevřený chat ve větvi zásobníku Chatů — jemu patří vybraný řádek seznamu. */
 data class OpenChat(val slot: AccountSlot, val chatId: Long)
@@ -281,8 +292,58 @@ interface ChatsEntryScope {
 }
 
 /**
- * Serializery rout obrazovek s [ShellEntry] pro `NavSavedStateConfiguration`. Tělo (`actual`)
- * vygeneruje procesor; ručně se tyhle routy do seznamu nepíšou (byly by tam dvakrát a skládání
- * modulu serializerů by spadlo při startu).
+ * Serializery všech rout pro `NavSavedStateConfiguration`. Tělo (`actual`) vygeneruje procesor
+ * z obrazovek s [ShellEntry]; `@Serializable` routa bez obrazovky neprojde překladem, takže
+ * ruční seznam není potřeba.
  */
 internal expect fun PolymorphicModuleBuilder<NavKey>.registerShellEntryRoutes()
+
+/**
+ * Co obrazovka Nastavení smí udělat se zásobníkem Nastavení (seznam | sekce | podstránka). Jako
+ * [ChatsEntryScope], jen pro sekci Nastavení; implementace v `app/shell/SettingsEntries.kt`.
+ */
+interface SettingsEntryScope {
+    /** Seznam stojí vedle detailu — jen pro vzhled (`listPaneInsets`, šipka zpět v detailu). */
+    val twoPane: Boolean
+
+    /** Sekce otevřená vedle seznamu (vybraný řádek). */
+    val selectedSection: SettingsSection?
+
+    /** Je místo sekce otevřená úprava profilu (vybraná karta účtu)? */
+    val accountSelected: Boolean
+
+    /** Klíč, se kterým se hledání v Nastavení vynuluje (každé otevření Nastavení). */
+    val searchResetKey: Int
+
+    /** Zpět z [route]: odebere SVOU položku (viz `pop`). */
+    fun back(route: NavKey)
+
+    /** Otevře [route] navrch; je-li tam už, nic. */
+    fun open(route: NavKey)
+
+    /** Přidá [route] navrch vždycky (prohlížeč fotek, samolepka, úprava sady). */
+    fun push(route: NavKey)
+
+    /**
+     * Podstránka ze sekce [opener]: podstránky se navzájem NAHRAZUJÍ, nevrší se — od Medium je
+     * sekce vidět vedle podstránky (`openSubpage`).
+     */
+    fun openSubpage(opener: NavKey, subpage: NavKey)
+
+    /** Výběr v seznamu (sekce, úprava profilu) NAHRADÍ všechno, co je nad seznamem otevřené. */
+    fun replaceDetail(detail: NavKey)
+
+    /** Zavře Nastavení celá (v dvoupanelu je sekce otevřená pořád). */
+    fun closeSettings()
+
+    /** Chat z Nastavení (výsledek hledání, odkaz): přepne do Chatů a otevře ho. */
+    fun openChat(slot: AccountSlot, chatId: Long)
+
+    /** Výsledek hledání v Nastavení: obrazovky [screens] a zvýrazněný řádek [highlight]. */
+    fun openSearchResult(screens: List<NavKey>, highlight: StringResource?)
+
+    fun openSheet(sheet: SheetRoute)
+
+    /** Účet, jehož Nastavení se ukazují (víc účtů). */
+    fun selectAccount(slot: AccountSlot)
+}

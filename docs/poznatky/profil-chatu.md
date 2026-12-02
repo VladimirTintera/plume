@@ -29,7 +29,7 @@ a jméno, podtitul (dostupnost / počet členů / „Bot"), dlaždice Ztlumit a 
   na emulátoru nebylo čím vyvolat.
 - **Profil je detailový panel** (`detailPane()`): na telefonu překryje konverzaci, na širokém
   rozvržení ji v pravém panelu nahradí a zpět vede do ní. Spodní bar se skrývá jako u konverzace
-  (`inDetail`). Routa je v `NavSavedStateConfiguration`.
+  (`inDetail`).
 - **Avatar a název přiletí z hlavičky konverzace** — tytéž sdílené klíče jako ze seznamu chatů.
 - **Do profilu vede i tvář odesílatele ve skupině** (`MessageAction.OpenSenderProfile`). Profil
   stojí na chatu, takže se napřed najde soukromý chat (`privateChat`, lokálně). **Sdílený klíč

@@ -1,6 +1,5 @@
 package eu.tintera.plume.app.shell
 
-import eu.tintera.plume.core.adaptive.listPaneInsets
 import eu.tintera.plume.core.accounts.AccountSwitchNotices
 import eu.tintera.plume.core.accounts.Accounts
 import eu.tintera.plume.core.accounts.AccountScope
@@ -8,48 +7,8 @@ import eu.tintera.plume.core.accounts.AccountViewModels
 import eu.tintera.plume.core.accounts.CallAccountScope
 import eu.tintera.plume.core.navigation.AccountRoute
 import eu.tintera.plume.core.accounts.LocalAccount
-import eu.tintera.plume.features.settings.EditProfileScreen
-import eu.tintera.plume.core.navigation.EditProfileRoute
-import eu.tintera.plume.core.navigation.AccountPrivacyRoute
 import eu.tintera.plume.core.navigation.InstantViewRequests
 import eu.tintera.plume.core.navigation.InstantViewRoute
-import eu.tintera.plume.core.navigation.DeleteAccountRoute
-import eu.tintera.plume.core.navigation.BlockSenderRoute
-import eu.tintera.plume.core.navigation.BlockedSendersRoute
-import eu.tintera.plume.core.navigation.PrivacySettingRoute
-import eu.tintera.plume.features.settings.AccountPrivacyScreen
-import eu.tintera.plume.features.settings.PrivacySettingScreen
-import eu.tintera.plume.core.navigation.TwoStepRoute
-import eu.tintera.plume.core.navigation.LoginEmailRoute
-import eu.tintera.plume.core.navigation.NetworkUsageRoute
-import eu.tintera.plume.core.navigation.LicensesRoute
-import eu.tintera.plume.core.navigation.PasskeysRoute
-import eu.tintera.plume.core.navigation.ChangePhoneRoute
-import eu.tintera.plume.features.settings.ChangePhoneScreen
-import eu.tintera.plume.features.settings.NetworkUsageScreen
-import eu.tintera.plume.features.settings.LicensesScreen
-import eu.tintera.plume.features.settings.PasskeysScreen
-import eu.tintera.plume.features.settings.DeleteAccountScreen
-import eu.tintera.plume.features.settings.LoginEmailScreen
-import eu.tintera.plume.core.navigation.AppLockRoute
-import eu.tintera.plume.core.navigation.ChatFolderEditRoute
-import eu.tintera.plume.core.navigation.ChatFoldersRoute
-import eu.tintera.plume.core.navigation.AiPlaygroundRoute
-import eu.tintera.plume.features.aiplayground.AiPlaygroundScreen
-import eu.tintera.plume.core.navigation.StickerSetsRoute
-import eu.tintera.plume.core.navigation.TextShortcutsRoute
-import eu.tintera.plume.features.settings.TextShortcutsScreen
-import eu.tintera.plume.core.navigation.EmojiSetsRoute
-import eu.tintera.plume.core.telegram.StickerSetKind
-import eu.tintera.plume.core.navigation.ProxySettingsRoute
-import eu.tintera.plume.features.proxy.ProxySettingsScreen
-import eu.tintera.plume.features.settings.ChatFolderEditScreen
-import eu.tintera.plume.features.settings.ChatFoldersScreen
-import eu.tintera.plume.features.settings.StickerSetsScreen
-import eu.tintera.plume.features.settings.BlockSenderScreen
-import eu.tintera.plume.features.settings.BlockedSendersScreen
-import eu.tintera.plume.features.settings.TwoStepScreen
-import eu.tintera.plume.features.settings.AppLockScreen
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.core.telegram.ChatRepository
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -67,6 +26,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -74,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -87,7 +46,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import eu.tintera.plume.core.adaptive.rememberBookHinge
-import eu.tintera.plume.core.adaptive.ContentWidth
 import eu.tintera.plume.core.adaptive.LocalPaneNeighbours
 import eu.tintera.plume.core.adaptive.PaneCard
 import eu.tintera.plume.core.adaptive.PaneNeighbours
@@ -133,14 +91,8 @@ import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.ui.LocalHighlightTarget
 import eu.tintera.plume.core.navigation.ShareToChatRoute
 import eu.tintera.plume.core.navigation.SheetRoute
-import eu.tintera.plume.core.navigation.MyQrCodeRoute
 import eu.tintera.plume.core.share.ShareRequests
 import eu.tintera.plume.core.share.rememberReturnToCaller
-import eu.tintera.plume.core.navigation.MediaRoute
-import eu.tintera.plume.core.navigation.OwnedStickerSetRoute
-import eu.tintera.plume.core.navigation.StickerComposerRoute
-import org.koin.compose.getKoin
-import eu.tintera.plume.core.stickers.StickerMaker
 import eu.tintera.plume.core.navigation.SettingsRoute
 import eu.tintera.plume.core.navigation.SettingsSection
 import eu.tintera.plume.core.navigation.SettingsSectionRoute
@@ -150,12 +102,8 @@ import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.features.conversation.ConversationPlaceholder
 import eu.tintera.plume.features.share.SharedContentStrip
 import eu.tintera.plume.core.share.SharedContent
-import eu.tintera.plume.features.stickers.OwnedStickerSetScreen
 import eu.tintera.plume.features.videochat.VideoChatAccountScope
 import eu.tintera.plume.features.videochat.VideoChatOverlay
-import org.koin.core.parameter.parametersOf
-import eu.tintera.plume.features.settings.SettingsScreen
-import eu.tintera.plume.features.settings.SettingsSectionScreen
 import eu.tintera.plume.features.channellimit.ChannelLimitHost
 import eu.tintera.plume.features.links.ExternalLinkHost
 import org.koin.compose.viewmodel.koinViewModel
@@ -752,311 +700,14 @@ private fun shellEntryProvider(
     closeShare: () -> Unit,
     navigation: AppNavigation,
 ): (NavKey) -> NavEntry<NavKey> = entryProvider {
-
-    // Obrazovky s `@ShellEntry` ve `features` (vygenerované, viz `ChatsEntries.kt`).
+    // Všechny obrazovky mají `@ShellEntry` ve `features` (vygenerované, viz `ChatsEntries.kt`
+    // a `SettingsEntries.kt`).
     chatsEntries(ShellChatsEntryScope(chatsStack, settingsStack, navigation, twoPane = twoPane, wide = wide, closeShare = closeShare, paneOf = paneOf))
-
-    entry<SettingsRoute>(metadata = Panes.list(SETTINGS_SCENE)) {
-        val slot = LocalAccount.current.slot
-        SettingsScreen(
-            selectedSection = selectedSettingsSection,
-            accountSelected = settingsStack.getOrNull(1) == EditProfileRoute,
-            // Otevření jiné sekce ji NAHRADÍ, nevrší se zásobník — stejně jako
-            // u konverzací. Úprava profilu z karty účtu stojí na místě sekce, stejně tak.
-            onSectionClick = { section -> settingsStack.replaceSettingsDetail(SettingsSectionRoute(section)) },
-            onEditProfile = { settingsStack.replaceSettingsDetail(EditProfileRoute) },
-            // Sem se chodí z menu účtu na každé šířce, takže šipka zpět do Chatů je vždycky.
-            // Zavírá Nastavení celá — v dvoupanelu je sekce otevřená pořád, viz `closeSettings`.
-            onBack = navigation::closeSettings,
-            onOpenChat = { chatId -> navigation.openChat(slot, chatId) },
-            onOpenSearchResult = navigation::openSettingsSearchResult,
-            searchResetKey = navigation.settingsOpenings,
-            onMyQrCode = { navigation.openSheet(SettingsRoute, MyQrCodeRoute) },
-            onSelectAccount = navigation::selectSettingsAccount,
-            modifier = Modifier.listPaneInsets(twoPane),
-        )
-    }
-
-    /*
-     * Nastavení jako chaty s profilem: seznam | sekce (detail) | podstránka sekce (extra). Od
-     * Large tři panely, pod ním sekce s podstránkou a seznam se schová, na telefonu po jedné
-     * obrazovce. Podstránky se vrší nad sebou ve třetím panelu (Soukromí účtu → jedno
-     * nastavení) a zpět vede po nich. Úprava profilu je detail — stojí na místě sekce, protože
-     * se otevírá z karty v seznamu; změna čísla nad ní je zase podstránka.
-     */
-    entry<SettingsSectionRoute>(
-        // Zpět ze sekce vede z Nastavení pryč: v širokém okně se sekce otevírá sama a obyčejné
-        // zpět by ji efekt hned vrátil (`PaneSceneStrategy`). Na telefonu nemá metadata vliv.
-        metadata = Panes.detail(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading) + Panes.backLeavesScene(),
-    ) { route ->
-        // V dvoupanelu je seznam sekcí pořád vidět vedle, takže šipka zpět nemá
-        // kam vést; na telefonu je sekce samostatná obrazovka a zpět se z ní chodí.
-        // Podstránky ze sekce se navzájem NAHRAZUJÍ (`openSubpage`): od Medium je sekce vidět
-        // vedle podstránky a ťuknutí na další řádek je dřív vršilo přes sebe.
-        val popSection: () -> Unit = { settingsStack.pop(route) }
-
-        SettingsSectionScreen(
-            section = route.section,
-            onBack = popSection.takeUnless { LocalPanesSideBySide.current },
-            onOpenBlocked = { settingsStack.openSubpage(route, BlockedSendersRoute) },
-            onOpenFolders = { settingsStack.openSubpage(route, ChatFoldersRoute) },
-            onOpenStickerSets = { settingsStack.openSubpage(route, StickerSetsRoute) },
-            onOpenEmojiSets = { settingsStack.openSubpage(route, EmojiSetsRoute) },
-            onOpenTextShortcuts = { settingsStack.openSubpage(route, TextShortcutsRoute) },
-            onOpenProxy = { settingsStack.openSubpage(route, ProxySettingsRoute) },
-            onOpenAccountPrivacy = { settingsStack.openSubpage(route, AccountPrivacyRoute) },
-            onOpenTwoStep = { settingsStack.openSubpage(route, TwoStepRoute) },
-            onOpenLoginEmail = { settingsStack.openSubpage(route, LoginEmailRoute) },
-            onOpenPasskeys = { settingsStack.openSubpage(route, PasskeysRoute) },
-            onOpenNetworkUsage = { settingsStack.openSubpage(route, NetworkUsageRoute) },
-            onOpenAppLock = { settingsStack.openSubpage(route, AppLockRoute) },
-            onOpenAiPlayground = { settingsStack.openSubpage(route, AiPlaygroundRoute) },
-            onOpenLicenses = { settingsStack.openSubpage(route, LicensesRoute) },
-        )
-    }
-
-    // Vyzkoušet model nad sekcí AI v zařízení.
-    entry<AiPlaygroundRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        AiPlaygroundScreen(viewModel = koinViewModel(), onBack = { settingsStack.pop(route) })
-    }
-
-    // Soukromí účtu nad sekcí Soukromí, jedno nastavení s výjimkami nad ním.
-    entry<AccountPrivacyRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        AccountPrivacyScreen(
-            viewModel = koinViewModel(),
-            onBack = { settingsStack.pop(route) },
-            onOpen = { setting -> if (settingsStack.lastOrNull() !is PrivacySettingRoute) settingsStack.add(PrivacySettingRoute(setting)) },
-            onDeleteAccount = { if (settingsStack.lastOrNull() != DeleteAccountRoute) settingsStack.add(DeleteAccountRoute) },
-        )
-    }
-
-    entry<DeleteAccountRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        DeleteAccountScreen(viewModel = koinViewModel(), onBack = { settingsStack.pop(route) })
-    }
-
-    entry<PrivacySettingRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        PrivacySettingScreen(
-            viewModel = koinViewModel(key = "privacy-${route.setting}", parameters = { parametersOf(route.setting) }),
-            onBack = { settingsStack.pop(route) },
-        )
-    }
-
-    entry<ProxySettingsRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        ProxySettingsScreen(viewModel = koinViewModel(), onBack = { settingsStack.pop(route) })
-    }
-
-    // Složky chatů nad sekcí Chaty; editor složky nad nimi.
-    entry<ChatFoldersRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        val slot = LocalAccount.current.slot
-        ChatFoldersScreen(
-            viewModel = koinViewModel(),
-            onBack = { settingsStack.pop(route) },
-            onEdit = { id -> if (settingsStack.lastOrNull() !is ChatFolderEditRoute) settingsStack.add(ChatFolderEditRoute(slot, id)) },
-        )
-    }
-
-    // Sady samolepek nad sekcí Chaty, jako složky chatů.
-    entry<TextShortcutsRoute>(metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading)) { route ->
-        TextShortcutsScreen(onBack = { settingsStack.pop(route) })
-    }
-
-    entry<StickerSetsRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        val slot = LocalAccount.current.slot
-        val stickersCanBeMade = getKoin().getOrNull<StickerMaker>() != null
-        StickerSetsScreen(
-            kind = StickerSetKind.Stickers,
-            viewModel = koinViewModel(key = "sticker-sets") { parametersOf(StickerSetKind.Stickers) },
-            onBack = { settingsStack.pop(route) },
-            // Jen kde samolepku z fotky jde vyrobit (Android).
-            onCreateSticker = if (stickersCanBeMade) {
-                { path, width, height -> settingsStack.add(StickerComposerRoute(slot, path, width, height)) }
-            } else {
-                null
-            },
-            onEditSet = { setId -> settingsStack.add(OwnedStickerSetRoute(slot, setId)) },
-        )
-    }
-
-    // Úprava vlastní sady samolepek, nad seznamem sad.
-    entry<OwnedStickerSetRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        val slot = LocalAccount.current.slot
-        val stickersCanBeMade = getKoin().getOrNull<StickerMaker>() != null
-        OwnedStickerSetScreen(
-            viewModel = koinViewModel(key = "owned-sticker-set-${route.setId}") { parametersOf(route.setId) },
-            onBack = { settingsStack.pop(route) },
-            onAddSticker = if (stickersCanBeMade) {
-                { path, width, height, setId -> settingsStack.add(StickerComposerRoute(slot, path, width, height, targetSetId = setId)) }
-            } else {
-                null
-            },
-        )
-    }
-
-    // Sady vlastních emoji: táž obrazovka, jiný seznam.
-    entry<EmojiSetsRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        StickerSetsScreen(
-            kind = StickerSetKind.Emoji,
-            viewModel = koinViewModel(key = "emoji-sets") { parametersOf(StickerSetKind.Emoji) },
-            onBack = { settingsStack.pop(route) },
-        )
-    }
-
-    entry<ChatFolderEditRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        ChatFolderEditScreen(
-            viewModel = koinViewModel(key = "chat-folder-${route.folderId}", parameters = { parametersOf(route.folderId) }),
-            onBack = { settingsStack.pop(route) },
-        )
-    }
-
-    // Seznam blokovaných nad sekcí Soukromí.
-    entry<BlockedSendersRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        BlockedSendersScreen(
-            viewModel = koinViewModel(),
-            onBack = { settingsStack.pop(route) },
-            onBlockUser = { if (settingsStack.lastOrNull() != BlockSenderRoute) settingsStack.add(BlockSenderRoute) },
-        )
-    }
-
-    // Dvoufázové ověření nad sekcí Soukromí, jako seznam blokovaných.
-    entry<TwoStepRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        TwoStepScreen(viewModel = koinViewModel(), onBack = { settingsStack.pop(route) })
-    }
-
-    // Přihlašovací e-mail nad sekcí Soukromí, jako dvoufázové ověření.
-    entry<LoginEmailRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        LoginEmailScreen(viewModel = koinViewModel(), onBack = { settingsStack.pop(route) })
-    }
-
-    // Přenesená data nad sekcí Úložiště.
-    entry<NetworkUsageRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        NetworkUsageScreen(viewModel = koinViewModel(), onBack = { settingsStack.pop(route) })
-    }
-
-    // Licence knihoven nad sekcí O aplikaci.
-    entry<LicensesRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        LicensesScreen(onBack = { settingsStack.pop(route) })
-    }
-
-    // Přístupové klíče nad sekcí Soukromí, jako dvoufázové ověření.
-    entry<PasskeysRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        PasskeysScreen(viewModel = koinViewModel(), onBack = { settingsStack.pop(route) })
-    }
-
-    // Zámek aplikace nad sekcí Soukromí, jako dvoufázové ověření.
-    entry<AppLockRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        AppLockScreen(viewModel = koinViewModel(), onBack = { settingsStack.pop(route) })
-    }
-
-    // Výběr k zablokování nad seznamem blokovaných; po zablokování se vrací do něj.
-    entry<BlockSenderRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        BlockSenderScreen(
-            viewModel = koinViewModel(),
-            onBack = { settingsStack.pop(route) },
-        )
-    }
-
-    // Úprava profilu z karty účtu, místo sekce. V dvoupanelu bez šipky zpět (seznam je vedle), na telefonu se z ní chodí zpět.
-    entry<EditProfileRoute>(
-        metadata = Panes.detail(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        val slot = LocalAccount.current.slot
-        val close: () -> Unit = { settingsStack.pop(route) }
-        EditProfileScreen(
-            viewModel = koinViewModel(),
-            onBack = close.takeUnless { LocalPanesSideBySide.current },
-            // Prohlížeč se vrší nad Nastavení; zavírá se z toho zásobníku, ve kterém leží.
-            onOpenPhotos = { userId -> settingsStack.add(MediaRoute(slot, userId, messageId = 0L, profilePhotos = true)) },
-            onChangePhone = { settingsStack.openSubpage(route, ChangePhoneRoute) },
-        )
-    }
-
-    // Změna čísla nad úpravou profilu.
-    entry<ChangePhoneRoute>(
-        metadata = Panes.extra(SETTINGS_SCENE) + Panes.contentWidth(ContentWidth.Reading),
-    ) { route ->
-        ChangePhoneScreen(viewModel = koinViewModel(), onBack = { settingsStack.pop(route) })
-    }
+    settingsEntries(ShellSettingsEntryScope(settingsStack, navigation, twoPane = twoPane, selectedSection = selectedSettingsSection))
 }
-
-/**
- * Otevření chatu z hlavního seznamu NAHRADÍ otevřenou konverzaci, nevrší se zásobník — stejně
- * jako sekce v Nastavení.
- */
-
-/**
- * Klíč scény list-detail pro archiv.
- *
- * Archiv a jeho otevřená konverzace tvoří samostatnou list-detail scénu. Bez vlastního klíče
- * by v dvoupanelovém rozvržení archiv sdílel scénu s hlavním seznamem a pravý panel by ukazoval
- * cizí otevřenou konverzaci z hlavního seznamu.
- */
-
-/**
- * Klíč scény list-detail pro nastavení.
- *
- * Chaty i nastavení jsou dvě různé list-detail dvojice v jednom `NavDisplay`. Bez vlastního klíče
- * by obě skládaly scénu se stejnou identitou (výchozí `Unit`) a přepnutí sekce by pro NavDisplay
- * nebyla výměna scény, ale změna obsahu té stávající.
- */
-private const val SETTINGS_SCENE = "settings"
 
 /** Pravý panel Chatů bez otevřeného chatu („vyber chat vlevo") pro scénu Chatů. */
 private val ChatDetailPlaceholder: @Composable () -> Unit = {
     PaneCard(PaneRole.Detail, ownSurface = true, headerOutside = true) { ConversationPlaceholder() }
-}
-
-/** Obrazovky, které se vrší nad sekci Nastavení: úprava profilu, blokovaní, dvoufázové ověření, složky chatů. */
-private fun NavKey?.isOverSettingsSection(): Boolean =
-    this == EditProfileRoute || this == BlockedSendersRoute || this == BlockSenderRoute || this == TwoStepRoute ||
-        this == LoginEmailRoute || this == ChangePhoneRoute || this == PasskeysRoute || this == NetworkUsageRoute || this == LicensesRoute ||
-        this == AppLockRoute || this == ChatFoldersRoute || this == AiPlaygroundRoute || this is ChatFolderEditRoute || this == ProxySettingsRoute ||
-        this == StickerSetsRoute || this == EmojiSetsRoute || this == TextShortcutsRoute ||
-        this == AccountPrivacyRoute || this is PrivacySettingRoute || this == DeleteAccountRoute
-
-/**
- * Výběr v seznamu Nastavení: sekce, nebo úprava profilu z karty účtu. NAHRADÍ, co je otevřené
- * nad seznamem, i s obrazovkami, které se vrší nad sekci — jinak by zůstaly pod novou sekcí.
- * Opětovné ťuknutí na otevřené nic nemění.
- */
-private fun MutableList<NavKey>.replaceSettingsDetail(detail: NavKey) {
-    if (getOrNull(1) == detail && size == 2) return
-    removeAll { it is SettingsSectionRoute || it.isOverSettingsSection() }
-    add(detail)
 }
 

@@ -1028,10 +1028,10 @@ obrazovku.
   a skupina čerstvě převedená na supergroupu v seznamu chyběla až do restartu; poslední zpráva
   k ještě neznámému chatu se zahodila (`edit`). Proto u NOVÉHO chatu `upsert` pozice z updatů
   slévá a nová poslední zpráva si neznámý chat dočte (`edit(fetchUnknown = true)`).
-- **Každá nová routa se musí zaregistrovat v `NavSavedStateConfiguration`** — kromě rout obrazovek
-  s `@ShellEntry`, ty registruje vygenerovaný kód (`docs/poznatky/navigace.md`, „Obrazovky přes
-  @ShellEntry"). `NavKey` je otevřená polymorfní hierarchie, kotlinx.serialization si podtypy
-  neodvodí. Chybějící registrace projde kompilací a **spadne až za běhu** při první kompozici shellu.
+- **Nová obrazovka = funkce s `@ShellEntry`, ne `entry<…>` v `AppShell`** (`docs/poznatky/navigace.md`,
+  „Obrazovky přes @ShellEntry"). Serializer routy registruje vygenerovaný kód a `@Serializable`
+  routa bez obrazovky neprojde překladem — ruční seznam v `NavSavedStateConfiguration`, na který
+  šlo zapomenout a spadnout až za běhu, už není.
 - **Top-level `val` se inicializují v pořadí deklarace.** `NavSavedStateConfiguration` má proto
   `SerializersModule` vložený inline — odkaz na `private val` deklarovanou níž by byl `null`.
 - **`mapNotNull` neexistuje pro primitivní pole.** `Chats.chatIds` je `LongArray`, je potřeba

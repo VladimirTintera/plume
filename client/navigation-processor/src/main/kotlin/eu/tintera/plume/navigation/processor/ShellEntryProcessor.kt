@@ -9,11 +9,13 @@ import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.processing.SymbolProcessor
 import com.google.devtools.ksp.processing.SymbolProcessorEnvironment
 import com.google.devtools.ksp.processing.SymbolProcessorProvider
+import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.symbol.KSType
+import com.google.devtools.ksp.symbol.Modifier
 import com.google.devtools.ksp.validate
 
 /**
@@ -33,7 +35,10 @@ import com.google.devtools.ksp.validate
  * pár se ozve jako chyba procesoru, ne jako „expected has no actual" bez souvislosti.
  *
  * Chyby hlásí jako chyby překladu s místem v kódu: funkce bez přijímače nebo `@Composable`,
- * parametr, který není `@Serializable` podtyp `Route`, dvě obrazovky pro tutéž routu.
+ * parametr, který není `@Serializable` podtyp `Route`, dvě obrazovky pro tutéž routu a routa
+ * bez obrazovky. Poslední je náhrada za ruční seznam serializerů v `NavSavedStateConfiguration`:
+ * routa bez řádku tam projde buildem a shodí aplikaci až při uložení zásobníku, routa bez
+ * obrazovky teď neprojde překladem.
  */
 class ShellEntryProcessor(
     private val codeGenerator: CodeGenerator,
@@ -65,9 +70,22 @@ class ShellEntryProcessor(
                 logger.error("@ShellEntry: routa $route má víc obrazovek (${duplicates.joinToString { d -> d.functionName }})", it.function)
             }
         }
+        val routes = routesOf(resolver)
+        val covered = entries.map { it.routeName }.toSet()
+        routes.filter { it.qualifiedName?.asString() !in covered }.forEach { route ->
+            logger.error(
+                "Routa ${route.qualifiedName?.asString()} nemá obrazovku s @ShellEntry: NavDisplay by ji neuměl ukázat " +
+                    "a uložení zásobníku by s ní spadlo (serializer registruje jen vygenerovaný kód)",
+                route,
+            )
+        }
         generated = true
-        // Vstupy výstupu: obrazovky i `expect`, ke kterým se píše `actual`.
-        val files = (entries.mapNotNull { it.function.containingFile } + targets.values.mapNotNull { it.containingFile }).distinct()
+        // Vstupy výstupu: obrazovky, `expect`, ke kterým se píše `actual`, a routy (kontrola úplnosti).
+        val files = (
+            entries.mapNotNull { it.function.containingFile } +
+                targets.values.mapNotNull { it.containingFile } +
+                routes.mapNotNull { it.containingFile }
+            ).distinct()
         writeEntries(targets, entries, files)
         writeRoutes(entries, files)
         return emptyList()
@@ -89,6 +107,25 @@ class ShellEntryProcessor(
             }
             .toMap()
 
+    /**
+     * Všechny routy, které se dají uložit se zásobníkem: `@Serializable` třídy a objekty v balíčku
+     * navigace (i vnořené), které jsou podtypem [ROUTE]. Rozhraní (`AccountRoute`, `SheetRoute`…)
+     * se nepočítají, obrazovku mají jejich podtypy.
+     */
+    @OptIn(KspExperimental::class)
+    private fun routesOf(resolver: Resolver): List<KSClassDeclaration> {
+        fun KSClassDeclaration.withNested(): Sequence<KSClassDeclaration> =
+            sequenceOf(this) + declarations.filterIsInstance<KSClassDeclaration>().flatMap { it.withNested() }
+        return resolver.getDeclarationsFromPackage(NAVIGATION_PACKAGE)
+            .filterIsInstance<KSClassDeclaration>()
+            .flatMap { it.withNested() }
+            .filter { it.classKind == ClassKind.CLASS || it.classKind == ClassKind.OBJECT }
+            .filter { Modifier.ABSTRACT !in it.modifiers && Modifier.SEALED !in it.modifiers }
+            .filter { route -> route.annotations.any { it.shortName.asString() == "Serializable" } }
+            .filter { route -> route.getAllSuperTypes().any { it.declaration.qualifiedName?.asString() == ROUTE } }
+            .toList()
+    }
+
     private class Entry(
         val function: KSFunctionDeclaration,
         val functionName: String,
@@ -100,6 +137,8 @@ class ShellEntryProcessor(
         val kind: String,
         val scene: String,
         val sheet: Boolean,
+        val width: String,
+        val backLeavesScene: Boolean,
     )
 
     private fun entryOf(symbol: KSAnnotated): Entry? {
@@ -140,6 +179,8 @@ class ShellEntryProcessor(
             kind = enumName(argument("kind")) ?: "Other",
             scene = enumName(argument("scene")) ?: "Main",
             sheet = argument("sheet") as? Boolean ?: false,
+            width = enumName(argument("width")) ?: "Default",
+            backLeavesScene = argument("backLeavesScene") as? Boolean ?: false,
         )
     }
 
@@ -162,6 +203,7 @@ class ShellEntryProcessor(
             appendLine("import $NAVIGATION_PACKAGE.EntryKind")
             appendLine("import $NAVIGATION_PACKAGE.EntryPane")
             appendLine("import $NAVIGATION_PACKAGE.EntryScene")
+            appendLine("import $NAVIGATION_PACKAGE.EntryWidth")
             // Aliasy: dvě obrazovky téhož jména v různých balíčcích by se při importu srazily.
             aliases.toSortedMap().forEach { (function, alias) -> appendLine("import $function as $alias") }
             val byReceiver = entries.groupBy { it.receiverName }
@@ -174,7 +216,8 @@ class ShellEntryProcessor(
                     appendLine(
                         "        metadata = { route -> shellEntryMetadata(route, EntryPane.${entry.pane}, " +
                             "ownSurface = ${entry.ownSurface}, headerOutside = ${entry.headerOutside}, kind = EntryKind.${entry.kind}, " +
-                            "scene = EntryScene.${entry.scene}, sheet = ${entry.sheet}) },",
+                            "scene = EntryScene.${entry.scene}, sheet = ${entry.sheet}, width = EntryWidth.${entry.width}, " +
+                            "backLeavesScene = ${entry.backLeavesScene}) },",
                     )
                     appendLine("    ) { route -> scope.${aliases.getValue(entry.functionName)}(route) }")
                 }

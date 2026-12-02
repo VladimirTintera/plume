@@ -23,6 +23,8 @@ import eu.tintera.plume.core.navigation.ChatsEntryScope
 import eu.tintera.plume.core.navigation.EntryKind
 import eu.tintera.plume.core.navigation.EntryPane
 import eu.tintera.plume.core.navigation.EntryScene
+import eu.tintera.plume.core.navigation.EntryWidth
+import eu.tintera.plume.core.adaptive.ContentWidth
 import eu.tintera.plume.core.navigation.OpenChat
 import eu.tintera.plume.core.adaptive.PaneInfo
 import eu.tintera.plume.core.adaptive.PaneRole
@@ -223,10 +225,13 @@ internal fun shellEntryMetadata(
     kind: EntryKind,
     scene: EntryScene,
     sheet: Boolean,
+    width: EntryWidth,
+    backLeavesScene: Boolean,
 ): Map<String, Any> {
     val sceneKey = (route as? ChatBranchRoute)?.sceneKey ?: when (scene) {
         EntryScene.Main -> Unit
         EntryScene.Archive -> ARCHIVE_SCENE
+        EntryScene.Settings -> SETTINGS_SCENE
     }
     // Vlákno komentářů v bočním sloupci vedle kanálu je třetí panel, ne detail — jediná routa,
     // jejíž role závisí na instanci (viz „Komentáře v bočním sloupci" v navigace.md).
@@ -245,6 +250,8 @@ internal fun shellEntryMetadata(
         EntryKind.ChatScreen -> ChatScreenMetadata
         EntryKind.ChatSearch -> ChatSearchMetadata
     }
+    if (width == EntryWidth.Reading) metadata = metadata + Panes.contentWidth(ContentWidth.Reading)
+    if (backLeavesScene) metadata = metadata + Panes.backLeavesScene()
     if (sheet) metadata = SheetSceneStrategy.sheet() + metadata
     return metadata
 }
