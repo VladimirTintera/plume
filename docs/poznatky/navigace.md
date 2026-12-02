@@ -684,7 +684,7 @@ rozvržení s jiným chováním lišty a obcházky knihovního třípanelu se da
     zpět dvakrát (odebere sekci, pak přepne do Chatů). Obyčejné zpět by sekci odebralo a efekt
     `ensureSettingsSection` ji hned vrátil. Knihovna to dělala přes `PopUntilScaffoldValueChange`
     (seznam bez sekce měl stejný stav scaffoldu, protože placeholder rozbalil detail taky).
-    Úprava profilu z karty účtu a obrazovky nad sekcí (`isOverSettingsSection`) zpět jen odeberou.
+    Úprava profilu z karty účtu a podstránky nad sekcí zpět jen odeberou.
   - Ověřeno na desktopu: podstránka (třetí sloupec, otevření i odjezd), Esc z podstránky a hned
     další Esc ze sekce do Chatů, přepnutí sekce, úprava profilu a zpět do sekce, užší okno
     (sekce | podstránka). Fold neověřený.
@@ -1039,7 +1039,8 @@ Soukromí → Dvoufázové ověření → zpět: o 16 dp). Insety v tom nebyly.
 Obrazovka shellu je composable funkce v balíčku své funkce s anotací `@ShellEntry`
 (`core/navigation/ShellEntry.kt`); `entry` pro `NavDisplay` a registraci serializeru routy z ní
 při překladu vygeneruje procesor KSP `:client:navigation-processor` (`ShellEntryProcessor`).
-`AppShell` ji nevyjmenovává, jen volá vygenerované `chatsEntries(ShellChatsEntryScope(chatsStack))`.
+`AppShell` ji nevyjmenovává, jen volá vygenerované `chatsEntries(ShellChatsEntryScope(…))`
+a `settingsEntries(ShellSettingsEntryScope(…))`.
 Převedené: podstránky profilu (úprava a co je nad ní), statistiky, místa, export, statistika chatu
 (pilot, VladimirTintera/plume#273), konverzace, seznamy témat (skupiny, Uložených zpráv, přímých
 zpráv), kalendář a článek (VladimirTintera/plume#276), profil chatu a seznamy z menu účtu (hovory,
@@ -1048,14 +1049,21 @@ VladimirTintera/plume#279), prohlížeč médií, příběhy a jejich tvorba, vi
 a mini aplikace (VladimirTintera/plume#281), nová konverzace a založení chatu, formuláře ankety
 a seznamu úkolů, výběry chatu (přeposlání, odpověď jinde, sdílení kontaktu, boti, inline,
 sdílení ze systému) a sheety (Můj QR kód, koncepty, záložky; VladimirTintera/plume#282), seznam
-chatů, hledání a archiv. V zásobníku Chatů už ruční `entry` nezbývá; zbývá Nastavení.
-Zbytek `shellEntryProvider` se převádí po oblastech (roadmapa, „Zdraví kódu").
+chatů, hledání a archiv, a nakonec Nastavení (seznam sekcí, sekce, úprava profilu a všechny
+podstránky). Ruční `entry` v `AppShell` nezbylo žádné: `AppShell` klesl z 2 952 řádků na ~720
+a `shellEntryProvider` na dvě volání.
 
 - **Proč KSP, ne ruční seznam ani Koin `getAll`:** zapomenutá obrazovka by v obou případech
   prošla překladem a spadla až při navigaci na ni (`entryProvider` je DSL, chybějící `entry`
   překladač nepozná). Procesor naopak zastaví překlad, když jsou pro tutéž routu dvě obrazovky,
-  když parametr není `@Serializable` routa, funkce nemá přijímač nebo `@Composable`. Ověřeno
-  sondami.
+  když parametr není `@Serializable` routa, funkce nemá přijímač nebo `@Composable`, a když
+  `@Serializable` routa v `core/navigation` obrazovku nemá. Ověřeno sondami.
+- **Serializery rout registruje jen vygenerovaný kód** (`registerShellEntryRoutes`), ruční seznam
+  `subclass(…)` v `NavSavedStateConfiguration` zmizel. Routa na něm chyběla-li, prošla překladem
+  a aplikace spadla až při uložení zásobníku; teď neprojde překladem routa bez obrazovky
+  (`routesOf` v procesoru: třídy a objekty z balíčku navigace i vnořené, `@Serializable`, podtyp
+  `Route`). Dokud obě registrace žily vedle sebe, nevadilo to: kotlinx.serialization pustí
+  opakovanou registraci TÉHOŽ serializeru, spadla by jen jiná třída pod stejným jménem.
 - **Přijímač (`ChatsEntryScope`) je jediné, co obrazovka se zásobníkem smí.** Rozhraní je
   v `core/navigation`, implementace (`ShellChatsEntryScope`) v `app/shell` nad pravidly
   `ChatsStack.kt` — obrazovky ve `features` na `app` nesahají a pravidla zásobníku zůstávají na
@@ -1104,11 +1112,20 @@ Zbytek `shellEntryProvider` se převádí po oblastech (roadmapa, „Zdraví kó
   překladu dostane procesor jen změněné soubory; s `getAllFiles` nenašel nezměněné `expect`
   a hlásil, že chybí. Soubory s `expect` jsou proto i mezi vstupy agregovaného výstupu. Ověřeno
   změnou jednoho souboru s obrazovkami i nesouvisejícího souboru: výstup drží všechny obrazovky.
-- **Nová oblast zásobníku** (Nastavení, sheety) = nové rozhraní přijímače v `core/navigation`,
+- **Nastavení má vlastní přijímač `SettingsEntryScope`** (`ShellSettingsEntryScope` v
+  `app/shell/SettingsEntries.kt`): jen zásobník Nastavení, výběr sekce (`replaceDetail`),
+  podstránka ze sekce (`openSubpage`) a pár akcí přes `AppNavigation`. Obrazovky neleží v Chatech,
+  takže `ChatsEntryScope` (přes padesát metod) by jim dával, co nikdy nepotřebují. Scénu a šířku
+  nesou parametry anotace (`scene = EntryScene.Settings`, `width = EntryWidth.Reading`, sekce
+  navíc `backLeavesScene`). Prohlížeč a tvorba samolepky leží v Nastavení taky, ale jejich
+  obrazovky jsou na `ChatsEntryScope` (`back` a `pushAbove` hledají v obou zásobnících); přijímač
+  Nastavení je jen přidá (`push`).
+  - **`replaceSettingsDetail` maže vše kromě seznamu a sheetů**, ne vyjmenované podstránky. Seznam
+    (`isOverSettingsSection`) neznal vlastní sadu samolepek ani prohlížeč fotek profilu, takže po
+    přepnutí sekce zůstaly viset nad novou (test `SettingsDetailTest`).
+- **Nová oblast zásobníku** = nové rozhraní přijímače v `core/navigation`,
   `internal expect fun EntryProviderScope<NavKey>.<x>Entries(scope: …)` v `app/shell` a jeho
   volání v `shellEntryProvider`. Bez `expect` procesor obrazovky na tom přijímači odmítne.
-- **Routa s `@ShellEntry` do ručního seznamu v `NavSavedStateConfiguration` nepatří** — byla by
-  registrovaná dvakrát a modul serializerů by spadl už při startu aplikace.
 - Ověřeno na emulátoru (`Plume_Barvy`, tři panely): úprava skupiny z ⋮ konverzace, pozvánky
   z úpravy ve třetím panelu s hlavičkou nad kartou, a po zabití procesu (`run-as … kill -9`)
   obnovený zásobník konverzace → úprava → pozvánky, zpět po jedné položce.

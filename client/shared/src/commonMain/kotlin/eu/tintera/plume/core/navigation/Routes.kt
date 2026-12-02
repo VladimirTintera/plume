@@ -15,7 +15,6 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
-import kotlinx.serialization.modules.subclass
 
 /**
  * Navigační klíče.
@@ -739,13 +738,12 @@ data class BookmarksRoute(override val slot: AccountSlot, val chatId: Long? = nu
 /**
  * Konfigurace pro ukládání navigačního zásobníku.
  *
- * **Každá nová routa se MUSÍ zaregistrovat níže.** `NavKey` je otevřená polymorfní hierarchie
- * z cizí knihovny, takže si kotlinx.serialization podtypy sama neodvodí — `rememberNavBackStack`
- * bez registrace **spadne hned při první kompozici** hláškou „You must pass a
- * `SavedStateConfiguration.serializersModule` configured to handle `NavKey` open polymorphism".
- *
- * Pozor, je to past: pád nastane až za běhu, kompilace projde. Nová routa bez řádku níž
- * tedy projde buildem i review a shodí appku až na zařízení.
+ * `NavKey` je otevřená polymorfní hierarchie z cizí knihovny, takže si kotlinx.serialization
+ * podtypy sama neodvodí — `rememberNavBackStack` bez registrace **spadne až za běhu** hláškou
+ * „You must pass a `SavedStateConfiguration.serializersModule` configured to handle `NavKey` open
+ * polymorphism". Serializery proto registruje vygenerovaný kód ze všech obrazovek s `@ShellEntry`
+ * a procesor odmítne `@Serializable` routu, která obrazovku nemá — ruční seznam, na který šlo
+ * zapomenout, tu dřív byl (viz „Obrazovky přes @ShellEntry" v `docs/poznatky/navigace.md`).
  *
  * `SerializersModule` je vložený přímo tady, ne v samostatné `private val` nad tímhle — top-level
  * hodnoty se inicializují v pořadí deklarace, takže odkaz na property deklarovanou níž by tu byl
@@ -754,73 +752,7 @@ data class BookmarksRoute(override val slot: AccountSlot, val chatId: Long? = nu
 val NavSavedStateConfiguration: SavedStateConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
-            // Routy obrazovek s `@ShellEntry` registruje vygenerovaný kód.
             registerShellEntryRoutes()
-            subclass(ChatsRoute::class, ChatsRoute.serializer())
-            subclass(SettingsRoute::class, SettingsRoute.serializer())
-            subclass(SettingsSectionRoute::class, SettingsSectionRoute.serializer())
-            subclass(EditProfileRoute::class, EditProfileRoute.serializer())
-            subclass(BlockedSendersRoute::class, BlockedSendersRoute.serializer())
-            subclass(BlockSenderRoute::class, BlockSenderRoute.serializer())
-            subclass(AccountPrivacyRoute::class, AccountPrivacyRoute.serializer())
-            subclass(DeleteAccountRoute::class, DeleteAccountRoute.serializer())
-            subclass(PrivacySettingRoute::class, PrivacySettingRoute.serializer())
-            subclass(TwoStepRoute::class, TwoStepRoute.serializer())
-            subclass(LoginEmailRoute::class, LoginEmailRoute.serializer())
-            subclass(PasskeysRoute::class, PasskeysRoute.serializer())
-            subclass(NetworkUsageRoute::class, NetworkUsageRoute.serializer())
-            subclass(LicensesRoute::class, LicensesRoute.serializer())
-            subclass(ChangePhoneRoute::class, ChangePhoneRoute.serializer())
-            subclass(AppLockRoute::class, AppLockRoute.serializer())
-            subclass(ChatFoldersRoute::class, ChatFoldersRoute.serializer())
-            subclass(AiPlaygroundRoute::class, AiPlaygroundRoute.serializer())
-            subclass(StickerSetsRoute::class, StickerSetsRoute.serializer())
-            subclass(TextShortcutsRoute::class, TextShortcutsRoute.serializer())
-            subclass(EmojiSetsRoute::class, EmojiSetsRoute.serializer())
-            subclass(ProxySettingsRoute::class, ProxySettingsRoute.serializer())
-            subclass(ChatFolderEditRoute::class, ChatFolderEditRoute.serializer())
-            subclass(ArchiveRoute::class, ArchiveRoute.serializer())
-            subclass(CallsRoute::class, CallsRoute.serializer())
-            subclass(DownloadsRoute::class, DownloadsRoute.serializer())
-            subclass(ContinueWatchingRoute::class, ContinueWatchingRoute.serializer())
-            subclass(GalleryRoute::class, GalleryRoute.serializer())
-            subclass(CommunitiesRoute::class, CommunitiesRoute.serializer())
-            subclass(CommunityRoute::class, CommunityRoute.serializer())
-            subclass(MyStoriesRoute::class, MyStoriesRoute.serializer())
-            subclass(ForumTopicsRoute::class, ForumTopicsRoute.serializer())
-            subclass(SavedTopicsRoute::class, SavedTopicsRoute.serializer())
-            subclass(DirectTopicsRoute::class, DirectTopicsRoute.serializer())
-            subclass(ConversationRoute::class, ConversationRoute.serializer())
-            subclass(ChatProfileRoute::class, ChatProfileRoute.serializer())
-            subclass(ChatCalendarRoute::class, ChatCalendarRoute.serializer())
-            subclass(InstantViewRoute::class, InstantViewRoute.serializer())
-            subclass(ChannelDigestRoute::class, ChannelDigestRoute.serializer())
-            subclass(MediaRoute::class, MediaRoute.serializer())
-            subclass(StoriesRoute::class, StoriesRoute.serializer())
-            subclass(StickerComposerRoute::class, StickerComposerRoute.serializer())
-            subclass(OwnedStickerSetRoute::class, OwnedStickerSetRoute.serializer())
-            subclass(VideoChatRoute::class, VideoChatRoute.serializer())
-            subclass(StoryComposerRoute::class, StoryComposerRoute.serializer())
-            subclass(ForwardRoute::class, ForwardRoute.serializer())
-            subclass(ReplyElsewhereRoute::class, ReplyElsewhereRoute.serializer())
-            subclass(ShareContactRoute::class, ShareContactRoute.serializer())
-            subclass(AddMembersRoute::class, AddMembersRoute.serializer())
-            subclass(BotShareRoute::class, BotShareRoute.serializer())
-            subclass(PollComposerRoute::class, PollComposerRoute.serializer())
-            subclass(ChecklistComposerRoute::class, ChecklistComposerRoute.serializer())
-            subclass(WebAppRoute::class, WebAppRoute.serializer())
-            subclass(AddBotToGroupRoute::class, AddBotToGroupRoute.serializer())
-            subclass(SwitchInlineRoute::class, SwitchInlineRoute.serializer())
-            subclass(ShareToChatRoute::class, ShareToChatRoute.serializer())
-            subclass(MyQrCodeRoute::class, MyQrCodeRoute.serializer())
-            subclass(DraftsRoute::class, DraftsRoute.serializer())
-            subclass(LockedChatsRoute::class, LockedChatsRoute.serializer())
-            subclass(BookmarksRoute::class, BookmarksRoute.serializer())
-            subclass(NewChatRoute::class, NewChatRoute.serializer())
-            subclass(ChatSearchRoute::class, ChatSearchRoute.serializer())
-            subclass(NewContactRoute::class, NewContactRoute.serializer())
-            subclass(NewGroupMembersRoute::class, NewGroupMembersRoute.serializer())
-            subclass(CreateChatRoute::class, CreateChatRoute.serializer())
         }
     }
 }

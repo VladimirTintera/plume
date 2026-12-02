@@ -1868,18 +1868,9 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   `#`/`@`/zkratek (`Hashtags`, `Mentions`, `TextShortcuts`).
 - **Dvojí komponenty** z `component-names.txt`: `ConfirmDialog` v `DevicesSettings` vedle
   `core/ui`, `LinkRow` 4×, `InfoRow`, `SectionHeader` a `LoadMoreAtEnd` 3×.
-- **Zbytek `shellEntryProvider` převést na `@ShellEntry`** (hotové: podstránky profilu,
-  statistiky, místa, export, konverzace, seznamy témat, kalendář, článek, profil, seznamy z menu
-  účtu, prohlížeč a obrazovky přes celou plochu, sheety a výběry; `docs/poznatky/navigace.md`,
-  „Obrazovky přes @ShellEntry"), i seznam chatů, archiv a hledání. Zbývá Nastavení (vlastní
-  přijímač); pak může procesor hlásit `@Serializable` routu bez obrazovky a ruční seznam
-  v `NavSavedStateConfiguration` zmizí. Až nezbude ruční `entry`, může procesor hlásit
-  i `@Serializable` routu bez obrazovky a ruční seznam v `NavSavedStateConfiguration` zmizí.
 - **Rozdělit největší soubory**: `TdlConversationRepository` (5 000 řádků), `ConversationRepository`
-  (3 400, z větší části doménové typy), `AppShell` (2 950, roste s každou obrazovkou),
-  `TdlChatRepository`, `ConversationViewModel`, `MessageFrame`. Z funkcí (`function-length.txt`)
-  napřed `shellEntryProvider` v `AppShell` (1 400 řádků kódu, každá obrazovka přidá `entry<…>`;
-  rozdělit po sekcích), `MessageInput` a `VideoPage` (780), `appAccountModule` (640),
+  (3 400, z větší části doménové typy), `TdlChatRepository`, `ConversationViewModel`, `MessageFrame`. Z funkcí (`function-length.txt`)
+  napřed `MessageInput` a `VideoPage` (780), `appAccountModule` (640),
   `ConversationBottomBar` (600).
 
 ---

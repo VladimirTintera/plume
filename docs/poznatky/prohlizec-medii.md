@@ -44,8 +44,7 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
 
 - **Vlastní routa `MediaRoute`, ne overlay v konverzaci.** Ven se tím chodí zpět včetně predictive
   back, přežije to otočení i zabití procesu a nepotřebuje to `BackHandler`, který by predictive
-  back zabil. **Nezapomenout ji zaregistrovat v `NavSavedStateConfiguration`** — bez toho to spadne
-  až za běhu.
+  back zabil. Serializer routy registruje vygenerovaný kód z `@ShellEntry`.
 - **Zpět v prohlížeči nemá vlastní handler, obsluhuje ho `NavDisplay`.** Dřív tu byl
   `NavigationBackHandler(isBackEnabled = true, onBackCompleted = …)`. Zavíral správně, ale gesto
   si bral dřív než `NavDisplay` a průběh tahu zahodil, takže predictive back v prohlížeči nebyl
