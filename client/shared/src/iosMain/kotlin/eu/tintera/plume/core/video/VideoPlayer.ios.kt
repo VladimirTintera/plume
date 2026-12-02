@@ -195,6 +195,9 @@ actual class VideoPlayer {
         AVAudioSession.sharedInstance().setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
     }
 
+    /** Režim přetáčení tu není ([videoLiveScrubSupported]). */
+    actual fun setScrubbing(enabled: Boolean) = Unit
+
     actual fun seekTo(positionMs: Long) {
         reachedEnd = false
         player.seekToTime(CMTimeMakeWithSeconds(positionMs / 1000.0, preferredTimescale = 600))
@@ -303,6 +306,8 @@ private class PlayerLayerView(player: AVPlayer) : UIView(frame = CGRectMake(0.0,
 
 /** iOS streamuje přes `AVAssetResourceLoaderDelegate` ([StreamingResourceLoader]). */
 actual val videoStreamingSupported: Boolean = true
+
+actual val videoLiveScrubSupported: Boolean = false
 
 /**
  * Fragmentované MP4 (přepočítané kvality) streamuje iOS jako HLS přes místní server ([HlsServer]).

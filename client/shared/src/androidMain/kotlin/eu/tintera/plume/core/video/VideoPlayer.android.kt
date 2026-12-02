@@ -17,6 +17,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import android.view.Gravity
@@ -92,6 +93,17 @@ actual class VideoPlayer(internal val exo: ExoPlayer, audioManager: AudioManager
 
     actual fun seekTo(positionMs: Long) = exo.seekTo(positionMs)
 
+    /**
+     * Režim přetáčení Media3 (`setScrubbingModeEnabled`, od 1.8): skoky, které další předběhl,
+     * zahodí, kodek nevyprazdňuje a zvuk vypne. Přehrávání v něm POTLAČÍ
+     * (`PLAYBACK_SUPPRESSION_REASON_SCRUBBING`) — `playWhenReady` zůstává, takže po vypnutí
+     * hrající video pokračuje z nového místa samo.
+     */
+    @OptIn(UnstableApi::class)
+    actual fun setScrubbing(enabled: Boolean) {
+        if (exo.isScrubbingModeEnabled != enabled) exo.setScrubbingModeEnabled(enabled)
+    }
+
     actual fun setSpeed(rate: Float) = exo.setPlaybackSpeed(rate)
 
     actual fun setMuted(muted: Boolean) {
@@ -102,7 +114,14 @@ actual class VideoPlayer(internal val exo: ExoPlayer, audioManager: AudioManager
 
     actual val durationMs: Long get() = exo.duration.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0) ?: 0
 
-    actual val isPlaying: Boolean get() = exo.isPlaying
+    /*
+     * V režimu přetáčení je přehrávání potlačené a `isPlaying` by bylo `false`: ikona by po dobu
+     * tahu přeskočila na „přehrát" a ovládání by se přestalo samo schovávat. Hraje, co hrát MÁ.
+     */
+    @OptIn(UnstableApi::class)
+    actual val isPlaying: Boolean
+        get() = exo.isPlaying ||
+            (exo.isScrubbingModeEnabled && exo.playWhenReady && exo.playbackState != Player.STATE_ENDED)
 
     actual val isEnded: Boolean get() = exo.playbackState == Player.STATE_ENDED
 
@@ -276,6 +295,8 @@ actual fun VideoSurface(player: VideoPlayer, modifier: Modifier) {
 
 /** Android streamovat umí — čtení rozestavěného souboru řeší [PartialFileDataSource]. */
 actual val videoStreamingSupported: Boolean = true
+
+actual val videoLiveScrubSupported: Boolean = true
 
 /** ExoPlayer fragmentované MP4 přehraje i rozestavěné (délku má z `mehd`). */
 actual val videoFragmentedStreamingSupported: Boolean = true

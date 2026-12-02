@@ -1669,6 +1669,29 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
   dlaždici (Coil v původní velikosti — zmenšený by posunul souřadnice z mapy). Parser mapy
   (`parseStoryboardMap`, `frameAt`) leží v modulu `:client:core`, sdílí ho televize
   (`docs/poznatky/android-tv.md`, „Přetáčení s náhledem snímku").
+- **Bez storyboardu jde za prstem samo video** (jen Android, `videoLiveScrubSupported`): během
+  tahu je ExoPlayer v režimu přetáčení (`setScrubbingModeEnabled`, Media3 1.8+; zahazuje
+  předběhnuté skoky, kodek nevyprazdňuje, zvuk vypne) a každý posun posuvníku je `seekTo`.
+  Storyboard server dělá jen k delším videím, takže náhled chyběl právě u krátkých — a ta bývají
+  stažená celá. Proč ne `FrameExtractor` (`media3-inspector-frame`) do dlaždice nad posuvníkem:
+  potřebuje DRUHÝ dekodér vedle hrajícího videa (na části telefonů jich je málo) a data stejně
+  jako přehrávač.
+  - **Skáče se jen ve staženém úseku** (`bufferedSpan`, podíl bajtů ≈ podíl času). Skok mimo
+    něj by `PartialFileDataSource` přesunul stahování na místo, přes které prst jen přejíždí;
+    obraz tam zůstane na posledním snímku, náhled z nestaženého místa nemá z čeho být.
+  - **Přehrávání je v režimu POTLAČENÉ** (`PLAYBACK_SUPPRESSION_REASON_SCRUBBING`) a holé
+    `exo.isPlaying` by bylo `false`: ikona by po dobu tahu přeskočila na „přehrát" a ovládání by
+    se přestalo schovávat. `VideoPlayer.isPlaying` proto v režimu hlásí `playWhenReady`; po
+    vypnutí hrající video pokračuje z nového místa samo.
+  - **Se storyboardem zůstává dlaždice** (i skok až po puštění): ukáže i nestažené místo.
+  - **Během tahu se lišta neschovává** (`seeking` v klíči odpočtu `CONTROLS_HIDE_MS`). Dřív po
+    3 s zmizela pod prstem i s posuvníkem, puštění se neohlásilo a režim přetáčení zůstal
+    zapnutý — obraz stál, ikona tvrdila pauzu. Pro jistotu ho vypíná i `DisposableEffect`
+    posuvníku a stav `scrubbing` patří stránce, ne posuvníku.
+  - **Ověřeno na emulátoru** (`Plume_Barvy`, API 36, 4s testovací video s časovým kódem
+    v obraze): snímek odpovídá místu pod prstem tam i zpět, lišta vydrží držení přes 4 s, po
+    puštění video hraje dál (i z dohraného stavu). **Neověřené**: rozestahované video (skok
+    jen ve staženém úseku) a skutečný telefon.
 - **Ověřeno na emulátoru** (Pixel 9, Android 17, software dekodér, hodinové video v kanálu):
   „Pokračuje od 1:38 · Od začátku" po znovuotevření, zápis každých 10 s i při zavření (pozice
   ~29 min po skoku posuvníkem, `app_settings.preferences_pb` přes `run-as`), proužek v bublině
