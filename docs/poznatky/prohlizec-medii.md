@@ -223,8 +223,41 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
 - **Lišta prohlížeče má venku jen Sdílet a Do galerie, zbytek je v nabídce ⋮** (Přeposlat,
   Uložit jako…, Smazat). Se čtyřmi ikonami by se na užším telefonu nevešel titulek; smazání
   do nabídky patří i tak — nevratná akce nemá stát vedle častých — a Přeposlat je sdílení do
-  Telegramu, takže vedle Sdílet by byly dvě podobné ikony. Co právě běží, točí na místě svého
-  tlačítka (`MediaViewerState.busy`), u „Uložit jako…" na místě ⋮.
+  Telegramu, takže vedle Sdílet by byly dvě podobné ikony. Co právě běží, ukazuje průběh na
+  místě svého tlačítka (`MediaViewerState.busy`), u „Uložit jako…" na místě ⋮.
+- **Akce nad médiem čekají na celý originál a ukazují proč** (`ViewerDownloads`, testy
+  `ViewerDownloadsTest`). Uložit, Kopírovat, Sdílet, Uložit jako…, text z fotky, popis
+  i samolepka jdou přes jedno `prepare`, které čeká na `FileState.Ready`. Dřív se po tu dobu
+  točil `LoadingIndicator` bez čísla a u videa o stovkách MB nebylo poznat, proč kopírování
+  trvá minutu:
+  - **Na místě tlačítka je vlnitý kruh s ✕** (`TaskProgressOr`): neurčitý, dokud TDLib nezná
+    velikost, pak s průběhem (`BusyMedia.progress`, do stavu jen po celých procentech — TDLib
+    hlásí po každém kousku a každá změna stavu skládá prohlížeč). Kruh, ne tvar
+    `LoadingIndicator`, protože čekání v průběh přechází (stejně jako stahování videa v prohlížeči).
+  - **Ťuknutí na kruh akci zruší** (`cancelTask`). Stahování v TDLib se zastaví JEN tehdy, když
+    ho spustila akce sama (`observe` před `file` nehlásil `Downloading` ani `Ready`): video,
+    které zároveň streamuje přehrávač, se stahuje dál, jinak by se přehrávání zaseklo.
+  - **Trvá-li čekání přes 1,5 s, snackbar řekne proč** („Video se nejdřív musí celé stáhnout
+    (240 MB)", `DownloadHint`) a nabídne Zrušit. Nad polovinou staženého se neukáže, jen by
+    problikl. Drží se ve stavu po celou dobu stahování a jeho snackbar běží v efektu klíčovaném
+    tou hláškou: s koncem akce zmizí sám, i když akce skončila bez vlastní hlášky (sdílení).
+  - **Zrušení zvenku po sobě uklidí** (`CancellationException` v `prepare`): zavřený popis fotky
+    dřív nechal ⋮ točit a `closePhotoDescription` to sundával ručně.
+- **Kopírování nepřepíše schránku, kterou uživatel mezitím změnil** (`MediaSharer.watchClipboard`).
+  Hlídá se od ťuknutí do konce stahování; změnila-li se schránka, nic se nezapíše a hláška
+  „Video je stažené, ale schránka se mezitím změnila" nabídne Kopírovat (`NoticeAction.CopyReady`,
+  pak už bez hlídání). **Tahle hláška visí, dokud ji uživatel nezavře** (křížek): stahování
+  trvalo třeba minuty a uživatel u toho být nemusel — s výchozí dlouhou délkou (10 s) při
+  ověřování na desktopu zmizela dřív, než se na ni dalo kliknout. Počítadlo změn: Windows `GetClipboardSequenceNumber`, macOS a iOS
+  `changeCount` (macOS přes JNA a runtime Objective-C), Android posluchač — ten se ale od
+  Androidu 10 dozví jen o změnách, dokud je aplikace v popředí. **Linux počítadlo nemá** a AWT
+  taky ne (`FlavorListener` pozná jen změnu typů, ne text za jiný text), tam se přepisuje
+  jako dřív.
+- **Ověřeno na ladicím desktopu (macOS, 2026-12-02)** na videu 45 MB od Notifikátoru: kruh
+  s průběhem a bublinou „Stahuje se, 62 %", hláška s velikostí a Zrušit, zrušení kruhem (log
+  „Ruším stahování souboru"), schránka změněná během stahování (hláška s Kopírovat, text ve
+  schránce zůstal; Kopírovat z hlášky pak video zkopírovalo), soubor ve schránce jako pevný
+  odkaz (stejný inode jako soubor TDLib). Windows, Android a iOS neověřené.
 - **„Uložit jako…" je jen na Androidu** (`ACTION_CREATE_DOCUMENT`, bez oprávnění, uživatel
   si vybere Stažené i cokoli jiného; `rememberSaveAs` vrací na iOS `null`). Na iOS nabízí
   dialog sdílení sám „Uložit obrázek" i „Uložit do Souborů", takže tam sdílení pokrývá všechno.
@@ -1905,8 +1938,8 @@ místě pruhu reakcí stejně jako text z fotky; oba naráz nejsou, nový zavře
   obešel zákaz ukládání.
 - **Ostrá verze fotky** tímtéž `prepare` jako uložení; po dobu stahování točí ⋮
   (`MediaTask.Describe`), psaní modelu už ukazuje panel („Prohlížím fotku…" a pak přibývající
-  text). Zavření panelu nebo odlistování popis ZRUŠÍ (`describeJob`) — a sundá i točení ⋮, které
-  `prepare` při zrušeném stahování nechá viset.
+  text). Zavření panelu nebo odlistování popis ZRUŠÍ (`describeJob`); průběh na místě ⋮ po
+  zrušeném stahování uklidí `prepare` samo.
 - **Dopsaný popis čte čtečka sama** (`liveRegion` až po dopsání, ne během psaní — přírůstky by
   ji přerušovaly).
 - **Ověřeno na emulátoru Fold** (Gemma 4 E2B, CPU): tapeta s krajinou popsaná za ~13 s i

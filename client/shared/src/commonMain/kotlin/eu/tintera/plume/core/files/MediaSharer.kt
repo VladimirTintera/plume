@@ -35,6 +35,45 @@ expect class MediaSharer {
      * `false`, když se zkopírovat nepodařilo; příčina jde do logu.
      */
     suspend fun copy(path: String, fileName: String, isImage: Boolean): Boolean
+
+    /**
+     * Začne hlídat, jestli schránku od teď změní někdo jiný. Kopírování, které čekalo na
+     * stažení, tak nepřepíše, co si uživatel mezitím zkopíroval jinde.
+     */
+    fun watchClipboard(): ClipboardWatch
+}
+
+/**
+ * Hlídání změny schránky od [MediaSharer.watchClipboard].
+ *
+ * Desktop a iOS čtou počítadlo změn od systému (Windows `GetClipboardSequenceNumber`, macOS
+ * a iOS `changeCount`), Android posluchač, který se ale dozví jen o změnách, dokud je aplikace
+ * v popředí. Linux počítadlo nemá; tam [changed] zůstane `false` a kopírování schránku přepíše
+ * jako dřív.
+ */
+interface ClipboardWatch {
+    /** Schránka se od začátku hlídání změnila. `false` i tam, kde to platforma nepozná. */
+    val changed: Boolean
+
+    /** Konec hlídání; volá se před vlastním zápisem do schránky. */
+    fun stop()
+}
+
+/** Hlídání tam, kde změnu schránky poznat nejde. */
+object UnknownClipboardChanges : ClipboardWatch {
+    override val changed: Boolean = false
+
+    override fun stop() = Unit
+}
+
+/** Hlídání nad počítadlem změn schránky od systému; [count] `null` = počítadlo nejde přečíst. */
+class ClipboardCountWatch(private val count: () -> Long?) : ClipboardWatch {
+    private val start = count()
+
+    override val changed: Boolean
+        get() = start != null && count().let { it != null && it != start }
+
+    override fun stop() = Unit
 }
 
 /**

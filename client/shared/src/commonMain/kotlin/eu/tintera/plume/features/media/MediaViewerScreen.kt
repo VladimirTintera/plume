@@ -38,11 +38,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import org.jetbrains.compose.resources.getString
 import eu.tintera.plume.core.ui.tick
 import eu.tintera.plume.core.navigation.NO_START
 import eu.tintera.plume.core.telegram.customEmojiIdOf
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.core.ui.CustomEmojiIcon
 import eu.tintera.plume.core.ui.strayTapGuard
 import eu.tintera.plume.core.ui.MEDIA_PAGE_VERTICAL_GAP
@@ -83,8 +81,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,7 +118,6 @@ import dev.chrisbanes.haze.HazeInput
 import eu.tintera.plume.core.files.autosavesToGallery
 import eu.tintera.plume.core.files.fileShareSupported
 import eu.tintera.plume.core.files.rememberSaveAs
-import eu.tintera.plume.core.files.revealInFolder
 import eu.tintera.plume.core.files.rememberSavePermission
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.SelfDestructType
@@ -177,7 +172,6 @@ import eu.tintera.plume.resources.sponsored_sponsored
 import eu.tintera.plume.resources.media_save
 import eu.tintera.plume.resources.media_save_as
 import eu.tintera.plume.resources.media_save_downloads
-import eu.tintera.plume.resources.media_show_in_folder
 import eu.tintera.plume.resources.media_show_in_chat
 import eu.tintera.plume.resources.media_all_media
 import eu.tintera.plume.resources.perm_media_24dp
@@ -293,23 +287,14 @@ fun MediaViewerScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    // Hláška se ve stavu nuluje hned. Snackbar proto běží mimo efekt — efekt klíčovaný tou
-    // hláškou by se vynulováním restartoval a snackbar zrušil (viz „Připnuté zprávy").
-    LaunchedEffect(state.notice) {
-        val notice = state.notice ?: return@LaunchedEffect
-        val savedFile = state.savedFile
-        viewModel.dismissNotice()
-        scope.launch {
-            // Uloženo do Stažených: hláška s akcí, která složku otevře. S akcí by snackbar bez
-            // výslovné délky visel napořád (výchozí `Indefinite`).
-            val result = snackbarHostState.showSnackbar(
-                message = notice.resolveNow(),
-                actionLabel = savedFile?.let { getString(Res.string.media_show_in_folder) },
-                duration = SnackbarDuration.Long.takeIf { savedFile != null } ?: SnackbarDuration.Short,
-            )
-            if (result == SnackbarResult.ActionPerformed && savedFile != null) revealInFolder(savedFile)
-        }
-    }
+    ViewerSnackbars(
+        state = state,
+        host = snackbarHostState,
+        scope = scope,
+        onNoticeShown = viewModel::dismissNotice,
+        onCancelTask = viewModel::cancelTask,
+        onCopy = { messageId -> viewModel.copy(messageId, guard = false) },
+    )
 
     LaunchedEffect(state.closed) {
         if (state.closed) {
@@ -378,7 +363,8 @@ fun MediaViewerScreen(
                         }
                     },
                     onShare = viewModel::share,
-                    onCopy = viewModel::copy,
+                    onCopy = { messageId -> viewModel.copy(messageId) },
+                    onCancelTask = viewModel::cancelTask,
                     canCopy = viewModel::canCopy,
                     onAttachedStickers = viewModel::showAttachedStickers,
                     hasAttachedStickers = viewModel::hasAttachedStickers,
@@ -1304,8 +1290,9 @@ private fun TopBar(
              * nevratná akce nemá stát hned vedle častých. Přeposlat je sdílení do Telegramu, takže
              * vedle Sdílet by byly dvě podobné ikony.
              *
-             * Co se právě dělá, točí na místě svého tlačítka, aby lišta neposkočila — stahování
-             * originálu může trvat. U „Uložit jako…" z nabídky točí ⋮.
+             * Co se právě dělá, ukazuje průběh na místě svého tlačítka, aby lišta neposkočila —
+             * stahování originálu může trvat; ťuknutí akci zruší ([TaskProgressOr]). U „Uložit
+             * jako…" z nabídky je průběh na místě ⋮.
              *
              * Desktop systémový dialog sdílení nemá ([fileShareSupported]); místo Sdílet je venku
              * Kopírovat, které tam médium dostane do jiné aplikace nebo do složky. Na telefonu je
@@ -1313,20 +1300,22 @@ private fun TopBar(
              * desktop taky nemá a ukládá do Stažených; tlačítko to musí říct.
              */
             val busy = state.busy[item.messageId]
+            val cancel = { itemActions.onCancelTask(messageId) }
+            fun busyWith(vararg tasks: MediaTask) = busy?.takeIf { it.task in tasks }
             val canSave = actions?.canSave == true
             val copyInBar = !fileShareSupported
             val copy = { itemActions.onCopy(messageId) }.takeIf { canSave && itemActions.canCopy(item) }
             if (canSave) {
                 if (fileShareSupported) {
-                    BusyOr(busy == MediaTask.Share) {
+                    TaskProgressOr(busyWith(MediaTask.Share), cancel) {
                         ChromeIcon(Res.drawable.share_24dp, stringResource(Res.string.media_share), onShare)
                     }
                 } else if (copy != null) {
-                    BusyOr(busy == MediaTask.Copy) {
+                    TaskProgressOr(busyWith(MediaTask.Copy), cancel) {
                         ChromeIcon(Res.drawable.content_copy_24dp, copyLabel(item), copy)
                     }
                 }
-                BusyOr(busy == MediaTask.Gallery) {
+                TaskProgressOr(busyWith(MediaTask.Gallery), cancel) {
                     ChromeIcon(Res.drawable.download_24dp, saveLabel(), onSave)
                 }
             }
@@ -1342,7 +1331,9 @@ private fun TopBar(
             )
             if (menuGroups.any { it.isNotEmpty() }) {
                 var menuOpen by remember { mutableStateOf(false) }
-                BusyOr(busy == MediaTask.SaveAs || (busy == MediaTask.Copy && !copyInBar) || busy == MediaTask.Text || busy == MediaTask.Describe || busy == MediaTask.Sticker) {
+                val menuBusy = busyWith(MediaTask.SaveAs, MediaTask.Text, MediaTask.Describe, MediaTask.Sticker)
+                    ?: busyWith(MediaTask.Copy).takeIf { !copyInBar }
+                TaskProgressOr(menuBusy, cancel) {
                     Box {
                         ChromeIcon(Res.drawable.more_vert_24dp, stringResource(Res.string.media_more)) { menuOpen = true }
                         ExpressiveMenu(expanded = menuOpen, onDismiss = { menuOpen = false }, groups = menuGroups)
@@ -1462,12 +1453,6 @@ private fun copyLabel(item: ViewerItem): String =
 @Composable
 private fun saveLabel(): String =
     stringResource(if (autosavesToGallery) Res.string.media_save else Res.string.media_save_downloads)
-
-/** Indikátor na místě tlačítka, dokud jeho akce běží. */
-@Composable
-private fun BusyOr(busy: Boolean, content: @Composable () -> Unit) {
-    if (busy) LoadingIndicator(color = ON_SCRIM, modifier = Modifier.size(48.dp)) else content()
-}
 
 /**
  * Rychlé reakce pod snímkem a „+" pro celý výběr.
@@ -1785,6 +1770,8 @@ internal data class ViewerItemActions(
     val onShare: (messageId: Long) -> Unit,
     /** Do schránky; nabízí se jen u média, které jde zkopírovat ([canCopy]). */
     val onCopy: (messageId: Long) -> Unit,
+    /** Zruší akci, která čeká na stažení originálu (ťuknutí na průběh místo tlačítka). */
+    val onCancelTask: (messageId: Long) -> Unit,
     val canCopy: (ViewerItem) -> Boolean,
     /** „Samolepky na fotce" u stránky, která je má ([hasAttachedStickers]). */
     val onAttachedStickers: (messageId: Long) -> Unit,

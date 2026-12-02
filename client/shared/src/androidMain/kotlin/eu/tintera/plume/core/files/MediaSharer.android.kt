@@ -118,6 +118,27 @@ actual class MediaSharer(private val context: Context) {
         }.onFailure { logger.w(it) { "Obrázek $path se nepodařilo zkopírovat do schránky." } }.getOrDefault(false)
     }
 
+    /**
+     * Android počítadlo změn nemá, jen posluchač. Ten se od Androidu 10 ozve, jen dokud je
+     * aplikace v popředí (schránku na pozadí číst nesmí) — změnu v jiné aplikaci tak nepozná.
+     */
+    actual fun watchClipboard(): ClipboardWatch {
+        val manager = context.getSystemService<ClipboardManager>() ?: return UnknownClipboardChanges
+        return object : ClipboardWatch {
+            @Volatile
+            override var changed = false
+                private set
+
+            private val listener = ClipboardManager.OnPrimaryClipChangedListener { changed = true }
+
+            init {
+                manager.addPrimaryClipChangedListener(listener)
+            }
+
+            override fun stop() = manager.removePrimaryClipChangedListener(listener)
+        }
+    }
+
     private companion object {
         const val SHARED_DIRECTORY = "shared"
         const val CLIPBOARD_DIRECTORY = "clipboard"
