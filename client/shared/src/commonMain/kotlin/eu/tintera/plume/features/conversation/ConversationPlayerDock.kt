@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.navigation.ChatTarget
 import androidx.compose.ui.input.key.key
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.video.VideoSurface

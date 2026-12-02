@@ -22,6 +22,8 @@ import eu.tintera.plume.core.adaptive.PaneRole
 import eu.tintera.plume.core.adaptive.coveredExtras
 import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
+import eu.tintera.plume.core.navigation.CommunityRoute
+import eu.tintera.plume.core.navigation.VideoChatRoute
 import eu.tintera.plume.core.navigation.MemberRightsRoute
 import eu.tintera.plume.core.navigation.EditChatRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
@@ -30,7 +32,7 @@ import eu.tintera.plume.core.navigation.SavedTopicsRoute
 import eu.tintera.plume.core.navigation.DirectTopicsRoute
 import eu.tintera.plume.core.telegram.ChatFolder
 import eu.tintera.plume.features.chats.ArchiveChange
-import eu.tintera.plume.features.conversation.ChatTarget
+import eu.tintera.plume.core.navigation.ChatTarget
 import eu.tintera.plume.core.navigation.ChatSearchRoute
 
 /*
@@ -500,4 +502,87 @@ internal fun NavKey.belongsTo(slot: AccountSlot): Boolean = (this as? AccountRou
 internal fun List<NavKey>.mainListBelow(route: NavKey): NavKey {
     val index = lastIndexOf(route).takeIf { it >= 0 } ?: size
     return subList(0, index).lastOrNull { it is ChatsRoute || it is ChatSearchRoute } ?: ChatsRoute
+}
+
+/**
+ * Je na vrcholu zásobníku konverzace [chatId]? Porovnává se jen chat — routa může nést i zprávu
+ * ze hledání, a rovnost celé routy by pak přidala tutéž konverzaci podruhé.
+ */
+internal fun List<NavKey>.isOpenConversation(slot: AccountSlot, chatId: Long, archive: Boolean = false): Boolean =
+    (lastOrNull() as? ConversationRoute)?.let { it.slot == slot && it.chatId == chatId && !it.beside && it.archive == archive } == true
+
+/**
+ * Detail komunity: tatáž komunita je v zásobníku jen jednou a navrchu. Servisní zpráva v chatu,
+ * který se z komunity otevřel, by jinak přidala druhou kopii pod tutéž konverzaci — zpět by
+ * pak vedlo na stejnou obrazovku.
+ */
+internal fun MutableList<NavKey>.openCommunity(slot: AccountSlot, communityId: Long) {
+    removeAll { it is CommunityRoute && it.communityId == communityId }
+    add(CommunityRoute(slot, communityId))
+}
+
+/**
+ * Chat ze seznamu (s [archive] z archivu): nahradí konverzaci jen SVÉ větve, takže chat otevřený
+ * z druhého seznamu zůstane, kde byl.
+ */
+internal fun MutableList<NavKey>.openConversation(slot: AccountSlot, chatId: Long, messageId: Long? = null, archive: Boolean = false) {
+    removeAll { it.isBranchDetail(archive) }
+    add(ConversationRoute(slot, chatId, messageId, archive = archive))
+}
+
+/** Skupina s tématy: místo konverzace seznam témat, jinak totéž co [openConversation]. */
+internal fun MutableList<NavKey>.openForum(slot: AccountSlot, chatId: Long, archive: Boolean = false) {
+    removeAll { it.isBranchDetail(archive) }
+    add(ForumTopicsRoute(slot, chatId, archive = archive))
+}
+
+/** Uložené zprávy po chatech: místo konverzace seznam témat, jinak totéž co [openConversation]. */
+internal fun MutableList<NavKey>.openSavedTopics(slot: AccountSlot, chatId: Long) {
+    removeAll { it.isBranchDetail(archive = false) }
+    add(SavedTopicsRoute(slot, chatId))
+}
+
+/** Videochat nad konverzací; druhé ťuknutí na pruh ho nezdvojí. */
+internal fun MutableList<NavKey>.openVideoChat(slot: AccountSlot, chatId: Long, groupCallId: Int) {
+    if (lastOrNull() !is VideoChatRoute) add(VideoChatRoute(slot, chatId, groupCallId))
+}
+
+/**
+ * Konverzace [this] otevřená účtem [slot], ve kterém má chat id [chatId] (`onSwitchAccount`),
+ * na zprávě [position] (společná skupina: tatáž id zpráv). Bez skoku na zprávu; u jiného id
+ * (Uložené zprávy) i bez tématu Uložených zpráv — témata patří účtu a v druhém by to id
+ * znamenalo jiné téma nebo žádné.
+ */
+internal fun ConversationRoute.switchedTo(slot: AccountSlot, chatId: Long, position: Long?): ConversationRoute =
+    copy(
+        slot = slot,
+        chatId = chatId,
+        messageId = null,
+        savedTopicId = savedTopicId.takeIf { chatId == this.chatId },
+        restoreMessageId = position,
+    )
+
+/**
+ * Seznam témat Uložených zpráv [route] nahradí seznam témat účtu [slot] (Uložené zprávy mají id
+ * [chatId]) a co leží nad ním (téma vedle ve sloupci) zmizí: patřilo prvnímu účtu.
+ */
+internal fun MutableList<NavKey>.switchSavedTopics(route: SavedTopicsRoute, slot: AccountSlot, chatId: Long) {
+    val index = lastIndexOf(route)
+    if (index < 0) return
+    while (lastIndex > index) removeAt(lastIndex)
+    set(index, SavedTopicsRoute(slot, chatId))
+}
+
+/**
+ * Přepnutí účtu v tématu Uložených zpráv [conversation]: je-li pod ním seznam témat téhož účtu,
+ * vymění se za seznam témat účtu [slot] a téma odejde (`switchSavedTopics`). Témata mají id
+ * v každém účtu jiná, takže stejné téma v druhém účtu najít nejde. `false` = seznam témat pod
+ * konverzací není (otevřená zvenčí), pak se vymění jen konverzace.
+ */
+internal fun MutableList<NavKey>.switchSavedTopicsBelow(conversation: ConversationRoute, slot: AccountSlot, chatId: Long): Boolean {
+    val index = lastIndexOf(conversation)
+    val topics = take(index.coerceAtLeast(0)).lastOrNull { it == SavedTopicsRoute(conversation.slot, conversation.chatId) } as? SavedTopicsRoute
+        ?: return false
+    switchSavedTopics(topics, slot, chatId)
+    return true
 }

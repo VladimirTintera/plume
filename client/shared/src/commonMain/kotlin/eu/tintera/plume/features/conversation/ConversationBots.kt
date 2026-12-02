@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.navigation.ChatTarget
 import androidx.lifecycle.ViewModel
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.location.GeoPoint

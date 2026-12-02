@@ -1,5 +1,6 @@
 package eu.tintera.plume.app.shell
 
+import eu.tintera.plume.features.conversation.webAppRoute
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.navigation.AddBotToGroupRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute

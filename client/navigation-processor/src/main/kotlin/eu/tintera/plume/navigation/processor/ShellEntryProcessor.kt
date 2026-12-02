@@ -97,6 +97,7 @@ class ShellEntryProcessor(
         val pane: String,
         val ownSurface: Boolean,
         val headerOutside: Boolean,
+        val chatScreen: Boolean,
     )
 
     private fun entryOf(symbol: KSAnnotated): Entry? {
@@ -134,6 +135,7 @@ class ShellEntryProcessor(
             pane = enumName(argument("pane")) ?: "None",
             ownSurface = argument("ownSurface") as? Boolean ?: false,
             headerOutside = argument("headerOutside") as? Boolean ?: false,
+            chatScreen = argument("chatScreen") as? Boolean ?: false,
         )
     }
 
@@ -165,7 +167,7 @@ class ShellEntryProcessor(
                     appendLine("    entry<${entry.routeName}>(")
                     appendLine(
                         "        metadata = { route -> shellEntryMetadata(route, EntryPane.${entry.pane}, " +
-                            "ownSurface = ${entry.ownSurface}, headerOutside = ${entry.headerOutside}) },",
+                            "ownSurface = ${entry.ownSurface}, headerOutside = ${entry.headerOutside}, chatScreen = ${entry.chatScreen}) },",
                     )
                     appendLine("    ) { route -> scope.${aliases.getValue(entry.functionName)}(route) }")
                 }

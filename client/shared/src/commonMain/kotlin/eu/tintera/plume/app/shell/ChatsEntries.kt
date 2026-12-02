@@ -4,10 +4,16 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.adaptive.Panes
+import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatBranchRoute
+import eu.tintera.plume.core.navigation.ChatCalendarRoute
+import eu.tintera.plume.core.navigation.ChatProfileRoute
+import eu.tintera.plume.core.navigation.ConversationRoute
+import eu.tintera.plume.core.navigation.SavedTopicsRoute
+import eu.tintera.plume.core.telegram.AppScreen
 import eu.tintera.plume.core.navigation.ChatsEntryScope
 import eu.tintera.plume.core.navigation.EntryPane
-import eu.tintera.plume.features.conversation.ChatTarget
+import eu.tintera.plume.core.navigation.ChatTarget
 
 /**
  * `entry` obrazovek s `@ShellEntry` na přijímači [ChatsEntryScope]. Tělo (`actual`) vygeneruje
@@ -19,7 +25,14 @@ internal expect fun EntryProviderScope<NavKey>.chatsEntries(scope: ChatsEntrySco
  * [ChatsEntryScope] nad zásobníkem Chatů: obrazovky s `@ShellEntry` volají pravidla
  * z `ChatsStack.kt` přes něj, ne přímo.
  */
-internal class ShellChatsEntryScope(private val stack: MutableList<NavKey>) : ChatsEntryScope {
+internal class ShellChatsEntryScope(
+    private val stack: MutableList<NavKey>,
+    private val navigation: AppNavigation,
+    /** Konverzace vedle seznamu (dva panely a víc). */
+    private val twoPane: Boolean,
+    /** Profil se vejde vedle konverzace (tři panely). */
+    private val wide: Boolean,
+) : ChatsEntryScope {
     override fun back(route: NavKey) {
         stack.pop(route)
     }
@@ -32,6 +45,68 @@ internal class ShellChatsEntryScope(private val stack: MutableList<NavKey>) : Ch
 
     override fun openMessage(slot: AccountSlot, chatId: Long, messageId: Long, archive: Boolean) =
         stack.openTarget(slot, ChatTarget(chatId, messageId), archive)
+
+    override fun push(route: NavKey) {
+        stack.add(route)
+    }
+
+    override fun replace(route: NavKey, replacement: NavKey) = stack.replaceRoute(route, replacement)
+
+    override fun liesOnChatList(route: NavKey): Boolean = stack.liesOnChatList(route)
+
+    override fun closeConversation(route: ConversationRoute, sideBySide: Boolean) {
+        val list = if (route.archive) ArchiveRoute else stack.mainListBelow(route)
+        stack.closeConversation(route, list = list, sideBySide = sideBySide)
+    }
+
+    override fun openChat(from: ConversationRoute, target: ChatTarget) =
+        stack.openTarget(from.slot, target, archive = from.archive, from = from, beside = twoPane)
+
+    override fun openConversation(slot: AccountSlot, chatId: Long, archive: Boolean) =
+        stack.openConversation(slot, chatId, archive = archive)
+
+    override fun openTopic(topic: ConversationRoute) {
+        val top = stack.lastOrNull() as? ConversationRoute
+        val same = top != null && top.chatId == topic.chatId && top.topicId == topic.topicId &&
+            top.savedTopicId == topic.savedTopicId && top.directTopicId == topic.directTopicId
+        if (!same) stack.add(topic)
+    }
+
+    override fun openForum(slot: AccountSlot, chatId: Long, archive: Boolean) = stack.openForum(slot, chatId, archive)
+
+    override fun openSavedTopics(slot: AccountSlot, chatId: Long) = stack.openSavedTopics(slot, chatId)
+
+    override fun toggleProfile(owner: ChatBranchRoute) =
+        stack.toggleProfile(owner, ChatProfileRoute(owner.slot, owner.chatId, archive = owner.archive), sideBySide = wide)
+
+    override fun toggleCalendar(owner: ConversationRoute, calendar: ChatCalendarRoute) = stack.toggleCalendar(owner, calendar)
+
+    // Hledání patří hlavnímu seznamu; archivní konverzaci vedle sebe nenechá.
+    override fun openSearch(from: ConversationRoute, query: String) =
+        navigation.openSearch(from.slot, query, keepConversation = twoPane && !from.archive)
+
+    override fun openScreen(from: ConversationRoute, screen: AppScreen) =
+        navigation.openScreen(from.slot, screen, twoPane && !from.archive)
+
+    override fun openVideoChat(slot: AccountSlot, chatId: Long, groupCallId: Int) = stack.openVideoChat(slot, chatId, groupCallId)
+
+    override fun openCommunity(slot: AccountSlot, communityId: Long) = stack.openCommunity(slot, communityId)
+
+    override fun moveToMain(route: ConversationRoute) = stack.moveConversationToMain(route.slot, route.chatId)
+
+    override fun switchChat(slot: AccountSlot, chatId: Long, forum: Boolean, savedTopics: Boolean) =
+        navigation.switchChat(slot, chatId = chatId, forum = forum, savedTopics = savedTopics)
+
+    // Téma Uložených zpráv: id témat patří účtu, takže seznam témat druhého účtu místo celé
+    // větve (`switchSavedTopicsBelow`). Jiné id (Uložené zprávy) = jiná konverzace.
+    override fun switchAccount(route: ConversationRoute, slot: AccountSlot, chatId: Long, position: Long?) {
+        if (route.savedTopicId == null || !stack.switchSavedTopicsBelow(route, slot, chatId)) {
+            stack.replaceRoute(route, route.switchedTo(slot, chatId, position))
+        }
+    }
+
+    override fun switchSavedTopics(route: SavedTopicsRoute, slot: AccountSlot, chatId: Long) =
+        stack.switchSavedTopics(route, slot, chatId)
 }
 
 /** Klíč scény archivu: archiv je samostatná list-detail scéna vedle hlavního seznamu. */
@@ -45,9 +120,18 @@ internal val ChatBranchRoute.sceneKey: Any get() = if (archive) ARCHIVE_SCENE el
  * ve scéně routy [route] a značky. Scénu určuje routa, ne anotace — táž obrazovka stojí
  * v hlavním seznamu i v archivu.
  */
-internal fun shellEntryMetadata(route: NavKey, pane: EntryPane, ownSurface: Boolean, headerOutside: Boolean): Map<String, Any> {
+internal fun shellEntryMetadata(
+    route: NavKey,
+    pane: EntryPane,
+    ownSurface: Boolean,
+    headerOutside: Boolean,
+    chatScreen: Boolean,
+): Map<String, Any> {
     val scene = (route as? ChatBranchRoute)?.sceneKey ?: Unit
-    var metadata = when (pane) {
+    // Vlákno komentářů v bočním sloupci vedle kanálu je třetí panel, ne detail — jediná routa,
+    // jejíž role závisí na instanci (viz „Komentáře v bočním sloupci" v navigace.md).
+    val role = if ((route as? ConversationRoute)?.beside == true) EntryPane.Extra else pane
+    var metadata = when (role) {
         EntryPane.None -> emptyMap()
         EntryPane.List -> Panes.list(scene)
         EntryPane.Detail -> Panes.detail(scene)
@@ -55,5 +139,6 @@ internal fun shellEntryMetadata(route: NavKey, pane: EntryPane, ownSurface: Bool
     }
     if (ownSurface) metadata = metadata + Panes.ownSurface()
     if (headerOutside) metadata = metadata + Panes.headerOutside()
+    if (chatScreen) metadata = metadata + ChatScreenMetadata
     return metadata
 }

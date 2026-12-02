@@ -12,7 +12,7 @@ import eu.tintera.plume.core.navigation.ChatsRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
 import eu.tintera.plume.core.navigation.MediaRoute
 import eu.tintera.plume.core.navigation.NavSavedStateConfiguration
-import eu.tintera.plume.features.conversation.ChatTarget
+import eu.tintera.plume.core.navigation.ChatTarget
 import eu.tintera.plume.features.profile.ProfileTabRequests
 import eu.tintera.plume.features.conversation.ConversationJumpRequests
 import kotlinx.serialization.json.Json

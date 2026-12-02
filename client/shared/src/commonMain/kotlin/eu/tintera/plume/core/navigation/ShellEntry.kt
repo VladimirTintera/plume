@@ -2,6 +2,7 @@ package eu.tintera.plume.core.navigation
 
 import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.accounts.AccountSlot
+import eu.tintera.plume.core.telegram.AppScreen
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 
 /**
@@ -35,6 +36,11 @@ annotation class ShellEntry(
     val ownSurface: Boolean = false,
     /** Hlavička leží nad kartou panelu, ne v ní. */
     val headerOutside: Boolean = false,
+    /**
+     * Obrazovka chatu (konverzace, seznam témat): přechody mezi seznamem a chatem s ní počítají
+     * jako s chatem (`ChatScreenMetadata` v `NavTransitions.kt`).
+     */
+    val chatScreen: Boolean = false,
 )
 
 /** Role obrazovky v rozvržení panelů (`Panes`); [None] = přes celou plochu. */
@@ -63,6 +69,70 @@ interface ChatsEntryScope {
 
     /** Zpráva [messageId] chatu [chatId] nad touto obrazovkou, ve větvi [archive]. */
     fun openMessage(slot: AccountSlot, chatId: Long, messageId: Long, archive: Boolean)
+
+    /** Přidá [route] navrch vždycky, i když je tam už stejná (prohlížeč, profil člena). */
+    fun push(route: NavKey)
+
+    /** [route] nahradí [replacement] na témže místě zásobníku; co leží pod ní, zůstane. */
+    fun replace(route: NavKey, replacement: NavKey)
+
+    /** Leží [route] přímo na seznamu chatů? Jen pak obrazovka chatu vyrůstá z řádku. */
+    fun liesOnChatList(route: NavKey): Boolean
+
+    /**
+     * Šipka zpět v konverzaci: na telefonu o krok zpět, vedle seznamu zavře celou větev nad ním
+     * (do archivu, hledání, nebo hlavního seznamu podle toho, odkud se otevřela).
+     */
+    fun closeConversation(route: ConversationRoute, sideBySide: Boolean)
+
+    /**
+     * Chat [target] NAD konverzací [from] (zmínka, odkaz, komentáře, téma) ve větvi [from];
+     * komentáře na široké ploše do bočního sloupce vedle ní.
+     */
+    fun openChat(from: ConversationRoute, target: ChatTarget)
+
+    /** Chat ze seznamu: nahradí konverzaci větve [archive] (výběr chatu, ne další vrstva). */
+    fun openConversation(slot: AccountSlot, chatId: Long, archive: Boolean = false)
+
+    /**
+     * Téma ze seznamu témat (skupiny, Uložených zpráv, přímých zpráv) jako konverzace NAD
+     * seznamem; je-li totéž téma už navrchu, nic (dvojí ťuknutí ho nezdvojí).
+     */
+    fun openTopic(topic: ConversationRoute)
+
+    /** Skupina s tématy: místo konverzace větve [archive] seznam témat. */
+    fun openForum(slot: AccountSlot, chatId: Long, archive: Boolean = false)
+
+    /** Uložené zprávy po chatech místo konverzace (jen hlavní větev, Uložené archivovat nejdou). */
+    fun openSavedTopics(slot: AccountSlot, chatId: Long)
+
+    /** Profil chatu [owner] vedle něj; na široké ploše druhé ťuknutí profil zavře. */
+    fun toggleProfile(owner: ChatBranchRoute)
+
+    /** Kalendář zpráv vedle konverzace [owner]; byl-li otevřený, zavře se. */
+    fun toggleCalendar(owner: ConversationRoute, calendar: ChatCalendarRoute)
+
+    /** Hledání v seznamu chatů s dotazem [query] (hashtag z konverzace [from]). */
+    fun openSearch(from: ConversationRoute, query: String)
+
+    /** Obrazovka aplikace z odkazu nebo tlačítka bota v konverzaci [from] (Nastavení…). */
+    fun openScreen(from: ConversationRoute, screen: AppScreen)
+
+    fun openVideoChat(slot: AccountSlot, chatId: Long, groupCallId: Int)
+
+    fun openCommunity(slot: AccountSlot, communityId: Long)
+
+    /** Chat otevřený z archivu se vrátil mezi chaty: jeho konverzace se přestěhuje do hlavního seznamu. */
+    fun moveToMain(route: ConversationRoute)
+
+    /** Rychlý přepínač v konverzaci: chat jako po ťuknutí v seznamu. */
+    fun switchChat(slot: AccountSlot, chatId: Long, forum: Boolean, savedTopics: Boolean)
+
+    /** Spojený chat jiným účtem: táž konverzace na témže místě, účet [slot] s id [chatId]. */
+    fun switchAccount(route: ConversationRoute, slot: AccountSlot, chatId: Long, position: Long?)
+
+    /** Uložené zprávy jiného účtu (jiné id) na místě seznamu témat [route]. */
+    fun switchSavedTopics(route: SavedTopicsRoute, slot: AccountSlot, chatId: Long)
 }
 
 /**
