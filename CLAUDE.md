@@ -626,6 +626,8 @@ a splývajících ploch vznikají skoro vždy z ohýbání standardu, ne z jeho 
   (odesílací tlačítko, přehrát u videa a hlasovky, náhled přílohy), a fotka účtu v hlavičce seznamu —
   obsahem je kulatá fotka a hranatá vlnka by kolem ní trčela. Doplnilo se skriptem do všech
   ~100 volání naráz; ověřeno na emulátoru (šipka zpět podržená přes `input motionevent DOWN`).
+  **Šipka zpět je `BackButton`** (`core/ui`), ne vlastní `IconButton` s `arrow_back` — byla jako
+  kopie ve 28 souborech.
 - **Řádky bloku taky** — stisknutý se zaoblí na 16 dp. Dělá to `GroupedColumn`, `groupedItem`
   a `animatedGroupItemShape(…, pressed)` samy; kdo staví blok ručně přes `groupItemShape`,
   o odezvu přijde. Viz `docs/poznatky/nastaveni.md`, „Stisknutý řádek se z bloku vyčlení".

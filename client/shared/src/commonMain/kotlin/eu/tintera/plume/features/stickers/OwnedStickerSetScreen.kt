@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stickers
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.AccountBadgeAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,9 +77,7 @@ import eu.tintera.plume.resources.search_24dp
 import eu.tintera.plume.resources.sticker_keywords
 import eu.tintera.plume.resources.sticker_keywords_replace
 import eu.tintera.plume.resources.sticker_keywords_too_long
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.check_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.drag_indicator_24dp
 import eu.tintera.plume.resources.image_24dp
@@ -171,9 +170,7 @@ fun OwnedStickerSetScreen(
                 title = { Text(stringResource(Res.string.sticker_set_edit_title)) },
                 navigationIcon = {
                     WindowControlsSpace {
-                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onBack)
                     }
                 },
                 actions = {

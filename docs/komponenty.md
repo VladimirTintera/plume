@@ -40,6 +40,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 - `Avatar` — Avatar chatu na telefonu, desktopu a iOS — sdílený [ChatAvatar] z `:client:ui-components` (fotka, iniciály na barvě z id chatu, záložka Uložených zpráv, tvar podle druhu chatu; táž komponenta je na televizi a hodinkách) a k tomu jediná věc…
 - `OnlineDot` — Tečka „je online" v pravém dolním rohu avataru — v seznamu chatů i v hlavičce konverzace. Obroučka má barvu plochy, na které avatar leží ([rim]): bez ní tečka na tmavé fotce splyne a je z ní jen skvrna. Na avataru, ne vedle jména…
 
+### BackButton.kt
+
+- `BackButton` — Šipka zpět — v horní liště obrazovky, v hlavičce sheetu nebo nad médiem. Tvar se při stisku mění jako u ostatních ikonových tlačítek (`IconButtonDefaults.shapes()`), čtečka slyší „Zpět". Dřív byla jako kopie ve dvaceti osmi souborech.
+
 ### BackgroundBlur.kt
 
 - `rememberBackgroundBlurAllowed` — Současná volba systému; mění se za běhu (posluchač na Androidu, oznámení na iOS).

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.adaptive.paneHeaderContainerColor
 import eu.tintera.plume.core.adaptive.PaneHeader
 import eu.tintera.plume.core.adaptive.PaneBandActions
@@ -7,10 +8,6 @@ import eu.tintera.plume.core.adaptive.inPaneBand
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -24,11 +21,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.ui.LocalPanesSideBySide
-import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
-import eu.tintera.plume.resources.common_back
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
@@ -65,9 +57,7 @@ internal fun ProfileSubpageTopBar(
     val inBand = inPaneBand()
     val back: @Composable () -> Unit = {
         if (!inBand) {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-            }
+            BackButton(onBack)
         }
     }
     val colors = TopAppBarDefaults.topAppBarColors(

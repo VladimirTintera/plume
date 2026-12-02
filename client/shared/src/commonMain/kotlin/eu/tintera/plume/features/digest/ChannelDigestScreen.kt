@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.digest
 
+import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +21,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -44,9 +43,7 @@ import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.auto_awesome_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.digest_ai_missing
 import eu.tintera.plume.resources.digest_ai_note
 import eu.tintera.plume.resources.digest_ai_off
@@ -95,9 +92,7 @@ internal fun ChannelDigestScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                    }
+                    BackButton(onBack)
                 },
             )
         },

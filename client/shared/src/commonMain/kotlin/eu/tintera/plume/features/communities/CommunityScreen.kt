@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.communities
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.resources.photo_camera_24dp
 import eu.tintera.plume.resources.search_24dp
 import eu.tintera.plume.resources.edit_profile_delete_photo_confirm
@@ -89,10 +90,8 @@ import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_24dp
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.close_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.common_more_options
 import eu.tintera.plume.resources.common_try_again
 import eu.tintera.plume.resources.community_add_chat
@@ -177,9 +176,7 @@ fun CommunityScreen(
             AccountTopAppBar(
                 title = { Text(info?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                    }
+                    BackButton(onBack)
                 },
                 actions = {
                     if (info != null && (info.canChangeInfo || info.canDelete || onSearch != null)) {

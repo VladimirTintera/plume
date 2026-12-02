@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.gallery
 
+import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,8 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -63,10 +62,8 @@ import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.features.conversation.items.rememberSpoilerBlurStyle
 import eu.tintera.plume.features.conversation.items.spoilerBlur
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.calendar_month_year
 import eu.tintera.plume.resources.chat_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.common_try_again
 import eu.tintera.plume.resources.empty_state_error_title
 import eu.tintera.plume.resources.gallery_empty
@@ -113,9 +110,7 @@ internal fun GalleryScreen(
             AccountTopAppBar(
                 title = { Text(stringResource(Res.string.gallery_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                    }
+                    BackButton(onBack)
                 },
             )
         },

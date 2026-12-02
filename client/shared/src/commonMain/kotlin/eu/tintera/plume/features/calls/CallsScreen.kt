@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.calls
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.accounts.AccountTopAppBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,7 +66,6 @@ import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.features.conversation.items.icon
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.call_24dp
 import eu.tintera.plume.resources.call_back
 import eu.tintera.plume.resources.check_24dp
@@ -83,7 +83,6 @@ import eu.tintera.plume.resources.calls_empty_missed
 import eu.tintera.plume.resources.calls_empty_title
 import eu.tintera.plume.resources.calls_missed
 import eu.tintera.plume.resources.calls_title
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.profile_more
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.more_vert_24dp
@@ -137,9 +136,7 @@ internal fun CallsScreen(
                 showAccount = sources.size == 1,
                 title = { Text(stringResource(Res.string.calls_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                    }
+                    BackButton(onBack)
                 },
                 actions = {
                     // Smazat jde jen to, co je; prázdná historie ⋮ nemá.

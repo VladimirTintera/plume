@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.saved
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.TopicMenuSheet
 import eu.tintera.plume.core.ui.TopicListTitle
 import eu.tintera.plume.core.ui.TopicListRow
@@ -73,9 +74,7 @@ import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.savedTopicTitle
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.bookmark_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.format_list_bulleted_24dp
 import eu.tintera.plume.resources.forum_topic_pin
@@ -167,9 +166,7 @@ fun SavedTopicsScreen(
                 },
                 navigationIcon = {
                     WindowControlsSpace {
-                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onBack)
                     }
                 },
                 actions = {

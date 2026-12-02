@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.BoxScope
 import eu.tintera.plume.core.telegram.ChatFolder
@@ -37,12 +38,10 @@ import eu.tintera.plume.core.ui.ReorderTopBar
 import eu.tintera.plume.resources.chats_reorder_title
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.archive_filled_24dp
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.chats_archive
 import eu.tintera.plume.resources.chats_archive_empty
 import eu.tintera.plume.resources.chats_archive_empty_title
 import eu.tintera.plume.resources.chats_archive_settings
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.tune_24dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -167,9 +166,7 @@ fun ArchiveScreen(
                 title = { Text(stringResource(Res.string.chats_archive)) },
                 navigationIcon = {
                     WindowControlsSpace {
-                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onBack)
                     }
                 },
                 actions = {

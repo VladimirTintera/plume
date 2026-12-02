@@ -1851,10 +1851,9 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   Uložených zpráv a přímé zprávy; `docs/poznatky/typy-zprav.md`, „Témata ve skupinách").
   Zbývají řádky chatu: `ChatRow`, `PickerRow` a výsledky v `ChatSearchBar` si avatar, název
   a čas dál skládají každý sám.
-- **Tlačítko zpět v horní liště** (`WindowControlsSpace { IconButton(onBack) { Icon(arrow_back,
-  common_back) } }`) je ve 28 souborech jako kopie. Kandidát na `BackNavigationIcon` v `core/ui`.
-  Totéž kostra seznamu vláken (načítání, prázdný stav, `LazyColumn` s odsazením) a potvrzení
-  smazání vlákna — zbytek kopie mezi `DirectTopicsScreen` a `SavedTopicsScreen` v `clones.txt`.
+- ~~**Tlačítko zpět v horní liště**~~ je `BackButton` v `core/ui` (28 kopií). Zbývá kostra
+  seznamu vláken (načítání, prázdný stav, `LazyColumn` s odsazením) a potvrzení smazání vlákna —
+  zbytek kopie mezi `DirectTopicsScreen` a `SavedTopicsScreen` v `clones.txt`.
 - **Odznaky počtu v nabídce účtu** (`AccountMenu`: archiv, koncepty, záložky) mají ztlumenou
   plochu `surfaceContainerHighest` — tutéž jako plocha nabídky, takže je z odznaku vidět jen
   číslo. Nejsou to nepřečtené zprávy chatu (`UnreadBadge` nesedí 1:1: popis pro čtečku nese

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.direct
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.TopicMenuSheet
 import eu.tintera.plume.core.ui.TopicListTitle
@@ -24,9 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -55,10 +53,8 @@ import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.chats_action_mark_read
 import eu.tintera.plume.resources.chats_action_mark_unread
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.direct_topic_delete
 import eu.tintera.plume.resources.direct_topic_delete_body
@@ -71,7 +67,6 @@ import eu.tintera.plume.resources.done_all_24dp
 import eu.tintera.plume.resources.mail_24dp
 import eu.tintera.plume.resources.mark_chat_unread_24dp
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
@@ -120,9 +115,7 @@ fun DirectTopicsScreen(
                 },
                 navigationIcon = {
                     WindowControlsSpace {
-                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onBack)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface),

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.telegram.MessageSearchFilter
 import eu.tintera.plume.core.telegram.SearchCommunity
 import org.koin.compose.koinInject
@@ -72,11 +73,9 @@ import eu.tintera.plume.core.ui.TextFieldSlot
 import eu.tintera.plume.core.ui.reject
 import eu.tintera.plume.features.report.ReportHost
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.chats_search
 import eu.tintera.plume.resources.chats_search_clear
 import eu.tintera.plume.resources.close_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.search_24dp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -283,13 +282,10 @@ internal fun ChatSearchScreen(
                                     contentDescription = null,
                                     modifier = Modifier.graphicsLayer { alpha = 1f - progress.value.coerceIn(0f, 1f) },
                                 )
-                                IconButton(
+                                BackButton(
                                     onClick = close,
-                                    shapes = IconButtonDefaults.shapes(),
                                     modifier = Modifier.graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) },
-                                ) {
-                                    Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                                }
+                                )
                             }
                         }
                     },

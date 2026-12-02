@@ -1,20 +1,15 @@
 package eu.tintera.plume.features.lockedchats
 
+import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.WindowInsets
-import org.jetbrains.compose.resources.painterResource
 import eu.tintera.plume.resources.locked_chat_notification_title
-import eu.tintera.plume.resources.common_back
-import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -107,9 +102,7 @@ fun LockedChatGate(chatId: Long, onBack: (() -> Unit)?, content: @Composable () 
                 title = { Text(stringResource(Res.string.locked_chat_notification_title)) },
                 navigationIcon = {
                     WindowControlsSpace {
-                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onBack)
                     }
                 },
                 actions = { WindowControlsEndSpace() },

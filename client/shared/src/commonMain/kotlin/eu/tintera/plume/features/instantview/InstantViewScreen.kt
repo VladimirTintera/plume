@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.instantview
 
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.adaptive.ContentWidth
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.ShapeDefaults
@@ -34,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -60,8 +60,6 @@ import eu.tintera.plume.core.ui.grouped
 import eu.tintera.plume.features.conversation.items.ArticleSegment
 import eu.tintera.plume.features.conversation.items.articleSegments
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.arrow_back_24dp
-import eu.tintera.plume.resources.common_back
 import eu.tintera.plume.resources.instant_view_failed
 import eu.tintera.plume.resources.instant_view_full_page
 import eu.tintera.plume.resources.instant_view_open_browser
@@ -109,9 +107,7 @@ fun InstantViewScreen(viewModel: InstantViewViewModel, onBack: () -> Unit, modif
                 },
                 navigationIcon = {
                     WindowControlsSpace {
-                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.arrow_back_24dp), contentDescription = stringResource(Res.string.common_back))
-                        }
+                        BackButton(onBack)
                     }
                 },
                 actions = {
