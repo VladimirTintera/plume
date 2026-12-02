@@ -8,6 +8,8 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.serialization)
+    // `@ShellEntry` → `entry` shellu a serializery rout (`:client:navigation-processor`).
+    alias(libs.plugins.ksp)
     // Kontroly zdrojáků na `check` (build-logic/); jazyky hlídá :client:resources.
     id("plume.source-checks")
     // Licence knihoven pro iOS (`files/licenses/ios.json`); Android a desktop sbírají vstupní body.
@@ -565,5 +567,19 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     for (flag in listOf("screenshots.record", "screenshots.verify")) {
         if (providers.gradleProperty(flag).isPresent) systemProperty(flag, "true")
+    }
+}
+
+/*
+ * KSP pro `@ShellEntry` běží pro KAŽDOU platformu zvlášť a generuje `actual` k ručně psaným
+ * `expect fun …Entries` / `registerShellEntryRoutes` ve společném kódu (vzor Room pro KMP).
+ * KSP nad `commonMain` (`kspCommonMainMetadata`) by byl jeden běh místo čtyř, ale potřebuje
+ * přeložit společná metadata závislostí a `:client:core` se tak nepřekládá: `FileSystem.SYSTEM`
+ * v okio ve společném kódu není (okio podporuje i JS), jen na platformách. Výstup si KSP
+ * registruje do překladu platformy sám.
+ */
+dependencies {
+    listOf("kspAndroid", "kspJvm", "kspIosArm64", "kspIosSimulatorArm64").forEach { configuration ->
+        add(configuration, project(":client:navigation-processor"))
     }
 }

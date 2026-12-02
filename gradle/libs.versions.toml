@@ -167,6 +167,11 @@ androidx-graphics-shapes = "1.1.0"
 # Nativní knihovna Perfetto SDK přibalená do APK, ať se nemusí do zařízení nahrávat zvlášť.
 tracing-perfetto = "1.0.1"
 
+# KSP: procesor `:client:navigation-processor` generuje `entry` obrazovek s `@NavEntry`
+# a registraci jejich serializerů (docs/poznatky/navigace.md, „Obrazovky přes @NavEntry").
+# Od 2.3.0 verze KSP nezávisí na verzi Kotlinu.
+ksp = "2.3.14"
+
 [libraries]
 # build-logic: API instrumentace AGP a ASM pro hook TdlibJsonRepair (viz build-logic/).
 android-gradleApi = { module = "com.android.tools.build:gradle-api", version.ref = "agp" }
@@ -280,6 +285,8 @@ aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref
 # Gradle plugin AboutLibraries pro konvenční plugin `plume.licenses` (build-logic/), jen z Plugin Portalu.
 aboutlibraries-gradlePlugin = { module = "com.mikepenz.aboutlibraries.plugin:aboutlibraries-plugin", version.ref = "aboutLibraries" }
 
+ksp-api = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
+
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 androidDynamicFeature = { id = "com.android.dynamic-feature", version.ref = "agp" }
@@ -287,6 +294,7 @@ androidLibrary = { id = "com.android.library", version.ref = "agp" }
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
