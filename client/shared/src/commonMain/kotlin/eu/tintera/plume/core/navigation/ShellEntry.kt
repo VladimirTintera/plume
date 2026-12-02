@@ -36,11 +36,13 @@ annotation class ShellEntry(
     val ownSurface: Boolean = false,
     /** Hlavička leží nad kartou panelu, ne v ní. */
     val headerOutside: Boolean = false,
+    /** Druh obrazovky pro přechody mezi seznamem, chatem a hledáním (`NavTransitions.kt`). */
+    val kind: EntryKind = EntryKind.Other,
     /**
-     * Obrazovka chatu (konverzace, seznam témat): přechody mezi seznamem a chatem s ní počítají
-     * jako s chatem (`ChatScreenMetadata` v `NavTransitions.kt`).
+     * Scéna panelů. Obrazovka chatu ([ChatBranchRoute]) ji má podle větve své routy a tohle se
+     * u ní nepoužije; jinak archiv (seznam archivu) nebo hlavní scéna.
      */
-    val chatScreen: Boolean = false,
+    val scene: EntryScene = EntryScene.Main,
     /**
      * Modální sheet nad scénou z položek pod ním (`SheetSceneStrategy`, [SheetRoute]), v zásobníku
      * sekce, ze které se otevřel. Zavřený sheet (tah, zpět) routu odebere sám; vede-li jinam,
@@ -53,6 +55,19 @@ annotation class ShellEntry(
 
 /** Role obrazovky v rozvržení panelů (`Panes`); [None] = přes celou plochu. */
 enum class EntryPane { None, List, Detail, Extra }
+
+/**
+ * Druh obrazovky pro přechody: ze seznamu chatů ([ChatList], i archiv) chat ([ChatScreen]:
+ * konverzace, seznam témat) vyrůstá z řádku; mezi seznamem a hledáním ([ChatSearch]) přechod
+ * obstarají obrazovky samy.
+ */
+enum class EntryKind { Other, ChatList, ChatScreen, ChatSearch }
+
+/** Scéna panelů obrazovky, která není [ChatBranchRoute] (u té rozhoduje její větev). */
+enum class EntryScene { Main, Archive }
+
+/** Otevřený chat ve větvi zásobníku Chatů — jemu patří vybraný řádek seznamu. */
+data class OpenChat(val slot: AccountSlot, val chatId: Long)
 
 /**
  * Co obrazovka v zásobníku Chatů smí udělat se zásobníkem. Implementuje ho shell
@@ -136,11 +151,14 @@ interface ChatsEntryScope {
     /** Kalendář zpráv vedle konverzace [owner]; byl-li otevřený, zavře se. */
     fun toggleCalendar(owner: ConversationRoute, calendar: ChatCalendarRoute)
 
-    /** Hledání v seznamu chatů s dotazem [query] (hashtag z konverzace [from]). */
-    fun openSearch(from: ConversationRoute, query: String)
+    /**
+     * Hledání v seznamu chatů účtu [slot] s dotazem [query] (hashtag z konverzace). Konverzace
+     * vedle zůstane jen z hlavní větve — hledání patří hlavnímu seznamu, ne archivu ([archive]).
+     */
+    fun openSearch(slot: AccountSlot, query: String, archive: Boolean = false)
 
-    /** Obrazovka aplikace z odkazu nebo tlačítka bota v konverzaci [from] (Nastavení…). */
-    fun openScreen(from: ConversationRoute, screen: AppScreen)
+    /** Obrazovka aplikace (Nastavení…) z odkazu, tlačítka bota nebo karty; [archive] = z archivní větve. */
+    fun openScreen(slot: AccountSlot, screen: AppScreen, archive: Boolean = false)
 
     fun openVideoChat(slot: AccountSlot, chatId: Long, groupCallId: Int)
 
@@ -196,6 +214,40 @@ interface ChatsEntryScope {
 
     /** Zavře sheet [sheet] (zavřený tahem nebo zpět ho odebere `SheetSceneStrategy` sama). */
     fun closeSheet(sheet: SheetRoute)
+
+    /**
+     * Je vedle seznamu chatů otevřená konverzace hlavní větve? Profil ve třetím panelu ji
+     * nezakrývá. Konverzace má vlastní přehrávač (dock) a druhý v seznamu by ho zdvojil.
+     */
+    fun conversationBesideList(): Boolean
+
+    /** Chat otevřený ve větvi [archive] (konverzace nebo seznam na jejím místě); jemu patří vybraný řádek. */
+    fun chatOpenInBranch(archive: Boolean): OpenChat?
+
+    /** Zpět z archivu: odebere celou archivní větev, hlavní seznam se vrátí i s tím, co v něm bylo. */
+    fun closeArchive()
+
+    /** Chaty [chatIds] přešly do archivu ([archived]) nebo z něj: zavře se jejich konverzace v opuštěné větvi. */
+    fun closeConversationsOf(slot: AccountSlot, chatIds: List<Long>, archived: Boolean)
+
+    /** Chat, na který má seznam chatů dojet (vybraný v hledání); `null` = nikam. */
+    val chatListScroll: Long?
+
+    /** Seznam chatů dojel na [chatListScroll]. */
+    fun consumeChatListScroll()
+
+    /** Seznam chatů (pod hledáním) ať dojede na [chatId], aby byl po zavření hledání vidět. */
+    fun scrollChatListTo(chatId: Long)
+
+    /** Sekce Nastavení. */
+    fun openSettings()
+
+    fun openProxySettings(slot: AccountSlot)
+
+    /** Složky chatů v Nastavení; s [create] rovnou editor nové složky. */
+    fun openChatFolders(slot: AccountSlot, create: Boolean = false)
+
+    fun openChatFolder(slot: AccountSlot, folderId: Int)
 
     /** Prohlížeč příběhů chatu [chatId] (s výběrem [storyIds] od [startStoryId]); dvojí ťuknutí ho nezdvojí. */
     fun openStories(slot: AccountSlot, chatId: Long, storyIds: List<Int> = emptyList(), startStoryId: Int = 0)

@@ -1871,8 +1871,9 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
 - **Zbytek `shellEntryProvider` převést na `@ShellEntry`** (hotové: podstránky profilu,
   statistiky, místa, export, konverzace, seznamy témat, kalendář, článek, profil, seznamy z menu
   účtu, prohlížeč a obrazovky přes celou plochu, sheety a výběry; `docs/poznatky/navigace.md`,
-  „Obrazovky přes @ShellEntry"). Zbývá seznam chatů, archiv a hledání, Nastavení (vlastní
-  přijímač). Až nezbude ruční `entry`, může procesor hlásit
+  „Obrazovky přes @ShellEntry"), i seznam chatů, archiv a hledání. Zbývá Nastavení (vlastní
+  přijímač); pak může procesor hlásit `@Serializable` routu bez obrazovky a ruční seznam
+  v `NavSavedStateConfiguration` zmizí. Až nezbude ruční `entry`, může procesor hlásit
   i `@Serializable` routu bez obrazovky a ruční seznam v `NavSavedStateConfiguration` zmizí.
 - **Rozdělit největší soubory**: `TdlConversationRepository` (5 000 řádků), `ConversationRepository`
   (3 400, z větší části doménové typy), `AppShell` (2 950, roste s každou obrazovkou),

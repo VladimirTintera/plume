@@ -97,7 +97,8 @@ class ShellEntryProcessor(
         val pane: String,
         val ownSurface: Boolean,
         val headerOutside: Boolean,
-        val chatScreen: Boolean,
+        val kind: String,
+        val scene: String,
         val sheet: Boolean,
     )
 
@@ -136,7 +137,8 @@ class ShellEntryProcessor(
             pane = enumName(argument("pane")) ?: "None",
             ownSurface = argument("ownSurface") as? Boolean ?: false,
             headerOutside = argument("headerOutside") as? Boolean ?: false,
-            chatScreen = argument("chatScreen") as? Boolean ?: false,
+            kind = enumName(argument("kind")) ?: "Other",
+            scene = enumName(argument("scene")) ?: "Main",
             sheet = argument("sheet") as? Boolean ?: false,
         )
     }
@@ -157,7 +159,9 @@ class ShellEntryProcessor(
             appendLine()
             appendLine("import androidx.navigation3.runtime.EntryProviderScope")
             appendLine("import androidx.navigation3.runtime.NavKey")
+            appendLine("import $NAVIGATION_PACKAGE.EntryKind")
             appendLine("import $NAVIGATION_PACKAGE.EntryPane")
+            appendLine("import $NAVIGATION_PACKAGE.EntryScene")
             // Aliasy: dvě obrazovky téhož jména v různých balíčcích by se při importu srazily.
             aliases.toSortedMap().forEach { (function, alias) -> appendLine("import $function as $alias") }
             val byReceiver = entries.groupBy { it.receiverName }
@@ -169,8 +173,8 @@ class ShellEntryProcessor(
                     appendLine("    entry<${entry.routeName}>(")
                     appendLine(
                         "        metadata = { route -> shellEntryMetadata(route, EntryPane.${entry.pane}, " +
-                            "ownSurface = ${entry.ownSurface}, headerOutside = ${entry.headerOutside}, chatScreen = ${entry.chatScreen}, " +
-                            "sheet = ${entry.sheet}) },",
+                            "ownSurface = ${entry.ownSurface}, headerOutside = ${entry.headerOutside}, kind = EntryKind.${entry.kind}, " +
+                            "scene = EntryScene.${entry.scene}, sheet = ${entry.sheet}) },",
                     )
                     appendLine("    ) { route -> scope.${aliases.getValue(entry.functionName)}(route) }")
                 }
