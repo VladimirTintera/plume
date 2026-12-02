@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.direct
 
+import eu.tintera.plume.core.ui.UnreadBadge
 import eu.tintera.plume.features.conversation.ProfilePaneButton
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -32,7 +32,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -306,17 +305,8 @@ private fun DirectTopicRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    if (topic.hasUnread) {
-                        Badge(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ) {
-                            // Ručně označené vlákno bez nepřečtených zpráv má jen tečku, jako chat.
-                            if (topic.unreadCount > 0) {
-                                Text(topic.unreadCount.toString(), style = LocalTextStyle.current.tabularNumbers())
-                            }
-                        }
-                    }
+                    // Ručně označené vlákno bez nepřečtených zpráv má jen tečku (počet 0).
+                    if (topic.hasUnread) UnreadBadge(topic.unreadCount)
                 }
             }
         }

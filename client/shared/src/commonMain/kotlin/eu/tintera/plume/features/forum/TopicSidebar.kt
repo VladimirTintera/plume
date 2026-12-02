@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.forum
 
+import eu.tintera.plume.core.ui.UnreadBadge
 import kotlinx.coroutines.launch
 import eu.tintera.plume.resources.forum_sidebar_topic_actions
 import eu.tintera.plume.resources.forum_topic_new
@@ -42,11 +43,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,8 +76,6 @@ import eu.tintera.plume.core.telegram.ForumLayout
 import eu.tintera.plume.core.telegram.ForumRepository
 import eu.tintera.plume.core.telegram.ForumTopic
 import eu.tintera.plume.core.ui.ForumTopicIcon
-import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.ui.model.unreadBadgeText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.forum_24dp
 import eu.tintera.plume.resources.forum_filled_24dp
@@ -394,15 +390,10 @@ private fun SidebarLabel(text: String) {
  */
 @Composable
 internal fun TopicUnreadBadge(topic: ForumTopic) {
-    val muted = topic.isMuted
-    val container = if (muted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
-    val contentColor = if (muted) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
     when {
-        topic.unreadCount > 0 -> Badge(containerColor = container, contentColor = contentColor) {
-            Text(unreadBadgeText(topic.unreadCount, MAX_BADGE), style = LocalTextStyle.current.tabularNumbers())
-        }
-        topic.unreadMentionCount > 0 || topic.unreadReactionCount > 0 ->
-            Badge(containerColor = MaterialTheme.colorScheme.primary, modifier = Modifier.size(BADGE_DOT))
+        topic.unreadCount > 0 -> UnreadBadge(topic.unreadCount, muted = topic.isMuted)
+        // Tečka míří na uživatele, takže akcent drží i ve ztlumeném tématu.
+        topic.unreadMentionCount > 0 || topic.unreadReactionCount > 0 -> UnreadBadge(0)
     }
 }
 
@@ -459,11 +450,6 @@ private val SIDEBAR_WIDTH = 80.dp
 private val TOPIC_ICON = 28.dp
 
 private val ITEM_GAP = 6.dp
-
-private val BADGE_DOT = 8.dp
-
-/** Do pruhu širokého 80 dp se čtyřmístné číslo nad ikonou nevejde (strop jako na televizi). */
-private const val MAX_BADGE = 999
 
 private const val LOAD_MORE_THRESHOLD = 5
 

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.forum
 
+import eu.tintera.plume.core.ui.UnreadBadgeRow
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.shape.CircleShape
@@ -46,13 +47,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -69,7 +68,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -85,7 +83,6 @@ import eu.tintera.plume.features.conversation.JoinRequestsBar
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.ForumTopic
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.TextButton
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -95,7 +92,6 @@ import eu.tintera.plume.core.ui.ReorderTopBar
 import eu.tintera.plume.core.ui.draggedItem
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.rememberDragReorderState
-import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.resources.forum_topics_reorder_title
 import eu.tintera.plume.resources.forum_topics_reorder_hint
 import eu.tintera.plume.core.ui.Avatar
@@ -117,15 +113,11 @@ import eu.tintera.plume.core.ui.sharedNavElement
 import eu.tintera.plume.core.ui.sharedNavText
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.alternate_email_24dp
 import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.chats_draft_prefix
 import eu.tintera.plume.resources.chats_muted
 import eu.tintera.plume.resources.chats_section_pinned
-import eu.tintera.plume.resources.chats_unread_mention
-import eu.tintera.plume.resources.chats_unread_reaction
 import eu.tintera.plume.resources.common_back
-import eu.tintera.plume.resources.favorite_filled_24dp
 import eu.tintera.plume.resources.forum_24dp
 import eu.tintera.plume.resources.forum_topic_closed
 import eu.tintera.plume.resources.forum_topics_empty
@@ -551,7 +543,13 @@ private fun TopicRow(
                 }
                 TopicPreview(topic, containerColor)
             }
-            TopicBadges(topic)
+            // Ztlumené téma má neutrální jen počet, jako ztlumený chat v seznamu.
+            UnreadBadgeRow(
+                count = topic.unreadCount,
+                reaction = topic.unreadReactionCount > 0,
+                mention = topic.unreadMentionCount > 0,
+                countMuted = topic.isMuted,
+            )
         }
     }
 }
@@ -592,40 +590,6 @@ private fun TopicPreview(topic: ForumTopic, containerColor: androidx.compose.ui.
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
-}
-
-/** Odznaky jako v seznamu chatů: reakce, zmínka, počet — počet u kraje. */
-@Composable
-private fun TopicBadges(topic: ForumTopic) {
-    if (topic.unreadReactionCount == 0 && topic.unreadMentionCount == 0 && topic.unreadCount == 0) return
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (topic.unreadReactionCount > 0) {
-            IconBadge(Res.drawable.favorite_filled_24dp, stringResource(Res.string.chats_unread_reaction))
-        }
-        if (topic.unreadMentionCount > 0) {
-            IconBadge(Res.drawable.alternate_email_24dp, stringResource(Res.string.chats_unread_mention))
-        }
-        if (topic.unreadCount > 0) {
-            // Ztlumené téma má odznak neutrální — sytý by volal kvůli něčemu, co uživatel ztišil.
-            Badge(
-                containerColor = if (topic.isMuted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
-                contentColor = if (topic.isMuted) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary,
-            ) {
-                Text(topic.unreadCount.toString(), style = LocalTextStyle.current.tabularNumbers())
-            }
-        }
-    }
-}
-
-@Composable
-private fun IconBadge(icon: DrawableResource, description: String) {
-    Badge(
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        modifier = Modifier.semantics { contentDescription = description },
-    ) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(12.dp))
-    }
 }
 
 @Composable

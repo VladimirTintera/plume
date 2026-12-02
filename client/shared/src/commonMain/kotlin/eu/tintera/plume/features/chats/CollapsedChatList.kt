@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.UnreadBadge
 import eu.tintera.plume.core.ui.CountdownSnackbarHost
 import androidx.compose.foundation.background
 import androidx.compose.material3.TooltipBox
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -30,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.PlainTooltip
@@ -519,14 +518,11 @@ private fun CollapsedChat(
                     modifier = Modifier.collapseFlight(collapseAvatarKey(chat.id)),
                 )
                 if (chat.unreadCount > 0) {
-                    val muted = chat.isMuted
-                    Badge(
-                        containerColor = if (muted) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.primary,
-                        contentColor = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary,
+                    UnreadBadge(
+                        chat.unreadCount,
+                        muted = chat.isMuted,
                         modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp),
-                    ) {
-                        RollingNumber(chat.unreadCount, style = LocalTextStyle.current.tabularNumbers())
-                    }
+                    )
                 }
                 AccountBadges(accounts, rim = container, modifier = Modifier.align(Alignment.BottomStart), flight = { account, layer -> collapseBadgeFlight(chat.id, account, layer) })
                 if (selectionMark != null) {
