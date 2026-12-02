@@ -86,7 +86,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerS
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt VideoPage 746
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/ZoomableMediaPage.kt ZoomableMediaPage 227
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActions.kt ChatActions 237
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatNotificationSheet.kt ChatNotificationSheet 101
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt ChatProfileScreen 359
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt ProfileInfo 223
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt TabContent 136
@@ -108,7 +107,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolde
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/EditProfileScreen.kt EditProfileScreen 204
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/HelpGroup.kt HelpGroup 133
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/MyQrCodeSheet.kt MyQrCodeSheet 172
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NotificationSettings.kt NotificationSettings 164
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NotificationSettings.kt NotificationSettings 145
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NotificationSoundSheet.kt NotificationSoundSheet 111
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OnDeviceAiSettings.kt ModelStatus 102
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OnDeviceAiSettings.kt OnDeviceAiSettings 145

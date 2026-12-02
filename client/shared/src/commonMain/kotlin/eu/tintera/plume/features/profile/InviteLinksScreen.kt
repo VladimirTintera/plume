@@ -41,7 +41,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -227,7 +226,7 @@ fun InviteLinksScreen(viewModel: InviteLinksViewModel, onBack: () -> Unit, modif
                 modifier = Modifier.fillMaxSize(),
             ) {
                 links.primary?.let { primary ->
-                    item(key = "primary-header") { SectionHeader(Res.string.invite_links_primary, first = true) }
+                    item(key = "primary-header") { InviteSectionTitle(Res.string.invite_links_primary, first = true) }
                     item(key = "primary") {
                         PrimaryLinkCard(
                             link = primary,
@@ -241,7 +240,7 @@ fun InviteLinksScreen(viewModel: InviteLinksViewModel, onBack: () -> Unit, modif
                     }
                 }
 
-                item(key = "additional-header") { SectionHeader(Res.string.invite_links_additional, first = links.primary == null) }
+                item(key = "additional-header") { InviteSectionTitle(Res.string.invite_links_additional, first = links.primary == null) }
                 val additional = links.additional
                 item(key = "create") {
                     ListItem(
@@ -258,7 +257,7 @@ fun InviteLinksScreen(viewModel: InviteLinksViewModel, onBack: () -> Unit, modif
                     ) { Text(stringResource(Res.string.invite_links_create)) }
                 }
                 itemsIndexed(additional, key = { _, link -> "link-${link.url}" }) { index, link ->
-                    LinkRow(
+                    InviteLinkRow(
                         link = link,
                         now = now,
                         shape = groupItemShape(index + 1, additional.size + 1),
@@ -269,7 +268,7 @@ fun InviteLinksScreen(viewModel: InviteLinksViewModel, onBack: () -> Unit, modif
 
                 val others = viewModel.otherAdmins
                 if (others.isNotEmpty()) {
-                    item(key = "others-header") { SectionHeader(Res.string.invite_links_others) }
+                    item(key = "others-header") { InviteSectionTitle(Res.string.invite_links_others) }
                     itemsIndexed(others, key = { _, admin -> "admin-${admin.userId}" }) { index, admin ->
                         AdminRow(
                             admin = admin,
@@ -282,14 +281,14 @@ fun InviteLinksScreen(viewModel: InviteLinksViewModel, onBack: () -> Unit, modif
 
                 if (links.revoked.isNotEmpty()) {
                     item(key = "revoked-header") {
-                        SectionHeader(Res.string.invite_links_revoked_section) {
+                        InviteSectionTitle(Res.string.invite_links_revoked_section) {
                             TextButton(onClick = { confirmDeleteAll = true }, enabled = !viewModel.busy, shapes = ButtonDefaults.shapes()) {
                                 Text(stringResource(Res.string.invite_links_delete_all))
                             }
                         }
                     }
                     itemsIndexed(links.revoked, key = { _, link -> "revoked-${link.url}" }) { index, link ->
-                        LinkRow(
+                        InviteLinkRow(
                             link = link,
                             now = now,
                             shape = groupItemShape(index, links.revoked.size),
@@ -406,7 +405,7 @@ fun InviteLinksScreen(viewModel: InviteLinksViewModel, onBack: () -> Unit, modif
 
 /** Nadpis bloku; nad prvním blokem bez mezery navíc (tu dává odsazení seznamu). */
 @Composable
-private fun SectionHeader(
+private fun InviteSectionTitle(
     title: StringResource,
     first: Boolean = false,
     action: @Composable () -> Unit = {},
@@ -505,7 +504,7 @@ private fun PrimaryLinkCard(
 }
 
 @Composable
-private fun LinkRow(link: InviteLink, now: Long, shape: Shape, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun InviteLinkRow(link: InviteLink, now: Long, shape: Shape, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val status = inviteLinkStatus(link, now)
     val usable = status == InviteLinkStatus.Active
     ListItem(
@@ -836,11 +835,11 @@ private fun AdminLinksSheet(
                 }
                 else -> {
                     itemsIndexed(links.active, key = { _, link -> "active-${link.url}" }) { index, link ->
-                        LinkRow(link = link, now = now, shape = groupItemShape(index, links.active.size), onClick = { onOpen(link) })
+                        InviteLinkRow(link = link, now = now, shape = groupItemShape(index, links.active.size), onClick = { onOpen(link) })
                     }
                     if (links.revoked.isNotEmpty()) {
                         item(key = "revoked-header") {
-                            SectionHeader(Res.string.invite_links_revoked_section, first = links.active.isEmpty()) {
+                            InviteSectionTitle(Res.string.invite_links_revoked_section, first = links.active.isEmpty()) {
                                 if (!view.admin.isBot) {
                                     TextButton(onClick = onDeleteAllRevoked, enabled = !busy, shapes = ButtonDefaults.shapes()) {
                                         Text(stringResource(Res.string.invite_links_delete_all))
@@ -849,7 +848,7 @@ private fun AdminLinksSheet(
                             }
                         }
                         itemsIndexed(links.revoked, key = { _, link -> "revoked-${link.url}" }) { index, link ->
-                            LinkRow(link = link, now = now, shape = groupItemShape(index, links.revoked.size), onClick = { onOpen(link) })
+                            InviteLinkRow(link = link, now = now, shape = groupItemShape(index, links.revoked.size), onClick = { onOpen(link) })
                         }
                     }
                 }

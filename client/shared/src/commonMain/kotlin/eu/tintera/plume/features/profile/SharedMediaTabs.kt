@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.LoadMoreAtEnd
 import eu.tintera.plume.core.accounts.LocalAccount
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Velocity
@@ -162,9 +163,6 @@ private const val MEDIA_COLUMNS = 3
 
 /** Kolik dlaždic od začátku okna po skoku spustí dotažení novějších. */
 private const val LOAD_NEWER_THRESHOLD = 6
-
-/** Kolik položek před koncem spustí dotažení další stránky. */
-private const val LOAD_MORE_THRESHOLD = 6
 
 @Composable
 internal fun SharedMediaGrid(
@@ -782,7 +780,7 @@ internal fun SharedLinksList(
         itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
             LoadMoreAtEnd(index, messages.size, onLoadMore)
             val url = message.sharedUrl() ?: return@itemsIndexed
-            LinkRow(
+            SharedLinkRow(
                 message = message,
                 url = url,
                 onOpen = { onOpen(url) },
@@ -799,7 +797,7 @@ internal fun SharedLinksList(
  * Náhled skládá server, takže se bere, co poslal; bez něj zbyde text zprávy, ve kterém odkaz je.
  */
 @Composable
-private fun LinkRow(message: ChatMessage, url: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+private fun SharedLinkRow(message: ChatMessage, url: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val preview = message.linkPreview
     val title = preview?.title?.takeIf { it.isNotBlank() }
         ?: preview?.siteName?.takeIf { it.isNotBlank() }
@@ -1160,27 +1158,6 @@ private fun TabLoading() {
     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
         LoadingIndicator()
     }
-}
-
-/**
- * Spustí [onLoadMore], jakmile se doroluje blízko konce.
- *
- * Čte se přes `snapshotFlow`, ne v kompozici: index poslední viditelné položky se při scrollu
- * mění každý snímek a rekomponovat kvůli němu celý seznam by bylo drahé.
- */
-/**
- * Dotáhne další stránku, jakmile se složí jedna z posledních položek.
- *
- * Skládá se, teprve když je položka blízko viewportu, takže „doroloval se ke konci" pozná sama
- * kompozice. **Přes `layoutInfo` to nefungovalo**: u mřížky se porovnání indexu viditelné položky
- * s počtem minulo a další stránka nedorazila nikdy (u seznamu s jedinou položkou naopak prošlo
- * hned, takže vada byla vidět jen na mřížce). Klíč `count` pustí efekt jednou za stránku.
- */
-@Composable
-internal fun LoadMoreAtEnd(index: Int, count: Int, onLoadMore: () -> Unit) {
-    if (index < count - LOAD_MORE_THRESHOLD) return
-    val current by rememberUpdatedState(onLoadMore)
-    LaunchedEffect(count) { current() }
 }
 
 private val FILE_ICON_SIZE = 44.dp

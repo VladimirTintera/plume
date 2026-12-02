@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.GroupTitle
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.TopAppBarDefaults
@@ -49,8 +50,6 @@ import eu.tintera.plume.core.ui.contextClickable
 import eu.tintera.plume.resources.chats_search_ai
 import eu.tintera.plume.resources.auto_awesome_24dp
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import eu.tintera.plume.core.ui.resolve
@@ -632,7 +631,7 @@ internal fun SearchResults(
              */
             if (chatCount > 0) {
                 item(key = "chats-header") {
-                    SectionHeader(stringResource(Res.string.chats_search_section_chats)) {
+                    SearchSectionTitle(stringResource(Res.string.chats_search_section_chats)) {
                         ExpandToggle(chatCount, chatsExpanded) { chatsExpanded = it }
                     }
                 }
@@ -682,7 +681,7 @@ internal fun SearchResults(
              */
             if (sponsored.isNotEmpty()) {
                 item(key = "sponsored-header") {
-                    SectionHeader(stringResource(Res.string.sponsored_sponsored))
+                    SearchSectionTitle(stringResource(Res.string.sponsored_sponsored))
                 }
                 itemsIndexed(sponsored, key = { _, ad -> sponsoredRowKey(ad.uniqueId) }) { index, ad ->
                     SponsoredResultRow(
@@ -696,7 +695,7 @@ internal fun SearchResults(
 
             if (global.isNotEmpty()) {
                 item(key = "global-header") {
-                    SectionHeader(stringResource(Res.string.chats_search_section_global)) {
+                    SearchSectionTitle(stringResource(Res.string.chats_search_section_global)) {
                         ExpandToggle(global.size, globalExpanded) { globalExpanded = it }
                     }
                 }
@@ -719,7 +718,7 @@ internal fun SearchResults(
 
             if (foundBookmarks.isNotEmpty()) {
                 item(key = "bookmarks-header") {
-                    SectionHeader(stringResource(Res.string.profile_bookmarks)) {
+                    SearchSectionTitle(stringResource(Res.string.profile_bookmarks)) {
                         ExpandToggle(foundBookmarks.size, bookmarksExpanded) { bookmarksExpanded = it }
                     }
                 }
@@ -743,7 +742,7 @@ internal fun SearchResults(
 
             if (foundPhotos.isNotEmpty()) {
                 item(key = "photos-header") {
-                    SectionHeader(stringResource(Res.string.chats_search_section_photos)) {
+                    SearchSectionTitle(stringResource(Res.string.chats_search_section_photos)) {
                         ExpandToggle(foundPhotos.size, photosExpanded) { photosExpanded = it }
                     }
                 }
@@ -765,7 +764,7 @@ internal fun SearchResults(
 
             if (messages.isNotEmpty()) {
                 item(key = "messages-header") {
-                    SectionHeader(
+                    SearchSectionTitle(
                         stringResource(
                             if (searchesPublicPosts(trimmed, filter)) Res.string.search_source_public else Res.string.chats_search_section_messages,
                         ),
@@ -951,7 +950,7 @@ private fun Suggestions(
     var recommendedExpanded by rememberSaveable { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = resultsPadding()) {
         if (search.top.isNotEmpty()) {
-            item(key = "top-header") { SectionHeader(stringResource(Res.string.chats_search_people)) }
+            item(key = "top-header") { SearchSectionTitle(stringResource(Res.string.chats_search_people)) }
             item(key = "top") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 12.dp),
@@ -967,7 +966,7 @@ private fun Suggestions(
 
         if (search.recent.isNotEmpty()) {
             item(key = "recent-header") {
-                SectionHeader(stringResource(Res.string.chats_search_recent)) {
+                SearchSectionTitle(stringResource(Res.string.chats_search_recent)) {
                     TextButton(onClick = actions.onClear, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.chats_search_clear_recent)) }
                 }
             }
@@ -987,7 +986,7 @@ private fun Suggestions(
 
         if (search.tags.isNotEmpty()) {
             item(key = "tags-header") {
-                SectionHeader(stringResource(Res.string.chats_search_tags)) {
+                SearchSectionTitle(stringResource(Res.string.chats_search_tags)) {
                     TextButton(onClick = actions.onClearTags, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.chats_search_clear_recent)) }
                 }
             }
@@ -1009,7 +1008,7 @@ private fun Suggestions(
 
         if (search.recommended.isNotEmpty()) {
             item(key = "recommended-header") {
-                SectionHeader(stringResource(Res.string.chats_search_recommended)) {
+                SearchSectionTitle(stringResource(Res.string.chats_search_recommended)) {
                     ExpandToggle(search.recommended.size, recommendedExpanded) { recommendedExpanded = it }
                 }
             }
@@ -1027,24 +1026,6 @@ private fun Suggestions(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SectionHeader(title: String, action: @Composable () -> Unit = {}) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        // Nadpis lícuje s obsahem řádků v bloku (okraj bloku 16 + odsazení řádku 16), tlačítko
-        // s okrajem bloku.
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 32.dp, end = 8.dp),
-    ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        action()
     }
 }
 
@@ -1386,4 +1367,13 @@ internal fun AiSearchButton(busy: Boolean, onClick: () -> Unit) {
             )
         }
     }
+}
+
+/**
+ * Nadpis skupiny výsledků. Text lícuje s obsahem řádků v bloku jako [GroupTitle] (okraj bloku 16
+ * + jeho vlastních 16), tlačítko [action] s okrajem bloku.
+ */
+@Composable
+private fun SearchSectionTitle(title: String, action: (@Composable RowScope.() -> Unit)? = null) {
+    GroupTitle(title, Modifier.heightIn(min = 48.dp).padding(start = 16.dp, end = 8.dp), action = action)
 }

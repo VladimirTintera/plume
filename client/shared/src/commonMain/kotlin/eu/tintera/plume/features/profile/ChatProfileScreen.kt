@@ -1543,7 +1543,7 @@ private fun ProfileInfo(
         profile.usernames.firstOrNull()?.let { username ->
             val collectibles = profile.usernames.filter { it in profile.collectibleUsernames }.map { CollectibleItem.Username(it) }
             add { shape ->
-                InfoRow(
+                ProfileInfoRow(
                     label = stringResource(Res.string.profile_username),
                     shape = shape,
                     onClick = { onOpenCollectible(collectibles) }.takeIf { collectibles.isNotEmpty() },
@@ -1566,7 +1566,7 @@ private fun ProfileInfo(
         }
         profile.phone?.let { phone ->
             add { shape ->
-                InfoRow(
+                ProfileInfoRow(
                     label = stringResource(Res.string.profile_phone),
                     shape = shape,
                     onClick = { onOpenCollectible(listOf(CollectibleItem.Phone(phone))) }.takeIf { isCollectiblePhone(phone) },
@@ -1577,7 +1577,7 @@ private fun ProfileInfo(
         }
         profile.birthdate?.let { birthdate ->
             add { shape ->
-                InfoRow(label = stringResource(Res.string.birthdate_row), shape = shape) {
+                ProfileInfoRow(label = stringResource(Res.string.birthdate_row), shape = shape) {
                     Text(birthdateWithAge(birthdate), style = MaterialTheme.typography.bodyLarge)
                 }
             }
@@ -1585,7 +1585,7 @@ private fun ProfileInfo(
         if (profile.about.isNotBlank()) {
             val isPerson = profile.kind == ProfileKind.User || profile.kind == ProfileKind.Bot
             add { shape ->
-                InfoRow(
+                ProfileInfoRow(
                     label = stringResource(if (isPerson) Res.string.profile_bio else Res.string.profile_description),
                     shape = shape,
                 ) {
@@ -1605,14 +1605,14 @@ private fun ProfileInfo(
         profile.business?.let { business ->
             if (business.openingHours.isNotEmpty()) {
                 add { shape ->
-                    InfoRow(label = stringResource(Res.string.business_hours), shape = shape, onClick = onOpenBusinessHours) {
+                    ProfileInfoRow(label = stringResource(Res.string.business_hours), shape = shape, onClick = onOpenBusinessHours) {
                         Text(openingStateText(business.openingHours), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
             business.address?.let { address ->
                 add { shape ->
-                    InfoRow(label = stringResource(Res.string.business_address), shape = shape, onClick = onOpenBusinessAddress) {
+                    ProfileInfoRow(label = stringResource(Res.string.business_address), shape = shape, onClick = onOpenBusinessAddress) {
                         Text(address, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
@@ -1621,7 +1621,7 @@ private fun ProfileInfo(
         // Poznámka ke kontaktu (vidí ji jen uživatel) patří k člověku jako bio — hned za ním.
         profile.contact?.takeIf { it.note.isNotBlank() }?.let { contact ->
             add { shape ->
-                InfoRow(label = stringResource(Res.string.contact_note), shape = shape) {
+                ProfileInfoRow(label = stringResource(Res.string.contact_note), shape = shape) {
                     RichText(
                         text = contact.note,
                         entities = contact.noteEntities,
@@ -1634,7 +1634,7 @@ private fun ProfileInfo(
         // Osobní kanál patří k člověku jako bio — hned za ním. Ťuknutí kanál otevře.
         profile.personalChannel?.let { channel ->
             add { shape ->
-                InfoRow(
+                ProfileInfoRow(
                     label = channel.subscribers?.let { count ->
                         stringResource(
                             Res.string.profile_personal_channel_subscribers,
@@ -1660,7 +1660,7 @@ private fun ProfileInfo(
         // Propojený chat je údaj o chatu jako popis — za ním, před nastaveními. Ťuknutí ho otevře.
         profile.linkedChat?.let { linked ->
             add { shape ->
-                InfoRow(
+                ProfileInfoRow(
                     label = stringResource(
                         if (profile.kind == ProfileKind.Channel) Res.string.profile_linked_discussion else Res.string.profile_linked_channel,
                     ),
@@ -1764,7 +1764,7 @@ private fun ProfileInfo(
 
 /** Údaj: hodnota a pod ní, co to je — jako v kontaktech. */
 @Composable
-private fun InfoRow(
+private fun ProfileInfoRow(
     label: String,
     shape: Shape,
     onClick: (() -> Unit)? = null,
@@ -1782,7 +1782,7 @@ private fun InfoRow(
 
 /**
  * Nastavení chatu: název a pod ním hodnota, jako řádky v Nastavení. Dokud šla nastavení přes
- * [InfoRow], četl se profil „Vypnuto / Automatické mazání" a „Zapnuto / Upozornění": u údaje
+ * [ProfileInfoRow], četl se profil „Vypnuto / Automatické mazání" a „Zapnuto / Upozornění": u údaje
  * o kontaktu je hodnota to, co člověk hledá, u nastavení je to název.
  */
 @Composable

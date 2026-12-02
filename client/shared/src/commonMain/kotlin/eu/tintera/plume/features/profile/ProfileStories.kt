@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.LoadMoreAtEnd
 import eu.tintera.plume.resources.profile_story_albums_all
 import eu.tintera.plume.resources.profile_story_album_empty
 import eu.tintera.plume.core.ui.GroupEmptyRow
