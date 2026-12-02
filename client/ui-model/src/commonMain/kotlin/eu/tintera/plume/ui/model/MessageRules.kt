@@ -81,9 +81,14 @@ fun groupAlbums(messages: List<ChatMessage>): List<List<ChatMessage>> {
 }
 
 /**
+ * Strop odznaku nepřečtených na telefonu, desktopu, televizi a ve widgetu: čtyřmístné číslo by
+ * odznak roztáhlo přes čas v řádku a do pruhu témat se nevejde. Hodinky mají vlastní, menší.
+ */
+const val UNREAD_BADGE_MAX = 999
+
+/**
  * Text odznaku nepřečtených: počet, nad [maxCount] „99+". Strop je věc místa (hodinky 99,
- * televize a widget 999, telefon bez stropu, přetáčí se) — proto parametr, ne konstanta
- * v každé kopii.
+ * jinde [UNREAD_BADGE_MAX]) — proto parametr, ne konstanta v každé kopii.
  */
 fun unreadBadgeText(count: Int, maxCount: Int? = null): String =
     if (maxCount != null && count > maxCount) "$maxCount+" else count.toString()

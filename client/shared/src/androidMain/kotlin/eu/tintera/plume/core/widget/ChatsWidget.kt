@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.widget
 
 import eu.tintera.plume.core.accounts.AccountSlot
+import eu.tintera.plume.ui.model.UNREAD_BADGE_MAX
 import eu.tintera.plume.ui.model.unreadBadgeText
 import androidx.glance.unit.ColorProvider
 import eu.tintera.plume.ui.components.avatarMaskDrawable
@@ -137,7 +138,7 @@ private fun ChatsWidgetContent(context: Context, snapshot: WidgetSnapshot, texts
                 style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Medium),
                 modifier = GlanceModifier.defaultWeight(),
             )
-            if (snapshot.unread > 0) UnreadBadge(snapshot.unread)
+            if (snapshot.unread > 0) WidgetUnreadBadge(snapshot.unread)
         }
         Spacer(GlanceModifier.height(8.dp))
         when {
@@ -200,7 +201,7 @@ private fun ChatRow(context: Context, chat: WidgetChat, time: String?) {
         }
         if (unread) {
             Spacer(GlanceModifier.width(8.dp))
-            UnreadBadge(chat.unread, quiet = chat.muted)
+            WidgetUnreadBadge(chat.unread, quiet = chat.muted)
         }
     }
 }
@@ -290,9 +291,9 @@ private fun AccountBadge(initial: String, avatar: String?) {
     }
 }
 
-/** Počet nepřečtených; u ztlumeného chatu tlumeně, jako v seznamu chatů. */
+/** Počet nepřečtených ve widgetu (Glance, ne Compose UI, proto ne `core/ui/UnreadBadge`); u ztlumeného chatu tlumeně. */
 @Composable
-private fun UnreadBadge(count: Int, quiet: Boolean = false) {
+private fun WidgetUnreadBadge(count: Int, quiet: Boolean = false) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = GlanceModifier
@@ -302,7 +303,7 @@ private fun UnreadBadge(count: Int, quiet: Boolean = false) {
             .padding(horizontal = 7.dp),
     ) {
         Text(
-            text = unreadBadgeText(count, maxCount = MAX_BADGE),
+            text = unreadBadgeText(count, maxCount = UNREAD_BADGE_MAX),
             style = TextStyle(
                 color = if (quiet) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onPrimary,
                 fontSize = 12.sp,
@@ -351,7 +352,6 @@ private fun openApp(context: Context): Action {
     return actionStartActivity(intent)
 }
 
-private const val MAX_BADGE = 999
 
 private val AVATAR_SIZE = 40.dp
 

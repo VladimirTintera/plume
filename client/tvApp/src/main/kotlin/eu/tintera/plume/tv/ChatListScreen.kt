@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import androidx.compose.foundation.background
+import eu.tintera.plume.ui.model.UNREAD_BADGE_MAX
 import eu.tintera.plume.ui.model.unreadBadgeText
 import eu.tintera.plume.ui.components.RollingNumber
 import eu.tintera.plume.ui.model.maskSpoilers
@@ -519,7 +520,7 @@ private fun UnreadBadge(count: Int, muted: Boolean, onInverse: Boolean) {
                 count,
                 style = MaterialTheme.typography.labelMedium.tabular(),
                 color = content,
-                format = { unreadBadgeText(it, maxCount = MAX_BADGE) },
+                format = { unreadBadgeText(it, maxCount = UNREAD_BADGE_MAX) },
             )
         }
     }
@@ -532,7 +533,6 @@ internal fun androidx.compose.ui.text.TextStyle.tabular() = copy(fontFeatureSett
 private const val LIST_FRACTION = 0.44f
 private val AVATAR_SIZE = 40.dp
 private val BADGE_SIZE = 22.dp
-private const val MAX_BADGE = 999
 
 /** Kolik řádků před koncem načtené části se dočítá další stránka. */
 private const val LOAD_AHEAD = 10
