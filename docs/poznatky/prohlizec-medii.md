@@ -1687,7 +1687,8 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
   - **Během tahu se lišta neschovává** (`seeking` v klíči odpočtu `CONTROLS_HIDE_MS`). Dřív po
     3 s zmizela pod prstem i s posuvníkem, puštění se neohlásilo a režim přetáčení zůstal
     zapnutý — obraz stál, ikona tvrdila pauzu. Pro jistotu ho vypíná i `DisposableEffect`
-    posuvníku a stav `scrubbing` patří stránce, ne posuvníku.
+    posuvníku (`VideoSeekBar`) a stav tahu i režimu (`VideoSeekState`) patří stránce, ne
+    posuvníku.
   - **Ověřeno na emulátoru** (`Plume_Barvy`, API 36, 4s testovací video s časovým kódem
     v obraze): snímek odpovídá místu pod prstem tam i zpět, lišta vydrží držení přes 4 s, po
     puštění video hraje dál (i z dohraného stavu). **Neověřené**: rozestahované video (skok

@@ -395,9 +395,13 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 - **Šipka posouvá CÍL, skočí se až na OK, Zpět přetáčení zruší** (`scrubMs`, `commitScrub`
   ve `VideoPlayerScreen`). Každý stisk zvlášť skákat nemůže: pět stisků k minutě dál by
   znamenalo pět skoků a video by se pětkrát začalo načítat (u streamu z rozestavěného souboru
-  každý skok přesune stahování). Mezitím video hraje dál (bez storyboardu ve stažené části ale
-  ukazuje cíl, viz „Bez storyboardu ukazuje cíl samo video"), průběh a čas vlevo ukazují cíl, pod
+  každý skok přesune stahování). Mezitím video hraje dál, průběh a čas vlevo ukazují cíl, pod
   časem nad průběhem je nápověda „OK přejít · Zpět zrušit".
+- **U času cíle stojí posun** („0:09 −0:10", `seekDelta` v `SeekPreview.kt`): o kolik se skočí,
+  ať je u hodinového videa vidět, že jde o pět minut zpátky, ne jen kam. Počítá se od pozice
+  při PRVNÍM stisku (`scrubFromMs`), ne od té, kde video právě je: hraje dál, takže by posun
+  každou vteřinu poskočil, i když člověk nic nemačká. Při skoku na začátek ukazuje skutečný posun
+  (k nule), ne součet stisků. Nulový posun se neukazuje.
 - **Dřív se skočilo samo 0,7 s po posledním stisku** — šipku zmáčknutou omylem pak nešlo
   vzít zpátky a člověk přišel o místo, kde se díval. Proto potvrzení (jako Netflix), ne kratší
   či delší prodleva.
@@ -413,7 +417,8 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   o 10 s od cíle.
 - **Nad průběhem stojí náhled** (`SeekPreview.kt`): snímek ze storyboardu, který server
   vyrábí k delším videím (`MessageVideo.storyboards`), a pod ním čas, kam se skočí. Video bez
-  storyboardu (krátké) má jen čas. Parser mapy (`parseStoryboardMap`, `frameAt`, testy
+  storyboardu (krátké) má snímek z náhledového přehrávače (viz „Bez storyboardu snímek
+  z druhého přehrávače"). Parser mapy (`parseStoryboardMap`, `frameAt`, testy
   `StoryboardTest`) se kvůli tomu přesunul ze `shared` do `core`, balíček zůstal.
 - **Obrázek s dlaždicemi se dekóduje v původní velikosti** (`rememberImage(…, Int.MAX_VALUE)`):
   zmenšený by posunul souřadnice z mapy. Kreslí se výřez (`drawImage` se `srcOffset`
@@ -437,43 +442,44 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   na 0:26, bez skoku; `MEDIA_FAST_FORWARD` z 0:16 hned na 0:26 bez náhledu. **Na Shieldu
   neověřené.**
 
-### Bez storyboardu ukazuje cíl samo video
+### Bez storyboardu snímek z druhého přehrávače
 
-- **Video bez storyboardu (krátké) ukáže snímek v cíli přímo v obraze** (`previewScrub`
-  ve `VideoItemState`): přehrávač jde do režimu přetáčení ExoPlayeru
-  (`setScrubbingModeEnabled`, od media3 1.8; přeskočené skoky zahazuje, dekóduje jen potřebné
-  snímky) a každý stisk šipky nebo číslice do cíle skočí. Přehrávání v režimu stojí. OK
-  režim ukončí a nechá video tam (hrálo-li, hraje dál, stálo-li, stojí). Zpět, zmizení cíle po
-  8 s, zmenšení i Předchozí vrátí video, kde stálo (`cancelScrub`, pozice uložená
-  v `scrubOriginMs`). Telefon to má stejně (posuvník v prohlížeči, `VideoPlayer.setScrubbing`).
-- **Jen ve STAŽENÉM úseku** (`downloadedSpan` hrané kvality). Skok mimo něj by v našem zdroji
-  přesunul stahování v TDLib (`PartialFileDataSource.requestFrom`) a každá šipka by ho
-  přehodila jinam, snímek by stejně nepřišel. Mimo úsek zůstane obraz na posledním ukázaném
-  snímku a po OK se skočí jako dřív.
-- **Videa se storyboardem zůstávají u dlaždice nad průběhem a video hraje dál.** Dvojí
-  náhled (dlaždice i obraz) by nic nepřidal.
-- **Všechna zrušení jdou přes metody `VideoItemState`** (`cancelScrub`, `commitScrub`, `jumpBy`;
-  setter `scrubMs` je soukromý), ne přes efekt nad `scrubMs == null`. Efekt běží až po
-  aplikaci stavu, takže návrat na původní místo by přebil skok, který volající udělal hned
-  po vynulování (kapitola, tlačítko přetáčení na ovladači).
-- **`isPlaying` je v režimu přetáčení `false`** (`PLAYBACK_SUPPRESSION_REASON_SCRUBBING`),
-  i když `playWhenReady` zůstává. `TvVideoPlayback.playing` i OK proto čtou
-  `playingIgnoringScrub` a `playing` se přepočítává v `onEvents`, ne v `onIsPlayingChanged`:
-  pauza během přetáčení mění jen `playWhenReady`, `isPlaying` se nehne a callback nepřijde.
-  Bez toho by ikona během přetáčení skočila na „přehrát" a OK by místo pauzy pustilo.
-- **Ne až na konec** (`LIVE_SCRUB_END_MARGIN_MS`, 0,5 s): skok na samý konec by video dohrál,
-  zapomněl ho v Rozkoukaných a zavřel řadu akcí, i když cíl ještě nikdo nepotvrdil.
-- **Přehrávač je jeden pro celou frontu**, a proto `show()` režim přetáčení vždycky vypne.
-  Další video z fronty by jinak zůstalo stát.
+- **Video bez storyboardu (krátké) má v náhledu nad průběhem snímek v cíli** jako video se
+  storyboardem — z druhého, NĚMÉHO ExoPlayeru nad týmž souborem (`ScrubThumbnail.kt`),
+  v režimu přetáčení (`setScrubbingModeEnabled`, od media3 1.8: přeskočené skoky zahazuje,
+  dekóduje jen potřebné snímky). Kreslí do `TextureView` (ořízne se do zaoblení, `SurfaceView`
+  ne). Hlavní video mezitím hraje dál.
+- **Dřív (VladimirTintera/plume#275, nevydané) ukazoval cíl hlavní obraz**: přehrávač šel do
+  režimu přetáčení, video stálo a Zpět ho vracelo na původní místo. Malý náhled je lepší, protože
+  video při přetáčení dál běží a skočí se až na OK (náhled přes celou obrazovku by tvrdil, že se
+  už skočilo), a všechna videa se přetáčejí stejně, se storyboardem i bez. Tak to dělá i Leanback
+  (náhledy nad průběhem) a YouTube na televizi. Zmizel s tím `playingIgnoringScrub` a návrat
+  na původní místo: hlavní přehrávač do režimu přetáčení nechodí.
+- **Náhledový přehrávač žije jen během přetáčení** (`rememberScrubThumbnail` se skládá jen
+  s cílem): vznikne s prvním stiskem, s potvrzením, zrušením nebo zmizením cíle se uvolní
+  (v logu `ExoPlayerImpl: Init` / `Release`). Druhý dekodér tak neběží zbytečně; první snímek
+  je na emulátoru do půl vteřiny.
+- **Bez zvuku a s malou vyrovnávací pamětí**: zvuková stopa vypnutá (`setTrackTypeDisabled`),
+  fokus zvuku si nebere (výchozí ExoPlayer), `DefaultLoadControl` 0,5–1 s místo desítek vteřin.
+- **Čte, co hraje hlavní přehrávač** (`RecordingVideoSink` si poznamená soubor nebo stream,
+  který `VideoLoadController` načetl, `VideoItemState.loadedMedia`). Rozestavěný soubor čte
+  BEZ přesouvání stahování (`requestFrom` nedělá nic) a skáče jen do STAŽENÉHO úseku
+  (`downloadedSpan`): kdyby náhled stahování přesunul, hlavnímu videu by uteklo místo, odkud
+  hraje. Mimo úsek je okénko schované (starý snímek by tvrdil, že je to cíl) a zbude čas.
+- **Okénko je v rozvržení pořád, jen průhledné, dokud snímek není** — plocha musí existovat,
+  aby do ní přehrávač kreslil. Čas pod ním se nehne: náhled se klade od průběhu nahoru
+  (`seekPreviewAbove`). Svislé video má strop výšky 180 dp.
+- **Ne až na konec** (0,5 s): náhled by na samém konci dohrál a snímek by nebyl.
 - **Ověřeno 2. 12. 2026** na `Plume_TV_Play` se 40s videem s počítadlem od testovacího bota
-  (`testsrc` z FFmpeg, `decimals=1`, „234" = 23,4 s):
-  - šipka vpravo z 5,2 s ukázala v obraze 15,4 s, další 25,4 s a obraz stál;
-  - Zpět z cíle 0:28 vrátil video na 18,5 s a hrálo dál;
-  - dvě šipky k cíli 0:40 ukázaly 39,5 s, OK dohrálo;
-  - číslice 2 z dohraného ukázala 8,0 s a po 9 s bez stisku se vrátilo dohrané;
-  - při pauze šipka ukázala 12,9 s, OK nechalo video stát na 12,9 s, další OK pustilo.
-- **Neověřené:** rozestahované video (náhled jen ve staženém úseku), přechod na další video
-  z fronty uprostřed přetáčení a skutečná televize.
+  (`testsrc` z FFmpeg, „236" = 23,6 s):
+  - dvě šipky vpravo z 3,6 s: okénko ukázalo 23,6 s, štítek „0:23 +0:20", hlavní video hrálo
+    dál (5,4 → 8,1 s);
+  - šipka vlevo z 19,6 s: okénko 9,6 s, „0:09 −0:10", OK skočilo na cíl;
+  - dvě šipky vlevo z 11 s: „0:00 −0:11", okénko 0 s; Zpět cíl zrušil, video hrálo dál;
+  - nepotvrzený cíl po 8 s zmizel a náhledový přehrávač se uvolnil.
+- **Neověřené:** rozestahované video (náhled jen ve staženém úseku), video se storyboardem po
+  přidání posunu (kreslení dlaždice se jen přesunulo do vlastní funkce) a skutečná televize —
+  slabší čip nemusí unést druhý dekodér vedle hraného videa; chyba náhledu se jen neukáže.
 
 ## Řada akcí přehrávače
 

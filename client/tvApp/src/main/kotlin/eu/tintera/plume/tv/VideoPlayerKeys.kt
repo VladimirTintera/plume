@@ -114,7 +114,7 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
             true
         }
         in AndroidKeyEvent.KEYCODE_0..AndroidKeyEvent.KEYCODE_9 -> {
-            item.scrubToTenth(key - AndroidKeyEvent.KEYCODE_0)
+            item.scrubToTenth(key - AndroidKeyEvent.KEYCODE_0, player.currentPosition)
             true
         }
         // Šipka nahoru při vidět ovládání otevře výběr kvality, jinak šipky nahoru a dolů jen
@@ -133,5 +133,5 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
 
 private fun Player.togglePlayback() {
     if (playbackState == Player.STATE_ENDED) seekTo(0)
-    if (playingIgnoringScrub) pause() else play()
+    if (isPlaying) pause() else play()
 }

@@ -85,7 +85,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/lock/LockScreen.kt
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/lockedchats/LockedChatGate.kt LockedChatsUnlock 101
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt MediaViewerScreen 212
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt ViewerContent 516
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt VideoPage 782
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt VideoPage 746
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt VideoTopControls 109
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/ZoomableMediaPage.kt ZoomableMediaPage 227
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActions.kt ChatActions 237
