@@ -30,7 +30,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * Kalendář zpráv (`ChatCalendarRoute`, v archivu `ArchiveChatCalendarRoute`). Vedle konverzace se
+ * Kalendář zpráv (`ChatCalendarRoute`, i v archivu). Vedle konverzace se
  * po ťuknutí na den nezavírá: konverzace vedle se posune a panel zůstane. Když stojí sám (telefon,
  * zúžené okno, složený Fold), skok ho zavře — konverzace pod ním by jinak nebyla vidět.
  *

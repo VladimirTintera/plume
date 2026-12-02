@@ -2,8 +2,6 @@ package eu.tintera.plume.app.shell
 
 import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.accounts.AccountSlot
-import eu.tintera.plume.core.navigation.ArchiveChatProfileRoute
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
 import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
@@ -42,8 +40,8 @@ class StandsOnDetailTest {
 
     @Test
     fun archivniProfilNadArchivniKonverzaciJeKorenPanelu() {
-        val profile = ArchiveChatProfileRoute(slot, 4)
-        assertTrue(listOf<NavKey>(ChatsRoute, ArchiveRoute, ArchiveConversationRoute(slot, 4), profile).standsOnDetail(profile))
+        val profile = ChatProfileRoute(slot, 4, archive = true)
+        assertTrue(listOf<NavKey>(ChatsRoute, ArchiveRoute, ConversationRoute(slot, 4, archive = true), profile).standsOnDetail(profile))
     }
 
     @Test

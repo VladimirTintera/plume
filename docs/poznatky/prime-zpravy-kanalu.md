@@ -22,9 +22,9 @@ vlákno je `DirectMessagesChatTopic` a zprávy v něm mají `MessageTopicDirectM
   `Profile.directMessagesChatId` a `directMessagesAdmin`). Otevře chat přímých zpráv jako
   „Napsat" v liště, takže správce dál vede přesměrování na vlákna — nad profilem, zpět vede
   do profilu.
-- **V archivu taky**: `ArchiveDirectTopicsRoute` a `ArchiveConversationRoute.directTopicId`,
-  obdoba témat skupiny v archivní větvi. Archivní konverzace dostává šestý parametr ViewModelu
-  (`directTopicId`) a pátý (téma Uložených) je `null` — Uložené zprávy archivovat nejdou.
+- **V archivu taky**: `DirectTopicsRoute` a `ConversationRoute.directTopicId` s `archive`,
+  obdoba témat skupiny v archivní větvi. Téma Uložených zpráv (`savedTopicId`) je tam vždycky
+  `null` — Uložené zprávy archivovat nejdou.
 
 ## Proč je to udělané takhle
 

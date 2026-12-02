@@ -18,9 +18,6 @@ import eu.tintera.plume.core.accounts.LocalAccount
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.features.stories.StoryEditTarget
 import eu.tintera.plume.features.profile.EventLogScreen
-import eu.tintera.plume.core.navigation.ArchiveChatStatisticsRoute
-import eu.tintera.plume.core.navigation.ArchiveEventLogRoute
-import eu.tintera.plume.core.navigation.ArchivePostStatisticsRoute
 import eu.tintera.plume.core.navigation.ChatStatisticsRoute
 import eu.tintera.plume.core.navigation.PostStatisticsRoute
 import eu.tintera.plume.features.statistics.ChatStatisticsScreen
@@ -35,14 +32,9 @@ import eu.tintera.plume.features.profile.InviteLinksScreen
 import eu.tintera.plume.core.navigation.JoinRequestsRoute
 import eu.tintera.plume.core.navigation.RemovedMembersRoute
 import eu.tintera.plume.core.navigation.InviteLinksRoute
-import eu.tintera.plume.core.navigation.ArchiveJoinRequestsRoute
-import eu.tintera.plume.core.navigation.ArchiveRemovedMembersRoute
-import eu.tintera.plume.core.navigation.ArchiveInviteLinksRoute
 import eu.tintera.plume.features.settings.EditProfileScreen
 import eu.tintera.plume.core.navigation.AddBotToGroupRoute
 import eu.tintera.plume.core.navigation.SwitchInlineRoute
-import eu.tintera.plume.core.navigation.ArchiveEditChatRoute
-import eu.tintera.plume.core.navigation.ArchiveMemberRightsRoute
 import eu.tintera.plume.core.navigation.MemberRightsRoute
 import eu.tintera.plume.core.navigation.EditChatRoute
 import eu.tintera.plume.core.navigation.EditProfileRoute
@@ -104,8 +96,6 @@ import eu.tintera.plume.features.profile.MemberRightsScreen
 import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatInsightsRoute
 import eu.tintera.plume.core.navigation.ChatPlacesRoute
-import eu.tintera.plume.core.navigation.ArchiveChatPlacesRoute
-import eu.tintera.plume.core.navigation.ArchiveChatExportRoute
 import eu.tintera.plume.core.navigation.ChatExportRoute
 import eu.tintera.plume.features.chatexport.ChatExportScreen
 import eu.tintera.plume.features.places.ChatPlacesScreen
@@ -113,9 +103,7 @@ import eu.tintera.plume.core.navigation.GalleryRoute
 import eu.tintera.plume.features.gallery.GalleryScreen
 import eu.tintera.plume.core.navigation.ChannelDigestRoute
 import eu.tintera.plume.features.digest.ChannelDigestScreen
-import eu.tintera.plume.core.navigation.ArchiveChatInsightsRoute
 import eu.tintera.plume.features.chatinsights.ChatInsightsScreen
-import eu.tintera.plume.core.navigation.ArchiveChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.core.ui.LocalArticleMediaFlight
@@ -196,9 +184,8 @@ import eu.tintera.plume.features.calls.CallOverlay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
 import eu.tintera.plume.core.navigation.ChatOpenRequests
-import eu.tintera.plume.core.navigation.ArchiveChatProfileRoute
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
 import eu.tintera.plume.core.navigation.ArchiveRoute
+import eu.tintera.plume.core.navigation.ChatBranchRoute
 import eu.tintera.plume.core.telegram.CallRepository
 import eu.tintera.plume.features.calls.CallRatingHost
 import eu.tintera.plume.features.calls.CallsScreen
@@ -228,8 +215,6 @@ import eu.tintera.plume.features.direct.DirectTopicsScreen
 import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.features.saved.SavedTopicsScreen
-import eu.tintera.plume.core.navigation.ArchiveForumTopicsRoute
-import eu.tintera.plume.core.navigation.ArchiveDirectTopicsRoute
 import eu.tintera.plume.features.forum.ForumTopicsScreen
 import eu.tintera.plume.core.telegram.NO_POLL_MEDIA
 import eu.tintera.plume.core.telegram.NO_ARTICLE_MEDIA
@@ -921,17 +906,12 @@ private fun shellEntryProvider(
             viewModel = koinViewModel(),
             // Konverzace vedle seznamu má vlastní přehrávač (dock), druhý by ho zdvojil. Profil
             // ve třetím panelu ji nezakrývá, takže se nepočítá.
-            conversationOpen = chatsStack.lastOrNull { it !is SheetRoute && paneOf(it)?.role != PaneRole.Extra } is ConversationRoute,
+            conversationOpen = (chatsStack.lastOrNull { it !is SheetRoute && paneOf(it)?.role != PaneRole.Extra } as? ConversationRoute)?.archive == false,
             // Vybraný řádek jen vedle detailu. Na telefonu by se otevíraný řádek přebarvil
             // uprostřed růstu v konverzaci (viz ChatContainer) a nic by tím neoznačil.
-            selectedChatId = chatsStack.lastOrNull { it is ConversationRoute || it is ForumTopicsRoute || it is SavedTopicsRoute || it is DirectTopicsRoute }
-                ?.let {
-                    (it as? ConversationRoute)?.chatId ?: (it as? ForumTopicsRoute)?.chatId
-                        ?: (it as? DirectTopicsRoute)?.chatId ?: (it as SavedTopicsRoute).chatId
-                }
-                ?.takeIf { twoPane },
+            selectedChatId = chatsStack.openBranchDetail(archive = false)?.detailChatId?.takeIf { twoPane },
             // Ve společném seznamu má totéž id chat ve dvou účtech; vybraný je jen ten z účtu routy.
-            selectedChatSlot = (chatsStack.lastOrNull { it is ConversationRoute || it is ForumTopicsRoute || it is SavedTopicsRoute || it is DirectTopicsRoute } as? AccountRoute)?.slot,
+            selectedChatSlot = chatsStack.openBranchDetail(archive = false)?.slot,
             navigation = ChatListNavigation(
                 onChatClick = { chatId ->
                     // Uložené zprávy po chatech, když si to uživatel zvolil („Zobrazit jako chaty").
@@ -1035,7 +1015,7 @@ private fun shellEntryProvider(
 
     /*
      * Archiv je samostatná list-detail scéna (ARCHIVE_SCENE). V dvoupanelu má vpravo vlastní
-     * detail panel [ArchiveConversationRoute] (nebo placeholder), takže nezasahuje do otevřené
+     * detail panel (archivní [ChatBranchRoute], nebo placeholder), takže nezasahuje do otevřené
      * konverzace hlavního seznamu; zpět odebere celou archivní větev a vrátí hlavní seznam.
      */
     entry<ArchiveRoute>(
@@ -1049,22 +1029,17 @@ private fun shellEntryProvider(
                 key = "chats-archive",
                 parameters = { parametersOf(ChatFolder.Archive) },
             ),
-            selectedChatId = chatsStack.lastOrNull { it is ArchiveConversationRoute || it is ArchiveForumTopicsRoute || it is ArchiveDirectTopicsRoute }
-                ?.let {
-                    (it as? ArchiveConversationRoute)?.chatId ?: (it as? ArchiveForumTopicsRoute)?.chatId
-                        ?: (it as ArchiveDirectTopicsRoute).chatId
-                }
-                ?.takeIf { twoPane },
-            onChatClick = { chatId -> chatsStack.openArchiveConversation(slot, chatId) },
-            onForumClick = { chatId -> chatsStack.openArchiveForum(slot, chatId) },
+            selectedChatId = chatsStack.openBranchDetail(archive = true)?.detailChatId?.takeIf { twoPane },
+            onChatClick = { chatId -> chatsStack.openConversation(slot, chatId, archive = true) },
+            onForumClick = { chatId -> chatsStack.openForum(slot, chatId, archive = true) },
             onBack = chatsStack::closeArchive,
             onChatArchived = chatsStack::closeConversationOf,
             modifier = Modifier.listPaneInsets(twoPane),
             onOpenStories = { chatId -> chatsStack.openStories(slot, chatId) },
             // Společný archiv (režim Všechny účty): chat se otevírá v účtu řádku.
-            selectedChatSlot = (chatsStack.lastOrNull { it is ArchiveConversationRoute || it is ArchiveForumTopicsRoute || it is ArchiveDirectTopicsRoute } as? AccountRoute)?.slot,
-            onAccountChatClick = { chatSlot, chatId -> chatsStack.openArchiveConversation(chatSlot, chatId) },
-            onAccountForumClick = { chatSlot, chatId -> chatsStack.openArchiveForum(chatSlot, chatId) },
+            selectedChatSlot = chatsStack.openBranchDetail(archive = true)?.slot,
+            onAccountChatClick = { chatSlot, chatId -> chatsStack.openConversation(chatSlot, chatId, archive = true) },
+            onAccountForumClick = { chatSlot, chatId -> chatsStack.openForum(chatSlot, chatId, archive = true) },
         )
     }
 
@@ -1246,7 +1221,8 @@ private fun shellEntryProvider(
     // Vlákno komentářů vedle kanálu je boční sloupec (`ConversationRoute.beside`), jinak detail.
     entry<ConversationRoute>(
         metadata = { route ->
-            (if (route.beside) Panes.extra() else Panes.detail()) + Panes.ownSurface() + Panes.headerOutside() + ChatScreenMetadata
+            (if (route.beside) Panes.extra(route.sceneKey) else Panes.detail(route.sceneKey)) + Panes.ownSurface() +
+                Panes.headerOutside() + ChatScreenMetadata
         },
     ) { route ->
         val slot = LocalAccount.current.slot
@@ -1277,7 +1253,10 @@ private fun shellEntryProvider(
                     ),
                     navigation = ConversationNavigation(
                         // Odebírá SVOU položku, ne poslední — viz `pop`. Vedle seznamu zavře celou větev nad ním.
-                        onBack = { chatsStack.closeConversation(route, list = chatsStack.mainListBelow(route), sideBySide = sideBySide) },
+                        onBack = {
+                            val list = if (route.archive) ArchiveRoute else chatsStack.mainListBelow(route)
+                            chatsStack.closeConversation(route, list = list, sideBySide = sideBySide)
+                        },
                         onChatGone = { chatsStack.closeChat(route.slot, route.chatId) },
                         onOpenMedia = { messageId ->
                             chatsStack.add(MediaRoute(slot, route.chatId, messageId))
@@ -1307,60 +1286,63 @@ private fun shellEntryProvider(
                         // Komentáře jsou vlákno diskusní skupiny nad kanálem, téma jde rovnou do tématu
                         // a skupina s tématy do seznamu témat (`openTarget`).
                         // Na široké ploše jdou komentáře do bočního sloupce vedle kanálu (`openCommentsBeside`).
-                        onOpenChat = { target -> chatsStack.openTarget(slot, target, archive = false, from = route, beside = twoPane) },
-                        onSearch = { query -> navigation.openSearch(slot, query, keepConversation = twoPane) },
-                        onOpenProfile = { chatsStack.toggleProfile(route, ChatProfileRoute(slot, route.chatId), sideBySide = wide) },
+                        onOpenChat = { target -> chatsStack.openTarget(slot, target, archive = route.archive, from = route, beside = twoPane) },
+                        // Hledání patří hlavnímu seznamu; archivní konverzaci vedle sebe nenechá.
+                        onSearch = { query -> navigation.openSearch(slot, query, keepConversation = twoPane && !route.archive) },
+                        onOpenProfile = { chatsStack.toggleProfile(route, ChatProfileRoute(slot, route.chatId, archive = route.archive), sideBySide = wide) },
                         // Kalendář zpráv jako třetí panel (na telefonu přes celou obrazovku) — tam, kde jde
                         // skok na datum (ne vlákno komentářů, ne téma skupiny).
                         onOpenCalendar = if (route.threadId == null && topicId == null) {
                             { anchor ->
                                 chatsStack.toggleCalendar(
                                     route,
-                                    ChatCalendarRoute(slot, route.chatId, savedTopicId = route.savedTopicId, directTopicId = route.directTopicId, anchor = anchor),
+                                    ChatCalendarRoute(slot, route.chatId, savedTopicId = route.savedTopicId, directTopicId = route.directTopicId, anchor = anchor, archive = route.archive),
                                 )
                             }
                         } else {
                             null
                         },
-                        onOpenUserProfile = { chatId -> chatsStack.add(ChatProfileRoute(slot, chatId)) },
-                        onOpenPostStatistics = { messageId -> chatsStack.addOnce(PostStatisticsRoute(slot, route.chatId, messageId)) },
+                        onOpenUserProfile = { chatId -> chatsStack.add(ChatProfileRoute(slot, chatId, archive = route.archive)) },
+                        onOpenPostStatistics = { messageId -> chatsStack.addOnce(PostStatisticsRoute(slot, route.chatId, messageId, archive = route.archive)) },
                         // Statistika chatu jen nad celým chatem, ne nad vláknem nebo tématem.
                         onOpenInsights = if (route.threadId == null && topicId == null && route.savedTopicId == null && route.directTopicId == null) {
-                            { chatsStack.addOnce(ChatInsightsRoute(slot, route.chatId)) }
+                            { chatsStack.addOnce(ChatInsightsRoute(slot, route.chatId, archive = route.archive)) }
                         } else {
                             null
                         },
                         onOpenPlaces = if (route.threadId == null && topicId == null && route.savedTopicId == null && route.directTopicId == null) {
-                            { chatsStack.addOnce(ChatPlacesRoute(slot, route.chatId)) }
+                            { chatsStack.addOnce(ChatPlacesRoute(slot, route.chatId, archive = route.archive)) }
                         } else {
                             null
                         },
                         onOpenExport = if (route.threadId == null && topicId == null && route.savedTopicId == null && route.directTopicId == null) {
-                            { chatsStack.addOnce(ChatExportRoute(slot, route.chatId)) }
+                            { chatsStack.addOnce(ChatExportRoute(slot, route.chatId, archive = route.archive)) }
                         } else {
                             null
                         },
                         onCreatePoll = { request -> chatsStack.add(pollComposerRoute(slot, route.chatId, request)) },
                         onCreateChecklist = { request -> chatsStack.add(checklistComposerRoute(slot, route.chatId, request)) },
-                        onOpenWebApp = { request -> chatsStack.add(webAppRoute(slot, route.chatId, request, archive = false)) },
+                        // Chat otevřený z archivu, který se vrátil mezi chaty, se přestěhuje do hlavního seznamu.
+                        onUnarchived = { if (route.archive) chatsStack.moveConversationToMain(route.slot, route.chatId) },
+                        onOpenWebApp = { request -> chatsStack.add(webAppRoute(slot, route.chatId, request, archive = route.archive)) },
                         onOpenBotShare = { request -> chatsStack.add(botShareRoute(slot, route.chatId, request)) },
                         onAddBotToGroup = { link -> chatsStack.add(AddBotToGroupRoute(slot, link.url, link.botChatId, link.asAdmin)) },
-                        onOpenScreen = { screen -> navigation.openScreen(slot, screen, twoPane) },
+                        onOpenScreen = { screen -> navigation.openScreen(slot, screen, twoPane && !route.archive) },
                         onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
                         onSwitchInline = { pick -> chatsStack.add(pick.toRoute(slot)) },
                         onAddMembers = { chatsStack.addOnce(AddMembersRoute(slot, route.chatId)) },
                         onShareContact = { userId -> chatsStack.addOnce(ShareContactRoute(slot, userId)) },
-                        onEditChat = { chatsStack.addOnce(EditChatRoute(slot, route.chatId)) },
-                        onOpenJoinRequests = { chatsStack.addOnce(JoinRequestsRoute(slot, route.chatId)) },
+                        onEditChat = { chatsStack.addOnce(EditChatRoute(slot, route.chatId, archive = route.archive)) },
+                        onOpenJoinRequests = { chatsStack.addOnce(JoinRequestsRoute(slot, route.chatId, archive = route.archive)) },
                         // Uložené zprávy po chatech: volba se pamatuje a seznam témat nahradí konverzaci.
                         onViewAsChats = {
                             settings.setSavedMessagesAsChats(true)
                             chatsStack.openSavedTopics(slot, route.chatId)
                         },
                         // Skupina s tématy otevřená jako zprávy: volbu uloží ViewModel, seznam témat nahradí konverzaci.
-                        onViewAsTopics = { chatsStack.openForum(slot, route.chatId) },
+                        onViewAsTopics = { chatsStack.openForum(slot, route.chatId, archive = route.archive) },
                         // Spravované přímé zprávy kanálu: konverzaci nahradí seznam vláken na TÉMŽE místě.
-                        onViewAsDirectTopics = { chatsStack.replaceRoute(route, DirectTopicsRoute(slot, route.chatId)) },
+                        onViewAsDirectTopics = { chatsStack.replaceRoute(route, DirectTopicsRoute(slot, route.chatId, archive = route.archive)) },
                         onSwitchChat = rememberSwitchChat(navigation),
                         // Spojený chat jiným účtem: táž konverzace na TÉMŽE místě (bez skoku na zprávu
                         // z hledání) a seznam ji tím účtem otevře příště. Jiné id (Uložené zprávy) =
@@ -1409,7 +1391,7 @@ private fun shellEntryProvider(
      * Přímé zprávy kanálu, jak je vidí správce: vlákna po odběratelích na místě konverzace;
      * vlákno se otevře jako konverzace nad nimi.
      */
-    entry<DirectTopicsRoute>(metadata = Panes.detail() + ChatScreenMetadata) { route ->
+    entry<DirectTopicsRoute>(metadata = { route -> Panes.detail(route.sceneKey) + ChatScreenMetadata }) { route ->
         val slot = LocalAccount.current.slot
         ColoredChatContainer(route.chatId, fromList = remember(route) { chatsStack.liesOnChatList(route) }, onBack = { chatsStack.pop(route) }) {
             DirectTopicsScreen(
@@ -1417,10 +1399,10 @@ private fun shellEntryProvider(
                 onBack = { chatsStack.pop(route) },
                 onOpenTopic = { topicId ->
                     if ((chatsStack.lastOrNull() as? ConversationRoute)?.directTopicId != topicId) {
-                        chatsStack.add(ConversationRoute(slot, route.chatId, directTopicId = topicId))
+                        chatsStack.add(ConversationRoute(slot, route.chatId, directTopicId = topicId, archive = route.archive))
                     }
                 },
-                onOpenProfile = { chatsStack.toggleProfile(route, ChatProfileRoute(slot, route.chatId), sideBySide = wide) },
+                onOpenProfile = { chatsStack.toggleProfile(route, ChatProfileRoute(slot, route.chatId, archive = route.archive), sideBySide = wide) },
             )
         }
     }
@@ -1429,7 +1411,7 @@ private fun shellEntryProvider(
      * Témata skupiny s tématy stojí na místě konverzace (detail panel); téma se otevře jako
      * konverzace NAD nimi, takže zpět vede do seznamu témat.
      */
-    entry<ForumTopicsRoute>(metadata = Panes.detail() + ChatScreenMetadata) { route ->
+    entry<ForumTopicsRoute>(metadata = { route -> Panes.detail(route.sceneKey) + ChatScreenMetadata }) { route ->
         val slot = LocalAccount.current.slot
         ColoredChatContainer(route.chatId, fromList = remember(route) { chatsStack.liesOnChatList(route) }, onBack = { chatsStack.pop(route) }) {
             ForumTopicsScreen(
@@ -1437,50 +1419,15 @@ private fun shellEntryProvider(
                 onBack = { chatsStack.pop(route) },
                 onOpenTopic = { topicId ->
                     if ((chatsStack.lastOrNull() as? ConversationRoute)?.topicId != topicId) {
-                        chatsStack.add(ConversationRoute(slot, route.chatId, topicId = topicId))
+                        chatsStack.add(ConversationRoute(slot, route.chatId, topicId = topicId, archive = route.archive))
                     }
                 },
-                onOpenProfile = { chatsStack.toggleProfile(route, ChatProfileRoute(slot, route.chatId), sideBySide = wide) },
+                onOpenProfile = { chatsStack.toggleProfile(route, ChatProfileRoute(slot, route.chatId, archive = route.archive), sideBySide = wide) },
                 // Volba se pamatuje (na serveru) a konverzace seznam témat nahradí, jako u Uložených zpráv.
-                onViewAsMessages = { chatsStack.openConversation(slot, route.chatId) },
-                onOpenJoinRequests = { chatsStack.addOnce(JoinRequestsRoute(slot, route.chatId)) },
+                onViewAsMessages = { chatsStack.openConversation(slot, route.chatId, archive = route.archive) },
+                onOpenJoinRequests = { chatsStack.addOnce(JoinRequestsRoute(slot, route.chatId, archive = route.archive)) },
                 // Chat s botem: celý chat NAD seznamem témat, zpět vede zase do seznamu.
-                onOpenAllMessages = { chatsStack.addOnce(ConversationRoute(slot, route.chatId)) },
-            )
-        }
-    }
-
-    entry<ArchiveDirectTopicsRoute>(metadata = Panes.detail(ARCHIVE_SCENE) + ChatScreenMetadata) { route ->
-        val slot = LocalAccount.current.slot
-        ColoredChatContainer(route.chatId, fromList = remember(route) { chatsStack.liesOnChatList(route) }, onBack = { chatsStack.pop(route) }) {
-            DirectTopicsScreen(
-                viewModel = koinViewModel(key = "direct-topics-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-                onBack = { chatsStack.pop(route) },
-                onOpenTopic = { topicId ->
-                    if ((chatsStack.lastOrNull() as? ArchiveConversationRoute)?.directTopicId != topicId) {
-                        chatsStack.add(ArchiveConversationRoute(slot, route.chatId, directTopicId = topicId))
-                    }
-                },
-                onOpenProfile = { chatsStack.toggleProfile(route, ArchiveChatProfileRoute(slot, route.chatId), sideBySide = wide) },
-            )
-        }
-    }
-
-    entry<ArchiveForumTopicsRoute>(metadata = Panes.detail(ARCHIVE_SCENE) + ChatScreenMetadata) { route ->
-        val slot = LocalAccount.current.slot
-        ColoredChatContainer(route.chatId, fromList = remember(route) { chatsStack.liesOnChatList(route) }, onBack = { chatsStack.pop(route) }) {
-            ForumTopicsScreen(
-                viewModel = koinViewModel(key = "forum-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-                onBack = { chatsStack.pop(route) },
-                onOpenTopic = { topicId ->
-                    if ((chatsStack.lastOrNull() as? ArchiveConversationRoute)?.topicId != topicId) {
-                        chatsStack.add(ArchiveConversationRoute(slot, route.chatId, topicId = topicId))
-                    }
-                },
-                onOpenProfile = { chatsStack.toggleProfile(route, ArchiveChatProfileRoute(slot, route.chatId), sideBySide = wide) },
-                onViewAsMessages = { chatsStack.openArchiveConversation(slot, route.chatId) },
-                onOpenJoinRequests = { chatsStack.addOnce(ArchiveJoinRequestsRoute(slot, route.chatId)) },
-                onOpenAllMessages = { chatsStack.addOnce(ArchiveConversationRoute(slot, route.chatId)) },
+                onOpenAllMessages = { chatsStack.addOnce(ConversationRoute(slot, route.chatId, archive = route.archive)) },
             )
         }
     }
@@ -1499,15 +1446,9 @@ private fun shellEntryProvider(
      * třetí panel je jeden a táhlo profilu ji nastavuje. Jiná konverzace otevřená vedle ho
      * vystřídá kalendářem té nové (`followProfile`).
      */
-    entry<ChatCalendarRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<ChatCalendarRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         ChatColorTheme(route.chatId, onBack = { chatsStack.pop(route) }) {
             ChatCalendarPaneHost(route.chatId, route.savedTopicId, route.directTopicId, route.anchor, onClose = { chatsStack.pop(route) })
-        }
-    }
-
-    entry<ArchiveChatCalendarRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        ChatColorTheme(route.chatId, onBack = { chatsStack.pop(route) }) {
-            ChatCalendarPaneHost(route.chatId, savedTopicId = null, route.directTopicId, route.anchor, onClose = { chatsStack.pop(route) })
         }
     }
 
@@ -1517,7 +1458,7 @@ private fun shellEntryProvider(
      * se z něj otevírají — jako detail by nahradily konverzaci uprostřed. Jiná konverzace
      * otevřená nad profilem ho na široké ploše vystřídá profilem té nové (`followProfile`).
      */
-    entry<ChatProfileRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<ChatProfileRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         val slot = LocalAccount.current.slot
         val searchRequests = koinInject<ConversationSearchRequests>()
         val jumpRequests = koinInject<ConversationJumpRequests>()
@@ -1532,28 +1473,28 @@ private fun shellEntryProvider(
                 onSearch = {
                     searchRequests.request(route.chatId)
                     chatsStack.pop(route)
-                    if (!chatsStack.isOpenConversation(slot, route.chatId)) chatsStack.add(ConversationRoute(slot, route.chatId))
+                    if (!chatsStack.isOpenConversation(slot, route.chatId, route.archive)) chatsStack.add(ConversationRoute(slot, route.chatId, archive = route.archive))
                 },
                 onOpenChat = { chatId ->
-                    if (!chatsStack.isOpenConversation(slot, chatId)) chatsStack.add(ConversationRoute(slot, chatId))
+                    if (!chatsStack.isOpenConversation(slot, chatId, route.archive)) chatsStack.add(ConversationRoute(slot, chatId, archive = route.archive))
                 },
                 // Z profilu letí fotka z mřížky sdílených médií, ne z bubliny — jiný klíč sdíleného prvku.
                 onOpenMedia = { messageId, articleMedia ->
                     chatsStack.add(MediaRoute(slot, route.chatId, messageId, fromSharedMedia = true, articleMedia = articleMedia))
                 },
                 onOpenPhotos = { chatsStack.add(MediaRoute(slot, route.chatId, messageId = 0L, profilePhotos = true)) },
-                onEdit = { if (chatsStack.lastOrNull() != EditChatRoute(slot, route.chatId)) chatsStack.add(EditChatRoute(slot, route.chatId)) },
+                onEdit = { if (chatsStack.lastOrNull() != EditChatRoute(slot, route.chatId, archive = route.archive)) chatsStack.add(EditChatRoute(slot, route.chatId, archive = route.archive)) },
                 onShareContact = { userId -> chatsStack.addOnce(ShareContactRoute(slot, userId)) },
                 onAddMembers = { chatsStack.addOnce(AddMembersRoute(slot, route.chatId)) },
                 onOpenMemberRights = { userId, admin ->
-                    chatsStack.add(MemberRightsRoute(slot, route.chatId, userId, admin))
+                    chatsStack.add(MemberRightsRoute(slot, route.chatId, userId, admin, archive = route.archive))
                 },
                 // Soukromý chat s botem má id bota, takže chat je zároveň bot.
                 onOpenMainWebApp = {
-                    chatsStack.add(WebAppRoute(slot, route.chatId, route.chatId, url = "", launch = false, archive = false, main = true))
+                    chatsStack.add(WebAppRoute(slot, route.chatId, route.chatId, url = "", launch = false, archive = route.archive, main = true))
                 },
-                onOpenMessage = { messageId -> chatsStack.openMessageFromProfile(jumpRequests, slot, route.chatId, messageId, archive = false) },
-                onOpenBookmarks = { navigation.openSheet(ChatsRoute, BookmarksRoute(slot, route.chatId)) },
+                onOpenMessage = { messageId -> chatsStack.openMessageFromProfile(jumpRequests, slot, route.chatId, messageId, archive = route.archive) },
+                onOpenBookmarks = { navigation.openSheet(ChatsRoute, BookmarksRoute(slot, route.chatId, archive = route.archive)) },
                 onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
                 paneRoot = LocalPanesSideBySide.current && chatsStack.standsOnDetail(route),
                 besideOwnConversation = LocalPanesSideBySide.current && chatsStack.standsOnOwnConversation(route),
@@ -1562,73 +1503,37 @@ private fun shellEntryProvider(
     }
 
     // Úprava se vrší nad profil, ve třetím panelu ho nahradí.
-    entry<EditChatRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<EditChatRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         val slot = LocalAccount.current.slot
         EditChatScreen(
             viewModel = koinViewModel(key = "edit-chat-${route.chatId}", parameters = { parametersOf(route.chatId) }),
             onBack = { chatsStack.pop(route) },
-            onOpenInviteLinks = { chatsStack.addOnce(InviteLinksRoute(slot, route.chatId)) },
-            onOpenJoinRequests = { chatsStack.addOnce(JoinRequestsRoute(slot, route.chatId)) },
-            onOpenRemoved = { banned -> chatsStack.addOnce(RemovedMembersRoute(slot, route.chatId, banned)) },
-            onOpenEventLog = { chatsStack.addOnce(EventLogRoute(slot, route.chatId)) },
-            onOpenStatistics = { chatsStack.addOnce(ChatStatisticsRoute(slot, route.chatId)) },
-            onDeleted = { chatsStack.closeChat(route.slot, route.chatId) },
-            onUpgraded = { old, new -> chatsStack.replaceUpgradedChat(route.slot, old, new) },
-        )
-    }
-
-    entry<ArchiveEditChatRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        val slot = LocalAccount.current.slot
-        EditChatScreen(
-            viewModel = koinViewModel(key = "edit-chat-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-            onOpenInviteLinks = { chatsStack.addOnce(ArchiveInviteLinksRoute(slot, route.chatId)) },
-            onOpenJoinRequests = { chatsStack.addOnce(ArchiveJoinRequestsRoute(slot, route.chatId)) },
-            onOpenRemoved = { banned -> chatsStack.addOnce(ArchiveRemovedMembersRoute(slot, route.chatId, banned)) },
-            onOpenEventLog = { chatsStack.addOnce(ArchiveEventLogRoute(slot, route.chatId)) },
-            onOpenStatistics = { chatsStack.addOnce(ArchiveChatStatisticsRoute(slot, route.chatId)) },
+            onOpenInviteLinks = { chatsStack.addOnce(InviteLinksRoute(slot, route.chatId, archive = route.archive)) },
+            onOpenJoinRequests = { chatsStack.addOnce(JoinRequestsRoute(slot, route.chatId, archive = route.archive)) },
+            onOpenRemoved = { banned -> chatsStack.addOnce(RemovedMembersRoute(slot, route.chatId, banned, archive = route.archive)) },
+            onOpenEventLog = { chatsStack.addOnce(EventLogRoute(slot, route.chatId, archive = route.archive)) },
+            onOpenStatistics = { chatsStack.addOnce(ChatStatisticsRoute(slot, route.chatId, archive = route.archive)) },
             onDeleted = { chatsStack.closeChat(route.slot, route.chatId) },
             onUpgraded = { old, new -> chatsStack.replaceUpgradedChat(route.slot, old, new) },
         )
     }
 
     // Pozvánky a žádosti se vrší nad úpravu, taky ve třetím panelu.
-    entry<InviteLinksRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<InviteLinksRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         InviteLinksScreen(
             viewModel = koinViewModel(key = "invite-links-${route.chatId}", parameters = { parametersOf(route.chatId) }),
             onBack = { chatsStack.pop(route) },
         )
     }
 
-    entry<ArchiveInviteLinksRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        InviteLinksScreen(
-            viewModel = koinViewModel(key = "invite-links-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<JoinRequestsRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<JoinRequestsRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         JoinRequestsScreen(
             viewModel = koinViewModel(key = "join-requests-${route.chatId}", parameters = { parametersOf(route.chatId) }),
             onBack = { chatsStack.pop(route) },
         )
     }
 
-    entry<ArchiveJoinRequestsRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        JoinRequestsScreen(
-            viewModel = koinViewModel(key = "join-requests-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<EventLogRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
-        EventLogScreen(
-            viewModel = koinViewModel(key = "event-log-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<ArchiveEventLogRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
+    entry<EventLogRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         EventLogScreen(
             viewModel = koinViewModel(key = "event-log-${route.chatId}", parameters = { parametersOf(route.chatId) }),
             onBack = { chatsStack.pop(route) },
@@ -1636,12 +1541,12 @@ private fun shellEntryProvider(
     }
 
     // Statistiky se vrší nad úpravu, statistika příspěvku nad ně nebo nad konverzaci.
-    entry<ChatStatisticsRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<ChatStatisticsRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         val slot = LocalAccount.current.slot
         ChatStatisticsScreen(
             viewModel = koinViewModel(key = "chat-statistics-${route.chatId}", parameters = { parametersOf(route.chatId) }),
             onBack = { chatsStack.pop(route) },
-            onOpenPost = { messageId -> chatsStack.addOnce(PostStatisticsRoute(slot, route.chatId, messageId)) },
+            onOpenPost = { messageId -> chatsStack.addOnce(PostStatisticsRoute(slot, route.chatId, messageId, archive = route.archive)) },
         )
     }
 
@@ -1655,58 +1560,28 @@ private fun shellEntryProvider(
         )
     }
 
-    entry<ChatPlacesRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<ChatPlacesRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         ChatPlacesScreen(
             viewModel = koinViewModel(key = "chat-places-${route.chatId}", parameters = { parametersOf(route.chatId) }),
             onBack = { chatsStack.pop(route) },
         )
     }
 
-    entry<ArchiveChatPlacesRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        ChatPlacesScreen(
-            viewModel = koinViewModel(key = "chat-places-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<ChatExportRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<ChatExportRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         ChatExportScreen(
             viewModel = koinViewModel(key = "chat-export-${route.chatId}", parameters = { parametersOf(route.chatId) }),
             onBack = { chatsStack.pop(route) },
         )
     }
 
-    entry<ArchiveChatExportRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        ChatExportScreen(
-            viewModel = koinViewModel(key = "chat-export-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<ChatInsightsRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<ChatInsightsRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         ChatInsightsScreen(
             viewModel = koinViewModel(key = "chat-insights-${route.chatId}", parameters = { parametersOf(route.chatId) }),
             onBack = { chatsStack.pop(route) },
         )
     }
 
-    entry<ArchiveChatInsightsRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        ChatInsightsScreen(
-            viewModel = koinViewModel(key = "chat-insights-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<ArchiveChatStatisticsRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        val slot = LocalAccount.current.slot
-        ChatStatisticsScreen(
-            viewModel = koinViewModel(key = "chat-statistics-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-            onOpenPost = { messageId -> chatsStack.addOnce(ArchivePostStatisticsRoute(slot, route.chatId, messageId)) },
-        )
-    }
-
-    entry<PostStatisticsRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<PostStatisticsRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         val slot = LocalAccount.current.slot
         PostStatisticsScreen(
             viewModel = koinViewModel(
@@ -1714,19 +1589,7 @@ private fun shellEntryProvider(
                 parameters = { parametersOf(route.chatId, route.messageId) },
             ),
             onBack = { chatsStack.pop(route) },
-            onOpenMessage = { chatId, messageId -> chatsStack.openTarget(slot, ChatTarget(chatId, messageId), archive = false) },
-        )
-    }
-
-    entry<ArchivePostStatisticsRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        val slot = LocalAccount.current.slot
-        PostStatisticsScreen(
-            viewModel = koinViewModel(
-                key = "post-statistics-${route.chatId}-${route.messageId}",
-                parameters = { parametersOf(route.chatId, route.messageId) },
-            ),
-            onBack = { chatsStack.pop(route) },
-            onOpenMessage = { chatId, messageId -> chatsStack.openTarget(slot, ChatTarget(chatId, messageId), archive = true) },
+            onOpenMessage = { chatId, messageId -> chatsStack.openTarget(slot, ChatTarget(chatId, messageId), archive = route.archive) },
         )
     }
 
@@ -1734,7 +1597,7 @@ private fun shellEntryProvider(
      * Omezení a vyhození se vrší nad úpravu. Klíč nese i druh seznamu: ViewModel se cachuje
      * podle klíče a Koin u cachované instance ignoruje nové parametry.
      */
-    entry<RemovedMembersRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<RemovedMembersRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         val slot = LocalAccount.current.slot
         RemovedMembersScreen(
             viewModel = koinViewModel(
@@ -1742,19 +1605,7 @@ private fun shellEntryProvider(
                 parameters = { parametersOf(route.chatId, route.banned) },
             ),
             onBack = { chatsStack.pop(route) },
-            onOpenRestriction = { userId -> chatsStack.addOnce(MemberRightsRoute(slot, route.chatId, userId, admin = false)) },
-        )
-    }
-
-    entry<ArchiveRemovedMembersRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        val slot = LocalAccount.current.slot
-        RemovedMembersScreen(
-            viewModel = koinViewModel(
-                key = "removed-members-${route.chatId}-${route.banned}",
-                parameters = { parametersOf(route.chatId, route.banned) },
-            ),
-            onBack = { chatsStack.pop(route) },
-            onOpenRestriction = { userId -> chatsStack.addOnce(ArchiveMemberRightsRoute(slot, route.chatId, userId, admin = false)) },
+            onOpenRestriction = { userId -> chatsStack.addOnce(MemberRightsRoute(slot, route.chatId, userId, admin = false, archive = route.archive)) },
         )
     }
 
@@ -1763,7 +1614,7 @@ private fun shellEntryProvider(
      * nahradí. Klíč nese i `userId` a druh práv: ViewModel se cachuje
      * podle klíče a Koin u cachované instance ignoruje nové parametry.
      */
-    entry<MemberRightsRoute>(metadata = Panes.extra() + Panes.headerOutside()) { route ->
+    entry<MemberRightsRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
         MemberRightsScreen(
             viewModel = koinViewModel(
                 key = "member-rights-${route.chatId}-${route.userId}-${route.admin}",
@@ -1771,172 +1622,6 @@ private fun shellEntryProvider(
             ),
             onBack = { chatsStack.pop(route) },
         )
-    }
-
-    entry<ArchiveMemberRightsRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        MemberRightsScreen(
-            viewModel = koinViewModel(
-                key = "member-rights-${route.chatId}-${route.userId}-${route.admin}",
-                parameters = { parametersOf(route.chatId, route.userId, route.admin) },
-            ),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<ArchiveConversationRoute>(
-        metadata = { route ->
-            (if (route.beside) Panes.extra(ARCHIVE_SCENE) else Panes.detail(ARCHIVE_SCENE)) + Panes.ownSurface() + Panes.headerOutside() +
-                ChatScreenMetadata
-        },
-    ) { route ->
-        val slot = LocalAccount.current.slot
-        val sharedChats = koinInject<SharedChats>()
-        ColoredChatContainer(route.chatId, fromList = remember(route) { chatsStack.liesOnChatList(route) }, onBack = { chatsStack.pop(route) }) {
-            val sideBySide = LocalPanesSideBySide.current
-            // Skupina s panelem témat po straně: téma se vybírá v panelu, ne v zásobníku.
-            TopicSidebarFrame(
-                chatId = route.chatId,
-                initialTopicId = route.topicId,
-                enabled = route.threadId == null && route.directTopicId == null && !route.beside,
-            ) { topicId, topicViewModels ->
-                // Skok na zprávu a obnovená poloha patří tématu, se kterým se položka otevřela.
-                val jumpTo = route.messageId.takeIf { topicId == route.topicId }
-                val restoreTo = route.restoreMessageId.takeIf { topicId == route.topicId }
-                ConversationScreen(
-                    viewModel = koinViewModel(
-                        viewModelStoreOwner = topicViewModels,
-                        key = "conversation-${route.chatId}-${jumpTo}-${route.threadId}-${topicId}-${route.directTopicId}-${restoreTo}",
-                        // Pátý parametr (téma Uložených zpráv) v archivu není — Uložené archivovat nejdou.
-                        parameters = {
-                            parametersOf(route.chatId, jumpTo, route.threadId, topicId, null, route.directTopicId, restoreTo)
-                        },
-                    ),
-                    navigation = ConversationNavigation(
-                        onBack = { chatsStack.closeConversation(route, list = ArchiveRoute, sideBySide = sideBySide) },
-                        onChatGone = { chatsStack.closeChat(route.slot, route.chatId) },
-                        onOpenMedia = { messageId ->
-                            chatsStack.add(MediaRoute(slot, route.chatId, messageId))
-                        },
-                        onOpenMediaAt = { messageId, seconds ->
-                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, startSeconds = seconds))
-                        },
-                        onOpenPollMedia = { messageId, index ->
-                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, pollMedia = index))
-                        },
-                        onOpenArticleMedia = { messageId, index ->
-                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, articleMedia = index))
-                        },
-                        onOpenSponsoredMedia = { messageId ->
-                            chatsStack.add(MediaRoute(slot, route.chatId, messageId, sponsored = true))
-                        },
-                        onOpenStory = { story ->
-                            chatsStack.add(MediaRoute(slot, story.posterChatId, messageId = 0, storyId = story.storyId))
-                        },
-                        onOpenVideoChat = { groupCallId -> chatsStack.openVideoChat(slot, route.chatId, groupCallId) },
-                        onForward = { messageIds ->
-                            chatsStack.add(ForwardRoute(slot, route.chatId, messageIds))
-                        },
-                        onReplyElsewhere = { messageId -> chatsStack.add(ReplyElsewhereRoute(slot, route.chatId, messageId)) },
-                        onOpenChat = { target -> chatsStack.openTarget(slot, target, archive = true, from = route, beside = twoPane) },
-                        onSearch = { query -> navigation.openSearch(slot, query, keepConversation = false) },
-                        onOpenProfile = { chatsStack.toggleProfile(route, ArchiveChatProfileRoute(slot, route.chatId), sideBySide = wide) },
-                        onOpenCalendar = if (route.threadId == null && topicId == null) {
-                            { anchor ->
-                                chatsStack.toggleCalendar(route, ArchiveChatCalendarRoute(slot, route.chatId, directTopicId = route.directTopicId, anchor = anchor))
-                            }
-                        } else {
-                            null
-                        },
-                        onOpenUserProfile = { chatId -> chatsStack.add(ArchiveChatProfileRoute(slot, chatId)) },
-                        onOpenPostStatistics = { messageId -> chatsStack.addOnce(ArchivePostStatisticsRoute(slot, route.chatId, messageId)) },
-                        onOpenInsights = if (route.threadId == null && topicId == null && route.directTopicId == null) {
-                            { chatsStack.addOnce(ArchiveChatInsightsRoute(slot, route.chatId)) }
-                        } else {
-                            null
-                        },
-                        onOpenPlaces = if (route.threadId == null && topicId == null && route.directTopicId == null) {
-                            { chatsStack.addOnce(ArchiveChatPlacesRoute(slot, route.chatId)) }
-                        } else {
-                            null
-                        },
-                        onOpenExport = if (route.threadId == null && topicId == null && route.directTopicId == null) {
-                            { chatsStack.addOnce(ArchiveChatExportRoute(slot, route.chatId)) }
-                        } else {
-                            null
-                        },
-                        onUnarchived = { chatsStack.moveConversationToMain(route.slot, route.chatId) },
-                        onCreatePoll = { request -> chatsStack.add(pollComposerRoute(slot, route.chatId, request)) },
-                        onCreateChecklist = { request -> chatsStack.add(checklistComposerRoute(slot, route.chatId, request)) },
-                        onOpenWebApp = { request -> chatsStack.add(webAppRoute(slot, route.chatId, request, archive = true)) },
-                        onOpenBotShare = { request -> chatsStack.add(botShareRoute(slot, route.chatId, request)) },
-                        onAddBotToGroup = { link -> chatsStack.add(AddBotToGroupRoute(slot, link.url, link.botChatId, link.asAdmin)) },
-                        onOpenScreen = { screen -> navigation.openScreen(slot, screen, twoPane = false) },
-                        onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
-                        onSwitchInline = { pick -> chatsStack.add(pick.toRoute(slot)) },
-                        onAddMembers = { chatsStack.addOnce(AddMembersRoute(slot, route.chatId)) },
-                        onShareContact = { userId -> chatsStack.addOnce(ShareContactRoute(slot, userId)) },
-                        onEditChat = { chatsStack.addOnce(ArchiveEditChatRoute(slot, route.chatId)) },
-                        onOpenJoinRequests = { chatsStack.addOnce(ArchiveJoinRequestsRoute(slot, route.chatId)) },
-                        onViewAsTopics = { chatsStack.openArchiveForum(slot, route.chatId) },
-                        onViewAsDirectTopics = { chatsStack.replaceRoute(route, ArchiveDirectTopicsRoute(slot, route.chatId)) },
-                        onSwitchChat = rememberSwitchChat(navigation),
-                        onSwitchAccount = { target, chatId, position ->
-                            sharedChats.prefer(chatId, target)
-                            chatsStack.replaceRoute(route, route.copy(slot = target, chatId = chatId, messageId = null, restoreMessageId = position))
-                        },
-                    ),
-                )
-            }
-        }
-    }
-
-    entry<ArchiveChatProfileRoute>(metadata = Panes.extra(ARCHIVE_SCENE) + Panes.headerOutside()) { route ->
-        val slot = LocalAccount.current.slot
-        val searchRequests = koinInject<ConversationSearchRequests>()
-        val jumpRequests = koinInject<ConversationJumpRequests>()
-        ChatColorTheme(route.chatId, onBack = { chatsStack.pop(route) }) {
-            ChatProfileScreen(
-                viewModel = koinViewModel(key = "profile-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-                onBack = { chatsStack.pop(route) },
-                onOpenStories = { storyIds, start -> chatsStack.openStories(slot, route.chatId, storyIds, start) },
-                onSearch = {
-                    searchRequests.request(route.chatId)
-                    chatsStack.pop(route)
-                    if (!chatsStack.isOpenArchiveConversation(slot, route.chatId)) {
-                        chatsStack.add(ArchiveConversationRoute(slot, route.chatId))
-                    }
-                },
-                onOpenChat = { chatId ->
-                    if (!chatsStack.isOpenArchiveConversation(slot, chatId)) {
-                        chatsStack.add(ArchiveConversationRoute(slot, chatId))
-                    }
-                },
-                // Z profilu letí fotka z mřížky sdílených médií, ne z bubliny — jiný klíč sdíleného prvku.
-                onOpenMedia = { messageId, articleMedia ->
-                    chatsStack.add(MediaRoute(slot, route.chatId, messageId, fromSharedMedia = true, articleMedia = articleMedia))
-                },
-                onOpenPhotos = { chatsStack.add(MediaRoute(slot, route.chatId, messageId = 0L, profilePhotos = true)) },
-                onEdit = {
-                    if (chatsStack.lastOrNull() != ArchiveEditChatRoute(slot, route.chatId)) {
-                        chatsStack.add(ArchiveEditChatRoute(slot, route.chatId))
-                    }
-                },
-                onShareContact = { userId -> chatsStack.addOnce(ShareContactRoute(slot, userId)) },
-                onAddMembers = { chatsStack.addOnce(AddMembersRoute(slot, route.chatId)) },
-                onOpenMemberRights = { userId, admin ->
-                    chatsStack.add(ArchiveMemberRightsRoute(slot, route.chatId, userId, admin))
-                },
-                // Soukromý chat s botem má id bota, takže chat je zároveň bot.
-                onOpenMainWebApp = {
-                    chatsStack.add(WebAppRoute(slot, route.chatId, route.chatId, url = "", launch = false, archive = true, main = true))
-                },
-                onOpenMessage = { messageId -> chatsStack.openMessageFromProfile(jumpRequests, slot, route.chatId, messageId, archive = true) },
-                onOpenBookmarks = { navigation.openSheet(ChatsRoute, BookmarksRoute(slot, route.chatId, archive = true)) },
-                onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
-                paneRoot = LocalPanesSideBySide.current && chatsStack.standsOnDetail(route),
-                besideOwnConversation = LocalPanesSideBySide.current && chatsStack.standsOnOwnConversation(route),
-            )
-        }
     }
 
     /*
@@ -2124,7 +1809,7 @@ private fun shellEntryProvider(
             },
             onOpenProfile = { chatId ->
                 chatsStack.pop(route)
-                chatsStack.add(if (route.archive) ArchiveChatProfileRoute(slot, chatId) else ChatProfileRoute(slot, chatId))
+                chatsStack.add(ChatProfileRoute(slot, chatId, archive = route.archive))
             },
         )
     }
@@ -2624,8 +2309,8 @@ private fun shellEntryProvider(
  * Je na vrcholu zásobníku konverzace [chatId]? Porovnává se jen chat — routa může nést i zprávu
  * ze hledání, a rovnost celé routy by pak přidala tutéž konverzaci podruhé.
  */
-private fun List<NavKey>.isOpenConversation(slot: AccountSlot, chatId: Long): Boolean =
-    (lastOrNull() as? ConversationRoute)?.let { it.slot == slot && it.chatId == chatId && !it.beside } == true
+private fun List<NavKey>.isOpenConversation(slot: AccountSlot, chatId: Long, archive: Boolean = false): Boolean =
+    (lastOrNull() as? ConversationRoute)?.let { it.slot == slot && it.chatId == chatId && !it.beside && it.archive == archive } == true
 
 /**
  * Rychlý přepínač v konverzaci: chat jako po ťuknutí v seznamu — i s Uloženými zprávami po
@@ -2661,20 +2346,24 @@ private fun MutableList<NavKey>.openCommunity(slot: AccountSlot, communityId: Lo
     add(CommunityRoute(slot, communityId))
 }
 
-private fun MutableList<NavKey>.openConversation(slot: AccountSlot, chatId: Long, messageId: Long? = null) {
-    removeAll { it is ConversationRoute || it is ForumTopicsRoute || it is SavedTopicsRoute || it is DirectTopicsRoute }
-    add(ConversationRoute(slot, chatId, messageId))
+/**
+ * Chat ze seznamu (s [archive] z archivu): nahradí konverzaci jen SVÉ větve, takže chat otevřený
+ * z druhého seznamu zůstane, kde byl.
+ */
+private fun MutableList<NavKey>.openConversation(slot: AccountSlot, chatId: Long, messageId: Long? = null, archive: Boolean = false) {
+    removeAll { it.isBranchDetail(archive) }
+    add(ConversationRoute(slot, chatId, messageId, archive = archive))
 }
 
 /** Skupina s tématy: místo konverzace seznam témat, jinak totéž co [openConversation]. */
-private fun MutableList<NavKey>.openForum(slot: AccountSlot, chatId: Long) {
-    removeAll { it is ConversationRoute || it is ForumTopicsRoute || it is SavedTopicsRoute || it is DirectTopicsRoute }
-    add(ForumTopicsRoute(slot, chatId))
+private fun MutableList<NavKey>.openForum(slot: AccountSlot, chatId: Long, archive: Boolean = false) {
+    removeAll { it.isBranchDetail(archive) }
+    add(ForumTopicsRoute(slot, chatId, archive = archive))
 }
 
 /** Uložené zprávy po chatech: místo konverzace seznam témat, jinak totéž co [openConversation]. */
 private fun MutableList<NavKey>.openSavedTopics(slot: AccountSlot, chatId: Long) {
-    removeAll { it is ConversationRoute || it is ForumTopicsRoute || it is SavedTopicsRoute || it is DirectTopicsRoute }
+    removeAll { it.isBranchDetail(archive = false) }
     add(SavedTopicsRoute(slot, chatId))
 }
 
@@ -2687,10 +2376,6 @@ private fun MutableList<NavKey>.openVideoChat(slot: AccountSlot, chatId: Long, g
 private fun MutableList<NavKey>.openStories(slot: AccountSlot, chatId: Long, storyIds: List<Int> = emptyList(), startStoryId: Int = 0) {
     if (lastOrNull() !is StoriesRoute) add(StoriesRoute(slot, chatId, storyIds, startStoryId))
 }
-
-/** Totéž co [isOpenConversation], ale pro větev archivu. */
-private fun List<NavKey>.isOpenArchiveConversation(slot: AccountSlot, chatId: Long): Boolean =
-    (lastOrNull() as? ArchiveConversationRoute)?.let { it.slot == slot && it.chatId == chatId } == true
 
 /**
  * Zpráva z profilu chatu [chatId] (záložka, sdílený odkaz): profil se zavře a konverzace pod ním
@@ -2705,28 +2390,8 @@ private fun MutableList<NavKey>.openMessageFromProfile(
     archive: Boolean,
 ) {
     jumpRequests.request(chatId, messageId)
-    if (archive) {
-        pop(ArchiveChatProfileRoute(slot, chatId))
-        if (!isOpenArchiveConversation(slot, chatId)) add(ArchiveConversationRoute(slot, chatId, messageId))
-    } else {
-        pop(ChatProfileRoute(slot, chatId))
-        if (!isOpenConversation(slot, chatId)) add(ConversationRoute(slot, chatId, messageId))
-    }
-}
-
-/**
- * Totéž co [openConversation], ale pro větev archivu: nahrazuje se jen archivní konverzace,
- * takže chat otevřený z hlavního seznamu zůstane, kde byl.
- */
-private fun MutableList<NavKey>.openArchiveConversation(slot: AccountSlot, chatId: Long, messageId: Long? = null) {
-    removeAll { it is ArchiveConversationRoute || it is ArchiveForumTopicsRoute || it is ArchiveDirectTopicsRoute }
-    add(ArchiveConversationRoute(slot, chatId, messageId))
-}
-
-/** Totéž co [openForum], ale pro větev archivu. */
-private fun MutableList<NavKey>.openArchiveForum(slot: AccountSlot, chatId: Long) {
-    removeAll { it is ArchiveConversationRoute || it is ArchiveForumTopicsRoute || it is ArchiveDirectTopicsRoute }
-    add(ArchiveForumTopicsRoute(slot, chatId))
+    pop(ChatProfileRoute(slot, chatId, archive = archive))
+    if (!isOpenConversation(slot, chatId, archive)) add(ConversationRoute(slot, chatId, messageId, archive = archive))
 }
 
 /**
@@ -2746,6 +2411,9 @@ private fun Modifier.listPaneInsets(twoPane: Boolean): Modifier =
  * cizí otevřenou konverzaci z hlavního seznamu.
  */
 private const val ARCHIVE_SCENE = "archive"
+
+/** Scéna panelů větve, do které [this] patří: archiv má vlastní list-detail scénu ([ARCHIVE_SCENE]). */
+private val ChatBranchRoute.sceneKey: Any get() = if (archive) ARCHIVE_SCENE else Unit
 
 /**
  * Klíč scény list-detail pro nastavení.
@@ -2828,16 +2496,15 @@ private fun pollComposerRoute(slot: AccountSlot, chatId: Long, request: PollComp
 internal fun MutableList<NavKey>.showInChat(route: MediaRoute, messageId: Long, jumps: ConversationJumpRequests) {
     if (!pop(route)) return
     val below = lastOrNull()
-    val archive = below is ArchiveChatProfileRoute
-    val profileBelow = (below as? ChatProfileRoute)?.chatId == route.chatId || (below as? ArchiveChatProfileRoute)?.chatId == route.chatId
+    val archive = (below as? ChatProfileRoute)?.archive == true
+    val profileBelow = (below as? ChatProfileRoute)?.chatId == route.chatId
     if (profileBelow && below?.belongsTo(route.slot) == true) {
         pop(below)
     }
     jumps.request(route.chatId, messageId)
     when {
-        isOpenConversation(route.slot, route.chatId) || isOpenArchiveConversation(route.slot, route.chatId) -> Unit
-        archive -> add(ArchiveConversationRoute(route.slot, route.chatId, messageId))
-        else -> add(ConversationRoute(route.slot, route.chatId, messageId))
+        isOpenConversation(route.slot, route.chatId) || isOpenConversation(route.slot, route.chatId, archive = true) -> Unit
+        else -> add(ConversationRoute(route.slot, route.chatId, messageId, archive = archive))
     }
 }
 
@@ -2852,9 +2519,8 @@ internal fun MutableList<NavKey>.showAllMedia(route: MediaRoute, tabs: ProfileTa
     tabs.request(route.chatId, SharedMediaKind.Media)
     when (val below = lastOrNull()?.takeIf { it.belongsTo(route.slot) }) {
         is ChatProfileRoute -> if (below.chatId == route.chatId) return
-        is ArchiveChatProfileRoute -> if (below.chatId == route.chatId) return
-        is ArchiveConversationRoute -> if (below.chatId == route.chatId) {
-            add(ArchiveChatProfileRoute(route.slot, route.chatId))
+        is ConversationRoute -> if (below.archive && below.chatId == route.chatId) {
+            add(ChatProfileRoute(route.slot, route.chatId, archive = true))
             return
         }
         else -> Unit
@@ -2876,7 +2542,6 @@ private fun conversationBelow(stack: List<NavKey>, route: MediaRoute): Long? {
     val index = stack.lastIndexOf(route)
     val chatId = when (val below = stack.getOrNull(index - 1)) {
         is ConversationRoute -> below.chatId
-        is ArchiveConversationRoute -> below.chatId
         else -> null
     }
     return chatId?.takeIf { it == route.chatId && !route.fromSharedMedia && route.pollMedia == NO_POLL_MEDIA }

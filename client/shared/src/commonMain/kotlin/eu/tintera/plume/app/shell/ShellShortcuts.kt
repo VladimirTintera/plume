@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.adaptive.ListPaneToggle
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
 import eu.tintera.plume.core.ui.KeyboardShortcut
@@ -53,6 +52,4 @@ internal fun ShellShortcuts(navigation: AppNavigation, chatsStack: List<NavKey>,
 }
 
 /** Konverzace navrchu zásobníku Chatů; profil nebo jiná obrazovka nad ní ji neschová. */
-private fun List<NavKey>.topConversation(): Long? = asReversed().firstNotNullOfOrNull {
-    (it as? ConversationRoute)?.chatId ?: (it as? ArchiveConversationRoute)?.chatId
-}
+private fun List<NavKey>.topConversation(): Long? = asReversed().firstNotNullOfOrNull { (it as? ConversationRoute)?.chatId }

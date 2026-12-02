@@ -56,7 +56,7 @@ import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
  * [ChatActionsHost]); jiná je jen hlavička. Hledání ani karta s aktualizací sem nepatří — hledá
  * se z hlavního seznamu a archiv je obrazovka, na kterou se chodí jednou za čas.
  * Na širokém rozvržení je archiv LIST panel samostatné scény archivu: má vlastní detail
- * panel [ArchiveConversationRoute], takže nezasahuje do otevřené konverzace hlavního seznamu.
+ * panel (konverzace s `archive`), takže nezasahuje do otevřené konverzace hlavního seznamu.
  * Šipka zpět je proto i tam — vede na hlavní seznam.
  */
 @Composable

@@ -2,9 +2,6 @@ package eu.tintera.plume.app.shell
 
 import eu.tintera.plume.core.accounts.AccountSlot
 import androidx.navigation3.runtime.NavKey
-import eu.tintera.plume.core.navigation.ArchiveChatProfileRoute
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
-import eu.tintera.plume.core.navigation.ArchiveEditChatRoute
 import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
@@ -14,7 +11,6 @@ import eu.tintera.plume.core.navigation.RemovedMembersRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
 import eu.tintera.plume.core.navigation.EditChatRoute
 import eu.tintera.plume.core.navigation.InviteLinksRoute
-import eu.tintera.plume.core.navigation.ArchiveForumTopicsRoute
 import eu.tintera.plume.core.navigation.ForumTopicsRoute
 import eu.tintera.plume.core.navigation.MediaRoute
 import eu.tintera.plume.core.telegram.ChatFolder
@@ -50,8 +46,8 @@ class ChatsStackTest {
         val stack = listOf<NavKey>(
             ChatsRoute,
             ArchiveRoute,
-            ArchiveConversationRoute(slot, chatId = 2),
-            ArchiveChatProfileRoute(slot, chatId = 2),
+            ConversationRoute(slot, chatId = 2, archive = true),
+            ChatProfileRoute(slot, chatId = 2, archive = true),
         )
 
         assertEquals(ChatFolder.Archive, stack.shownChatFolder())
@@ -69,7 +65,7 @@ class ChatsStackTest {
 
     @Test
     fun otevrenaKonverzaceArchivuNeniOtevrenaKonverzaceHlavnihoSeznamu() {
-        val stack = listOf<NavKey>(ChatsRoute, ArchiveRoute, ArchiveConversationRoute(slot, chatId = 2))
+        val stack = listOf<NavKey>(ChatsRoute, ArchiveRoute, ConversationRoute(slot, chatId = 2, archive = true))
 
         assertTrue(stack.hasOpenConversation(ChatFolder.Archive))
         assertFalse(stack.hasOpenConversation(ChatFolder.Main))
@@ -82,13 +78,46 @@ class ChatsStackTest {
             ChatsRoute,
             mainChat,
             ArchiveRoute,
-            ArchiveConversationRoute(slot, chatId = 2),
-            ArchiveChatProfileRoute(slot, chatId = 2),
+            ConversationRoute(slot, chatId = 2, archive = true),
+            ChatProfileRoute(slot, chatId = 2, archive = true),
         )
 
         stack.closeArchive()
 
         assertEquals(listOf<NavKey>(ChatsRoute, mainChat), stack)
+    }
+
+    /**
+     * Celou větev i s úpravou skupiny a podstránkami nad ní. Dokud měl archiv vlastní typy rout,
+     * výčet v `closeArchive` je vynechával a po návratu z archivu zůstávaly v zásobníku.
+     */
+    @Test
+    fun zpetZArchivuOdeberIUpravuSkupinyNadProfilem() {
+        val mainChat = ConversationRoute(slot, chatId = 1)
+        val stack = mutableListOf<NavKey>(
+            ChatsRoute,
+            mainChat,
+            ArchiveRoute,
+            ConversationRoute(slot, chatId = 2, archive = true),
+            ChatProfileRoute(slot, chatId = 2, archive = true),
+            EditChatRoute(slot, chatId = 2, archive = true),
+            InviteLinksRoute(slot, chatId = 2, archive = true),
+        )
+
+        stack.closeArchive()
+
+        assertEquals(listOf<NavKey>(ChatsRoute, mainChat), stack)
+    }
+
+    /** Nalezená zpráva nahradí konverzaci HLAVNÍHO seznamu; archivní je teď téhož typu a musí zůstat. */
+    @Test
+    fun nalezenaZpravaNeodebereKonverzaciArchivu() {
+        val archived = ConversationRoute(slot, chatId = 2, archive = true)
+        val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(slot, chatId = 1), ArchiveRoute, archived)
+
+        stack.openFoundMessage(slot, chatId = 3, messageId = 30, topicId = null)
+
+        assertEquals(listOf<NavKey>(ChatsRoute, ArchiveRoute, archived, ConversationRoute(slot, chatId = 3, messageId = 30)), stack)
     }
 
     @Test
@@ -112,7 +141,7 @@ class ChatsStackTest {
 
     @Test
     fun vraceniZArchivuZavreKonverzaciVArchivu() {
-        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, ArchiveConversationRoute(slot, chatId = 2))
+        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, ConversationRoute(slot, chatId = 2, archive = true))
 
         stack.closeConversationOf(slot, ArchiveChange(chatId = 2, archived = false))
 
@@ -122,7 +151,7 @@ class ChatsStackTest {
     @Test
     fun zaviraSeJenVetevZeKtereChatOdesel() {
         val mainChat = ConversationRoute(slot, chatId = 2)
-        val archiveChat = ArchiveConversationRoute(slot, chatId = 2)
+        val archiveChat = ConversationRoute(slot, chatId = 2, archive = true)
 
         // Archivace se týká hlavního seznamu, archivní konverzace téhož chatu zůstane.
         val archiving = mutableListOf<NavKey>(ChatsRoute, mainChat, ArchiveRoute, archiveChat)
@@ -143,9 +172,9 @@ class ChatsStackTest {
             ConversationRoute(slot, chatId = 1),
             ChatProfileRoute(slot, chatId = 1),
             ArchiveRoute,
-            ArchiveChatProfileRoute(slot, chatId = 3),
-            ArchiveEditChatRoute(slot, chatId = 3),
-            ArchiveConversationRoute(slot, chatId = 2),
+            ChatProfileRoute(slot, chatId = 3, archive = true),
+            EditChatRoute(slot, chatId = 3, archive = true),
+            ConversationRoute(slot, chatId = 2, archive = true),
         )
 
         stack.moveConversationToMain(slot, chatId = 2)
@@ -186,8 +215,8 @@ class ChatsStackTest {
             ChatProfileRoute(slot, chatId = 1),
             MediaRoute(slot, chatId = 1, messageId = 5),
             ArchiveRoute,
-            ArchiveConversationRoute(slot, chatId = 1),
-            ArchiveChatProfileRoute(slot, chatId = 1),
+            ConversationRoute(slot, chatId = 1, archive = true),
+            ChatProfileRoute(slot, chatId = 1, archive = true),
         )
 
         stack.closeChat(slot, 1)
@@ -202,7 +231,7 @@ class ChatsStackTest {
         assertTrue(main.hasOpenConversation(ChatFolder.Main))
         assertFalse(main.hasOpenConversation(ChatFolder.Archive))
 
-        val archive = listOf<NavKey>(ChatsRoute, ArchiveRoute, ArchiveForumTopicsRoute(slot, chatId = 1))
+        val archive = listOf<NavKey>(ChatsRoute, ArchiveRoute, ForumTopicsRoute(slot, chatId = 1, archive = true))
         assertTrue(archive.hasOpenConversation(ChatFolder.Archive))
     }
 
@@ -211,8 +240,8 @@ class ChatsStackTest {
         val stack = mutableListOf<NavKey>(
             ChatsRoute,
             ArchiveRoute,
-            ArchiveForumTopicsRoute(slot, chatId = 2),
-            ArchiveConversationRoute(slot, chatId = 2, topicId = 7),
+            ForumTopicsRoute(slot, chatId = 2, archive = true),
+            ConversationRoute(slot, chatId = 2, topicId = 7, archive = true),
         )
 
         stack.closeArchive()
@@ -308,7 +337,7 @@ class ChatsStackTest {
 
     @Test
     fun vArchivuSeOteviraArchivniVetev() {
-        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, ArchiveConversationRoute(slot, chatId = 1))
+        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, ConversationRoute(slot, chatId = 1, archive = true))
 
         stack.openTarget(slot, ChatTarget(chatId = 2, topicId = 7), archive = true)
         stack.openTarget(slot, ChatTarget(chatId = 4, forum = true), archive = true)
@@ -317,9 +346,9 @@ class ChatsStackTest {
             listOf<NavKey>(
                 ChatsRoute,
                 ArchiveRoute,
-                ArchiveConversationRoute(slot, chatId = 1),
-                ArchiveConversationRoute(slot, chatId = 2, topicId = 7),
-                ArchiveForumTopicsRoute(slot, chatId = 4),
+                ConversationRoute(slot, chatId = 1, archive = true),
+                ConversationRoute(slot, chatId = 2, topicId = 7, archive = true),
+                ForumTopicsRoute(slot, chatId = 4, archive = true),
             ),
             stack,
         )
@@ -370,15 +399,15 @@ class ChatsStackTest {
             ChatsRoute,
             ConversationRoute(slot, chatId = 1),
             ArchiveRoute,
-            ArchiveConversationRoute(slot, chatId = 5),
-            ArchiveChatProfileRoute(slot, 5),
-            ArchiveEditChatRoute(slot, 5),
+            ConversationRoute(slot, chatId = 5, archive = true),
+            ChatProfileRoute(slot, 5, archive = true),
+            EditChatRoute(slot, 5, archive = true),
         )
 
         stack.replaceUpgradedChat(slot, old = 5, new = 9)
 
         assertEquals(
-            listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 1), ArchiveRoute, ArchiveConversationRoute(slot, 9), ArchiveChatProfileRoute(slot, 9), ArchiveEditChatRoute(slot, 5)),
+            listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 1), ArchiveRoute, ConversationRoute(slot, 9, archive = true), ChatProfileRoute(slot, 9, archive = true), EditChatRoute(slot, 5, archive = true)),
             stack,
         )
     }
@@ -386,7 +415,7 @@ class ChatsStackTest {
     @Test
     fun konverzacePrimoNaSeznamuVyrustaZRadku() {
         val conversation = ConversationRoute(slot, chatId = 1)
-        val archived = ArchiveConversationRoute(slot, chatId = 9)
+        val archived = ConversationRoute(slot, chatId = 9, archive = true)
 
         assertTrue(listOf<NavKey>(ChatsRoute, conversation).liesOnChatList(conversation))
         assertTrue(listOf<NavKey>(ChatsRoute, ArchiveRoute, archived).liesOnChatList(archived))

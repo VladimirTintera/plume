@@ -218,9 +218,9 @@ název, popis a výchozí práva členů.
 - **Fotka jde přes CESTU** (`InputChatPhotoStatic` + `InputFileLocal`), ne přes systémové URI —
   TDLib jiné nepřijme, stejně jako u příloh. Ořezává se na čtverec podle výřezu z ořezu
   (`SquarePhoto`, viz „Ořez profilové fotky"), protože se kreslí v kruhu. Odebrání je `setChatPhoto(photo = null)`; jiné volání na to není.
-- **Úprava má vlastní routu v OBOU větvích** (`EditChatRoute`, `ArchiveEditChatRoute`). Scéna se
-  určuje metadaty, takže jedna routa nemůže patřit hlavnímu seznamu i archivu — stejně jako
-  u konverzace a profilu.
+- **Úprava je v obou větvích táž routa s příznakem** (`EditChatRoute.archive`, jako všechny
+  obrazovky chatu, viz „Archiv“ v `seznam-chatu.md`). Úprava otevřená z archivního profilu
+  příznak dědí, a proto stojí v archivní scéně.
 - **Zpět z úpravy vrací profil, ne chat.** Chaty mají `PopUntilContentChange` (viz „Navigace"),
   takže se dvoupanelová scéna nepřeskočí celá; kdyby tam bylo výchozí chování, zpět by odešlo
   rovnou z profilu i z konverzace.
@@ -275,7 +275,7 @@ stejně jako fotka z galerie (`ProfilePhotoFile.Emoji` → `InputChatPhotoSticke
 Dlouhý stisk na členovi v záložce Členové otevře nabídku (`MemberActionsSheet`): napsat zprávu,
 štítek, povýšit na správce / upravit jeho práva, sesadit, omezit / upravit omezení, zrušit
 omezení, předat vlastnictví, vyhodit. Práva správce a omezení mají vlastní obrazovku
-(`MemberRightsScreen`, routy `MemberRightsRoute` / `ArchiveMemberRightsRoute`). Pravidlo, co
+(`MemberRightsScreen`, routa `MemberRightsRoute`). Pravidlo, co
 uživatel s kterým členem smí, je čistá funkce `memberActions` (`core/telegram/MemberManagement.kt`,
 testy `MemberManagementTest`).
 
@@ -529,7 +529,7 @@ Zpráva, kterou smazal agresivní antispam skupiny, má v Posledních akcích po
 
 Úprava skupiny má kartu **Členové** s řádky Omezení a Vyhození (v kanálu jen Vyhození), každý
 s počtem v podtitulu. Řádek otevře seznam (`RemovedMembersScreen`, `RemovedMembersViewModel`,
-routy `RemovedMembersRoute` / `ArchiveRemovedMembersRoute` s příznakem `banned`): kdo, do kdy,
+routa `RemovedMembersRoute` s příznakem `banned`): kdo, do kdy,
 a tlačítko Zrušit omezení / Povolit návrat. Ťuknutí na omezeného otevře jeho omezení
 (`MemberRightsRoute`), aby šlo změnit, co smí, ne jen omezení zrušit.
 
@@ -845,7 +845,7 @@ Doména je v `core/telegram/ChatStatistics.kt`, TDLib v `TdlStatisticsRepository
 
 ### Statistika chatu
 
-⋮ v konverzaci → **Statistika chatu** (`ChatInsightsRoute`, v archivu `ArchiveChatInsightsRoute`,
+⋮ v konverzaci → **Statistika chatu** (`ChatInsightsRoute`, i v archivu,
 třetí panel jako statistiky kanálu): co Telegram nepočítá — přehled (zprávy, dny se zprávami,
 průměr za aktivní den, nejrušnější den, nejdelší a současná série), kdo kolik píše (podíl
 s pruhem, deset jménem a „N dalších lidí"), v soukromém chatu jak rychle kdo odpovídá a kdo

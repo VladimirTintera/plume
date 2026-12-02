@@ -31,7 +31,7 @@ sealed interface Route : NavKey
  * verzí se uložený stav nenajde a začne se od kořene. Zvednout s každou změnou, kterou stará data
  * nepřečtou; přidání rout nebo parametru s výchozí hodnotou ji nepotřebuje.
  */
-const val SAVED_ROUTES_VERSION = 2
+const val SAVED_ROUTES_VERSION = 3
 
 /**
  * Routa s obsahem jednoho účtu: chat, zpráva, soubor nebo jiné id, které platí jen v jeho
@@ -44,6 +44,24 @@ const val SAVED_ROUTES_VERSION = 2
  */
 sealed interface AccountRoute : Route {
     val slot: AccountSlot
+}
+
+/**
+ * Obrazovka chatu v zásobníku Chatů. Ten nese dvě list-detail větve naráz, hlavní seznam
+ * a archiv, a [archive] říká, do které obrazovka patří: podle toho stojí v archivní scéně panelů
+ * (`ARCHIVE_SCENE` v `AppShell`) a zavře se s archivem nebo při přesunu chatu mezi složkami
+ * (`ChatsStack.kt`). Obrazovka otevřená z archivní obrazovky dědí její [archive].
+ *
+ * Dřív měla každá taková obrazovka archivní dvojče (`ArchiveConversationRoute`, …, šestnáct
+ * dvojic) se zkopírovaným `entry` v `AppShell` a dvojími větvemi ve všech pravidlech zásobníku.
+ * Kopie se rozcházely: zavření archivu nechalo v zásobníku úpravu skupiny a podstránky nad ní,
+ * protože je seznam archivních typů nepokrýval.
+ */
+sealed interface ChatBranchRoute : AccountRoute {
+    val chatId: Long
+
+    /** Patří do archivní větve (otevřená z archivu); `false` = hlavní seznam chatů. */
+    val archive: Boolean
 }
 
 /** Sekce aplikace, každá s vlastním zásobníkem. Zásobník má vždycky právě jednu na dně. */
@@ -187,7 +205,7 @@ data class ChatFolderEditRoute(override val slot: AccountSlot, val folderId: Int
 
 /**
  * Archivované chaty. V list-detail rozvržení je to LIST panel scény archivu:
- * má vlastní detail panel [ArchiveConversationRoute], takže neovlivňuje otevřenou konverzaci
+ * má vlastní detail panel (routy [ChatBranchRoute] s `archive`), takže neovlivňuje otevřenou konverzaci
  * v hlavním seznamu.
  */
 @Serializable
@@ -224,87 +242,20 @@ data class CommunitiesRoute(override val slot: AccountSlot) : AccountRoute
 @Serializable
 data class CommunityRoute(override val slot: AccountSlot, val communityId: Long) : AccountRoute
 
-/**
- * Konverzace v archivu. V list-detail rozvržení je to detail panel scény archivu.
- */
-@Serializable
-data class ArchiveConversationRoute(
-    override val slot: AccountSlot,
-    val chatId: Long,
-    val messageId: Long? = null,
-    /** Vlákno komentářů v diskusní skupině [chatId] (kořenová zpráva); `null` = celý chat. */
-    val threadId: Long? = null,
-    /** Téma skupiny s tématy (viz [ForumTopicsRoute]); `null` = celý chat. */
-    val topicId: Int? = null,
-    /** Vlákno přímých zpráv kanálu (viz [ArchiveDirectTopicsRoute]); `null` = celý chat. */
-    val directTopicId: Long? = null,
-    /** Vlákno komentářů v bočním sloupci vedle kanálu, viz [ConversationRoute.beside]. */
-    val beside: Boolean = false,
-    /**
-     * Zpráva, na které se má konverzace otevřít, jako by na ní uživatel stál — bez zvýraznění
-     * a bez dojíždění, na rozdíl od [messageId]. Nese ji přepnutí účtu ve spojené společné skupině
-     * (`onSwitchAccount`): druhý účet má tatáž id zpráv a uživatel má zůstat, kde četl.
-     */
-    val restoreMessageId: Long? = null,
-) : AccountRoute
 
-/** Témata skupiny otevřené z archivu — obdoba [ForumTopicsRoute] v archivní větvi. */
-@Serializable
-data class ArchiveForumTopicsRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
-/** Vlákna přímých zpráv kanálu otevřené z archivu — obdoba [DirectTopicsRoute] v archivní větvi. */
-@Serializable
-data class ArchiveDirectTopicsRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
-/**
- * Profil chatu otevřený z archivní konverzace.
- */
-@Serializable
-data class ArchiveChatProfileRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
-/** Úprava skupiny otevřená z profilu v archivní větvi. */
-@Serializable
-data class ArchiveEditChatRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
-/** Práva člena otevřená z profilu v archivní větvi. */
-@Serializable
-data class ArchiveMemberRightsRoute(override val slot: AccountSlot, val chatId: Long, val userId: Long, val admin: Boolean) : AccountRoute
 
-/** Pozvánky otevřené z úpravy skupiny v archivní větvi. */
-@Serializable
-data class ArchiveInviteLinksRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
-/** Žádosti o vstup otevřené z úpravy skupiny v archivní větvi. */
-@Serializable
-data class ArchiveJoinRequestsRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
-/** Omezení nebo vyhození členové otevření z úpravy skupiny v archivní větvi. */
-@Serializable
-data class ArchiveRemovedMembersRoute(override val slot: AccountSlot, val chatId: Long, val banned: Boolean) : AccountRoute
 
-/** Poslední akce otevřené z úpravy skupiny v archivní větvi. */
-@Serializable
-data class ArchiveEventLogRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
-/** Statistiky otevřené z úpravy kanálu nebo skupiny v archivní větvi. */
-@Serializable
-data class ArchiveChatStatisticsRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
-/** [ChatInsightsRoute] konverzace z archivu. */
-@Serializable
-data class ArchiveChatInsightsRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
-/** [ChatPlacesRoute] konverzace z archivu. */
-@Serializable
-data class ArchiveChatPlacesRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
-/** [ChatExportRoute] konverzace z archivu. */
-@Serializable
-data class ArchiveChatExportRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
 
-/** Statistika příspěvku otevřená v archivní větvi. */
-@Serializable
-data class ArchivePostStatisticsRoute(override val slot: AccountSlot, val chatId: Long, val messageId: Long) : AccountRoute
 
 /**
  * Konverzace. V list-detail rozvržení je to detail panel vedle seznamu.
@@ -315,7 +266,7 @@ data class ArchivePostStatisticsRoute(override val slot: AccountSlot, val chatId
 @Serializable
 data class ConversationRoute(
     override val slot: AccountSlot,
-    val chatId: Long,
+    override val chatId: Long,
     val messageId: Long? = null,
     /**
      * Vlákno komentářů k příspěvku kanálu: kořenová zpráva v diskusní skupině [chatId].
@@ -340,7 +291,8 @@ data class ConversationRoute(
      * (`onSwitchAccount`): druhý účet má tatáž id zpráv a uživatel má zůstat, kde četl.
      */
     val restoreMessageId: Long? = null,
-) : AccountRoute
+    override val archive: Boolean = false,
+) : ChatBranchRoute
 
 /**
  * Uložené zprávy rozdělené podle chatu, ze kterého se zpráva uložila. Stojí na místě konverzace
@@ -357,7 +309,7 @@ data class SavedTopicsRoute(override val slot: AccountSlot, val chatId: Long) : 
  * Detailový panel jako konverzace: na širokém rozvržení stojí vpravo vedle seznamu chatů.
  */
 @Serializable
-data class ForumTopicsRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+data class ForumTopicsRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /**
  * Přímé zprávy kanálu, jak je vidí správce: vlákno na každého, kdo kanálu napsal. Stojí na místě
@@ -365,14 +317,14 @@ data class ForumTopicsRoute(override val slot: AccountSlot, val chatId: Long) : 
  * s `directTopicId` nad ním.
  */
 @Serializable
-data class DirectTopicsRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+data class DirectTopicsRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /**
  * Profil chatu (ťuknutí na hlavičku konverzace). Třetí panel: na telefonu překryje konverzaci,
  * na široké ploše stojí vedle ní a při přepnutí chatu přejde na nový (`followProfile`).
  */
 @Serializable
-data class ChatProfileRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+data class ChatProfileRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /**
  * Kalendář zpráv. Třetí panel jako profil: na telefonu přes celou obrazovku nad konverzací, na
@@ -383,20 +335,13 @@ data class ChatProfileRoute(override val slot: AccountSlot, val chatId: Long) : 
 @Serializable
 data class ChatCalendarRoute(
     override val slot: AccountSlot,
-    val chatId: Long,
+    override val chatId: Long,
     val savedTopicId: Long? = null,
     val directTopicId: Long? = null,
     val anchor: Long? = null,
-) : AccountRoute
+    override val archive: Boolean = false,
+) : ChatBranchRoute
 
-/** [ChatCalendarRoute] konverzace z archivu — panel archivní scény. Uložené zprávy v archivu nejsou. */
-@Serializable
-data class ArchiveChatCalendarRoute(
-    override val slot: AccountSlot,
-    val chatId: Long,
-    val directTopicId: Long? = null,
-    val anchor: Long? = null,
-) : AccountRoute
 
 /** Čtečka Instant View stránky [url] (z náhledu odkazu). Vrší se nad konverzací v zásobníku Chatů. */
 @Serializable
@@ -407,52 +352,52 @@ data class InstantViewRoute(override val slot: AccountSlot, val url: String) : A
  * taky třetí panel — na široké ploše profil v něm nahradí.
  */
 @Serializable
-data class EditChatRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+data class EditChatRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /**
  * Práva jednoho člena: správcovská ([admin] `true`), nebo jeho omezení. Vrší se nad profil
  * stejně jako úprava skupiny.
  */
 @Serializable
-data class MemberRightsRoute(override val slot: AccountSlot, val chatId: Long, val userId: Long, val admin: Boolean) : AccountRoute
+data class MemberRightsRoute(override val slot: AccountSlot, override val chatId: Long, val userId: Long, val admin: Boolean, override val archive: Boolean = false) : ChatBranchRoute
 
 /** Pozvánky skupiny nebo kanálu. Vrší se nad úpravu, taky jako detailový panel. */
 @Serializable
-data class InviteLinksRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+data class InviteLinksRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /** Žádosti o vstup. Vrší se nad úpravu, taky jako detailový panel. */
 @Serializable
-data class JoinRequestsRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+data class JoinRequestsRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /**
  * Omezení ([banned] `false`), nebo vyhození členové. Vrší se nad úpravu, taky jako detailový
  * panel; ťuknutí na omezeného nad ně vrší [MemberRightsRoute].
  */
 @Serializable
-data class RemovedMembersRoute(override val slot: AccountSlot, val chatId: Long, val banned: Boolean) : AccountRoute
+data class RemovedMembersRoute(override val slot: AccountSlot, override val chatId: Long, val banned: Boolean, override val archive: Boolean = false) : ChatBranchRoute
 
 /** Poslední akce ve skupině nebo kanálu. Vrší se nad úpravu, taky jako detailový panel. */
 @Serializable
-data class EventLogRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+data class EventLogRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /** Statistiky kanálu nebo skupiny. Vrší se nad úpravu, taky jako detailový panel. */
 @Serializable
-data class ChatStatisticsRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+data class ChatStatisticsRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /**
  * Statistika chatu spočtená aplikací z historie (kdo kolik píše, kdy, odpovědi) — z ⋮ konverzace,
  * taky jako detailový panel. Jiná věc než [ChatStatisticsRoute] (statistiky od serveru pro správce).
  */
 @Serializable
-data class ChatInsightsRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+data class ChatInsightsRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /** Místa v chatu (polohy z historie, přehledová mapa) — z ⋮ konverzace, taky jako detailový panel. */
 @Serializable
-data class ChatPlacesRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+data class ChatPlacesRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /** Export chatu do archivu ZIP (HTML, JSON jako Telegram Desktop, fotky) — z ⋮ konverzace → Další. */
 @Serializable
-data class ChatExportRoute(override val slot: AccountSlot, val chatId: Long) : AccountRoute
+data class ChatExportRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /** Přehled ztlumených kanálů za posledních 24 hodin se shrnutím modelem (menu účtu). */
 @Serializable
@@ -463,7 +408,7 @@ data class ChannelDigestRoute(override val slot: AccountSlot) : AccountRoute
  * konverzací. Taky jako detailový panel.
  */
 @Serializable
-data class PostStatisticsRoute(override val slot: AccountSlot, val chatId: Long, val messageId: Long) : AccountRoute
+data class PostStatisticsRoute(override val slot: AccountSlot, override val chatId: Long, val messageId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /**
  * Prohlížeč média přes celou obrazovku.
@@ -840,28 +785,12 @@ val NavSavedStateConfiguration: SavedStateConfiguration = SavedStateConfiguratio
             subclass(CommunitiesRoute::class, CommunitiesRoute.serializer())
             subclass(CommunityRoute::class, CommunityRoute.serializer())
             subclass(MyStoriesRoute::class, MyStoriesRoute.serializer())
-            subclass(ArchiveConversationRoute::class, ArchiveConversationRoute.serializer())
-            subclass(ArchiveForumTopicsRoute::class, ArchiveForumTopicsRoute.serializer())
-            subclass(ArchiveDirectTopicsRoute::class, ArchiveDirectTopicsRoute.serializer())
             subclass(ForumTopicsRoute::class, ForumTopicsRoute.serializer())
             subclass(SavedTopicsRoute::class, SavedTopicsRoute.serializer())
             subclass(DirectTopicsRoute::class, DirectTopicsRoute.serializer())
-            subclass(ArchiveChatProfileRoute::class, ArchiveChatProfileRoute.serializer())
-            subclass(ArchiveEditChatRoute::class, ArchiveEditChatRoute.serializer())
-            subclass(ArchiveMemberRightsRoute::class, ArchiveMemberRightsRoute.serializer())
-            subclass(ArchiveInviteLinksRoute::class, ArchiveInviteLinksRoute.serializer())
-            subclass(ArchiveJoinRequestsRoute::class, ArchiveJoinRequestsRoute.serializer())
-            subclass(ArchiveRemovedMembersRoute::class, ArchiveRemovedMembersRoute.serializer())
-            subclass(ArchiveEventLogRoute::class, ArchiveEventLogRoute.serializer())
-            subclass(ArchiveChatStatisticsRoute::class, ArchiveChatStatisticsRoute.serializer())
-            subclass(ArchiveChatInsightsRoute::class, ArchiveChatInsightsRoute.serializer())
-            subclass(ArchiveChatPlacesRoute::class, ArchiveChatPlacesRoute.serializer())
-            subclass(ArchiveChatExportRoute::class, ArchiveChatExportRoute.serializer())
-            subclass(ArchivePostStatisticsRoute::class, ArchivePostStatisticsRoute.serializer())
             subclass(ConversationRoute::class, ConversationRoute.serializer())
             subclass(ChatProfileRoute::class, ChatProfileRoute.serializer())
             subclass(ChatCalendarRoute::class, ChatCalendarRoute.serializer())
-            subclass(ArchiveChatCalendarRoute::class, ArchiveChatCalendarRoute.serializer())
             subclass(InstantViewRoute::class, InstantViewRoute.serializer())
             subclass(EditChatRoute::class, EditChatRoute.serializer())
             subclass(MemberRightsRoute::class, MemberRightsRoute.serializer())

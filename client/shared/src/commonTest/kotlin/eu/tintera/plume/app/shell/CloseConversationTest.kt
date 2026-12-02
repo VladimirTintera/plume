@@ -2,7 +2,6 @@ package eu.tintera.plume.app.shell
 
 import eu.tintera.plume.core.accounts.AccountSlot
 import androidx.navigation3.runtime.NavKey
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
 import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
@@ -62,8 +61,8 @@ class CloseConversationTest {
 
     @Test
     fun vlaknoKomentaruVArchivuSeVraciDoKanalu() {
-        val channel = ArchiveConversationRoute(slot, chatId = 9)
-        val thread = ArchiveConversationRoute(slot, chatId = 4, threadId = 11)
+        val channel = ConversationRoute(slot, chatId = 9, archive = true)
+        val thread = ConversationRoute(slot, chatId = 4, threadId = 11, archive = true)
         val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, channel, thread)
         stack.closeConversation(thread, list = ArchiveRoute, sideBySide = true)
         assertEquals(listOf<NavKey>(ChatsRoute, ArchiveRoute, channel), stack)
@@ -79,7 +78,7 @@ class CloseConversationTest {
 
     @Test
     fun archivNechaHlavniKonverzaciPodSebou() {
-        val y = ArchiveConversationRoute(slot, chatId = 9)
+        val y = ConversationRoute(slot, chatId = 9, archive = true)
         val stack = mutableListOf<NavKey>(ChatsRoute, a, ArchiveRoute, y)
         stack.closeConversation(y, list = ArchiveRoute, sideBySide = true)
         assertEquals(listOf<NavKey>(ChatsRoute, a, ArchiveRoute), stack)

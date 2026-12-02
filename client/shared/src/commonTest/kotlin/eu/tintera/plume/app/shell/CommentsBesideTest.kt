@@ -1,11 +1,10 @@
 package eu.tintera.plume.app.shell
 
+import eu.tintera.plume.core.navigation.ChatBranchRoute
 import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.adaptive.PaneInfo
 import eu.tintera.plume.core.adaptive.PaneRole
-import eu.tintera.plume.core.navigation.ArchiveChatProfileRoute
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
 import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
@@ -26,13 +25,12 @@ class CommentsBesideTest {
     private val archive = "archive"
 
     private val paneOf: (NavKey) -> PaneInfo? = { key ->
+        val scene: Any = if ((key as? ChatBranchRoute)?.archive == true) archive else Unit
         when (key) {
             ChatsRoute -> PaneInfo(PaneRole.List, Unit)
             ArchiveRoute -> PaneInfo(PaneRole.List, archive)
-            is ConversationRoute -> PaneInfo(if (key.beside) PaneRole.Extra else PaneRole.Detail, Unit)
-            is ArchiveConversationRoute -> PaneInfo(if (key.beside) PaneRole.Extra else PaneRole.Detail, archive)
-            is ChatProfileRoute, is ChatCalendarRoute -> PaneInfo(PaneRole.Extra, Unit)
-            is ArchiveChatProfileRoute -> PaneInfo(PaneRole.Extra, archive)
+            is ConversationRoute -> PaneInfo(if (key.beside) PaneRole.Extra else PaneRole.Detail, scene)
+            is ChatProfileRoute, is ChatCalendarRoute -> PaneInfo(PaneRole.Extra, scene)
             else -> null
         }
     }
@@ -85,11 +83,11 @@ class CommentsBesideTest {
 
     @Test
     fun archivMaVlaknoVeSvescene() {
-        val archived = ArchiveConversationRoute(slot, chatId = 1)
+        val archived = ConversationRoute(slot, chatId = 1, archive = true)
         val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, archived)
         stack.openTarget(slot, comments(5), archive = true, from = archived, beside = true)
         assertEquals(
-            listOf<NavKey>(ChatsRoute, ArchiveRoute, archived, ArchiveConversationRoute(slot, 100, threadId = 5, beside = true)),
+            listOf<NavKey>(ChatsRoute, ArchiveRoute, archived, ConversationRoute(slot, 100, threadId = 5, beside = true, archive = true)),
             stack,
         )
     }

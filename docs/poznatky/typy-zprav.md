@@ -360,7 +360,7 @@ a kořenová zpráva), a otevře se `ConversationRoute(chatId = skupina, threadI
 ### Témata ve skupinách
 
 Skupina s tématy (fórum, `Supergroup.isForum`) se z seznamu chatů, archivu i výsledků hledání
-otevírá **seznamem témat** (`ForumTopicsRoute` / `ArchiveForumTopicsRoute`, `ForumTopicsScreen`),
+otevírá **seznamem témat** (`ForumTopicsRoute`, `ForumTopicsScreen`),
 téma pak jako konverzace (`ConversationRoute(topicId)`). Hranice: `ForumRepository`
 (`TdlForumRepository`) a `TdlConversationRepository(forumTopicId)`; pravidla seznamu jsou čisté
 funkce v `ForumTopics.kt` (testy `ForumTopicsTest`).

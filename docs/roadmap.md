@@ -1852,8 +1852,6 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   `outlineVariant`, ztlumené téma `outline`. `IconBadge` je zkopírovaný dvakrát. Řádky
   `ChatRow`, `TopicRow`, `SavedTopicRow`, `DirectTopicRow`, `PickerRow` a výsledky
   v `ChatSearchBar` si avatar, název a odznaky skládají každý sám.
-- **Archivní routy.** 17 dvojic `XRoute` / `ArchiveXRoute` v `AppShell` se liší jen scénou
-  panelu — parametr scény místo kopie.
 - **ViewModely**: `consumeError()` ve 24, `noticeShown()` v 15, `act { busy → akce → hláška }`
   v 9, ořez fotky (`cancelCrop`) v 5; asi 10 tříd `…Requests` (`ChatOpenRequests`…) je tentýž
   jednorázový požadavek — obecná třída.
