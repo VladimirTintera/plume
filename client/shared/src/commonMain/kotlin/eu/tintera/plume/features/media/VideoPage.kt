@@ -9,6 +9,7 @@ import eu.tintera.plume.core.ui.DraggedFile
 import androidx.compose.ui.input.pointer.PointerType
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.telegram.VideoStoryboard
+import eu.tintera.plume.core.video.videoLiveScrubSupported
 import eu.tintera.plume.core.telegram.VideoQuality
 import eu.tintera.plume.core.ui.LocalAutoDownload
 import eu.tintera.plume.core.video.PlayerVideoSink
@@ -537,6 +538,18 @@ internal fun VideoPage(
     // Během tažení posuvníku se ukazuje místo pod prstem, ne kde přehrávač zrovna je.
     var seekingFraction by remember { mutableStateOf<Float?>(null) }
     /*
+     * Přehrávač je v režimu přetáčení ([VideoPlayer.setScrubbing]) — obraz jde za prstem. Stav
+     * stránky, ne posuvníku: kdyby posuvník zmizel uprostřed tahu, puštění se neohlásí a režim
+     * by zůstal zapnutý — přehrávání potlačené, ikona na pauze a obraz stojí (viděno na emulátoru).
+     */
+    var scrubbing by remember { mutableStateOf(false) }
+    fun endScrubbing() {
+        if (scrubbing) {
+            player.setScrubbing(false)
+            scrubbing = false
+        }
+    }
+    /*
      * Poměr stran podle přehrávače (poměr pixelu, otočení), jakmile ho zná; do té doby z rozměrů
      * ve zprávě. Ty uvádí odesílatel a u videa s nečtvercovými pixely jsou to uložené rozměry:
      * 720 × 720 u obrazu 9 : 16 dalo čtvercovou kartu, na telefonu s náhledem po stranách
@@ -632,8 +645,10 @@ internal fun VideoPage(
 
     // Otevřená nabídka kvality drží ovládání na očích — se schovanou lištou by zmizela i ona.
     var qualityMenuOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(controlsVisible, playing, qualityMenuOpen) {
-        if (controlsVisible && playing && !qualityMenuOpen) {
+    // Ani během tahu posuvníkem: lišta by zmizela pod prstem i s posuvníkem.
+    val seeking = seekingFraction != null
+    LaunchedEffect(controlsVisible, playing, qualityMenuOpen, seeking) {
+        if (controlsVisible && playing && !qualityMenuOpen && !seeking) {
             delay(CONTROLS_HIDE_MS)
             controlsVisible = false
         }
@@ -1113,6 +1128,14 @@ internal fun VideoPage(
                         // Tahem se tiká po dílcích, ne po pixelech — jako po sloupcích waveformu hlasovky.
                         var tickedStep by remember { mutableIntStateOf(-1) }
                         val seekBar: @Composable RowScope.() -> Unit = {
+                            // Posuvník zmizel uprostřed tahu (lišta se schovala, stránka odjela):
+                            // tah skončil bez puštění, přehrávač se musí z přetáčení vrátit.
+                            DisposableEffect(Unit) {
+                                onDispose {
+                                    endScrubbing()
+                                    seekingFraction = null
+                                }
+                            }
                             Text(
                                 text = formatDuration(((fraction * durationMs) / 1000).toInt()),
                                 style = MaterialTheme.typography.labelMedium.tabularNumbers(),
@@ -1132,9 +1155,25 @@ internal fun VideoPage(
                                         if (tickedStep >= 0) haptics.tick()
                                         tickedStep = step
                                     }
+                                    /*
+                                     * Bez storyboardu ukazuje snímek pod prstem samo video: přehrávač
+                                     * skáče za prstem. Jen ve staženém úseku — mimo něj by si zdroj
+                                     * přesunul stahování na místo, přes které prst jen přejíždí,
+                                     * a obraz by stejně čekal na data. Tam zůstane poslední snímek.
+                                     */
+                                    if (videoLiveScrubSupported && board == null && loaded && !failed &&
+                                        buffered != null && it in buffered
+                                    ) {
+                                        if (!scrubbing) {
+                                            player.setScrubbing(true)
+                                            scrubbing = true
+                                        }
+                                        player.seekTo((it * durationMs).toLong())
+                                    }
                                 },
                                 onValueChangeFinished = {
                                     seekingFraction?.let { player.seekTo((it * durationMs).toLong()) }
+                                    endScrubbing()
                                     seekingFraction = null
                                     ended = false
                                     tickedStep = -1

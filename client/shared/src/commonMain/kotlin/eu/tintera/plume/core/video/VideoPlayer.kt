@@ -41,6 +41,16 @@ expect class VideoPlayer {
     fun seekTo(positionMs: Long)
 
     /**
+     * Režim přetáčení: po dobu tahu posuvníkem se do přehrávače posílají skoky jeden za druhým
+     * ([seekTo]) a obraz ukazuje snímek pod prstem — náhled u videa, ke kterému server storyboard
+     * nevyrobil. Přehrávání v režimu stojí a po vypnutí pokračuje, jestli hrálo; [isPlaying]
+     * mezitím hlásí, co bylo před tahem, ať ovládání neblikne na „přehrát".
+     *
+     * Jen kde [videoLiveScrubSupported]; jinde nic nedělá.
+     */
+    fun setScrubbing(enabled: Boolean)
+
+    /**
      * Rychlost přehrávání (1×, 1,5×, 2×). Platí hned, i uprostřed hrajícího videa, a přežije
      * pauzu i přehrání od začátku — iOS `play()` rychlost jinak vrací na 1×.
      */
@@ -98,6 +108,13 @@ expect fun VideoSurface(player: VideoPlayer, modifier: Modifier = Modifier)
  * `StreamingResourceLoader` pro AVPlayer). Desktop taky (`StreamingIo`, vlastní vstup FFmpegu).
  */
 expect val videoStreamingSupported: Boolean
+
+/**
+ * Umí přehrávač ukazovat snímek pod prstem při tahu posuvníkem ([VideoPlayer.setScrubbing])?
+ * Android ano (režim přetáčení ExoPlayeru: zahazuje přeskočené skoky a dekóduje jen klíčové
+ * snímky). iOS a desktop zatím ne — tam zůstává posuvník bez náhledu, není-li storyboard.
+ */
+expect val videoLiveScrubSupported: Boolean
 
 /**
  * Umí platforma streamovat i FRAGMENTOVANÉ MP4 — přepočítané kvality videa

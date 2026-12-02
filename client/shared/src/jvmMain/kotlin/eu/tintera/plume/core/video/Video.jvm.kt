@@ -142,6 +142,9 @@ actual class VideoPlayer internal constructor() {
         wake.trySend(Unit)
     }
 
+    /** Režim přetáčení tu není ([videoLiveScrubSupported]). */
+    actual fun setScrubbing(enabled: Boolean) = Unit
+
     actual fun seekTo(positionMs: Long) {
         pendingSeek.set(positionMs.coerceAtLeast(0))
         ended = false
@@ -446,6 +449,8 @@ actual fun VideoSurface(player: VideoPlayer, modifier: Modifier) {
 
 /** Rozestavěný soubor čte FFmpeg přes vlastní `AVIOContext` ([StreamingIo]). */
 actual val videoStreamingSupported: Boolean = true
+
+actual val videoLiveScrubSupported: Boolean = false
 
 /** Fragmentované MP4 (přepočítané kvality) FFmpeg přečte i rozestavěné, HLS nepotřebuje. */
 actual val videoFragmentedStreamingSupported: Boolean = true
