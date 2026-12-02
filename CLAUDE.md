@@ -259,7 +259,8 @@ mezi moduly nedělí. **Každý další modul, který závisí na knihovně pros
 prostředku a srazila by se s tou z `:client:resources` (stejné jméno třídy).
 
 **Co se opakuje mezi moduly, je konvenční plugin v `build-logic/`** (included build), ne kopie
-v build skriptu: `plume.source-checks` (kontroly zdrojáků na `check`), `plume.translations`
+v build skriptu: `plume.source-checks` (kontroly zdrojáků na `check`), `plume.code-health` (velikost a kopie, kořenový
+projekt, viz „Velikost souborů a sdílený kód"), `plume.translations`
 (seznam jazyků a kontrola mutací), `plume.locale-config` (`locales_config.xml` pro vstupní body
 na Androidu), `plume.android-release` (verze z tagu a podpis release pro Play), `plume.tdlib-android` / `plume.tdlib-desktop` (hook `TdlibJsonRepair`). Nová kontrola zdrojáků = podtřída `SourceCheckTask` a řádek v pluginu.
 **Každý vstupní bod, který přibalí TDLib, musí použít jeden z pluginů `plume.tdlib-*`** — jinak
@@ -296,12 +297,16 @@ zprávách čtyřikrát a každá kopie už vypadala jinak. Co potřebují dvě 
 (se smysluplným KDoc, z něj je katalog), ne do kopie v druhé obrazovce.
 
 Hlídá to `plume.code-health` (kořenový projekt, `build-logic/…/CodeHealth.kt`) na `check`, nad všemi
-moduly klienta naráz:
+moduly klienta naráz. Patří sem to, co měří, jestli kód nebobtná a neopakuje se; pravidla projektu
+(design systém, texty, vrstvy) zůstávají v `plume.source-checks` po modulech:
 
 - **`verifyFileSize`** — soubor nejvýš 600 řádků; větší soubory nesmějí přerůst svou dnešní velikost.
   Přidaný kód do velkého souboru = vytáhnout související část do nového souboru, ne zvednout číslo.
 - **`verifyNoClones`** — zkopírovaný kód: stejná stavba po přejmenování proměnných, od ~100 tokenů
   (10–15 řádků). Jak hledá, je v KDoc `CloneDetector`.
+- **`verifyParameterCount`** — funkce nejvýš 20 parametrů, bez seznamu výjimek (viz „Parametry
+  funkce se nepřidávají donekonečna" v Gotchas). Dřív v `plume.source-checks`, kde ji televize,
+  hodinky a vstupní body neměly.
 - **`verifyComponentNames`** — composable téhož jména ve dvou souborech jednoho modulu (druhý
   `ConfirmDialog` vedle `core/ui`). Buď použít existující, nebo pojmenovat, čím je nová jiná.
 - **`verifyComponentCatalog`** — katalog odpovídá kódu; po přidání nebo změně KDoc sdílené

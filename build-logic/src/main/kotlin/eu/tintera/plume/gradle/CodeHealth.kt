@@ -17,8 +17,10 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 
 /**
- * Zdraví kódu napříč klientem (`plume.code-health`, kořenový projekt): velikost souborů, zkopírovaný
- * kód, dvojí komponenty a katalog sdílených komponent. Visí na `check`.
+ * Zdraví kódu napříč klientem (`plume.code-health`, kořenový projekt): velikost souborů, počet
+ * parametrů funkce, zkopírovaný kód, dvojí komponenty a katalog sdílených komponent. Visí na `check`.
+ * Pravidla projektu (design systém, texty, vrstvy) zůstávají v `plume.source-checks`; sem patří, co
+ * měří, jestli kód nebobtná a neopakuje se.
  *
  * Proč: s každou úpravou soubory rostly (`TdlConversationRepository` 5 000 řádků, `AppShell`
  * přes 1 900 řádků za dva měsíce) a tentýž prvek vznikal znovu podle toho, kde se zrovna
@@ -60,6 +62,7 @@ class CodeHealthPlugin : Plugin<Project> {
         register("verifyFileSize", VerifyFileSize::class.java)
         register("verifyNoClones", VerifyNoClones::class.java)
         register("verifyComponentNames", VerifyComponentNames::class.java)
+        register("verifyParameterCount", VerifyParameterCount::class.java)
         register("verifyComponentCatalog", VerifyComponentCatalog::class.java) { this.catalog.from(catalog) }
         register("updateCodeHealth", UpdateCodeHealth::class.java, check = false) {
             accept.set(project.providers.gradleProperty("acceptCodeHealth").map { true }.orElse(false))

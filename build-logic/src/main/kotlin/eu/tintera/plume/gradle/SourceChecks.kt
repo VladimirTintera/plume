@@ -49,7 +49,6 @@ class SourceChecksPlugin : Plugin<Project> {
         register("verifyShapeTokens", VerifyShapeTokens::class.java)
         register("verifyMotionSpecs", VerifyMotionSpecs::class.java)
         register("verifyCoreLayering", VerifyCoreLayering::class.java, withTests = true)
-        register("verifyParameterCount", VerifyParameterCount::class.java)
         register("verifyWindowControls", VerifyWindowControls::class.java)
         register("verifyPaneHeaders", VerifyPaneHeaders::class.java)
         register("verifyThemeTokens", VerifyThemeTokens::class.java)
@@ -103,22 +102,6 @@ abstract class SourceCheckTask : DefaultTask() {
             "$path:${index + 1}: $line".takeIf { !comment && pattern.containsMatchIn(code) }
         }
     }
-
-    /** Konec argumentů volání: index za párovou závorkou k té, která končí na [openParen]. */
-    protected fun argumentsEnd(text: String, openParen: Int): Int {
-        var depth = 1
-        var end = openParen + 1
-        while (depth > 0 && end < text.length) {
-            when (text[end]) {
-                '(' -> depth++
-                ')' -> depth--
-            }
-            end++
-        }
-        return end
-    }
-
-    protected fun lineOf(text: String, index: Int): Int = text.substring(0, index).count { it == '\n' } + 1
 }
 
 /**
@@ -474,69 +457,6 @@ abstract class VerifyCoreLayering : SourceCheckTask() {
         if ("/eu/tintera/plume/core/" !in file.invariantSeparatorsPath) return emptyList()
         return matchingLines(file, path, upperLayer, exempt = "", skipComments = true)
             .filterNot { it.substringAfter(": ").trim().startsWith("/*") }
-    }
-}
-
-/**
- * Funkce nemá víc než [MAX_PARAMETERS] parametrů; co jde nad to, patří do skupin (pravidlo
- * „Parametry funkce se nepřidávají donekonečna" v CLAUDE.md).
- *
- * `MessageInput` dorostl na 79 parametrů, `VideoPage` na 38, `ViewerContent` na 33 — každý
- * přidal „jen jeden" a nikdo si toho nevšiml, dokud se to nemuselo uklízet naráz (#1069). Práh
- * je o kus nad tím, co mají komponenty M3 (`OutlinedTextField` a obal `FormTextField` kolem
- * něj 19), takže obal komponenty projde a seznam callbacků obrazovky ne.
- *
- * Počítají se parametry deklarace, ne volání: komentáře (KDoc u parametru bývá s čárkami)
- * a řetězce se před počítáním vymažou, čárka uvnitř typu (`Map<Int, String>`, `(Int, Int) -> Unit`)
- * ani výchozí hodnoty (`{ _, _ -> }`) se nepočítá.
- */
-abstract class VerifyParameterCount : SourceCheckTask() {
-    init {
-        description = "Ověří, že žádná funkce nemá víc než $MAX_PARAMETERS parametrů."
-    }
-
-    override fun failureMessage() =
-        "Funkce má víc než $MAX_PARAMETERS parametrů: související seskup do data class (stav se svými callbacky, " +
-            "vzor ConversationNavigation; viz „Parametry funkce se nepřidávají donekonečna\" v CLAUDE.md):"
-
-    private val declaration = Regex("""\bfun\s+(?:<[^>]*>\s*)?(?:[\w.]+\.)?(\w+)\s*\(""")
-
-    override fun offenders(file: File, path: String): List<String> {
-        val text = kotlinCodeOnly(file.readText())
-        return declaration.findAll(text).mapNotNull { match ->
-            val open = match.range.last
-            val count = parameterCount(text.substring(open + 1, argumentsEnd(text, open) - 1))
-            "$path:${lineOf(text, match.range.first)}: ${match.groupValues[1]} má $count parametrů"
-                .takeIf { count > MAX_PARAMETERS }
-        }.toList()
-    }
-
-    /** Počet parametrů v textu mezi závorkami: čárky na nejvyšší úrovni, bez čárky za posledním. */
-    private fun parameterCount(parameters: String): Int {
-        var depth = 0
-        var count = 0
-        var pending = false
-        parameters.forEachIndexed { index, char ->
-            when {
-                char == '(' || char == '[' || char == '{' -> depth++
-                char == ')' || char == ']' || char == '}' -> depth--
-                // Typový argument (`List<`) začíná hned za jménem; `a < b` ve výchozí hodnotě ne.
-                char == '<' && index > 0 && parameters[index - 1].isLetterOrDigit() -> depth++
-                // `->` šipku funkčního typu nezavírá.
-                char == '>' && parameters.getOrNull(index - 1) != '-' && depth > 0 -> depth--
-                char == ',' && depth == 0 -> {
-                    if (pending) count++
-                    pending = false
-                    return@forEachIndexed
-                }
-            }
-            if (!char.isWhitespace()) pending = true
-        }
-        return if (pending) count + 1 else count
-    }
-
-    private companion object {
-        const val MAX_PARAMETERS = 20
     }
 }
 

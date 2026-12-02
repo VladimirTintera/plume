@@ -40,6 +40,22 @@ internal fun kotlinCodeOnly(text: String): String {
     return out.toString()
 }
 
+/** Konec argumentů volání: index za párovou závorkou k té, která končí na [openParen]. */
+internal fun argumentsEnd(text: String, openParen: Int): Int {
+    var depth = 1
+    var end = openParen + 1
+    while (depth > 0 && end < text.length) {
+        when (text[end]) {
+            '(' -> depth++
+            ')' -> depth--
+        }
+        end++
+    }
+    return end
+}
+
+internal fun lineOf(text: String, index: Int): Int = text.substring(0, index).count { it == '\n' } + 1
+
 /** Deklarace `@Composable fun jméno(` nebo `fun Modifier.jméno(` v souboru. */
 internal data class FunctionDeclaration(
     val name: String,
