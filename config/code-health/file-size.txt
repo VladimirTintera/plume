@@ -47,7 +47,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/BubbleMessageItem.kt 650
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageAction.kt 861
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageFrame.kt 2026
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt 615
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt 1816
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt 1455
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 1739

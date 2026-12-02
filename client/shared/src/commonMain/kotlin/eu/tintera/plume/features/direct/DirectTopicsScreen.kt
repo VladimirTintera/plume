@@ -1,24 +1,22 @@
 package eu.tintera.plume.features.direct
 
+import eu.tintera.plume.core.ui.MenuAction
+import eu.tintera.plume.core.ui.TopicMenuSheet
+import eu.tintera.plume.core.ui.TopicListTitle
+import eu.tintera.plume.core.ui.TopicListRow
+import eu.tintera.plume.core.ui.TopicListRowLeadingSize
+import eu.tintera.plume.core.ui.TopicPreviewText
 import eu.tintera.plume.core.ui.UnreadBadge
 import eu.tintera.plume.features.conversation.ProfilePaneButton
-import eu.tintera.plume.core.ui.groupRow
-import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import eu.tintera.plume.core.ui.ConfirmDialog
-import eu.tintera.plume.core.ui.SheetTitle
-import eu.tintera.plume.resources.profile_open
-import androidx.compose.material3.ShapeDefaults
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -29,16 +27,11 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -50,10 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.telegram.ChatKind
@@ -61,18 +51,9 @@ import eu.tintera.plume.core.telegram.DirectTopic
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.IntroEmptyState
-import eu.tintera.plume.core.ui.appendWithCustomEmoji
-import eu.tintera.plume.core.ui.asRelativeTime
 import eu.tintera.plume.ui.components.avatarShape
-import eu.tintera.plume.core.ui.chatAvatarKey
-import eu.tintera.plume.core.ui.chatTitleKey
-import eu.tintera.plume.core.ui.contextClickable
-import eu.tintera.plume.core.ui.customEmojiInlineContent
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.core.ui.sharedNavElement
-import eu.tintera.plume.core.ui.sharedNavText
-import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.arrow_back_24dp
 import eu.tintera.plume.resources.chats_action_mark_read
@@ -128,38 +109,14 @@ fun DirectTopicsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    val title = state.info?.title.orEmpty()
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        // Vlnka po ťuknutí v zaobleném obdélníku, ne přes celou výšku lišty.
-                        modifier = Modifier
-                            .clip(ShapeDefaults.Medium)
-                            .clickable(onClickLabel = stringResource(Res.string.profile_open), onClick = onOpenProfile)
-                            .padding(4.dp),
-                    ) {
-                        Avatar(
-                            chatId = viewModel.chatId,
-                            title = title,
-                            avatarFileId = state.info?.avatarFileId,
-                            size = HEADER_AVATAR,
-                            shape = ChatKind.Channel.avatarShape(),
-                            modifier = Modifier.padding(end = 12.dp).sharedNavElement(chatAvatarKey(viewModel.chatId)),
-                        )
-                        Column {
-                            Text(
-                                text = title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.sharedNavText(chatTitleKey(viewModel.chatId)),
-                            )
-                            Text(
-                                text = stringResource(Res.string.direct_topics_subtitle),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
-                    }
+                    TopicListTitle(
+                        chatId = viewModel.chatId,
+                        title = state.info?.title.orEmpty(),
+                        subtitle = stringResource(Res.string.direct_topics_subtitle),
+                        avatarFileId = state.info?.avatarFileId,
+                        avatarShape = ChatKind.Channel.avatarShape(),
+                        onOpenProfile = onOpenProfile,
+                    )
                 },
                 navigationIcon = {
                     WindowControlsSpace {
@@ -252,69 +209,34 @@ private fun DirectTopicRow(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
     val title = topicTitle(topic)
-    Surface(
+    TopicListRow(
+        title = title,
+        timestamp = topic.lastMessage?.timestamp,
         shape = shape,
-        color = MaterialTheme.colorScheme.groupRow,
-        modifier = modifier.fillMaxWidth().clip(shape).contextClickable(onClick = onClick, onLongClick = onLongClick),
-    ) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Avatar(chatId = topic.senderId, title = title, avatarFileId = topic.avatarFileId, size = AVATAR_SIZE)
-            Column(Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    topic.lastMessage?.let { message ->
-                        Text(
-                            text = message.timestamp.asRelativeTime(),
-                            style = MaterialTheme.typography.labelMedium.tabularNumbers(),
-                            color = secondaryColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val messageText = topic.lastMessage?.text?.resolve().orEmpty()
-                    val customEmoji = mutableSetOf<Long>()
-                    val text = buildAnnotatedString {
-                        topic.lastMessage?.let { customEmoji += appendWithCustomEmoji(messageText.replace('\n', ' '), it.entities) }
-                    }
-                    Text(
-                        text = text,
-                        inlineContent = customEmojiInlineContent(customEmoji),
-                        style = MaterialTheme.typography.bodyMedium,
-                        // Nepřečtené se odlišuje barvou, ne řezem — jako v seznamu chatů.
-                        color = if (topic.hasUnread) MaterialTheme.colorScheme.onSurface else secondaryColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    // Ručně označené vlákno bez nepřečtených zpráv má jen tečku (počet 0).
-                    if (topic.hasUnread) UnreadBadge(topic.unreadCount)
-                }
+        onClick = onClick,
+        onLongClick = onLongClick,
+        leading = { Avatar(chatId = topic.senderId, title = title, avatarFileId = topic.avatarFileId, size = TopicListRowLeadingSize) },
+        preview = {
+            // Odznak je v řádku náhledu, ne vpravo přes celou výšku: vlákno nemá zmínky ani
+            // reakce, jen počet, a ten patří k textu, o kterém mluví.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TopicPreviewText(
+                    text = topic.lastMessage?.text?.resolve().orEmpty(),
+                    entities = topic.lastMessage?.entities.orEmpty(),
+                    // Nepřečtené se odlišuje barvou, ne řezem — jako v seznamu chatů.
+                    color = if (topic.hasUnread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                // Ručně označené vlákno bez nepřečtených zpráv má jen tečku (počet 0).
+                if (topic.hasUnread) UnreadBadge(topic.unreadCount)
             }
-        }
-    }
+        },
+        modifier = modifier,
+    )
 }
 
 /** Nabídka nad vláknem: označit přečtení a smazat. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DirectTopicActionsSheet(
     topic: DirectTopic,
@@ -323,51 +245,17 @@ private fun DirectTopicActionsSheet(
     onDelete: () -> Unit,
 ) {
     val unread = topic.hasUnread
-    val items = listOf(
-        Triple(
+    val actions = listOf(
+        MenuAction(
             stringResource(if (unread) Res.string.chats_action_mark_read else Res.string.chats_action_mark_unread),
             if (unread) Res.drawable.done_all_24dp else Res.drawable.mark_chat_unread_24dp,
-            false,
-        ) to { onMarkUnread(!unread) },
-        Triple(stringResource(Res.string.direct_topic_delete), Res.drawable.delete_24dp, true) to onDelete,
+        ) { onMarkUnread(!unread) },
+        MenuAction(stringResource(Res.string.direct_topic_delete), Res.drawable.delete_24dp, destructive = true, onClick = onDelete),
     )
     val title = topicTitle(topic)
-    ModalBottomSheet(sheetState = rememberExpandedSheetState(), onDismissRequest = onDismiss) {
-        Column(
-            Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(start = 16.dp, bottom = 12.dp),
-            ) {
-                Avatar(chatId = topic.senderId, title = title, avatarFileId = topic.avatarFileId, size = 32.dp)
-                SheetTitle(title, maxLines = 1)
-            }
-            items.forEachIndexed { index, (item, onClick) ->
-                val (label, icon, destructive) = item
-                val color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                ListItem(
-                    leadingContent = { Icon(painterResource(icon), contentDescription = null) },
-                    colors = ListItemDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.groupRow,
-                        headlineColor = color,
-                        leadingIconColor = color,
-                    ),
-                    modifier = Modifier
-                        .clip(groupItemShape(index, items.size))
-                        .clickable {
-                            onDismiss()
-                            onClick()
-                        },
-                ) { Text(label) }
-            }
-        }
+    TopicMenuSheet(title = title, actions = actions, onDismiss = onDismiss) { size ->
+        Avatar(chatId = topic.senderId, title = title, avatarFileId = topic.avatarFileId, size = size)
     }
 }
 
-/** Stejně jako avatar v hlavičce konverzace — hlavička vláken je tatáž plocha. */
-private val HEADER_AVATAR = 36.dp
 
-private val AVATAR_SIZE = 44.dp

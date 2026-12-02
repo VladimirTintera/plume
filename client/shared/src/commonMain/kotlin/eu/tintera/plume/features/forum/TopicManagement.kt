@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.forum
 
-import eu.tintera.plume.core.ui.groupRow
+import eu.tintera.plume.core.ui.MenuAction
+import eu.tintera.plume.core.ui.TopicMenuSheet
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import eu.tintera.plume.core.ui.FormTextField
 import eu.tintera.plume.core.ui.ConfirmDialog
@@ -9,7 +10,6 @@ import eu.tintera.plume.core.ui.ColorSwatch
 import androidx.compose.foundation.selection.selectableGroup
 import eu.tintera.plume.core.ui.MediumButton
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -28,11 +28,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -53,8 +49,6 @@ import eu.tintera.plume.core.telegram.TopicIcon
 import eu.tintera.plume.core.telegram.TopicRights
 import eu.tintera.plume.core.telegram.topicActions
 import eu.tintera.plume.core.ui.ForumTopicIcon
-import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
-import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.edit_24dp
@@ -97,24 +91,13 @@ import eu.tintera.plume.resources.topic_color_green
 import eu.tintera.plume.resources.topic_color_violet
 import eu.tintera.plume.resources.topic_color_yellow
 import eu.tintera.plume.resources.topic_color_blue
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-
-/** Položka nabídky nad tématem. */
-private class TopicMenuItem(
-    val label: String,
-    val icon: DrawableResource,
-    val destructive: Boolean = false,
-    val onClick: () -> Unit,
-)
 
 /**
  * Nabídka nad tématem (podržení řádku), tvarem jako nabídka nad chatem v seznamu chatů.
  * Co se nabídne, rozhoduje [topicActions]; ztlumit smí každý — týká se jen jeho.
  * Smazání je poslední a v chybové barvě, a potvrzuje se dialogem.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TopicActionsSheet(
     topic: ForumTopic,
@@ -135,72 +118,43 @@ internal fun TopicActionsSheet(
     val items = buildList {
         if (actions.pin) {
             add(
-                TopicMenuItem(
+                MenuAction(
                     stringResource(if (topic.isPinned) Res.string.forum_topic_unpin else Res.string.forum_topic_pin),
                     Res.drawable.push_pin_24dp,
                 ) { onPin(!topic.isPinned) },
             )
         }
         add(
-            TopicMenuItem(
+            MenuAction(
                 stringResource(if (topic.isMuted) Res.string.forum_topic_unmute else Res.string.forum_topic_mute),
                 if (topic.isMuted) Res.drawable.notifications_24dp else Res.drawable.notifications_off_24dp,
             ) { onMute(!topic.isMuted) },
         )
         // Rychlé ztlumení výš je napořád; doby, náhled, zmínky a návrat ke skupině jsou tady.
-        add(TopicMenuItem(stringResource(Res.string.forum_topic_notifications), Res.drawable.tune_24dp, onClick = onNotifications))
+        add(MenuAction(stringResource(Res.string.forum_topic_notifications), Res.drawable.tune_24dp, onClick = onNotifications))
         if (topic.isPinned && onReorder != null) {
-            add(TopicMenuItem(stringResource(Res.string.forum_topic_reorder), Res.drawable.drag_indicator_24dp, onClick = onReorder))
+            add(MenuAction(stringResource(Res.string.forum_topic_reorder), Res.drawable.drag_indicator_24dp, onClick = onReorder))
         }
         // Odkaz smí každý — vede členy do tématu; neveřejná skupina dá odkaz `t.me/c/…` jen pro ně.
-        add(TopicMenuItem(stringResource(Res.string.forum_topic_copy_link), Res.drawable.link_24dp, onClick = onCopyLink))
-        if (actions.rename) add(TopicMenuItem(stringResource(Res.string.forum_topic_edit), Res.drawable.edit_24dp, onClick = onEdit))
+        add(MenuAction(stringResource(Res.string.forum_topic_copy_link), Res.drawable.link_24dp, onClick = onCopyLink))
+        if (actions.rename) add(MenuAction(stringResource(Res.string.forum_topic_edit), Res.drawable.edit_24dp, onClick = onEdit))
         if (actions.close) {
             add(
-                TopicMenuItem(
+                MenuAction(
                     stringResource(if (topic.isClosed) Res.string.forum_topic_reopen else Res.string.forum_topic_close),
                     if (topic.isClosed) Res.drawable.lock_open_24dp else Res.drawable.lock_24dp,
                 ) { onClose(!topic.isClosed) },
             )
         }
         if (actions.hideGeneral) {
-            add(TopicMenuItem(stringResource(Res.string.forum_topic_hide_general), Res.drawable.visibility_off_24dp, onClick = onHideGeneral))
+            add(MenuAction(stringResource(Res.string.forum_topic_hide_general), Res.drawable.visibility_off_24dp, onClick = onHideGeneral))
         }
         if (actions.delete) {
-            add(TopicMenuItem(stringResource(Res.string.forum_topic_delete), Res.drawable.delete_24dp, destructive = true, onClick = onDelete))
+            add(MenuAction(stringResource(Res.string.forum_topic_delete), Res.drawable.delete_24dp, destructive = true, onClick = onDelete))
         }
     }
-    ModalBottomSheet(sheetState = rememberExpandedSheetState(), onDismissRequest = onDismiss) {
-        Column(
-            Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(start = 16.dp, bottom = 12.dp),
-            ) {
-                ForumTopicIcon(icon = topic.icon, name = topic.name, isGeneral = topic.isGeneral, size = 32.dp)
-                SheetTitle(topic.name, maxLines = 1)
-            }
-            items.forEachIndexed { index, item ->
-                val color = if (item.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                ListItem(
-                    leadingContent = { Icon(painterResource(item.icon), contentDescription = null) },
-                    colors = ListItemDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.groupRow,
-                        headlineColor = color,
-                        leadingIconColor = color,
-                    ),
-                    modifier = Modifier
-                        .clip(groupItemShape(index, items.size))
-                        .clickable {
-                            onDismiss()
-                            item.onClick()
-                        },
-                ) { Text(item.label) }
-            }
-        }
+    TopicMenuSheet(title = topic.name, actions = items, onDismiss = onDismiss) { size ->
+        ForumTopicIcon(icon = topic.icon, name = topic.name, isGeneral = topic.isGeneral, size = size)
     }
 }
 

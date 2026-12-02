@@ -1846,14 +1846,15 @@ Kontroly `plume.code-health` (CLAUDE.md, „Velikost souborů a sdílený kód")
 zastavily růst; dnešní stav leží v `config/code-health/` a má jen ubývat. Rozbor z 2. 12. 2026
 našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew updateCodeHealth`):
 
-- **Jeden řádek seznamu.** ~~Odznak nepřečtených~~ je sjednocený (`core/ui/UnreadBadge.kt`:
-  `UnreadBadge`, `UnreadMarkBadge`, `UnreadBadgeRow`). Řádky `ChatRow`, `TopicRow`,
-  `SavedTopicRow`, `DirectTopicRow`, `PickerRow` a výsledky v `ChatSearchBar` si avatar,
-  název a čas dál skládají každý sám. Tři řádky témat mají stejnou kostru (`Surface` s tvarem
-  bloku, `contextClickable`, `Row` s odsazením 16/12, ikona nebo avatar, sloupec název + čas
-  nad náhledem), liší se ale v tom, kam patří odznak (`DirectTopicRow` ho má v řádku náhledu,
-  `TopicRow` vpravo přes celou výšku) a v ikonách za názvem — společný řádek se sloty je
-  samostatný PR, ne vedlejší efekt odznaku.
+- **Jeden řádek seznamu.** ~~Odznak nepřečtených~~ je sjednocený (`core/ui/UnreadBadge.kt`),
+  ~~řádky vláken~~ taky (`TopicListRow`, `TopicListTitle`, `TopicMenuSheet`: témata skupiny,
+  Uložených zpráv a přímé zprávy; `docs/poznatky/typy-zprav.md`, „Témata ve skupinách").
+  Zbývají řádky chatu: `ChatRow`, `PickerRow` a výsledky v `ChatSearchBar` si avatar, název
+  a čas dál skládají každý sám.
+- **Tlačítko zpět v horní liště** (`WindowControlsSpace { IconButton(onBack) { Icon(arrow_back,
+  common_back) } }`) je ve 28 souborech jako kopie. Kandidát na `BackNavigationIcon` v `core/ui`.
+  Totéž kostra seznamu vláken (načítání, prázdný stav, `LazyColumn` s odsazením) a potvrzení
+  smazání vlákna — zbytek kopie mezi `DirectTopicsScreen` a `SavedTopicsScreen` v `clones.txt`.
 - **Odznaky počtu v nabídce účtu** (`AccountMenu`: archiv, koncepty, záložky) mají ztlumenou
   plochu `surfaceContainerHighest` — tutéž jako plocha nabídky, takže je z odznaku vidět jen
   číslo. Nejsou to nepřečtené zprávy chatu (`UnreadBadge` nesedí 1:1: popis pro čtečku nese

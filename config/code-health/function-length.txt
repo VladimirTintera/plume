@@ -76,9 +76,9 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageFrame.kt MessageFrame 218
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/VideoNoteBubble.kt VideoNoteBubble 103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesSettings.kt DevicesSettings 171
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/direct/DirectTopicsScreen.kt DirectTopicsScreen 128
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/direct/DirectTopicsScreen.kt DirectTopicsScreen 105
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/downloads/DownloadsScreen.kt DownloadsScreen 111
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt ForumTopicsScreen 257
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt ForumTopicsScreen 235
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/instantview/InstantViewScreen.kt InstantViewScreen 109
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/lock/LockScreen.kt LockScreen 146
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/lockedchats/LockedChatGate.kt LockedChatsUnlock 101
@@ -101,7 +101,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/MediaFastS
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/MemberActionsSheet.kt MemberActionsSheet 111
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt ProxyEditorSheet 195
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt ProxySettingsScreen 134
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/saved/SavedTopicsScreen.kt SavedTopicsScreen 198
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/saved/SavedTopicsScreen.kt SavedTopicsScreen 180
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AutosaveGroup.kt AutosaveGroup 116
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChangePhoneScreen.kt ChangePhoneScreen 104
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolderEditScreen.kt ChatFolderEditScreen 220
