@@ -190,7 +190,8 @@ class TdlNotificationSettingsRepository(
      */
     override fun topicSettings(chatId: Long, topicId: Int): Flow<ChatNotificationPrefs?> =
         merge(
-            holder.updates { forumTopicUpdates }.filter { it.chatId == chatId && it.forumTopicId == topicId }.map { },
+            // Jen změna: `readTopicSettings` čte téma a to samo vyvolá update (viz [forumTopicChanges]).
+            holder.forumTopicChanges(chatId, topicId),
             holder.updates { chatNotificationSettingsUpdates }.filter { it.chatId == chatId }.map { },
             holder.updates { scopeNotificationSettingsUpdates }.map { },
         )

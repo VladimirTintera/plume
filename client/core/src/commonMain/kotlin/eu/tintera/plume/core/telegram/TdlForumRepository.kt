@@ -13,7 +13,12 @@ import dev.g000sha256.tdl.dto.MessageTopicForum
 import dev.g000sha256.tdl.dto.StickerFullTypeCustomEmoji
 import dev.g000sha256.tdl.dto.Supergroup
 import dev.g000sha256.tdl.dto.UserTypeBot
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
@@ -21,6 +26,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.transform
 
 /**
  * Témata přes `getForumTopics` a `getForumTopic`.
@@ -33,6 +39,13 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
 
     private val client: TdlClient get() = holder.client
 
+    /**
+     * Témata, jejichž počet se dopočítal od hranice celého chatu ([topicReadState]). Ta se posune
+     * i bez updatu tématu (skupina čtená jako proud zpráv, záložka „Vše"), takže [topicChanges]
+     * je při posunu hranice ohlásí znovu.
+     */
+    private val estimatedTopics = MutableStateFlow<Set<TopicKey>>(emptySet())
+
     override suspend fun topics(chatId: Long, offset: ForumTopicsOffset?): Result<ForumTopicsPage> =
         client.getForumTopics(
             chatId = chatId,
@@ -44,7 +57,7 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
         )
             .toResult()
             .map { page ->
-                val topics = page.topics.filterNotNull().map { it.toDomain() }
+                val topics = page.topics.filterNotNull().toDomain()
                 // Pořadí připnutých nese jen pořadí na stránce od serveru, ne `order` (viz [ForumTopicsPage]).
                 val pinnedOrder = topics.filter { it.isPinned }.map { it.id }
                 ForumTopicsPage(
@@ -67,7 +80,7 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
             limit = TOPICS_PAGE,
         )
             .toResult()
-            .map { page -> page.topics.filterNotNull().map { it.toDomain() }.sortedTopics() }
+            .map { page -> page.topics.filterNotNull().toDomain().sortedTopics() }
 
     override suspend fun rights(chatId: Long): Result<TopicRights> = runCatching {
         val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
@@ -200,7 +213,26 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
         holder.updates { messageSendSucceededUpdates }
             .filter { it.message.chatId == chatId }
             .mapNotNull { (it.message.topicId as? MessageTopicForum)?.forumTopicId },
+        holder.updates { chatReadInboxUpdates }
+            .filter { it.chatId == chatId }
+            .transform { estimatedTopics.value.forEach { if (it.chatId == chatId) emit(it.topicId) } },
     )
+
+    /**
+     * Témata stránky souběžně: nečtené téma si počet dočítá ([topicReadState]) a jedno po druhém
+     * by první stránka čekala na všechna.
+     */
+    private suspend fun List<TdlForumTopic>.toDomain(): List<ForumTopic> = coroutineScope {
+        map { async { it.toDomain() } }.awaitAll()
+    }
+
+    /** Téma, které účet ještě nečetl, má od serveru nulu i s novými zprávami (viz [topicReadState]). */
+    private suspend fun TdlForumTopic.readState(): TopicReadState {
+        val key = TopicKey(info.chatId, info.forumTopicId)
+        val estimated = lastReadInboxMessageId == 0L
+        estimatedTopics.update { if (estimated) it + key else it - key }
+        return client.topicReadState(this)
+    }
 
     private suspend fun TdlForumTopic.toDomain(): ForumTopic = ForumTopic(
         chatId = info.chatId,
@@ -211,7 +243,7 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
         isClosed = info.isClosed,
         isPinned = isPinned,
         order = order,
-        unreadCount = unreadCount,
+        unreadCount = readState().unreadCount,
         unreadMentionCount = unreadMentionCount,
         unreadReactionCount = unreadReactionCount,
         isMuted = notificationSettings.isTopicMuted(),
@@ -249,6 +281,8 @@ internal fun <T> Flow<T>.changedPerTopic(topicId: (T) -> Int): Flow<T> = flow {
         if (last.put(topicId(update), update) != update) emit(update)
     }
 }
+
+private data class TopicKey(val chatId: Long, val topicId: Int)
 
 private fun Supergroup.forumLayout(): ForumLayout? = forumLayout(isForum, hasForumTabs, hasForumSidebar)
 
