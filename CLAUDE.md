@@ -304,6 +304,9 @@ moduly klienta naráz. Patří sem to, co měří, jestli kód nebobtná a neopa
   Přidaný kód do velkého souboru = vytáhnout související část do nového souboru, ne zvednout číslo.
 - **`verifyNoClones`** — zkopírovaný kód: stejná stavba po přejmenování proměnných, od ~100 tokenů
   (10–15 řádků). Jak hledá, je v KDoc `CloneDetector`.
+- **`verifyFunctionLength`** — funkce nejvýš 100 řádků kódu (komentáře a prázdné řádky se
+  nepočítají); delší dnešní funkce nesmějí růst. Přidaný blok do dlouhé obrazovky = vlastní
+  composable, ne další řádky v ní.
 - **`verifyParameterCount`** — funkce nejvýš 20 parametrů, bez seznamu výjimek (viz „Parametry
   funkce se nepřidávají donekonečna" v Gotchas). Dřív v `plume.source-checks`, kde ji televize,
   hodinky a vstupní body neměly.

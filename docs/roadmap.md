@@ -1866,7 +1866,10 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   `core/ui`, `LinkRow` 4×, `InfoRow`, `SectionHeader` a `LoadMoreAtEnd` 3×.
 - **Rozdělit největší soubory**: `TdlConversationRepository` (5 000 řádků), `ConversationRepository`
   (3 400, z větší části doménové typy), `AppShell` (2 950, roste s každou obrazovkou),
-  `TdlChatRepository`, `ConversationViewModel`, `MessageFrame`.
+  `TdlChatRepository`, `ConversationViewModel`, `MessageFrame`. Z funkcí (`function-length.txt`)
+  napřed `shellEntryProvider` v `AppShell` (1 400 řádků kódu, každá obrazovka přidá `entry<…>`;
+  rozdělit po sekcích), `MessageInput` a `VideoPage` (780), `appAccountModule` (640),
+  `ConversationBottomBar` (600).
 
 ---
 

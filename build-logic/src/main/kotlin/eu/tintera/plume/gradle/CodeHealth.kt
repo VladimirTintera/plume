@@ -63,6 +63,7 @@ class CodeHealthPlugin : Plugin<Project> {
         register("verifyNoClones", VerifyNoClones::class.java)
         register("verifyComponentNames", VerifyComponentNames::class.java)
         register("verifyParameterCount", VerifyParameterCount::class.java)
+        register("verifyFunctionLength", VerifyFunctionLength::class.java)
         register("verifyComponentCatalog", VerifyComponentCatalog::class.java) { this.catalog.from(catalog) }
         register("updateCodeHealth", UpdateCodeHealth::class.java, check = false) {
             accept.set(project.providers.gradleProperty("acceptCodeHealth").map { true }.orElse(false))
@@ -102,13 +103,8 @@ abstract class CodeHealthTask : DefaultTask() {
 
     internal fun baseline(name: String): Baseline = Baseline.read(File(root, "$BASELINE_DIR/$name"))
 
-    /** Výjimky kopií: klíč dvojice souborů ([CloneDetector.pairName]) → povolený počet tokenů. */
-    protected fun cloneBaseline(): Map<String, Int> = baseline(CLONES).rows
-        .mapNotNull { row ->
-            val tokens = row.getOrNull(2)?.toIntOrNull() ?: return@mapNotNull null
-            CloneDetector.pairName(row[0], row[1]) to tokens
-        }
-        .toMap()
+    /** Seznam výjimek s číslem na konci řádku (velikosti, kopie, délky funkcí): klíč → povolená hodnota. */
+    internal fun limits(name: String): Map<String, Int> = baseline(name).numbers
 
     protected fun fail(message: String, offenders: List<String>) {
         check(offenders.isEmpty()) {
@@ -121,6 +117,7 @@ abstract class CodeHealthTask : DefaultTask() {
         const val FILE_SIZE = "file-size.txt"
         const val CLONES = "clones.txt"
         const val COMPONENT_NAMES = "component-names.txt"
+        const val FUNCTION_LENGTH = "function-length.txt"
 
         /** Nový soubor smí mít nejvýš tolik řádků; větší soubory jsou ve [FILE_SIZE]. */
         const val MAX_FILE_LINES = 600
@@ -133,12 +130,19 @@ abstract class CodeHealthTask : DefaultTask() {
 }
 
 /**
- * Seznam výjimek: řádky `klíč hodnota…`, `#` uvozuje komentář. Klíč je cesta (nebo dvojice cest
- * oddělená mezerou u kopií), hodnoty zbytek řádku.
+ * Seznam výjimek: řádky slov oddělených mezerou, `#` uvozuje komentář. Číselné seznamy mají na
+ * konci řádku povolenou hodnotu a před ní klíč (cesta, dvojice cest u kopií, cesta a jméno funkce).
  */
 internal class Baseline(val rows: List<List<String>>) {
-    /** Řádky podle prvního slova (velikosti, komponenty); u kopií je klíč dvojice, viz `cloneBaseline`. */
+    /** Řádky podle prvního slova (dvojí komponenty: `modul:jméno` a soubory). */
     val entries: Map<String, List<String>> get() = rows.associate { it.first() to it.drop(1) }
+
+    /** Číselný seznam: klíč (všechno před posledním slovem) → hodnota z konce řádku. */
+    val numbers: Map<String, Int>
+        get() = rows.mapNotNull { row ->
+            val value = row.last().toIntOrNull() ?: return@mapNotNull null
+            row.dropLast(1).joinToString(" ") to value
+        }.toMap()
 
     companion object {
         fun read(file: File): Baseline {
@@ -206,9 +210,9 @@ abstract class VerifyFileSize : CodeHealthTask() {
 
     @TaskAction
     fun verify() {
-        val allowed = baseline(FILE_SIZE).entries
+        val allowed = limits(FILE_SIZE)
         val offenders = CodeHealthAnalysis.fileSizes(readSources()).mapNotNull { (path, lines) ->
-            val limit = allowed[path]?.firstOrNull()?.toIntOrNull()
+            val limit = allowed[path]
             when {
                 limit == null -> "$path: $lines řádků (nový soubor smí mít nejvýš $MAX_FILE_LINES)"
                 lines > limit -> "$path: $lines řádků, dřív $limit — přidané řádky patří do nového souboru"
@@ -227,7 +231,7 @@ abstract class VerifyNoClones : CodeHealthTask() {
 
     @TaskAction
     fun verify() {
-        val allowedByPair = cloneBaseline()
+        val allowedByPair = limits(CLONES)
         val report = CloneDetector.detect(readSources())
         val grown = report.coverage.filter { (pair, tokens) -> tokens > (allowedByPair[pair] ?: 0) }
         val offenders = report.clones
@@ -311,30 +315,23 @@ abstract class UpdateCodeHealth : CodeHealthTask() {
         val accepting = accept.get()
         File(root, CodeHealthPlugin.CATALOG).writeText(ComponentCatalog.render(files))
 
-        val sizes = CodeHealthAnalysis.fileSizes(files)
-        val oldSizes = baseline(FILE_SIZE).entries
-        Baseline.write(
-            File(root, "$BASELINE_DIR/$FILE_SIZE"),
+        writeLimits(
+            FILE_SIZE,
             "Soubory větší než $MAX_FILE_LINES řádků a jejich nejvyšší povolená velikost (verifyFileSize).\n" +
                 "Čísla smějí jen klesat; po zmenšení souboru je sníží ./gradlew updateCodeHealth.",
-            sizes.mapNotNull { (path, lines) ->
-                val old = oldSizes[path]?.firstOrNull()?.toIntOrNull()
-                val limit = if (accepting) lines else old?.let { minOf(it, lines) } ?: return@mapNotNull null
-                "$path $limit"
-            },
+            CodeHealthAnalysis.fileSizes(files),
         )
-
-        val clones = CloneDetector.detect(files).coverage
-        val oldClones = cloneBaseline()
-        Baseline.write(
-            File(root, "$BASELINE_DIR/$CLONES"),
+        writeLimits(
+            CLONES,
             "Dvojice souborů se zkopírovaným kódem a kolik tokenů kopií v nich smí být (verifyNoClones).\n" +
                 "Čísla smějí jen klesat; řádky zmizí, až se kopie vytáhne do společné funkce.",
-            clones.mapNotNull { (pair, tokens) ->
-                val old = oldClones[pair]
-                val limit = if (accepting) tokens else old?.let { minOf(it, tokens) } ?: return@mapNotNull null
-                "$pair $limit"
-            },
+            CloneDetector.detect(files).coverage,
+        )
+        writeLimits(
+            FUNCTION_LENGTH,
+            "Funkce delší než ${FunctionLength.MAX_LINES} řádků kódu: soubor, jméno a nejvyšší povolená délka " +
+                "(verifyFunctionLength).\nČísla smějí jen klesat; po rozdělení funkce je sníží ./gradlew updateCodeHealth.",
+            FunctionLength.longFunctions(files),
         )
 
         val names = CodeHealthAnalysis.duplicateComponents(files)
@@ -346,6 +343,22 @@ abstract class UpdateCodeHealth : CodeHealthTask() {
             names.mapNotNull { (key, paths) ->
                 val kept = if (accepting) paths else paths.filter { it in oldNames[key].orEmpty() }
                 if (kept.size < 2) null else "$key ${kept.joinToString(" ")}"
+            },
+        )
+    }
+
+    /**
+     * Zapíše číselný seznam: bez přijetí jen klíče, které v něm už byly, s menší z hodnot (staré,
+     * dnešní); co pod hranici kleslo nebo zmizelo, vypadne. S přijetím dnešní stav, jak je.
+     */
+    private fun writeLimits(name: String, header: String, current: Map<String, Int>) {
+        val old = limits(name)
+        Baseline.write(
+            File(root, "$BASELINE_DIR/$name"),
+            header,
+            current.mapNotNull { (key, value) ->
+                val limit = if (accept.get()) value else old[key]?.let { minOf(it, value) } ?: return@mapNotNull null
+                "$key $limit"
             },
         )
     }
