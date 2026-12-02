@@ -41,6 +41,14 @@ annotation class ShellEntry(
      * jako s chatem (`ChatScreenMetadata` v `NavTransitions.kt`).
      */
     val chatScreen: Boolean = false,
+    /**
+     * Modální sheet nad scénou z položek pod ním (`SheetSceneStrategy`, [SheetRoute]), v zásobníku
+     * sekce, ze které se otevřel. Zavřený sheet (tah, zpět) routu odebere sám; vede-li jinam,
+     * zavře se NAPŘED ([ChatsEntryScope.closeSheet]), ať nová obrazovka nestojí nad ním. Se
+     * `ownSurface`: barvy si bere z tématu, ne ze stránky s bloky řádků. Viz „Sheety jako
+     * navigační destinace" v `docs/poznatky/navigace.md`.
+     */
+    val sheet: Boolean = false,
 )
 
 /** Role obrazovky v rozvržení panelů (`Panes`); [None] = přes celou plochu. */
@@ -55,6 +63,12 @@ enum class EntryPane { None, List, Detail, Extra }
  * jedna obrazovka.
  */
 interface ChatsEntryScope {
+    /**
+     * Seznam stojí vedle detailu (dva panely a víc). Jen pro vzhled list panelu
+     * (`listPaneInsets`), ne pro navigaci — kam co vede, rozhoduje shell v metodách níž.
+     */
+    val twoPane: Boolean
+
     /**
      * Zpět z [route]: odebere SVOU položku, ať v zásobníku leží kdekoli (viz `pop`). Prohlížeč
      * a tvorba samolepky leží i v zásobníku Nastavení (profilové fotky vlastního účtu) — odebere
@@ -152,8 +166,36 @@ interface ChatsEntryScope {
      */
     fun showMessageBelowProfile(slot: AccountSlot, chatId: Long, messageId: Long, archive: Boolean)
 
-    /** Nalezená zpráva (seznam z menu účtu): nahradí otevřenou konverzaci hlavního seznamu. */
-    fun openFoundMessage(slot: AccountSlot, chatId: Long, messageId: Long)
+    /**
+     * Nalezená zpráva (seznam z menu účtu, záložka, koncept): nahradí otevřenou konverzaci
+     * hlavního seznamu; zpráva v tématu [topicId] se otevře v tématu nad seznamem témat. Bez
+     * [messageId] se chat (téma) jen otevře.
+     */
+    fun openFoundMessage(slot: AccountSlot, chatId: Long, messageId: Long?, topicId: Int? = null)
+
+    /** Vlákno komentářů (koncept v něm): nahradí otevřenou konverzaci hlavního seznamu. */
+    fun openCommentThread(slot: AccountSlot, chatId: Long, threadId: Long)
+
+    /**
+     * Výběr chatu [route] (přeposlání, odpověď jinde, sdílení kontaktu, bot) odchází a otevře se
+     * vybraný chat [chatId] nad tím, odkud se výběr otevřel — není-li už navrchu.
+     */
+    fun replaceWithChat(route: NavKey, slot: AccountSlot, chatId: Long)
+
+    /**
+     * Nový chat (kontakt, skupina, kanál) je založený: průvodce (nová zpráva, výběr členů,
+     * formulář) zmizí a otevře se chat — zpět z něj vede do seznamu, ne do formuláře.
+     */
+    fun openNewChat(slot: AccountSlot, chatId: Long)
+
+    /** Sdílení do chatu vybraného v systému je odeslané: potvrzení zmizí a otevře se ten chat. */
+    fun shareSent(slot: AccountSlot, chatId: Long)
+
+    /** Sdílení do chatu ze systému se zavřelo bez odeslání: zpět do aplikace, ze které přišlo. */
+    fun closeShare()
+
+    /** Zavře sheet [sheet] (zavřený tahem nebo zpět ho odebere `SheetSceneStrategy` sama). */
+    fun closeSheet(sheet: SheetRoute)
 
     /** Prohlížeč příběhů chatu [chatId] (s výběrem [storyIds] od [startStoryId]); dvojí ťuknutí ho nezdvojí. */
     fun openStories(slot: AccountSlot, chatId: Long, storyIds: List<Int> = emptyList(), startStoryId: Int = 0)

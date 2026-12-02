@@ -1045,7 +1045,9 @@ Převedené: podstránky profilu (úprava a co je nad ní), statistiky, místa, 
 zpráv), kalendář a článek (VladimirTintera/plume#276), profil chatu a seznamy z menu účtu (hovory,
 zamčené chaty, galerie, komunity, rozkoukaná videa, stahování, moje příběhy, přehled kanálů;
 VladimirTintera/plume#279), prohlížeč médií, příběhy a jejich tvorba, videochat, tvorba samolepky
-a mini aplikace.
+a mini aplikace (VladimirTintera/plume#281), nová konverzace a založení chatu, formuláře ankety
+a seznamu úkolů, výběry chatu (přeposlání, odpověď jinde, sdílení kontaktu, boti, inline,
+sdílení ze systému) a sheety (Můj QR kód, koncepty, záložky).
 Zbytek `shellEntryProvider` se převádí po oblastech (roadmapa, „Zdraví kódu").
 
 - **Proč KSP, ne ruční seznam ani Koin `getAll`:** zapomenutá obrazovka by v obou případech
@@ -1074,6 +1076,11 @@ Zbytek `shellEntryProvider` se převádí po oblastech (roadmapa, „Zdraví kó
     Totéž prohlížeč: „Zobrazit v chatu" a „Všechna média" vrací z přijímače `true`, když se
     prohlížeč zavřel (`showMessageInChat`, `showAllMedia`), a teprve pak obrazovka požádá o skok
     nebo záložku — zavřený prohlížeč (dvojí ťuknutí) tak žádný požadavek nenechá viset.
+  - **Opakovaný tok je jedna metoda, ne kopie v každé obrazovce.** Výběr chatu, který po
+    odeslání odejde a otevře cíl (přeposlání, odpověď jinde, sdílení kontaktu, bot, inline), byl
+    v `AppShell` pětkrát jako `pop(route) && !isOpenConversation(…)`; teď `replaceWithChat`.
+    Založení chatu (kontakt, skupina, kanál) mazalo průvodce dvěma různými výčty; teď
+    `openNewChat`.
   - **Prohlížeč a tvorba samolepky leží i v zásobníku Nastavení** (profilové fotky vlastního
     účtu). `back` proto routu hledá v obou zásobnících a `pushAbove(route, next)` přidá do toho,
     kde je `route` navrchu. Ověřeno na emulátoru: fotka z úpravy profilu → samolepka → zpět →
