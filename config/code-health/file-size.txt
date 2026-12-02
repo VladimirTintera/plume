@@ -50,7 +50,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt 615
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt 1829
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt 1470
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 1787
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 1739
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt 1872
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileViewModel.kt 1402
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt 848
