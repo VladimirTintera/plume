@@ -1043,7 +1043,9 @@ při překladu vygeneruje procesor KSP `:client:navigation-processor` (`ShellEnt
 Převedené: podstránky profilu (úprava a co je nad ní), statistiky, místa, export, statistika chatu
 (pilot, VladimirTintera/plume#273), konverzace, seznamy témat (skupiny, Uložených zpráv, přímých
 zpráv), kalendář a článek (VladimirTintera/plume#276), profil chatu a seznamy z menu účtu (hovory,
-zamčené chaty, galerie, komunity, rozkoukaná videa, stahování, moje příběhy, přehled kanálů).
+zamčené chaty, galerie, komunity, rozkoukaná videa, stahování, moje příběhy, přehled kanálů;
+VladimirTintera/plume#279), prohlížeč médií, příběhy a jejich tvorba, videochat, tvorba samolepky
+a mini aplikace.
 Zbytek `shellEntryProvider` se převádí po oblastech (roadmapa, „Zdraví kódu").
 
 - **Proč KSP, ne ruční seznam ani Koin `getAll`:** zapomenutá obrazovka by v obou případech
@@ -1069,6 +1071,13 @@ Zbytek `shellEntryProvider` se převádí po oblastech (roadmapa, „Zdraví kó
   - **Co zná jen `features`, si obrazovka zařídí sama a přijímač dostane jen zásobníkovou část.**
     Zpráva z profilu: `ConversationJumpRequests.request(…)` volá obrazovka, `showMessageBelowProfile`
     shell. Rozhraní v `core` typ z `features` nést nesmí.
+    Totéž prohlížeč: „Zobrazit v chatu" a „Všechna média" vrací z přijímače `true`, když se
+    prohlížeč zavřel (`showMessageInChat`, `showAllMedia`), a teprve pak obrazovka požádá o skok
+    nebo záložku — zavřený prohlížeč (dvojí ťuknutí) tak žádný požadavek nenechá viset.
+  - **Prohlížeč a tvorba samolepky leží i v zásobníku Nastavení** (profilové fotky vlastního
+    účtu). `back` proto routu hledá v obou zásobnících a `pushAbove(route, next)` přidá do toho,
+    kde je `route` navrchu. Ověřeno na emulátoru: fotka z úpravy profilu → samolepka → zpět →
+    Zavřít vrátí úpravu profilu.
 - **Dlouhou obrazovku hlídá `verifyFunctionLength` i po přesunu**: konverzace má obrazovku
   (`ConversationEntry`) a zvlášť sestavení `ConversationNavigation` (`conversationNavigation`),
   jinak by funkce měla přes sto řádků kódu.

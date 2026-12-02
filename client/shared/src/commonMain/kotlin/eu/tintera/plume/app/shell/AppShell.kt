@@ -10,7 +10,6 @@ import eu.tintera.plume.core.accounts.AccountViewModels
 import eu.tintera.plume.core.accounts.CallAccountScope
 import eu.tintera.plume.core.navigation.AccountRoute
 import eu.tintera.plume.core.accounts.LocalAccount
-import eu.tintera.plume.features.stories.StoryEditTarget
 import eu.tintera.plume.features.forward.ShareContactScreen
 import eu.tintera.plume.core.navigation.ShareContactRoute
 import eu.tintera.plume.core.navigation.AddMembersRoute
@@ -22,7 +21,6 @@ import eu.tintera.plume.core.navigation.EditProfileRoute
 import eu.tintera.plume.core.navigation.AccountPrivacyRoute
 import eu.tintera.plume.core.navigation.InstantViewRequests
 import eu.tintera.plume.core.navigation.InstantViewRoute
-import eu.tintera.plume.core.navigation.NO_STORY
 import eu.tintera.plume.core.navigation.DeleteAccountRoute
 import eu.tintera.plume.core.navigation.BlockSenderRoute
 import eu.tintera.plume.core.navigation.BlockedSendersRoute
@@ -63,16 +61,11 @@ import eu.tintera.plume.features.settings.TwoStepScreen
 import eu.tintera.plume.features.settings.AppLockScreen
 import eu.tintera.plume.features.conversation.ConversationJumpRequests
 import eu.tintera.plume.features.conversation.ConversationReplyRequests
-import eu.tintera.plume.features.conversation.SponsoredLinkRequests
 import eu.tintera.plume.features.conversation.InlineQueryRequests
 import eu.tintera.plume.features.conversation.SwitchInlinePickerScreen
 import eu.tintera.plume.core.navigation.GalleryRoute
 import eu.tintera.plume.core.navigation.ChannelDigestRoute
-import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
-import eu.tintera.plume.core.ui.LocalArticleMediaFlight
-import eu.tintera.plume.core.ui.LocalPollMediaFlight
-import eu.tintera.plume.core.ui.LocalSharedMediaFlight
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.SwitchInlineTarget
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -153,7 +146,6 @@ import eu.tintera.plume.features.calls.CallRatingHost
 import eu.tintera.plume.core.navigation.CallsRoute
 import eu.tintera.plume.core.navigation.DownloadsRoute
 import eu.tintera.plume.core.navigation.ContinueWatchingRoute
-import eu.tintera.plume.core.video.ContinueWatching
 import eu.tintera.plume.core.navigation.MyStoriesRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
 import eu.tintera.plume.features.chats.ChatSearchNavigation
@@ -164,18 +156,12 @@ import eu.tintera.plume.core.adaptive.ListPaneAnchor
 import eu.tintera.plume.core.navigation.ChatSearchRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
 import eu.tintera.plume.core.settings.AppSettings
-import eu.tintera.plume.core.telegram.NO_POLL_MEDIA
-import eu.tintera.plume.core.telegram.NO_ARTICLE_MEDIA
-import eu.tintera.plume.core.telegram.SharedMediaKind
-import eu.tintera.plume.features.profile.ProfileTabRequests
 import eu.tintera.plume.core.navigation.ForwardRoute
 import eu.tintera.plume.core.navigation.ReplyElsewhereRoute
 import eu.tintera.plume.features.forward.ReplyElsewhereScreen
 import eu.tintera.plume.core.ui.LocalHighlightTarget
 import eu.tintera.plume.core.navigation.PollComposerRoute
 import eu.tintera.plume.core.navigation.ChecklistComposerRoute
-import eu.tintera.plume.features.webapp.WebAppScreen
-import eu.tintera.plume.core.navigation.WebAppRoute
 import eu.tintera.plume.core.telegram.BotChatRequest
 import eu.tintera.plume.core.telegram.BotUsersRequest
 import eu.tintera.plume.features.forward.BotShareScreen
@@ -200,8 +186,6 @@ import eu.tintera.plume.core.navigation.OwnedStickerSetRoute
 import eu.tintera.plume.core.navigation.StickerComposerRoute
 import org.koin.compose.getKoin
 import eu.tintera.plume.core.stickers.StickerMaker
-import eu.tintera.plume.core.navigation.StoriesRoute
-import eu.tintera.plume.core.navigation.VideoChatRoute
 import eu.tintera.plume.core.navigation.StoryComposerRoute
 import eu.tintera.plume.core.navigation.NewChatRoute
 import eu.tintera.plume.core.navigation.NewContactRoute
@@ -228,14 +212,9 @@ import eu.tintera.plume.features.forward.ForwardScreen
 import eu.tintera.plume.features.share.SharedContentStrip
 import eu.tintera.plume.core.share.SharedContent
 import eu.tintera.plume.features.share.ShareToChatScreen
-import eu.tintera.plume.features.media.MediaViewerScreen
 import eu.tintera.plume.features.stickers.OwnedStickerSetScreen
-import eu.tintera.plume.features.stickers.StickerComposerScreen
-import eu.tintera.plume.features.stories.StoriesScreen
 import eu.tintera.plume.features.videochat.VideoChatAccountScope
 import eu.tintera.plume.features.videochat.VideoChatOverlay
-import eu.tintera.plume.features.videochat.VideoChatScreen
-import eu.tintera.plume.features.stories.StoryComposerScreen
 import org.koin.core.parameter.parametersOf
 import eu.tintera.plume.features.settings.SettingsScreen
 import eu.tintera.plume.features.settings.SettingsSectionScreen
@@ -837,7 +816,7 @@ private fun shellEntryProvider(
 ): (NavKey) -> NavEntry<NavKey> = entryProvider {
 
     // Obrazovky s `@ShellEntry` ve `features` (vygenerované, viz `ChatsEntries.kt`).
-    chatsEntries(ShellChatsEntryScope(chatsStack, navigation, twoPane = twoPane, wide = wide))
+    chatsEntries(ShellChatsEntryScope(chatsStack, settingsStack, navigation, twoPane = twoPane, wide = wide))
 
     entry<ChatsRoute>(
         metadata = Panes.list() + ChatListMetadata,
@@ -1061,196 +1040,6 @@ private fun shellEntryProvider(
         )
     }
 
-    /*
-     * Prohlížeč nemá metadata list-detail scény, takže ho scéna nepřevezme
-     * a `NavDisplay` ho vykreslí přes celou plochu — i na širokém rozvržení,
-     * kde by panel vedle seznamu chatů neměl co dělat.
-     */
-    entry<MediaRoute>(metadata = Panes.ownSurface()) { route ->
-        val slot = LocalAccount.current.slot
-        val replyRequests = koinInject<ConversationReplyRequests>()
-        val sponsoredLinks = koinInject<SponsoredLinkRequests>()
-        val jumpRequests = koinInject<ConversationJumpRequests>()
-        val tabRequests = koinInject<ProfileTabRequests>()
-        val continueWatching = koinInject<ContinueWatching>()
-        /*
-         * Klíč sdíleného prvku fotky nese, ODKUD se letí: táž fotka je v bublině i v mřížce
-         * sdílených médií v profilu a se společným klíčem se ty dvě spárovaly mezi sebou —
-         * při otevření profilu fotka letěla přes celou obrazovku (viz `photoKey`).
-         */
-        CompositionLocalProvider(
-            LocalSharedMediaFlight provides route.fromSharedMedia,
-            LocalPollMediaFlight provides route.pollMedia,
-            LocalArticleMediaFlight provides route.articleMedia,
-        ) {
-            MediaViewerScreen(
-                // Klíč musí rozlišovat zprávu ze stejného důvodu jako u konverzace:
-                // ViewModel se cachuje podle klíče a Koin u cachované instance
-                // ignoruje nové parametry. U ankety i přílohu — obrázků je pod jedním id víc.
-                viewModel = koinViewModel(
-                    key = "media-${route.chatId}-${route.messageId}-${route.pollMedia}-${route.profilePhotos}-${route.articleMedia}-${route.storyId}-${route.sponsored}",
-                    parameters = {
-                        parametersOf(
-                            route.chatId,
-                            route.messageId,
-                            route.pollMedia,
-                            route.profilePhotos,
-                            route.articleMedia,
-                            route.storyId,
-                            route.sponsored,
-                        )
-                    },
-                ),
-                // Profilovky vlastního účtu se otevírají z Nastavení, všechno ostatní z Chatů.
-                onBack = { chatsStack.pop(route) || settingsStack.pop(route) },
-                onForward = { messageId ->
-                    chatsStack.add(ForwardRoute(slot, route.chatId, listOf(messageId)))
-                },
-                // Samolepka z fotky: nad prohlížeč, zpět z ní vede k fotce.
-                onMakeSticker = { path, width, height ->
-                    val stack = if (chatsStack.lastOrNull() == route) chatsStack else settingsStack
-                    stack.add(StickerComposerRoute(slot, path, width, height))
-                },
-                // Odpovědět jde jen tehdy, když prohlížeč leží přímo nad konverzací téhož chatu:
-                // z profilu (mřížka médií) nebo ankety by nebylo kam se vrátit.
-                onReply = conversationBelow(chatsStack, route)?.let { chatId ->
-                    { messageId: Long ->
-                        replyRequests.request(chatId, messageId)
-                        chatsStack.pop(route)
-                    }
-                },
-                startSeconds = route.startSeconds,
-                // Návrat z okénka obrazu v obraze (desktop): prohlížeč znovu, na téže zprávě v čase.
-                // Příběh a reklama ne — příběh má vlastní prohlížeč a reklamu otevírá jen konverzace.
-                onReopenAt = if (route.storyId == NO_STORY && !route.sponsored) {
-                    val stack = if (chatsStack.lastOrNull() == route) chatsStack else settingsStack
-                    { messageId: Long, seconds: Int -> stack.add(route.copy(messageId = messageId, startSeconds = seconds)) }
-                } else {
-                    null
-                },
-                // Video reklamy se otevírá jen z konverzace, takže je pod prohlížečem a odkaz otevře ona.
-                onOpenSponsoredLink = { url ->
-                    sponsoredLinks.request(route.chatId, url)
-                    chatsStack.pop(route)
-                },
-                // Jen média ze zpráv chatu: profilovky, příběh a reklama zprávou nejsou, příloha
-                // ankety a článku se otvírá z té zprávy a stránky nesou její id.
-                onShowInChat = if (route.showsChatMessages) {
-                    { messageId: Long -> chatsStack.showInChat(route, messageId, jumpRequests) }
-                } else {
-                    null
-                },
-                onShowAllMedia = if (route.showsChatMessages) {
-                    { chatsStack.showAllMedia(route, tabRequests) }
-                } else {
-                    null
-                },
-                // Rozkoukaná videa otevírají zprávu znovu, takže jen média ze zpráv chatu.
-                positionSource = if (route.showsChatMessages) {
-                    { messageId: Long -> continueWatching.sourceFor(route.chatId, messageId) }
-                } else {
-                    null
-                },
-            )
-        }
-    }
-
-    /*
-     * Prohlížeč příběhů. Stejně jako prohlížeč médií bez metadat list-detail scény, takže ho
-     * `NavDisplay` vykreslí přes celou plochu i na širokém rozvržení.
-     */
-    entry<StoryComposerRoute>(metadata = Panes.ownSurface()) { route ->
-        StoryComposerScreen(
-            viewModel = koinViewModel(
-                key = "story-composer-${route.path}-${route.editStoryId}-${route.editCoverOnly}",
-                parameters = {
-                    val edit = route.editStoryId?.let { id ->
-                        route.editPosterChatId?.let { poster -> StoryEditTarget(poster, id, route.editCaption, coverOnly = route.editCoverOnly) }
-                    }
-                    parametersOf(route.path, route.video, edit)
-                },
-            ),
-            onBack = { chatsStack.pop(route) },
-            onPosted = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<VideoChatRoute>(metadata = Panes.ownSurface()) { route ->
-        VideoChatScreen(
-            viewModel = koinViewModel(
-                key = "video-chat-${route.groupCallId}",
-                parameters = { parametersOf(route.chatId, route.groupCallId) },
-            ),
-            onBack = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<StickerComposerRoute>(metadata = Panes.ownSurface()) { route ->
-        StickerComposerScreen(
-            viewModel = koinViewModel(
-                key = "sticker-composer-${route.path}",
-                parameters = { parametersOf(route.path, route.width, route.height, route.targetSetId) },
-            ),
-            onBack = { chatsStack.pop(route) || settingsStack.pop(route) },
-        )
-    }
-
-    entry<StoriesRoute>(metadata = Panes.ownSurface()) { route ->
-        val slot = LocalAccount.current.slot
-        StoriesScreen(
-            // Klíč s autorem ze stejného důvodu jako u prohlížeče médií (cachovaný ViewModel).
-            viewModel = koinViewModel(
-                key = "stories-${route.chatId}-${route.storyIds.hashCode()}-${route.startStoryId}",
-                parameters = { parametersOf(route.chatId, route.storyIds, route.startStoryId) },
-            ),
-            onBack = { chatsStack.pop(route) },
-            onForward = { posterChatId, storyId -> chatsStack.add(ForwardRoute(slot, posterChatId, emptyList(), storyId)) },
-            onReplaceMedia = { target, path, video ->
-                chatsStack.add(
-                    StoryComposerRoute(slot, 
-                        path = path,
-                        video = video,
-                        editPosterChatId = target.posterChatId,
-                        editStoryId = target.storyId,
-                        editCaption = target.caption,
-                        editCoverOnly = target.coverOnly,
-                    ),
-                )
-            },
-        )
-    }
-
-    /*
-     * Výběr cílového chatu. Po přeposlání se výběr ze zásobníku zahodí a otevře
-     * se cílový chat — uživatel tak skončí tam, kam zprávu poslal, a zpět ho
-     * vrátí do původní konverzace.
-     */
-    // Mini aplikace bota. Odkaz na chat z ní zavře ji a otevře chat nad konverzací pod ní.
-    entry<WebAppRoute>(metadata = Panes.ownSurface()) { route ->
-        val slot = LocalAccount.current.slot
-        WebAppScreen(
-            viewModel = koinViewModel(
-                key = "web-app-${route.chatId}-${route.botUserId}-${route.url.hashCode()}-${route.main}-${route.shortName}-" +
-                    "${route.startParameter}-${route.guardQueryId}",
-                parameters = {
-                    parametersOf(
-                        route.chatId, route.botUserId, route.url, route.launch, route.keyboardButtonText,
-                        route.main, route.startParameter, route.shortName, route.guardQueryId,
-                    )
-                },
-            ),
-            onClose = { chatsStack.pop(route) },
-            onOpenChat = { target ->
-                chatsStack.pop(route)
-                chatsStack.openTarget(slot, target, archive = route.archive)
-            },
-            onOpenProfile = { chatId ->
-                chatsStack.pop(route)
-                chatsStack.add(ChatProfileRoute(slot, chatId, archive = route.archive))
-            },
-        )
-    }
-
     // Nová anketa. Po odeslání odejde — pod ní je konverzace, do které anketa přibyla.
     entry<PollComposerRoute> { route ->
         val mode = when {
@@ -1393,6 +1182,11 @@ private fun shellEntryProvider(
         )
     }
 
+    /*
+     * Výběr cílového chatu. Po přeposlání se výběr ze zásobníku zahodí a otevře
+     * se cílový chat — uživatel tak skončí tam, kam zprávu poslal, a zpět ho
+     * vrátí do původní konverzace.
+     */
     entry<ForwardRoute> { route ->
         val slot = LocalAccount.current.slot
         ForwardScreen(
@@ -1782,66 +1576,6 @@ private fun BotShareRoute.usersRequest() = BotUsersRequest(buttonId, bots, maxQu
 
 private fun BotShareRoute.chatRequest() =
     BotChatRequest(buttonId, channel, forum, botIsMember, botAdministrator).takeUnless { users }
-
-/**
- * Zobrazit zprávu [messageId] z prohlížeče [route] v konverzaci: prohlížeč se zavře a konverzace
- * skočí na zprávu (`ConversationJumpRequests`, stejně jako záložka v profilu). Prohlížeč otevřený
- * z mřížky médií v profilu zavře i profil — konverzace leží pod ním. Bez konverzace toho chatu
- * nahoře se otevře rovnou na zprávě, v archivní větvi archivní.
- */
-internal fun MutableList<NavKey>.showInChat(route: MediaRoute, messageId: Long, jumps: ConversationJumpRequests) {
-    if (!pop(route)) return
-    val below = lastOrNull()
-    val archive = (below as? ChatProfileRoute)?.archive == true
-    val profileBelow = (below as? ChatProfileRoute)?.chatId == route.chatId
-    if (profileBelow && below?.belongsTo(route.slot) == true) {
-        pop(below)
-    }
-    jumps.request(route.chatId, messageId)
-    when {
-        isOpenConversation(route.slot, route.chatId) || isOpenConversation(route.slot, route.chatId, archive = true) -> Unit
-        else -> add(ConversationRoute(route.slot, route.chatId, messageId, archive = archive))
-    }
-}
-
-/**
- * Všechna média chatu z prohlížeče [route]: prohlížeč se zavře a profil chatu se ukáže na
- * záložce Média (`ProfileTabRequests`). Otevřel-li se prohlížeč z mřížky v profilu, profil pod
- * ním už je; jinak se nad konverzaci přidá (na široké ploše jako panel vedle ní), nad archivní
- * konverzací archivní.
- */
-internal fun MutableList<NavKey>.showAllMedia(route: MediaRoute, tabs: ProfileTabRequests) {
-    if (!pop(route)) return
-    tabs.request(route.chatId, SharedMediaKind.Media)
-    when (val below = lastOrNull()?.takeIf { it.belongsTo(route.slot) }) {
-        is ChatProfileRoute -> if (below.chatId == route.chatId) return
-        is ConversationRoute -> if (below.archive && below.chatId == route.chatId) {
-            add(ChatProfileRoute(route.slot, route.chatId, archive = true))
-            return
-        }
-        else -> Unit
-    }
-    add(ChatProfileRoute(route.slot, route.chatId))
-}
-
-/** Stránky prohlížeče jsou zprávy chatu [MediaRoute.chatId] — jde na ně skočit v konverzaci. */
-internal val MediaRoute.showsChatMessages: Boolean
-    get() = !profilePhotos && storyId == NO_STORY && !sponsored &&
-        pollMedia == NO_POLL_MEDIA && articleMedia == NO_ARTICLE_MEDIA
-
-/**
- * Chat konverzace, která leží v zásobníku přímo pod prohlížečem [route], je-li to konverzace
- * téhož chatu (hlavní seznam i archiv); jinak `null`. Pod prohlížečem otevřeným z profilu leží
- * profil a odpověď by neměla kam dopadnout.
- */
-private fun conversationBelow(stack: List<NavKey>, route: MediaRoute): Long? {
-    val index = stack.lastIndexOf(route)
-    val chatId = when (val below = stack.getOrNull(index - 1)) {
-        is ConversationRoute -> below.chatId
-        else -> null
-    }
-    return chatId?.takeIf { it == route.chatId && !route.fromSharedMedia && route.pollMedia == NO_POLL_MEDIA }
-}
 
 /** Obrazovky, které se vrší nad sekci Nastavení: úprava profilu, blokovaní, dvoufázové ověření, složky chatů. */
 private fun NavKey?.isOverSettingsSection(): Boolean =

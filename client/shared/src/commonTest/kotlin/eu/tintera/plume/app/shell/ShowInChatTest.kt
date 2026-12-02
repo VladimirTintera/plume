@@ -1,5 +1,6 @@
 package eu.tintera.plume.app.shell
 
+import eu.tintera.plume.core.navigation.showsChatMessages
 import eu.tintera.plume.core.accounts.AccountSlot
 import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.navigation.ChatProfileRoute
@@ -18,18 +19,16 @@ private val slot = AccountSlot.Primary
 /** „Zobrazit v chatu" z prohlížeče médií ([showInChat]): co se zavře a kam se skočí. */
 class ShowInChatTest {
 
-    private val jumps = ConversationJumpRequests()
-
     /** Prohlížeč nad konverzací: zavře se a konverzace pod ním skočí na zprávu. */
     @Test
     fun nadKonverzaciSkociVNi() {
         val media = MediaRoute(slot, chatId = 7, messageId = 10)
         val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7), media)
 
-        stack.showInChat(media, messageId = 42, jumps)
+        val shown = stack.showMessageInChat(media, messageId = 42)
 
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7)), stack)
-        assertEquals(7L to JumpTarget.Message(42L), jumps.target.value)
+        assertTrue(shown)
     }
 
     /** Z mřížky médií v profilu se zavře i profil — konverzace leží pod ním. */
@@ -38,10 +37,10 @@ class ShowInChatTest {
         val media = MediaRoute(slot, chatId = 7, messageId = 10, fromSharedMedia = true)
         val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7), ChatProfileRoute(slot, 7), media)
 
-        stack.showInChat(media, messageId = 42, jumps)
+        val shown = stack.showMessageInChat(media, messageId = 42)
 
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7)), stack)
-        assertEquals(7L to JumpTarget.Message(42L), jumps.target.value)
+        assertTrue(shown)
     }
 
     /** Bez konverzace toho chatu (profil otevřený ze skupiny) se otevře rovnou na zprávě. */
@@ -50,7 +49,7 @@ class ShowInChatTest {
         val media = MediaRoute(slot, chatId = 7, messageId = 10, fromSharedMedia = true)
         val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(slot, 3), ChatProfileRoute(slot, 7), media)
 
-        stack.showInChat(media, messageId = 42, jumps)
+        val shown = stack.showMessageInChat(media, messageId = 42)
 
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 3), ConversationRoute(slot, 7, messageId = 42)), stack)
     }
@@ -61,7 +60,7 @@ class ShowInChatTest {
         val media = MediaRoute(slot, chatId = 7, messageId = 10, fromSharedMedia = true)
         val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7, archive = true), ChatProfileRoute(slot, 7, archive = true), media)
 
-        stack.showInChat(media, messageId = 42, jumps)
+        val shown = stack.showMessageInChat(media, messageId = 42)
 
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7, archive = true)), stack)
     }
@@ -72,10 +71,10 @@ class ShowInChatTest {
         val media = MediaRoute(slot, chatId = 7, messageId = 10)
         val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7))
 
-        stack.showInChat(media, messageId = 42, jumps)
+        val shown = stack.showMessageInChat(media, messageId = 42)
 
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7)), stack)
-        assertEquals(null, jumps.target.value)
+        assertFalse(shown)
     }
 
     @Test

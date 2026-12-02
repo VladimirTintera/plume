@@ -13,7 +13,7 @@ client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStoryReposit
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlTelegramSession.kt 773
 client/shared/src/androidMain/kotlin/eu/tintera/plume/core/notifications/NotificationPresenter.android.kt 1141
 client/shared/src/androidMain/kotlin/eu/tintera/plume/core/ui/AttachmentPicker.android.kt 717
-client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/AppShell.kt 1865
+client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/AppShell.kt 1599
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/navigation/Routes.kt 827
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/settings/AppSettings.kt 1821
 client/shared/src/commonMain/kotlin/eu/tintera/plume/di/AppModule.kt 1073

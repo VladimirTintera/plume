@@ -10,6 +10,7 @@ import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
 import eu.tintera.plume.core.navigation.SavedTopicsRoute
+import eu.tintera.plume.core.navigation.MediaRoute
 import eu.tintera.plume.core.navigation.SheetRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
 import eu.tintera.plume.core.telegram.AppScreen
@@ -29,6 +30,8 @@ internal expect fun EntryProviderScope<NavKey>.chatsEntries(scope: ChatsEntrySco
  */
 internal class ShellChatsEntryScope(
     private val stack: MutableList<NavKey>,
+    /** Zásobník Nastavení: leží v něm prohlížeč profilových fotek vlastního účtu a samolepka z nich. */
+    private val settingsStack: MutableList<NavKey>,
     private val navigation: AppNavigation,
     /** Konverzace vedle seznamu (dva panely a víc). */
     private val twoPane: Boolean,
@@ -36,7 +39,7 @@ internal class ShellChatsEntryScope(
     private val wide: Boolean,
 ) : ChatsEntryScope {
     override fun back(route: NavKey) {
-        stack.pop(route)
+        stack.pop(route) || settingsStack.pop(route)
     }
 
     override fun open(route: NavKey) = stack.addOnce(route)
@@ -45,11 +48,14 @@ internal class ShellChatsEntryScope(
 
     override fun chatUpgraded(slot: AccountSlot, old: Long, new: Long) = stack.replaceUpgradedChat(slot, old, new)
 
-    override fun openMessage(slot: AccountSlot, chatId: Long, messageId: Long, archive: Boolean) =
-        stack.openTarget(slot, ChatTarget(chatId, messageId), archive)
+    override fun openTarget(slot: AccountSlot, target: ChatTarget, archive: Boolean) = stack.openTarget(slot, target, archive)
 
     override fun push(route: NavKey) {
         stack.add(route)
+    }
+
+    override fun pushAbove(route: NavKey, next: NavKey) {
+        (if (stack.lastOrNull() == route) stack else settingsStack).add(next)
     }
 
     override fun replace(route: NavKey, replacement: NavKey) = stack.replaceRoute(route, replacement)
@@ -129,6 +135,12 @@ internal class ShellChatsEntryScope(
     override fun standsOnDetail(route: NavKey): Boolean = stack.standsOnDetail(route)
 
     override fun standsOnOwnConversation(route: NavKey): Boolean = stack.standsOnOwnConversation(route)
+
+    override fun conversationBelow(route: MediaRoute): Long? = stack.conversationBelow(route)
+
+    override fun showMessageInChat(route: MediaRoute, messageId: Long): Boolean = stack.showMessageInChat(route, messageId)
+
+    override fun showAllMedia(route: MediaRoute): Boolean = stack.showAllMedia(route)
 }
 
 /** Klíč scény archivu: archiv je samostatná list-detail scéna vedle hlavního seznamu. */
