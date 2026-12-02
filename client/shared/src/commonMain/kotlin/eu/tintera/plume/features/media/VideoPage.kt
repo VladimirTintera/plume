@@ -136,9 +136,6 @@ import eu.tintera.plume.core.ui.animateMorph
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -535,20 +532,8 @@ internal fun VideoPage(
     var ended by remember { mutableStateOf(false) }
     // Přehrávač skončil chybou (zmizelý soubor, nečitelná data): nehraje, ať tvrdí UI cokoli.
     var failed by remember { mutableStateOf(false) }
-    // Během tažení posuvníku se ukazuje místo pod prstem, ne kde přehrávač zrovna je.
-    var seekingFraction by remember { mutableStateOf<Float?>(null) }
-    /*
-     * Přehrávač je v režimu přetáčení ([VideoPlayer.setScrubbing]) — obraz jde za prstem. Stav
-     * stránky, ne posuvníku: kdyby posuvník zmizel uprostřed tahu, puštění se neohlásí a režim
-     * by zůstal zapnutý — přehrávání potlačené, ikona na pauze a obraz stojí (viděno na emulátoru).
-     */
-    var scrubbing by remember { mutableStateOf(false) }
-    fun endScrubbing() {
-        if (scrubbing) {
-            player.setScrubbing(false)
-            scrubbing = false
-        }
-    }
+    // Tah po posuvníku (místo pod prstem, režim přetáčení) — stav stránky, viz VideoSeekState.
+    val seek = remember(player) { VideoSeekState(player) }
     /*
      * Poměr stran podle přehrávače (poměr pixelu, otočení), jakmile ho zná; do té doby z rozměrů
      * ve zprávě. Ty uvádí odesílatel a u videa s nečtvercovými pixely jsou to uložené rozměry:
@@ -646,7 +631,7 @@ internal fun VideoPage(
     // Otevřená nabídka kvality drží ovládání na očích — se schovanou lištou by zmizela i ona.
     var qualityMenuOpen by remember { mutableStateOf(false) }
     // Ani během tahu posuvníkem: lišta by zmizela pod prstem i s posuvníkem.
-    val seeking = seekingFraction != null
+    val seeking = seek.fraction != null
     LaunchedEffect(controlsVisible, playing, qualityMenuOpen, seeking) {
         if (controlsVisible && playing && !qualityMenuOpen && !seeking) {
             delay(CONTROLS_HIDE_MS)
@@ -1120,87 +1105,18 @@ internal fun VideoPage(
                             )
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
-                        val fraction = seekingFraction
-                            ?: if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
                         // Kolik je staženo — dřív zvláštní kroužek v rohu karty, teď na dráze posuvníku.
                         val buffered = bufferedSpan(file)
-                        val haptics = LocalHapticFeedback.current
-                        // Tahem se tiká po dílcích, ne po pixelech — jako po sloupcích waveformu hlasovky.
-                        var tickedStep by remember { mutableIntStateOf(-1) }
                         val seekBar: @Composable RowScope.() -> Unit = {
-                            // Posuvník zmizel uprostřed tahu (lišta se schovala, stránka odjela):
-                            // tah skončil bez puštění, přehrávač se musí z přetáčení vrátit.
-                            DisposableEffect(Unit) {
-                                onDispose {
-                                    endScrubbing()
-                                    seekingFraction = null
-                                }
-                            }
-                            Text(
-                                text = formatDuration(((fraction * durationMs) / 1000).toInt()),
-                                style = MaterialTheme.typography.labelMedium.tabularNumbers(),
-                                color = Color.White,
-                            )
-                            // Vlastní dráhu bere jen varianta se stavem (od material3 1.13 už ne ta
-                            // s `value`); stav se srovná s polohou videu stejně, jako to ta s `value` dělá uvnitř.
-                            val sliderState = remember { SliderState(fraction) }
-                            sliderState.value = fraction
-                            Slider(
-                                state = sliderState,
-                                onValueChange = {
-                                    seekingFraction = it
-                                    controlsVisible = true
-                                    val step = (it * VIDEO_SEEK_STEPS).toInt().coerceIn(0, VIDEO_SEEK_STEPS - 1)
-                                    if (step != tickedStep) {
-                                        if (tickedStep >= 0) haptics.tick()
-                                        tickedStep = step
-                                    }
-                                    /*
-                                     * Bez storyboardu ukazuje snímek pod prstem samo video: přehrávač
-                                     * skáče za prstem. Jen ve staženém úseku — mimo něj by si zdroj
-                                     * přesunul stahování na místo, přes které prst jen přejíždí,
-                                     * a obraz by stejně čekal na data. Tam zůstane poslední snímek.
-                                     */
-                                    if (videoLiveScrubSupported && board == null && loaded && !failed &&
-                                        buffered != null && it in buffered
-                                    ) {
-                                        if (!scrubbing) {
-                                            player.setScrubbing(true)
-                                            scrubbing = true
-                                        }
-                                        player.seekTo((it * durationMs).toLong())
-                                    }
-                                },
-                                onValueChangeFinished = {
-                                    seekingFraction?.let { player.seekTo((it * durationMs).toLong()) }
-                                    endScrubbing()
-                                    seekingFraction = null
-                                    ended = false
-                                    tickedStep = -1
-                                },
-                                colors = SliderDefaults.colors(
-                                    thumbColor = Color.White,
-                                    activeTrackColor = Color.White,
-                                    inactiveTrackColor = Color.White.copy(alpha = 0.35f),
-                                ),
-                                /*
-                                 * Dráha se vlní, dokud video hraje, a po pozastavení i během tahu se
-                                 * narovná — tentýž význam jako vlnka hrající hlasovky („teď zní", viz
-                                 * `docs/poznatky/prohlizec-medii.md`, „Video"). Přechod amplitudy animuje indikátor sám.
-                                 */
-                                track = { sliderState ->
-                                    VideoSeekTrack(
-                                        progress = { sliderState.value },
-                                        buffered = buffered,
-                                        wavy = playing && seekingFraction == null,
-                                    )
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = formatDuration((durationMs / 1000).toInt()),
-                                style = MaterialTheme.typography.labelMedium.tabularNumbers(),
-                                color = Color.White,
+                            VideoSeekBar(
+                                seek = seek,
+                                positionMs = positionMs,
+                                durationMs = durationMs,
+                                buffered = buffered,
+                                liveScrub = videoLiveScrubSupported && board == null && loaded && !failed,
+                                playing = playing,
+                                onDrag = { controlsVisible = true },
+                                onFinished = { ended = false },
                             )
                         }
                         val extras: @Composable RowScope.() -> Unit = {
@@ -1264,7 +1180,7 @@ internal fun VideoPage(
                              * Při tahu po posuvníku snímek z místa pod prstem (storyboard od serveru).
                              * Jede nad posuvníkem s prstem a u okrajů se zastaví, aby nevyjel z karty.
                              */
-                            val seeking = seekingFraction
+                            val seeking = seek.fraction
                             if (board != null && seeking != null) {
                                 val thumbWidth = STORYBOARD_THUMB_WIDTH.coerceAtMost(width)
                                 StoryboardThumb(
@@ -1795,9 +1711,6 @@ private val BRIGHTNESS_BAR_WIDTH = 96.dp
 /** Šířka náhledu snímku nad posuvníkem; výška podle dlaždice. */
 private val STORYBOARD_THUMB_WIDTH = 160.dp
 private const val CONTROLS_HIDE_MS = 3000L
-
-/** Na kolik dílků se posuvník videa dělí, když tiká haptika (po pětinách procenta by bzučel). */
-private const val VIDEO_SEEK_STEPS = 20
 
 /**
  * Od jaké šířky stránky se posuvník vejde do jednoho řádku s časy a tlačítky. Časy, rychlost,
