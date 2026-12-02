@@ -2,6 +2,7 @@ package eu.tintera.plume.features.statistics
 
 import androidx.compose.runtime.Composable
 import eu.tintera.plume.core.navigation.ChatStatisticsRoute
+import eu.tintera.plume.core.navigation.ChatTarget
 import eu.tintera.plume.core.navigation.ChatsEntryScope
 import eu.tintera.plume.core.navigation.EntryPane
 import eu.tintera.plume.core.navigation.PostStatisticsRoute
@@ -29,6 +30,6 @@ internal fun ChatsEntryScope.PostStatisticsEntry(route: PostStatisticsRoute) {
             parameters = { parametersOf(route.chatId, route.messageId) },
         ),
         onBack = { back(route) },
-        onOpenMessage = { chatId, messageId -> openMessage(route.slot, chatId, messageId, archive = route.archive) },
+        onOpenMessage = { chatId, messageId -> openTarget(route.slot, ChatTarget(chatId, messageId), archive = route.archive) },
     )
 }

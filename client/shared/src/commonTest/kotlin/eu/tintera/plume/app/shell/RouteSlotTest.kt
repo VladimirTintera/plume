@@ -98,7 +98,7 @@ class RouteSlotTest {
     fun prohlizecVraciKonverzaciSvehoUctu() {
         val media = MediaRoute(other, chatId = 7, messageId = 10)
         val stack = mutableListOf<NavKey>(ChatsRoute, media)
-        stack.showInChat(media, messageId = 10, jumps = ConversationJumpRequests())
+        stack.showMessageInChat(media, messageId = 10)
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(other, 7, 10)), stack)
     }
 
@@ -106,7 +106,7 @@ class RouteSlotTest {
     fun vsechnaMediaVeProfiluSvehoUctu() {
         val media = MediaRoute(other, chatId = 7, messageId = 10)
         val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(other, 7, archive = true), media)
-        stack.showAllMedia(media, ProfileTabRequests())
+        stack.showAllMedia(media)
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(other, 7, archive = true), ChatProfileRoute(other, 7, archive = true)), stack)
     }
 }

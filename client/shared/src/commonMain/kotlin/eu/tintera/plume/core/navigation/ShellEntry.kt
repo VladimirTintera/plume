@@ -55,7 +55,11 @@ enum class EntryPane { None, List, Detail, Extra }
  * jedna obrazovka.
  */
 interface ChatsEntryScope {
-    /** Zpět z [route]: odebere SVOU položku, ať v zásobníku leží kdekoli (viz `pop`). */
+    /**
+     * Zpět z [route]: odebere SVOU položku, ať v zásobníku leží kdekoli (viz `pop`). Prohlížeč
+     * a tvorba samolepky leží i v zásobníku Nastavení (profilové fotky vlastního účtu) — odebere
+     * se z toho, kde je.
+     */
     fun back(route: NavKey)
 
     /** Otevře [route] navrch; je-li tam už, nic (dvojí ťuknutí obrazovku nezdvojí). */
@@ -67,11 +71,17 @@ interface ChatsEntryScope {
     /** Základní skupina [old] se převedla na supergroupu [new] s jiným id. */
     fun chatUpgraded(slot: AccountSlot, old: Long, new: Long)
 
-    /** Zpráva [messageId] chatu [chatId] nad touto obrazovkou, ve větvi [archive]. */
-    fun openMessage(slot: AccountSlot, chatId: Long, messageId: Long, archive: Boolean)
+    /**
+     * Chat [target] nad touto obrazovkou ve větvi [archive]: zpráva, vlákno, téma, nebo seznam
+     * témat (`openTarget` v `ChatsStack.kt`).
+     */
+    fun openTarget(slot: AccountSlot, target: ChatTarget, archive: Boolean)
 
     /** Přidá [route] navrch vždycky, i když je tam už stejná (prohlížeč, profil člena). */
     fun push(route: NavKey)
+
+    /** Přidá [next] do zásobníku, kde je navrchu [route] (Chaty, nebo Nastavení). */
+    fun pushAbove(route: NavKey, next: NavKey)
 
     /** [route] nahradí [replacement] na témže místě zásobníku; co leží pod ní, zůstane. */
     fun replace(route: NavKey, replacement: NavKey)
@@ -159,6 +169,21 @@ interface ChatsEntryScope {
 
     /** Stojí profil [route] přímo nad konverzací s CELÝM týmž chatem (pak nabídka patří konverzaci)? */
     fun standsOnOwnConversation(route: NavKey): Boolean
+
+    /** Chat konverzace přímo pod prohlížečem [route], je-li to konverzace téhož chatu; jinak `null`. */
+    fun conversationBelow(route: MediaRoute): Long?
+
+    /**
+     * „Zobrazit v chatu": prohlížeč se zavře a konverzace pod ním (nebo nová) se ukáže. `true` =
+     * zavřel se; pak obrazovka požádá o skok na zprávu (`ConversationJumpRequests`).
+     */
+    fun showMessageInChat(route: MediaRoute, messageId: Long): Boolean
+
+    /**
+     * „Všechna média": prohlížeč se zavře a ukáže se profil chatu. `true` = zavřel se; pak obrazovka
+     * požádá o záložku Média (`ProfileTabRequests`).
+     */
+    fun showAllMedia(route: MediaRoute): Boolean
 }
 
 /**

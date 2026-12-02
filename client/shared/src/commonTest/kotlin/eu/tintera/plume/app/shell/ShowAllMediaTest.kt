@@ -10,6 +10,8 @@ import eu.tintera.plume.core.telegram.SharedMediaKind
 import eu.tintera.plume.features.profile.ProfileTabRequests
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private val slot = AccountSlot.Primary
 
@@ -24,10 +26,10 @@ class ShowAllMediaTest {
         val media = MediaRoute(slot, chatId = 7, messageId = 10)
         val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7), media)
 
-        stack.showAllMedia(media, tabs)
+        val shown = stack.showAllMedia(media)
 
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7), ChatProfileRoute(slot, 7)), stack)
-        assertEquals(7L to SharedMediaKind.Media, tabs.target.value)
+        assertTrue(shown)
     }
 
     /** Z mřížky v profilu: profil pod prohlížečem už je, žádný druhý nepřibude. */
@@ -36,10 +38,10 @@ class ShowAllMediaTest {
         val media = MediaRoute(slot, chatId = 7, messageId = 10, fromSharedMedia = true)
         val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7), ChatProfileRoute(slot, 7), media)
 
-        stack.showAllMedia(media, tabs)
+        val shown = stack.showAllMedia(media)
 
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7), ChatProfileRoute(slot, 7)), stack)
-        assertEquals(7L to SharedMediaKind.Media, tabs.target.value)
+        assertTrue(shown)
     }
 
     @Test
@@ -47,7 +49,7 @@ class ShowAllMediaTest {
         val media = MediaRoute(slot, chatId = 7, messageId = 10)
         val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7, archive = true), media)
 
-        stack.showAllMedia(media, tabs)
+        val shown = stack.showAllMedia(media)
 
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7, archive = true), ChatProfileRoute(slot, 7, archive = true)), stack)
     }
@@ -58,10 +60,10 @@ class ShowAllMediaTest {
         val media = MediaRoute(slot, chatId = 7, messageId = 10)
         val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7))
 
-        stack.showAllMedia(media, tabs)
+        val shown = stack.showAllMedia(media)
 
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7)), stack)
-        assertEquals(null, tabs.target.value)
+        assertFalse(shown)
     }
 
     /** Požadavek vyřídí jen profil téhož chatu. */

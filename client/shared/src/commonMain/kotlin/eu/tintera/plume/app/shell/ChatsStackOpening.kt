@@ -1,5 +1,7 @@
 package eu.tintera.plume.app.shell
 
+import eu.tintera.plume.core.telegram.NO_POLL_MEDIA
+import eu.tintera.plume.core.navigation.MediaRoute
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import androidx.navigation3.runtime.NavKey
@@ -129,4 +131,61 @@ internal fun MutableList<NavKey>.openMessageFromProfile(
 internal fun MutableList<NavKey>.showMessageBelowProfile(slot: AccountSlot, chatId: Long, messageId: Long, archive: Boolean) {
     pop(ChatProfileRoute(slot, chatId, archive = archive))
     if (!isOpenConversation(slot, chatId, archive)) add(ConversationRoute(slot, chatId, messageId, archive = archive))
+}
+
+/**
+ * Zobrazit zprávu [messageId] z prohlížeče [route] v konverzaci: prohlížeč se zavře a konverzace
+ * skočí na zprávu — o skok (`ConversationJumpRequests`, stejně jako záložka v profilu) požádá
+ * volající, když vrátí `true` (prohlížeč byl v zásobníku a zavřel se). Prohlížeč otevřený
+ * z mřížky médií v profilu zavře i profil — konverzace leží pod ním. Bez konverzace toho chatu
+ * nahoře se otevře rovnou na zprávě, v archivní větvi archivní.
+ */
+internal fun MutableList<NavKey>.showMessageInChat(route: MediaRoute, messageId: Long): Boolean {
+    if (!pop(route)) return false
+    val below = lastOrNull()
+    val archive = (below as? ChatProfileRoute)?.archive == true
+    val profileBelow = (below as? ChatProfileRoute)?.chatId == route.chatId
+    if (profileBelow && below?.belongsTo(route.slot) == true) {
+        pop(below)
+    }
+    when {
+        isOpenConversation(route.slot, route.chatId) || isOpenConversation(route.slot, route.chatId, archive = true) -> Unit
+        else -> add(ConversationRoute(route.slot, route.chatId, messageId, archive = archive))
+    }
+    return true
+}
+
+/**
+ * Všechna média chatu z prohlížeče [route]: prohlížeč se zavře a profil chatu se ukáže na
+ * záložce Média — o záložku (`ProfileTabRequests`) požádá volající, když vrátí `true`. Otevřel-li se prohlížeč z mřížky v profilu, profil pod
+ * ním už je; jinak se nad konverzaci přidá (na široké ploše jako panel vedle ní), nad archivní
+ * konverzací archivní.
+ */
+internal fun MutableList<NavKey>.showAllMedia(route: MediaRoute): Boolean {
+    if (!pop(route)) return false
+    when (val below = lastOrNull()?.takeIf { it.belongsTo(route.slot) }) {
+        is ChatProfileRoute -> if (below.chatId == route.chatId) return true
+        is ConversationRoute -> if (below.archive && below.chatId == route.chatId) {
+            add(ChatProfileRoute(route.slot, route.chatId, archive = true))
+            return true
+        }
+        else -> Unit
+    }
+    add(ChatProfileRoute(route.slot, route.chatId))
+    return true
+}
+
+
+/**
+ * Chat konverzace, která leží v zásobníku přímo pod prohlížečem [route], je-li to konverzace
+ * téhož chatu (hlavní seznam i archiv); jinak `null`. Pod prohlížečem otevřeným z profilu leží
+ * profil a odpověď by neměla kam dopadnout.
+ */
+internal fun List<NavKey>.conversationBelow(route: MediaRoute): Long? {
+    val index = lastIndexOf(route)
+    val chatId = when (val below = getOrNull(index - 1)) {
+        is ConversationRoute -> below.chatId
+        else -> null
+    }
+    return chatId?.takeIf { it == route.chatId && !route.fromSharedMedia && route.pollMedia == NO_POLL_MEDIA }
 }
