@@ -296,9 +296,9 @@ private fun ColumnScope.StatusContent(viewModel: TwoStepViewModel, state: TwoSte
     // Bloky zaoblených řádků jako skupiny sekcí Nastavení; vypnutí je nevratné, má blok vlastní.
     GroupedColumn(Modifier.fillMaxWidth()) {
         if (status.hint.isNotBlank()) {
-            InfoRow(stringResource(Res.string.settings_two_step_hint_row, status.hint))
+            TwoStepNoteRow(stringResource(Res.string.settings_two_step_hint_row, status.hint))
         }
-        InfoRow(
+        TwoStepNoteRow(
             stringResource(if (status.hasRecoveryEmail) Res.string.settings_two_step_email_set else Res.string.settings_two_step_email_none),
         )
     }
@@ -358,7 +358,7 @@ private fun NoticeCard(
 }
 
 @Composable
-private fun InfoRow(text: String) {
+private fun TwoStepNoteRow(text: String) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     ) { Text(text, style = MaterialTheme.typography.bodyMedium) }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -106,15 +105,15 @@ fun MessageInfoSheet(
                     AuthorRow(author, onClick = { onOpenAuthor(author.id) })
                 }
 
-                InfoRow(stringResource(Res.string.message_info_sent), info.sentAt.fullTime())
+                MessageInfoField(stringResource(Res.string.message_info_sent), info.sentAt.fullTime())
 
                 info.editedAt?.let { edited ->
-                    InfoRow(stringResource(Res.string.message_info_edited), edited.fullTime())
+                    MessageInfoField(stringResource(Res.string.message_info_edited), edited.fullTime())
                 }
 
                 // Kdy zprávu smaže automatické mazání chatu — jinak zmizí bez varování.
                 sheet.message.autoDeleteAt?.let { at ->
-                    InfoRow(stringResource(Res.string.message_info_auto_delete), at.asUpcomingTime())
+                    MessageInfoField(stringResource(Res.string.message_info_auto_delete), at.asUpcomingTime())
                 }
 
                 /*
@@ -124,21 +123,21 @@ fun MessageInfoSheet(
                  */
                 when (val read = info.readState) {
                     is MessageReadState.Read ->
-                        InfoRow(stringResource(Res.string.message_info_read), read.date.fullTime())
+                        MessageInfoField(stringResource(Res.string.message_info_read), read.date.fullTime())
                     MessageReadState.Unread ->
-                        InfoRow(stringResource(Res.string.message_info_read), stringResource(Res.string.message_info_unread))
+                        MessageInfoField(stringResource(Res.string.message_info_read), stringResource(Res.string.message_info_unread))
                     MessageReadState.TooOld ->
-                        InfoRow(stringResource(Res.string.message_info_read), stringResource(Res.string.message_info_read_too_old))
+                        MessageInfoField(stringResource(Res.string.message_info_read), stringResource(Res.string.message_info_read_too_old))
                     MessageReadState.HiddenByOther ->
-                        InfoRow(stringResource(Res.string.message_info_read), stringResource(Res.string.message_info_read_hidden_by_other))
+                        MessageInfoField(stringResource(Res.string.message_info_read), stringResource(Res.string.message_info_read_hidden_by_other))
                     MessageReadState.HiddenByMe ->
-                        InfoRow(stringResource(Res.string.message_info_read), stringResource(Res.string.message_info_read_hidden_by_me))
+                        MessageInfoField(stringResource(Res.string.message_info_read), stringResource(Res.string.message_info_read_hidden_by_me))
                     MessageReadState.Unavailable -> Unit
                 }
 
                 info.link?.let { link ->
                     // Ťuknutí kopíruje; otevírat odkaz na zprávu, u které uživatel stojí, nedává smysl.
-                    InfoRow(
+                    MessageInfoField(
                         label = stringResource(Res.string.message_info_link),
                         value = link,
                         onClick = { onCopyLink(link) },
@@ -197,7 +196,7 @@ fun MessageInfoSheet(
 
 /** Řádek „popisek / hodnota". S [onClick] se dá ťuknout — dnes jen u odkazu, který se kopíruje. */
 @Composable
-private fun InfoRow(label: String, value: String, onClick: (() -> Unit)? = null) {
+private fun MessageInfoField(label: String, value: String, onClick: (() -> Unit)? = null) {
     Column(
         Modifier
             .fillMaxWidth()

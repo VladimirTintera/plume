@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.ExternalLinkRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +85,6 @@ import eu.tintera.plume.resources.code_24dp
 import eu.tintera.plume.resources.description_24dp
 import eu.tintera.plume.resources.folder_24dp
 import eu.tintera.plume.resources.info_24dp
-import eu.tintera.plume.resources.open_in_new_24dp
 import eu.tintera.plume.resources.plume_logo_24dp
 import eu.tintera.plume.resources.shield_person_24dp
 import eu.tintera.plume.resources.system_update_24dp
@@ -96,7 +96,6 @@ import eu.tintera.plume.resources.update_downloaded_text
 import eu.tintera.plume.resources.update_downloaded_title
 import eu.tintera.plume.resources.update_downloading_title
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
@@ -152,22 +151,39 @@ internal fun AboutSettings(snackbarHostState: SnackbarHostState, onOpenLicenses:
     }
 
     TitledGroup(Res.string.about_open_source) {
-        LinkRow(Res.drawable.code_24dp, Res.string.about_source, SOURCE_LABEL) { urlOpener.open(SOURCE_URL) }
-        LinkRow(Res.drawable.bug_report_24dp, Res.string.about_report_bug, stringResource(Res.string.about_report_bug_summary)) {
-            urlOpener.open(ISSUES_URL)
-        }
+        ExternalLinkRow(
+            title = stringResource(Res.string.about_source),
+            summary = SOURCE_LABEL,
+            icon = Res.drawable.code_24dp,
+            onClick = { urlOpener.open(SOURCE_URL) },
+        )
+        ExternalLinkRow(
+            title = stringResource(Res.string.about_report_bug),
+            summary = stringResource(Res.string.about_report_bug_summary),
+            icon = Res.drawable.bug_report_24dp,
+            onClick = { urlOpener.open(ISSUES_URL) },
+        )
         // Desktop: složka s logem a záznamy o pádech (DesktopLogs), Crashlytics tam není.
         if (appLogsAvailable) {
-            LinkRow(Res.drawable.folder_24dp, Res.string.about_app_logs, stringResource(Res.string.about_app_logs_summary)) {
-                revealAppLogs()
-            }
+            ExternalLinkRow(
+                title = stringResource(Res.string.about_app_logs),
+                summary = stringResource(Res.string.about_app_logs_summary),
+                icon = Res.drawable.folder_24dp,
+                onClick = { revealAppLogs() },
+            )
         }
-        LinkRow(Res.drawable.shield_person_24dp, Res.string.about_privacy, stringResource(Res.string.about_privacy_summary)) {
-            urlOpener.open(PRIVACY_URL)
-        }
-        LinkRow(Res.drawable.description_24dp, Res.string.about_license, stringResource(Res.string.about_license_summary)) {
-            urlOpener.open(LICENSE_URL)
-        }
+        ExternalLinkRow(
+            title = stringResource(Res.string.about_privacy),
+            summary = stringResource(Res.string.about_privacy_summary),
+            icon = Res.drawable.shield_person_24dp,
+            onClick = { urlOpener.open(PRIVACY_URL) },
+        )
+        ExternalLinkRow(
+            title = stringResource(Res.string.about_license),
+            summary = stringResource(Res.string.about_license_summary),
+            icon = Res.drawable.description_24dp,
+            onClick = { urlOpener.open(LICENSE_URL) },
+        )
         // Podstránka v aplikaci, ne odkaz ven — proto bez ikony vpravo.
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -319,18 +335,6 @@ private fun UpdateRow(updates: AppUpdates) {
 @Composable
 private fun ActionButton(label: StringResource, onClick: () -> Unit) {
     FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes()) { Text(stringResource(label)) }
-}
-
-/** Odkaz ven: ikona vpravo říká, že se otevře prohlížeč, ne další obrazovka Nastavení. */
-@Composable
-private fun LinkRow(icon: DrawableResource, title: StringResource, summary: String, onClick: () -> Unit) {
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        leadingContent = { Icon(painterResource(icon), contentDescription = null) },
-        supportingContent = { Text(summary) },
-        trailingContent = { Icon(painterResource(Res.drawable.open_in_new_24dp), contentDescription = null) },
-        modifier = Modifier.clickable(onClick = onClick),
-    ) { Text(stringResource(title)) }
 }
 
 /** Jméno aplikace se nepřekládá. */

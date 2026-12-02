@@ -273,7 +273,7 @@ fun DevicesSettings(viewModel: DevicesViewModel, snackbarHostState: SnackbarHost
     }
 
     allDevices.firstOrNull { it.id == terminateId }?.let { device ->
-        ConfirmDialog(
+        SignOutConfirmDialog(
             title = stringResource(Res.string.devices_terminate_title, device.title),
             text = stringResource(Res.string.devices_terminate_body),
             confirm = stringResource(Res.string.devices_terminate_confirm),
@@ -287,7 +287,7 @@ fun DevicesSettings(viewModel: DevicesViewModel, snackbarHostState: SnackbarHost
     }
 
     if (confirmTerminateOthers) {
-        ConfirmDialog(
+        SignOutConfirmDialog(
             title = stringResource(Res.string.devices_terminate_others_title),
             text = stringResource(Res.string.devices_terminate_others_body),
             confirm = stringResource(Res.string.devices_terminate_confirm),
@@ -300,7 +300,7 @@ fun DevicesSettings(viewModel: DevicesViewModel, snackbarHostState: SnackbarHost
     }
 
     state.websites.firstOrNull { it.id == disconnectWebsiteId }?.let { website ->
-        ConfirmDialog(
+        SignOutConfirmDialog(
             title = stringResource(Res.string.devices_website_disconnect_title, website.domain),
             text = stringResource(Res.string.devices_website_disconnect_body),
             confirm = stringResource(Res.string.devices_terminate_confirm),
@@ -313,7 +313,7 @@ fun DevicesSettings(viewModel: DevicesViewModel, snackbarHostState: SnackbarHost
     }
 
     if (confirmDisconnectAll) {
-        ConfirmDialog(
+        SignOutConfirmDialog(
             title = stringResource(Res.string.devices_websites_disconnect_all_title),
             text = stringResource(Res.string.devices_websites_disconnect_all_body),
             confirm = stringResource(Res.string.devices_terminate_confirm),
@@ -520,9 +520,9 @@ private fun ttlLabel(days: Int): String = when (days) {
     else -> pluralStringResource(Res.plurals.devices_ttl_days, days, days)
 }
 
-/** Potvrzení nevratné akce; pojmenovává následek, ne „opravdu?". */
+/** Potvrzení odhlášení zařízení nebo webu: ikona odchodu, nevratné; věta pojmenovává následek, ne „opravdu?". */
 @Composable
-private fun ConfirmDialog(
+private fun SignOutConfirmDialog(
     title: String,
     text: String,
     confirm: String,

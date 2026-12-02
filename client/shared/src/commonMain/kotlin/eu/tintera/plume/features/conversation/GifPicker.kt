@@ -1,12 +1,12 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.ui.LoadMoreAtEnd
 import androidx.compose.foundation.ExperimentalFoundationApi
 import eu.tintera.plume.resources.stickers_clear_search
 import eu.tintera.plume.core.ui.ControlledSearchPill
 import androidx.compose.foundation.border
 import eu.tintera.plume.core.ui.contextClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +26,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -418,19 +417,6 @@ internal fun Modifier.coverAspect(width: Int, height: Int): Modifier = layout { 
         placeable.place((boxWidth - coverWidth) / 2, (boxHeight - coverHeight) / 2)
     }
 }
-
-/**
- * Dotáhne další stránku, až se složí jedna z posledních buněk. Ne podle `layoutInfo` — to se
- * u mřížky minulo (viz „Sdílená média v profilu" v docs/poznatky/profil-chatu.md).
- */
-@Composable
-private fun LoadMoreAtEnd(index: Int, count: Int, onLoadMore: () -> Unit) {
-    if (index < count - LOAD_MORE_THRESHOLD) return
-    val current by rememberUpdatedState(onLoadMore)
-    LaunchedEffect(count) { current() }
-}
-
-private const val LOAD_MORE_THRESHOLD = 6
 
 /** Nejmenší šířka buňky. Na telefonu tři sloupce. */
 private val GIF_CELL = 110.dp

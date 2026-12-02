@@ -163,6 +163,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 - `Modifier.menuScroll` — Obsah nabídky roluje, když se nevejde do okna. `DropdownMenuPopup` z material3 Expressive to na rozdíl od starého `DropdownMenu` nedělá sám (1.12: `DropdownMenuPopupContent` je holý `Column`): okno nabídky je nejvýš tak vysoké jako…
 - `menuGroupShape` — Tvar skupiny nabídky: [MenuDefaults.groupShape] BEZ přechodu do „neaktivního" tvaru.
 
+### ExternalLinkRow.kt
+
+- `ExternalLinkRow` — Řádek, který vede VEN z aplikace — do prohlížeče (zdrojáky, podmínky) nebo do systémového nastavení (povolení notifikací, zvuk kanálu). Ikona vpravo to říká předem, aby se nečekala další obrazovka Nastavení. Leží v bloku řádků, plochu mu…
+
 ### FaceStack.kt
 
 - `FaceStack` — Hromádka tváří přes sebe — kdo naposledy hlasoval v anketě nebo komentoval příspěvek. Nejnovější (první) leží navrchu a každou obtáčí lem v barvě plochy [ringColor], aby se od sousední oddělila. Čtečce obrazovky nic neříká: jména jsou tam…
@@ -241,6 +245,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 ### LinkQrSheet.kt
 
 - `LinkQrSheet` — **QR kód odkazu** na veřejný chat, uživatele nebo pozvánku, se sdílením a kopírováním odkazu. Tentýž jazyk jako „Můj QR kód" (`MyQrCodeSheet`): kdo stojí vedle, naskenuje kód, komu se posílá, dostane odkaz.
+
+### LoadMoreAtEnd.kt
+
+- `LoadMoreAtEnd` — Dotáhne další stránku, jakmile se složí jedna z posledních [threshold] položek lazy seznamu nebo mřížky; volá se z obsahu položky s jejím [index] a počtem [count].
 
 ### MediaBackdrop.kt
 

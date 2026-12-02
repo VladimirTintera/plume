@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.LoadMoreAtEnd
 import eu.tintera.plume.core.adaptive.paneScaffoldColor
 import eu.tintera.plume.core.adaptive.PaneBody
 import androidx.compose.foundation.clickable

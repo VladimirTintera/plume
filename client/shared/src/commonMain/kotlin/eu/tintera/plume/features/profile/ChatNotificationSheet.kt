@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.ExternalLinkRow
 import eu.tintera.plume.resources.profile_notif_reset_bot
 import eu.tintera.plume.resources.profile_notif_default_bot
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
@@ -41,7 +42,6 @@ import eu.tintera.plume.core.telegram.NotificationScope
 import eu.tintera.plume.core.ui.asUpcomingTime
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.notif_sound_row
-import eu.tintera.plume.resources.open_in_new_24dp
 import eu.tintera.plume.resources.profile_notif_default
 import eu.tintera.plume.resources.profile_notif_default_group
 import eu.tintera.plume.resources.profile_notif_mute_1h
@@ -189,12 +189,11 @@ internal fun ChatNotificationSheet(
                 // Vibrace, důležitost a systémový zvuk jednoho chatu nastavuje systém (kanál
                 // konverzace), aplikace je nepřepíše.
                 if (supportsConversationSettings) {
-                    ListItem(
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        supportingContent = { Text(stringResource(Res.string.profile_notif_sound_summary)) },
-                        trailingContent = { Icon(painterResource(Res.drawable.open_in_new_24dp), contentDescription = null) },
-                        modifier = Modifier.clickable(onClick = onOpenConversationSettings),
-                    ) { Text(stringResource(Res.string.settings_notif_sound)) }
+                    ExternalLinkRow(
+                        title = stringResource(Res.string.settings_notif_sound),
+                        onClick = onOpenConversationSettings,
+                        summary = stringResource(Res.string.profile_notif_sound_summary),
+                    )
                 }
             }
 

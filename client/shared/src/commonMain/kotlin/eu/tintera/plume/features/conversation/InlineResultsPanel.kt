@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.ui.LoadMoreAtEnd
 import androidx.compose.foundation.clickable
 import eu.tintera.plume.core.ui.contextClickable
 import androidx.compose.foundation.layout.Box
@@ -21,18 +22,15 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -150,7 +148,7 @@ internal fun InlineResultsPanel(
                     span = { _, result -> if (result is InlineResult.Row) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
                 ) { index, result ->
                     InlineResultItem(result, onPick, onPreview = { preview = result })
-                    LoadMoreAtEnd(index, shown.results.size, onLoadMore)
+                    LoadMoreAtEnd(index, shown.results.size, onLoadMore, threshold = LOAD_MORE_THRESHOLD)
                 }
                 if (shown.loading) {
                     item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
@@ -292,17 +290,6 @@ internal val InlineRowKind.icon: DrawableResource
         InlineRowKind.Location -> Res.drawable.location_on_24dp
         InlineRowKind.Game -> Res.drawable.smart_toy_24dp
     }
-
-/**
- * Dotáhne další stránku, až se složí jedna z posledních položek — ne podle `layoutInfo`, to se
- * u mřížky minulo (viz „Sdílená média v profilu" v docs/poznatky/profil-chatu.md).
- */
-@Composable
-private fun LoadMoreAtEnd(index: Int, count: Int, onLoadMore: () -> Unit) {
-    if (index < count - LOAD_MORE_THRESHOLD) return
-    val current by rememberUpdatedState(onLoadMore)
-    LaunchedEffect(count) { current() }
-}
 
 private const val LOAD_MORE_THRESHOLD = 4
 

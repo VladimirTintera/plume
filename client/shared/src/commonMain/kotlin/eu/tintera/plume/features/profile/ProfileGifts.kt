@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.LoadMoreAtEnd
 import androidx.compose.foundation.background
 import eu.tintera.plume.resources.profile_gift_collection_chip
 import eu.tintera.plume.resources.profile_gift_collection_empty

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.ExternalLinkRow
 import eu.tintera.plume.resources.settings_notif_story_poster_summary
 import eu.tintera.plume.resources.settings_notif_story_poster
 import eu.tintera.plume.resources.settings_notif_stories_none
@@ -87,7 +88,6 @@ import eu.tintera.plume.resources.notification_channel_private
 import eu.tintera.plume.resources.bedtime_24dp
 import eu.tintera.plume.resources.notifications_24dp
 import eu.tintera.plume.resources.notifications_off_24dp
-import eu.tintera.plume.resources.open_in_new_24dp
 import eu.tintera.plume.resources.settings_notif_contact_joined
 import eu.tintera.plume.resources.settings_notif_enabled
 import eu.tintera.plume.resources.settings_notif_exceptions
@@ -171,50 +171,31 @@ fun NotificationSettings(
     // notifikace opravdu běží. Bez něj ostatní volby nic nezmění, proto je nahoře. Linux
     // povolení nemá (viz `NotificationPermission.hasSystemPermission`).
     if (viewModel.hasSystemPermission) TitledGroup(Res.string.settings_notif_system) {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            leadingContent = {
-                Icon(
-                    painterResource(if (state.permissionGranted) Res.drawable.notifications_24dp else Res.drawable.notifications_off_24dp),
-                    contentDescription = null,
-                )
-            },
-            trailingContent = { Icon(painterResource(Res.drawable.open_in_new_24dp), contentDescription = null) },
-            modifier = Modifier.clickable(onClick = viewModel::openSystemSettings),
-        ) {
-            Text(
-                stringResource(
-                    if (state.permissionGranted) Res.string.settings_notifications_on else Res.string.settings_notifications_off,
-                ),
-            )
-        }
+        ExternalLinkRow(
+            title = stringResource(if (state.permissionGranted) Res.string.settings_notifications_on else Res.string.settings_notifications_off),
+            onClick = viewModel::openSystemSettings,
+            icon = if (state.permissionGranted) Res.drawable.notifications_24dp else Res.drawable.notifications_off_24dp,
+        )
         // Bez celoobrazovkové výzvy zamčený telefon při hovoru jen zvoní a nic neukáže —
         // Plume z Play ji od Androidu 14 nemusí mít (`docs/poznatky/notifikace.md`).
         state.fullScreenCalls?.let { allowed ->
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { Icon(painterResource(Res.drawable.call_24dp), contentDescription = null) },
-                supportingContent = {
-                    Text(
-                        stringResource(if (allowed) Res.string.settings_full_screen_calls_on else Res.string.settings_full_screen_calls_off),
-                        color = if (allowed) Color.Unspecified else MaterialTheme.colorScheme.error,
-                    )
-                },
-                trailingContent = { Icon(painterResource(Res.drawable.open_in_new_24dp), contentDescription = null) },
-                modifier = Modifier.clickable(onClick = viewModel::openFullScreenCallSettings),
-            ) { Text(stringResource(Res.string.settings_full_screen_calls)) }
+            ExternalLinkRow(
+                title = stringResource(Res.string.settings_full_screen_calls),
+                onClick = viewModel::openFullScreenCallSettings,
+                summary = stringResource(if (allowed) Res.string.settings_full_screen_calls_on else Res.string.settings_full_screen_calls_off),
+                icon = Res.drawable.call_24dp,
+                summaryColor = if (allowed) Color.Unspecified else MaterialTheme.colorScheme.error,
+            )
         }
         // Jen když to push zjistil — jinak stav neznáme (`NotificationPermission.backgroundDataBlocked`).
         if (state.backgroundDataBlocked) {
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { Icon(painterResource(Res.drawable.data_usage_24dp), contentDescription = null) },
-                supportingContent = {
-                    Text(stringResource(Res.string.settings_background_data_blocked_summary), color = MaterialTheme.colorScheme.error)
-                },
-                trailingContent = { Icon(painterResource(Res.drawable.open_in_new_24dp), contentDescription = null) },
-                modifier = Modifier.clickable(onClick = viewModel::openBackgroundDataSettings),
-            ) { Text(stringResource(Res.string.settings_background_data_blocked)) }
+            ExternalLinkRow(
+                title = stringResource(Res.string.settings_background_data_blocked),
+                onClick = viewModel::openBackgroundDataSettings,
+                summary = stringResource(Res.string.settings_background_data_blocked_summary),
+                icon = Res.drawable.data_usage_24dp,
+                summaryColor = MaterialTheme.colorScheme.error,
+            )
         }
     }
 
@@ -282,9 +263,9 @@ fun NotificationSettings(
         // Zmínky mají vlastní kanál — v tiché skupině jsou to jediné, co má zvonit, a zvuk
         // se jim proto nastavuje zvlášť.
         if (viewModel.supportsChannelSettings) {
-            LinkRow(
-                title = Res.string.settings_notif_mentions,
-                summary = Res.string.settings_notif_mentions_sound_summary,
+            ExternalLinkRow(
+                title = stringResource(Res.string.settings_notif_mentions),
+                summary = stringResource(Res.string.settings_notif_mentions_sound_summary),
                 onClick = { viewModel.openChannelSettings(NotificationChannelKind.Mentions) },
             )
         }
@@ -408,9 +389,9 @@ private fun ScopeGroup(
             modifier = Modifier.clickable(onClick = onPickSound),
         ) { Text(stringResource(Res.string.notif_sound_row)) }
         if (supportsChannelSettings) {
-            LinkRow(
-                title = Res.string.settings_notif_sound,
-                summary = Res.string.settings_notif_sound_summary,
+            ExternalLinkRow(
+                title = stringResource(Res.string.settings_notif_sound),
+                summary = stringResource(Res.string.settings_notif_sound_summary),
                 onClick = onOpenChannel,
             )
         }
@@ -487,17 +468,6 @@ private enum class QuietHoursEdge(val title: StringResource) {
 /** Minuta dne jako „22:00" — 24hodinově, jako ostatní časy v aplikaci ([eu.tintera.plume.core.ui.asTimeOfDay]). */
 private fun Int.asClockText(): String =
     "${(this / 60).toString().padStart(2, '0')}:${(this % 60).toString().padStart(2, '0')}"
-
-/** Odkaz ven z aplikace — ikona říká, že se otevře systémové nastavení. */
-@Composable
-private fun LinkRow(title: StringResource, summary: StringResource, onClick: () -> Unit) {
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        supportingContent = { Text(stringResource(summary)) },
-        trailingContent = { Icon(painterResource(Res.drawable.open_in_new_24dp), contentDescription = null) },
-        modifier = Modifier.clickable(onClick = onClick),
-    ) { Text(stringResource(title)) }
-}
 
 @Composable
 private fun ExceptionsSheet(
