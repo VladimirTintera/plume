@@ -3,6 +3,8 @@ package eu.tintera.plume.features.conversation
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.navigation.BotShareRoute
 import eu.tintera.plume.core.navigation.ChecklistComposerRoute
+import eu.tintera.plume.core.telegram.BotChatRequest
+import eu.tintera.plume.core.telegram.BotUsersRequest
 import eu.tintera.plume.core.navigation.PollComposerRoute
 import eu.tintera.plume.core.navigation.SwitchInlineRoute
 import eu.tintera.plume.core.navigation.WebAppRoute
@@ -70,3 +72,10 @@ internal fun pollComposerRoute(slot: AccountSlot, chatId: Long, request: PollCom
     quoteText = request.quote?.text,
     quotePosition = request.quote?.position ?: 0,
 )
+
+/** Výběr lidí z tlačítka bota v routě [BotShareRoute]; `null` = tlačítko chce chat. */
+internal fun BotShareRoute.usersRequest() = BotUsersRequest(buttonId, bots, maxQuantity).takeIf { users }
+
+/** Výběr chatu z tlačítka bota v routě [BotShareRoute]; `null` = tlačítko chce lidi. */
+internal fun BotShareRoute.chatRequest() =
+    BotChatRequest(buttonId, channel, forum, botIsMember, botAdministrator).takeUnless { users }

@@ -10,6 +10,11 @@ import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
 import eu.tintera.plume.core.navigation.SavedTopicsRoute
+import eu.tintera.plume.core.navigation.CreateChatRoute
+import eu.tintera.plume.core.navigation.NewChatRoute
+import eu.tintera.plume.core.navigation.NewContactRoute
+import eu.tintera.plume.core.navigation.NewGroupMembersRoute
+import eu.tintera.plume.core.navigation.ShareToChatRoute
 import eu.tintera.plume.core.navigation.MediaRoute
 import eu.tintera.plume.core.navigation.SheetRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
@@ -34,9 +39,11 @@ internal class ShellChatsEntryScope(
     private val settingsStack: MutableList<NavKey>,
     private val navigation: AppNavigation,
     /** Konverzace vedle seznamu (dva panely a víc). */
-    private val twoPane: Boolean,
+    override val twoPane: Boolean,
     /** Profil se vejde vedle konverzace (tři panely). */
     private val wide: Boolean,
+    /** Zavření sdílení ze systému: návrat do aplikace, ze které přišlo (`rememberReturnToCaller`). */
+    private val closeShare: () -> Unit,
 ) : ChatsEntryScope {
     override fun back(route: NavKey) {
         stack.pop(route) || settingsStack.pop(route)
@@ -122,8 +129,29 @@ internal class ShellChatsEntryScope(
     override fun showMessageBelowProfile(slot: AccountSlot, chatId: Long, messageId: Long, archive: Boolean) =
         stack.showMessageBelowProfile(slot, chatId, messageId, archive)
 
-    override fun openFoundMessage(slot: AccountSlot, chatId: Long, messageId: Long) =
-        stack.openFoundMessage(slot, chatId, messageId, topicId = null)
+    override fun openFoundMessage(slot: AccountSlot, chatId: Long, messageId: Long?, topicId: Int?) =
+        stack.openFoundMessage(slot, chatId, messageId, topicId)
+
+    override fun openCommentThread(slot: AccountSlot, chatId: Long, threadId: Long) = stack.openCommentThread(slot, chatId, threadId)
+
+    override fun replaceWithChat(route: NavKey, slot: AccountSlot, chatId: Long) {
+        // Výběr už v zásobníku není (odchází, dvojí ťuknutí) — cíl otevřelo předchozí volání.
+        if (stack.pop(route) && !stack.isOpenConversation(slot, chatId)) stack.add(ConversationRoute(slot, chatId))
+    }
+
+    override fun openNewChat(slot: AccountSlot, chatId: Long) {
+        stack.removeAll { it is NewChatRoute || it is NewContactRoute || it is NewGroupMembersRoute || it is CreateChatRoute }
+        stack.openConversation(slot, chatId)
+    }
+
+    override fun shareSent(slot: AccountSlot, chatId: Long) {
+        stack.removeAll { it is ShareToChatRoute }
+        if (!stack.isOpenConversation(slot, chatId)) stack.add(ConversationRoute(slot, chatId))
+    }
+
+    override fun closeShare() = closeShare.invoke()
+
+    override fun closeSheet(sheet: SheetRoute) = navigation.closeSheet(sheet)
 
     override fun openStories(slot: AccountSlot, chatId: Long, storyIds: List<Int>, startStoryId: Int) =
         stack.openStories(slot, chatId, storyIds, startStoryId)
@@ -160,6 +188,7 @@ internal fun shellEntryMetadata(
     ownSurface: Boolean,
     headerOutside: Boolean,
     chatScreen: Boolean,
+    sheet: Boolean,
 ): Map<String, Any> {
     val scene = (route as? ChatBranchRoute)?.sceneKey ?: Unit
     // Vlákno komentářů v bočním sloupci vedle kanálu je třetí panel, ne detail — jediná routa,
@@ -174,5 +203,6 @@ internal fun shellEntryMetadata(
     if (ownSurface) metadata = metadata + Panes.ownSurface()
     if (headerOutside) metadata = metadata + Panes.headerOutside()
     if (chatScreen) metadata = metadata + ChatScreenMetadata
+    if (sheet) metadata = SheetSceneStrategy.sheet() + metadata
     return metadata
 }

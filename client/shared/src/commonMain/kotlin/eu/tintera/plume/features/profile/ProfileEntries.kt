@@ -160,3 +160,37 @@ internal fun ChatsEntryScope.MemberRightsEntry(route: MemberRightsRoute) {
         onBack = { back(route) },
     )
 }
+
+@ShellEntry
+@Composable
+internal fun ChatsEntryScope.AddMembersEntry(route: AddMembersRoute) {
+    AddMembersScreen(
+        viewModel = koinViewModel(key = "add-members-${route.chatId}", parameters = { parametersOf(route.chatId) }),
+        onBack = { back(route) },
+        onDone = { back(route) },
+    )
+}
+
+/**
+ * Záložky (sheet): ze všech chatů jako nalezená zpráva v hledání — chat se otevře a skočí na ni;
+ * z profilu chatu se profil zavře a konverzace pod ním skočí na zprávu.
+ */
+@ShellEntry(ownSurface = true, sheet = true)
+@Composable
+internal fun ChatsEntryScope.BookmarksEntry(route: BookmarksRoute) {
+    val jumpRequests = koinInject<ConversationJumpRequests>()
+    val chatId = route.chatId
+    BookmarksDestination(
+        viewModel = koinViewModel(parameters = { if (chatId == null) parametersOf() else parametersOf(chatId) }),
+        onOpen = { bookmark ->
+            closeSheet(route)
+            if (chatId == null) {
+                openFoundMessage(route.slot, bookmark.chatId, bookmark.messageId)
+            } else {
+                jumpRequests.request(chatId, bookmark.messageId)
+                showMessageBelowProfile(route.slot, chatId, bookmark.messageId, route.archive)
+            }
+        },
+        onDismiss = { closeSheet(route) },
+    )
+}

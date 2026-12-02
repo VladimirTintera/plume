@@ -1,5 +1,6 @@
 package eu.tintera.plume.app.shell
 
+import eu.tintera.plume.core.adaptive.listPaneInsets
 import eu.tintera.plume.core.telegram.SearchCommunity
 import eu.tintera.plume.core.navigation.CommunitiesRoute
 import eu.tintera.plume.core.navigation.LockedChatsRoute
@@ -10,13 +11,7 @@ import eu.tintera.plume.core.accounts.AccountViewModels
 import eu.tintera.plume.core.accounts.CallAccountScope
 import eu.tintera.plume.core.navigation.AccountRoute
 import eu.tintera.plume.core.accounts.LocalAccount
-import eu.tintera.plume.features.forward.ShareContactScreen
-import eu.tintera.plume.core.navigation.ShareContactRoute
-import eu.tintera.plume.core.navigation.AddMembersRoute
-import eu.tintera.plume.features.profile.AddMembersScreen
 import eu.tintera.plume.features.settings.EditProfileScreen
-import eu.tintera.plume.core.navigation.AddBotToGroupRoute
-import eu.tintera.plume.core.navigation.SwitchInlineRoute
 import eu.tintera.plume.core.navigation.EditProfileRoute
 import eu.tintera.plume.core.navigation.AccountPrivacyRoute
 import eu.tintera.plume.core.navigation.InstantViewRequests
@@ -49,7 +44,6 @@ import eu.tintera.plume.core.navigation.TextShortcutsRoute
 import eu.tintera.plume.features.settings.TextShortcutsScreen
 import eu.tintera.plume.core.navigation.EmojiSetsRoute
 import eu.tintera.plume.core.telegram.StickerSetKind
-import eu.tintera.plume.core.telegram.opensAsTopics
 import eu.tintera.plume.core.navigation.ProxySettingsRoute
 import eu.tintera.plume.features.proxy.ProxySettingsScreen
 import eu.tintera.plume.features.settings.ChatFolderEditScreen
@@ -59,15 +53,10 @@ import eu.tintera.plume.features.settings.BlockSenderScreen
 import eu.tintera.plume.features.settings.BlockedSendersScreen
 import eu.tintera.plume.features.settings.TwoStepScreen
 import eu.tintera.plume.features.settings.AppLockScreen
-import eu.tintera.plume.features.conversation.ConversationJumpRequests
-import eu.tintera.plume.features.conversation.ConversationReplyRequests
-import eu.tintera.plume.features.conversation.InlineQueryRequests
-import eu.tintera.plume.features.conversation.SwitchInlinePickerScreen
 import eu.tintera.plume.core.navigation.GalleryRoute
 import eu.tintera.plume.core.navigation.ChannelDigestRoute
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.core.telegram.ChatRepository
-import eu.tintera.plume.core.telegram.SwitchInlineTarget
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -156,29 +145,12 @@ import eu.tintera.plume.core.adaptive.ListPaneAnchor
 import eu.tintera.plume.core.navigation.ChatSearchRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
 import eu.tintera.plume.core.settings.AppSettings
-import eu.tintera.plume.core.navigation.ForwardRoute
-import eu.tintera.plume.core.navigation.ReplyElsewhereRoute
-import eu.tintera.plume.features.forward.ReplyElsewhereScreen
 import eu.tintera.plume.core.ui.LocalHighlightTarget
-import eu.tintera.plume.core.navigation.PollComposerRoute
-import eu.tintera.plume.core.navigation.ChecklistComposerRoute
-import eu.tintera.plume.core.telegram.BotChatRequest
-import eu.tintera.plume.core.telegram.BotUsersRequest
-import eu.tintera.plume.features.forward.BotShareScreen
-import eu.tintera.plume.core.navigation.BotShareRoute
-import eu.tintera.plume.core.telegram.BotShareSource
-import eu.tintera.plume.core.telegram.PollComposerMode
-import eu.tintera.plume.features.conversation.PollComposerScreen
-import eu.tintera.plume.features.conversation.ChecklistComposerScreen
-import eu.tintera.plume.core.telegram.ReplyQuote
 import eu.tintera.plume.core.navigation.ShareToChatRoute
 import eu.tintera.plume.core.navigation.SheetRoute
 import eu.tintera.plume.core.navigation.MyQrCodeRoute
 import eu.tintera.plume.core.navigation.DraftsRoute
 import eu.tintera.plume.core.navigation.BookmarksRoute
-import eu.tintera.plume.features.chats.DraftsDestination
-import eu.tintera.plume.features.profile.BookmarksDestination
-import eu.tintera.plume.features.settings.MyQrCodeSheet
 import eu.tintera.plume.core.share.ShareRequests
 import eu.tintera.plume.core.share.rememberReturnToCaller
 import eu.tintera.plume.core.navigation.MediaRoute
@@ -188,7 +160,6 @@ import org.koin.compose.getKoin
 import eu.tintera.plume.core.stickers.StickerMaker
 import eu.tintera.plume.core.navigation.StoryComposerRoute
 import eu.tintera.plume.core.navigation.NewChatRoute
-import eu.tintera.plume.core.navigation.NewContactRoute
 import eu.tintera.plume.core.navigation.NewGroupMembersRoute
 import eu.tintera.plume.core.navigation.CreateChatRoute
 import eu.tintera.plume.core.navigation.SettingsRoute
@@ -202,16 +173,9 @@ import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.features.chats.ArchiveScreen
 import eu.tintera.plume.features.chats.ChatListNavigation
 import eu.tintera.plume.features.chats.ChatListScreen
-import eu.tintera.plume.features.chats.AddBotToGroupScreen
-import eu.tintera.plume.features.chats.NewChatScreen
-import eu.tintera.plume.features.chats.NewContactScreen
-import eu.tintera.plume.features.chats.NewGroupMembersScreen
-import eu.tintera.plume.features.chats.CreateChatScreen
 import eu.tintera.plume.features.conversation.ConversationPlaceholder
-import eu.tintera.plume.features.forward.ForwardScreen
 import eu.tintera.plume.features.share.SharedContentStrip
 import eu.tintera.plume.core.share.SharedContent
-import eu.tintera.plume.features.share.ShareToChatScreen
 import eu.tintera.plume.features.stickers.OwnedStickerSetScreen
 import eu.tintera.plume.features.videochat.VideoChatAccountScope
 import eu.tintera.plume.features.videochat.VideoChatOverlay
@@ -816,7 +780,7 @@ private fun shellEntryProvider(
 ): (NavKey) -> NavEntry<NavKey> = entryProvider {
 
     // Obrazovky s `@ShellEntry` ve `features` (vygenerované, viz `ChatsEntries.kt`).
-    chatsEntries(ShellChatsEntryScope(chatsStack, settingsStack, navigation, twoPane = twoPane, wide = wide))
+    chatsEntries(ShellChatsEntryScope(chatsStack, settingsStack, navigation, twoPane = twoPane, wide = wide, closeShare = closeShare))
 
     entry<ChatsRoute>(
         metadata = Panes.list() + ChatListMetadata,
@@ -962,319 +926,6 @@ private fun shellEntryProvider(
             selectedChatSlot = chatsStack.openBranchDetail(archive = true)?.slot,
             onAccountChatClick = { chatSlot, chatId -> chatsStack.openConversation(chatSlot, chatId, archive = true) },
             onAccountForumClick = { chatSlot, chatId -> chatsStack.openForum(chatSlot, chatId, archive = true) },
-        )
-    }
-
-    /*
-     * Zahájení nové konverzace. List panel jako Chaty a Archiv: vlevo nahradí seznam chatů,
-     * po výběru kontaktu se odebere a otevře se konverzace.
-     */
-    entry<NewChatRoute>(
-        metadata = Panes.list(),
-    ) { route ->
-        val slot = route.slot
-        NewChatScreen(
-            // Klíč s účtem: po změně účtu je to jiná routa, ale ať se ViewModel jiného účtu
-            // nepotká s tímhle ani mimo úložiště položky.
-            viewModel = koinViewModel(key = "new-chat-${slot.id}"),
-            onBack = { chatsStack.remove(route) },
-            onChatSelected = { chatId ->
-                chatsStack.remove(route)
-                chatsStack.openConversation(slot, chatId)
-            },
-            onNewGroup = { if (chatsStack.lastOrNull() !is NewGroupMembersRoute) chatsStack.add(NewGroupMembersRoute(slot)) },
-            onNewChannel = { chatsStack.add(CreateChatRoute(slot, channel = true)) },
-            onNewContact = { if (chatsStack.lastOrNull() !is NewContactRoute) chatsStack.add(NewContactRoute(slot)) },
-            // Jiný účet = jiná routa na tomtéž místě zásobníku; obrazovka se složí v jeho kontejneru.
-            onSwitchAccount = { other ->
-                val index = chatsStack.indexOf(route)
-                if (index >= 0 && other != slot) chatsStack[index] = NewChatRoute(other)
-            },
-            modifier = Modifier.listPaneInsets(twoPane),
-        )
-    }
-
-    /*
-     * Nový kontakt. Formulář přes celou plochu jako založení skupiny; po přidání se odebere
-     * i „Nová zpráva" pod ním a otevře se konverzace — zpět z ní vede do seznamu.
-     */
-    entry<NewContactRoute> { route ->
-        val slot = route.slot
-        NewContactScreen(
-            viewModel = koinViewModel(),
-            onBack = { chatsStack.remove(route) },
-            onAdded = { chatId ->
-                chatsStack.removeAll { it is NewContactRoute || it is NewChatRoute }
-                chatsStack.openConversation(slot, chatId)
-            },
-        )
-    }
-
-    /*
-     * Založení skupiny a kanálu. Bez metadat scény, jako přeposílání: formulář jde přes celou
-     * plochu i na široké obrazovce. Po založení se celá větev (nová zpráva, členové, formulář)
-     * odebere a otevře se nový chat — zpět z něj vede do seznamu, ne zpátky do formuláře.
-     */
-    entry<NewGroupMembersRoute> { route ->
-        val slot = route.slot
-        NewGroupMembersScreen(
-            // Vlastní klíč: výběr členů nesmí sdílet hledání s „Novou zprávou" pod sebou.
-            viewModel = koinViewModel(key = "new-group-members-${slot.id}"),
-            onBack = { chatsStack.remove(route) },
-            onNext = { members -> chatsStack.add(CreateChatRoute(slot, channel = false, memberChatIds = members)) },
-        )
-    }
-
-    entry<CreateChatRoute> { route ->
-        val slot = LocalAccount.current.slot
-        CreateChatScreen(
-            viewModel = koinViewModel(
-                key = "create-chat-${route.channel}-${route.memberChatIds.joinToString(",")}",
-                parameters = { parametersOf(route.channel, route.memberChatIds) },
-            ),
-            onBack = { chatsStack.pop(route) },
-            onCreated = { chatId ->
-                chatsStack.removeAll { it is CreateChatRoute || it is NewGroupMembersRoute || it is NewChatRoute }
-                chatsStack.openConversation(slot, chatId)
-            },
-        )
-    }
-
-    // Nová anketa. Po odeslání odejde — pod ní je konverzace, do které anketa přibyla.
-    entry<PollComposerRoute> { route ->
-        val mode = when {
-            route.quizOnly -> PollComposerMode.QuizOnly
-            route.regularOnly -> PollComposerMode.RegularOnly
-            else -> PollComposerMode.Any
-        }
-        PollComposerScreen(
-            viewModel = koinViewModel(
-                key = "poll-composer-${route.chatId}-$mode-${route.replyToMessageId}",
-                parameters = {
-                    parametersOf(
-                        route.chatId,
-                        mode,
-                        route.replyToMessageId,
-                        route.quoteText?.let { ReplyQuote(text = it, position = route.quotePosition) },
-                    )
-                },
-            ),
-            onClose = { chatsStack.pop(route) },
-        )
-    }
-
-    // Nový seznam úkolů. Po odeslání odejde, jako formulář ankety.
-    entry<ChecklistComposerRoute> { route ->
-        ChecklistComposerScreen(
-            viewModel = koinViewModel(
-                key = "checklist-composer-${route.chatId}-${route.replyToMessageId}-${route.editMessageId}",
-                parameters = {
-                    parametersOf(
-                        route.chatId,
-                        route.replyToMessageId,
-                        route.quoteText?.let { ReplyQuote(text = it, position = route.quotePosition) },
-                        route.editMessageId,
-                    )
-                },
-            ),
-            onClose = { chatsStack.pop(route) },
-        )
-    }
-
-    /*
-     * Výběr skupiny pro bota ze startovacího odkazu (`t.me/bot?startgroup=…`). Po přidání ho
-     * nahradí skupina, kde bot právě odpověděl — jako u přeposílání.
-     */
-    entry<AddBotToGroupRoute> { route ->
-        val slot = LocalAccount.current.slot
-        AddBotToGroupScreen(
-            viewModel = koinViewModel(
-                key = "add-bot-${route.url}-${route.asAdmin}",
-                parameters = { parametersOf(route.url, route.botChatId, route.asAdmin) },
-            ),
-            onBack = { chatsStack.pop(route) },
-            onAdded = { chatId ->
-                if (chatsStack.pop(route) && !chatsStack.isOpenConversation(slot, chatId)) {
-                    chatsStack.add(ConversationRoute(slot, chatId))
-                }
-            },
-        )
-    }
-
-    /*
-     * Výběr chatu pro inline dotaz z tlačítka bota. Po výběru ho nahradí vybraná konverzace
-     * s `@bot dotaz` v poli; dotaz si vyzvedne sama (`InlineQueryRequests`), i když je to ta
-     * pod výběrem.
-     */
-    entry<SwitchInlineRoute> { route ->
-        val slot = LocalAccount.current.slot
-        val inlineQueryRequests = koinInject<InlineQueryRequests>()
-        SwitchInlinePickerScreen(
-            viewModel = koinViewModel(
-                key = "switch-inline-${route.bot}-${route.users}${route.bots}${route.groups}${route.channels}",
-                parameters = {
-                    parametersOf(SwitchInlineTarget.Chosen(route.users, route.bots, route.groups, route.channels))
-                },
-            ),
-            bot = route.bot,
-            onBack = { chatsStack.pop(route) },
-            onPick = { chatId ->
-                inlineQueryRequests.request(chatId, route.bot, route.query)
-                if (chatsStack.pop(route) && !chatsStack.isOpenConversation(slot, chatId)) {
-                    chatsStack.add(ConversationRoute(slot, chatId))
-                }
-            },
-        )
-    }
-
-    // Výběr lidí / chatu pro tlačítko bota. Po sdílení se vrátí do konverzace, kde tlačítko bylo.
-    entry<BotShareRoute> { route ->
-        val users = route.usersRequest()
-        val chat = route.chatRequest()
-        BotShareScreen(
-            viewModel = koinViewModel(
-                key = "bot-share-${route.chatId}-${route.messageId}-${route.buttonId}",
-                parameters = { parametersOf(BotShareSource.Message(route.chatId, route.messageId), users, chat) },
-            ),
-            users = users,
-            chat = chat,
-            onBack = { chatsStack.pop(route) },
-            onShared = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<AddMembersRoute> { route ->
-        AddMembersScreen(
-            viewModel = koinViewModel(key = "add-members-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-            onBack = { chatsStack.pop(route) },
-            onDone = { chatsStack.pop(route) },
-        )
-    }
-
-    entry<ShareContactRoute> { route ->
-        val slot = LocalAccount.current.slot
-        ShareContactScreen(
-            viewModel = koinViewModel(key = "share-contact-${route.userId}", parameters = { parametersOf(route.userId) }),
-            onBack = { chatsStack.pop(route) },
-            // Jako po přeposlání: otevře se první vybraný chat, je vidět, že kontakt dorazil.
-            onSent = { chatId ->
-                if (chatsStack.pop(route) && !chatsStack.isOpenConversation(slot, chatId)) {
-                    chatsStack.add(ConversationRoute(slot, chatId))
-                }
-            },
-        )
-    }
-
-    // Odpovědět v jiném chatu: výběr cíle zmizí a otevře se vybraný chat s rozepsanou odpovědí
-    // (`ConversationReplyRequests`); zpět vede do původní konverzace, jako po přeposlání.
-    entry<ReplyElsewhereRoute> { route ->
-        val slot = LocalAccount.current.slot
-        val replyRequests = koinInject<ConversationReplyRequests>()
-        ReplyElsewhereScreen(
-            viewModel = koinViewModel(key = "reply-elsewhere-${route.fromChatId}-${route.messageId}", parameters = { parametersOf(route.fromChatId) }),
-            onBack = { chatsStack.pop(route) },
-            onPicked = { chatId ->
-                replyRequests.request(chatId, route.messageId, fromChatId = route.fromChatId)
-                if (chatsStack.pop(route) && !chatsStack.isOpenConversation(slot, chatId)) {
-                    chatsStack.add(ConversationRoute(slot, chatId))
-                }
-            },
-        )
-    }
-
-    /*
-     * Výběr cílového chatu. Po přeposlání se výběr ze zásobníku zahodí a otevře
-     * se cílový chat — uživatel tak skončí tam, kam zprávu poslal, a zpět ho
-     * vrátí do původní konverzace.
-     */
-    entry<ForwardRoute> { route ->
-        val slot = LocalAccount.current.slot
-        ForwardScreen(
-            viewModel = koinViewModel(
-                key = "forward-${route.fromChatId}-${route.messageIds.joinToString("-")}-${route.storyId}",
-                parameters = { parametersOf(route.fromChatId, route.messageIds, route.storyId) },
-            ),
-            onBack = { chatsStack.pop(route) },
-            onForwarded = { chatId ->
-                // Výběr už v zásobníku není (odchází) — cíl otevřel předchozí volání.
-                if (chatsStack.pop(route) && !chatsStack.isOpenConversation(slot, chatId)) {
-                    chatsStack.add(ConversationRoute(slot, chatId))
-                }
-            },
-        )
-    }
-
-    /*
-     * Potvrzení sdílení do chatu vybraného v systémové nabídce (Direct Share). Po odeslání ho
-     * nahradí ta konverzace — je tím vidět, že zpráva dorazila, jako u přeposílání.
-     */
-    entry<ShareToChatRoute> { route ->
-        val slot = LocalAccount.current.slot
-        ShareToChatScreen(
-            viewModel = koinViewModel(
-                key = "share-to-chat-${'$'}{route.chatId}",
-                parameters = { parametersOf(route.chatId) },
-            ),
-            onClose = closeShare,
-            onSent = {
-                chatsStack.removeAll { it is ShareToChatRoute }
-                if (!chatsStack.isOpenConversation(slot, route.chatId)) {
-                    chatsStack.add(ConversationRoute(slot, route.chatId))
-                }
-            },
-        )
-    }
-
-    /*
-     * Sheety jako navigační destinace ([SheetRoute], `SheetSceneStrategy`): kreslí se nad scénou
-     * z položek pod nimi, v zásobníku sekce, ze které se otevřely. Zavřený sheet (tah, zpět)
-     * routu odebere sám; vede-li jinam, odebere se NAPŘED, ať nová obrazovka nestojí nad ním.
-     * `ownSurface`: sheet si barvy bere z tématu, ne ze stránky s bloky řádků.
-     */
-    entry<MyQrCodeRoute>(metadata = SheetSceneStrategy.sheet() + Panes.ownSurface()) {
-        MyQrCodeSheet(onDismiss = { navigation.closeSheet(MyQrCodeRoute) })
-    }
-
-    entry<DraftsRoute>(metadata = SheetSceneStrategy.sheet() + Panes.ownSurface()) { route ->
-        val slot = LocalAccount.current.slot
-        val settings = koinInject<AppSettings>()
-        val savedMessagesChatId = LocalSavedMessagesChatId.current
-        DraftsDestination(
-            viewModel = koinViewModel(),
-            onOpen = { item ->
-                navigation.closeSheet(route)
-                val chatId = item.chat.id
-                val topic = item.topic
-                val thread = item.thread
-                // Kam vede koncept, stejně jako ťuknutí v seznamu chatů (i Uložené zprávy po chatech).
-                when {
-                    thread != null -> chatsStack.openCommentThread(slot, chatId, thread.id)
-                    topic != null -> chatsStack.openFoundMessage(slot, chatId, messageId = null, topicId = topic.id)
-                    item.chat.opensAsTopics -> chatsStack.openForum(slot, chatId)
-                    chatId == savedMessagesChatId && settings.savedMessagesAsChats.value -> chatsStack.openSavedTopics(slot, chatId)
-                    else -> chatsStack.openConversation(slot, chatId)
-                }
-            },
-            onDismiss = { navigation.closeSheet(route) },
-        )
-    }
-
-    entry<BookmarksRoute>(metadata = SheetSceneStrategy.sheet() + Panes.ownSurface()) { route ->
-        val slot = LocalAccount.current.slot
-        val jumpRequests = koinInject<ConversationJumpRequests>()
-        val chatId = route.chatId
-        BookmarksDestination(
-            viewModel = koinViewModel(parameters = { if (chatId == null) parametersOf() else parametersOf(chatId) }),
-            onOpen = { bookmark ->
-                navigation.closeSheet(route)
-                if (chatId == null) {
-                    // Ze všech chatů: jako nalezená zpráva v hledání — chat se otevře a skočí na ni.
-                    chatsStack.openFoundMessage(slot, bookmark.chatId, bookmark.messageId, topicId = null)
-                } else {
-                    chatsStack.openMessageFromProfile(jumpRequests, slot, chatId, bookmark.messageId, route.archive)
-                }
-            },
-            onDismiss = { navigation.closeSheet(route) },
         )
     }
 
@@ -1542,15 +1193,6 @@ private fun shellEntryProvider(
  */
 
 /**
- * Seznam vlevo v dvoupanelu nestojí u pravého okraje, takže tamní inset (výřez kamery,
- * navigační lišta naležato) mu nepatří — patří panelu vpravo. Bez konzumace se o něj zúžila
- * vyhledávací pilulka nad seznamem a přestala lícovat s chaty pod ní.
- */
-@Composable
-private fun Modifier.listPaneInsets(twoPane: Boolean): Modifier =
-    if (twoPane) consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End)) else this
-
-/**
  * Klíč scény list-detail pro archiv.
  *
  * Archiv a jeho otevřená konverzace tvoří samostatnou list-detail scénu. Bez vlastního klíče
@@ -1571,11 +1213,6 @@ private const val SETTINGS_SCENE = "settings"
 private val ChatDetailPlaceholder: @Composable () -> Unit = {
     PaneCard(PaneRole.Detail, ownSurface = true, headerOutside = true) { ConversationPlaceholder() }
 }
-
-private fun BotShareRoute.usersRequest() = BotUsersRequest(buttonId, bots, maxQuantity).takeIf { users }
-
-private fun BotShareRoute.chatRequest() =
-    BotChatRequest(buttonId, channel, forum, botIsMember, botAdministrator).takeUnless { users }
 
 /** Obrazovky, které se vrší nad sekci Nastavení: úprava profilu, blokovaní, dvoufázové ověření, složky chatů. */
 private fun NavKey?.isOverSettingsSection(): Boolean =
