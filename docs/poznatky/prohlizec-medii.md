@@ -519,7 +519,7 @@ kus kreslí místo v anketě i jeho náhled ve formuláři. Ťuknutí otevře ma
 
 #### Místa v chatu
 
-⋮ v konverzaci → **Místa v chatu** (`ChatPlacesRoute`, v archivu `ArchiveChatPlacesRoute`, třetí
+⋮ v konverzaci → **Místa v chatu** (`ChatPlacesRoute`, i v archivu, třetí
 panel jako statistika chatu): polohy, místa i živé polohy z historie chatu, nahoře přehledová
 mapa se špendlíkem za každé místo, pod ní seznam (malá mapa, název nebo adresa, kdo a kdy).
 Ťuknutí na řádek otevře mapy telefonu (`mapsUrl`), ikona vedle skočí na zprávu v konverzaci

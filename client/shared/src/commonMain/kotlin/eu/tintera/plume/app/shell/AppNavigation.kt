@@ -343,7 +343,7 @@ class AppNavigation internal constructor(
         selected.value = ChatsRoute
         val stack = stack(ChatsRoute)
         if (keepConversation) {
-            stack.retainAll { it is ChatsRoute || it is ConversationRoute }
+            stack.retainAll { it is ChatsRoute || (it as? ConversationRoute)?.archive == false }
         } else {
             popToRoot(ChatsRoute)
         }

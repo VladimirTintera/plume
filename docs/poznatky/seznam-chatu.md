@@ -988,10 +988,10 @@ snackbar s „Vrátit".
   (Koin, klíč `chats-archive`), seznam je `ChatListContent`, akce `ChatActionsHost`. Archiv
   nemá hledání ani kartu aktualizace, jinak je to tentýž kód.
 - **Na široké ploše je archiv samostatná list-detail scéna** (`ARCHIVE_SCENE` v `AppShell`).
-  V dvoupanelu má vpravo vlastní detail panel `ArchiveConversationRoute` (nebo placeholder),
+  V dvoupanelu má vpravo vlastní detail panel (`ConversationRoute` s `archive`, nebo placeholder),
   takže neukazuje cizí konverzaci otevřenou z hlavního seznamu. Šipka zpět v hlavičce archivu
   odebere celou archivní větev a vrátí hlavní seznam v jeho původním stavu (včetně původně
-  otevřené konverzace). Chat otevřený z archivu má vlastní routu `ArchiveConversationRoute`
+  otevřené konverzace). Chat otevřený z archivu je `ConversationRoute(archive = true)`
   a při jeho obnovení z archivu („Vrátit mezi chaty“) se jeho konverzace automaticky zavře.
   Symetricky při archivaci chatu z hlavního seznamu se zavře jeho otevřená `ConversationRoute`.
   Šipku zpět má archiv i v dvoupanelu — na rozdíl od sekce nastavení je to seznam, ne detail.
@@ -1005,12 +1005,30 @@ snackbar s „Vrátit".
   nejde. Rozhoduje se až nad `Ready` — `Loading` za prázdný nepočítat, jinak se rozvržení
   přepne tam a zpátky, než seznam dorazí. Výjimka z pravidla „dva panely vždycky" (viz „Navigace").
 - **„Otevřená konverzace" se od rozdělení scén musí ptát NA VĚTEV, ne na zásobník jako celek**
-  (`hasOpenConversation`). Dokud podmínka brala `ConversationRoute` i `ArchiveConversationRoute`
+  (`hasOpenConversation`). Dokud podmínka brala archivní i hlavní konverzaci
   najednou, držela otevřená konverzace hlavního seznamu dvoupanel i nad PRÁZDNÝM archivem —
   vlevo prázdný stav, vpravo placeholder archivní scény, tedy přesně ty dva prázdné stavy vedle
   sebe, kterým má `nothingToPick` bránit. Dřív to nevadilo, protože archiv sdílel scénu
   s hlavním seznamem a vpravo stála skutečná konverzace. **Obecně: co se ptá na zásobník Chatů,
   musí od rozdělení scén vědět, kterou větev se ptá.**
+- **Větev je příznak na routě, ne druhý typ** (`ChatBranchRoute.archive`, KDoc
+  v `Routes.kt`). Do prosince 2026 měla každá obrazovka chatu archivní dvojče
+  (`ArchiveConversationRoute`, …, šestnáct dvojic) jen proto, že scéna panelu se brala
+  z metadat `entry` a ta byla pevná pro typ. `entry` ale umí metadata podle instance
+  (`metadata = { route -> Panes.extra(route.sceneKey) }`), takže stačí jedna routa a scénu
+  vybere `archive`. Dvojice se rozcházely: `closeArchive` vyjmenovával archivní typy a úpravu
+  skupiny s podstránkami vynechal, takže po zpět z archivu zůstávaly v zásobníku (teď odebírá
+  vše s `archive`, test `zpetZArchivuOdeberIUpravuSkupinyNadProfilem`).
+  - **Obrazovka otevřená z archivní obrazovky příznak DĚDÍ** (`archive = route.archive`
+    u každé routy, kterou `entry` otevírá). Zapomenutý příznak pošle obrazovku do hlavní scény,
+    kde stojí vedle cizí konverzace.
+  - **`is ConversationRoute` od té doby znamená OBĚ větve.** Kde dřív typ mlčky vynechal
+    archiv (otevření chatu ze seznamu, nalezená zpráva, vybraný řádek, `openSearch`), musí
+    podmínka říct větev sama: `isBranchDetail(archive)`, `openBranchDetail(archive)`. Test
+    `nalezenaZpravaNeodebereKonverzaciArchivu` hlídá nejsnáz přehlédnutelný případ.
+  - Ověřeno na emulátoru (`Plume_Barvy` roztažený `wm size` na dva a tři panely i na telefonu):
+    archivní konverzace, profil a úprava skupiny v archivní scéně, zpět z archivu s otevřenou
+    úpravou vrátí hlavní seznam s jeho otevřenými tématy a nic po archivu nezůstane.
 - **Pravidla nad zásobníkem Chatů jsou čisté funkce** (`ChatsStack.kt`, testy `ChatsStackTest`),
   ne lambdy v `entryProvider`. Zásobník nese dvě list-detail větve naráz, takže skoro každá
   operace musí vědět, do které patří — a uvnitř lambdy se to neotestuje. První verze testů to

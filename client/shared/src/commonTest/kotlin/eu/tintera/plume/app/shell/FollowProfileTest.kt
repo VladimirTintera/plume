@@ -1,11 +1,10 @@
 package eu.tintera.plume.app.shell
 
+import eu.tintera.plume.core.navigation.ChatBranchRoute
 import eu.tintera.plume.core.accounts.AccountSlot
 import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.adaptive.PaneInfo
 import eu.tintera.plume.core.adaptive.PaneRole
-import eu.tintera.plume.core.navigation.ArchiveChatProfileRoute
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
 import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
@@ -29,13 +28,12 @@ class FollowProfileTest {
     private val archive = "archive"
 
     private val paneOf: (NavKey) -> PaneInfo? = { key ->
+        val scene: Any = if ((key as? ChatBranchRoute)?.archive == true) archive else Unit
         when (key) {
             ChatsRoute -> PaneInfo(PaneRole.List, Unit)
             ArchiveRoute -> PaneInfo(PaneRole.List, archive)
-            is ConversationRoute, is ForumTopicsRoute, is InstantViewRoute -> PaneInfo(PaneRole.Detail, Unit)
-            is ArchiveConversationRoute -> PaneInfo(PaneRole.Detail, archive)
-            is ChatProfileRoute, is EditChatRoute -> PaneInfo(PaneRole.Extra, Unit)
-            is ArchiveChatProfileRoute -> PaneInfo(PaneRole.Extra, archive)
+            is ConversationRoute, is ForumTopicsRoute, is InstantViewRoute -> PaneInfo(PaneRole.Detail, scene)
+            is ChatProfileRoute, is EditChatRoute -> PaneInfo(PaneRole.Extra, scene)
             else -> null
         }
     }
@@ -79,9 +77,9 @@ class FollowProfileTest {
     @Test
     fun archivMaArchivniProfil() {
         val stack = mutableListOf<NavKey>(
-            ChatsRoute, ArchiveRoute, ArchiveChatProfileRoute(slot, 7), ArchiveConversationRoute(slot, 8),
+            ChatsRoute, ArchiveRoute, ChatProfileRoute(slot, 7, archive = true), ConversationRoute(slot, 8, archive = true),
         ).follow()
-        assertEquals(listOf<NavKey>(ChatsRoute, ArchiveRoute, ArchiveConversationRoute(slot, 8), ArchiveChatProfileRoute(slot, 8)), stack)
+        assertEquals(listOf<NavKey>(ChatsRoute, ArchiveRoute, ConversationRoute(slot, 8, archive = true), ChatProfileRoute(slot, 8, archive = true)), stack)
     }
 
     @Test

@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 
 /**
- * Kalendář zpráv (`ChatCalendarRoute`, v archivu `ArchiveChatCalendarRoute`) nad [ConversationCalendar].
+ * Kalendář zpráv (`ChatCalendarRoute`, i v archivu) nad [ConversationCalendar].
  * ViewModel je vlastní, protože kalendář je samostatná položka navigace s vlastním úložištěm —
  * na ViewModel konverzace vedle (nebo pod ním na telefonu) nedosáhne.
  *

@@ -1858,8 +1858,6 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   plochu `surfaceContainerHighest` — tutéž jako plocha nabídky, takže je z odznaku vidět jen
   číslo. Nejsou to nepřečtené zprávy chatu (`UnreadBadge` nesedí 1:1: popis pro čtečku nese
   číslo, ne odznak), ale barvu ztlumeného stavu by měly vzít z něj.
-- **Archivní routy.** 17 dvojic `XRoute` / `ArchiveXRoute` v `AppShell` se liší jen scénou
-  panelu — parametr scény místo kopie.
 - **ViewModely**: `consumeError()` ve 24, `noticeShown()` v 15, `act { busy → akce → hláška }`
   v 9, ořez fotky (`cancelCrop`) v 5; asi 10 tříd `…Requests` (`ChatOpenRequests`…) je tentýž
   jednorázový požadavek — obecná třída.

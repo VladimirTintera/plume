@@ -8,8 +8,7 @@ client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlLiveStoryRep
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStoryRepository.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStoryRepository.kt 424
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ThreadDrafts.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TopicDrafts.kt 200
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/ui/TimeFormat.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/ui/TimeFormat.kt 266
-client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/AppShell.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/AppShell.kt 1238
-client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/ChatsStack.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/ChatsStack.kt 376
+client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/AppShell.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/AppShell.kt 226
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/settings/AppSettings.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/core/settings/AppSettings.kt 302
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ContextClickable.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ContextClickable.kt 256
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt 202

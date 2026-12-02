@@ -2,8 +2,6 @@ package eu.tintera.plume.app.shell
 
 import eu.tintera.plume.core.accounts.AccountSlot
 import androidx.navigation3.runtime.NavKey
-import eu.tintera.plume.core.navigation.ArchiveChatProfileRoute
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
@@ -61,11 +59,11 @@ class ShowInChatTest {
     @Test
     fun archivZustavaArchivem() {
         val media = MediaRoute(slot, chatId = 7, messageId = 10, fromSharedMedia = true)
-        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveConversationRoute(slot, 7), ArchiveChatProfileRoute(slot, 7), media)
+        val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7, archive = true), ChatProfileRoute(slot, 7, archive = true), media)
 
         stack.showInChat(media, messageId = 42, jumps)
 
-        assertEquals(listOf<NavKey>(ChatsRoute, ArchiveConversationRoute(slot, 7)), stack)
+        assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(slot, 7, archive = true)), stack)
     }
 
     /** Prohlížeč, který už v zásobníku není (dobíhá zavírání), nic nezmění. */

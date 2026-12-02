@@ -1,10 +1,10 @@
 package eu.tintera.plume.app.shell
 
+import eu.tintera.plume.core.navigation.ChatBranchRoute
 import eu.tintera.plume.core.accounts.AccountSlot
 import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.adaptive.PaneInfo
 import eu.tintera.plume.core.adaptive.PaneRole
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
 import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
@@ -29,12 +29,12 @@ class ShareChipPlacementTest {
     private val archive = "archive"
 
     private val paneOf: (NavKey) -> PaneInfo? = { key ->
+        val scene: Any = if ((key as? ChatBranchRoute)?.archive == true) archive else Unit
         when (key) {
             ChatsRoute -> PaneInfo(PaneRole.List, Unit)
             ArchiveRoute -> PaneInfo(PaneRole.List, archive)
-            is ConversationRoute, is ForumTopicsRoute -> PaneInfo(PaneRole.Detail, Unit)
-            is ArchiveConversationRoute -> PaneInfo(PaneRole.Detail, archive)
-            is ChatProfileRoute -> PaneInfo(PaneRole.Extra, Unit)
+            is ConversationRoute, is ForumTopicsRoute -> PaneInfo(PaneRole.Detail, scene)
+            is ChatProfileRoute -> PaneInfo(PaneRole.Extra, scene)
             else -> null
         }
     }
@@ -55,7 +55,7 @@ class ShareChipPlacementTest {
     @Test
     fun naTelefonuJenKonverzaceNavrchu() {
         assertEquals(1, listOf(ChatsRoute, ConversationRoute(slot, 1)).shareInsertChat(paneOf, sideBySide = false)?.chatId)
-        assertEquals(2, listOf(ChatsRoute, ArchiveRoute, ArchiveConversationRoute(slot, 2)).shareInsertChat(paneOf, sideBySide = false)?.chatId)
+        assertEquals(2, listOf(ChatsRoute, ArchiveRoute, ConversationRoute(slot, 2, archive = true)).shareInsertChat(paneOf, sideBySide = false)?.chatId)
         // Profil konverzaci na telefonu zakrývá.
         assertNull(listOf(ChatsRoute, ConversationRoute(slot, 1), ChatProfileRoute(slot, 1)).shareInsertChat(paneOf, sideBySide = false)?.chatId)
         assertNull(listOf<NavKey>(ChatsRoute).shareInsertChat(paneOf, sideBySide = false)?.chatId)

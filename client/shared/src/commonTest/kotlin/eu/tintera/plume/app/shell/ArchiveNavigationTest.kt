@@ -2,8 +2,8 @@ package eu.tintera.plume.app.shell
 
 import eu.tintera.plume.core.accounts.AccountSlot
 import androidx.navigation3.runtime.NavKey
-import eu.tintera.plume.core.navigation.ArchiveChatProfileRoute
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
+import eu.tintera.plume.core.navigation.ChatProfileRoute
+import eu.tintera.plume.core.navigation.ConversationRoute
 import eu.tintera.plume.core.navigation.NavSavedStateConfiguration
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
@@ -23,14 +23,14 @@ class ArchiveNavigationTest {
 
     @Test
     fun archivniKonverzacePrezijeObnovuZasobniku() {
-        val route: NavKey = ArchiveConversationRoute(slot, chatId = 42, messageId = 100)
+        val route: NavKey = ConversationRoute(slot, chatId = 42, messageId = 100, archive = true)
 
         assertEquals(route, json.roundTrip(route))
     }
 
     @Test
     fun profilZArchivniKonverzacePrezijeObnovuZasobniku() {
-        val route: NavKey = ArchiveChatProfileRoute(slot, chatId = 42)
+        val route: NavKey = ChatProfileRoute(slot, chatId = 42, archive = true)
 
         assertEquals(route, json.roundTrip(route))
     }

@@ -650,7 +650,7 @@ Logika `core/telegram/ChatCalendar.kt`, testy `ChatCalendarTest`, `ConversationC
   v přehledu jde o srovnání měsíců. Stav dne bere z téže osy jako měsíce (`allAxis`,
   `serverAxis`), takže neznámé dny jsou i tady neznámé. Ťuknutí na měsíc přepne zpět na měsíce
   a posune na něj (`ScrollToTarget`; u druhu na nejbližší starší měsíc, který něco má).
-- **Kalendář je třetí panel, ne sheet** (`ChatCalendarRoute`, v archivu `ArchiveChatCalendarRoute`
+- **Kalendář je třetí panel, ne sheet** (`ChatCalendarRoute`, i v archivu
   se scénou archivu; `Panes.extra()`, `ChatCalendarPaneHost`). Chová se jako profil: na telefonu
   stránka přes celou obrazovku nad konverzací (šipka zpět, predictive back), na Large třetí panel
   vedle seznamu a konverzace, na rozloženém Foldu konverzace a kalendář (seznam se schová), sdílí

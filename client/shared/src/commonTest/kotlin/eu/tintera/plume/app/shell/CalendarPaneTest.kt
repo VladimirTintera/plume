@@ -1,11 +1,10 @@
 package eu.tintera.plume.app.shell
 
+import eu.tintera.plume.core.navigation.ChatBranchRoute
 import eu.tintera.plume.core.accounts.AccountSlot
 import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.adaptive.PaneInfo
 import eu.tintera.plume.core.adaptive.PaneRole
-import eu.tintera.plume.core.navigation.ArchiveChatCalendarRoute
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
 import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
@@ -24,13 +23,12 @@ private val slot = AccountSlot.Primary
 class CalendarPaneTest {
 
     private val paneOf: (NavKey) -> PaneInfo? = { key ->
+        val scene: Any = if ((key as? ChatBranchRoute)?.archive == true) ARCHIVE else Unit
         when (key) {
             ChatsRoute -> PaneInfo(PaneRole.List, Unit)
-            is ConversationRoute, is ForumTopicsRoute -> PaneInfo(PaneRole.Detail, Unit)
-            is ChatProfileRoute, is ChatCalendarRoute -> PaneInfo(PaneRole.Extra, Unit)
+            is ConversationRoute, is ForumTopicsRoute -> PaneInfo(PaneRole.Detail, scene)
+            is ChatProfileRoute, is ChatCalendarRoute -> PaneInfo(PaneRole.Extra, scene)
             ArchiveRoute -> PaneInfo(PaneRole.List, ARCHIVE)
-            is ArchiveConversationRoute -> PaneInfo(PaneRole.Detail, ARCHIVE)
-            is ArchiveChatCalendarRoute -> PaneInfo(PaneRole.Extra, ARCHIVE)
             else -> null
         }
     }
@@ -66,26 +64,26 @@ class CalendarPaneTest {
     @Test
     fun vArchivuPrevezmeKalendarJinyArchivniChat() {
         val stack = mutableListOf<NavKey>(
-            ChatsRoute, ArchiveRoute, ArchiveConversationRoute(slot, 1), ArchiveChatCalendarRoute(slot, 1, anchor = 4),
-            ArchiveConversationRoute(slot, 2),
+            ChatsRoute, ArchiveRoute, ConversationRoute(slot, 1, archive = true), ChatCalendarRoute(slot, 1, anchor = 4, archive = true),
+            ConversationRoute(slot, 2, archive = true),
         )
         stack.followProfile(paneOf)
         assertEquals(
-            listOf<NavKey>(ChatsRoute, ArchiveRoute, ArchiveConversationRoute(slot, 1), ArchiveConversationRoute(slot, 2), ArchiveChatCalendarRoute(slot, 2)),
+            listOf<NavKey>(ChatsRoute, ArchiveRoute, ConversationRoute(slot, 1, archive = true), ConversationRoute(slot, 2, archive = true), ChatCalendarRoute(slot, 2, archive = true)),
             stack,
         )
     }
 
     @Test
     fun archivniKalendarSeDruhymOtevrenimZavre() {
-        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, ArchiveConversationRoute(slot, 1), ArchiveChatCalendarRoute(slot, 1, anchor = 4))
-        stack.toggleCalendar(ArchiveConversationRoute(slot, 1), ArchiveChatCalendarRoute(slot, 1, anchor = 8))
-        assertEquals(listOf<NavKey>(ChatsRoute, ArchiveRoute, ArchiveConversationRoute(slot, 1)), stack)
+        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, ConversationRoute(slot, 1, archive = true), ChatCalendarRoute(slot, 1, anchor = 4, archive = true))
+        stack.toggleCalendar(ConversationRoute(slot, 1, archive = true), ChatCalendarRoute(slot, 1, anchor = 8, archive = true))
+        assertEquals(listOf<NavKey>(ChatsRoute, ArchiveRoute, ConversationRoute(slot, 1, archive = true)), stack)
     }
 
     @Test
     fun zavreniArchivuZavreIKalendar() {
-        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, ArchiveConversationRoute(slot, 1), ArchiveChatCalendarRoute(slot, 1))
+        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, ConversationRoute(slot, 1, archive = true), ChatCalendarRoute(slot, 1, archive = true))
         stack.closeArchive()
         assertEquals(listOf<NavKey>(ChatsRoute), stack)
     }

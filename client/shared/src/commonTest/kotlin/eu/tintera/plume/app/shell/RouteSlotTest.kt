@@ -6,8 +6,6 @@ import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.adaptive.PaneInfo
 import eu.tintera.plume.core.adaptive.PaneRole
 import eu.tintera.plume.core.navigation.AccountRoute
-import eu.tintera.plume.core.navigation.ArchiveChatProfileRoute
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
 import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
@@ -69,7 +67,7 @@ class RouteSlotTest {
 
     @Test
     fun presunZArchivuZustavaVUctu() {
-        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, ArchiveConversationRoute(other, 7))
+        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveRoute, ConversationRoute(other, 7, archive = true))
         stack.moveConversationToMain(other, 7)
         assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(other, 7)), stack)
     }
@@ -107,8 +105,8 @@ class RouteSlotTest {
     @Test
     fun vsechnaMediaVeProfiluSvehoUctu() {
         val media = MediaRoute(other, chatId = 7, messageId = 10)
-        val stack = mutableListOf<NavKey>(ChatsRoute, ArchiveConversationRoute(other, 7), media)
+        val stack = mutableListOf<NavKey>(ChatsRoute, ConversationRoute(other, 7, archive = true), media)
         stack.showAllMedia(media, ProfileTabRequests())
-        assertEquals(listOf<NavKey>(ChatsRoute, ArchiveConversationRoute(other, 7), ArchiveChatProfileRoute(other, 7)), stack)
+        assertEquals(listOf<NavKey>(ChatsRoute, ConversationRoute(other, 7, archive = true), ChatProfileRoute(other, 7, archive = true)), stack)
     }
 }

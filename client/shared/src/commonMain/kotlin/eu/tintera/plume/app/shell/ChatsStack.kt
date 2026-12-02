@@ -3,43 +3,28 @@ package eu.tintera.plume.app.shell
 import eu.tintera.plume.features.share.InsertChat
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.navigation.AccountRoute
-import eu.tintera.plume.core.navigation.ArchiveChatStatisticsRoute
-import eu.tintera.plume.core.navigation.ArchiveEventLogRoute
-import eu.tintera.plume.core.navigation.ArchivePostStatisticsRoute
+import eu.tintera.plume.core.navigation.ChatBranchRoute
 import eu.tintera.plume.core.navigation.ChatStatisticsRoute
 import eu.tintera.plume.core.navigation.PostStatisticsRoute
 import eu.tintera.plume.core.navigation.EventLogRoute
 import eu.tintera.plume.core.navigation.JoinRequestsRoute
 import eu.tintera.plume.core.navigation.RemovedMembersRoute
 import eu.tintera.plume.core.navigation.InviteLinksRoute
-import eu.tintera.plume.core.navigation.ArchiveJoinRequestsRoute
-import eu.tintera.plume.core.navigation.ArchiveRemovedMembersRoute
-import eu.tintera.plume.core.navigation.ArchiveInviteLinksRoute
 import eu.tintera.plume.core.navigation.MediaRoute
 import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatInsightsRoute
 import eu.tintera.plume.core.navigation.ChatPlacesRoute
-import eu.tintera.plume.core.navigation.ArchiveChatPlacesRoute
-import eu.tintera.plume.core.navigation.ArchiveChatExportRoute
 import eu.tintera.plume.core.navigation.ChatExportRoute
-import eu.tintera.plume.core.navigation.ArchiveChatInsightsRoute
-import eu.tintera.plume.core.navigation.ArchiveChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.adaptive.PaneInfo
 import eu.tintera.plume.core.adaptive.PaneRole
 import eu.tintera.plume.core.adaptive.coveredExtras
-import eu.tintera.plume.core.navigation.ArchiveChatProfileRoute
-import eu.tintera.plume.core.navigation.ArchiveConversationRoute
 import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatsRoute
 import eu.tintera.plume.core.navigation.MemberRightsRoute
 import eu.tintera.plume.core.navigation.EditChatRoute
-import eu.tintera.plume.core.navigation.ArchiveMemberRightsRoute
-import eu.tintera.plume.core.navigation.ArchiveEditChatRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
-import eu.tintera.plume.core.navigation.ArchiveForumTopicsRoute
-import eu.tintera.plume.core.navigation.ArchiveDirectTopicsRoute
 import eu.tintera.plume.core.navigation.ForumTopicsRoute
 import eu.tintera.plume.core.navigation.SavedTopicsRoute
 import eu.tintera.plume.core.navigation.DirectTopicsRoute
@@ -77,24 +62,43 @@ internal fun List<NavKey>.shownChatFolder(): ChatFolder =
  * placeholder „vyber chat vlevo" — dva prázdné stavy, z nichž pravý radí něco, co udělat nejde
  * (viz `nothingToPick` v `AppShell`).
  */
-internal fun List<NavKey>.hasOpenConversation(folder: ChatFolder): Boolean = when (folder) {
-    // Seznam témat stojí na místě konverzace (skupina s tématy se otevírá jím). Složka Telegramu
-    // je výběr z hlavního seznamu a sdílí jeho větev.
-    // Zamčené chaty se otevírají v hlavním zásobníku (`LockedChatsRoute`).
-    ChatFolder.Main, is ChatFolder.Custom, ChatFolder.Locked -> any { it is ConversationRoute || it is ForumTopicsRoute || it is SavedTopicsRoute || it is DirectTopicsRoute }
-    ChatFolder.Archive -> any { it is ArchiveConversationRoute || it is ArchiveForumTopicsRoute || it is ArchiveDirectTopicsRoute }
+// Složka Telegramu je výběr z hlavního seznamu a sdílí jeho větev. Zamčené chaty se otevírají
+// v hlavním zásobníku (`LockedChatsRoute`).
+internal fun List<NavKey>.hasOpenConversation(folder: ChatFolder): Boolean =
+    any { it.isBranchDetail(archive = folder == ChatFolder.Archive) }
+
+/**
+ * Stojí [this] na místě konverzace ve větvi [archive]? Konverzace, nebo seznam, který ji
+ * zastupuje: témata skupiny, vlákna přímých zpráv, témata Uložených zpráv (jen hlavní větev —
+ * Uložené zprávy archivovat nejdou).
+ */
+internal fun NavKey.isBranchDetail(archive: Boolean): Boolean = when (this) {
+    is ConversationRoute -> this.archive == archive
+    is ForumTopicsRoute -> this.archive == archive
+    is DirectTopicsRoute -> this.archive == archive
+    is SavedTopicsRoute -> !archive
+    else -> false
 }
+
+/**
+ * Konverzace (nebo seznam na jejím místě) větve [archive], která je otevřená nejvýš: jejímu chatu
+ * patří vybraný řádek seznamu.
+ */
+internal fun List<NavKey>.openBranchDetail(archive: Boolean): AccountRoute? =
+    lastOrNull { it.isBranchDetail(archive) } as? AccountRoute
+
+/** Chat obrazovky na místě konverzace ([isBranchDetail]). */
+internal val AccountRoute.detailChatId: Long?
+    get() = (this as? ChatBranchRoute)?.chatId ?: (this as? SavedTopicsRoute)?.chatId
 
 /**
  * Zpět z archivu odebere CELOU jeho větev, ne jen seznam: archiv má vlastní detail panel,
  * takže by po něm v zásobníku zůstala konverzace bez seznamu, ke kterému patří. Hlavní seznam
- * se tím vrátí i s tím, co v něm bylo otevřené.
+ * se tím vrátí i s tím, co v něm bylo otevřené. Celou znamená i úpravu skupiny a co je nad ní —
+ * dokud měl archiv vlastní typy rout, výčet v téhle funkci je vynechával a zůstávaly viset.
  */
 internal fun MutableList<NavKey>.closeArchive() {
-    removeAll {
-        it is ArchiveRoute || it is ArchiveConversationRoute || it is ArchiveForumTopicsRoute ||
-            it is ArchiveDirectTopicsRoute || it is ArchiveChatProfileRoute || it is ArchiveChatCalendarRoute
-    }
+    removeAll { it is ArchiveRoute || (it as? ChatBranchRoute)?.archive == true }
 }
 
 /**
@@ -104,16 +108,10 @@ internal fun MutableList<NavKey>.closeArchive() {
  * hlavní seznam i archiv.
  */
 internal fun MutableList<NavKey>.closeConversationOf(slot: AccountSlot, change: ArchiveChange) {
-    val ids: Set<Long?> = change.chatIds.toSet()
-    if (change.archived) {
-        removeAll {
-            it.belongsTo(slot) && ((it as? ConversationRoute)?.chatId ?: (it as? ForumTopicsRoute)?.chatId ?: (it as? DirectTopicsRoute)?.chatId) in ids
-        }
-    } else {
-        removeAll {
-            it.belongsTo(slot) && ((it as? ArchiveConversationRoute)?.chatId ?: (it as? ArchiveForumTopicsRoute)?.chatId
-                ?: (it as? ArchiveDirectTopicsRoute)?.chatId) in ids
-        }
+    val ids = change.chatIds.toSet()
+    // Opuštěná větev je ta druhá než cílová složka.
+    removeAll {
+        it is ChatBranchRoute && it.belongsTo(slot) && it.isBranchDetail(archive = !change.archived) && it.chatId in ids
     }
 }
 
@@ -128,24 +126,11 @@ internal fun MutableList<NavKey>.closeConversationOf(slot: AccountSlot, change: 
  * ze seznamu.
  */
 internal fun MutableList<NavKey>.moveConversationToMain(slot: AccountSlot, chatId: Long) {
-    if (none { route -> route is ArchiveConversationRoute && route.slot == slot && route.chatId == chatId }) return
-    removeAll {
-        when (it) {
-            // Celá archivní větev, i úpravy a práva členů nad profilem.
-            is ArchiveRoute, is ArchiveConversationRoute, is ArchiveForumTopicsRoute, is ArchiveDirectTopicsRoute,
-            is ArchiveChatProfileRoute, is ArchiveChatCalendarRoute,
-            is ArchiveEditChatRoute, is ArchiveMemberRightsRoute, is ArchiveInviteLinksRoute, is ArchiveJoinRequestsRoute,
-            is ArchiveRemovedMembersRoute, is ArchiveEventLogRoute, is ArchiveChatStatisticsRoute, is ArchivePostStatisticsRoute, is ArchiveChatInsightsRoute, is ArchiveChatPlacesRoute, is ArchiveChatExportRoute,
-            -> true
-            // Detail hlavního seznamu patřil jinému chatu; nový chat ho nahradí celý, jinak by
-            // zpět z něj vedlo do profilu toho předchozího.
-            is ConversationRoute, is ForumTopicsRoute, is SavedTopicsRoute, is DirectTopicsRoute, is ChatProfileRoute, is ChatCalendarRoute,
-            is EditChatRoute, is MemberRightsRoute, is InviteLinksRoute, is JoinRequestsRoute, is RemovedMembersRoute, is EventLogRoute,
-            is ChatStatisticsRoute, is PostStatisticsRoute, is ChatInsightsRoute, is ChatPlacesRoute, is ChatExportRoute,
-            -> true
-            else -> false
-        }
-    }
+    if (none { route -> route is ConversationRoute && route.archive && route.slot == slot && route.chatId == chatId }) return
+    // Celá archivní větev, i úpravy a práva členů nad profilem. A detail hlavního seznamu:
+    // patřil jinému chatu, nový chat ho nahradí celý, jinak by zpět z něj vedlo do profilu
+    // toho předchozího.
+    removeAll { it is ArchiveRoute || it is ChatBranchRoute || it is SavedTopicsRoute }
     add(ConversationRoute(slot, chatId))
 }
 
@@ -157,40 +142,10 @@ internal fun MutableList<NavKey>.moveConversationToMain(slot: AccountSlot, chatI
 internal fun MutableList<NavKey>.closeChat(slot: AccountSlot, chatId: Long) {
     removeAll {
         it.belongsTo(slot) && when (it) {
-            is ConversationRoute -> it.chatId == chatId
-            is ArchiveConversationRoute -> it.chatId == chatId
-            is ForumTopicsRoute -> it.chatId == chatId
-            is DirectTopicsRoute -> it.chatId == chatId
-            is ArchiveForumTopicsRoute -> it.chatId == chatId
-            is ArchiveDirectTopicsRoute -> it.chatId == chatId
-            is ChatProfileRoute -> it.chatId == chatId
-            is ArchiveChatProfileRoute -> it.chatId == chatId
-            is ChatCalendarRoute -> it.chatId == chatId
-            is ArchiveChatCalendarRoute -> it.chatId == chatId
+            // Konverzace, profil, kalendář, úprava a všechno nad ní — chat smazaný pro všechny se
+            // maže právě z úpravy. V obou větvích.
+            is ChatBranchRoute -> it.chatId == chatId
             is MediaRoute -> it.chatId == chatId
-            // Úprava a všechno nad ní — chat smazaný pro všechny se maže právě z úpravy.
-            is EditChatRoute -> it.chatId == chatId
-            is ArchiveEditChatRoute -> it.chatId == chatId
-            is MemberRightsRoute -> it.chatId == chatId
-            is ArchiveMemberRightsRoute -> it.chatId == chatId
-            is InviteLinksRoute -> it.chatId == chatId
-            is ArchiveInviteLinksRoute -> it.chatId == chatId
-            is JoinRequestsRoute -> it.chatId == chatId
-            is ArchiveJoinRequestsRoute -> it.chatId == chatId
-            is RemovedMembersRoute -> it.chatId == chatId
-            is ArchiveRemovedMembersRoute -> it.chatId == chatId
-            is EventLogRoute -> it.chatId == chatId
-            is ArchiveEventLogRoute -> it.chatId == chatId
-            is ChatStatisticsRoute -> it.chatId == chatId
-            is ArchiveChatStatisticsRoute -> it.chatId == chatId
-            is ChatInsightsRoute -> it.chatId == chatId
-            is ArchiveChatInsightsRoute -> it.chatId == chatId
-            is ChatPlacesRoute -> it.chatId == chatId
-            is ArchiveChatPlacesRoute -> it.chatId == chatId
-            is ChatExportRoute -> it.chatId == chatId
-            is ArchiveChatExportRoute -> it.chatId == chatId
-            is PostStatisticsRoute -> it.chatId == chatId
-            is ArchivePostStatisticsRoute -> it.chatId == chatId
             else -> false
         }
     }
@@ -210,26 +165,9 @@ internal fun MutableList<NavKey>.replaceUpgradedChat(slot: AccountSlot, old: Lon
         it.belongsTo(slot) && when (it) {
             is MediaRoute -> it.chatId == old
             // Kalendář počítal historii staré skupiny; nová má jiná id zpráv.
-            is ChatCalendarRoute -> it.chatId == old
-            is ArchiveChatCalendarRoute -> it.chatId == old
-            is MemberRightsRoute -> it.chatId == old
-            is ArchiveMemberRightsRoute -> it.chatId == old
-            is InviteLinksRoute -> it.chatId == old
-            is ArchiveInviteLinksRoute -> it.chatId == old
-            is JoinRequestsRoute -> it.chatId == old
-            is ArchiveJoinRequestsRoute -> it.chatId == old
-            is RemovedMembersRoute -> it.chatId == old
-            is ArchiveRemovedMembersRoute -> it.chatId == old
-            is EventLogRoute -> it.chatId == old
-            is ArchiveEventLogRoute -> it.chatId == old
-            is ChatStatisticsRoute -> it.chatId == old
-            is ArchiveChatStatisticsRoute -> it.chatId == old
-            is ChatInsightsRoute -> it.chatId == old
-            is ArchiveChatInsightsRoute -> it.chatId == old
-            is ChatPlacesRoute -> it.chatId == old
-            is ArchiveChatPlacesRoute -> it.chatId == old
-            is ChatExportRoute -> it.chatId == old
-            is ArchiveChatExportRoute -> it.chatId == old
+            is ChatCalendarRoute, is MemberRightsRoute, is InviteLinksRoute, is JoinRequestsRoute, is RemovedMembersRoute,
+            is EventLogRoute, is ChatStatisticsRoute, is ChatInsightsRoute, is ChatPlacesRoute, is ChatExportRoute,
+            -> (it as ChatBranchRoute).chatId == old
             else -> false
         }
     }
@@ -238,10 +176,8 @@ internal fun MutableList<NavKey>.replaceUpgradedChat(slot: AccountSlot, old: Lon
         val route = this[index]
         if (!route.belongsTo(slot)) continue
         val replaced = when (route) {
-            is ConversationRoute -> if (route.chatId == old) ConversationRoute(route.slot, new) else route
-            is ArchiveConversationRoute -> if (route.chatId == old) ArchiveConversationRoute(route.slot, new) else route
-            is ChatProfileRoute -> if (route.chatId == old) ChatProfileRoute(route.slot, new) else route
-            is ArchiveChatProfileRoute -> if (route.chatId == old) ArchiveChatProfileRoute(route.slot, new) else route
+            is ConversationRoute -> if (route.chatId == old) ConversationRoute(route.slot, new, archive = route.archive) else route
+            is ChatProfileRoute -> if (route.chatId == old) ChatProfileRoute(route.slot, new, archive = route.archive) else route
             else -> route
         }
         if (replaced != route) this[index] = replaced
@@ -271,25 +207,17 @@ internal fun MutableList<NavKey>.openTarget(
         target.threadId != null -> add(conversation(slot, archive, chatId, threadId = target.threadId))
         target.topicId != null -> {
             val top = lastOrNull()
-            val sameTopic = if (archive) {
-                top is ArchiveConversationRoute && top.chatId == chatId && top.topicId == target.topicId
-            } else {
-                top is ConversationRoute && top.chatId == chatId && top.topicId == target.topicId
-            }
+            val sameTopic = top is ConversationRoute && top.archive == archive && top.chatId == chatId && top.topicId == target.topicId
             if (!sameTopic) add(conversation(slot, archive, chatId, target.messageId, topicId = target.topicId))
         }
         target.forum -> {
-            val topics: NavKey = if (archive) ArchiveForumTopicsRoute(slot, chatId) else ForumTopicsRoute(slot, chatId)
+            val topics = ForumTopicsRoute(slot, chatId, archive = archive)
             if (lastOrNull() != topics) add(topics)
         }
         else -> {
             val top = lastOrNull()
             // Otevřený je jen CELÝ chat: z tématu nebo vlákna téže skupiny se do něj jít musí.
-            val open = if (archive) {
-                top is ArchiveConversationRoute && top.chatId == chatId && top.topicId == null && top.threadId == null
-            } else {
-                top is ConversationRoute && top.chatId == chatId && top.topicId == null && top.threadId == null
-            }
+            val open = top is ConversationRoute && top.archive == archive && top.chatId == chatId && top.topicId == null && top.threadId == null
             if (!open) add(conversation(slot, archive, chatId, target.messageId))
         }
     }
@@ -302,7 +230,7 @@ internal fun MutableList<NavKey>.openTarget(
  * se téma jen otevře (koncept v tématu z přehledu konceptů).
  */
 internal fun MutableList<NavKey>.openFoundMessage(slot: AccountSlot, chatId: Long, messageId: Long?, topicId: Int?) {
-    removeAll { it is ConversationRoute || it is ForumTopicsRoute || it is SavedTopicsRoute || it is DirectTopicsRoute }
+    removeAll { it.isBranchDetail(archive = false) }
     if (topicId != null) add(ForumTopicsRoute(slot, chatId))
     add(ConversationRoute(slot, chatId, messageId, topicId = topicId))
 }
@@ -312,7 +240,7 @@ internal fun MutableList<NavKey>.openFoundMessage(slot: AccountSlot, chatId: Lon
  * pod ním není — zpět vede do seznamu chatů, odkud uživatel přišel, ne do kanálu, který neotevřel.
  */
 internal fun MutableList<NavKey>.openCommentThread(slot: AccountSlot, chatId: Long, threadId: Long) {
-    removeAll { it is ConversationRoute || it is ForumTopicsRoute || it is SavedTopicsRoute || it is DirectTopicsRoute }
+    removeAll { it.isBranchDetail(archive = false) }
     add(ConversationRoute(slot, chatId, threadId = threadId))
 }
 
@@ -334,11 +262,9 @@ internal fun MutableList<NavKey>.openCommentsBeside(from: NavKey, slot: AccountS
 }
 
 /** Vlákno komentářů v bočním sloupci ([ConversationRoute.beside]). */
-internal fun NavKey.isBesideThread(): Boolean =
-    (this as? ConversationRoute)?.beside == true || (this as? ArchiveConversationRoute)?.beside == true
+internal fun NavKey.isBesideThread(): Boolean = (this as? ConversationRoute)?.beside == true
 
-private fun NavKey.isCommentThread(): Boolean =
-    (this as? ConversationRoute)?.threadId != null || (this as? ArchiveConversationRoute)?.threadId != null
+private fun NavKey.isCommentThread(): Boolean = (this as? ConversationRoute)?.threadId != null
 
 private fun conversation(
     slot: AccountSlot,
@@ -348,12 +274,7 @@ private fun conversation(
     threadId: Long? = null,
     topicId: Int? = null,
     beside: Boolean = false,
-): NavKey =
-    if (archive) {
-        ArchiveConversationRoute(slot, chatId, messageId, threadId = threadId, topicId = topicId, beside = beside)
-    } else {
-        ConversationRoute(slot, chatId, messageId, threadId = threadId, topicId = topicId, beside = beside)
-    }
+): NavKey = ConversationRoute(slot, chatId, messageId, threadId = threadId, topicId = topicId, beside = beside, archive = archive)
 
 /** Přidá routu, jen když už nahoře není — dvojí ťuknutí nesmí obrazovku otevřít dvakrát. */
 internal fun MutableList<NavKey>.addOnce(route: NavKey) {
@@ -389,7 +310,8 @@ internal fun MutableList<NavKey>.toggleCalendar(owner: NavKey, calendar: NavKey)
     val index = lastIndexOf(owner)
     if (index < 0) return
     val top = lastOrNull()
-    val wasOpen = top != null && top::class == calendar::class && top.calendarChatId() == calendar.calendarChatId() && index < lastIndex
+    val wasOpen = top is ChatCalendarRoute && calendar is ChatCalendarRoute &&
+        top.chatId == calendar.chatId && top.archive == calendar.archive && index < lastIndex
     while (lastIndex > index) removeAt(lastIndex)
     if (!wasOpen) add(calendar)
 }
@@ -419,9 +341,8 @@ internal fun MutableList<NavKey>.closeConversation(route: NavKey, list: NavKey, 
     if (!sideBySide || index <= 0) return pop(route)
     val parent = this[index - 1]
     val keep = when {
-        parent is ForumTopicsRoute || parent is ArchiveForumTopicsRoute || parent is SavedTopicsRoute ||
-            parent is DirectTopicsRoute || parent is ArchiveDirectTopicsRoute -> index
-        route.isCommentThread() && (parent is ConversationRoute || parent is ArchiveConversationRoute) -> index
+        parent is ForumTopicsRoute || parent is SavedTopicsRoute || parent is DirectTopicsRoute -> index
+        route.isCommentThread() && parent is ConversationRoute -> index
         else -> subList(0, index).lastIndexOf(list).takeIf { it >= 0 }?.plus(1) ?: return pop(route)
     }
     while (size > keep) removeAt(lastIndex)
@@ -464,7 +385,7 @@ internal fun MutableList<NavKey>.followProfile(paneOf: (NavKey) -> PaneInfo?): B
         val hasExtra = subList(detail + 1, size).any { paneOf(it)?.let { info -> info.role == PaneRole.Extra && info.scene == scene } == true }
         val follower = when {
             root.isBesideThread() -> null
-            root.calendarChatId() != null -> this[detail].calendarRoute()
+            root is ChatCalendarRoute -> this[detail].calendarRoute()
             else -> this[detail].profileRoute()
         }
         if (!hasExtra && follower != null) add(detail + 1, follower)
@@ -481,17 +402,8 @@ internal fun List<NavKey>.withProfileFollowing(paneOf: (NavKey) -> PaneInfo?): L
  * jde skok na datum (ne vlákno a téma skupiny).
  */
 private fun NavKey.calendarRoute(): NavKey? = when (this) {
-    is ConversationRoute -> ChatCalendarRoute(slot, chatId, savedTopicId = savedTopicId, directTopicId = directTopicId)
+    is ConversationRoute -> ChatCalendarRoute(slot, chatId, savedTopicId = savedTopicId, directTopicId = directTopicId, archive = archive)
         .takeIf { threadId == null && topicId == null }
-    is ArchiveConversationRoute -> ArchiveChatCalendarRoute(slot, chatId, directTopicId = directTopicId)
-        .takeIf { threadId == null && topicId == null }
-    else -> null
-}
-
-/** Chat kalendáře zpráv (hlavní seznam i archiv); `null` = není to kalendář. */
-private fun NavKey.calendarChatId(): Long? = when (this) {
-    is ChatCalendarRoute -> chatId
-    is ArchiveChatCalendarRoute -> chatId
     else -> null
 }
 
@@ -516,8 +428,6 @@ internal fun List<NavKey>.standsOnOwnConversation(route: NavKey): Boolean {
     return when (val below = this[index - 1]) {
         is ConversationRoute -> below.threadId == null && below.topicId == null && below.savedTopicId == null &&
             below.directTopicId == null && below.profileRoute() == route
-        is ArchiveConversationRoute -> below.threadId == null && below.topicId == null &&
-            below.directTopicId == null && below.profileRoute() == route
         else -> false
     }
 }
@@ -527,12 +437,9 @@ internal fun List<NavKey>.standsOnOwnConversation(route: NavKey): Boolean {
  * sloupci detail není: profil nad ním je profil člena, ne kořen sloupce.
  */
 private fun NavKey.profileRoute(): NavKey? = when (this) {
-    is ConversationRoute -> ChatProfileRoute(slot, chatId).takeIf { !beside }
-    is ForumTopicsRoute -> ChatProfileRoute(slot, chatId)
-    is DirectTopicsRoute -> ChatProfileRoute(slot, chatId)
-    is ArchiveConversationRoute -> ArchiveChatProfileRoute(slot, chatId).takeIf { !beside }
-    is ArchiveForumTopicsRoute -> ArchiveChatProfileRoute(slot, chatId)
-    is ArchiveDirectTopicsRoute -> ArchiveChatProfileRoute(slot, chatId)
+    is ConversationRoute -> ChatProfileRoute(slot, chatId, archive = archive).takeIf { !beside }
+    is ForumTopicsRoute -> ChatProfileRoute(slot, chatId, archive = archive)
+    is DirectTopicsRoute -> ChatProfileRoute(slot, chatId, archive = archive)
     else -> null
 }
 
@@ -566,7 +473,6 @@ internal fun List<NavKey>.shareInsertChat(paneOf: (NavKey) -> PaneInfo?, sideByS
 
 private fun NavKey.conversationChat(): InsertChat? = when (this) {
     is ConversationRoute -> InsertChat(slot, chatId)
-    is ArchiveConversationRoute -> InsertChat(slot, chatId)
     else -> null
 }
 
