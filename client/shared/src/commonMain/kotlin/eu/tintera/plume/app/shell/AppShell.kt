@@ -2,10 +2,6 @@ package eu.tintera.plume.app.shell
 
 import eu.tintera.plume.core.telegram.SearchCommunity
 import eu.tintera.plume.core.navigation.CommunitiesRoute
-import eu.tintera.plume.core.navigation.CommunityRoute
-import eu.tintera.plume.features.communities.CommunitiesScreen
-import eu.tintera.plume.features.communities.CommunityScreen
-import eu.tintera.plume.features.lockedchats.LockedChatsScreen
 import eu.tintera.plume.core.navigation.LockedChatsRoute
 import eu.tintera.plume.core.accounts.AccountSwitchNotices
 import eu.tintera.plume.core.accounts.Accounts
@@ -14,7 +10,6 @@ import eu.tintera.plume.core.accounts.AccountViewModels
 import eu.tintera.plume.core.accounts.CallAccountScope
 import eu.tintera.plume.core.navigation.AccountRoute
 import eu.tintera.plume.core.accounts.LocalAccount
-import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.features.stories.StoryEditTarget
 import eu.tintera.plume.features.forward.ShareContactScreen
 import eu.tintera.plume.core.navigation.ShareContactRoute
@@ -23,8 +18,6 @@ import eu.tintera.plume.features.profile.AddMembersScreen
 import eu.tintera.plume.features.settings.EditProfileScreen
 import eu.tintera.plume.core.navigation.AddBotToGroupRoute
 import eu.tintera.plume.core.navigation.SwitchInlineRoute
-import eu.tintera.plume.core.navigation.MemberRightsRoute
-import eu.tintera.plume.core.navigation.EditChatRoute
 import eu.tintera.plume.core.navigation.EditProfileRoute
 import eu.tintera.plume.core.navigation.AccountPrivacyRoute
 import eu.tintera.plume.core.navigation.InstantViewRequests
@@ -73,12 +66,8 @@ import eu.tintera.plume.features.conversation.ConversationReplyRequests
 import eu.tintera.plume.features.conversation.SponsoredLinkRequests
 import eu.tintera.plume.features.conversation.InlineQueryRequests
 import eu.tintera.plume.features.conversation.SwitchInlinePickerScreen
-import eu.tintera.plume.features.conversation.ConversationSearchRequests
-import eu.tintera.plume.features.profile.ChatProfileScreen
 import eu.tintera.plume.core.navigation.GalleryRoute
-import eu.tintera.plume.features.gallery.GalleryScreen
 import eu.tintera.plume.core.navigation.ChannelDigestRoute
-import eu.tintera.plume.features.digest.ChannelDigestScreen
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.core.ui.LocalArticleMediaFlight
@@ -161,17 +150,11 @@ import eu.tintera.plume.core.navigation.ArchiveRoute
 import eu.tintera.plume.core.navigation.ChatBranchRoute
 import eu.tintera.plume.core.telegram.CallRepository
 import eu.tintera.plume.features.calls.CallRatingHost
-import eu.tintera.plume.features.calls.CallsScreen
-import eu.tintera.plume.features.calls.rememberCallSources
 import eu.tintera.plume.core.navigation.CallsRoute
 import eu.tintera.plume.core.navigation.DownloadsRoute
 import eu.tintera.plume.core.navigation.ContinueWatchingRoute
-import eu.tintera.plume.features.watching.ContinueWatchingScreen
 import eu.tintera.plume.core.video.ContinueWatching
 import eu.tintera.plume.core.navigation.MyStoriesRoute
-import eu.tintera.plume.features.stories.MyStoriesScreen
-import eu.tintera.plume.features.downloads.DownloadsScreen
-import eu.tintera.plume.features.downloads.rememberDownloadSources
 import eu.tintera.plume.core.navigation.ChatsRoute
 import eu.tintera.plume.features.chats.ChatSearchNavigation
 import eu.tintera.plume.features.chats.ChatSearchScreen
@@ -230,7 +213,6 @@ import eu.tintera.plume.core.navigation.SettingsSectionRoute
 import eu.tintera.plume.core.navigation.TopLevelRoute
 import eu.tintera.plume.core.ui.LocalPanesSideBySide
 import eu.tintera.plume.core.ui.ChatContainer
-import eu.tintera.plume.app.root.presentation.theme.ChatColorTheme
 import eu.tintera.plume.core.telegram.ChatFolder
 import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.features.chats.ArchiveScreen
@@ -1008,106 +990,6 @@ private fun shellEntryProvider(
      * Zahájení nové konverzace. List panel jako Chaty a Archiv: vlevo nahradí seznam chatů,
      * po výběru kontaktu se odebere a otevře se konverzace.
      */
-    // Historie hovorů: seznam vlevo, konverzace z ní vedle (jako nová konverzace).
-    entry<CallsRoute>(
-        metadata = Panes.list(),
-    ) {
-        CallsScreen(
-            sources = rememberCallSources(),
-            onBack = { chatsStack.remove(CallsRoute) },
-            onOpenChat = { slot, chatId -> chatsStack.openConversation(slot, chatId) },
-        )
-    }
-
-    // Zamčené chaty: seznam vlevo, konverzace vedle v hlavním zásobníku (jako historie hovorů).
-    // Konverzaci pustí brána (`LockedChatGate`), protože je sezení po odemčení seznamu odemčené.
-    entry<LockedChatsRoute>(
-        metadata = Panes.list(),
-    ) { route ->
-        val settings = koinInject<AppSettings>()
-        val savedMessagesChatId = LocalSavedMessagesChatId.current
-        LockedChatsScreen(
-            onBack = { chatsStack.remove(route) },
-            onOpenChat = { chat ->
-                when {
-                    chat.opensAsTopics -> chatsStack.openForum(route.slot, chat.id)
-                    chat.id == savedMessagesChatId && settings.savedMessagesAsChats.value -> chatsStack.openSavedTopics(route.slot, chat.id)
-                    else -> chatsStack.openConversation(route.slot, chat.id)
-                }
-            },
-        )
-    }
-
-    // Rozkoukaná videa: seznam vlevo, video přes celou plochu v prohlížeči, který sám pokračuje
-    // z pamatované pozice; „Zobrazit v chatu" jako nalezená zpráva.
-    // Fotky a videa ze všech chatů: mřížka vlevo jako Rozkoukaná videa, médium přes celou plochu.
-    entry<GalleryRoute>(metadata = Panes.list()) { route ->
-        GalleryScreen(
-            viewModel = koinViewModel(key = "gallery-${route.slot.id}"),
-            onBack = { chatsStack.remove(route) },
-            onOpen = { chatId, messageId -> chatsStack.add(MediaRoute(route.slot, chatId, messageId, fromSharedMedia = true)) },
-            onShowInChat = { chatId, messageId -> chatsStack.openFoundMessage(route.slot, chatId, messageId, topicId = null) },
-        )
-    }
-
-    // Komunity: seznam i detail vlevo jako Fotky a videa, chat z komunity vedle (`openConversation`).
-    // Detail se otevírá i nad konverzací a profilem — list panel nahradí seznam chatů a zpět se vrátí.
-    entry<CommunitiesRoute>(metadata = Panes.list()) { route ->
-        CommunitiesScreen(
-            onBack = { chatsStack.remove(route) },
-            onOpenCommunity = { communityId -> chatsStack.openCommunity(route.slot, communityId) },
-        )
-    }
-
-    entry<CommunityRoute>(metadata = Panes.list()) { route ->
-        CommunityScreen(
-            viewModel = koinViewModel(
-                key = "community-${route.slot.id}-${route.communityId}",
-                parameters = { parametersOf(route.communityId) },
-            ),
-            onBack = { chatsStack.remove(route) },
-            onOpenChat = { chatId -> chatsStack.openConversation(route.slot, chatId) },
-            // Hledání nad detailem komunity: zpět z něj vede do komunity.
-            onSearch = { communityId, name -> chatsStack.add(ChatSearchRoute(route.slot, communityId = communityId, communityName = name)) },
-        )
-    }
-
-    entry<ContinueWatchingRoute>(
-        metadata = Panes.list(),
-    ) { route ->
-        ContinueWatchingScreen(
-            viewModel = koinViewModel(key = "continue-watching-${route.slot.id}"),
-            onBack = { chatsStack.remove(route) },
-            onOpenVideo = { chatId, messageId -> chatsStack.add(MediaRoute(route.slot, chatId, messageId)) },
-            onShowInChat = { chatId, messageId -> chatsStack.openFoundMessage(route.slot, chatId, messageId, topicId = null) },
-        )
-    }
-
-    // Stahování: seznam vlevo, zpráva se souborem vedle (jako nalezená zpráva); stažené video
-    // a obrázek přes celou plochu v prohlížeči.
-    entry<DownloadsRoute>(
-        metadata = Panes.list(),
-    ) {
-        DownloadsScreen(
-            sources = rememberDownloadSources(),
-            onBack = { chatsStack.remove(DownloadsRoute) },
-            onOpenMessage = { slot, chatId, messageId -> chatsStack.openFoundMessage(slot, chatId, messageId, topicId = null) },
-            onOpenMedia = { slot, chatId, messageId -> chatsStack.add(MediaRoute(slot, chatId, messageId)) },
-        )
-    }
-
-    // Moje příběhy: mřížka přes list panel, prohlížeč z ní přes celou plochu (jako z profilu).
-    entry<MyStoriesRoute>(
-        metadata = Panes.list(),
-    ) {
-        val slot = LocalAccount.current.slot
-        MyStoriesScreen(
-            viewModel = koinViewModel(),
-            onBack = { chatsStack.remove(MyStoriesRoute) },
-            onOpenStories = { chatId, storyIds, start -> chatsStack.openStories(slot, chatId, storyIds, start) },
-        )
-    }
-
     entry<NewChatRoute>(
         metadata = Panes.list(),
     ) { route ->
@@ -1176,66 +1058,6 @@ private fun shellEntryProvider(
                 chatsStack.removeAll { it is CreateChatRoute || it is NewGroupMembersRoute || it is NewChatRoute }
                 chatsStack.openConversation(slot, chatId)
             },
-        )
-    }
-
-    /*
-     * Profil je třetí panel (extra): na velké ploše se otevře vedle seznamu a konverzace, na
-     * střední vedle konverzace (seznam se schová), na telefonu ji nahradí. Totéž obrazovky, které
-     * se z něj otevírají — jako detail by nahradily konverzaci uprostřed. Jiná konverzace
-     * otevřená nad profilem ho na široké ploše vystřídá profilem té nové (`followProfile`).
-     */
-    entry<ChatProfileRoute>(metadata = { route -> Panes.extra(route.sceneKey) + Panes.headerOutside() }) { route ->
-        val slot = LocalAccount.current.slot
-        val searchRequests = koinInject<ConversationSearchRequests>()
-        val jumpRequests = koinInject<ConversationJumpRequests>()
-        ChatColorTheme(route.chatId, onBack = { chatsStack.pop(route) }) {
-            ChatProfileScreen(
-                viewModel = koinViewModel(key = "profile-${route.chatId}", parameters = { parametersOf(route.chatId) }),
-                onBack = { chatsStack.pop(route) },
-                onOpenStories = { storyIds, start -> chatsStack.openStories(slot, route.chatId, storyIds, start) },
-                // Hledat patří konverzaci: profil se zavře a konverzace pod ním otevře hledání.
-                // Profil odesílatele otevřený ze skupiny má pod sebou SKUPINU — pak se místo ní
-                // otevře konverzace s ním, jinak by hledání čekalo na chat, který není vidět.
-                onSearch = {
-                    searchRequests.request(route.chatId)
-                    chatsStack.pop(route)
-                    if (!chatsStack.isOpenConversation(slot, route.chatId, route.archive)) chatsStack.add(ConversationRoute(slot, route.chatId, archive = route.archive))
-                },
-                onOpenChat = { chatId ->
-                    if (!chatsStack.isOpenConversation(slot, chatId, route.archive)) chatsStack.add(ConversationRoute(slot, chatId, archive = route.archive))
-                },
-                // Z profilu letí fotka z mřížky sdílených médií, ne z bubliny — jiný klíč sdíleného prvku.
-                onOpenMedia = { messageId, articleMedia ->
-                    chatsStack.add(MediaRoute(slot, route.chatId, messageId, fromSharedMedia = true, articleMedia = articleMedia))
-                },
-                onOpenPhotos = { chatsStack.add(MediaRoute(slot, route.chatId, messageId = 0L, profilePhotos = true)) },
-                onEdit = { if (chatsStack.lastOrNull() != EditChatRoute(slot, route.chatId, archive = route.archive)) chatsStack.add(EditChatRoute(slot, route.chatId, archive = route.archive)) },
-                onShareContact = { userId -> chatsStack.addOnce(ShareContactRoute(slot, userId)) },
-                onAddMembers = { chatsStack.addOnce(AddMembersRoute(slot, route.chatId)) },
-                onOpenMemberRights = { userId, admin ->
-                    chatsStack.add(MemberRightsRoute(slot, route.chatId, userId, admin, archive = route.archive))
-                },
-                // Soukromý chat s botem má id bota, takže chat je zároveň bot.
-                onOpenMainWebApp = {
-                    chatsStack.add(WebAppRoute(slot, route.chatId, route.chatId, url = "", launch = false, archive = route.archive, main = true))
-                },
-                onOpenMessage = { messageId -> chatsStack.openMessageFromProfile(jumpRequests, slot, route.chatId, messageId, archive = route.archive) },
-                onOpenBookmarks = { navigation.openSheet(ChatsRoute, BookmarksRoute(slot, route.chatId, archive = route.archive)) },
-                onOpenCommunity = { communityId -> chatsStack.openCommunity(slot, communityId) },
-                paneRoot = LocalPanesSideBySide.current && chatsStack.standsOnDetail(route),
-                besideOwnConversation = LocalPanesSideBySide.current && chatsStack.standsOnOwnConversation(route),
-            )
-        }
-    }
-
-    // Přehled kanálů: seznam vlevo, kanál vedle (jako ostatní obrazovky z menu účtu).
-    entry<ChannelDigestRoute>(metadata = Panes.list()) { route ->
-        ChannelDigestScreen(
-            viewModel = koinViewModel(key = "channel-digest-${route.slot.id}"),
-            onBack = { chatsStack.remove(route) },
-            onOpenChannel = { chatId -> chatsStack.openConversation(route.slot, chatId) },
-            onOpenAiSettings = { navigation.openAiSettings(route.slot) },
         )
     }
 
@@ -1924,28 +1746,6 @@ private fun shellEntryProvider(
  * Otevření chatu z hlavního seznamu NAHRADÍ otevřenou konverzaci, nevrší se zásobník — stejně
  * jako sekce v Nastavení.
  */
-
-/** Prohlížeč příběhů nad čímkoli; druhé ťuknutí (dvojité) ho nezdvojí. */
-private fun MutableList<NavKey>.openStories(slot: AccountSlot, chatId: Long, storyIds: List<Int> = emptyList(), startStoryId: Int = 0) {
-    if (lastOrNull() !is StoriesRoute) add(StoriesRoute(slot, chatId, storyIds, startStoryId))
-}
-
-/**
- * Zpráva z profilu chatu [chatId] (záložka, sdílený odkaz): profil se zavře a konverzace pod ním
- * skočí na zprávu (`ConversationJumpRequests`); bez konverzace pod profilem se otevře rovnou na
- * ní. [archive] = profil a konverzace z větve archivu. Volá ho profil i sheet jeho záložek.
- */
-private fun MutableList<NavKey>.openMessageFromProfile(
-    jumpRequests: ConversationJumpRequests,
-    slot: AccountSlot,
-    chatId: Long,
-    messageId: Long,
-    archive: Boolean,
-) {
-    jumpRequests.request(chatId, messageId)
-    pop(ChatProfileRoute(slot, chatId, archive = archive))
-    if (!isOpenConversation(slot, chatId, archive)) add(ConversationRoute(slot, chatId, messageId, archive = archive))
-}
 
 /**
  * Seznam vlevo v dvoupanelu nestojí u pravého okraje, takže tamní inset (výřez kamery,

@@ -133,6 +133,32 @@ interface ChatsEntryScope {
 
     /** Uložené zprávy jiného účtu (jiné id) na místě seznamu témat [route]. */
     fun switchSavedTopics(route: SavedTopicsRoute, slot: AccountSlot, chatId: Long)
+    /** Konverzace nad touto obrazovkou (profil), není-li ta konverzace už navrchu. */
+    fun openConversationAbove(slot: AccountSlot, chatId: Long, archive: Boolean)
+
+    /**
+     * Zpráva z profilu: profil chatu se zavře a konverzace pod ním se ukáže, bez ní se otevře
+     * rovnou na zprávě. Skok na zprávu (`ConversationJumpRequests`) si obrazovka zařídí sama.
+     */
+    fun showMessageBelowProfile(slot: AccountSlot, chatId: Long, messageId: Long, archive: Boolean)
+
+    /** Nalezená zpráva (seznam z menu účtu): nahradí otevřenou konverzaci hlavního seznamu. */
+    fun openFoundMessage(slot: AccountSlot, chatId: Long, messageId: Long)
+
+    /** Prohlížeč příběhů chatu [chatId] (s výběrem [storyIds] od [startStoryId]); dvojí ťuknutí ho nezdvojí. */
+    fun openStories(slot: AccountSlot, chatId: Long, storyIds: List<Int> = emptyList(), startStoryId: Int = 0)
+
+    /** Sheet nad sekcí Chatů (záložky profilu). */
+    fun openSheet(sheet: SheetRoute)
+
+    /** Sekce Nastavení s AI v zařízení (přehled kanálů). */
+    fun openAiSettings(slot: AccountSlot)
+
+    /** Stojí [route] přímo nad konverzací nebo seznamem témat, tedy jako kořen bočního panelu? */
+    fun standsOnDetail(route: NavKey): Boolean
+
+    /** Stojí profil [route] přímo nad konverzací s CELÝM týmž chatem (pak nabídka patří konverzaci)? */
+    fun standsOnOwnConversation(route: NavKey): Boolean
 }
 
 /**

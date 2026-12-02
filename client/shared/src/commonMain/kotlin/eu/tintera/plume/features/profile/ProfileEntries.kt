@@ -1,6 +1,17 @@
 package eu.tintera.plume.features.profile
 
 import androidx.compose.runtime.Composable
+import eu.tintera.plume.app.root.presentation.theme.ChatColorTheme
+import eu.tintera.plume.core.navigation.AddMembersRoute
+import eu.tintera.plume.core.navigation.BookmarksRoute
+import eu.tintera.plume.core.navigation.ChatProfileRoute
+import eu.tintera.plume.core.navigation.MediaRoute
+import eu.tintera.plume.core.navigation.ShareContactRoute
+import eu.tintera.plume.core.navigation.WebAppRoute
+import eu.tintera.plume.core.ui.LocalPanesSideBySide
+import eu.tintera.plume.features.conversation.ConversationJumpRequests
+import eu.tintera.plume.features.conversation.ConversationSearchRequests
+import org.koin.compose.koinInject
 import eu.tintera.plume.core.navigation.ChatStatisticsRoute
 import eu.tintera.plume.core.navigation.ChatsEntryScope
 import eu.tintera.plume.core.navigation.EditChatRoute
@@ -19,6 +30,58 @@ import org.koin.core.parameter.parametersOf
  * otevřená odsud dědí větev (`archive`) routy, ze které se otevřela — v archivu zůstává v archivní
  * scéně. `entry` z nich generuje procesor `@ShellEntry`.
  */
+
+/**
+ * Profil je třetí panel (extra): na velké ploše se otevře vedle seznamu a konverzace, na
+ * střední vedle konverzace (seznam se schová), na telefonu ji nahradí. Totéž obrazovky, které
+ * se z něj otevírají — jako detail by nahradily konverzaci uprostřed. Jiná konverzace otevřená
+ * nad profilem ho na široké ploše vystřídá profilem té nové (`followProfile`).
+ */
+@ShellEntry(pane = EntryPane.Extra, headerOutside = true)
+@Composable
+internal fun ChatsEntryScope.ChatProfileEntry(route: ChatProfileRoute) {
+    val slot = route.slot
+    val searchRequests = koinInject<ConversationSearchRequests>()
+    val jumpRequests = koinInject<ConversationJumpRequests>()
+    val sideBySide = LocalPanesSideBySide.current
+    ChatColorTheme(route.chatId, onBack = { back(route) }) {
+        ChatProfileScreen(
+            viewModel = koinViewModel(key = "profile-${route.chatId}", parameters = { parametersOf(route.chatId) }),
+            onBack = { back(route) },
+            onOpenStories = { storyIds, start -> openStories(slot, route.chatId, storyIds, start) },
+            // Hledat patří konverzaci: profil se zavře a konverzace pod ním otevře hledání.
+            // Profil odesílatele otevřený ze skupiny má pod sebou SKUPINU — pak se místo ní
+            // otevře konverzace s ním, jinak by hledání čekalo na chat, který není vidět.
+            onSearch = {
+                searchRequests.request(route.chatId)
+                back(route)
+                openConversationAbove(slot, route.chatId, route.archive)
+            },
+            onOpenChat = { chatId -> openConversationAbove(slot, chatId, route.archive) },
+            // Z profilu letí fotka z mřížky sdílených médií, ne z bubliny — jiný klíč sdíleného prvku.
+            onOpenMedia = { messageId, articleMedia ->
+                push(MediaRoute(slot, route.chatId, messageId, fromSharedMedia = true, articleMedia = articleMedia))
+            },
+            onOpenPhotos = { push(MediaRoute(slot, route.chatId, messageId = 0L, profilePhotos = true)) },
+            onEdit = { open(EditChatRoute(slot, route.chatId, archive = route.archive)) },
+            onShareContact = { userId -> open(ShareContactRoute(slot, userId)) },
+            onAddMembers = { open(AddMembersRoute(slot, route.chatId)) },
+            onOpenMemberRights = { userId, admin -> push(MemberRightsRoute(slot, route.chatId, userId, admin, archive = route.archive)) },
+            // Soukromý chat s botem má id bota, takže chat je zároveň bot.
+            onOpenMainWebApp = {
+                push(WebAppRoute(slot, route.chatId, route.chatId, url = "", launch = false, archive = route.archive, main = true))
+            },
+            onOpenMessage = { messageId ->
+                jumpRequests.request(route.chatId, messageId)
+                showMessageBelowProfile(slot, route.chatId, messageId, route.archive)
+            },
+            onOpenBookmarks = { openSheet(BookmarksRoute(slot, route.chatId, archive = route.archive)) },
+            onOpenCommunity = { communityId -> openCommunity(slot, communityId) },
+            paneRoot = sideBySide && standsOnDetail(route),
+            besideOwnConversation = sideBySide && standsOnOwnConversation(route),
+        )
+    }
+}
 
 /** Úprava se vrší nad profil, ve třetím panelu ho nahradí. */
 @ShellEntry(pane = EntryPane.Extra, headerOutside = true)
