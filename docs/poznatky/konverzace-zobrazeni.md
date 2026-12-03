@@ -1078,8 +1078,29 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
 
 ## Pruhy a přepínače M3 Expressive
 
-- **Pruh proti spamu a oznámení o chatu jsou sklo** (`ChatBarSurface` v `SpamBarCard.kt`):
-  mléčné sklo se stínem 3 dp a okrajem 12/6 dp jako pruh připnutých a žádostí. Neprůhledná karta
+- **Pruhy nad konverzací jsou JEDNA skleněná plocha a pruhy v ní řádky** (`BannerStack`,
+  `ConversationBars`). Dřív měl každý pruh vlastní pilulku se stínem, hranou skla a mezerou:
+  připnuté a „Před rokem" nad sebou zabraly přes čtvrtinu výšky panelu a v mezeře mezi nimi
+  prosvítala ostrá zpráva (vypadalo to, jako by seznam nebyl odsazený — byl, jen mezera mezi
+  pilulkami sklo neměla).
+  - **Řádky v pořadí priority**: spam a oznámení o chatu, firemní bot, reklama u bota, žádosti
+    o vstup, videochat, připnuté, překlad, „Před rokem". **Vidět jsou nejvýš dva**
+    (`COLLAPSED_ROWS`), zbytek schová řádek „Ještě N dalších", který stoh rozbalí ve stejné
+    ploše; rozbalení platí pro chat (`rememberSaveable(chatId)`). Schovávají se jen pruhy
+    s nejnižší prioritou — varování a to, co čeká na rozhodnutí, nikdy nevisí za ťuknutím.
+  - **Tvar `ExtraLarge` (28 dp)**: u jednoho řádku vysokého 56 dp je to přesně pilulka, takže
+    chat jen s připnutými vypadá jako dřív. Řádky dělí předěl `outlineVariant`.
+  - **Pruh si plochu kreslí přes `FloatingBarSurface`**, který uvnitř stohu (`LocalInBannerStack`)
+    plochu vynechá a dá jen obsah. Pruhy tak zůstaly samostatně použitelné a jejich kód nezná
+    místo, kde stojí. Každý řádek si nechává svou akci (⋮, ✕, seznam připnutých).
+  - **Docky (živá poloha, přehrávač) ve stohu NEJSOU**: vysouvají se podle scrollu a mají vlastní
+    rozbalení, takže zůstávají plochou pod ním.
+  - Ověřeno na emulátoru (Pixel 10 Pro Fold) v kanálu GFN Catalog ve světlém i tmavém motivu;
+    sbalení a rozbalení se čtyřmi řádky jen s dočasnými zkušebními řádky v buildu (tři pruhy
+    naráz na skutečném účtu vyvolat nešlo). iOS a desktop jen přeložené.
+
+- **Pruh proti spamu a oznámení o chatu jsou sklo** (`ChatBarSurface` v `SpamBarCard.kt`; ve stohu
+  jen řádek): mléčné sklo se stínem 3 dp a okrajem 12/6 dp jako pruh připnutých a žádostí. Neprůhledná karta
   se stínem mezi skleněnými pruhy vypadala jako cizí prvek. Zaoblení `LargeIncreased`, ne
   pilulka — pruh má víc řádků. Akce jsou malá tónová tlačítka (`ChatBarButton`), akce PROTI
   protějšku (Zablokovat, Nahlásit) v `errorContainer`.
