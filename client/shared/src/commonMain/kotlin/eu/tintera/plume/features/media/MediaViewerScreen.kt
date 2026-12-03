@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.media
 
+import eu.tintera.plume.core.ui.ReactionGlyph
 import kotlinx.datetime.TimeZone
 import eu.tintera.plume.core.files.savedFileName
 import eu.tintera.plume.core.telegram.FileState
@@ -40,8 +41,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import eu.tintera.plume.core.ui.tick
 import eu.tintera.plume.core.navigation.NO_START
-import eu.tintera.plume.core.telegram.customEmojiIdOf
-import eu.tintera.plume.core.ui.CustomEmojiIcon
 import eu.tintera.plume.core.ui.strayTapGuard
 import eu.tintera.plume.core.ui.MEDIA_PAGE_VERTICAL_GAP
 import eu.tintera.plume.core.ui.MediaCarousel
@@ -59,7 +58,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -102,7 +100,6 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -112,9 +109,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.chrisbanes.haze.HazeInput
 import eu.tintera.plume.core.files.autosavesToGallery
 import eu.tintera.plume.core.files.fileShareSupported
 import eu.tintera.plume.core.files.rememberSaveAs
@@ -1497,13 +1492,7 @@ private fun ReactionBar(
                     modifier = Modifier.size(REACTION_SIZE),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        val customId = customEmojiIdOf(reaction)
-                        if (customId != null) {
-                            CustomEmojiIcon(customId, size = 28.dp)
-                        } else {
-                            // Mimo typografickou škálu schválně, jako v pruhu reakcí v konverzaci.
-                            Text(text = reaction, fontSize = 24.sp)
-                        }
+                        ReactionGlyph(reaction, size = 28.dp)
                     }
                 }
                 if (count > 1) {

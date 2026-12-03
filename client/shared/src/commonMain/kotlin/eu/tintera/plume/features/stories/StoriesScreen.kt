@@ -952,7 +952,7 @@ private fun BoxScope.StoryHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (liveViewers != null) {
-                    LiveBadge(liveViewers)
+                    LiveStoryBadge(liveViewers)
                 } else if (postedAt > 0) {
                     Text(
                         postedAt.asRelativeTime(),

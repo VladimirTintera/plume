@@ -96,7 +96,7 @@ internal fun BoxScope.LiveStoryContent(
 
 /** Štítek „ŽIVĚ" a kolik lidí se dívá, místo času zveřejnění v hlavičce. */
 @Composable
-internal fun LiveBadge(viewers: Int) {
+internal fun LiveStoryBadge(viewers: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             stringResource(Res.string.story_live_badge),

@@ -217,7 +217,7 @@ internal fun PlacePickerSheet(
                             modifier = Modifier.fillMaxWidth().height(LIST_HEIGHT),
                         ) {
                             item(key = "mine") {
-                                PlaceRow(
+                                PickerPlaceRow(
                                     title = stringResource(Res.string.poll_place_mine),
                                     subtitle = stringResource(Res.string.poll_place_mine_hint),
                                     icon = Res.drawable.my_location_24dp,
@@ -227,7 +227,7 @@ internal fun PlacePickerSheet(
                             }
                             if (onShareLive != null) {
                                 item(key = "live") {
-                                    PlaceRow(
+                                    PickerPlaceRow(
                                         title = stringResource(Res.string.location_live_share),
                                         subtitle = stringResource(Res.string.location_live_share_hint),
                                         icon = Res.drawable.share_location_24dp,
@@ -238,7 +238,7 @@ internal fun PlacePickerSheet(
                                 }
                             }
                             itemsIndexed(search.results, key = { index, place -> place.id.ifEmpty { "$index" } }) { index, place ->
-                                PlaceRow(
+                                PickerPlaceRow(
                                     title = place.title,
                                     subtitle = place.address,
                                     icon = Res.drawable.location_on_24dp,
@@ -276,7 +276,7 @@ private fun Note(text: String) {
 
 /** Řádek místa. Vlastní poloha má ikonu v primární roli ([highlighted]), aby se od nalezených míst odlišila. */
 @Composable
-private fun PlaceRow(
+private fun PickerPlaceRow(
     title: String,
     subtitle: String,
     icon: DrawableResource,

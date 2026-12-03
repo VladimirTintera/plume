@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.MediaTileBadge
 import eu.tintera.plume.core.ui.LoadMoreAtEnd
 import eu.tintera.plume.core.accounts.LocalAccount
 import androidx.compose.runtime.remember
@@ -363,18 +364,7 @@ private fun MediaTile(message: ChatMessage, media: MessageMedia, shape: Shape, o
             )
         }
         if (video != null) {
-            Surface(
-                shape = RoundedCornerShape(percent = 50),
-                color = Color.Black.copy(alpha = VIDEO_BADGE_ALPHA),
-                contentColor = Color.White,
-                modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-            ) {
-                Icon(
-                    painterResource(Res.drawable.play_arrow_24dp),
-                    contentDescription = null,
-                    modifier = Modifier.padding(2.dp).size(16.dp),
-                )
-            }
+            MediaTileBadge(Modifier.align(Alignment.BottomStart).padding(6.dp), icon = Res.drawable.play_arrow_24dp)
         }
     }
 }
@@ -454,18 +444,10 @@ private fun ClipTile(message: ChatMessage, shape: Shape, onOpen: () -> Unit) {
                 Icon(painterResource(if (note != null) Res.drawable.videocam_24dp else Res.drawable.gif_box_24dp), contentDescription = null)
             }
         }
-        Surface(
-            shape = RoundedCornerShape(percent = 50),
-            color = Color.Black.copy(alpha = VIDEO_BADGE_ALPHA),
-            contentColor = Color.White,
-            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-        ) {
-            Text(
-                text = if (note != null) formatDuration(note.durationSeconds) else stringResource(Res.string.profile_shared_gif),
-                style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
+        MediaTileBadge(
+            Modifier.align(Alignment.BottomStart).padding(6.dp),
+            text = if (note != null) formatDuration(note.durationSeconds) else stringResource(Res.string.profile_shared_gif),
+        )
     }
 }
 
@@ -1170,8 +1152,6 @@ private const val MEMBERS_LOADING_KEY = "members-loading"
 private val ROLE_ICON_SIZE = 14.dp
 private val MAX_TAG_WIDTH = 120.dp
 
-/** Podklad symbolu přehrání na dlaždici videa — na světlé fotce by bílá ikona zanikla. */
-private const val VIDEO_BADGE_ALPHA = 0.55f
 
 /**
  * Adresa, jak ji uvidí uživatel.

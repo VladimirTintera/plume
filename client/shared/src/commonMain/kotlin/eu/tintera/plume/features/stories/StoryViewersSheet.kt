@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stories
 
+import eu.tintera.plume.core.ui.ReactionGlyph
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -104,7 +105,7 @@ private fun ViewerRow(viewer: StoryViewer) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        trailingContent = viewer.reaction?.let { { ReactionGlyph(it, size = 24, description = null) } },
+        trailingContent = viewer.reaction?.let { { ReactionGlyph(it, size = 24.dp) } },
     ) { Text(viewer.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 

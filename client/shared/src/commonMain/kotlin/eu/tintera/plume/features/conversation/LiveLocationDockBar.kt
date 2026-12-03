@@ -134,7 +134,7 @@ internal fun LiveLocationDockBar(
                         .padding(start = DOCK_BADGE_INSET, end = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    LiveBadge()
+                    LiveLocationDockBadge()
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(
                             title,
@@ -186,7 +186,7 @@ internal fun LiveLocationDockBar(
 
 /** Odznak docku: špendlík v SoftBurstu, terciárně. */
 @Composable
-private fun LiveBadge() {
+private fun LiveLocationDockBadge() {
     val shape = MaterialShapes.SoftBurst.toShape()
     Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = shape, modifier = Modifier.size(DOCK_BADGE_SIZE)) {
         Box(contentAlignment = Alignment.Center) {

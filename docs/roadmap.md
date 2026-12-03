@@ -1869,9 +1869,10 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
 - **Dvojí komponenty** z `component-names.txt`. ~~`ConfirmDialog`, `LinkRow` 4×, `InfoRow`,
   `SectionHeader`, `LoadMoreAtEnd` 3×~~ jsou vyřešené: co byla tatáž věc, je v `core/ui`
   (`ExternalLinkRow` sedmkrát, `LoadMoreAtEnd`, nadpisy přes `GroupTitle`), co byla jiná věc se
-  stejným jménem, dostalo jméno podle obsahu. Zbývá 27 jmen; u každého rozhodnout totéž
-  (sloučit, nebo přejmenovat). Kandidáti na sloučení: `PlaceRow` (výběr místa / místa v chatu),
-  `VideoBadge`, `LiveBadge`, `ReactionGlyph`.
+  stejným jménem, dostalo jméno podle obsahu. Druhé kolo: `MediaTileBadge` (štítek na dlaždici
+  média, šestkrát: galerie, sdílená média, přílohy před odesláním), `ReactionGlyph` (reakce jako
+  znak, sedmkrát), `PlaceRow` a `LiveBadge` přejmenované. Zbývá 23 jmen; u každého rozhodnout
+  totéž (sloučit, nebo přejmenovat).
 - **Rozdělit největší soubory**: `TdlConversationRepository` (5 000 řádků), `ConversationRepository`
   (3 400, z větší části doménové typy), `TdlChatRepository`, `ConversationViewModel`, `MessageFrame`. Z funkcí (`function-length.txt`)
   napřed `MessageInput` a `VideoPage` (780), `appAccountModule` (640),
