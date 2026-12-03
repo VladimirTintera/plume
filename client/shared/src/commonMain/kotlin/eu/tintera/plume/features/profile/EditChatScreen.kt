@@ -1,8 +1,6 @@
 package eu.tintera.plume.features.profile
 
 import eu.tintera.plume.core.ui.SnackbarMessage
-import eu.tintera.plume.core.adaptive.paneScaffoldColor
-import eu.tintera.plume.core.adaptive.PaneBody
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.foundation.layout.FlowRow
 import eu.tintera.plume.resources.mood_24dp
@@ -62,8 +60,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -132,18 +128,6 @@ import eu.tintera.plume.resources.edit_chat_delete_photo_body
 import eu.tintera.plume.resources.edit_chat_description
 import eu.tintera.plume.resources.edit_chat_description_help
 import eu.tintera.plume.resources.edit_chat_permissions
-import eu.tintera.plume.resources.edit_chat_perm_change_info
-import eu.tintera.plume.resources.edit_chat_perm_invite
-import eu.tintera.plume.resources.edit_chat_perm_pin
-import eu.tintera.plume.resources.edit_chat_perm_react
-import eu.tintera.plume.resources.edit_chat_perm_send_documents
-import eu.tintera.plume.resources.edit_chat_perm_send_messages
-import eu.tintera.plume.resources.edit_chat_perm_send_photos
-import eu.tintera.plume.resources.edit_chat_perm_send_polls
-import eu.tintera.plume.resources.edit_chat_perm_send_stickers
-import eu.tintera.plume.resources.edit_chat_perm_send_video_notes
-import eu.tintera.plume.resources.edit_chat_perm_send_videos
-import eu.tintera.plume.resources.edit_chat_perm_send_voice
 import eu.tintera.plume.resources.edit_chat_title
 import eu.tintera.plume.resources.edit_chat_title_channel
 import eu.tintera.plume.resources.edit_chat_name
@@ -371,277 +355,268 @@ fun EditChatScreen(
 
     // Ořez fotky leží přes celou obrazovku, nad Scaffoldem.
     Box(Modifier.fillMaxSize()) {
-        val subpageScroll = profileSubpageScrollBehavior()
-        Scaffold(
-            containerColor = paneScaffoldColor(),
-            modifier = modifier.profileSubpageScroll(subpageScroll),
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            topBar = {
-                ProfileSubpageTopBar(
-                    title = stringResource(if (chat?.isChannel == true) Res.string.edit_chat_title_channel else Res.string.edit_chat_title),
-                    subtitle = null,
-                    onBack = onBack,
-                    scrollBehavior = subpageScroll,
-                    actions = {
-                        // Uložit se nabízí, jen když je co ukládat — fotka a práva jdou na server hned.
-                        if (chat?.rights?.canChangeInfo == true) {
-                            SaveActionButton(onClick = viewModel::save, enabled = viewModel.canSave) {
-                                Text(stringResource(Res.string.edit_profile_save))
+        ProfileSubpageScaffold(
+            title = stringResource(if (chat?.isChannel == true) Res.string.edit_chat_title_channel else Res.string.edit_chat_title),
+            subtitle = null,
+            onBack = onBack,
+            actions = {
+                // Uložit se nabízí, jen když je co ukládat — fotka a práva jdou na server hned.
+                if (chat?.rights?.canChangeInfo == true) {
+                    SaveActionButton(onClick = viewModel::save, enabled = viewModel.canSave) {
+                        Text(stringResource(Res.string.edit_profile_save))
+                    }
+                }
+            },
+            modifier = modifier,
+            snackbarHostState = snackbarHostState,
+        ) { padding ->
+            if (chat == null) {
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                    if (!viewModel.loadFailed) LoadingIndicator()
+                }
+                return@ProfileSubpageScaffold
+            }
+
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .imePadding()
+                    .verticalScroll(rememberRestoringScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (chat.rights.canChangeInfo) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Avatar(
+                            chatId = chat.chatId,
+                            title = viewModel.title,
+                            avatarFileId = chat.photoFileId ?: chat.photoThumbnailFileId,
+                            size = AVATAR_SIZE,
+                            // Tentýž tvar jako v seznamu a v hlavičce — skupina sušenka, kanál čtverec.
+                            shape = (if (chat.isChannel) ChatKind.Channel else ChatKind.Group).avatarShape(),
+                        )
+                        // Nahrávání fotky trvá: kolečko přes avatar, jako průběh nahrávání přílohy.
+                        if (viewModel.photoBusy) CircularWavyProgressIndicator(Modifier.size(AVATAR_SIZE))
+                    }
+                    // Tři tlačítka se na úzký telefon nevejdou vedle sebe — co přeteče, jde pod.
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                        TextButton(onClick = picker::pickMedia, enabled = !viewModel.photoBusy, shapes = ButtonDefaults.shapes()) {
+                            Icon(painterResource(Res.drawable.photo_camera_24dp), contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            Text(stringResource(Res.string.edit_profile_change_photo))
+                        }
+                        TextButton(onClick = { showEmojiPhoto = true }, enabled = !viewModel.photoBusy, shapes = ButtonDefaults.shapes()) {
+                            Icon(painterResource(Res.drawable.mood_24dp), contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            Text(stringResource(Res.string.emoji_photo_open))
+                        }
+                        if (chat.photoFileId != null) {
+                            TextButton(onClick = { confirmDeletePhoto = true }, enabled = !viewModel.photoBusy, shapes = ButtonDefaults.shapes()) {
+                                Text(stringResource(Res.string.edit_chat_delete_photo))
                             }
                         }
-                    },
-                )
-            },
-        ) { scaffoldPadding ->
-            PaneBody(scaffoldPadding) { padding ->
-                if (chat == null) {
-                    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                        if (!viewModel.loadFailed) LoadingIndicator()
                     }
-                    return@PaneBody
+
+                    FormTextField(
+                        value = viewModel.title,
+                        onValueChange = { viewModel.title = it.take(TITLE_MAX_LENGTH) },
+                        label = { Text(stringResource(Res.string.edit_chat_name)) },
+                        singleLine = true,
+                        isError = viewModel.title.isBlank(),
+                        supportingText = if (viewModel.title.isBlank()) {
+                            { Text(stringResource(Res.string.edit_chat_name_required)) }
+                        } else null,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    FormTextField(
+                        value = viewModel.description,
+                        onValueChange = { viewModel.description = it.take(DESCRIPTION_MAX_LENGTH) },
+                        label = { Text(stringResource(Res.string.edit_chat_description)) },
+                        minLines = 2,
+                        supportingText = { Text(stringResource(Res.string.edit_chat_description_help)) },
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
 
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .imePadding()
-                        .verticalScroll(rememberRestoringScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (chat.rights.canChangeInfo) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Avatar(
-                                chatId = chat.chatId,
-                                title = viewModel.title,
-                                avatarFileId = chat.photoFileId ?: chat.photoThumbnailFileId,
-                                size = AVATAR_SIZE,
-                                // Tentýž tvar jako v seznamu a v hlavičce — skupina sušenka, kanál čtverec.
-                                shape = (if (chat.isChannel) ChatKind.Channel else ChatKind.Group).avatarShape(),
+                // Veřejný odkaz mění jen vlastník supergroupy nebo kanálu (`EditableChat.canChangeUsername`).
+                if (chat.rights.canChangeInfo && chat.canChangeUsername) {
+                    ChatTypeSection(
+                        channel = chat.isChannel,
+                        isPublic = viewModel.isPublic,
+                        onPublicChange = viewModel::choosePublic,
+                        username = viewModel.username,
+                        onUsernameChange = { viewModel.username = it },
+                        status = viewModel.usernameStatus,
+                        enabled = !viewModel.saving,
+                        original = chat.username,
+                    )
+                }
+
+                // Diskuse ke kanálu — skupina pro komentáře pod příspěvky (`EditableChat.canSetDiscussion`).
+                if (chat.canSetDiscussion) {
+                    DiscussionGroup(
+                        linked = viewModel.linkedChat,
+                        busy = viewModel.discussionBusy,
+                        onClick = {
+                            viewModel.loadDiscussionCandidates()
+                            showDiscussion = true
+                        },
+                    )
+                }
+
+                // Sada samolepek skupiny — dovoluje ji server, ne práva (`EditableChat.canSetStickerSet`).
+                if (chat.canSetStickerSet) {
+                    StickerSetGroup(
+                        set = viewModel.stickerSet,
+                        busy = viewModel.stickerSetBusy,
+                        onClick = {
+                            viewModel.loadStickerSetCandidates()
+                            showStickerSet = true
+                        },
+                    )
+                }
+
+                // Témata zapíná jen vlastník supergroupy (viz `EditableChat.canToggleForum`).
+                if (chat.canToggleForum) {
+                    GroupedColumn(Modifier.fillMaxWidth()) {
+                        Column {
+                            SwitchListItem(stringResource(Res.string.edit_chat_forum), viewModel.isForum, onCheckedChange = viewModel::toggleForum)
+                            Text(
+                                stringResource(Res.string.edit_chat_forum_help),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                             )
-                            // Nahrávání fotky trvá: kolečko přes avatar, jako průběh nahrávání přílohy.
-                            if (viewModel.photoBusy) CircularWavyProgressIndicator(Modifier.size(AVATAR_SIZE))
                         }
-                        // Tři tlačítka se na úzký telefon nevejdou vedle sebe — co přeteče, jde pod.
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                            TextButton(onClick = picker::pickMedia, enabled = !viewModel.photoBusy, shapes = ButtonDefaults.shapes()) {
-                                Icon(painterResource(Res.drawable.photo_camera_24dp), contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                                Text(stringResource(Res.string.edit_profile_change_photo))
-                            }
-                            TextButton(onClick = { showEmojiPhoto = true }, enabled = !viewModel.photoBusy, shapes = ButtonDefaults.shapes()) {
-                                Icon(painterResource(Res.drawable.mood_24dp), contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                                Text(stringResource(Res.string.emoji_photo_open))
-                            }
-                            if (chat.photoFileId != null) {
-                                TextButton(onClick = { confirmDeletePhoto = true }, enabled = !viewModel.photoBusy, shapes = ButtonDefaults.shapes()) {
-                                    Text(stringResource(Res.string.edit_chat_delete_photo))
-                                }
-                            }
+                        if (viewModel.isForum) {
+                            val layout = viewModel.forumLayout
+                            ChoiceRow(
+                                headline = stringResource(Res.string.edit_chat_forum_layout),
+                                options = listOf(ForumLayout.List, ForumLayout.Tabs, ForumLayout.Sidebar),
+                                selected = layout,
+                                label = { stringResource(it.labelResource()) },
+                                onSelect = viewModel::chooseForumLayout,
+                            )
                         }
-
-                        FormTextField(
-                            value = viewModel.title,
-                            onValueChange = { viewModel.title = it.take(TITLE_MAX_LENGTH) },
-                            label = { Text(stringResource(Res.string.edit_chat_name)) },
-                            singleLine = true,
-                            isError = viewModel.title.isBlank(),
-                            supportingText = if (viewModel.title.isBlank()) {
-                                { Text(stringResource(Res.string.edit_chat_name_required)) }
-                            } else null,
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
-                        FormTextField(
-                            value = viewModel.description,
-                            onValueChange = { viewModel.description = it.take(DESCRIPTION_MAX_LENGTH) },
-                            label = { Text(stringResource(Res.string.edit_chat_description)) },
-                            minLines = 2,
-                            supportingText = { Text(stringResource(Res.string.edit_chat_description_help)) },
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
                     }
+                }
 
-                    // Veřejný odkaz mění jen vlastník supergroupy nebo kanálu (`EditableChat.canChangeUsername`).
-                    if (chat.rights.canChangeInfo && chat.canChangeUsername) {
-                        ChatTypeSection(
-                            channel = chat.isChannel,
-                            isPublic = viewModel.isPublic,
-                            onPublicChange = viewModel::choosePublic,
-                            username = viewModel.username,
-                            onUsernameChange = { viewModel.username = it },
-                            status = viewModel.usernameStatus,
-                            enabled = !viewModel.saving,
-                            original = chat.username,
-                        )
+                /*
+                 * Práva členů jen ve skupině a jen s právem omezovat (`setChatPermissions` ho
+                 * vyžaduje). Kanál výchozí práva nemá — nikdo do něj nepíše, takže není co omezovat.
+                 */
+                val permissions = viewModel.permissions
+                if (chat.rights.canRestrictMembers && !chat.isChannel && permissions != null) {
+                    PermissionsGroup(permissions, viewModel::setPermission)
+                }
+
+                // Pomalý režim, reakce a přepínače — jen co dovolí práva (`groupSettingsOffer`).
+                if (settings.any) {
+                    GroupSettingsCard(
+                        channel = chat.isChannel,
+                        settings = settings,
+                        onOpenSlowMode = { showSlowMode = true },
+                        onOpenReactions = { showReactions = true },
+                        onToggle = viewModel::setToggle,
+                        onUnrestrictBoosts = viewModel::setUnrestrictBoosts,
+                        onSponsoredMessages = viewModel::setSponsoredMessages,
+                        onMainTab = viewModel::setMainTab,
+                    )
+                }
+
+                // Pozvánky: vlastník a správce s právem zvát (`ChatEditRights.canManageInvites`).
+                if (chat.rights.canManageInvites) {
+                    val pending by viewModel.pendingJoinRequests.collectAsStateWithLifecycle()
+                    InvitesGroup(pending = pending, onOpenInviteLinks = onOpenInviteLinks, onOpenJoinRequests = onOpenJoinRequests)
+                }
+
+                // Omezení a vyhození: supergroup a kanál, vlastník a správce s právem omezovat.
+                chat.moderation?.let { ModerationGroup(it, onOpenRemoved) }
+
+                // Uvítací zprávy pro nové členy: vlastník a správce s právem je spravovat.
+                if (chat.rights.canManageWelcomeMessages) {
+                    GroupedColumn(Modifier.fillMaxWidth()) {
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            supportingContent = { Text(stringResource(Res.string.welcome_messages_row_help)) },
+                            leadingContent = { Icon(painterResource(Res.drawable.celebration_24dp), contentDescription = null) },
+                            modifier = Modifier.clickable(onClick = viewModel::openWelcomeMessages),
+                        ) { Text(stringResource(Res.string.welcome_messages_title)) }
                     }
+                }
 
-                    // Diskuse ke kanálu — skupina pro komentáře pod příspěvky (`EditableChat.canSetDiscussion`).
-                    if (chat.canSetDiscussion) {
-                        DiscussionGroup(
-                            linked = viewModel.linkedChat,
-                            busy = viewModel.discussionBusy,
-                            onClick = {
-                                viewModel.loadDiscussionCandidates()
-                                showDiscussion = true
+                // Statistiky: jen kde je server vydá (kanál zhruba od 500 odběratelů, větší skupina).
+                if (chat.canGetStatistics) {
+                    GroupedColumn(Modifier.fillMaxWidth()) {
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            supportingContent = { Text(stringResource(Res.string.statistics_row_help)) },
+                            leadingContent = { Icon(painterResource(Res.drawable.bar_chart_24dp), contentDescription = null) },
+                            modifier = Modifier.clickable(onClick = onOpenStatistics),
+                        ) { Text(stringResource(Res.string.statistics_title)) }
+                    }
+                }
+
+                // Boosty: správce supergroupy a kanálu (stejná podmínka jako záznam akcí).
+                if (chat.canViewEventLog) {
+                    GroupedColumn(Modifier.fillMaxWidth()) {
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            supportingContent = { Text(stringResource(Res.string.boosts_row_help)) },
+                            leadingContent = { Icon(painterResource(Res.drawable.rocket_launch_24dp), contentDescription = null) },
+                            modifier = Modifier.clickable(onClick = viewModel::openBoosts),
+                        ) { Text(stringResource(Res.string.boosts_title)) }
+                    }
+                }
+
+                if (chat.canViewEventLog) {
+                    GroupedColumn(Modifier.fillMaxWidth()) {
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            supportingContent = { Text(stringResource(Res.string.event_log_row_help)) },
+                            leadingContent = { Icon(painterResource(Res.drawable.history_24dp), contentDescription = null) },
+                            modifier = Modifier.clickable(onClick = onOpenEventLog),
+                        ) { Text(stringResource(Res.string.event_log_row)) }
+                    }
+                }
+
+                // Gigaskupina: jen vlastníkovi, kterému ji Telegram doporučil (`offersBroadcastGroup`).
+                if (viewModel.offersBroadcastGroup) {
+                    GroupedColumn(Modifier.fillMaxWidth()) {
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            supportingContent = { Text(stringResource(Res.string.broadcast_group_row_help)) },
+                            leadingContent = { Icon(painterResource(Res.drawable.campaign_24dp), contentDescription = null) },
+                            modifier = Modifier.clickable(enabled = !viewModel.convertingToBroadcast) { confirmBroadcastGroup = true },
+                        ) { Text(stringResource(Res.string.broadcast_group_row)) }
+                    }
+                }
+
+                // Nevratné, proto poslední a v chybové barvě, s potvrzením — jako oficiální klienti.
+                if (chat.canDeleteForAll) {
+                    GroupedColumn(Modifier.fillMaxWidth()) {
+                        ListItem(
+                            colors = ListItemDefaults.colors(
+                                containerColor = Color.Transparent,
+                                headlineColor = MaterialTheme.colorScheme.error,
+                                leadingIconColor = MaterialTheme.colorScheme.error,
+                            ),
+                            leadingContent = { Icon(painterResource(Res.drawable.delete_24dp), contentDescription = null) },
+                            trailingContent = if (viewModel.deleting) {
+                                { LoadingIndicator(Modifier.size(32.dp)) }
+                            } else {
+                                null
                             },
-                        )
-                    }
-
-                    // Sada samolepek skupiny — dovoluje ji server, ne práva (`EditableChat.canSetStickerSet`).
-                    if (chat.canSetStickerSet) {
-                        StickerSetGroup(
-                            set = viewModel.stickerSet,
-                            busy = viewModel.stickerSetBusy,
-                            onClick = {
-                                viewModel.loadStickerSetCandidates()
-                                showStickerSet = true
-                            },
-                        )
-                    }
-
-                    // Témata zapíná jen vlastník supergroupy (viz `EditableChat.canToggleForum`).
-                    if (chat.canToggleForum) {
-                        GroupedColumn(Modifier.fillMaxWidth()) {
-                            Column {
-                                SwitchListItem(stringResource(Res.string.edit_chat_forum), viewModel.isForum, onCheckedChange = viewModel::toggleForum)
-                                Text(
-                                    stringResource(Res.string.edit_chat_forum_help),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                                )
-                            }
-                            if (viewModel.isForum) {
-                                val layout = viewModel.forumLayout
-                                ChoiceRow(
-                                    headline = stringResource(Res.string.edit_chat_forum_layout),
-                                    options = listOf(ForumLayout.List, ForumLayout.Tabs, ForumLayout.Sidebar),
-                                    selected = layout,
-                                    label = { stringResource(it.labelResource()) },
-                                    onSelect = viewModel::chooseForumLayout,
-                                )
-                            }
-                        }
-                    }
-
-                    /*
-                     * Práva členů jen ve skupině a jen s právem omezovat (`setChatPermissions` ho
-                     * vyžaduje). Kanál výchozí práva nemá — nikdo do něj nepíše, takže není co omezovat.
-                     */
-                    val permissions = viewModel.permissions
-                    if (chat.rights.canRestrictMembers && !chat.isChannel && permissions != null) {
-                        PermissionsGroup(permissions, viewModel::setPermission)
-                    }
-
-                    // Pomalý režim, reakce a přepínače — jen co dovolí práva (`groupSettingsOffer`).
-                    if (settings.any) {
-                        GroupSettingsCard(
-                            channel = chat.isChannel,
-                            settings = settings,
-                            onOpenSlowMode = { showSlowMode = true },
-                            onOpenReactions = { showReactions = true },
-                            onToggle = viewModel::setToggle,
-                            onUnrestrictBoosts = viewModel::setUnrestrictBoosts,
-                            onSponsoredMessages = viewModel::setSponsoredMessages,
-                            onMainTab = viewModel::setMainTab,
-                        )
-                    }
-
-                    // Pozvánky: vlastník a správce s právem zvát (`ChatEditRights.canManageInvites`).
-                    if (chat.rights.canManageInvites) {
-                        val pending by viewModel.pendingJoinRequests.collectAsStateWithLifecycle()
-                        InvitesGroup(pending = pending, onOpenInviteLinks = onOpenInviteLinks, onOpenJoinRequests = onOpenJoinRequests)
-                    }
-
-                    // Omezení a vyhození: supergroup a kanál, vlastník a správce s právem omezovat.
-                    chat.moderation?.let { ModerationGroup(it, onOpenRemoved) }
-
-                    // Uvítací zprávy pro nové členy: vlastník a správce s právem je spravovat.
-                    if (chat.rights.canManageWelcomeMessages) {
-                        GroupedColumn(Modifier.fillMaxWidth()) {
-                            ListItem(
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                supportingContent = { Text(stringResource(Res.string.welcome_messages_row_help)) },
-                                leadingContent = { Icon(painterResource(Res.drawable.celebration_24dp), contentDescription = null) },
-                                modifier = Modifier.clickable(onClick = viewModel::openWelcomeMessages),
-                            ) { Text(stringResource(Res.string.welcome_messages_title)) }
-                        }
-                    }
-
-                    // Statistiky: jen kde je server vydá (kanál zhruba od 500 odběratelů, větší skupina).
-                    if (chat.canGetStatistics) {
-                        GroupedColumn(Modifier.fillMaxWidth()) {
-                            ListItem(
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                supportingContent = { Text(stringResource(Res.string.statistics_row_help)) },
-                                leadingContent = { Icon(painterResource(Res.drawable.bar_chart_24dp), contentDescription = null) },
-                                modifier = Modifier.clickable(onClick = onOpenStatistics),
-                            ) { Text(stringResource(Res.string.statistics_title)) }
-                        }
-                    }
-
-                    // Boosty: správce supergroupy a kanálu (stejná podmínka jako záznam akcí).
-                    if (chat.canViewEventLog) {
-                        GroupedColumn(Modifier.fillMaxWidth()) {
-                            ListItem(
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                supportingContent = { Text(stringResource(Res.string.boosts_row_help)) },
-                                leadingContent = { Icon(painterResource(Res.drawable.rocket_launch_24dp), contentDescription = null) },
-                                modifier = Modifier.clickable(onClick = viewModel::openBoosts),
-                            ) { Text(stringResource(Res.string.boosts_title)) }
-                        }
-                    }
-
-                    if (chat.canViewEventLog) {
-                        GroupedColumn(Modifier.fillMaxWidth()) {
-                            ListItem(
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                supportingContent = { Text(stringResource(Res.string.event_log_row_help)) },
-                                leadingContent = { Icon(painterResource(Res.drawable.history_24dp), contentDescription = null) },
-                                modifier = Modifier.clickable(onClick = onOpenEventLog),
-                            ) { Text(stringResource(Res.string.event_log_row)) }
-                        }
-                    }
-
-                    // Gigaskupina: jen vlastníkovi, kterému ji Telegram doporučil (`offersBroadcastGroup`).
-                    if (viewModel.offersBroadcastGroup) {
-                        GroupedColumn(Modifier.fillMaxWidth()) {
-                            ListItem(
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                supportingContent = { Text(stringResource(Res.string.broadcast_group_row_help)) },
-                                leadingContent = { Icon(painterResource(Res.drawable.campaign_24dp), contentDescription = null) },
-                                modifier = Modifier.clickable(enabled = !viewModel.convertingToBroadcast) { confirmBroadcastGroup = true },
-                            ) { Text(stringResource(Res.string.broadcast_group_row)) }
-                        }
-                    }
-
-                    // Nevratné, proto poslední a v chybové barvě, s potvrzením — jako oficiální klienti.
-                    if (chat.canDeleteForAll) {
-                        GroupedColumn(Modifier.fillMaxWidth()) {
-                            ListItem(
-                                colors = ListItemDefaults.colors(
-                                    containerColor = Color.Transparent,
-                                    headlineColor = MaterialTheme.colorScheme.error,
-                                    leadingIconColor = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.clickable(enabled = !viewModel.deleting) { confirmDeleteChat = true },
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (chat.isChannel) Res.string.edit_chat_delete_channel else Res.string.edit_chat_delete_group,
                                 ),
-                                leadingContent = { Icon(painterResource(Res.drawable.delete_24dp), contentDescription = null) },
-                                trailingContent = if (viewModel.deleting) {
-                                    { LoadingIndicator(Modifier.size(32.dp)) }
-                                } else {
-                                    null
-                                },
-                                modifier = Modifier.clickable(enabled = !viewModel.deleting) { confirmDeleteChat = true },
-                            ) {
-                                Text(
-                                    stringResource(
-                                        if (chat.isChannel) Res.string.edit_chat_delete_channel else Res.string.edit_chat_delete_group,
-                                    ),
-                                )
-                            }
+                            )
                         }
                     }
                 }
@@ -666,42 +641,7 @@ private fun PermissionsGroup(
     onChange: ((GroupPermissions) -> GroupPermissions) -> Unit,
 ) {
     TitledGroup(Res.string.edit_chat_permissions, Modifier.fillMaxWidth()) {
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_messages), permissions.sendMessages) { value ->
-            onChange { it.copy(sendMessages = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_photos), permissions.sendPhotos) { value ->
-            onChange { it.copy(sendPhotos = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_videos), permissions.sendVideos) { value ->
-            onChange { it.copy(sendVideos = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_documents), permissions.sendDocuments) { value ->
-            onChange { it.copy(sendDocuments = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_voice), permissions.sendVoiceNotes) { value ->
-            onChange { it.copy(sendVoiceNotes = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_video_notes), permissions.sendVideoNotes) { value ->
-            onChange { it.copy(sendVideoNotes = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_stickers), permissions.sendStickers) { value ->
-            onChange { it.copy(sendStickers = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_polls), permissions.sendPolls) { value ->
-            onChange { it.copy(sendPolls = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_react), permissions.react) { value ->
-            onChange { it.copy(react = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_invite), permissions.inviteUsers) { value ->
-            onChange { it.copy(inviteUsers = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_pin), permissions.pinMessages) { value ->
-            onChange { it.copy(pinMessages = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_change_info), permissions.changeInfo) { value ->
-            onChange { it.copy(changeInfo = value) }
-        }
+        GroupPermissionSwitches(permissions, onChange)
     }
 }
 

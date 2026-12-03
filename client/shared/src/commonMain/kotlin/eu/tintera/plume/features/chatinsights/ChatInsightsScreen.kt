@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chatinsights
 
+import eu.tintera.plume.features.profile.ProfileSubpageScaffold
 import eu.tintera.plume.core.ui.ReactionGlyph
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,8 +47,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import eu.tintera.plume.core.adaptive.PaneBody
-import eu.tintera.plume.core.adaptive.paneScaffoldColor
 import eu.tintera.plume.core.telegram.ReactionCount
 import eu.tintera.plume.core.telegram.SharedMediaCounts
 import eu.tintera.plume.core.telegram.StatChart
@@ -65,9 +63,6 @@ import eu.tintera.plume.core.ui.onName
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.shortName
 import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.features.profile.ProfileSubpageTopBar
-import eu.tintera.plume.features.profile.profileSubpageScroll
-import eu.tintera.plume.features.profile.profileSubpageScrollBehavior
 import eu.tintera.plume.features.profile.rememberChatTitle
 import eu.tintera.plume.features.statistics.SEPARATOR
 import eu.tintera.plume.features.statistics.StatChartCard
@@ -148,67 +143,58 @@ fun ChatInsightsScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val subpageScroll = profileSubpageScrollBehavior()
-    Scaffold(
-        containerColor = paneScaffoldColor(),
-        modifier = modifier.profileSubpageScroll(subpageScroll),
-        topBar = {
-            ProfileSubpageTopBar(
-                title = stringResource(Res.string.chat_insights_title),
-                subtitle = rememberChatTitle(viewModel.chatId),
-                onBack = onBack,
-                scrollBehavior = subpageScroll,
+    ProfileSubpageScaffold(
+        title = stringResource(Res.string.chat_insights_title),
+        subtitle = rememberChatTitle(viewModel.chatId),
+        onBack = onBack,
+        modifier = modifier,
+    ) { padding ->
+        val insights = state.insights
+        val failure = state.failure
+        when {
+            failure != null -> IntroEmptyState(
+                icon = Res.drawable.bar_chart_24dp,
+                title = stringResource(Res.string.empty_state_error_title),
+                text = failure.resolve(),
+                modifier = Modifier.fillMaxSize().padding(padding),
+                action = {
+                    FilledTonalButton(onClick = viewModel::load, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.common_try_again))
+                    }
+                },
             )
-        },
-    ) { scaffoldPadding ->
-        PaneBody(scaffoldPadding) { padding ->
-            val insights = state.insights
-            val failure = state.failure
-            when {
-                failure != null -> IntroEmptyState(
-                    icon = Res.drawable.bar_chart_24dp,
-                    title = stringResource(Res.string.empty_state_error_title),
-                    text = failure.resolve(),
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                    action = {
-                        FilledTonalButton(onClick = viewModel::load, shapes = ButtonDefaults.shapes()) {
-                            Text(stringResource(Res.string.common_try_again))
-                        }
-                    },
-                )
-                insights == null || (insights.isEmpty && (state.scanning || state.loadingOlder)) ->
-                    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                        LoadingIndicator()
-                    }
-                insights.isEmpty -> IntroEmptyState(
-                    icon = Res.drawable.bar_chart_24dp,
-                    title = stringResource(Res.string.chat_insights_empty),
-                    text = stringResource(Res.string.chat_insights_empty_text),
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                )
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    item(key = "scope") { ScopeHeader(state, insights, viewModel::loadOlder) }
-                    item(key = "overview-title") { StatSectionTitle(stringResource(Res.string.chat_insights_overview)) }
-                    item(key = "overview") { StatTiles(overviewTiles(insights), Modifier.padding(horizontal = 16.dp)) }
-                    senderItems(insights, state)
-                    insights.replies?.let { replies -> replyItems(replies, partnerName(insights, state)) }
-                    item(key = "when-title") { StatSectionTitle(stringResource(Res.string.chat_insights_when)) }
-                    item(key = "when") { WeekHeatmap(insights, Modifier.padding(horizontal = 16.dp)) }
-                    if (insights.months.size >= 2) {
-                        item(key = "months") { MonthChart(insights, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) }
-                    }
-                    if (insights.reactions.isNotEmpty()) {
-                        item(key = "reactions-title") { StatSectionTitle(stringResource(Res.string.chat_insights_reactions)) }
-                        item(key = "reactions") { ReactionRow(insights.reactions, Modifier.padding(horizontal = 16.dp)) }
-                    }
-                    state.mediaCounts?.let { counts ->
-                        if (contentCounts(counts).isNotEmpty()) {
-                            item(key = "content-title") { StatSectionTitle(stringResource(Res.string.chat_insights_content)) }
-                            item(key = "content") { StatTiles(contentTiles(counts), Modifier.padding(horizontal = 16.dp)) }
-                        }
+            insights == null || (insights.isEmpty && (state.scanning || state.loadingOlder)) ->
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                    LoadingIndicator()
+                }
+            insights.isEmpty -> IntroEmptyState(
+                icon = Res.drawable.bar_chart_24dp,
+                title = stringResource(Res.string.chat_insights_empty),
+                text = stringResource(Res.string.chat_insights_empty_text),
+                modifier = Modifier.fillMaxSize().padding(padding),
+            )
+            else -> LazyColumn(
+                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "scope") { ScopeHeader(state, insights, viewModel::loadOlder) }
+                item(key = "overview-title") { StatSectionTitle(stringResource(Res.string.chat_insights_overview)) }
+                item(key = "overview") { StatTiles(overviewTiles(insights), Modifier.padding(horizontal = 16.dp)) }
+                senderItems(insights, state)
+                insights.replies?.let { replies -> replyItems(replies, partnerName(insights, state)) }
+                item(key = "when-title") { StatSectionTitle(stringResource(Res.string.chat_insights_when)) }
+                item(key = "when") { WeekHeatmap(insights, Modifier.padding(horizontal = 16.dp)) }
+                if (insights.months.size >= 2) {
+                    item(key = "months") { MonthChart(insights, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) }
+                }
+                if (insights.reactions.isNotEmpty()) {
+                    item(key = "reactions-title") { StatSectionTitle(stringResource(Res.string.chat_insights_reactions)) }
+                    item(key = "reactions") { ReactionRow(insights.reactions, Modifier.padding(horizontal = 16.dp)) }
+                }
+                state.mediaCounts?.let { counts ->
+                    if (contentCounts(counts).isNotEmpty()) {
+                        item(key = "content-title") { StatSectionTitle(stringResource(Res.string.chat_insights_content)) }
+                        item(key = "content") { StatTiles(contentTiles(counts), Modifier.padding(horizontal = 16.dp)) }
                     }
                 }
             }

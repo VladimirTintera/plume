@@ -1,8 +1,6 @@
 package eu.tintera.plume.features.profile
 
 import eu.tintera.plume.core.ui.LoadMoreAtEnd
-import eu.tintera.plume.core.adaptive.paneScaffoldColor
-import eu.tintera.plume.core.adaptive.PaneBody
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,16 +13,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,7 +61,6 @@ import eu.tintera.plume.resources.restricted_members_empty
 import eu.tintera.plume.resources.restricted_members_empty_help
 import eu.tintera.plume.resources.search_off_24dp
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -102,74 +94,64 @@ fun RemovedMembersScreen(
     val shown = viewModel.shown
     val list = viewModel.list
 
-    val subpageScroll = profileSubpageScrollBehavior()
-
-    Scaffold(
-        containerColor = paneScaffoldColor(),
-        modifier = modifier.profileSubpageScroll(subpageScroll),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            ProfileSubpageTopBar(
-                title = stringResource(if (banned) Res.string.edit_chat_removed else Res.string.edit_chat_restricted),
-                subtitle = rememberChatTitle(viewModel.chatId),
-                onBack = onBack,
-                scrollBehavior = subpageScroll,
-            )
-        },
-    ) { scaffoldPadding ->
-        PaneBody(scaffoldPadding) { padding ->
-            Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-                if (viewModel.searchAvailable) {
-                    SearchPill(
-                        initialQuery = viewModel.query,
-                        onQueryChange = viewModel::search,
-                        placeholder = stringResource(Res.string.profile_members_search),
-                        clearDescription = stringResource(Res.string.chats_search_clear),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
+    ProfileSubpageScaffold(
+        title = stringResource(if (banned) Res.string.edit_chat_removed else Res.string.edit_chat_restricted),
+        subtitle = rememberChatTitle(viewModel.chatId),
+        onBack = onBack,
+        modifier = modifier,
+        snackbarHostState = snackbarHostState,
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            if (viewModel.searchAvailable) {
+                SearchPill(
+                    initialQuery = viewModel.query,
+                    onQueryChange = viewModel::search,
+                    placeholder = stringResource(Res.string.profile_members_search),
+                    clearDescription = stringResource(Res.string.chats_search_clear),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+            when {
+                shown == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (!viewModel.loadFailed) LoadingIndicator()
                 }
-                when {
-                    shown == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        if (!viewModel.loadFailed) LoadingIndicator()
+                shown.isEmpty() && list.query.isNotEmpty() -> IntroEmptyState(
+                    icon = Res.drawable.search_off_24dp,
+                    title = stringResource(Res.string.profile_members_search_empty),
+                    text = stringResource(Res.string.chats_search_empty_hint),
+                    containerColor = Color.Transparent,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                shown.isEmpty() -> IntroEmptyState(
+                    icon = if (banned) Res.drawable.person_remove_24dp else Res.drawable.lock_24dp,
+                    title = stringResource(if (banned) Res.string.removed_members_empty else Res.string.restricted_members_empty),
+                    text = stringResource(if (banned) Res.string.removed_members_empty_help else Res.string.restricted_members_empty_help),
+                    modifier = Modifier.fillMaxSize(),
+                )
+                else -> LazyColumn(
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = padding.calculateBottomPadding() + 24.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    itemsIndexed(shown, key = { _, member -> member.sender.id }) { index, member ->
+                        if (list.nextOffset != null) LoadMoreAtEnd(index, shown.size, viewModel::loadMore)
+                        RemovedMemberRow(
+                            member = member,
+                            banned = banned,
+                            onRelease = { viewModel.release(member) },
+                            onOpen = if (banned) null else ({ onOpenRestriction(member.sender.id) }),
+                            modifier = Modifier.animateItem().clip(groupItemShape(index, shown.size)),
+                        )
                     }
-                    shown.isEmpty() && list.query.isNotEmpty() -> IntroEmptyState(
-                        icon = Res.drawable.search_off_24dp,
-                        title = stringResource(Res.string.profile_members_search_empty),
-                        text = stringResource(Res.string.chats_search_empty_hint),
-                        containerColor = Color.Transparent,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    shown.isEmpty() -> IntroEmptyState(
-                        icon = if (banned) Res.drawable.person_remove_24dp else Res.drawable.lock_24dp,
-                        title = stringResource(if (banned) Res.string.removed_members_empty else Res.string.restricted_members_empty),
-                        text = stringResource(if (banned) Res.string.removed_members_empty_help else Res.string.restricted_members_empty_help),
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    else -> LazyColumn(
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 8.dp,
-                            bottom = padding.calculateBottomPadding() + 24.dp,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        itemsIndexed(shown, key = { _, member -> member.sender.id }) { index, member ->
-                            if (list.nextOffset != null) LoadMoreAtEnd(index, shown.size, viewModel::loadMore)
-                            RemovedMemberRow(
-                                member = member,
-                                banned = banned,
-                                onRelease = { viewModel.release(member) },
-                                onOpen = if (banned) null else ({ onOpenRestriction(member.sender.id) }),
-                                modifier = Modifier.animateItem().clip(groupItemShape(index, shown.size)),
-                            )
-                        }
-                        if (list.loadingMore) {
-                            item(key = LOADING_KEY) {
-                                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                    LoadingIndicator()
-                                }
+                    if (list.loadingMore) {
+                        item(key = LOADING_KEY) {
+                            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                LoadingIndicator()
                             }
                         }
                     }

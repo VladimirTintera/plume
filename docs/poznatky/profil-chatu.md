@@ -48,6 +48,13 @@ a jméno, podtitul (dostupnost / počet členů / „Bot"), dlaždice Ztlumit a 
   **dokud nedorazí, je to prázdný řetězec, ne `null`** — bar s podtitulkem je vyšší a po načtení
   by poskočil. Sbaluje se jako Nastavení (na jednom panelu ano, v dvoupanelu ne). „Uložit" je
   plné tlačítko (`SaveActionButton`, z Nastavení přesunuté do `core/ui`).
+  **Celou kostru (hlavička, sbalování, plocha panelu, snackbar, `PaneBody`) dává
+  `ProfileSubpageScaffold`**; obrazovka dává jen obsah. Jedenáct podstránek (i statistiky,
+  statistika chatu, místa a export) ji dřív skládalo samo, řádek po řádku stejně.
+- **Přepínače práv jsou `GroupPermissionSwitches`** — výchozí práva členů v úpravě skupiny
+  i omezení jednoho člena jsou tentýž seznam (výčet `Permission`), jen pro jiného adresáta. Jako
+  výčet se dvěma `when` (čtení, zápis), ne tabulka s lambdami: dvanáct řádků stejné stavby by
+  kontrola kopií hlásila jako kopii samu se sebou.
 - **Úprava skupiny a práva člena jsou bloky zaoblených řádků taky** (`GroupedColumn`, říjen 2026):
   práva členů, nastavení skupiny (`GroupSettingsCard`), pozvánky, omezení a vyhození, poslední
   akce, smazání (blok vlastní), práva správce, omezení člena a délka omezení. Dřív to byly karty

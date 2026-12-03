@@ -88,11 +88,11 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatAction
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt ChatProfileScreen 347
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt ProfileInfo 223
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt TabContent 136
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt EditChatScreen 431
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt EditChatScreen 422
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditContactSheet.kt EditContactSheet 101
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EmojiPhotoSheet.kt EmojiPhotoSheet 139
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt InviteLinksScreen 209
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/JoinRequestsScreen.kt JoinRequestsScreen 141
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt InviteLinksScreen 200
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/JoinRequestsScreen.kt JoinRequestsScreen 132
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/MediaFastScroller.kt MediaFastScroller 102
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/MemberActionsSheet.kt MemberActionsSheet 111
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt ProxyEditorSheet 195
@@ -116,7 +116,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StorageSe
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/TwoStepScreen.kt FlowStep 113
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatScreen.kt ShareToChatContent 218
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatScreen.kt SharedPhoto 160
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/PostStatisticsScreen.kt PostStatisticsScreen 127
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/PostStatisticsScreen.kt PostStatisticsScreen 118
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stickers/OwnedStickerSetScreen.kt OwnedStickerSetScreen 227
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stickers/StickerComposerScreen.kt StickerForm 129
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt StoriesScreen 281

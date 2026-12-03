@@ -1866,9 +1866,10 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   obecná verze by potřebovala pět parametrů a jen by složitost přestěhovala. Ořez fotky už sdílí
   `photoCrop`, ve ViewModelech je jen přeposlání. `CallRequests`, `ChannelLimitRequests`,
   `BotStartRequests` a `ShareRequests` mají jiný tvar (víc proudů, mapa) a zůstaly.
-- **Kopie bloků**: oprávnění skupiny (`EditChatScreen` / `MemberRightsScreen`), ~~`ChecklistComposer`
-  / `PollComposer`~~ (lešení formuláře je `ComposerScaffold`), hlavička statistik (`ChatStatistics`,
-  `PostStatistics`, `ChatInsights`, `ChatPlaces`), `ChannelLimitSheet` / `PublicLinkLimitSheet`,
+- **Kopie bloků**: ~~oprávnění skupiny~~ (`GroupPermissionSwitches`), ~~`ChecklistComposer`
+  / `PollComposer`~~ (lešení formuláře je `ComposerScaffold`), ~~lešení podstránek profilu~~
+  (`ProfileSubpageScaffold`, jedenáct obrazovek). Zbývá obsah statistik (`ChatStatistics`,
+  `PostStatistics`, `ChatInsights`, `ChatPlaces`: stav chyby, načítání a řádky přehledu), `ChannelLimitSheet` / `PublicLinkLimitSheet`,
   `GifPreviewDialog` / `StickerPreviewDialog`, panely napovídání (příkazy, zmínky, hashtagy, zkratky), rozbor
   `#`/`@`/zkratek (`Hashtags`, `Mentions`, `TextShortcuts`).
 - **Dvojí komponenty** z `component-names.txt`. ~~`ConfirmDialog`, `LinkRow` 4×, `InfoRow`,

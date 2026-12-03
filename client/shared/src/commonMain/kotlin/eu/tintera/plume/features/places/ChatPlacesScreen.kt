@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.places
 
+import eu.tintera.plume.features.profile.ProfileSubpageScaffold
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -27,7 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,8 +42,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import eu.tintera.plume.core.adaptive.PaneBody
-import eu.tintera.plume.core.adaptive.paneScaffoldColor
 import eu.tintera.plume.core.location.mapsUrl
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.FileRepository
@@ -60,9 +58,6 @@ import eu.tintera.plume.core.ui.asDate
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.features.profile.ProfileSubpageTopBar
-import eu.tintera.plume.features.profile.profileSubpageScroll
-import eu.tintera.plume.features.profile.profileSubpageScrollBehavior
 import eu.tintera.plume.features.profile.rememberChatTitle
 import eu.tintera.plume.features.statistics.StatSectionTitle
 import eu.tintera.plume.resources.Res
@@ -110,67 +105,58 @@ fun ChatPlacesScreen(
     // Vedle konverzace panel zůstane a konverzace se posune; stojí-li sám (telefon), skok by
     // proběhl pod ním — zavře se, jako kalendář zpráv.
     val sideBySide = LocalPanesSideBySide.current
-    val subpageScroll = profileSubpageScrollBehavior()
-    Scaffold(
-        containerColor = paneScaffoldColor(),
-        modifier = modifier.profileSubpageScroll(subpageScroll),
-        topBar = {
-            ProfileSubpageTopBar(
-                title = stringResource(Res.string.chat_places_title),
-                subtitle = rememberChatTitle(viewModel.chatId),
-                onBack = onBack,
-                scrollBehavior = subpageScroll,
+    ProfileSubpageScaffold(
+        title = stringResource(Res.string.chat_places_title),
+        subtitle = rememberChatTitle(viewModel.chatId),
+        onBack = onBack,
+        modifier = modifier,
+    ) { padding ->
+        val places = state.places
+        val failure = state.failure
+        when {
+            failure != null -> IntroEmptyState(
+                icon = Res.drawable.location_on_24dp,
+                title = stringResource(Res.string.empty_state_error_title),
+                text = failure.resolve(),
+                modifier = Modifier.fillMaxSize().padding(padding),
+                action = {
+                    FilledTonalButton(onClick = viewModel::load, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.common_try_again))
+                    }
+                },
             )
-        },
-    ) { scaffoldPadding ->
-        PaneBody(scaffoldPadding) { padding ->
-            val places = state.places
-            val failure = state.failure
-            when {
-                failure != null -> IntroEmptyState(
-                    icon = Res.drawable.location_on_24dp,
-                    title = stringResource(Res.string.empty_state_error_title),
-                    text = failure.resolve(),
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                    action = {
-                        FilledTonalButton(onClick = viewModel::load, shapes = ButtonDefaults.shapes()) {
-                            Text(stringResource(Res.string.common_try_again))
-                        }
-                    },
-                )
-                places == null || (places.isEmpty() && (state.scanning || state.loadingOlder)) ->
-                    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    item(key = "scope") { ScopeHeader(state, places, viewModel::loadOlder) }
-                    if (places.isEmpty()) {
-                        item(key = "empty") {
-                            IntroEmptyState(
-                                icon = Res.drawable.location_on_24dp,
-                                title = stringResource(Res.string.chat_places_empty_title),
-                                text = stringResource(Res.string.chat_places_empty),
-                                modifier = Modifier.padding(top = 24.dp),
-                            )
-                        }
-                    } else {
-                        item(key = "overview-title") { StatSectionTitle(stringResource(Res.string.chat_places_overview)) }
-                        item(key = "overview") { OverviewMap(places, viewModel.chatId, Modifier.padding(horizontal = 16.dp)) }
-                        item(key = "list-title") { StatSectionTitle(stringResource(Res.string.chat_places_list)) }
-                        itemsIndexed(places, key = { _, it -> it.id }) { index, message ->
-                            ChatPlaceRow(
-                                message = message,
-                                index = index,
-                                count = places.size,
-                                chatId = viewModel.chatId,
-                                onOpenMap = { location -> urlOpener.open(mapsUrl(location.latitude, location.longitude)) },
-                                onShowInChat = {
-                                    viewModel.jumpToMessage(message.id)
-                                    if (!sideBySide) onBack()
-                                },
-                            )
-                        }
+            places == null || (places.isEmpty() && (state.scanning || state.loadingOlder)) ->
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            else -> LazyColumn(
+                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "scope") { ScopeHeader(state, places, viewModel::loadOlder) }
+                if (places.isEmpty()) {
+                    item(key = "empty") {
+                        IntroEmptyState(
+                            icon = Res.drawable.location_on_24dp,
+                            title = stringResource(Res.string.chat_places_empty_title),
+                            text = stringResource(Res.string.chat_places_empty),
+                            modifier = Modifier.padding(top = 24.dp),
+                        )
+                    }
+                } else {
+                    item(key = "overview-title") { StatSectionTitle(stringResource(Res.string.chat_places_overview)) }
+                    item(key = "overview") { OverviewMap(places, viewModel.chatId, Modifier.padding(horizontal = 16.dp)) }
+                    item(key = "list-title") { StatSectionTitle(stringResource(Res.string.chat_places_list)) }
+                    itemsIndexed(places, key = { _, it -> it.id }) { index, message ->
+                        ChatPlaceRow(
+                            message = message,
+                            index = index,
+                            count = places.size,
+                            chatId = viewModel.chatId,
+                            onOpenMap = { location -> urlOpener.open(mapsUrl(location.latitude, location.longitude)) },
+                            onShowInChat = {
+                                viewModel.jumpToMessage(message.id)
+                                if (!sideBySide) onBack()
+                            },
+                        )
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chatexport
 
+import eu.tintera.plume.features.profile.ProfileSubpageScaffold
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,8 +14,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,8 +30,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.adaptive.ContentWidth
-import eu.tintera.plume.core.adaptive.PaneBody
-import eu.tintera.plume.core.adaptive.paneScaffoldColor
 import eu.tintera.plume.core.files.MediaSharer
 import eu.tintera.plume.core.files.rememberSaveAs
 import eu.tintera.plume.core.files.saveAsSupported
@@ -43,9 +40,6 @@ import eu.tintera.plume.core.ui.SwitchListItem
 import eu.tintera.plume.core.ui.fileSizeText
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.features.profile.ProfileSubpageTopBar
-import eu.tintera.plume.features.profile.profileSubpageScroll
-import eu.tintera.plume.features.profile.profileSubpageScrollBehavior
 import eu.tintera.plume.features.profile.rememberChatTitle
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chat_export_again
@@ -90,7 +84,6 @@ fun ChatExportScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val subpageScroll = profileSubpageScrollBehavior()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val saveAs = rememberSaveAs()
@@ -107,41 +100,33 @@ fun ChatExportScreen(
             }
         }
     }
-    Scaffold(
-        containerColor = paneScaffoldColor(),
-        modifier = modifier.profileSubpageScroll(subpageScroll),
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            ProfileSubpageTopBar(
-                title = stringResource(Res.string.chat_export_title),
-                subtitle = rememberChatTitle(viewModel.chatId),
-                onBack = onBack,
-                scrollBehavior = subpageScroll,
+    ProfileSubpageScaffold(
+        title = stringResource(Res.string.chat_export_title),
+        subtitle = rememberChatTitle(viewModel.chatId),
+        onBack = onBack,
+        modifier = modifier,
+        snackbarHostState = snackbar,
+    ) { padding ->
+        val block = state.block
+        when {
+            !state.infoLoaded -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            block != null -> IntroEmptyState(
+                icon = Res.drawable.lock_24dp,
+                title = stringResource(Res.string.chat_export_blocked_title),
+                text = stringResource(if (block == ExportBlock.ProtectedContent) Res.string.chat_export_protected else Res.string.chat_export_secret),
+                modifier = Modifier.fillMaxSize().padding(padding),
             )
-        },
-    ) { scaffoldPadding ->
-        PaneBody(scaffoldPadding) { padding ->
-            val block = state.block
-            when {
-                !state.infoLoaded -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                block != null -> IntroEmptyState(
-                    icon = Res.drawable.lock_24dp,
-                    title = stringResource(Res.string.chat_export_blocked_title),
-                    text = stringResource(if (block == ExportBlock.ProtectedContent) Res.string.chat_export_protected else Res.string.chat_export_secret),
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                )
-                else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier
-                            .widthIn(max = ContentWidth.Form)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberRestoringScrollState())
-                            .padding(padding)
-                            .padding(16.dp),
-                    ) {
-                        ExportContent(state, viewModel, save)
-                    }
+            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier
+                        .widthIn(max = ContentWidth.Form)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberRestoringScrollState())
+                        .padding(padding)
+                        .padding(16.dp),
+                ) {
+                    ExportContent(state, viewModel, save)
                 }
             }
         }
