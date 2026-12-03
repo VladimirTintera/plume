@@ -1642,6 +1642,13 @@ a odpověď se dopíše tam, jako v oficiálním klientu. Nabízí se jen u `can
   obě strany naráz, každá ve svém rozvržení: plocha startu (jen tvar s barvou) roste přeměřováním,
   jeho text na začátku zmizí, cíl se rozvrhne jednou ve finální podobě (`skipToLookaheadSize`)
   a objeví se nad plochou (fade through). Plocha startu zmizí až pod úplně viditelným cílem.
+- **U cíle bez bubliny se plocha startu prolne s cílem** (`MessageFlight.targetBare`). Mizí-li
+  až pod viditelným cílem (225–300 ms), dorazí pružina letu (`flightSpec`, dosedne kolem 200 ms)
+  dřív: pod velkým nebo animovaným emoji dosedla barevná bublina a pak zmizela. Bublinu teď plocha
+  opouští současně s tím, jak se cíl objevuje (tytéž časy jako prolnutí cíle). Jestli cíl bublinu
+  má, se rozhodne při navázání letu na zprávu (`landsOn`) přes `messageKind` — tentýž rozhodčí
+  jako seznam, takže emoji s citací bublinu dostane a plocha doletí jako dřív. `emojiOnlyCount`
+  má i rozepsaná zpráva (`toChatMessage` → `withEmojiCount`), rozhodnutí tedy padne včas.
 - **Obě strany vykreslí naráz jen `sharedBounds`, a ten chce `AnimatedVisibilityScope`.** Položka
   `LazyColumn` ani obsah vstupního pole v něm nejsou, takže scope staví `FlightVisibilityScope` nad
   vlastním `Transition` (`sharedBounds` ze scope čte jen `transition`). Start jede `Visible` →

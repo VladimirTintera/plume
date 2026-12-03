@@ -14,6 +14,7 @@ import eu.tintera.plume.core.telegram.NameMention
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.ReplyQuote
 import eu.tintera.plume.core.telegram.SendOptions
+import eu.tintera.plume.core.telegram.SendState
 import eu.tintera.plume.core.telegram.UnimplementedChatRepository
 import eu.tintera.plume.core.telegram.UnimplementedConversationRepository
 import eu.tintera.plume.core.telegram.testMessage
@@ -224,6 +225,22 @@ class ConversationComposerTest {
         assertNotNull(state.value.flight)
         advanceTimeBy(2)
         assertNull(state.value.flight)
+    }
+
+    @Test
+    fun letVidiJestliCilNemaBublinu() {
+        val flight = MessageFlight(id = 1, text = "🙂", itemKey = null)
+        fun sending(message: ChatMessage) = message.copy(sendState = SendState.Sending)
+
+        val emoji = sending(testMessage(1000, text = "🙂", outgoing = true, emojiOnlyCount = 1))
+        assertTrue(assertNotNull(flight.landingOn(emoji, threadRootId = null)).targetBare, "velké emoji je bez bubliny")
+
+        val text = sending(testMessage(1000, text = "🙂", outgoing = true))
+        assertFalse(assertNotNull(flight.landingOn(text, threadRootId = null)).targetBare, "text má bublinu")
+
+        // S citací si emoji bublinu vynutí, plocha startu tedy smí doletět.
+        val reply = emoji.copy(replyToMessageId = 99)
+        assertFalse(assertNotNull(flight.landingOn(reply, threadRootId = null)).targetBare)
     }
 
     @Test
