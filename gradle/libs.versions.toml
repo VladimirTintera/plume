@@ -25,11 +25,12 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.11.0"
 kotlinx-datetime = "0.8.0"
 
-# Compose — ověřená kombinace verzí (ke Kotlinu a AGP). material3 musí být ALPHA kanál, jinak
-# z artefaktu vypadnou všechna API pod @ExperimentalMaterial3ExpressiveApi (MaterialExpressiveTheme,
-# MotionScheme, LoadingIndicator, WideNavigationRail, …) a expressive vrstva se nezkompiluje.
-compose = "1.13.0-rc01"
-material3 = "1.13.0-rc01"
+# Compose — ověřená kombinace verzí (ke Kotlinu a AGP), viz tabulka „Components" v release notes
+# Compose Multiplatform. material3 musí mít API pod @ExperimentalMaterial3ExpressiveApi
+# (MaterialExpressiveTheme, MotionScheme, LoadingIndicator, WideNavigationRail, …): stable do 1.12
+# je vyřízlo a projekt jel na alphě, od 1.13 je má i stabilní artefakt (CLAUDE.md, „Material 3").
+compose = "1.13.0"
+material3 = "1.13.0"
 androidx-adaptive = "1.4.0-alpha01"
 androidx-activity = "1.13.0"
 # Gesto zpět (NavigationBackHandler, dispečer v okně Popup). Výslovně kvůli pádu „This input is not
@@ -81,7 +82,7 @@ coil = "3.5.0"
 # Nastavení aplikace. Preferences-core je multiplatformní (Android i iOS) a nepotřebuje Context.
 datastore = "1.2.1"
 # Animované samolepky (.tgs = gzipovaná Lottie). Compottie táhne `foundation` tranzitivně
-# a novější verze než náš Compose by ho tiše povýšila mimo ověřenou kombinaci s material3 alphou.
+# a novější verze než náš Compose by ho tiše povýšila mimo ověřenou kombinaci s material3.
 # Při bumpu zkontroluj `foundation` v jejích metadatech (.module na Maven Central).
 compottie = "2.3.1"
 # Gzip pro .tgs. Tutéž verzi táhne Compottie; výslovně kvůli tomu, že ji používáme přímo.
@@ -161,8 +162,8 @@ aboutLibraries = "15.3.0"
 # alpha; 2.14 je poslední stabilní.
 leakcanary = "2.14"
 # Composition tracing (jen debug): každá composable je v trace Perfetto vlastní řez. Verze musí
-# sedět s androidx Compose runtime, na který se JetBrains Compose mapuje (1.13.0-rc01), jinak ho povýší.
-compose-runtime-tracing = "1.13.0-rc01"
+# sedět s androidx Compose runtime, na který se JetBrains Compose mapuje (1.13.0), jinak ho povýší.
+compose-runtime-tracing = "1.13.0"
 androidx-graphics-shapes = "1.1.0"
 # Nativní knihovna Perfetto SDK přibalená do APK, ať se nemusí do zařízení nahrávat zvlášť.
 tracing-perfetto = "1.0.1"
