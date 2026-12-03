@@ -243,6 +243,13 @@ v `MessageContent.kt`) se kreslí jako vlastní blok `ChecklistMessageItem`: ná
 `ConversationChecklists`, formulář je `ChecklistComposerRoute` (sponka → Seznam úkolů), pravidla
 a testy `ChecklistComposerTest`.
 
+- **Formulář ankety i seznamu stojí na `ComposerScaffold`** (`features/conversation/ComposerScaffold.kt`):
+  lišta se zavřením a Odeslat jako split button (bez zvuku, naplánování), chyba a hlavička
+  odpovědi nad obsahem, výběr dne a času pro naplánování. Obrazovka dává jen položky formuláře.
+  Dřív byly oba formuláře kopií celé kostry (1 290 tokenů v `clones.txt`); úprava jedné lišty
+  se do druhé nedostala. Rozdíly jsou parametry: u úpravy seznamu `menuAvailable = false`
+  (uložená úprava se neplánuje ani neposílá bez zvuku), v Uložených zprávách `allowSilent = false`.
+
 - **Všechno kromě zobrazení je jen pro Premium**, a příznaky od serveru to NEŘÍKAJÍ:
   `Checklist.canMarkTasksAsDone` / `canAddTasks` znamenají „smí, MÁ-LI Premium" (dokumentace
   TDLib). Rozhoduje proto ViewModel podle `ChatRepository.isPremium`: bez Premium se požadavek

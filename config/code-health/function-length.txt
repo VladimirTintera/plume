@@ -44,7 +44,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Attac
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/AudioContent.kt AudioContent 101
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChatCalendarPane.kt ChatCalendarContent 163
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChatCalendarPane.kt DayCell 119
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChecklistComposer.kt ChecklistComposerScreen 203
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChecklistComposer.kt ChecklistComposerScreen 103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ClearHistorySheet.kt ClearHistorySheet 108
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ComposerStartSlot.kt ComposerStartSlot 107
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationBars.kt ConversationBars 247
@@ -62,7 +62,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Messa
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageInput.kt MessageInput 782
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageMenu.kt MessageMenuLayer 339
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PhotoMarkupEditor.kt PhotoMarkupEditor 165
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt PollComposerScreen 401
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt PollComposerScreen 302
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentPreview.kt StagedAttachmentPreview 206
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt PhotoCarousel 113
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt SinglePhotoPreview 114
