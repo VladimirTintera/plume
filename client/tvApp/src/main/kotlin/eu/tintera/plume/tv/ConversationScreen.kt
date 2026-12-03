@@ -118,9 +118,9 @@ import java.time.Instant
 import java.time.ZoneId
 import eu.tintera.plume.resources.chat_bubble_24dp
 import eu.tintera.plume.resources.cloud_off_24dp
-import eu.tintera.plume.resources.connection_connecting
 import eu.tintera.plume.resources.tv_conversation_empty
 import eu.tintera.plume.resources.tv_conversation_failed
+import eu.tintera.plume.resources.tv_loading
 import eu.tintera.plume.resources.tv_message_unsupported
 import eu.tintera.plume.resources.tv_compose_button
 import org.jetbrains.compose.resources.stringResource
@@ -149,7 +149,7 @@ fun ConversationScreen(chatId: Long, playerOpen: Boolean, playingMessage: Long?,
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 state.failed -> MessageScreen(stringResource(Res.string.tv_conversation_failed), Res.drawable.cloud_off_24dp, error = true)
-                messages == null -> LoadingScreen(stringResource(Res.string.connection_connecting))
+                messages == null -> LoadingScreen(stringResource(Res.string.tv_loading))
                 messages.isEmpty() -> MessageScreen(stringResource(Res.string.tv_conversation_empty), Res.drawable.chat_bubble_24dp)
                 else -> MessageList(chatId, state, messages, title, playerOpen, playingMessage, actions, interactions)
             }

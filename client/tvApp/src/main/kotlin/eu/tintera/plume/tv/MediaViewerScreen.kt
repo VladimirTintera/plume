@@ -424,7 +424,7 @@ private fun ViewerContent(item: ViewerItem, zoom: PhotoZoom = PhotoZoom(1f, 0f, 
                 val preview = rememberImage(media.fileId, PREVIEW_PX)
                 (zoomedFull ?: full ?: preview)?.let {
                     Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().zoomed(zoom, it))
-                } ?: LoadingScreen("")
+                } ?: LoadingScreen()
             }
             is MessageMedia.Video -> {
                 rememberImage(media.thumbnailFileId, PREVIEW_PX)?.let {

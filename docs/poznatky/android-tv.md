@@ -120,6 +120,11 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
 - **Jediná závislost na M3 telefonu je `LoadingIndicator`** (`libs.compose.material3`):
   tv-material indikátor čekání nemá. Barvu dostává výslovně z tv schématu — výchozí by si vzal
   z `MaterialTheme` telefonu, který tu není nastavený.
+- **„Připojování…“ jen ke skutečnému připojování** (stavy přihlášení v `TvApp`). Obyčejné
+  čekání na data (seznam chatů, konverzace, feed kanálu, komentáře, hledání, Instant View) má
+  „Načítání…“ (`tv_loading`) a přehrávač, prohlížeč a příběhy jen indikátor bez textu
+  (`LoadingScreen()`). Dřív měly všechny `connection_connecting`, takže každé spuštění videa
+  ukázalo přes celou obrazovku „Připojování…“ a vypadalo to jako výpadek spojení.
 - **Téma je vždy tmavé**: světlá plocha v tmavém pokoji oslňuje a Google ji na TV
   nedoporučuje. Barvy z tapety televize nemá.
 - **Paleta je z barvy Plume, ne výchozí tv-material** (`TvColors`). Holé `darkColorScheme()`

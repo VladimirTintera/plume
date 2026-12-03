@@ -42,7 +42,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import eu.tintera.plume.core.telegram.ChatInfo
 import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.connection_connecting
+import eu.tintera.plume.resources.tv_loading
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -281,7 +281,7 @@ private fun ChatScreen(chatId: Long, startAt: Long?, overlayOpen: Boolean, playi
     val info by produceState<Result<ChatInfo>?>(null, chatId) { value = conversations.chatInfo(chatId) }
     val loaded = info?.getOrNull()
     when {
-        info == null -> LoadingScreen(stringResource(Res.string.connection_connecting))
+        info == null -> LoadingScreen(stringResource(Res.string.tv_loading))
         loaded?.isChannel == true -> ChannelFeedScreen(chatId, loaded, overlayOpen, playingMessage, actions, startAt)
         else -> ConversationScreen(chatId = chatId, playerOpen = overlayOpen, playingMessage = playingMessage, actions = actions, startAt = startAt)
     }

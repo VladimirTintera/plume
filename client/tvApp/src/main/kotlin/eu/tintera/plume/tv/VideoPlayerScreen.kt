@@ -38,7 +38,6 @@ import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.connection_connecting
 import eu.tintera.plume.resources.error_24dp
 import eu.tintera.plume.resources.media_video_playback_failed
 import eu.tintera.plume.resources.tv_seek_confirm_hint
@@ -194,8 +193,8 @@ private fun PlayerStatusLayer(playback: TvVideoPlayback, item: VideoItemState) {
             val percent = ((state as? FileState.Downloading)?.progress ?: 0f).times(100).toInt().coerceIn(0, 100)
             LoadingScreen(stringResource(Res.string.tv_video_downloading_whole, percent))
         }
-        !item.loaded || item.switching || (buffering && !playback.playing && !item.hasPlayed) ->
-            LoadingScreen(stringResource(Res.string.connection_connecting))
+        // Jen indikátor, jako běžné přehrávače; „Připojování…“ tu vypadalo jako výpadek spojení.
+        !item.loaded || item.switching || (buffering && !playback.playing && !item.hasPlayed) -> LoadingScreen()
     }
 }
 

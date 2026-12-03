@@ -91,11 +91,11 @@ import eu.tintera.plume.core.ui.compactCountText
 import eu.tintera.plume.core.ui.isSameDayAs
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.tv_loading
 import eu.tintera.plume.resources.tv_post_play_hint
 import eu.tintera.plume.resources.chat_bubble_24dp
 import eu.tintera.plume.resources.cloud_off_24dp
 import eu.tintera.plume.resources.comments_unavailable
-import eu.tintera.plume.resources.connection_connecting
 import eu.tintera.plume.resources.mode_comment_24dp
 import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.resources.post_comments_count
@@ -253,7 +253,7 @@ fun ChannelFeedScreen(
         }
         when {
             state.failed -> MessageScreen(stringResource(Res.string.tv_conversation_failed), Res.drawable.cloud_off_24dp, error = true)
-            messages == null -> LoadingScreen(stringResource(Res.string.connection_connecting))
+            messages == null -> LoadingScreen(stringResource(Res.string.tv_loading))
             posts.isEmpty() -> MessageScreen(stringResource(Res.string.tv_conversation_empty), Res.drawable.chat_bubble_24dp)
             else -> PostList(
                 state = state,
@@ -734,7 +734,7 @@ private fun PostComments(
         }
         val current = thread
         when {
-            current == null -> LoadingScreen(stringResource(Res.string.connection_connecting))
+            current == null -> LoadingScreen(stringResource(Res.string.tv_loading))
             current.isFailure -> MessageScreen(stringResource(Res.string.comments_unavailable), Res.drawable.cloud_off_24dp, error = true)
             else -> CommentList(current.getOrThrow(), channelTitle, actions)
         }
@@ -777,7 +777,7 @@ private fun CommentListContent(
 ) {
     when {
         state.failed -> MessageScreen(stringResource(Res.string.comments_unavailable), Res.drawable.cloud_off_24dp, error = true)
-        comments == null -> LoadingScreen(stringResource(Res.string.connection_connecting))
+        comments == null -> LoadingScreen(stringResource(Res.string.tv_loading))
         comments.isEmpty() -> MessageScreen(stringResource(Res.string.tv_comments_empty), Res.drawable.mode_comment_24dp)
         else -> {
             // Alba v komentářích jako jedna bublina, jako v konverzaci.
