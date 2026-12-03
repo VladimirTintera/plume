@@ -1861,13 +1861,15 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
 - **ViewModely**: ~~třídy `…Requests`~~ stojí na `GlobalRequests` / `PerChatRequests`
   (`core/navigation/OneShotRequests.kt`) a ~~zobrazení hlášky ve snackbaru~~ je `SnackbarMessage`
   (přes třicet kopií). Samotné `consumeError()` / `noticeShown()` ve ViewModelech jsou jednořádky
-  nad stavem obrazovky a obecná třída by je nezkrátila. Zbývá `act { busy → akce → hláška }` v 9
-  a ořez fotky (`cancelCrop`) v 5. `CallRequests`, `ChannelLimitRequests`, `BotStartRequests`
-  a `ShareRequests` mají jiný tvar (víc proudů, mapa) a zůstaly.
-- **Kopie bloků**: oprávnění skupiny (`EditChatScreen` / `MemberRightsScreen`), `ChecklistComposer`
-  / `PollComposer`, hlavička statistik (`ChatStatistics`, `PostStatistics`, `ChatInsights`,
-  `ChatPlaces`), `ChannelLimitSheet` / `PublicLinkLimitSheet`, `GifPreviewDialog` /
-  `StickerPreviewDialog`, panely napovídání (příkazy, zmínky, hashtagy, zkratky), rozbor
+  nad stavem obrazovky a obecná třída by je nezkrátila. Totéž `act { busy → akce → hláška }`
+  (8 ViewModelů): každý píše do jiných polí stavu, jinak hlídá souběh a jinak po akci načítá —
+  obecná verze by potřebovala pět parametrů a jen by složitost přestěhovala. Ořez fotky už sdílí
+  `photoCrop`, ve ViewModelech je jen přeposlání. `CallRequests`, `ChannelLimitRequests`,
+  `BotStartRequests` a `ShareRequests` mají jiný tvar (víc proudů, mapa) a zůstaly.
+- **Kopie bloků**: oprávnění skupiny (`EditChatScreen` / `MemberRightsScreen`), ~~`ChecklistComposer`
+  / `PollComposer`~~ (lešení formuláře je `ComposerScaffold`), hlavička statistik (`ChatStatistics`,
+  `PostStatistics`, `ChatInsights`, `ChatPlaces`), `ChannelLimitSheet` / `PublicLinkLimitSheet`,
+  `GifPreviewDialog` / `StickerPreviewDialog`, panely napovídání (příkazy, zmínky, hashtagy, zkratky), rozbor
   `#`/`@`/zkratek (`Hashtags`, `Mentions`, `TextShortcuts`).
 - **Dvojí komponenty** z `component-names.txt`. ~~`ConfirmDialog`, `LinkRow` 4×, `InfoRow`,
   `SectionHeader`, `LoadMoreAtEnd` 3×~~ jsou vyřešené: co byla tatáž věc, je v `core/ui`

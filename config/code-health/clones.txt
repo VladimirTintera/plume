@@ -31,7 +31,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/BotCo
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/BotCommandsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MentionSuggestionsPanel.kt 242
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/BotCommandsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ShortcutSuggestionsPanel.kt 242
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChatCalendarPane.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChatCalendarPane.kt 204
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChecklistComposer.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt 1290
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChecklistComposer.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt 320
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ContactPicker.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/RecentFilesPicker.kt 226
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationAttachments.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatViewModel.kt 358
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationChatActions.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationChatActions.kt 216
