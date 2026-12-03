@@ -14,6 +14,8 @@ plugins {
     id("plume.source-checks")
     // Licence knihoven pro iOS (`files/licenses/ios.json`); Android a desktop sbírají vstupní body.
     id("plume.licenses")
+    // iOS framework (link z Xcode) nevznikne bez projitých kontrol zdrojáků (build-logic, VerifyOnBuild.kt).
+    id("plume.verify-on-build")
 }
 
 /**

@@ -9,6 +9,8 @@ plugins {
     // Verze z tagu, podpis týmž upload klíčem jako telefon a verifyReleaseConfiguration
     // (build-logic, AndroidRelease.kt).
     id("plume.android-release")
+    // APK/AAB nevznikne bez projitých kontrol zdrojáků (build-logic, VerifyOnBuild.kt).
+    id("plume.verify-on-build")
 }
 
 // Hodinky jdou do téhož záznamu v Play jako telefon a z téhož tagu: stejné versionCode by

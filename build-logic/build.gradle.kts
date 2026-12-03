@@ -22,6 +22,10 @@ gradlePlugin {
             id = "plume.code-health"
             implementationClass = "eu.tintera.plume.gradle.CodeHealthPlugin"
         }
+        register("verifyOnBuild") {
+            id = "plume.verify-on-build"
+            implementationClass = "eu.tintera.plume.gradle.VerifyOnBuildPlugin"
+        }
         register("translations") {
             id = "plume.translations"
             implementationClass = "eu.tintera.plume.gradle.TranslationsPlugin"

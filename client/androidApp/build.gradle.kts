@@ -12,6 +12,8 @@ plugins {
     id("plume.android-release")
     // Licence knihoven pro „O aplikaci" (build-logic, Licenses.kt).
     id("plume.licenses")
+    // APK/AAB nevznikne bez projitých kontrol zdrojáků (build-logic, VerifyOnBuild.kt).
+    id("plume.verify-on-build")
 }
 
 plumeLicenses {

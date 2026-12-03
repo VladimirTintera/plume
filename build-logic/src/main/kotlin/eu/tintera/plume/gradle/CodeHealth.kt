@@ -49,14 +49,25 @@ class CodeHealthPlugin : Plugin<Project> {
         val config = project.layout.projectDirectory.dir("config/code-health")
         val catalog = project.layout.projectDirectory.file(CATALOG)
 
+        // Souhrn kontrol zdrojáků pro build (`plume.verify-on-build`); moduly s `plume.source-checks`
+        // a `plume.translations` se do něj zařadí samy (`addToVerifySources`).
+        project.tasks.register(VERIFY_SOURCES) {
+            group = LifecycleBasePlugin.VERIFICATION_GROUP
+            description = "Kontroly zdrojáků, zdraví kódu a překladů — bez testů; závisí na nich build (plume.verify-on-build)."
+        }
+
         fun <T : CodeHealthTask> register(name: String, type: Class<T>, check: Boolean = true, configure: T.() -> Unit = {}) {
             val task = project.tasks.register(name, type) {
                 this.sources.from(sources)
                 rootDirectory.set(project.layout.projectDirectory)
                 baselines.from(config.asFileTree)
+                if (check) recordPass(project.layout.buildDirectory.file("plume/verify/$name"))
                 configure()
             }
-            if (check) project.tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(task) }
+            if (check) {
+                project.tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(task) }
+                project.addToVerifySources(task)
+            }
         }
 
         register("verifyFileSize", VerifyFileSize::class.java)
