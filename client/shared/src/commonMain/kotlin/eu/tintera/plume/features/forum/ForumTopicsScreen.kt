@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.forum
 
+import eu.tintera.plume.core.ui.ReorderHint
+import eu.tintera.plume.core.ui.reorderItems
+import eu.tintera.plume.core.ui.rememberPinnedReorderDrag
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.TopicListTitle
@@ -83,15 +86,9 @@ import eu.tintera.plume.features.conversation.JoinRequestsBar
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.ForumTopic
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import eu.tintera.plume.core.telegram.canReorderPinned
-import eu.tintera.plume.core.ui.ReorderRow
 import eu.tintera.plume.core.ui.ReorderTopBar
-import eu.tintera.plume.core.ui.draggedItem
 import eu.tintera.plume.core.ui.groupRow
-import eu.tintera.plume.core.ui.rememberDragReorderState
 import eu.tintera.plume.resources.forum_topics_reorder_title
 import eu.tintera.plume.resources.forum_topics_reorder_hint
 import eu.tintera.plume.core.ui.ExpressiveMenu
@@ -164,17 +161,12 @@ fun ForumTopicsScreen(
 
     // Režim uspořádání připnutých: zpět ho zruší bez uložení, teprve další zpět odejde.
     val reorder = state.reorder
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = reorder != null,
-        onBackCompleted = viewModel::cancelReorder,
-    )
     val listState = rememberLazyListState()
-    val reorderIds = reorder?.map { it.id }.orEmpty()
-    val dragState = rememberDragReorderState(
+    val dragState = rememberPinnedReorderDrag(
         listState = listState,
-        canMove = { key -> key in reorderIds },
+        movableIds = reorder?.map { it.id },
         onMove = { from, to -> viewModel.moveInReorder(from as Int, to as Int) },
+        onCancel = viewModel::cancelReorder,
     )
 
     Scaffold(
@@ -302,31 +294,14 @@ fun ForumTopicsScreen(
                  * najde i téma, které ještě není načtené.
                  */
                 if (reorder != null) {
-                    item(key = "reorder-hint") {
-                        Text(
-                            stringResource(Res.string.forum_topics_reorder_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                        )
-                    }
-                    itemsIndexed(reorder, key = { _, topic -> topic.id }) { index, topic ->
-                        val dragged = dragState.draggedKey == topic.id
-                        ReorderRow(
-                            key = topic.id,
-                            title = topic.name,
-                            shape = groupItemShape(index, reorder.size),
-                            dragState = dragState,
-                            onMoveUp = reorder.getOrNull(index - 1)?.let { above -> { viewModel.moveInReorder(topic.id, above.id) } },
-                            onMoveDown = reorder.getOrNull(index + 1)?.let { below -> { viewModel.moveInReorder(topic.id, below.id) } },
-                            // Tažená položka jede pod prstem; animace umístění by se s tím prala.
-                            modifier = Modifier
-                                .then(if (dragged) Modifier else Modifier.animateItem())
-                                .draggedItem(dragState, topic.id),
-                        ) {
-                            ForumTopicIcon(icon = topic.icon, name = topic.name, isGeneral = topic.isGeneral, size = TopicListRowLeadingSize)
-                        }
-                    }
+                    item(key = "reorder-hint") { ReorderHint(stringResource(Res.string.forum_topics_reorder_hint)) }
+                    reorderItems(
+                        items = reorder,
+                        key = { it.id },
+                        dragState = dragState,
+                        onMove = { moved, target -> viewModel.moveInReorder(moved.id, target.id) },
+                        title = { it.name },
+                    ) { topic -> ForumTopicIcon(icon = topic.icon, name = topic.name, isGeneral = topic.isGeneral, size = TopicListRowLeadingSize) }
                     return@LazyColumn
                 }
                 // Žádosti o vstup nad hledáním: čekají na rozhodnutí správce, jako nad konverzací.

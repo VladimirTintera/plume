@@ -1,8 +1,11 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.ReorderSheetMaxHeight
+import eu.tintera.plume.core.ui.reorderItems
+import eu.tintera.plume.core.ui.ReorderSheetHeader
+import eu.tintera.plume.core.ui.rememberLocalReorder
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
-import eu.tintera.plume.core.ui.SheetTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,8 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LoadingIndicator
@@ -25,7 +26,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -33,11 +33,7 @@ import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.profileAudioMoves
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
-import eu.tintera.plume.core.ui.ReorderRow
-import eu.tintera.plume.core.ui.draggedItem
-import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.rememberAttachmentPicker
-import eu.tintera.plume.core.ui.rememberDragReorderState
 import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.resources.drag_indicator_24dp
 import eu.tintera.plume.resources.profile_music_add
@@ -46,7 +42,6 @@ import eu.tintera.plume.resources.profile_music_not_audio
 import eu.tintera.plume.resources.profile_music_reorder
 import eu.tintera.plume.resources.profile_music_reorder_failed
 import eu.tintera.plume.resources.profile_music_reorder_title
-import eu.tintera.plume.resources.reorder_done
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -302,50 +297,29 @@ private fun ProfileMusicReorderSheet(
     onDone: (List<Int>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val order = remember(audios) { audios.toMutableStateList() }
-    val sheetState = rememberExpandedSheetState()
-    val listState = rememberLazyListState()
-    fun move(from: Int, to: Int) {
-        if (from !in order.indices || to !in order.indices) return
-        order.add(to, order.removeAt(from))
-    }
-    val dragState = rememberDragReorderState(
-        listState = listState,
-        canMove = { true },
-        onMove = { from, to -> move(order.indexOfFirst { it.fileId == from }, order.indexOfFirst { it.fileId == to }) },
-    )
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    val reorder = rememberLocalReorder(audios) { it.fileId }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp),
-            ) {
-                SheetTitle(stringResource(Res.string.profile_music_reorder_title), modifier = Modifier.weight(1f))
-                TextButton(onClick = { onDone(order.map { it.fileId }) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.reorder_done)) }
-            }
+            ReorderSheetHeader(
+                title = stringResource(Res.string.profile_music_reorder_title),
+                onDone = { onDone(reorder.order.map { it.fileId }) },
+            )
             LazyColumn(
-                state = listState,
+                state = reorder.listState,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-                modifier = Modifier.fillMaxWidth().heightIn(max = REORDER_LIST_HEIGHT),
+                modifier = Modifier.fillMaxWidth().heightIn(max = ReorderSheetMaxHeight),
             ) {
-                itemsIndexed(order, key = { _, audio -> audio.fileId }) { index, audio ->
-                    ReorderRow(
-                        key = audio.fileId,
-                        title = audio.title.ifBlank { audio.fileName },
-                        shape = groupItemShape(index, order.size),
-                        dragState = dragState,
-                        onMoveUp = if (index > 0) { { move(index, index - 1) } } else null,
-                        onMoveDown = if (index < order.lastIndex) { { move(index, index + 1) } } else null,
-                        modifier = Modifier.draggedItem(dragState, audio.fileId),
-                    ) {
-                        Icon(painterResource(Res.drawable.music_note_24dp), contentDescription = null)
-                    }
-                }
+                reorderItems(
+                    items = reorder.order,
+                    key = { it.fileId },
+                    dragState = reorder.drag,
+                    onMove = reorder::move,
+                    title = { it.title.ifBlank { it.fileName } },
+                    animate = false,
+                ) { Icon(painterResource(Res.drawable.music_note_24dp), contentDescription = null) }
             }
         }
     }
 }
 
-/** Strop výšky seznamu v sheetu; delší se roluje a „Hotovo" zůstane nahoře vidět. */
-private val REORDER_LIST_HEIGHT = 480.dp

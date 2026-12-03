@@ -1,5 +1,9 @@
 package eu.tintera.plume.features.stories
 
+import eu.tintera.plume.core.ui.ReorderSheetMaxHeight
+import eu.tintera.plume.core.ui.reorderItems
+import eu.tintera.plume.core.ui.ReorderSheetHeader
+import eu.tintera.plume.core.ui.rememberLocalReorder
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.resources.story_album_reorder_stories
@@ -15,20 +19,11 @@ import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.GroupEmptyRow
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.resources.story_albums_reorder
-import eu.tintera.plume.resources.reorder_done
 import eu.tintera.plume.resources.folder_24dp
 import eu.tintera.plume.resources.drag_indicator_24dp
-import eu.tintera.plume.core.ui.rememberDragReorderState
-import eu.tintera.plume.core.ui.groupItemShape
-import eu.tintera.plume.core.ui.draggedItem
-import eu.tintera.plume.core.ui.ReorderRow
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
-import androidx.compose.runtime.toMutableStateList
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import eu.tintera.plume.core.ui.resolve
@@ -270,46 +265,26 @@ private fun AlbumRow(
  */
 @Composable
 private fun AlbumReorder(albums: List<StoryAlbum>, onDone: (List<Int>) -> Unit) {
-    val order = remember(albums) { albums.toMutableStateList() }
-    val listState = rememberLazyListState()
-    fun move(from: Int, to: Int) {
-        if (from !in order.indices || to !in order.indices) return
-        order.add(to, order.removeAt(from))
-    }
-    val dragState = rememberDragReorderState(
-        listState = listState,
-        canMove = { true },
-        onMove = { from, to -> move(order.indexOfFirst { it.id == from }, order.indexOfFirst { it.id == to }) },
-    )
+    val reorder = rememberLocalReorder(albums) { it.id }
     Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp),
-        ) {
-            SheetTitle(stringResource(Res.string.story_albums_reorder), modifier = Modifier.weight(1f))
-            TextButton(onClick = { onDone(order.map { it.id }) }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.reorder_done))
-            }
-        }
+        ReorderSheetHeader(
+            title = stringResource(Res.string.story_albums_reorder),
+            onDone = { onDone(reorder.order.map { it.id }) },
+        )
         LazyColumn(
-            state = listState,
+            state = reorder.listState,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-            modifier = Modifier.fillMaxWidth().heightIn(max = REORDER_LIST_HEIGHT),
+            modifier = Modifier.fillMaxWidth().heightIn(max = ReorderSheetMaxHeight),
         ) {
-            itemsIndexed(order, key = { _, album -> album.id }) { index, album ->
-                ReorderRow(
-                    key = album.id,
-                    title = album.name,
-                    shape = groupItemShape(index, order.size),
-                    dragState = dragState,
-                    onMoveUp = if (index > 0) { { move(index, index - 1) } } else null,
-                    onMoveDown = if (index < order.lastIndex) { { move(index, index + 1) } } else null,
-                    modifier = Modifier.draggedItem(dragState, album.id),
-                ) {
-                    Icon(painterResource(Res.drawable.folder_24dp), contentDescription = null)
-                }
-            }
+            reorderItems(
+                items = reorder.order,
+                key = { it.id },
+                dragState = reorder.drag,
+                onMove = reorder::move,
+                title = { it.name },
+                animate = false,
+            ) { Icon(painterResource(Res.drawable.folder_24dp), contentDescription = null) }
         }
     }
 }
@@ -325,52 +300,30 @@ private fun AlbumStoriesReorder(
     onDone: (List<Int>) -> Unit,
     onBack: () -> Unit,
 ) {
-    val order = remember(stories) { stories.orEmpty().toMutableStateList() }
-    val listState = rememberLazyListState()
-    fun move(from: Int, to: Int) {
-        if (from !in order.indices || to !in order.indices) return
-        order.add(to, order.removeAt(from))
-    }
-    val dragState = rememberDragReorderState(
-        listState = listState,
-        canMove = { true },
-        onMove = { from, to -> move(order.indexOfFirst { it.storyId == from }, order.indexOfFirst { it.storyId == to }) },
-    )
+    val reorder = rememberLocalReorder(stories.orEmpty()) { it.storyId }
     Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp),
-        ) {
-            BackButton(onBack)
-            SheetTitle(title, maxLines = 1, modifier = Modifier.weight(1f))
-            if (!stories.isNullOrEmpty()) {
-                TextButton(onClick = { onDone(order.map { it.storyId }) }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.reorder_done))
-                }
-            }
-        }
+        ReorderSheetHeader(
+            title = title,
+            onDone = { onDone(reorder.order.map { it.storyId }) }.takeIf { !stories.isNullOrEmpty() },
+            navigation = { BackButton(onBack) },
+        )
         when {
             stories == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
             stories.isEmpty() -> GroupEmptyRow(stringResource(Res.string.profile_story_album_empty), Modifier.padding(16.dp))
             else -> LazyColumn(
-                state = listState,
+                state = reorder.listState,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-                modifier = Modifier.fillMaxWidth().heightIn(max = REORDER_LIST_HEIGHT),
+                modifier = Modifier.fillMaxWidth().heightIn(max = ReorderSheetMaxHeight),
             ) {
-                itemsIndexed(order, key = { _, story -> story.storyId }) { index, story ->
-                    ReorderRow(
-                        key = story.storyId,
-                        title = story.caption.ifBlank { story.postedAt.asRelativeTime() },
-                        shape = groupItemShape(index, order.size),
-                        dragState = dragState,
-                        onMoveUp = if (index > 0) { { move(index, index - 1) } } else null,
-                        onMoveDown = if (index < order.lastIndex) { { move(index, index + 1) } } else null,
-                        modifier = Modifier.draggedItem(dragState, story.storyId),
-                    ) {
-                        StoryThumbnail(story)
-                    }
-                }
+                reorderItems(
+                    items = reorder.order,
+                    key = { it.storyId },
+                    dragState = reorder.drag,
+                    onMove = reorder::move,
+                    title = { it.caption.ifBlank { it.postedAt.asRelativeTime() } },
+                    animate = false,
+                ) { story -> StoryThumbnail(story) }
             }
         }
     }
@@ -397,8 +350,6 @@ private fun StoryThumbnail(story: MessageMedia.Story) {
 private val THUMB_WIDTH = 27.dp
 private val THUMB_HEIGHT = 48.dp
 
-/** Strop výšky seznamu v řazení; delší se roluje a „Hotovo" zůstane nahoře vidět. */
-private val REORDER_LIST_HEIGHT = 480.dp
 
 /** Název alba: 1–12 znaků (víc Telegram nevezme), potvrdit jde jen neprázdný. */
 @Composable

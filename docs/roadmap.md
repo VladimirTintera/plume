@@ -1853,7 +1853,12 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   a čas dál skládají každý sám.
 - ~~**Tlačítko zpět v horní liště**~~ je `BackButton` v `core/ui` (28 kopií). Zbývá kostra
   seznamu vláken (načítání, prázdný stav, `LazyColumn` s odsazením) a potvrzení smazání vlákna —
-  zbytek kopie mezi `DirectTopicsScreen` a `SavedTopicsScreen` v `clones.txt`.
+  zbytek kopie mezi `DirectTopicsScreen` a `SavedTopicsScreen` v `clones.txt`. ~~Režim
+  uspořádání~~ (připnuté chaty a témata, hudba v profilu, alba a příběhy v albu) stojí na
+  `core/ui/ReorderList.kt` (`reorderItems`, `rememberPinnedReorderDrag`, `rememberLocalReorder`).
+- **Nabídka ⋮ v horní liště** (`IconButton` s `more_vert` a `ExpressiveMenu`, která se po výběru
+  sama zavře) je ve 14 obrazovkách jako kopie i se stavem `expanded`. Kandidát na
+  `OverflowMenuButton(groups)` v `core/ui`.
 - **Odznaky počtu v nabídce účtu** (`AccountMenu`: archiv, koncepty, záložky) mají ztlumenou
   plochu `surfaceContainerHighest` — tutéž jako plocha nabídky, takže je z odznaku vidět jen
   číslo. Nejsou to nepřečtené zprávy chatu (`UnreadBadge` nesedí 1:1: popis pro čtečku nese

@@ -338,6 +338,13 @@ Komponenty nad Material 3 pro `:client:shared`.
 - `RemoteImage` — Obrázek ze souboru spravovaného TDLib.
 - `rememberFileState` — Stav souboru, nebo [FileState.Pending] když id není. S [download] `false` se jen sleduje, stahování se nespustí ([FileRepository.observe]).
 
+### ReorderList.kt
+
+- `ReorderHint` — Věta nad seznamem v režimu uspořádání („Pořadí změníš tažením…").
+- `ReorderSheetHeader` — Hlavička přeskládání v sheetu: [title] a „Hotovo" ([onDone], bez něj se nenabízí — třeba u prázdného alba). [navigation] je šipka zpět, když sheet vede z jiného panelu.
+- `rememberLocalReorder` — [LocalReorder] nad [items]; nový seznam (jiný počet, načtený obsah) pořadí založí znovu.
+- `rememberPinnedReorderDrag` — Uspořádání připnutých přímo v seznamu (chaty, témata): zpět režim zruší bez uložení ([onCancel]), teprve další zpět odejde. Táhnout jde jen položky [movableIds]; `null` = režim neběží. Pořadí drží ViewModel, [onMove] dostane klíče položek.
+
 ### ReorderRow.kt
 
 - `ReorderRow` — Řádek v režimu uspořádání: [leading] (ikona, tvář), název a úchyt. Tah začíná na úchytu hned, bez podržení ([dragHandle]). Čtečka obrazovky tahat neumí, takže řádek nese akce „Posunout nahoru / dolů" ([onMoveUp], [onMoveDown]; `null` = na…
