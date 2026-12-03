@@ -282,10 +282,10 @@
         },
         {
             "uniqueId": "androidx.compose.animation:animation",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Animation",
             "description": "Compose animation library",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -295,10 +295,10 @@
         },
         {
             "uniqueId": "androidx.compose.animation:animation-core",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Animation Core",
             "description": "Animation engine and animation primitives that are the building blocks of the Compose animation library",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -308,10 +308,10 @@
         },
         {
             "uniqueId": "androidx.compose.foundation:foundation",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Foundation",
             "description": "Higher level abstractions of the Compose UI primitives. This library is design system agnostic, providing the high-level building blocks for both application and design-system developers",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -321,10 +321,10 @@
         },
         {
             "uniqueId": "androidx.compose.foundation:foundation-layout",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Layouts",
             "description": "Compose layout implementations",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -359,37 +359,11 @@
             ]
         },
         {
-            "uniqueId": "androidx.compose.material3.adaptive:adaptive-navigation",
-            "artifactVersion": "1.4.0-alpha03",
-            "name": "Material Adaptive",
-            "description": "Compose Material Design Adaptive Library",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive#1.4.0-alpha03",
-            "licenses": [
-                "Apache-2.0"
-            ],
-            "targets": [
-                "android"
-            ]
-        },
-        {
-            "uniqueId": "androidx.compose.material3.adaptive:adaptive-navigation3",
-            "artifactVersion": "1.4.0-alpha03",
-            "name": "Material Adaptive",
-            "description": "Compose Material Design Adaptive Library",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive#1.4.0-alpha03",
-            "licenses": [
-                "Apache-2.0"
-            ],
-            "targets": [
-                "android"
-            ]
-        },
-        {
             "uniqueId": "androidx.compose.material3:material3",
-            "artifactVersion": "1.5.0-rc01",
+            "artifactVersion": "1.5.0",
             "name": "Compose Material3 Components",
             "description": "Compose Material You Design Components library",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -399,10 +373,10 @@
         },
         {
             "uniqueId": "androidx.compose.material3:material3-ripple",
-            "artifactVersion": "1.5.0-rc01",
+            "artifactVersion": "1.5.0",
             "name": "Compose Material3 Ripple",
             "description": "Building block APIs to build ripples that follow a Material 3 specification.",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -412,10 +386,10 @@
         },
         {
             "uniqueId": "androidx.compose.material:material-ripple",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Material Ripple",
             "description": "Material ripple used to build interactive components",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -425,10 +399,10 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Runtime",
             "description": "Tree composition support for code generated by the Compose compiler plugin and corresponding public API",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -440,10 +414,10 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime-annotation",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Runtime Annotation",
             "description": "Provides Compose-specific annotations used by the compiler and tooling",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -455,10 +429,10 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime-retain",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Runtime Retain",
             "description": "Preserve state in composable methods across configuration changes and other transient content destruction scenarios",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -470,10 +444,10 @@
         },
         {
             "uniqueId": "androidx.compose.runtime:runtime-saveable",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Saveable",
             "description": "Compose components that allow saving and restoring the local ui state",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -485,10 +459,10 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI",
             "description": "Compose UI primitives. This library contains the primitives that form the Compose UI Toolkit, such as drawing, measurement and layout.",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -498,10 +472,10 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-geometry",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Geometry",
             "description": "Compose classes related to dimensions without units",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -511,10 +485,10 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-graphics",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Graphics",
             "description": "Compose graphics",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -524,10 +498,10 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-text",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI Text",
             "description": "Compose Text primitives and utilities",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -537,10 +511,10 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-tooling-preview",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI Preview Tooling",
             "description": "Compose tooling library API. This library provides the API required to declare @Preview composables in user apps.",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -550,10 +524,10 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-unit",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Unit",
             "description": "Compose classes for simple units",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -563,10 +537,10 @@
         },
         {
             "uniqueId": "androidx.compose.ui:ui-util",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Util",
             "description": "Internal Compose utilities used by other modules",
-            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0-rc01",
+            "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -1396,10 +1370,10 @@
         },
         {
             "uniqueId": "androidx.navigationevent:navigationevent",
-            "artifactVersion": "1.1.1",
+            "artifactVersion": "1.2.0",
             "name": "Navigation Event",
             "description": "Provides APIs to easily intercept platform navigation events, including swipes and clicks, to provide a consistent API surface for handling these events.",
-            "website": "https://developer.android.com/jetpack/androidx/releases/navigationevent#1.1.1",
+            "website": "https://developer.android.com/jetpack/androidx/releases/navigationevent#1.2.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -1411,10 +1385,10 @@
         },
         {
             "uniqueId": "androidx.navigationevent:navigationevent-compose",
-            "artifactVersion": "1.1.1",
+            "artifactVersion": "1.2.0",
             "name": "NavigationEvent Compose",
             "description": "Compose integration with NavigationEvent",
-            "website": "https://developer.android.com/jetpack/androidx/releases/navigationevent#1.1.1",
+            "website": "https://developer.android.com/jetpack/androidx/releases/navigationevent#1.2.0",
             "licenses": [
                 "Apache-2.0"
             ],
@@ -2542,7 +2516,7 @@
         },
         {
             "uniqueId": "dev.g000sha256:tdl-coroutines",
-            "artifactVersion": "17.0.0",
+            "artifactVersion": "18.0.0",
             "name": "TDLib Kotlin Coroutines client",
             "description": "This library provides a Kotlin Coroutines client for the Telegram Database Library (TDLib)",
             "website": "https://github.com/g000sha256/tdl-coroutines",
@@ -3165,7 +3139,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.animation:animation",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Animation",
             "description": "Compose animation library",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3180,7 +3154,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.animation:animation-core",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Animation Core",
             "description": "Animation engine and animation primitives that are the building blocks of the Compose animation library",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3221,7 +3195,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.components:components-resources",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Resources for Compose JB",
             "description": "Resources for Compose JB",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3236,7 +3210,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.desktop:desktop",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Desktop",
             "description": "Compose Desktop",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3249,7 +3223,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.desktop:desktop-jvm-macos-arm64",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Desktop",
             "description": "Compose Desktop",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3262,7 +3236,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.foundation:foundation",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Foundation",
             "description": "Higher level abstractions of the Compose UI primitives. This library is design system agnostic, providing the high-level building blocks for both application and design-system developers",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3277,7 +3251,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.foundation:foundation-layout",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Layouts",
             "description": "Compose layout implementations",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3292,7 +3266,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.hot-reload:hot-reload-annotations",
-            "artifactVersion": "1.3.0-rc01",
+            "artifactVersion": "1.3.0",
             "name": "hot-reload-annotations",
             "description": "Compose Hot Reload implementation",
             "website": "https://github.com/JetBrains/compose-hot-reload",
@@ -3305,7 +3279,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.hot-reload:hot-reload-core",
-            "artifactVersion": "1.3.0-rc01",
+            "artifactVersion": "1.3.0",
             "name": "hot-reload-core",
             "description": "Compose Hot Reload implementation",
             "website": "https://github.com/JetBrains/compose-hot-reload",
@@ -3318,7 +3292,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.hot-reload:hot-reload-devtools-api",
-            "artifactVersion": "1.3.0-rc01",
+            "artifactVersion": "1.3.0",
             "name": "hot-reload-devtools-api",
             "description": "Compose Hot Reload implementation",
             "website": "https://github.com/JetBrains/compose-hot-reload",
@@ -3331,7 +3305,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.hot-reload:hot-reload-orchestration",
-            "artifactVersion": "1.3.0-rc01",
+            "artifactVersion": "1.3.0",
             "name": "hot-reload-orchestration",
             "description": "Compose Hot Reload implementation",
             "website": "https://github.com/JetBrains/compose-hot-reload",
@@ -3344,7 +3318,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.hot-reload:hot-reload-runtime-api",
-            "artifactVersion": "1.3.0-rc01",
+            "artifactVersion": "1.3.0",
             "name": "hot-reload-runtime-api",
             "description": "Compose Hot Reload implementation",
             "website": "https://github.com/JetBrains/compose-hot-reload",
@@ -3357,7 +3331,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.hot-reload:hot-reload-runtime-jvm",
-            "artifactVersion": "1.3.0-rc01",
+            "artifactVersion": "1.3.0",
             "name": "hot-reload-runtime-jvm",
             "description": "Compose Hot Reload implementation",
             "website": "https://github.com/JetBrains/compose-hot-reload",
@@ -3399,38 +3373,8 @@
             ]
         },
         {
-            "uniqueId": "org.jetbrains.compose.material3.adaptive:adaptive-navigation",
-            "artifactVersion": "1.4.0-alpha01",
-            "name": "Material Adaptive",
-            "description": "Compose Material Design Adaptive Library",
-            "website": "https://github.com/JetBrains/compose-multiplatform",
-            "licenses": [
-                "Apache-2.0"
-            ],
-            "targets": [
-                "android",
-                "jvm",
-                "metadata"
-            ]
-        },
-        {
-            "uniqueId": "org.jetbrains.compose.material3.adaptive:adaptive-navigation3",
-            "artifactVersion": "1.4.0-alpha01",
-            "name": "Material Adaptive",
-            "description": "Compose Material Design Adaptive Library",
-            "website": "https://github.com/JetBrains/compose-multiplatform",
-            "licenses": [
-                "Apache-2.0"
-            ],
-            "targets": [
-                "android",
-                "jvm",
-                "metadata"
-            ]
-        },
-        {
             "uniqueId": "org.jetbrains.compose.material3:material3",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Material3 Components",
             "description": "Compose Material You Design Components library",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3445,7 +3389,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.material3:material3-ripple",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Material3 Ripple",
             "description": "Building block APIs to build ripples that follow a Material 3 specification.",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3460,7 +3404,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.material:material",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Material Components",
             "description": "Compose Material Design Components library",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3473,7 +3417,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.material:material-ripple",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Material Ripple",
             "description": "Material ripple used to build interactive components",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3488,7 +3432,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.runtime:runtime",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Runtime",
             "description": "Tree composition support for code generated by the Compose compiler plugin and corresponding public API",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3503,7 +3447,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.runtime:runtime-saveable",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Saveable",
             "description": "Compose components that allow saving and restoring the local ui state",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3518,7 +3462,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI",
             "description": "Compose UI primitives. This library contains the primitives that form the Compose UI Toolkit, such as drawing, measurement and layout.",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3533,7 +3477,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-backhandler",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose BackHandler",
             "description": "Provides BackHandler in Compose Multiplatform projects",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3547,7 +3491,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-geometry",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Geometry",
             "description": "Compose classes related to dimensions without units",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3562,7 +3506,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-graphics",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Graphics",
             "description": "Compose graphics",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3577,7 +3521,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-skiko",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI Skiko",
             "description": "Skiko-backed runtime implementations for Compose UI",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3591,7 +3535,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-text",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI Text",
             "description": "Compose Text primitives and utilities",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3606,7 +3550,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-tooling-preview",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UI Preview Tooling",
             "description": "Compose tooling library API. This library provides the API required to declare @Preview composables in user apps.",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3621,7 +3565,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-uikit",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose UIKit",
             "description": "Internal iOS UIKit utilities including Objective-C library.",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3634,7 +3578,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-unit",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Unit",
             "description": "Compose classes for simple units",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3649,7 +3593,7 @@
         },
         {
             "uniqueId": "org.jetbrains.compose.ui:ui-util",
-            "artifactVersion": "1.13.0-rc01",
+            "artifactVersion": "1.13.0",
             "name": "Compose Util",
             "description": "Internal Compose utilities used by other modules",
             "website": "https://github.com/JetBrains/compose-multiplatform",
@@ -3872,7 +3816,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-serialization-bom",
-            "artifactVersion": "1.12.0",
+            "artifactVersion": "1.11.0",
             "name": "kotlinx-serialization-bom",
             "description": "Kotlin multiplatform serialization runtime library",
             "website": "https://github.com/Kotlin/kotlinx.serialization",
@@ -3886,7 +3830,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-serialization-core",
-            "artifactVersion": "1.12.0",
+            "artifactVersion": "1.11.0",
             "name": "kotlinx-serialization-core",
             "description": "Kotlin multiplatform serialization runtime library",
             "website": "https://github.com/Kotlin/kotlinx.serialization",
@@ -3901,7 +3845,7 @@
         },
         {
             "uniqueId": "org.jetbrains.kotlinx:kotlinx-serialization-json",
-            "artifactVersion": "1.12.0",
+            "artifactVersion": "1.11.0",
             "name": "kotlinx-serialization-json",
             "description": "Kotlin multiplatform serialization runtime library",
             "website": "https://github.com/Kotlin/kotlinx.serialization",

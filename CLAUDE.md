@@ -547,15 +547,17 @@ který uvidí uživatel.
 Drž se **Material 3 Expressive guidelines a výchozích hodnot komponent**. Nečitelné změti barev
 a splývajících ploch vznikají skoro vždy z ohýbání standardu, ne z jeho dodržování.
 
-- **Verze Compose jsou ověřená kombinace** (ke Kotlinu a AGP projektu): Compose, material3
-  alpha, adaptive a lifecycle se zvedají spolu. Od Compose 1.12 se okno čte přes
+- **Verze Compose jsou ověřená kombinace** (ke Kotlinu a AGP projektu): Compose, material3,
+  adaptive a lifecycle se zvedají spolu (které k sobě patří, říká tabulka „Components" v release
+  notes Compose Multiplatform). Od Compose 1.12 se okno čte přes
   `currentWindowAdaptiveInfoV2` (zná navíc třídy Large a XL — na `widthClass` to nic nemění, obě
   leží nad Expanded) a stav modálního sheetu přes `rememberBottomSheetState(SheetValue.Hidden)`.
 - **`material3` musí mít expressive API.** Ve stable artefaktech do 1.12 byla API pod
   `@ExperimentalMaterial3ExpressiveApi` vyříznutá — `MaterialExpressiveTheme`, `MotionScheme`,
   `LoadingIndicator`, `WideNavigationRail`, `ButtonGroup`, `FloatingActionButtonMenu` — takže
-  projekt jel na alphě. Řada 1.13 (Jetpack material3 1.5) je má i v RC; před bumpem na jinou
-  než alpha verzi se to ověří výpisem jaru `material3-desktop` (`unzip -l … | grep LoadingIndicator`).
+  projekt jel na alphě. Řada 1.13 (Jetpack material3 1.5) je má i ve stabilní verzi, takže projekt
+  od 1.13.0 jede na stable; před bumpem se to ověří výpisem jaru `material3-desktop`
+  (`unzip -l … | grep LoadingIndicator`).
 - **Preferuj defaulty.** Neoverriduj `containerColor`/elevation, dokud k tomu není konkrétní důvod.
 - **Maximální šířky rozvržení jsou ze škály `ContentWidth`** (`core/adaptive`: Pane 360, Form 420,
   Bubble 560, Sheet 640, Reading 720, Conversation 840), ne konstanty po obrazovkách. Na ploše
@@ -585,7 +587,7 @@ a splývajících ploch vznikají skoro vždy z ohýbání standardu, ne z jeho 
   material3 (4.1.1 → 1.10.0-alpha05, projekt jede na 1.13) a volá `ColorScheme.copy` — tedy
   syntetické `copy$default` s pevným počtem parametrů. Nová barevná role v material3 by ho binárně
   rozešla a **chyba by přišla až za běhu**; před bumpem materialkoloru nebo material3 se to ověří
-  `javap` nad `material3-desktop` (1.10.0-alpha05 i 1.13.0-rc01 mají `copy-_VG5OTI$default`
+  `javap` nad `material3-desktop` (1.10.0-alpha05, 1.13.0-rc01 i 1.13.0 mají `copy-_VG5OTI$default`
   se 48 barvami).
 - **`ColorScheme` NEMÁ `equals`** (ověřeno `javap`), takže se porovnává referencí. Cíl animace proto
   musí být STABILNÍ INSTANCE: `dynamicLightColorScheme`/`dynamicDarkColorScheme` se na Androidu
