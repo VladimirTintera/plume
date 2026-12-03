@@ -1,24 +1,19 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.navigation.ChatTarget
-import androidx.compose.foundation.layout.Box
 import eu.tintera.plume.resources.clear_history_all_topic_text
 import eu.tintera.plume.resources.clear_history_all_text
 import eu.tintera.plume.resources.close_24dp
 import eu.tintera.plume.core.ui.ConfirmDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import eu.tintera.plume.core.telegram.ClearHistoryRights
 import eu.tintera.plume.core.telegram.WriteAccess
-import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.submenuAction
 import eu.tintera.plume.features.chats.MUTE_OPTIONS
@@ -54,12 +49,10 @@ import eu.tintera.plume.resources.flag_24dp
 import eu.tintera.plume.resources.forum_24dp
 import eu.tintera.plume.resources.lock_open_24dp
 import eu.tintera.plume.resources.logout_24dp
-import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.notifications_24dp
 import eu.tintera.plume.resources.notifications_off_24dp
 import eu.tintera.plume.resources.profile_leave_channel
 import eu.tintera.plume.resources.profile_leave_group
-import eu.tintera.plume.resources.profile_more
 import eu.tintera.plume.resources.profile_mute
 import eu.tintera.plume.resources.profile_unmute
 import eu.tintera.plume.resources.saved_view_as_chats
@@ -74,7 +67,6 @@ import eu.tintera.plume.resources.translate_24dp
 import eu.tintera.plume.resources.history_24dp
 import eu.tintera.plume.resources.on_this_day_show_again
 import eu.tintera.plume.resources.chat_translate
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -174,7 +166,6 @@ private fun ConversationMenuContent(
     val muted = state.muted.takeIf { wholeChat }
     val spam = state.spam
 
-    var expanded by remember { mutableStateOf(false) }
     var confirmCloseSecret by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var clearHistory by rememberSaveable { mutableStateOf(false) }
@@ -313,12 +304,9 @@ private fun ConversationMenuContent(
     )
     if (groups.all { it.isEmpty() }) return
 
-    Box {
-        IconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.profile_more))
-        }
-        ExpressiveMenu(expanded = expanded, onDismiss = { expanded = false }, groups = groups)
-    }
+    OverflowMenuButton(
+        groups = groups,
+    )
 
     if (confirmCloseSecret) {
         ConfirmDialog(

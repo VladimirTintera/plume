@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.communities
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.resources.photo_camera_24dp
@@ -76,7 +77,6 @@ import eu.tintera.plume.core.telegram.CommunityInfo
 import eu.tintera.plume.core.telegram.CommunityRole
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.ConfirmDialog
-import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.GroupEmptyRow
 import eu.tintera.plume.core.ui.GroupTitle
 import eu.tintera.plume.core.ui.GroupedColumn
@@ -124,7 +124,6 @@ import eu.tintera.plume.resources.edit_24dp
 import eu.tintera.plume.resources.empty_state_error_title
 import eu.tintera.plume.resources.group_24dp
 import eu.tintera.plume.resources.link_off_24dp
-import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.community_error_load
 import eu.tintera.plume.ui.components.avatarShape
 import org.jetbrains.compose.resources.painterResource
@@ -154,7 +153,6 @@ fun CommunityScreen(
     // Sheet a dialog jsou stav obrazovky, ne ViewModelu (viz CLAUDE.md, „Otevřený sheet").
     var sheet by remember { mutableStateOf<CommunitySheet?>(null) }
     var dialog by remember { mutableStateOf<CommunityDialog?>(null) }
-    var menuOpen by remember { mutableStateOf(false) }
 
     SnackbarMessage(state.notice, snackbar) { viewModel.noticeShown() }
     val currentOnBack by rememberUpdatedState(onBack)
@@ -171,38 +169,32 @@ fun CommunityScreen(
                 },
                 actions = {
                     if (info != null && (info.canChangeInfo || info.canDelete || onSearch != null)) {
-                        Box {
-                            IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
-                                Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.common_more_options))
-                            }
-                            ExpressiveMenu(
-                                expanded = menuOpen,
-                                onDismiss = { menuOpen = false },
-                                groups = listOf(
-                                    listOfNotNull(
-                                        MenuAction(stringResource(Res.string.community_search), Res.drawable.search_24dp) {
-                                            onSearch?.invoke(info.id, info.name)
-                                        }.takeIf { onSearch != null },
-                                    ),
-                                    listOfNotNull(
-                                        MenuAction(stringResource(Res.string.community_rename), Res.drawable.edit_24dp) {
-                                            dialog = CommunityDialog.Rename
-                                        }.takeIf { info.canChangeInfo },
-                                        MenuAction(stringResource(Res.string.community_change_photo), Res.drawable.photo_camera_24dp) {
-                                            photoPicker.pickMedia()
-                                        }.takeIf { info.canChangeInfo },
-                                        MenuAction(stringResource(Res.string.community_delete_photo), Res.drawable.delete_24dp) {
-                                            dialog = CommunityDialog.DeletePhoto
-                                        }.takeIf { info.canChangeInfo && info.photoFileId != null },
-                                    ),
-                                    listOfNotNull(
-                                        MenuAction(stringResource(Res.string.community_delete), Res.drawable.delete_24dp, destructive = true) {
-                                            dialog = CommunityDialog.Delete
-                                        }.takeIf { info.canDelete },
-                                    ),
+                        OverflowMenuButton(
+                            groups = listOf(
+                                listOfNotNull(
+                                    MenuAction(stringResource(Res.string.community_search), Res.drawable.search_24dp) {
+                                        onSearch?.invoke(info.id, info.name)
+                                    }.takeIf { onSearch != null },
                                 ),
-                            )
-                        }
+                                listOfNotNull(
+                                    MenuAction(stringResource(Res.string.community_rename), Res.drawable.edit_24dp) {
+                                        dialog = CommunityDialog.Rename
+                                    }.takeIf { info.canChangeInfo },
+                                    MenuAction(stringResource(Res.string.community_change_photo), Res.drawable.photo_camera_24dp) {
+                                        photoPicker.pickMedia()
+                                    }.takeIf { info.canChangeInfo },
+                                    MenuAction(stringResource(Res.string.community_delete_photo), Res.drawable.delete_24dp) {
+                                        dialog = CommunityDialog.DeletePhoto
+                                    }.takeIf { info.canChangeInfo && info.photoFileId != null },
+                                ),
+                                listOfNotNull(
+                                    MenuAction(stringResource(Res.string.community_delete), Res.drawable.delete_24dp, destructive = true) {
+                                        dialog = CommunityDialog.Delete
+                                    }.takeIf { info.canDelete },
+                                ),
+                            ),
+                            contentDescription = stringResource(Res.string.common_more_options),
+                        )
                     }
                 },
             )

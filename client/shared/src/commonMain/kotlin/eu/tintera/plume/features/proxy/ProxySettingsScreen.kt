@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.proxy
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.resources.proxy_field_path_hint
 import eu.tintera.plume.resources.proxy_field_path
@@ -72,7 +73,6 @@ import eu.tintera.plume.core.telegram.ProxyProblem
 import eu.tintera.plume.core.telegram.SavedProxy
 import eu.tintera.plume.core.telegram.problem
 import eu.tintera.plume.core.telegram.shareLink
-import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.groupItemShape
@@ -83,7 +83,6 @@ import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.content_copy_24dp
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.edit_24dp
-import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.proxy_add
 import eu.tintera.plume.resources.proxy_connected_via
 import eu.tintera.plume.resources.proxy_copy_link
@@ -299,28 +298,21 @@ private fun ProxyRow(
 
 @Composable
 private fun ProxyMenu(proxy: SavedProxy, viewModel: ProxySettingsViewModel) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.proxy_menu))
-        }
-        val edit = stringResource(Res.string.proxy_edit)
-        val copy = stringResource(Res.string.proxy_copy_link)
-        val delete = stringResource(Res.string.proxy_delete)
-        ExpressiveMenu(
-            expanded = open,
-            onDismiss = { open = false },
-            groups = listOf(
-                buildList {
-                    add(MenuAction(edit, Res.drawable.edit_24dp) { open = false; viewModel.edit(proxy) })
-                    if (proxy.config.shareLink() != null) {
-                        add(MenuAction(copy, Res.drawable.content_copy_24dp) { open = false; viewModel.copyLink(proxy) })
-                    }
-                },
-                listOf(MenuAction(delete, Res.drawable.delete_24dp, destructive = true) { open = false; viewModel.askRemove(proxy) }),
-            ),
-        )
-    }
+    val edit = stringResource(Res.string.proxy_edit)
+    val copy = stringResource(Res.string.proxy_copy_link)
+    val delete = stringResource(Res.string.proxy_delete)
+    OverflowMenuButton(
+        groups = listOf(
+            buildList {
+                add(MenuAction(edit, Res.drawable.edit_24dp) { viewModel.edit(proxy) })
+                if (proxy.config.shareLink() != null) {
+                    add(MenuAction(copy, Res.drawable.content_copy_24dp) { viewModel.copyLink(proxy) })
+                }
+            },
+            listOf(MenuAction(delete, Res.drawable.delete_24dp, destructive = true) { viewModel.askRemove(proxy) }),
+        ),
+        contentDescription = stringResource(Res.string.proxy_menu),
+    )
 }
 
 /** Ikona v tónovaném kolečku, jako u složek a pozvánek. */

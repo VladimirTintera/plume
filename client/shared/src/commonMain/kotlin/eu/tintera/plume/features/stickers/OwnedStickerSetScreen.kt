@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stickers
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.AccountBadgeAction
@@ -54,7 +55,6 @@ import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.StickerItem
 import eu.tintera.plume.core.telegram.stickerSetLink
 import eu.tintera.plume.core.ui.ConfirmDialog
-import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.FormTextField
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.GroupedColumn
@@ -81,7 +81,6 @@ import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.drag_indicator_24dp
 import eu.tintera.plume.resources.image_24dp
 import eu.tintera.plume.resources.mood_24dp
-import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.sticker_24dp
 import eu.tintera.plume.resources.sticker_set_add_sticker
 import eu.tintera.plume.resources.sticker_set_change_emoji
@@ -362,40 +361,29 @@ fun OwnedStickerSetScreen(
 
 @Composable
 private fun StickerMenu(onSetCover: (() -> Unit)?, onChangeEmoji: () -> Unit, onChangeKeywords: () -> Unit, onRemove: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.sticker_set_sticker_menu))
-        }
-        ExpressiveMenu(
-            expanded = open,
-            onDismiss = { open = false },
-            groups = listOf(
-                listOfNotNull(
-                    onSetCover?.let { setCover ->
-                        MenuAction(stringResource(Res.string.sticker_set_set_cover), Res.drawable.image_24dp) {
-                            open = false
-                            setCover()
-                        }
-                    },
-                    MenuAction(stringResource(Res.string.sticker_set_change_emoji), Res.drawable.mood_24dp) {
-                        open = false
-                        onChangeEmoji()
-                    },
-                    MenuAction(stringResource(Res.string.sticker_keywords), Res.drawable.search_24dp) {
-                        open = false
-                        onChangeKeywords()
-                    },
-                ),
-                listOf(
-                    MenuAction(stringResource(Res.string.sticker_set_sticker_remove), Res.drawable.delete_24dp, destructive = true) {
-                        open = false
-                        onRemove()
-                    },
-                ),
+    OverflowMenuButton(
+        groups = listOf(
+            listOfNotNull(
+                onSetCover?.let { setCover ->
+                    MenuAction(stringResource(Res.string.sticker_set_set_cover), Res.drawable.image_24dp) {
+                        setCover()
+                    }
+                },
+                MenuAction(stringResource(Res.string.sticker_set_change_emoji), Res.drawable.mood_24dp) {
+                    onChangeEmoji()
+                },
+                MenuAction(stringResource(Res.string.sticker_keywords), Res.drawable.search_24dp) {
+                    onChangeKeywords()
+                },
             ),
-        )
-    }
+            listOf(
+                MenuAction(stringResource(Res.string.sticker_set_sticker_remove), Res.drawable.delete_24dp, destructive = true) {
+                    onRemove()
+                },
+            ),
+        ),
+        contentDescription = stringResource(Res.string.sticker_set_sticker_menu),
+    )
 }
 
 /** Nová emoji samolepky — pole pro klávesnici, předvyplněné tím, co samolepka má. */

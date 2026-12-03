@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.GroupTitle
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -23,7 +24,6 @@ import eu.tintera.plume.core.accounts.rememberBadgeAccounts
 import eu.tintera.plume.core.accounts.AccountBadges
 import androidx.compose.foundation.interaction.DragInteraction
 import eu.tintera.plume.resources.flag_24dp
-import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.sponsored_report
 import eu.tintera.plume.resources.sponsored_menu
 import eu.tintera.plume.resources.sponsored_sponsored
@@ -1225,27 +1225,18 @@ private fun SponsoredResultRow(
 
 @Composable
 private fun SponsoredResultMenu(onReport: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
     val label = stringResource(Res.string.sponsored_menu)
-    Box {
-        WithTooltip(label) {
-            IconButton(onClick = { open = true }, shapes = IconButtonDefaults.shapes()) {
-                Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = label)
-            }
-        }
-        ExpressiveMenu(
-            expanded = open,
-            onDismiss = { open = false },
-            groups = listOf(
-                listOf(
-                    MenuAction(label = stringResource(Res.string.sponsored_report), icon = Res.drawable.flag_24dp) {
-                        open = false
-                        onReport()
-                    },
-                ),
+    OverflowMenuButton(
+        groups = listOf(
+            listOf(
+                MenuAction(label = stringResource(Res.string.sponsored_report), icon = Res.drawable.flag_24dp) {
+                    onReport()
+                },
             ),
-        )
-    }
+        ),
+        contentDescription = label,
+        withTooltip = true,
+    )
 }
 
 /** Úklid návrhů pod prázdným dotazem; jeden objekt místo tří parametrů hledání. */

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.groupRowBackground
@@ -75,12 +76,9 @@ import eu.tintera.plume.core.ui.durationText
 import eu.tintera.plume.core.ui.VerificationBadge
 import eu.tintera.plume.core.ui.EmojiStatusBadge
 import androidx.compose.ui.platform.LocalHapticFeedback
-import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.toggle
-import eu.tintera.plume.resources.profile_more
 import eu.tintera.plume.resources.edit_24dp
 import eu.tintera.plume.resources.profile_edit
-import eu.tintera.plume.resources.more_vert_24dp
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.clickable
@@ -1811,13 +1809,9 @@ private fun ProfileEditButton(profile: ChatProfile, onEdit: () -> Unit, onEditCo
 @Composable
 private fun ProfileMenuButton(groups: ChatActionGroups) {
     if (groups.isEmpty) return
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.profile_more))
-        }
-        ExpressiveMenu(expanded = expanded, onDismiss = { expanded = false }, groups = listOf(groups.main) + groups.secondary + listOf(groups.block))
-    }
+    OverflowMenuButton(
+        groups = listOf(groups.main) + groups.secondary + listOf(groups.block),
+    )
 }
 
 /** „12. října 1990 (35 let)", bez roku jen datum. */

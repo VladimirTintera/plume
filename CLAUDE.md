@@ -701,7 +701,8 @@ a splývajících ploch vznikají skoro vždy z ohýbání standardu, ne z jeho 
   + `DropdownMenuGroup`), ne holé `DropdownMenu`. Položky jsou ve skupinách se společným
   zaoblením krajních položek; **nevratná akce má skupinu vlastní a chybovou barvu**
   (`MenuAction.destructive`), co k sobě patří, je v jedné. Nabídka s výběrem (období v hledání)
-  bere položky s `checked` — vybraná je zaškrtnutá.
+  bere položky s `checked` — vybraná je zaškrtnutá. **Tlačítko ⋮ s nabídkou je `OverflowMenuButton`**
+  (stav otevření drží samo, nabídka se po výběru zavře sama — položky nic nezavírají).
   **Obsah nabídky roluje** (`modifier = Modifier.menuScroll()`, hlídá `verifyMenuScroll`):
   `DropdownMenuPopup` to sám nedělá a naležato z menu účtu zmizelo Nastavení.
   **Plocha nabídky je `surfaceContainerHighest`** (`MenuColors`, výchozí M3 má `surfaceContainerLow`,

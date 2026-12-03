@@ -1,9 +1,6 @@
 package eu.tintera.plume.features.conversation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import eu.tintera.plume.core.telegram.BusinessBotBar
 import eu.tintera.plume.core.ui.ConfirmDialog
-import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.business_bot_cannot_reply
@@ -28,13 +24,11 @@ import eu.tintera.plume.resources.business_bot_remove_text
 import eu.tintera.plume.resources.business_bot_remove_title
 import eu.tintera.plume.resources.business_bot_replying
 import eu.tintera.plume.resources.business_bot_resume
-import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.pause_24dp
 import eu.tintera.plume.resources.person_remove_24dp
 import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.resources.settings_24dp
 import eu.tintera.plume.resources.smart_toy_24dp
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -86,40 +80,30 @@ internal fun BusinessBotBarPill(
         titleColor = if (bar.isPaused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
         leading = { BarBadge(Res.drawable.smart_toy_24dp) },
         trailing = {
-            Box {
-                IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.business_bot_menu))
-                }
-                ExpressiveMenu(
-                    expanded = menuOpen,
-                    onDismiss = { menuOpen = false },
-                    groups = listOf(
-                        listOf(
-                            if (bar.isPaused) {
-                                MenuAction(stringResource(Res.string.business_bot_resume), Res.drawable.play_arrow_24dp) {
-                                    menuOpen = false
-                                    onSetPaused(false)
-                                }
-                            } else {
-                                MenuAction(stringResource(Res.string.business_bot_pause), Res.drawable.pause_24dp) {
-                                    menuOpen = false
-                                    onSetPaused(true)
-                                }
-                            },
-                            MenuAction(stringResource(Res.string.business_bot_manage), Res.drawable.settings_24dp) {
-                                menuOpen = false
-                                onManage()
-                            },
-                        ),
-                        listOf(
-                            MenuAction(stringResource(Res.string.business_bot_remove), Res.drawable.person_remove_24dp, destructive = true) {
-                                menuOpen = false
-                                confirmRemove = true
-                            },
-                        ),
+            OverflowMenuButton(
+                groups = listOf(
+                    listOf(
+                        if (bar.isPaused) {
+                            MenuAction(stringResource(Res.string.business_bot_resume), Res.drawable.play_arrow_24dp) {
+                                onSetPaused(false)
+                            }
+                        } else {
+                            MenuAction(stringResource(Res.string.business_bot_pause), Res.drawable.pause_24dp) {
+                                onSetPaused(true)
+                            }
+                        },
+                        MenuAction(stringResource(Res.string.business_bot_manage), Res.drawable.settings_24dp) {
+                            onManage()
+                        },
                     ),
-                )
-            }
+                    listOf(
+                        MenuAction(stringResource(Res.string.business_bot_remove), Res.drawable.person_remove_24dp, destructive = true) {
+                            confirmRemove = true
+                        },
+                    ),
+                ),
+                contentDescription = stringResource(Res.string.business_bot_menu),
+            )
         },
     )
 }

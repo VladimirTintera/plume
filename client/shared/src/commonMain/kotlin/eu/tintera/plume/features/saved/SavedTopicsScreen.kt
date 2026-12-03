@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.saved
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.ReorderHint
 import eu.tintera.plume.core.ui.reorderItems
 import eu.tintera.plume.core.ui.rememberPinnedReorderDrag
@@ -37,9 +38,6 @@ import eu.tintera.plume.resources.saved_topics_reorder_hint
 import eu.tintera.plume.resources.saved_topics_reorder_title
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -59,7 +57,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.telegram.SavedTopic
 import eu.tintera.plume.core.telegram.SavedTopicKind
 import eu.tintera.plume.core.telegram.header
-import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.MenuAction
@@ -73,8 +70,6 @@ import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.format_list_bulleted_24dp
 import eu.tintera.plume.resources.forum_topic_pin
 import eu.tintera.plume.resources.forum_topic_unpin
-import eu.tintera.plume.resources.more_vert_24dp
-import eu.tintera.plume.resources.profile_more
 import eu.tintera.plume.resources.push_pin_24dp
 import eu.tintera.plume.resources.saved_messages
 import eu.tintera.plume.resources.saved_topic_delete
@@ -84,7 +79,6 @@ import eu.tintera.plume.resources.saved_topics_empty
 import eu.tintera.plume.resources.saved_topics_empty_title
 import eu.tintera.plume.resources.saved_topics_subtitle
 import eu.tintera.plume.resources.saved_view_as_messages
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
@@ -156,29 +150,20 @@ fun SavedTopicsScreen(
                     if (onSwitchAccount != null && accounts.size > 1) {
                         AccountSwitchButton(accounts, LocalAccount.current.slot, { target -> onSwitchAccount(target.slot, target.chatId) })
                     }
-                    var expanded by remember { mutableStateOf(false) }
-                    Box {
-                        IconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.profile_more))
-                        }
-                        ExpressiveMenu(
-                            expanded = expanded,
-                            onDismiss = { expanded = false },
-                            groups = listOf(
-                                listOf(
-                                    MenuAction(
-                                        stringResource(Res.string.saved_view_as_messages),
-                                        Res.drawable.format_list_bulleted_24dp,
-                                        onClick = {
-                                            expanded = false
-                                            viewModel.viewAsMessages()
-                                            onViewAsMessages()
-                                        },
-                                    ),
+                    OverflowMenuButton(
+                        groups = listOf(
+                            listOf(
+                                MenuAction(
+                                    stringResource(Res.string.saved_view_as_messages),
+                                    Res.drawable.format_list_bulleted_24dp,
+                                    onClick = {
+                                        viewModel.viewAsMessages()
+                                        onViewAsMessages()
+                                    },
                                 ),
                             ),
-                        )
-                    }
+                        ),
+                    )
                     WindowControlsEndSpace()
                 },
                 colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface),

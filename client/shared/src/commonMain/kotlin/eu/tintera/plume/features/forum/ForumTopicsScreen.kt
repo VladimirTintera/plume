@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.forum
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.ReorderHint
 import eu.tintera.plume.core.ui.reorderItems
 import eu.tintera.plume.core.ui.rememberPinnedReorderDrag
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import eu.tintera.plume.resources.search_off_24dp
 import eu.tintera.plume.core.ui.GroupEmptyRow
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.IconButtonDefaults
 import eu.tintera.plume.resources.visibility_24dp
 import eu.tintera.plume.resources.chats_search_clear
 import eu.tintera.plume.resources.forum_topics_search
@@ -54,7 +54,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -91,7 +90,6 @@ import eu.tintera.plume.core.ui.ReorderTopBar
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.resources.forum_topics_reorder_title
 import eu.tintera.plume.resources.forum_topics_reorder_hint
-import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.ForumTopicIcon
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.MenuAction
@@ -111,9 +109,7 @@ import eu.tintera.plume.resources.forum_topics_subtitle
 import eu.tintera.plume.resources.forum_view_as_messages
 import eu.tintera.plume.resources.format_list_bulleted_24dp
 import eu.tintera.plume.resources.lock_24dp
-import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.notifications_off_24dp
-import eu.tintera.plume.resources.profile_more
 import eu.tintera.plume.resources.sender_you
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -216,37 +212,27 @@ fun ForumTopicsScreen(
                 actions = {
                     // Panel s profilem vedle (otevřít i zavřít), jako v hlavičce konverzace.
                     ProfilePaneButton(hasProfile = true, onToggleProfile = onOpenProfile)
-                    var expanded by remember { mutableStateOf(false) }
-                    Box {
-                        IconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.profile_more))
-                        }
-                        ExpressiveMenu(
-                            expanded = expanded,
-                            onDismiss = { expanded = false },
-                            groups = listOf(
-                                listOfNotNull(
-                                    MenuAction(
-                                        stringResource(Res.string.forum_view_as_messages),
-                                        Res.drawable.format_list_bulleted_24dp,
-                                        onClick = {
-                                            expanded = false
-                                            viewModel.viewAsMessages(onViewAsMessages)
-                                        },
-                                    ),
-                                    // Skryté obecné téma v seznamu není, takže se vrací odsud.
-                                    MenuAction(
-                                        stringResource(Res.string.forum_topic_show_general),
-                                        Res.drawable.visibility_24dp,
-                                        onClick = {
-                                            expanded = false
-                                            viewModel.setGeneralHidden(false)
-                                        },
-                                    ).takeIf { state.general?.isHidden == true && state.rights.canManage },
+                    OverflowMenuButton(
+                        groups = listOf(
+                            listOfNotNull(
+                                MenuAction(
+                                    stringResource(Res.string.forum_view_as_messages),
+                                    Res.drawable.format_list_bulleted_24dp,
+                                    onClick = {
+                                        viewModel.viewAsMessages(onViewAsMessages)
+                                    },
                                 ),
+                                // Skryté obecné téma v seznamu není, takže se vrací odsud.
+                                MenuAction(
+                                    stringResource(Res.string.forum_topic_show_general),
+                                    Res.drawable.visibility_24dp,
+                                    onClick = {
+                                        viewModel.setGeneralHidden(false)
+                                    },
+                                ).takeIf { state.general?.isHidden == true && state.rights.canManage },
                             ),
-                        )
-                    }
+                        ),
+                    )
                     WindowControlsEndSpace()
                 },
                 // Sbalený bar barvu nemění — tónovaný pruh přes celou šířku je to, co z hlavičky
