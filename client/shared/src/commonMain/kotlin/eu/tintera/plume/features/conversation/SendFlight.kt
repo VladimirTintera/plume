@@ -244,3 +244,12 @@ internal fun MessageFlight.landsOn(message: ChatMessage, threadRootId: Long?): M
     itemKey = message.id,
     targetBare = messageKind(message, threadRootId = threadRootId) != MessageKind.Bubble,
 )
+
+/** Doba, po kterou se drží klíč sdíleného prvku po přistání v bublině. */
+internal const val FLIGHT_DURATION_MS = 450L
+
+/**
+ * Jak dlouho se čeká, než se startovní bublina letu u pole rozvrhne. Normálně je to jeden
+ * snímek; kde se pole nekreslí, let se po téhle době zruší a zpráva se ukáže bez animace.
+ */
+internal const val FLIGHT_LAUNCH_TIMEOUT_MS = 250L

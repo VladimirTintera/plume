@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.Presence
 import eu.tintera.plume.core.ui.AutoDeleteBadge
 import eu.tintera.plume.core.ui.ConnectionStatusIcon
@@ -212,11 +211,8 @@ private fun ConversationHeaderRow(
             // popis stavu hlavičky. Bez spojení ne: dostupnost je stará hodnota.
             val onlineLabel = stringResource(Res.string.presence_online)
                 .takeIf { shownConnection == null && state.presence is Presence.Online && state.info?.isSavedMessages == false }
-            val kind = when {
-                state.info?.isChannel == true -> ChatKind.Channel
-                state.info?.isGroup == true -> ChatKind.Group
-                else -> ChatKind.Private
-            }
+            // Avatar a název; než dorazí `info`, z paměti seznamu chatů, ať je mají už první snímky letu.
+            val look = headerLook(state, viewModel.chatId)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -262,7 +258,7 @@ private fun ConversationHeaderRow(
                         modifier = Modifier.padding(end = 12.dp),
                     )
                 }
-                state.info?.takeIf { it.topic == null && it.savedTopic == null && it.directTopic == null }?.let { info ->
+                look?.let { look ->
                   AnimatedVisibility(
                       visible = headerAvatar,
                       enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + expandHorizontally(MaterialTheme.motionScheme.defaultSpatialSpec()),
@@ -272,17 +268,17 @@ private fun ConversationHeaderRow(
                     // by jinak nechal před jménem díru.
                     Box(Modifier.padding(end = 12.dp)) {
                         Avatar(
-                            chatId = info.avatarColorId,
-                            title = info.title,
-                            avatarFileId = info.avatarFileId,
+                            chatId = look.avatarColorId,
+                            title = look.title,
+                            avatarFileId = look.avatarFileId,
                             size = HEADER_AVATAR,
-                            isSavedMessages = info.isSavedMessages,
+                            isSavedMessages = look.isSavedMessages,
                             // Stejný tvar jako v seznamu, odkud avatar přiletěl.
-                            shape = kind.avatarShape(),
+                            shape = look.kind.avatarShape(),
                             // Vlákno komentářů je jiná obrazovka než chat skupiny; sdílený
                             // klíč by se přetahoval s její hlavičkou i s položkou v seznamu.
                             modifier = if (state.threadRootId == null) {
-                                Modifier.sharedNavElement(chatAvatarKey(info.id))
+                                Modifier.sharedNavElement(chatAvatarKey(look.chatId))
                             } else {
                                 Modifier
                             },
@@ -299,18 +295,18 @@ private fun ConversationHeaderRow(
                                 rim = MaterialTheme.colorScheme.surface,
                                 modifier = Modifier.align(Alignment.BottomStart),
                                 // Letí s avatarem ze seznamu chatů; ve vlákně ne, stejně jako avatar.
-                                chatId = info.id.takeIf { state.threadRootId == null },
+                                chatId = look.chatId.takeIf { state.threadRootId == null },
                             )
                         }
                         // Jako v seznamu chatů. Bez spojení je dostupnost stará hodnota.
-                        if (shownConnection == null && state.presence is Presence.Online && !info.isSavedMessages) {
+                        if (shownConnection == null && state.presence is Presence.Online && !look.isSavedMessages) {
                             OnlineDot(
                                 rim = MaterialTheme.colorScheme.surface,
                                 size = HEADER_ONLINE_DOT,
                                 modifier = Modifier.align(Alignment.BottomEnd),
                                 // Letí s avatarem ze seznamu chatů; ve vlákně ne, stejně
                                 // jako avatar.
-                                chatId = info.id.takeIf { state.threadRootId == null },
+                                chatId = look.chatId.takeIf { state.threadRootId == null },
                             )
                         }
                     }
@@ -333,18 +329,18 @@ private fun ConversationHeaderRow(
                                 state.info?.topic != null -> state.info?.topic?.name.orEmpty()
                                 state.info?.savedTopic != null -> savedTopicTitle(state.info!!.savedTopic!!)
                                 state.info?.directTopic != null -> state.info?.directTopic?.title.orEmpty()
-                                else -> state.info?.let { chatTitle(it.id, it.title) }
+                                else -> look?.let { chatTitle(it.chatId, it.title) }
                                     ?: stringResource(Res.string.conversation_fallback_title)
                             },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            // Klíč se dá jen když chat známe; než dorazí `info`, není s čím
-                            // párovat. Váha bez vyplnění: dlouhý název se zkrátí, štítek
-                            // za ním zůstane vidět.
+                            // Klíč se dá jen když chat známe (`info`, nebo seznam chatů); jinak
+                            // není s čím párovat. Váha bez vyplnění: dlouhý název se zkrátí,
+                            // štítek za ním zůstane vidět.
                             modifier = Modifier.weight(1f, fill = false).then(
-                                state.info
+                                look
                                     ?.takeIf { !state.narrowed }
-                                    ?.let { Modifier.sharedNavText(chatTitleKey(it.id)) }
+                                    ?.let { Modifier.sharedNavText(chatTitleKey(it.chatId)) }
                                     ?: Modifier,
                             ),
                         )
