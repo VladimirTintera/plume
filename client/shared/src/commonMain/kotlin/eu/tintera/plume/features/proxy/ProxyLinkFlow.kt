@@ -1,19 +1,17 @@
 package eu.tintera.plume.features.proxy
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.resources.proxy_unsupported
 import eu.tintera.plume.core.telegram.ProxyKind
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.telegram.ProxyConfig
 import eu.tintera.plume.core.telegram.ProxyRepository
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.proxy_connect_failed
 import eu.tintera.plume.resources.proxy_connected
@@ -99,13 +97,7 @@ fun ProxyLinkHost(flow: ProxyLinkFlow, snackbarHostState: SnackbarHostState) {
     val state by flow.state.collectAsStateWithLifecycle()
     val outcome by flow.outcome.collectAsStateWithLifecycle()
     // Snackbar mimo efekt: vynulování mění klíč efektu a zrušilo by ho (past „Vrátit").
-    val snackbarScope = rememberCoroutineScope()
-    LaunchedEffect(outcome) {
-        val text = outcome ?: return@LaunchedEffect
-        flow.consumeOutcome()
-        val message = text.resolveNow()
-        snackbarScope.launch { snackbarHostState.showSnackbar(message) }
-    }
+    SnackbarMessage(outcome, snackbarHostState) { flow.consumeOutcome() }
     state?.let {
         ProxyLinkDialog(
             config = it.config,

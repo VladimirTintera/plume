@@ -78,6 +78,6 @@ class ChatPlacesViewModelTest {
         val jumps = ConversationJumpRequests()
         val model = ChatPlacesViewModel(7, FakeRepository(), jumps)
         model.jumpToMessage(20)
-        assertEquals(7L to JumpTarget.Message(20), assertNotNull(jumps.target.value))
+        assertEquals(7L to JumpTarget.Message(20), assertNotNull(jumps.request.value))
     }
 }

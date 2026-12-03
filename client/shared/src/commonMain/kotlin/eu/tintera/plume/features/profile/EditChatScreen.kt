@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.adaptive.paneScaffoldColor
 import eu.tintera.plume.core.adaptive.PaneBody
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
@@ -30,7 +31,6 @@ import eu.tintera.plume.core.ui.FormTextField
 import eu.tintera.plume.core.ui.ConfirmDialog
 import eu.tintera.plume.resources.event_log_row_help
 import eu.tintera.plume.resources.event_log_row
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ButtonDefaults
 import eu.tintera.plume.resources.edit_chat_forum_help
 import eu.tintera.plume.resources.edit_chat_forum
@@ -49,7 +49,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -59,7 +58,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -74,7 +72,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -104,7 +101,6 @@ import eu.tintera.plume.features.channellimit.PublicLinkLimitSheet
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.PhotoCropOverlay
 import eu.tintera.plume.core.ui.rememberAttachmentPicker
-import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.telegram.MemberModeration
 import eu.tintera.plume.resources.edit_chat_moderation
 import eu.tintera.plume.resources.edit_chat_restricted
@@ -156,7 +152,6 @@ import eu.tintera.plume.resources.edit_profile_change_photo
 import eu.tintera.plume.resources.edit_profile_delete_photo_confirm
 import eu.tintera.plume.resources.edit_profile_save
 import eu.tintera.plume.resources.photo_camera_24dp
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.ui.SwitchListItem
@@ -188,7 +183,6 @@ fun EditChatScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val currentOnBack by rememberUpdatedState(onBack)
     var confirmDeletePhoto by rememberSaveable { mutableStateOf(false) }
     var showEmojiPhoto by rememberSaveable { mutableStateOf(false) }
@@ -223,14 +217,8 @@ fun EditChatScreen(
         )
     }
     val notice = viewModel.notice
-    val noticeText = notice?.resolve()
     // Snackbar mimo tělo efektu: vynulování hlášky mění klíč a zrušilo by ho (viz „Vrátit").
-    LaunchedEffect(notice) {
-        if (noticeText != null) {
-            viewModel.noticeShown()
-            scope.launch { snackbarHostState.showSnackbar(noticeText) }
-        }
-    }
+    SnackbarMessage(notice, snackbarHostState) { viewModel.noticeShown() }
     LaunchedEffect(viewModel.saved) {
         if (viewModel.saved) currentOnBack()
     }

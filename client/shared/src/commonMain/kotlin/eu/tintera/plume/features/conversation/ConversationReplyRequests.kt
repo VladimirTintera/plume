@@ -1,8 +1,7 @@
 package eu.tintera.plume.features.conversation
 
-import kotlinx.coroutines.flow.MutableStateFlow
+import eu.tintera.plume.core.navigation.PerChatRequests
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Požadavek odpovědět na zprávu [messageId] v chatu [chatId]. S [fromChatId] je zpráva
@@ -18,34 +17,14 @@ data class ReplyRequest(val chatId: Long, val messageId: Long, val fromChatId: L
  * a konverzace pod ním se teprve znovu skládá, takže v okamžiku ťuknutí nemusí být komu doručit.
  * ViewModel konverzace si požadavek pro svůj chat vyzvedne, jakmile ho odebírá.
  */
-class ConversationReplyRequests {
-    private val pending = MutableStateFlow<ReplyRequest?>(null)
+class ConversationReplyRequests : PerChatRequests<ReplyRequest>({ it.chatId }) {
+    fun request(chatId: Long, messageId: Long, fromChatId: Long? = null) = post(ReplyRequest(chatId, messageId, fromChatId))
 
-    val request: StateFlow<ReplyRequest?> = pending.asStateFlow()
+    private val sentReplies = PerChatRequests<ReplyRequest> { it.chatId }
 
-    fun request(chatId: Long, messageId: Long, fromChatId: Long? = null) {
-        pending.value = ReplyRequest(chatId, messageId, fromChatId)
-    }
+    val sent: StateFlow<ReplyRequest?> = sentReplies.request
 
-    /** Vyřízeno — jen když čeká požadavek právě pro [chatId]. */
-    fun consume(chatId: Long) {
-        pending.value?.takeIf { it.chatId == chatId }?.let { pending.compareAndSet(it, null) }
-    }
+    fun replySent(chatId: Long, messageId: Long) = sentReplies.post(ReplyRequest(chatId, messageId))
 
-    private val sentReplies = MutableStateFlow<ReplyRequest?>(null)
-
-    /**
-     * Odpověď na [ReplyRequest.messageId] odešla z JINÉ obrazovky (formulář ankety) a konverzace
-     * ji má zahodit. Formulář to hlásí sám po úspěšném odeslání: konverzace by to z příchozí
-     * zprávy nepoznala u naplánované ankety, ta do historie nepřijde.
-     */
-    val sent: StateFlow<ReplyRequest?> = sentReplies.asStateFlow()
-
-    fun replySent(chatId: Long, messageId: Long) {
-        sentReplies.value = ReplyRequest(chatId, messageId)
-    }
-
-    fun consumeSent(chatId: Long) {
-        sentReplies.value?.takeIf { it.chatId == chatId }?.let { sentReplies.compareAndSet(it, null) }
-    }
+    fun consumeSent(chatId: Long) = sentReplies.consume(chatId)
 }

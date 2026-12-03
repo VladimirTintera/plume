@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.highlightAnchor
 import eu.tintera.plume.features.profile.MainTabRow
@@ -54,7 +55,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -68,7 +68,6 @@ import eu.tintera.plume.core.ui.usernameMessage
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.PhotoCropOverlay
 import eu.tintera.plume.core.ui.rememberAttachmentPicker
-import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.edit_profile_bio
 import eu.tintera.plume.resources.edit_profile_bio_help
@@ -86,7 +85,6 @@ import eu.tintera.plume.resources.edit_profile_username
 import eu.tintera.plume.resources.edit_profile_username_help
 import eu.tintera.plume.resources.edit_profile_username_prefix
 import eu.tintera.plume.resources.photo_camera_24dp
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -113,7 +111,6 @@ fun EditProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val currentOnBack by rememberUpdatedState(onBack)
     var confirmDeletePhoto by rememberSaveable { mutableStateOf(false) }
     var showEmojiPhoto by rememberSaveable { mutableStateOf(false) }
@@ -130,14 +127,8 @@ fun EditProfileScreen(
     }
 
     val notice = viewModel.notice
-    val noticeText = notice?.resolve()
     // Snackbar mimo tělo efektu: vynulování hlášky mění klíč a zrušilo by ho (viz „Vrátit").
-    LaunchedEffect(notice) {
-        if (noticeText != null) {
-            viewModel.noticeShown()
-            scope.launch { snackbarHostState.showSnackbar(noticeText) }
-        }
-    }
+    SnackbarMessage(notice, snackbarHostState) { viewModel.noticeShown() }
     LaunchedEffect(viewModel.saved) {
         if (viewModel.saved) currentOnBack?.invoke()
     }

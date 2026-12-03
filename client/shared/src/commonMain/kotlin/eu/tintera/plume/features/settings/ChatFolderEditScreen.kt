@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
@@ -55,7 +56,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.semantics
@@ -87,7 +87,6 @@ import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.ui.components.isSavedMessages
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.resources.archive_24dp
@@ -128,7 +127,6 @@ import eu.tintera.plume.resources.notifications_off_24dp
 import eu.tintera.plume.resources.person_24dp
 import eu.tintera.plume.resources.person_search_24dp
 import eu.tintera.plume.resources.smart_toy_24dp
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -186,17 +184,8 @@ fun ChatFolderEditScreen(viewModel: ChatFolderEditViewModel, onBack: () -> Unit,
     LaunchedEffect(done) { if (done) onBack() }
 
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        viewModel.consumeError()
-        scope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
-    LaunchedEffect(state.notice) {
-        val notice = state.notice ?: return@LaunchedEffect
-        viewModel.consumeNotice()
-        scope.launch { snackbarHostState.showSnackbar(notice.resolveNow()) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.consumeError() }
+    SnackbarMessage(state.notice, snackbarHostState) { viewModel.consumeNotice() }
 
     val pick = state.pick
     NavigationBackHandler(

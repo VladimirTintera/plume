@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stickers
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.AccountBadgeAction
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +38,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -67,7 +67,6 @@ import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.rememberAttachmentPicker
 import eu.tintera.plume.core.ui.rememberDragReorderState
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.features.conversation.StickerPreview
 import eu.tintera.plume.features.settings.SettingsActionRow
 import eu.tintera.plume.core.telegram.stickerKeywords
@@ -113,7 +112,6 @@ import eu.tintera.plume.resources.sticker_emoji
 import eu.tintera.plume.resources.undo_24dp
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
@@ -134,17 +132,12 @@ fun OwnedStickerSetScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarScope = rememberCoroutineScope()
     var editingEmoji by remember { mutableStateOf<StickerItem?>(null) }
     var editingKeywords by remember { mutableStateOf<StickerItem?>(null) }
     var removing by remember { mutableStateOf<StickerItem?>(null) }
     var deleting by remember { mutableStateOf(false) }
 
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        viewModel.errorShown()
-        snackbarScope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.errorShown() }
     LaunchedEffect(state.deleted) { if (state.deleted) onBack() }
 
     val picker = rememberAttachmentPicker(

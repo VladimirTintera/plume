@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.direct
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.TopicMenuSheet
@@ -33,11 +34,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +65,6 @@ import eu.tintera.plume.resources.direct_topics_subtitle
 import eu.tintera.plume.resources.done_all_24dp
 import eu.tintera.plume.resources.mail_24dp
 import eu.tintera.plume.resources.mark_chat_unread_24dp
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
@@ -87,15 +85,8 @@ fun DirectTopicsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val noticeText = state.notice?.resolve()
     // Snackbar mimo tělo efektu: vynulování hlášky mění klíč a zrušilo by ho.
-    LaunchedEffect(state.notice) {
-        if (noticeText != null) {
-            viewModel.noticeShown()
-            scope.launch { snackbarHostState.showSnackbar(noticeText) }
-        }
-    }
+    SnackbarMessage(state.notice, snackbarHostState) { viewModel.noticeShown() }
     var actionsFor by remember { mutableStateOf<DirectTopic?>(null) }
     var deleteTarget by remember { mutableStateOf<DirectTopic?>(null) }
 

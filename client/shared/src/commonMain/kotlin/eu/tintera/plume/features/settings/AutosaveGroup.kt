@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +54,6 @@ import eu.tintera.plume.resources.delete_sweep_24dp
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.core.ui.fileSizeText
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.autosave_channels
 import eu.tintera.plume.resources.autosave_done
@@ -76,7 +76,6 @@ import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.resources.group_24dp
 import eu.tintera.plume.resources.campaign_24dp
 import eu.tintera.plume.resources.person_24dp
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -95,11 +94,7 @@ import eu.tintera.plume.core.ui.GroupTitle
 internal fun AutosaveGroup(viewModel: AutosaveViewModel, snackbarHostState: SnackbarHostState) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        viewModel.consumeError()
-        scope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.consumeError() }
     var editing by rememberSaveable(stateSaver = AutosaveScopeSaver) { mutableStateOf<AutosaveScope?>(null) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     if (confirmClear) {

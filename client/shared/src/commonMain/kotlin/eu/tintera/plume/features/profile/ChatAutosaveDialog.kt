@@ -1,22 +1,19 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.SnackbarHostState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.files.autosavesToGallery
 import eu.tintera.plume.core.files.rememberSavePermission
 import eu.tintera.plume.core.telegram.AutosaveChatType
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.features.settings.AutosaveScopeDialog
 import eu.tintera.plume.features.settings.autosaveSummary
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.autosave_chat_default
 import eu.tintera.plume.resources.autosave_chat_hint
 import eu.tintera.plume.resources.autosave_group
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -58,12 +55,7 @@ internal fun ChatAutosaveHost(
     snackbarHostState: SnackbarHostState,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        viewModel.consumeError()
-        scope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.consumeError() }
     val permission = rememberSavePermission()
     val current = type?.let { state.settings?.chatAutosave(chatId, it) }
     if (!open || type == null || current == null) return

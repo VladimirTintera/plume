@@ -425,6 +425,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `SheetTitle` — **Nadpis modálního sheetu.** Jedna role pro všechny: `titleLargeEmphasized`.
 
+### SnackbarMessage.kt
+
+- `SnackbarMessage` — Jednorázová hláška ze stavu ViewModelu (chyba, potvrzení) do snackbaru: jakmile [message] přijde, zavolá [onShown] (ViewModel ji ze stavu smaže) a ukáže ji.
+
 ### SponsorInfo.kt
 
 - `SponsorInfoDialog` — Dialog s [sponsorInfoText] — společný pro reklamu v kanálu, u bota i ve videu.

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.calls
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.accounts.AccountTopAppBar
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +62,6 @@ import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.contextClickable
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
-import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.features.conversation.items.icon
@@ -118,13 +118,7 @@ internal fun CallsScreen(
 
     sources.forEachIndexed { index, source ->
         key(source.account.slot) {
-            val errorText = states[index].error?.resolve()
-            LaunchedEffect(errorText) {
-                if (errorText != null) {
-                    source.viewModel.consumeError()
-                    snackbarHostState.showSnackbar(errorText)
-                }
-            }
+            SnackbarMessage(states[index].error, snackbarHostState) { source.viewModel.consumeError() }
         }
     }
 

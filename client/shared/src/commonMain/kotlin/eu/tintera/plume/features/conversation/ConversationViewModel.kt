@@ -93,7 +93,6 @@ import eu.tintera.plume.core.telegram.ProfileRepository
 import eu.tintera.plume.core.telegram.ThreadConversationRepository
 import eu.tintera.plume.core.telegram.DownloadsRepository
 import eu.tintera.plume.core.telegram.FileRepository
-import eu.tintera.plume.core.telegram.MessageReaction
 import eu.tintera.plume.core.telegram.GifItem
 import eu.tintera.plume.core.telegram.OutgoingAnimation
 import eu.tintera.plume.core.telegram.Place
@@ -1325,7 +1324,7 @@ class ConversationViewModel(
 
         // Záložka z profilu: profil se zavře a konverzace skočí na zprávu.
         viewModelScope.launch {
-            jumpRequests?.target?.collect { requested ->
+            jumpRequests?.request?.collect { requested ->
                 if (requested?.first == chatId) {
                     jumpRequests.consume(chatId)
                     when (val target = requested.second) {
@@ -1338,7 +1337,7 @@ class ConversationViewModel(
 
         // Hledat z profilu: profil se zavře a hledání se otevře tady, v konverzaci.
         viewModelScope.launch {
-            searchRequests.chatId.collect { requested ->
+            searchRequests.request.collect { requested ->
                 if (requested == chatId) {
                     searchRequests.consume(chatId)
                     search.openSearch()

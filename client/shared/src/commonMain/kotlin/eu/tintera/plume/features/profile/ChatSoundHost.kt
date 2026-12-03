@@ -1,9 +1,9 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.resources.profile_notif_default_bot
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,11 +60,7 @@ internal fun ChatSoundHost(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tones by viewModel.tones.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        viewModel.consumeError()
-        scope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.consumeError() }
     if (!open || prefs == null) return
     // Co zní o vrstvu níž: „Soukromé chaty: Výchozí", u tématu „Výchozí · jako ve skupině" —
     // aby bylo vidět, co volba znamená.

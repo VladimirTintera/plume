@@ -1,11 +1,10 @@
 package eu.tintera.plume.features.forum
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.UnreadBadge
-import kotlinx.coroutines.launch
 import eu.tintera.plume.resources.forum_sidebar_topic_actions
 import eu.tintera.plume.resources.forum_topic_new
 import eu.tintera.plume.resources.add_24dp
-import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.onSecondaryClick
 import eu.tintera.plume.core.ui.longPress
 import eu.tintera.plume.core.ui.WithTooltip
@@ -17,7 +16,6 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -193,15 +191,8 @@ private fun rememberTopicManagement(
 ): (ForumTopic) -> Unit {
     val state by viewModel.state.collectAsState()
     var actionsFor by remember { mutableStateOf<ForumTopic?>(null) }
-    val scope = rememberCoroutineScope()
-    val noticeText = state.notice?.resolve()
     // Snackbar mimo tělo efektu: vynulování hlášky mění klíč a zrušilo by ho (jako v seznamu).
-    LaunchedEffect(state.notice) {
-        if (noticeText != null) {
-            viewModel.noticeShown()
-            scope.launch { snackbarHostState.showSnackbar(noticeText) }
-        }
-    }
+    SnackbarMessage(state.notice, snackbarHostState) { viewModel.noticeShown() }
     // Nové téma se rovnou vybere, jako se ze seznamu rovnou otevře.
     val currentOnSelect by rememberUpdatedState(onSelect)
     LaunchedEffect(state.createdTopicId) {

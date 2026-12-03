@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import org.jetbrains.compose.resources.pluralStringResource
 import eu.tintera.plume.resources.chat_folders_ai_more
 import eu.tintera.plume.resources.chat_folders_ai_failed
@@ -37,7 +38,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +55,6 @@ import eu.tintera.plume.core.ui.draggedItem
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.rememberDragReorderState
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chat_24dp
 import eu.tintera.plume.resources.add_24dp
@@ -71,7 +70,6 @@ import eu.tintera.plume.resources.chat_folders_title
 import eu.tintera.plume.resources.drag_indicator_24dp
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.ui.GroupTitle
@@ -95,13 +93,8 @@ fun ChatFoldersScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     // Snackbar mimo tělo efektu: vynulování chyby mění klíč a zrušilo by ho (viz „Vrátit").
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        viewModel.consumeError()
-        scope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.consumeError() }
 
     val listState = rememberLazyListState()
     val dragState = rememberDragReorderState(

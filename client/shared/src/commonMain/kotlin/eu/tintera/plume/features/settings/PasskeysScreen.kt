@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.resources.error_24dp
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.clickable
@@ -20,11 +21,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,7 +34,6 @@ import eu.tintera.plume.core.telegram.AccountRepository
 import eu.tintera.plume.core.telegram.LoginPasskey
 import eu.tintera.plume.core.ui.CustomEmojiIcon
 import eu.tintera.plume.core.ui.asDayLabel
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.passkey_24dp
@@ -57,7 +55,6 @@ import eu.tintera.plume.resources.passkeys_section
 import eu.tintera.plume.resources.settings_passkeys
 import eu.tintera.plume.resources.settings_passkeys_count
 import eu.tintera.plume.resources.settings_passkeys_none
-import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -99,13 +96,8 @@ internal fun PasskeysRow(onOpen: () -> Unit) {
 fun PasskeysScreen(viewModel: PasskeysViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarScope = rememberCoroutineScope()
     // Snackbar mimo tělo efektu: vynulování chyby mění klíč a zrušilo by ho.
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        viewModel.consumeError()
-        snackbarScope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.consumeError() }
 
     SettingsPage(
         title = stringResource(Res.string.settings_passkeys),

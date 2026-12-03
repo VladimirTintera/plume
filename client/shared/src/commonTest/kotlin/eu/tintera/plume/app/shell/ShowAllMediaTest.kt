@@ -71,8 +71,8 @@ class ShowAllMediaTest {
     fun pozadavekPatriJednomuChatu() {
         tabs.request(7, SharedMediaKind.Media)
         tabs.consume(3)
-        assertEquals(7L to SharedMediaKind.Media, tabs.target.value)
+        assertEquals(7L to SharedMediaKind.Media, tabs.request.value)
         tabs.consume(7)
-        assertEquals(null, tabs.target.value)
+        assertEquals(null, tabs.request.value)
     }
 }

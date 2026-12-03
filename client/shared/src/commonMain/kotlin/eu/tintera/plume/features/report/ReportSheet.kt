@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.report
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.FormTextField
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
@@ -22,10 +23,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,8 +34,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.ReportOption
 import eu.tintera.plume.core.telegram.ReportStep
-import org.jetbrains.compose.resources.getString
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.core.ui.SheetActionRow
 import eu.tintera.plume.core.ui.sheetActionShape
 import eu.tintera.plume.resources.Res
@@ -180,14 +176,8 @@ fun ReportHost(flow: ReportFlow, snackbarHostState: SnackbarHostState) {
     val outcome by flow.outcome.collectAsStateWithLifecycle()
     // Snackbar běží mimo efekt: vynulování výsledku mění klíč efektu a zrušilo by ho
     // (stejná past jako „Vrátit" u odepnuté zprávy).
-    val snackbarScope = rememberCoroutineScope()
 
-    LaunchedEffect(outcome) {
-        val text = outcome ?: return@LaunchedEffect
-        flow.consumeOutcome()
-        val message = text.resolveNow()
-        snackbarScope.launch { snackbarHostState.showSnackbar(message) }
-    }
+    SnackbarMessage(outcome, snackbarHostState) { flow.consumeOutcome() }
 
     wizard?.let {
         ReportSheet(

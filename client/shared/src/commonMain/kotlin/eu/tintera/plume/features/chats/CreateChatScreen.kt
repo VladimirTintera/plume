@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.runtime.setValue
@@ -46,7 +47,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
@@ -67,7 +67,6 @@ import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.grouped
 import eu.tintera.plume.core.ui.PhotoCropOverlay
 import eu.tintera.plume.core.ui.rememberAttachmentPicker
-import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.campaign_24dp
 import eu.tintera.plume.resources.common_close
@@ -88,7 +87,6 @@ import eu.tintera.plume.resources.invite_members
 import eu.tintera.plume.resources.new_chat_new_channel
 import eu.tintera.plume.resources.new_chat_new_group
 import eu.tintera.plume.resources.photo_camera_24dp
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -111,18 +109,11 @@ fun CreateChatScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val currentOnCreated by rememberUpdatedState(onCreated)
 
     val notice = viewModel.notice
-    val noticeText = notice?.resolve()
     // Snackbar mimo tělo efektu: vynulování hlášky mění klíč a zrušilo by ho (viz „Vrátit").
-    LaunchedEffect(notice) {
-        if (noticeText != null) {
-            viewModel.noticeShown()
-            scope.launch { snackbarHostState.showSnackbar(noticeText) }
-        }
-    }
+    SnackbarMessage(notice, snackbarHostState) { viewModel.noticeShown() }
     LaunchedEffect(viewModel.created) {
         viewModel.created?.let { currentOnCreated(it) }
     }

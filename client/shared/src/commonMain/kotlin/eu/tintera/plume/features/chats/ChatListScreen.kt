@@ -1,12 +1,12 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.telegram.CommunityRepository
 import eu.tintera.plume.core.accounts.BadgeAccount
 import eu.tintera.plume.core.settings.AccountSettings
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.lazy.LazyItemScope
-import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.accounts.LocalAccount
 import eu.tintera.plume.core.platform.chatWindowsSupported
 import eu.tintera.plume.core.platform.openChatWindow
@@ -81,7 +81,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.ime
@@ -142,7 +141,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import eu.tintera.plume.core.update.rememberStartUpdate
 import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.features.report.ReportHost
-import eu.tintera.plume.core.telegram.AccountInfo
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.ui.components.storyRingState
@@ -850,11 +848,7 @@ internal fun ChatActionsHost(
         viewModel.dismissError()
     }
 
-    LaunchedEffect(actions.notice) {
-        val message = actions.notice ?: return@LaunchedEffect
-        viewModel.dismissNotice()
-        snackbarScope.launch { snackbarHostState.showSnackbar(message.resolveNow()) }
-    }
+    SnackbarMessage(actions.notice, snackbarHostState) { viewModel.dismissNotice() }
 
     LaunchedEffect(actions.archived) {
         val change = actions.archived ?: return@LaunchedEffect

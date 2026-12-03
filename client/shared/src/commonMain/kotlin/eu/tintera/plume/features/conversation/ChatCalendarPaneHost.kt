@@ -1,12 +1,12 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.ui.LocalPanesSideBySide
 import eu.tintera.plume.ui.components.chatTitle
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.clear_history_all_text
 import eu.tintera.plume.resources.clear_history_all_topic_text
@@ -65,11 +64,7 @@ internal fun ChatCalendarPaneHost(
     val zone = remember { TimeZone.currentSystemDefault() }
     val snackbar = remember { SnackbarHostState() }
 
-    LaunchedEffect(notice) {
-        val text = notice ?: return@LaunchedEffect
-        viewModel.consumeNotice()
-        snackbar.showSnackbar(text.resolveNow())
-    }
+    SnackbarMessage(notice, snackbar) { viewModel.consumeNotice() }
 
     Box(Modifier.fillMaxSize()) {
         ChatCalendarPane(

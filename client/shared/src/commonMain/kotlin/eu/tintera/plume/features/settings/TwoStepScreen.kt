@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.animation.AnimatedContent
@@ -53,7 +54,6 @@ import eu.tintera.plume.core.ui.BlockTextField
 import eu.tintera.plume.core.ui.PasswordField
 import eu.tintera.plume.core.ui.asUpcomingTime
 import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.auth_headline_recovery
 import eu.tintera.plume.resources.auth_input_new_password
@@ -181,11 +181,7 @@ fun TwoStepScreen(viewModel: TwoStepViewModel, onBack: () -> Unit, modifier: Mod
     val snackbarHostState = remember { SnackbarHostState() }
     // Hláška běží mimo efekt: vynulování události mění jeho klíč a zrušilo by ji.
     val snackbarScope = rememberCoroutineScope()
-    LaunchedEffect(state.notice) {
-        val notice = state.notice ?: return@LaunchedEffect
-        viewModel.noticeShown()
-        snackbarScope.launch { snackbarHostState.showSnackbar(notice.resolveNow()) }
-    }
+    SnackbarMessage(state.notice, snackbarHostState) { viewModel.noticeShown() }
     val declined = state.resetDeclinedUntil
     val declinedText = declined?.let { stringResource(Res.string.settings_two_step_reset_declined, it.asUpcomingTime()) }
     LaunchedEffect(declined) {

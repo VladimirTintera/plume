@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stickers
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.adaptive.isWindowHeightCompact
 import androidx.compose.foundation.Canvas
@@ -36,11 +37,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +65,6 @@ import eu.tintera.plume.core.ui.MediumButtonHeight
 import eu.tintera.plume.core.ui.MediumButtonIcon
 import eu.tintera.plume.core.ui.localImage
 import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.features.conversation.PhotoMarkupEditor
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.sticker_done
@@ -99,7 +97,6 @@ import eu.tintera.plume.resources.sticker_set_count
 import eu.tintera.plume.resources.sticker_set_full
 import eu.tintera.plume.resources.sticker_set_new
 import eu.tintera.plume.resources.sticker_set_title
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -118,13 +115,8 @@ fun StickerComposerScreen(viewModel: StickerComposerViewModel, onBack: () -> Uni
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarScope = rememberCoroutineScope()
     // Snackbar mimo tělo efektu: vynulování chyby mění klíč a zrušilo by ho.
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        viewModel.errorShown()
-        snackbarScope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.errorShown() }
 
     if (editing) {
         PhotoMarkupEditor(

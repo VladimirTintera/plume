@@ -1062,7 +1062,9 @@ obrazovku.
   (`:client:androidApp`), musí být deklarované i tam — narazilo se na tom u Kermitu.
 - **Chyby ze stavu musí mít kam vyjít.** `ConversationScreen` má `SnackbarHost`; dřív se
   `state.error` vykreslovalo jen u prázdné konverzace, takže neúspěšná reakce nebo odeslání
-  zmizely bez jediné stopy.
+  zmizely bez jediné stopy. Jednorázová hláška ze stavu jde do snackbaru přes `SnackbarMessage`
+  (`core/ui`), ne vlastním `LaunchedEffect`: spotřebování hlášky mění klíč efektu a snackbar
+  ukazovaný UVNITŘ efektu se tím zruší (hovory, stahování a moje příběhy ho tak jen probliknuly).
 - **Barvy avatarů drž jako dvojice pozadí + popředí.** `onPrimaryContainer` na `tertiaryContainer`
   je kontrastní nesmysl, který M3 negarantuje.
 - **ViewModel na detailu MUSÍ mít klíč obsahující id** (`koinViewModel(key = "conversation-$chatId")`).

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import eu.tintera.plume.core.ui.ButtonEmphasis
 import eu.tintera.plume.core.ui.MediumButton
@@ -8,21 +9,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.LaunchedEffect
 import eu.tintera.plume.core.files.MediaSharer
 import eu.tintera.plume.core.share.ShareRequests
 import eu.tintera.plume.core.telegram.stickerSetLink
@@ -30,7 +27,6 @@ import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.TextClipboard
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.resources.content_copy_24dp
 import eu.tintera.plume.resources.emoji_count
 import eu.tintera.plume.resources.forward_24dp
@@ -41,7 +37,6 @@ import eu.tintera.plume.resources.sticker_set_link_copied
 import eu.tintera.plume.resources.sticker_set_send_to_chat
 import eu.tintera.plume.resources.sticker_set_share
 import eu.tintera.plume.resources.sticker_set_share_elsewhere
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -219,11 +214,7 @@ fun StickerSetSheet(
     // Hlášky patří DO sheetu: snackbar obrazovky pod ním by zakrylo jeho okno.
     val snackbarHostState = remember { SnackbarHostState() }
     val notice by viewModel.notice.collectAsStateWithLifecycle()
-    LaunchedEffect(notice) {
-        val text = notice ?: return@LaunchedEffect
-        viewModel.consumeNotice()
-        scope.launch { snackbarHostState.showSnackbar(text.resolveNow()) }
-    }
+    SnackbarMessage(notice, snackbarHostState) { viewModel.consumeNotice() }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Box {

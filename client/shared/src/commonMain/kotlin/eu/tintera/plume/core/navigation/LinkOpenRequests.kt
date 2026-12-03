@@ -1,9 +1,6 @@
 package eu.tintera.plume.core.navigation
 
 import eu.tintera.plume.core.accounts.AccountSlot
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Odkaz na Telegram, který přišel zvenčí: z jiné aplikace (`t.me/…`, `tg://…` přes systém)
@@ -19,20 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * jednoho účtu (Instant View, oznámení účtu, čtečka v nové konverzaci) nese její slot
  * a otevře se v ní bez ptaní.
  */
-class LinkOpenRequests {
-
-    private val pending = MutableStateFlow<LinkOpenRequest?>(null)
-
-    val request: StateFlow<LinkOpenRequest?> = pending.asStateFlow()
-
-    fun request(url: String, slot: AccountSlot? = null) {
-        pending.value = LinkOpenRequest(url, serial++, slot)
-    }
-
-    /** Vyřízeno; porovnává se s tím, co volající opravdu vyzvedl (viz [ChatOpenRequests.consume]). */
-    fun consume(request: LinkOpenRequest) {
-        pending.compareAndSet(request, null)
-    }
+class LinkOpenRequests : GlobalRequests<LinkOpenRequest>() {
+    fun request(url: String, slot: AccountSlot? = null) = post(LinkOpenRequest(url, serial++, slot))
 
     private var serial = 0L
 }
