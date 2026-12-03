@@ -49,20 +49,9 @@ internal fun BarPill(
     floating: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Surface(
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = CircleShape,
-        shadowElevation = if (floating) 3.dp else 0.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (floating) Modifier.padding(horizontal = 12.dp, vertical = 6.dp) else Modifier),
-    ) {
+    val row: @Composable (Modifier) -> Unit = { surface ->
         Row(
-            Modifier
-                .clip(CircleShape)
-                .then(glass)
-                .then(if (floating) Modifier.glassRim(CircleShape) else Modifier)
+            surface
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .heightIn(min = BAR_PILL_HEIGHT)
                 // Odznak soustředný se zaoblením pilulky, jako u připnutých.
@@ -83,6 +72,19 @@ internal fun BarPill(
                 }
             }
             trailing?.invoke()
+        }
+    }
+    if (floating) {
+        // Plochu (stín, sklo, hranu) dá FloatingBarSurface — uvnitř stohu pruhů ji dá stoh.
+        FloatingBarSurface(shape = CircleShape, glass = glass, modifier = modifier) { row(Modifier) }
+    } else {
+        Surface(
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shape = CircleShape,
+            modifier = modifier.fillMaxWidth(),
+        ) {
+            row(Modifier.clip(CircleShape).then(glass))
         }
     }
 }

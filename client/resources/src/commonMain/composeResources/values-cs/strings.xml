@@ -882,6 +882,12 @@
     <string name="conversation_pinned_message">Připnutá zpráva</string>
     <string name="conversation_pinned_message_numbered">Připnutá zpráva %1$d z %2$d</string>
     <string name="conversation_all_pinned">Všechny připnuté zprávy</string>
+    <plurals name="conversation_banners_more">
+        <item quantity="one">Ještě %1$d další</item>
+        <item quantity="few">Ještě %1$d další</item>
+        <item quantity="other">Ještě %1$d dalších</item>
+    </plurals>
+    <string name="conversation_banners_less">Sbalit</string>
     <string name="conversation_unpinned">Zpráva odepnuta</string>
     <string name="conversation_undo">Vrátit</string>
     <string name="conversation_cancel_reply">Zrušit odpověď</string>

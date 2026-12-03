@@ -48,7 +48,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -57,7 +56,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -96,7 +94,8 @@ import org.jetbrains.compose.resources.stringResource
  * jazyk M2 a v aplikaci už jednou ustoupil ploše (citace, náhled odkazu). Pruh je tvarem stejný
  * jako plovoucí lišty konverzace — pilulka, která se od zpráv pod ní odlepí stínem a sklem. Vlevo
  * je špendlík v sedmistranné sušence ([PinnedBadge]); ta se při přechodu na jinou připnutou
- * pootočí, takže změnu je vidět i koutkem oka, bez čtení titulku.
+ * pootočí, takže změnu je vidět i koutkem oka, bez čtení titulku. Nad konverzací je to řádek
+ * společné plochy pruhů ([BannerStack]); sám o sobě by si pilulku nakreslil ([FloatingBarSurface]).
  */
 @Composable
 internal fun PinnedMessagesBar(
@@ -114,20 +113,9 @@ internal fun PinnedMessagesBar(
     val current = messages.getOrNull(index) ?: return
     val multiple = messages.size > 1
 
-    Surface(
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = CircleShape,
-        shadowElevation = 3.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
+    FloatingBarSurface(shape = CircleShape, glass = glass, modifier = modifier) {
         Row(
             Modifier
-                .clip(CircleShape)
-                .then(glass)
-                .glassRim(CircleShape)
                 .clickable { onOpen(current) }
                 .heightIn(min = PINNED_BAR_HEIGHT)
                 // Odznak stojí od kraje tak, aby jeho kruh byl soustředný se zaoblením pilulky.

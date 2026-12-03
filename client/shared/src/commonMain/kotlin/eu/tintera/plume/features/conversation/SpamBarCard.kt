@@ -4,9 +4,6 @@ import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ShapeDefaults
 import eu.tintera.plume.core.ui.SheetTitle
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -23,7 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -162,22 +157,14 @@ internal fun SpamBarCard(
 }
 
 /**
- * Plocha víceřádkového pruhu nad konverzací (spam, reklama u bota): **mléčné sklo se stínem
+ * Plocha víceřádkového pruhu nad konverzací (spam, reklama u bota), uvnitř [BannerStack] jen řádek: **mléčné sklo se stínem
  * 3 dp, jako pruh připnutých a žádostí** — plave nad posouvaným seznamem, takže stín je na místě.
  * Dřív to byla neprůhledná karta `surfaceContainerHigh` se stínem 2 dp a mezi skleněnými pruhy
  * pod ní vypadala jako cizí prvek. Zaoblení `LargeIncreased` (ne pilulka): pruh má víc řádků.
  */
 @Composable
 internal fun ChatBarSurface(glass: Modifier, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Surface(
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shape = ShapeDefaults.LargeIncreased,
-        shadowElevation = 3.dp,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Box(Modifier.clip(ShapeDefaults.LargeIncreased).then(glass).glassRim(ShapeDefaults.LargeIncreased)) { content() }
-    }
+    FloatingBarSurface(shape = ShapeDefaults.LargeIncreased, glass = glass, modifier = modifier, content = content)
 }
 
 /** Malé tónové tlačítko akce pruhu; tvar se při stisku mění jako u ostatních tlačítek. */

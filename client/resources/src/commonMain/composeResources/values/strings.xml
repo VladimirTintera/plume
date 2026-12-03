@@ -860,6 +860,11 @@
     <string name="conversation_pinned_message">Pinned message</string>
     <string name="conversation_pinned_message_numbered">Pinned message %1$d of %2$d</string>
     <string name="conversation_all_pinned">All pinned messages</string>
+    <plurals name="conversation_banners_more">
+        <item quantity="one">%1$d more</item>
+        <item quantity="other">%1$d more</item>
+    </plurals>
+    <string name="conversation_banners_less">Show less</string>
     <string name="conversation_unpinned">Message unpinned</string>
     <string name="conversation_undo">Undo</string>
     <string name="conversation_cancel_reply">Cancel the reply</string>
