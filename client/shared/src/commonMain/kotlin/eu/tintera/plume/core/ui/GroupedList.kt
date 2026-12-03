@@ -137,6 +137,14 @@ fun Modifier.groupedItem(
         .background(color)
 }
 
+/**
+ * Stisk řádku bloku pro tvar ([animatedGroupItemShape]) tam, kde řádek nekreslí [groupedItem]
+ * (plochu má jinou, třeba sklo pruhů nad konverzací): události jen poslouchá, se zpožděním
+ * a se zrušením posunem, jako [groupedItem].
+ */
+internal fun Modifier.groupPress(onPressed: (Boolean) -> Unit): Modifier =
+    pointerInput(Unit) { trackPress(onPressed) }
+
 /** Stisk řádku bez spotřebování událostí: se zpožděním, zrušený posunem nebo scrollem. */
 private suspend fun PointerInputScope.trackPress(onPressed: (Boolean) -> Unit) {
     awaitEachGesture {
@@ -189,11 +197,16 @@ fun animatedGroupItemShape(
     pressed: Boolean = false,
     /** Nároží mezi sousedy; 0 u bloku bez spár (seznam chatů bez mezer). */
     inner: Dp = INNER_CORNER,
+    /**
+     * Nároží na krajích bloku. Plovoucí blok pruhů nad konverzací má 28 dp, aby byl jeden
+     * 56dp řádek pilulkou jako ostatní plovoucí lišty.
+     */
+    outer: Dp = GROUP_CORNER,
 ): RoundedCornerShape {
     fun target(edge: Boolean): Dp = when {
-        selected -> GROUP_CORNER
+        selected -> outer
         pressed -> PRESSED_CORNER
-        edge -> GROUP_CORNER
+        edge -> outer
         else -> inner
     }
     val top by animateDpAsState(target(first), MaterialTheme.motionScheme.fastSpatialSpec(), label = "group-corner-top")

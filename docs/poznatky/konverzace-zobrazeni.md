@@ -1078,27 +1078,34 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
 
 ## Pruhy a přepínače M3 Expressive
 
-- **Pruhy nad konverzací jsou JEDNA skleněná plocha a pruhy v ní řádky** (`BannerStack`,
-  `ConversationBars`). Dřív měl každý pruh vlastní pilulku se stínem, hranou skla a mezerou:
-  připnuté a „Před rokem" nad sebou zabraly přes čtvrtinu výšky panelu a v mezeře mezi nimi
-  prosvítala ostrá zpráva (vypadalo to, jako by seznam nebyl odsazený — byl, jen mezera mezi
-  pilulkami sklo neměla).
+- **Pruhy nad konverzací jsou plovoucí BLOK zaoblených řádků ze skla** (`BannerStack`,
+  `ConversationBars`) — tentýž jazyk jako bloky v Nastavení: spára 2 dp, velké zaoblení na
+  krajích bloku, uvnitř malá nároží, stisknutý řádek se vyčlení (`animatedGroupItemShape`,
+  `groupPress`). Dřív měl každý pruh vlastní pilulku s okrajem 6 dp: připnuté a „Před rokem"
+  nad sebou zabraly přes čtvrtinu výšky panelu a mezi nimi prosvítala ostrá zpráva (vypadalo
+  to, jako by seznam nebyl odsazený — byl, jen mezera neměla sklo).
+  - **Napoprvé to byla jedna plocha s předělem** mezi řádky. Vypadala ale jako cizí prvek vedle
+    bloků, které jinde v aplikaci dělají totéž (skupina souvisejících řádků), a předěl je jazyk
+    karty se seznamem, který bloky nahradily (viz `GroupBreak`).
   - **Řádky v pořadí priority**: spam a oznámení o chatu, firemní bot, reklama u bota, žádosti
     o vstup, videochat, připnuté, překlad, „Před rokem". **Vidět jsou nejvýš dva**
-    (`COLLAPSED_ROWS`), zbytek schová řádek „Ještě N dalších", který stoh rozbalí ve stejné
-    ploše; rozbalení platí pro chat (`rememberSaveable(chatId)`). Schovávají se jen pruhy
+    (`COLLAPSED_ROWS`), zbytek schová poslední řádek „Ještě N dalších", který blok rozbalí na
+    místě; rozbalení platí pro chat (`rememberSaveable(chatId)`). Schovávají se jen pruhy
     s nejnižší prioritou — varování a to, co čeká na rozhodnutí, nikdy nevisí za ťuknutím.
-  - **Tvar `ExtraLarge` (28 dp)**: u jednoho řádku vysokého 56 dp je to přesně pilulka, takže
-    chat jen s připnutými vypadá jako dřív. Řádky dělí předěl `outlineVariant`.
-  - **Pruh si plochu kreslí přes `FloatingBarSurface`**, který uvnitř stohu (`LocalInBannerStack`)
-    plochu vynechá a dá jen obsah. Pruhy tak zůstaly samostatně použitelné a jejich kód nezná
-    místo, kde stojí. Každý řádek si nechává svou akci (⋮, ✕, seznam připnutých).
-  - **Docky (živá poloha, přehrávač) ve stohu NEJSOU**: vysouvají se podle scrollu a mají vlastní
-    rozbalení, takže zůstávají plochou pod ním.
-  - Ověřeno na emulátoru (Pixel 10 Pro Fold) v kanálu GFN Catalog ve světlém i tmavém motivu;
-    sbalení a rozbalení se čtyřmi řádky jen s dočasnými zkušebními řádky v buildu (tři pruhy
-    naráz na skutečném účtu vyvolat nešlo). iOS a desktop jen přeložené.
-
+  - **Krajní nároží 28 dp, ne 20 dp bloků v Nastavení** (`animatedGroupItemShape(outer = …)`):
+    jeden 56dp řádek je tak přesně pilulka, takže chat jen s připnutými vypadá jako dřív a jako
+    ostatní plovoucí lišty.
+  - **Plochu kreslí blok, ne pruh**: tvar řádku závisí na sousedech, které pruh nezná. Pruh ji
+    kreslí přes `FloatingBarSurface`, který uvnitř bloku (`LocalInBannerStack`) plochu vynechá,
+    takže každý pruh je dál použitelný sám. Akce si řádek nechává svou (⋮, ✕, seznam připnutých).
+  - **Stín má každý řádek svůj** (3 dp): blok plave nad zprávami a jeden stín kolem celku by
+    spáry zalil. Ve spáře je vidět ostrý obsah pod blokem — 2 dp, vědomě, jako mezi bloky.
+  - **Docky (živá poloha, přehrávač) v bloku NEJSOU**: vysouvají se podle scrollu a mají vlastní
+    rozbalení.
+  - Ověřeno na emulátoru (Pixel 10 Pro Fold) v kanálu GFN Catalog ve světlém i tmavém motivu,
+    stisk řádku přes `input swipe` na místě; sbalení a rozbalení se čtyřmi řádky jen se
+    zkušebními řádky v lokálním buildu (tři pruhy naráz na skutečném účtu vyvolat nešlo).
+    iOS a desktop jen přeložené.
 - **Pruh proti spamu a oznámení o chatu jsou sklo** (`ChatBarSurface` v `SpamBarCard.kt`; ve stohu
   jen řádek): mléčné sklo se stínem 3 dp a okrajem 12/6 dp jako pruh připnutých a žádostí. Neprůhledná karta
   se stínem mezi skleněnými pruhy vypadala jako cizí prvek. Zaoblení `LargeIncreased`, ne

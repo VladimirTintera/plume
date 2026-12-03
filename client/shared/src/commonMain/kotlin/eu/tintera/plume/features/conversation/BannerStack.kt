@@ -14,15 +14,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -33,6 +33,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
+import eu.tintera.plume.core.ui.INNER_CORNER
+import eu.tintera.plume.core.ui.animatedGroupItemShape
+import eu.tintera.plume.core.ui.groupPress
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.conversation_banners_less
 import eu.tintera.plume.resources.conversation_banners_more
@@ -48,29 +52,35 @@ import org.jetbrains.compose.resources.stringResource
  * známý stav, ne nic (proto pruhy v `ConversationBars` drží „poslední hodnotu").
  */
 internal class BannerRow(
-    /** Stálé jméno řádku; podle něj se pamatuje, jestli nad ním byl předěl. */
+    /** Stálé jméno řádku; podle něj se pamatuje jeho tvar při odjezdu. */
     val key: String,
     val visible: Boolean,
     val content: @Composable () -> Unit,
 )
 
 /**
- * Pruhy nad konverzací jako JEDNA plovoucí plocha ze skla, pruhy v ní jako řádky.
+ * Pruhy nad konverzací jako **plovoucí blok zaoblených řádků** — tentýž jazyk jako bloky
+ * v Nastavení a seznamu chatů (`groupItemShape`), jen ze skla: každý pruh je řádek bloku se
+ * spárou [GROUP_ITEM_SPACING], velké zaoblení nesou krajní řádky, uvnitř jsou malá nároží
+ * ([INNER_CORNER]) a stisknutý řádek se z bloku vyčlení ([animatedGroupItemShape]).
  *
- * Dřív měl každý pruh vlastní pilulku se stínem, hranou skla a mezerou 12 dp; dva pruhy nad
- * sebou (připnuté a „Před rokem") zabraly víc než čtvrtinu výšky panelu a v mezeře mezi nimi
- * prosvítala ostrá zpráva. Jedna plocha má jeden stín, jedno odsazení a řádky odděluje tenký
- * předěl — jako blok řádků v Nastavení.
+ * Dřív měl každý pruh vlastní pilulku s okrajem 6 dp nahoře i dole; dva pruhy nad sebou
+ * (připnuté a „Před rokem") zabraly víc než čtvrtinu výšky panelu a v mezeře mezi nimi
+ * prosvítala ostrá zpráva. Napoprvé z nich byla jedna plocha s předělem — ta ale vypadala jako
+ * cizí prvek vedle bloků, které jinde v aplikaci dělají totéž (skupina souvisejících řádků).
  *
  * - **[rows] jsou v pořadí priority** (to, co čeká na rozhodnutí nebo varuje, nahoře; to, co
  *   jen připomíná, dole). Vidět jsou nejvýš [COLLAPSED_ROWS]; zbytek schová řádek „Ještě N
- *   dalších", který stoh rozbalí ve stejné ploše. Nic důležitého tedy nevisí za ťuknutím:
+ *   dalších", který blok rozbalí na místě. Nic důležitého tedy nevisí za ťuknutím:
  *   schovávají se jen pruhy s nejnižší prioritou, a jen když jich je víc.
- * - **Tvar `ExtraLarge` (28 dp)** je u jednoho řádku vysokého 56 dp přesně pilulka, takže
- *   v běžném chatu (jen připnuté) vypadá plocha jako dřív. S víc řádky z ní je karta.
- * - **Řádky si plochu nekreslí** ([LocalInBannerStack], [FloatingBarSurface]): stín, sklo i ořez
- *   dává stoh. Každý řádek si ale nechá svou akci (⋮, ✕, seznam připnutých) — společná nabídka
- *   pro celou plochu by nevěděla, čeho se týká.
+ * - **Krajní nároží 28 dp** ([BANNER_OUTER_CORNER], ne 20 dp bloků v Nastavení): jeden řádek
+ *   vysoký 56 dp je tak přesně pilulka, takže chat jen s připnutými vypadá jako dřív a jako
+ *   ostatní plovoucí lišty konverzace.
+ * - **Plochu (stín, sklo, hranu) kreslí blok, ne pruh** ([LocalInBannerStack],
+ *   [FloatingBarSurface]) — tvar řádku závisí na sousedech, které pruh nezná. Každý řádek si
+ *   ale nechá svou akci (⋮, ✕, seznam připnutých).
+ * - **Stín má každý řádek svůj** (3 dp jako dřív pilulka): blok plave nad projíždějícími
+ *   zprávami, a jeden stín kolem celého bloku by spáry mezi řádky zalil.
  */
 @Composable
 internal fun BannerStack(
@@ -83,47 +93,60 @@ internal fun BannerStack(
 ) {
     val shown = rows.filter { it.visible }
     val hidden = (shown.size - COLLAPSED_ROWS).coerceAtLeast(0)
+    val displayed = if (expanded) shown.size else shown.size.coerceAtMost(COLLAPSED_ROWS)
     val motion = MaterialTheme.motionScheme
-    AnimatedVisibility(
-        visible = shown.isNotEmpty(),
-        enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
-        exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
-        modifier = modifier,
-    ) {
-        FloatingBarSurface(shape = BANNER_STACK_SHAPE, glass = glass) {
-            Column {
-                CompositionLocalProvider(LocalInBannerStack provides true) {
-                    rows.forEach { row ->
-                        val position = shown.indexOf(row)
-                        // Při odjezdu se kreslí poslední stav i s předělem, ať řádek neposkočí.
-                        val divided = remember(row.key) { booleanArrayOf(false) }
-                        if (position >= 0) divided[0] = position > 0
-                        AnimatedVisibility(
-                            visible = position >= 0 && (expanded || position < COLLAPSED_ROWS),
-                            enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
-                            exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
-                        ) {
-                            Column {
-                                if (divided[0]) BannerDivider()
-                                row.content()
-                            }
-                        }
-                    }
+    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        CompositionLocalProvider(LocalInBannerStack provides true) {
+            rows.forEach { row ->
+                val position = shown.indexOf(row)
+                // Při odjezdu se kreslí poslední tvar, ať řádek neposkočí.
+                val edges = remember(row.key) { booleanArrayOf(true, true) }
+                if (position >= 0) {
+                    edges[0] = position == 0
+                    edges[1] = position == displayed - 1 && hidden == 0
                 }
-                val lastHidden = remember { intArrayOf(0) }
-                if (hidden > 0) lastHidden[0] = hidden
                 AnimatedVisibility(
-                    visible = hidden > 0,
+                    visible = position >= 0 && position < displayed,
                     enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
                     exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
                 ) {
-                    Column {
-                        BannerDivider()
-                        BannerStackToggle(hidden = lastHidden[0], expanded = expanded, onExpandedChange = onExpandedChange)
-                    }
+                    BannerSegment(first = edges[0], last = edges[1], glass = glass) { row.content() }
                 }
             }
         }
+        val lastHidden = remember { intArrayOf(0) }
+        if (hidden > 0) lastHidden[0] = hidden
+        AnimatedVisibility(
+            visible = hidden > 0,
+            enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+            exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+        ) {
+            BannerSegment(first = false, last = true, glass = glass) {
+                BannerStackToggle(hidden = lastHidden[0], expanded = expanded, onExpandedChange = onExpandedChange)
+            }
+        }
+    }
+}
+
+/**
+ * Řádek bloku ze skla: tvar podle pozice ([first], [last]) a stisku, spára nad ním (krom
+ * prvního), stín 3 dp. Okraj 6 dp nad blokem a pod ním dávají krajní řádky — prázdný blok tak
+ * nezabírá nic.
+ */
+@Composable
+private fun BannerSegment(first: Boolean, last: Boolean, glass: Modifier, content: @Composable () -> Unit) {
+    var pressed by remember { mutableStateOf(false) }
+    val shape = animatedGroupItemShape(first = first, last = last, selected = false, pressed = pressed, outer = BANNER_OUTER_CORNER)
+    Surface(
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = shape,
+        shadowElevation = 3.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = if (first) BANNER_EDGE else GROUP_ITEM_SPACING, bottom = if (last) BANNER_EDGE else 0.dp),
+    ) {
+        Box(Modifier.groupPress { pressed = it }.clip(shape).then(glass).glassRim(shape)) { content() }
     }
 }
 
@@ -162,14 +185,6 @@ private fun BannerStackToggle(hidden: Int, expanded: Boolean, onExpandedChange: 
     }
 }
 
-@Composable
-private fun BannerDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = BANNER_DIVIDER_ALPHA),
-    )
-}
-
 /**
  * Plocha plovoucího pruhu nad konverzací: průhledná `Surface` se stínem 3 dp a odsazením od
  * okrajů, uvnitř sklo a jeho hrana v tvaru [shape].
@@ -205,9 +220,12 @@ internal val LocalInBannerStack = staticCompositionLocalOf { false }
 /** Kolik řádků stohu je vidět, než se zbytek schová za „Ještě N dalších". */
 internal const val COLLAPSED_ROWS = 2
 
-private val BANNER_STACK_SHAPE = ShapeDefaults.ExtraLarge
+/** Krajní nároží bloku pruhů: u řádku vysokého 56 dp pilulka. */
+private val BANNER_OUTER_CORNER = 28.dp
+
+/** Okraj nad blokem a pod ním (dřív okraj každé pilulky). */
+private val BANNER_EDGE = 6.dp
 private val BANNER_TOGGLE_HEIGHT = 40.dp
 
 /** Kde v řádku `BarPill` začíná nadpis: odsazení odznaku 8, odznak 40, mezera 12. */
 private val BANNER_TOGGLE_TEXT_INSET = 60.dp
-private const val BANNER_DIVIDER_ALPHA = 0.6f
