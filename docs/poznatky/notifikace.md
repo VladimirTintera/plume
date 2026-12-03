@@ -175,6 +175,13 @@ a odložené rušení prázdné notifikace.
 - **Telegram chce service account JSON (FCM v1)**, ne legacy server key — ověřeno nahráním na
   my.telegram.org. Dokumentace na core.telegram.org pořád mluví o „application key (GCM)", což je
   zastaralé; legacy endpoint Google vypnul v červnu 2024.
+- **U `Task` z Play služeb se `result` čte až po `isSuccessful`** (`PushRegistrar.currentToken`).
+  `Task.getResult()` u neúspěšného tasku nevrací `null`, ale vyhodí `RuntimeExecutionException`;
+  `task.result?.takeIf { task.isSuccessful }` proto padalo dřív, než se k podmínce dostalo.
+  Listener běží na hlavním vlákně, takže `SERVICE_NOT_AVAILABLE` (Play služby bez sítě nebo
+  nestíhající na přetíženém stroji) shodilo celý proces hned po přihlášení — reprodukováno
+  2026-12-03 na emulátoru `Plume_Vyprsela`. Neúspěch je běžný stav: zaloguje se
+  `task.exception` a registrace se zkusí při dalším startu.
 - **Jeden chat = JEDNA notifikace, se zprávami jako řádky v `MessagingStyle`.** `setGroup` udělá
   z notifikací hromádku, kterou musí uživatel rozbalit — pořád jsou to dvě oznámení, ne jedno.
   Tudy vede i Android: u chatů je `MessagingStyle` očekávaný vzor.

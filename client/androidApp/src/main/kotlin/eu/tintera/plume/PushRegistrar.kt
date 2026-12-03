@@ -52,11 +52,26 @@ class PushRegistrar(
             }
     }
 
-    /** Firebase vrací token jako `Task`; převod na suspend, ať se nemusí tahat další knihovna. */
+    /**
+     * Firebase vrací token jako `Task`; převod na suspend, ať se nemusí tahat další knihovna.
+     *
+     * **`task.result` se čte až po `isSuccessful`.** `Task.getResult()` u neúspěšného tasku
+     * vyhodí `RuntimeExecutionException` — a listener běží na hlavním vlákně, takže
+     * `SERVICE_NOT_AVAILABLE` (Play služby bez sítě, přetížený stroj) shodilo celý proces.
+     * Neúspěch je běžný stav, ne chyba aplikace: zaloguje se a registrace počká na další start.
+     */
     private suspend fun currentToken(): String? = suspendCancellableCoroutine { continuation ->
         runCatching {
             FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-                continuation.resume(task.result?.takeIf { task.isSuccessful })
+                val token = if (task.isSuccessful) {
+                    task.result
+                } else {
+                    logger.w(task.exception) { "FCM token se nepodařilo získat." }
+                    null
+                }
+                // Scope účtu mohl mezitím skončit (odebraný účet); resume zrušené korutiny nic nedělá,
+                // ale kontrola říká, že jde o záměr.
+                if (continuation.isActive) continuation.resume(token)
             }
         }.onFailure {
             // Bez google-services.json se Firebase neinicializuje a getInstance vyhodí výjimku.
