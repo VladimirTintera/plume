@@ -39,8 +39,11 @@ import eu.tintera.plume.features.conversation.items.BUBBLE_CORNER
  *   jeho text drží svou velikost a hned na začátku zmizí;
  * - **cíl v seznamu se rozvrhne jednou, ve finální podobě** (`skipToLookaheadSize`), objeví se,
  *   až text startu zmizí, a co z něj zatím přečnívá, ořízne tvar bubliny;
- * - plocha startu zmizí až pod úplně viditelným cílem. U bubliny to není vidět (stejná barva),
- *   zpráva bez bubliny (velké emoji) ale nedosedne s barevnou plochou, která na konci skokem zmizí.
+ * - plocha startu zmizí až pod úplně viditelným cílem — u bubliny to není vidět (stejná barva)
+ *   a mezi plochou a cílem neprosvitne konverzace;
+ * - **u cíle bez bubliny** (velká emoji, animované emoji, `MessageFlight.targetBare`) se plocha
+ *   naopak prolne s cílem a zmizí současně s jeho objevením. Pružina letu dosedne kolem 200 ms,
+ *   dřív, než by plocha začala mizet, takže pod emoji dosedla barevná bublina a pak zmizela.
  *
  * **Cíl se neškáluje** (`ScaleToBounds`, jako konverzace u otevření chatu): s ním byl na snímku
  * před dosednutím text o dva řádky níž a přečníval vpravo (nahrávka emulátoru). Přeměřovaný
@@ -77,10 +80,14 @@ internal fun rememberSendFlightSource(flight: MessageFlight): SendFlightSource {
     ) { if (it == EnterExitState.Visible) 1f else 0f }
     val containerAlpha = transition.animateFloat(
         transitionSpec = {
-            if (targetState == EnterExitState.Visible) {
-                snap()
-            } else {
-                tween(CONTAINER_FADE_MS, delayMillis = CONTAINER_FADE_DELAY_MS, easing = LinearEasing)
+            when {
+                targetState == EnterExitState.Visible -> snap()
+                // Cíl bez bubliny (velká emoji, animované emoji): plocha se s ním prolne, mizí
+                // zároveň s tím, jak se objevuje. Kdyby čekala až pod viditelným cílem, doletěla
+                // by pružina do cíle dřív (~200 ms) a barevná plocha by pod emoji dosedla
+                // a teprve pak zmizela.
+                flight.targetBare -> tween(TARGET_FADE_MS, delayMillis = SOURCE_CONTENT_FADE_MS, easing = LinearEasing)
+                else -> tween(CONTAINER_FADE_MS, delayMillis = CONTAINER_FADE_DELAY_MS, easing = LinearEasing)
             }
         },
         label = "send-flight-source-container",

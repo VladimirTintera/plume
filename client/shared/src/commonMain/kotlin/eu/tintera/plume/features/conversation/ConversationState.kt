@@ -43,6 +43,8 @@ import eu.tintera.plume.core.telegram.OnDeviceFix
 import eu.tintera.plume.core.telegram.SpeechTrial
 import eu.tintera.plume.core.telegram.WriteAccess
 import eu.tintera.plume.core.telegram.ChatMessage
+import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.messageKind
 import eu.tintera.plume.core.telegram.LinkPreview
 import eu.tintera.plume.core.telegram.LinkPreviewOptions
 import eu.tintera.plume.core.telegram.SpamActions
@@ -84,12 +86,16 @@ import eu.tintera.plume.core.telegram.InlineQueryState
  * samo odeslání — start se pak nevykreslil ani jednou, sdílený prvek neměl odkud letět
  * a bublina se ukázala rovnou dole přes předchozí zprávu, na snímek zmizela a teprve pak
  * dosedla (viz „Let odeslané zprávy" v `docs/poznatky/konverzace-psani.md`).
+ *
+ * [targetBare]: cíl se kreslí bez bubliny (velká emoji, animované emoji). Plocha startu pak
+ * nesmí doletět do cíle — mizí současně s tím, jak se cíl objevuje (`SendFlight.kt`).
  */
 data class MessageFlight(
     val id: Long,
     val text: String,
     val itemKey: Long?,
     val launched: Boolean = false,
+    val targetBare: Boolean = false,
 ) {
     /** Kreslí se ještě start u pole? Do startu ano, i když cíl už známe. */
     val sourceVisible: Boolean get() = itemKey == null || !launched
@@ -107,12 +113,22 @@ data class MessageFlight(
  * Pozná se podle textu a stavu `Sending` — id zatím neznáme, `send` ho ještě nevrátil. Zpráva
  * odeslaná z jiného zařízení v tomhle stavu nepřijde, takže se nespáruje omylem.
  */
-internal fun MessageFlight?.landingOn(message: ChatMessage): MessageFlight? = when {
+internal fun MessageFlight?.landingOn(message: ChatMessage, threadRootId: Long?): MessageFlight? = when {
     this == null || itemKey != null -> this
     message.isOutgoing && message.sendState == SendState.Sending && message.text == text ->
-        copy(itemKey = message.id)
+        landsOn(message, threadRootId)
     else -> this
 }
+
+/**
+ * Naváže let na zprávu [message] a zapamatuje si, jestli bude mít bublinu. Rozhoduje [messageKind],
+ * totéž, podle čeho se zpráva v seznamu kreslí: pár emoji nebo animované emoji jdou bez bubliny,
+ * s citací naopak bublinu dostanou.
+ */
+internal fun MessageFlight.landsOn(message: ChatMessage, threadRootId: Long?): MessageFlight = copy(
+    itemKey = message.id,
+    targetBare = messageKind(message, threadRootId = threadRootId) != MessageKind.Bubble,
+)
 
 /** Členové napovídaní ke zmínce, a ke kterému dotazu patří. */
 data class MentionSuggestions(val query: String, val candidates: List<MentionCandidate>)

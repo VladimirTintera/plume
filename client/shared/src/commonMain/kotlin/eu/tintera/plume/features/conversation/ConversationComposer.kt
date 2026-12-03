@@ -255,7 +255,7 @@ internal class ConversationComposer(
                             // Většinou už let navázal `newMessages`; tohle je záloha pro opačné
                             // pořadí. Cizí let (další rychle odeslaná zpráva) se nechává být.
                             flight = it.flight?.let { f ->
-                                if (f.id == flight.id && f.itemKey == null) f.copy(itemKey = pending.id) else f
+                                if (f.id == flight.id && f.itemKey == null) f.landsOn(pending, it.threadRootId) else f
                             },
                         )
                     }

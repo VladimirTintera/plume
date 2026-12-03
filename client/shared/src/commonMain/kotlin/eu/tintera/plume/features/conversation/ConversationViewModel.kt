@@ -1984,7 +1984,7 @@ class ConversationViewModel(
                     // váže i na zprávu, kterou `withMessage` zahodí: klíč položky je pořád její
                     // dočasné id.
                     it.withMessage(message).copy(
-                        flight = it.flight.landingOn(message),
+                        flight = it.flight.landingOn(message, it.threadRootId),
                         liveLocations = it.liveLocations.withLiveLocation(message, now()),
                         // Dopsaná odpověď bota nahradí rozepsanou v témže snímku.
                         pendingReply = it.pendingReply.afterNewMessage(message),
