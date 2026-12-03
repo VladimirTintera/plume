@@ -288,6 +288,12 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `animateMorph` — Průběh přechodu kruh (false) ↔ tvar (true) pružinou z `MotionScheme`. Pružina přestřelí, [MorphShape] si průběh ořízne sám.
 
+### NoticeCard.kt
+
+- `NoticeCard` — **Oznamovací karta nad seznamem chatů** (aktualizace, rada od Telegramu, zmrazený účet, nové chaty ve složce, narozeniny, čeká na odpověď): plocha v tónové roli [tone], hlavička s ikonou v kruhu akcentu, názvem a případně [text] pod ním, a…
+- `NoticeCardRow` — Dlaždice člověka nebo chatu na [NoticeCard]: avatar, název a řádek pod ním. Stojí na vlastní ploše `groupRow`, ne přímo na kartě — barvy avatarů jsou container role, takže avatar v barvě karty na ní zmizel (ověřeno na emulátoru: z „PS"…
+- `noticeColors`
+
 ### PhoneField.kt
 
 - `PhoneField` — Země a číslo jako **jeden blok**, ne dvě nesouvisející pole: předvolba bez země nic neznamená a naopak. Stejný jazyk jako skupiny v Nastavení — nadpis a obsah drží pohromadě.

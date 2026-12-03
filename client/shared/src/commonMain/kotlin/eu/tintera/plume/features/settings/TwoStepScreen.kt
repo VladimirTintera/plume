@@ -238,7 +238,7 @@ private fun ColumnScope.StatusContent(viewModel: TwoStepViewModel, state: TwoSte
     // Změna, která čeká na kód z e-mailu. Nové heslo s e-mailem platí až po potvrzení, takže
     // tahle karta je u zapínání to jediné, co mezi „vypnuto" a „zapnuto" stojí.
     status.pendingEmail?.let { pending ->
-        NoticeCard(
+        TwoStepNoteCard(
             icon = Res.drawable.mail_24dp,
             text = stringResource(Res.string.settings_two_step_pending_email, pending.pattern),
         ) {
@@ -256,7 +256,7 @@ private fun ColumnScope.StatusContent(viewModel: TwoStepViewModel, state: TwoSte
 
     when (val progress = resetProgress(status.resetDate, Clock.System.now().epochSeconds)) {
         ResetProgress.None -> Unit
-        is ResetProgress.Waiting -> NoticeCard(
+        is ResetProgress.Waiting -> TwoStepNoteCard(
             icon = Res.drawable.schedule_24dp,
             text = stringResource(Res.string.settings_two_step_reset_waiting, progress.at.asUpcomingTime()),
         ) {
@@ -264,7 +264,7 @@ private fun ColumnScope.StatusContent(viewModel: TwoStepViewModel, state: TwoSte
                 Text(stringResource(Res.string.settings_two_step_reset_cancel))
             }
         }
-        ResetProgress.Ready -> NoticeCard(
+        ResetProgress.Ready -> TwoStepNoteCard(
             icon = Res.drawable.schedule_24dp,
             text = stringResource(Res.string.settings_two_step_reset_ready),
         ) {
@@ -329,7 +329,7 @@ private fun ColumnScope.StatusContent(viewModel: TwoStepViewModel, state: TwoSte
 }
 
 @Composable
-private fun NoticeCard(
+private fun TwoStepNoteCard(
     icon: org.jetbrains.compose.resources.DrawableResource,
     text: String,
     actions: @Composable () -> Unit,

@@ -38,7 +38,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CollapsedCha
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt CreateChatScreen 148
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/DraftsSheet.kt DraftsSheet 120
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearchFilters.kt MessageSearchFilters 145
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/UpdateCard.kt UpdateCard 107
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityScreen.kt CommunityScreen 178
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/AttachmentModeSheet.kt AttachmentModeSheet 162
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/AudioContent.kt AudioContent 101

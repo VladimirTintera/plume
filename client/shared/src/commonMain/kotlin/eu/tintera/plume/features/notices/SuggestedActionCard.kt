@@ -1,21 +1,14 @@
 package eu.tintera.plume.features.notices
 
-import androidx.compose.foundation.background
-import eu.tintera.plume.core.ui.GROUP_CORNER
+import eu.tintera.plume.core.ui.NoticeTone
+import eu.tintera.plume.core.ui.NoticeCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.SuggestedAction
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.waitUiText
 import eu.tintera.plume.resources.Res
@@ -64,7 +56,6 @@ import eu.tintera.plume.resources.suggestion_set_password_text_delay
 import eu.tintera.plume.resources.suggestion_set_password_title
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -86,54 +77,35 @@ fun SuggestedActionCard(
     modifier: Modifier = Modifier,
 ) {
     val content = action.content(phone)
-    val colors = MaterialTheme.colorScheme
-    val accent = accentOn(colors.secondaryContainer, colors.secondary, colors.onSecondaryContainer)
-    val onAccent = if (accent == colors.secondary) colors.onSecondary else colors.secondaryContainer
-
-    Surface(
-        shape = RoundedCornerShape(CARD_CORNER),
-        color = colors.secondaryContainer,
-        contentColor = colors.onSecondaryContainer,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).background(accent, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(content.icon), contentDescription = null, tint = onAccent)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(content.title.resolve(), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        content.text.resolve(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSecondaryContainer.copy(alpha = 0.8f),
-                    )
-                }
-            }
-            if (content.primary != null || content.secondary != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                    content.secondary?.let { label ->
-                        TextButton(onClick = onSecondary, colors = ButtonDefaults.textButtonColors(contentColor = accent), shapes = ButtonDefaults.shapes()) {
-                            Text(stringResource(label))
-                        }
-                    }
-                    content.primary?.let { label ->
-                        Button(
-                            onClick = onPrimary,
-                            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = onAccent),
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(label))
-                        }
+    NoticeCard(
+        tone = NoticeTone.Secondary,
+        icon = content.icon,
+        title = content.title.resolve(),
+        text = content.text.resolve(),
+        modifier = modifier,
+    ) { notice ->
+        val accent = notice.accent
+        val onAccent = notice.onAccent
+        if (content.primary != null || content.secondary != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                content.secondary?.let { label ->
+                    TextButton(onClick = onSecondary, colors = ButtonDefaults.textButtonColors(contentColor = accent), shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(label))
                     }
                 }
-            } else {
-                // Bez tlačítek by spodní okraj (8 dp, počítaný s tlačítky) byl moc těsný.
-                Box(Modifier.size(8.dp))
+                content.primary?.let { label ->
+                    Button(
+                        onClick = onPrimary,
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = onAccent),
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Text(stringResource(label))
+                    }
+                }
             }
+        } else {
+            // Bez tlačítek by spodní okraj (8 dp, počítaný s tlačítky) byl moc těsný.
+            Box(Modifier.size(8.dp))
         }
     }
 }
@@ -215,4 +187,3 @@ private fun SuggestedAction.content(phone: String?): SuggestionContent = when (t
     )
 }
 
-private val CARD_CORNER = GROUP_CORNER
