@@ -35,8 +35,10 @@ class SourceChecksPlugin : Plugin<Project> {
             val task = project.tasks.register(name, type) {
                 this.sources.from(if (withTests) allSources else mainSources)
                 baseDirectory.set(project.layout.projectDirectory)
+                recordPass(project.layout.buildDirectory.file("plume/verify/$name"))
             }
             project.tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) { dependsOn(task) }
+            project.addToVerifySources(task)
         }
 
         register("verifyNoHardcodedText", VerifyNoHardcodedText::class.java)

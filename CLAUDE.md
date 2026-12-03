@@ -264,7 +264,15 @@ prostředku a srazila by se s tou z `:client:resources` (stejné jméno třídy)
 v build skriptu: `plume.source-checks` (kontroly zdrojáků na `check`), `plume.code-health` (velikost a kopie, kořenový
 projekt, viz „Velikost souborů a sdílený kód"), `plume.translations`
 (seznam jazyků a kontrola mutací), `plume.locale-config` (`locales_config.xml` pro vstupní body
-na Androidu), `plume.android-release` (verze z tagu a podpis release pro Play), `plume.tdlib-android` / `plume.tdlib-desktop` (hook `TdlibJsonRepair`). Nová kontrola zdrojáků = podtřída `SourceCheckTask` a řádek v pluginu.
+na Androidu), `plume.android-release` (verze z tagu a podpis release pro Play), `plume.tdlib-android` / `plume.tdlib-desktop` (hook `TdlibJsonRepair`), `plume.verify-on-build` (kontroly při buildu, viz níž). Nová kontrola zdrojáků = podtřída `SourceCheckTask` a řádek v pluginu.
+
+**Kontroly zdrojáků shodí i lokální build, ne až CI.** Všechny `verify*` z `plume.code-health`,
+`plume.source-checks` a `verifyTranslations` visí kromě `check` i na souhrnu `:verifySources`
+a na něm závisí APK, AAB, jar desktopu (tím `run` i balíčky) a link iOS frameworku
+(`plume.verify-on-build`, `build-logic/…/VerifyOnBuild.kt`). Build to neprodlouží: kontroly
+běží souběžně s překladem a jsou up-to-date, dokud se nezmění zdrojáky. Nová kontrola, která
+má build hlídat, se zařadí `addToVerifySources` a dostane `recordPass` — bez výstupu by běžela
+při každém buildu znovu. Jednorázově obejít: `-x verifySources`.
 **Každý vstupní bod, který přibalí TDLib, musí použít jeden z pluginů `plume.tdlib-*`** — jinak
 ho dárek bez pozadí shodí a hlídání po přihlášení to ohlásí až za běhu.
 
@@ -298,7 +306,7 @@ se zrovna vyvíjel: odznak nepřečtených byl v seznamu chatů, tématech, post
 zprávách čtyřikrát a každá kopie už vypadala jinak. Co potřebují dvě obrazovky, patří do `core/ui`
 (se smysluplným KDoc, z něj je katalog), ne do kopie v druhé obrazovce.
 
-Hlídá to `plume.code-health` (kořenový projekt, `build-logic/…/CodeHealth.kt`) na `check`, nad všemi
+Hlídá to `plume.code-health` (kořenový projekt, `build-logic/…/CodeHealth.kt`) na `check` i při buildu, nad všemi
 moduly klienta naráz. Patří sem to, co měří, jestli kód nebobtná a neopakuje se; pravidla projektu
 (design systém, texty, vrstvy) zůstávají v `plume.source-checks` po modulech:
 

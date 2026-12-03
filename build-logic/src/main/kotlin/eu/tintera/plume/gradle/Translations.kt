@@ -46,7 +46,11 @@ class TranslationsPlugin : Plugin<Project> {
             this.strings.from(strings)
             resourcesDirectory.set(resources)
             completeLocales.set(extension.completeLocales)
+            recordPass(project.layout.buildDirectory.file("plume/verify/verifyTranslations"))
         }
+        // Jen verifyTranslations: verifyIosLocalizations nic neshodí, jen hlásí (a jeho složky iOS
+        // nejsou deklarované vstupy, takže by se se značkou přestal ozývat).
+        project.addToVerifySources(verify)
         val verifyIos = project.tasks.register("verifyIosLocalizations", VerifyIosLocalizations::class.java) {
             languages.set(generate.flatMap { it.languagesFile })
             targets.from(listOf("iosApp/iosApp", "iosApp/ShareExtension").map { project.rootProject.file(it) })

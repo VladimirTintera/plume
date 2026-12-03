@@ -373,6 +373,11 @@ Workflow **Build** (`.github/workflows/build.yml`) běží na každém PR do `ma
 desktopu. `pull_request` staví sloučení s aktuálním `main`, takže chytí i dva PR, které
 zvlášť projdou a dohromady se nepřeloží.
 
+- **Kontroly zdrojáků tu nejsou první, kdo je pustí.** Od `plume.verify-on-build` je spouští
+  každý build vstupního bodu (APK, AAB, jar desktopu, iOS framework), takže porušené pravidlo
+  zastaví už lokální build — dřív visely jen na `check`, který lokálně nikdo nepouštěl,
+  a ozvaly se až tady. CI je dál pojistka: pouští je přes `check` a chytí i nesoulad dvou PR.
+  Release workflowy (`bundleRelease`, `packageRelease…`) je od té doby pouštějí taky.
 - **Co NEDĚLÁ:** lint (`-x lint`, nikdy se nepouštěl a stav není známý), release build s R8
   (`bundleRelease`, na něm padly tagy 0.3.64 a 0.3.65, viz „Generovaný zdrojový adresář…"), iOS
   (link na macOS runneru trvá minuty a release s LTO desítky minut). Kandidáti na noční běh.

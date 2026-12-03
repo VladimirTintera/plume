@@ -15,6 +15,8 @@ plugins {
     id("plume.licenses")
     // Textové pole v jaru foundation: zúžení okna s otevřenou konverzací jinak shodí scénu (build-logic).
     id("plume.compose-text-field-desktop")
+    // Jar (a tím run i balíčky) nevznikne bez projitých kontrol zdrojáků (build-logic, VerifyOnBuild.kt).
+    id("plume.verify-on-build")
 }
 
 plumeLicenses {
