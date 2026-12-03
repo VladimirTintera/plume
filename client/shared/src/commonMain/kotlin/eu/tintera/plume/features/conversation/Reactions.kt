@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.ui.ReactionGlyph
 import androidx.compose.foundation.lazy.itemsIndexed
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
@@ -63,7 +64,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.tintera.plume.core.telegram.MessageReaction
 import eu.tintera.plume.core.telegram.NewReaction
 import eu.tintera.plume.core.telegram.SenderInfo
@@ -512,12 +512,7 @@ fun ReactionDetailsSheet(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    val customId = customEmojiIdOf(detail.emoji)
-                    if (customId != null) {
-                        CustomEmojiIcon(customId, size = 24.dp)
-                    } else {
-                        Text(text = detail.emoji, fontSize = 20.sp)
-                    }
+                    ReactionGlyph(detail.emoji, size = 24.dp)
                 }
                 ExpressiveMenu(
                     expanded = menu,
@@ -579,12 +574,7 @@ private fun ReactionFilter(counts: List<MessageReaction>, filter: String?, onFil
                 if (reaction == null) {
                     Text(stringResource(Res.string.reactions_filter_all, total.grouped()))
                 } else {
-                    val customId = customEmojiIdOf(reaction.emoji)
-                    if (customId != null) {
-                        CustomEmojiIcon(customId, size = 20.dp)
-                    } else {
-                        Text(text = reaction.emoji, fontSize = 18.sp)
-                    }
+                    ReactionGlyph(reaction.emoji, size = 20.dp)
                     Text(
                         text = reaction.count.grouped(),
                         style = MaterialTheme.typography.labelLarge.tabularNumbers(),

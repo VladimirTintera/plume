@@ -159,7 +159,7 @@ fun ChatPlacesScreen(
                         item(key = "overview") { OverviewMap(places, viewModel.chatId, Modifier.padding(horizontal = 16.dp)) }
                         item(key = "list-title") { StatSectionTitle(stringResource(Res.string.chat_places_list)) }
                         itemsIndexed(places, key = { _, it -> it.id }) { index, message ->
-                            PlaceRow(
+                            ChatPlaceRow(
                                 message = message,
                                 index = index,
                                 count = places.size,
@@ -286,7 +286,7 @@ private fun OverviewMap(places: List<ChatMessage>, chatId: Long, modifier: Modif
 }
 
 @Composable
-private fun PlaceRow(
+private fun ChatPlaceRow(
     message: ChatMessage,
     index: Int,
     count: Int,

@@ -1,7 +1,9 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.resources.media_self_destruct_seconds
+import eu.tintera.plume.core.ui.MediaTileBadge
+import eu.tintera.plume.core.ui.VideoDurationBadge
 import eu.tintera.plume.resources.music_note_24dp
-import eu.tintera.plume.ui.model.formatDuration
 import androidx.compose.material3.ShapeDefaults
 import eu.tintera.plume.core.telegram.sendableTogether
 import androidx.compose.foundation.background
@@ -74,7 +76,6 @@ import eu.tintera.plume.resources.conversation_attachment_position
 import eu.tintera.plume.resources.description_24dp
 import eu.tintera.plume.resources.media_video
 import eu.tintera.plume.resources.media_view_once
-import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.resources.schedule_24dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -329,34 +330,7 @@ private fun SinglePhotoPreview(
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest))
             }
 
-            // Štítky na miniatuře
-            when (mode) {
-                is AttachmentMode.Timer -> {
-                    TimerBadge(
-                        label = "${mode.seconds}s",
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-                    )
-                }
-                is AttachmentMode.ViewOnce -> {
-                    TimerBadge(
-                        label = stringResource(Res.string.media_view_once),
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-                    )
-                }
-                is AttachmentMode.AsFile -> {
-                    FileBadge(
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-                    )
-                }
-                is AttachmentMode.Standard, is AttachmentMode.Spoiler -> {
-                    if (attachment is OutgoingAttachment.Video) {
-                        VideoBadge(
-                            durationSeconds = attachment.durationSeconds,
-                            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-                        )
-                    }
-                }
-            }
+            AttachmentModeBadge(mode, attachment, Modifier.align(Alignment.BottomStart).padding(6.dp))
 
             FilledTonalIconButton(
                 onClick = onRemove,
@@ -499,34 +473,7 @@ private fun PhotoCarousel(
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest))
             }
 
-            // Štítky na miniatuře v carouselu
-            when (mode) {
-                is AttachmentMode.Timer -> {
-                    TimerBadge(
-                        label = "${mode.seconds}s",
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-                    )
-                }
-                is AttachmentMode.ViewOnce -> {
-                    TimerBadge(
-                        label = stringResource(Res.string.media_view_once),
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-                    )
-                }
-                is AttachmentMode.AsFile -> {
-                    FileBadge(
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-                    )
-                }
-                is AttachmentMode.Standard, is AttachmentMode.Spoiler -> {
-                    if (attachment is OutgoingAttachment.Video) {
-                        VideoBadge(
-                            durationSeconds = attachment.durationSeconds,
-                            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-                        )
-                    }
-                }
-            }
+            AttachmentModeBadge(mode, attachment, Modifier.align(Alignment.BottomStart).padding(6.dp))
 
             FilledTonalIconButton(
                 onClick = { onRemove(index) },
@@ -639,87 +586,6 @@ private fun PendingFileRow(name: String?) {
     }
 }
 
-/**
- * Štítek samozničujícího média: ikona časovače a typ/doba.
- */
-@Composable
-private fun TimerBadge(label: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .clip(ShapeDefaults.Small)
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Icon(
-            painterResource(Res.drawable.schedule_24dp),
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(14.dp),
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
-        )
-    }
-}
-
-/**
- * Štítek média odesílaného jako nekomprimovaný soubor.
- */
-@Composable
-private fun FileBadge(modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .clip(ShapeDefaults.Small)
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Icon(
-            painterResource(Res.drawable.description_24dp),
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(13.dp),
-        )
-        Text(
-            text = stringResource(Res.string.content_file),
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
-        )
-    }
-}
-
-/**
- * Štítek videa: ikona přehrávání a délka. Závoj `scrim` a bílá, aby byl čitelný přes jakýkoli
- * snímek — stejně jako průběh nahrávání v bublině.
- */
-@Composable
-private fun VideoBadge(durationSeconds: Int, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .clip(ShapeDefaults.Small)
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f))
-            .padding(start = 2.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painterResource(Res.drawable.play_arrow_24dp),
-            contentDescription = stringResource(Res.string.media_video),
-            tint = Color.White,
-            modifier = Modifier.size(16.dp),
-        )
-        Text(
-            text = formatDuration(durationSeconds),
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
-        )
-    }
-}
-
 private val PHOTO_ITEM_WIDTH = 120.dp
 
 /** Náhled obrázku, videa nebo obalu alba v řádku souboru nad polem. */
@@ -737,3 +603,32 @@ private val PENDING_FILE_INDICATOR_SIZE = 32.dp
 /** Výška hotového řádku souboru, kterou dává tlačítko s křížkem (minimální dotyková plocha). */
 private val PENDING_FILE_ROW_HEIGHT = 48.dp
 private val PHOTO_ITEM_HEIGHT = 120.dp
+
+/**
+ * Štítek na miniatuře přílohy podle toho, jak se odešle: časovač (doba, nebo jednorázové
+ * zobrazení), jako soubor, u videa délka. Tatáž pilulka jako na dlaždicích galerie
+ * ([MediaTileBadge]).
+ */
+@Composable
+private fun AttachmentModeBadge(mode: AttachmentMode, attachment: OutgoingAttachment, modifier: Modifier) {
+    when (mode) {
+        is AttachmentMode.Timer -> MediaTileBadge(
+            modifier,
+            icon = Res.drawable.schedule_24dp,
+            text = stringResource(Res.string.media_self_destruct_seconds, mode.seconds),
+        )
+        is AttachmentMode.ViewOnce -> MediaTileBadge(
+            modifier,
+            icon = Res.drawable.schedule_24dp,
+            text = stringResource(Res.string.media_view_once),
+        )
+        is AttachmentMode.AsFile -> MediaTileBadge(
+            modifier,
+            icon = Res.drawable.description_24dp,
+            text = stringResource(Res.string.content_file),
+        )
+        is AttachmentMode.Standard, is AttachmentMode.Spoiler -> if (attachment is OutgoingAttachment.Video) {
+            VideoDurationBadge(attachment.durationSeconds, modifier, iconDescription = stringResource(Res.string.media_video))
+        }
+    }
+}

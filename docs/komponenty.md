@@ -262,6 +262,11 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `MediaPageLayout` — Stránka prohlížeče: **karta se snímkem a pod ní popisek**, obojí svisle na středu.
 
+### MediaTileBadge.kt
+
+- `MediaTileBadge` — Štítek v rohu dlaždice média (galerie, sdílená média v profilu, přílohy před odesláním): ikona [icon], text [text], nebo obojí. Bílá na tmavé pilulce, ne barva z motivu — leží na libovolném obrázku a jen tak je čitelný na světlém i tmavém…
+- `VideoDurationBadge` — Video na dlaždici: ikona přehrání a délka („1:24"); bez známé délky jen ikona.
+
 ### MediaVolume.kt
 
 - `rememberMediaVolume` — `null`, kde to nejde: iOS hlasitost systému z aplikace nastavit nedovolí (jen přes `MPVolumeView`) a desktop gesto prstem nemá. Na Androidu taky u zařízení s pevnou hlasitostí.
@@ -316,6 +321,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 ### QrScanner.kt
 
 - `rememberQrScanner` — Čtečka QR kódů přes celou obrazovku. Vrací funkci, která ji spustí; přečtený obsah přijde do [onScanned], zrušení nic nevolá.
+
+### ReactionGlyph.kt
+
+- `ReactionGlyph` — Reakce jako znak: obyčejné emoji jako text, vlastní (klíč s id) jako obrázek velikosti [size]. Písmo emoji je mimo typografickou škálu schválně: u emoji je nosná celá kresba, ne výška písmen, takže by v roli působilo menší; 0,85 × [size] ho…
 
 ### RemoteImage.kt
 

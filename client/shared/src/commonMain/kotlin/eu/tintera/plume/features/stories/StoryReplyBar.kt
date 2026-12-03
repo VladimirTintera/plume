@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stories
 
+import eu.tintera.plume.core.ui.ReactionGlyph
 import eu.tintera.plume.core.ui.rememberSyncedTextFieldState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.animation.AnimatedVisibility
@@ -49,15 +50,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.tintera.plume.core.telegram.MessageMedia
-import eu.tintera.plume.core.telegram.customEmojiIdOf
-import eu.tintera.plume.core.ui.CustomEmojiIcon
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.confirm
 import eu.tintera.plume.core.ui.resolve
@@ -183,7 +180,7 @@ internal fun StoryReplyBar(
                     shapes = IconButtonDefaults.shapes(),
                 ) {
                     if (chosen != null) {
-                        ReactionGlyph(chosen, size = 26, description = stringResource(Res.string.story_reaction_remove))
+                        ReactionGlyph(chosen, size = 26.dp, description = stringResource(Res.string.story_reaction_remove))
                     } else {
                         Icon(
                             painterResource(Res.drawable.favorite_24dp),
@@ -308,7 +305,7 @@ internal fun ReactionBurst(burst: Pair<Int, String>?, modifier: Modifier = Modif
                 this.alpha = alpha.value
             },
         ) {
-            ReactionGlyph(reaction, size = BURST_SIZE, description = null)
+            ReactionGlyph(reaction, size = BURST_SIZE.dp)
         }
     }
 }
@@ -348,19 +345,6 @@ internal fun StoryNotice(notice: UiText?, onShown: () -> Unit, modifier: Modifie
     }
 }
 
-/** Obyčejné emoji jako text, vlastní (klíč s id) jako obrázek. */
-@Composable
-internal fun ReactionGlyph(reaction: String, size: Int, description: String?) {
-    val customId = customEmojiIdOf(reaction)
-    val semantics = if (description != null) Modifier.semantics { contentDescription = description } else Modifier
-    if (customId != null) {
-        CustomEmojiIcon(customEmojiId = customId, size = size.dp, modifier = semantics)
-    } else {
-        // Mimo typografickou škálu schválně, jako v pruhu reakcí v konverzaci.
-        Text(reaction, fontSize = (size * GLYPH_TEXT_SCALE).sp, modifier = semantics)
-    }
-}
-
 /** Výchozí rychlá reakce na příběh, jako v oficiální aplikaci. Telegram srdce vede bez variačního selektoru. */
 private const val HEART = "❤"
 
@@ -373,4 +357,3 @@ private const val BURST_START_SCALE = 0.3f
 private const val BURST_SIZE = 120
 private const val BURST_HOLD_MS = 450L
 private const val NOTICE_MS = 2_000L
-private const val GLYPH_TEXT_SCALE = 0.85f

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chatinsights
 
+import eu.tintera.plume.core.ui.ReactionGlyph
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -53,9 +54,7 @@ import eu.tintera.plume.core.telegram.SharedMediaCounts
 import eu.tintera.plume.core.telegram.StatChart
 import eu.tintera.plume.core.telegram.StatChartKind
 import eu.tintera.plume.core.telegram.StatSeries
-import eu.tintera.plume.core.telegram.customEmojiIdOf
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.CustomEmojiIcon
 import eu.tintera.plume.core.ui.GROUP_CORNER
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.asDate
@@ -505,12 +504,7 @@ private fun ReactionRow(reactions: List<ReactionCount>, modifier: Modifier = Mod
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val customId = customEmojiIdOf(reaction.key)
-                if (customId != null) {
-                    CustomEmojiIcon(customEmojiId = customId, size = 20.dp)
-                } else {
-                    Text(reaction.key, style = MaterialTheme.typography.titleMedium)
-                }
+                ReactionGlyph(reaction.key, size = 20.dp)
                 Text(
                     compactCountText(reaction.count),
                     style = MaterialTheme.typography.labelLarge.tabularNumbers(),

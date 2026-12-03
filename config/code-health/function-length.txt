@@ -64,8 +64,8 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Messa
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PhotoMarkupEditor.kt PhotoMarkupEditor 165
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt PollComposerScreen 401
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentPreview.kt StagedAttachmentPreview 206
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt PhotoCarousel 139
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt SinglePhotoPreview 140
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt PhotoCarousel 113
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt SinglePhotoPreview 114
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StickerPicker.kt StickerPickerSheet 185
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StickerSetSheet.kt StickerSetSheet 133
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/TranslationSheet.kt TranslationSheet 137

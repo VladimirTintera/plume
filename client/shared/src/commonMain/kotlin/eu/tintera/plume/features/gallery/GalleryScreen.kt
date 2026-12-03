@@ -1,17 +1,16 @@
 package eu.tintera.plume.features.gallery
 
+import eu.tintera.plume.core.ui.VideoDurationBadge
 import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -19,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -28,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,8 +54,6 @@ import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.contextClickable
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.standaloneName
-import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.features.conversation.items.rememberSpoilerBlurStyle
 import eu.tintera.plume.features.conversation.items.spoilerBlur
 import eu.tintera.plume.resources.Res
@@ -75,7 +70,6 @@ import eu.tintera.plume.resources.media_sensitive
 import eu.tintera.plume.resources.media_show_in_chat
 import eu.tintera.plume.resources.media_spoiler
 import eu.tintera.plume.resources.perm_media_24dp
-import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.resources.profile_shared_media_video
 import eu.tintera.plume.resources.profile_shared_photo
 import eu.tintera.plume.resources.visibility_off_24dp
@@ -260,7 +254,7 @@ private fun GalleryTile(
                 modifier = Modifier.align(Alignment.Center),
             )
         }
-        if (video != null) VideoBadge(video.durationSeconds, Modifier.align(Alignment.BottomStart))
+        if (video != null) VideoDurationBadge(video.durationSeconds, Modifier.align(Alignment.BottomStart).padding(6.dp))
         ExpressiveMenu(
             expanded = menu,
             onDismiss = { menu = false },
@@ -273,27 +267,6 @@ private fun GalleryTile(
                 ),
             ),
         )
-    }
-}
-
-/**
- * Značka videa s délkou („1:24") vlevo dole. Bílá na tmavém podkladu: leží na libovolném
- * obrázku a barva z motivu by na něm nebyla čitelná (jako ve sdílených médiích).
- */
-@Composable
-private fun VideoBadge(durationSeconds: Int, modifier: Modifier) {
-    Surface(
-        shape = RoundedCornerShape(percent = 50),
-        color = Color.Black.copy(alpha = VIDEO_BADGE_ALPHA),
-        contentColor = Color.White,
-        modifier = modifier.padding(6.dp),
-    ) {
-        Row(Modifier.padding(start = 2.dp, end = 6.dp, top = 1.dp, bottom = 1.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(Res.drawable.play_arrow_24dp), contentDescription = null, modifier = Modifier.size(16.dp))
-            if (durationSeconds > 0) {
-                Text(formatDuration(durationSeconds), style = MaterialTheme.typography.labelSmall.tabularNumbers())
-            }
-        }
     }
 }
 
@@ -323,4 +296,3 @@ private val TILE_MIN = 110.dp
 /** Kolik dlaždic před koncem se dotáhne další stránka. */
 private const val LOAD_AHEAD = 18
 
-private const val VIDEO_BADGE_ALPHA = 0.55f

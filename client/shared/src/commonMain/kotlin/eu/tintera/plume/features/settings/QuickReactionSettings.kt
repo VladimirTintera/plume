@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.ReactionGlyph
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
@@ -42,12 +43,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import eu.tintera.plume.core.telegram.customEmojiIdOf
-import eu.tintera.plume.core.ui.CustomEmojiIcon
 import eu.tintera.plume.core.ui.confirm
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_reaction_24dp
@@ -84,7 +81,7 @@ internal fun QuickReactionSettings(viewModel: QuickReactionSettingsViewModel) {
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             // Odsazení pod ikonu řádku výš: patří k němu, vlastní ikonu nemá.
             leadingContent = { Box(Modifier.size(24.dp)) },
-            trailingContent = { reaction?.let { ReactionGlyph(it, size = 28) } },
+            trailingContent = { reaction?.let { ReactionGlyph(it, size = 28.dp) } },
             modifier = Modifier.clickable { picking = true },
         ) { Text(stringResource(Res.string.settings_quick_reaction_choose)) }
     }
@@ -154,7 +151,7 @@ private fun QuickReactionSheet(
                             .semantics { contentDescription = emoji },
                         contentAlignment = Alignment.Center,
                     ) {
-                        ReactionGlyph(emoji, size = 28)
+                        ReactionGlyph(emoji, size = 28.dp)
                     }
                 }
             }
@@ -164,13 +161,3 @@ private fun QuickReactionSheet(
 
 private val REACTION_CELL = 52.dp
 
-/** Obyčejné emoji jako text, vlastní (klíč s id) jako obrázek. */
-@Composable
-private fun ReactionGlyph(reaction: String, size: Int) {
-    val customId = customEmojiIdOf(reaction)
-    if (customId != null) {
-        CustomEmojiIcon(customEmojiId = customId, size = size.dp)
-    } else {
-        Text(reaction, fontSize = (size * 0.85f).sp, textAlign = TextAlign.Center)
-    }
-}
