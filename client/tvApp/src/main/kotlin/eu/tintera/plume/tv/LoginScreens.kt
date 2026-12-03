@@ -235,18 +235,25 @@ fun QrOnlyScreen(onShowQr: () -> Unit) {
     }
 }
 
-/** Neurčité čekání: `LoadingIndicator` (měnící se tvar) jako na telefonu, pod ním co se děje. */
+/**
+ * Neurčité čekání: `LoadingIndicator` (měnící se tvar) jako na telefonu, pod ním co se děje.
+ * Bez [text] jen indikátor (přehrávač, prohlížeč, příběhy: co se načítá, je jasné z kontextu).
+ * „Připojování…“ patří jen ke skutečnému připojování k Telegramu, na obyčejné čekání na data
+ * je `tv_loading` — jinak to vypadá jako výpadek spojení.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LoadingScreen(text: String) {
+fun LoadingScreen(text: String? = null) {
     Column(
         Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         LoadingIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp))
-        Spacer(Modifier.height(16.dp))
-        Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (text != null) {
+            Spacer(Modifier.height(16.dp))
+            Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

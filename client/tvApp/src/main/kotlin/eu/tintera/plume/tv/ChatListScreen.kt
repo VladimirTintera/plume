@@ -70,13 +70,13 @@ import eu.tintera.plume.resources.chats_archive
 import eu.tintera.plume.resources.chats_load_failed
 import eu.tintera.plume.resources.chats_section_pinned
 import eu.tintera.plume.resources.cloud_off_24dp
-import eu.tintera.plume.resources.connection_connecting
 import eu.tintera.plume.resources.continue_watching_empty
 import eu.tintera.plume.resources.continue_watching_title
 import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.resources.push_pin_filled_24dp
 import eu.tintera.plume.resources.search_24dp
 import eu.tintera.plume.resources.tv_chats_empty
+import eu.tintera.plume.resources.tv_loading
 import eu.tintera.plume.resources.tv_search_tab
 import kotlin.time.Clock
 import org.jetbrains.compose.resources.painterResource
@@ -305,7 +305,7 @@ private fun ChatListPane(
     // Hlavní seznam načítá repository sama po přihlášení; archiv a složky až otevřením.
     LaunchedEffect(folder) { if (folder != ChatFolder.Main) chats.loadMore(folder) }
     when (val current = state) {
-        ChatListState.Loading -> LoadingScreen(stringResource(Res.string.connection_connecting))
+        ChatListState.Loading -> LoadingScreen(stringResource(Res.string.tv_loading))
         is ChatListState.Failed -> MessageScreen(stringResource(Res.string.chats_load_failed), Res.drawable.cloud_off_24dp, error = true)
         is ChatListState.Ready ->
             if (current.chats.isEmpty()) {

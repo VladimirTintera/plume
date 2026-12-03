@@ -35,10 +35,10 @@ import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.TelegramSession
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.check_24dp
-import eu.tintera.plume.resources.connection_connecting
 import eu.tintera.plume.resources.saved_messages
 import eu.tintera.plume.resources.tv_dream_settings_hint
 import eu.tintera.plume.resources.tv_dream_settings_title
+import eu.tintera.plume.resources.tv_loading
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -84,7 +84,7 @@ private fun DreamSettingsScreen(selected: Long?, onSelect: (Long?) -> Unit) {
         )
         val ready = list as? ChatListState.Ready
         if (stage != AuthStage.Ready || ready == null) {
-            LoadingScreen(stringResource(Res.string.connection_connecting))
+            LoadingScreen(stringResource(Res.string.tv_loading))
             return@Column
         }
         val first = remember { FocusRequester() }

@@ -589,7 +589,7 @@ private fun StoryPage(
     var progress by remember { mutableFloatStateOf(0f) }
     Box(Modifier.fillMaxSize()) {
         when {
-            page == null -> LoadingScreen("")
+            page == null -> LoadingScreen()
             !page.isAvailable || page.isLive || page.content == null -> {
                 StoryNotice(stringResource(if (page.isLive) Res.string.story_live_unsupported else Res.string.story_unavailable))
                 TimedProgress(ready = true, paused = paused, onProgress = { progress = it }, onFinished = onFinished)
@@ -599,7 +599,7 @@ private fun StoryPage(
                 val targetPx = with(LocalDensity.current) { STORY_PHOTO_HEIGHT.roundToPx() }
                 val image = rememberImage(photo.fullFileId, targetPx) ?: rememberImage(photo.fileId, targetPx)
                 image?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                    ?: LoadingScreen("")
+                    ?: LoadingScreen()
                 TimedProgress(ready = image != null, paused = paused, onProgress = { progress = it }, onFinished = onFinished)
             }
             page.content is MessageMedia.Video -> StoryVideo(
@@ -713,7 +713,7 @@ private fun StoryVideo(video: MessageMedia.Video, paused: Boolean, onProgress: (
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            LoadingScreen("")
+            LoadingScreen()
         }
     }
 }

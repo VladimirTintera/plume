@@ -48,11 +48,11 @@ import eu.tintera.plume.core.telegram.MessageEntity
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.cloud_off_24dp
-import eu.tintera.plume.resources.connection_connecting
 import eu.tintera.plume.resources.instant_view_failed
 import eu.tintera.plume.resources.instant_view_mark
 import eu.tintera.plume.resources.tv_instant_view_partial
 import eu.tintera.plume.resources.tv_instant_view_read
+import eu.tintera.plume.resources.tv_loading
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -105,7 +105,7 @@ fun InstantViewScreen(url: String, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         val loaded = page
         when {
-            loaded == null -> LoadingScreen(stringResource(Res.string.connection_connecting))
+            loaded == null -> LoadingScreen(stringResource(Res.string.tv_loading))
             loaded.getOrNull() == null -> MessageScreen(stringResource(Res.string.instant_view_failed), Res.drawable.cloud_off_24dp, error = true)
             else -> Article(loaded.getOrThrow()!!)
         }

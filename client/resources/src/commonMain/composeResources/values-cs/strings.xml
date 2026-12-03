@@ -5325,6 +5325,7 @@
     <string name="tv_up_next_play">Přehrát hned</string>
     <string name="tv_video_quality_title">Kvalita videa</string>
     <string name="tv_video_downloading_whole">Video nejde přehrát během stahování. Stahuji ho celé… %1$d %</string>
+    <string name="tv_loading">Načítání…</string>
     <string name="tv_seek_confirm_hint">OK přejít · Zpět zrušit</string>
     <string name="tv_seek_delta_back">−%1$s</string>
     <string name="tv_seek_delta_forward">+%1$s</string>

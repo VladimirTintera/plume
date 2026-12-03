@@ -67,8 +67,8 @@ import eu.tintera.plume.resources.chats_search_recent
 import eu.tintera.plume.resources.chats_search_section_chats
 import eu.tintera.plume.resources.chats_search_section_global
 import eu.tintera.plume.resources.chats_search_section_messages
-import eu.tintera.plume.resources.connection_connecting
 import eu.tintera.plume.resources.search_24dp
+import eu.tintera.plume.resources.tv_loading
 import eu.tintera.plume.resources.tv_search_hint
 import eu.tintera.plume.resources.tv_search_prompt
 import eu.tintera.plume.resources.tv_search_start
@@ -184,7 +184,7 @@ fun SearchPane(
                         onOpenMessage = onOpenMessage,
                     )
                     results == null || (results.isEmpty && results.loading) ->
-                        LoadingScreen(stringResource(Res.string.connection_connecting))
+                        LoadingScreen(stringResource(Res.string.tv_loading))
                     results.isEmpty -> MessageScreen(stringResource(Res.string.chats_search_empty), Res.drawable.search_24dp)
                     else -> SearchList(
                         sections = listOfNotNull(
