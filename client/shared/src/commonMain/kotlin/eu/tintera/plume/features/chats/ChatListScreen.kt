@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.ReorderHint
+import eu.tintera.plume.core.ui.reorderItems
+import eu.tintera.plume.core.ui.rememberPinnedReorderDrag
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.telegram.CommunityRepository
 import eu.tintera.plume.core.accounts.BadgeAccount
@@ -149,12 +152,8 @@ import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.ChatFolder
 import eu.tintera.plume.core.ui.rememberAttachmentPicker
 import eu.tintera.plume.core.ui.StoryVideo
-import eu.tintera.plume.core.ui.ReorderRow
 import eu.tintera.plume.core.ui.ReorderTopBar
 import eu.tintera.plume.resources.chats_reorder_title
-import eu.tintera.plume.core.ui.draggedItem
-import eu.tintera.plume.core.ui.groupItemShape
-import eu.tintera.plume.core.ui.rememberDragReorderState
 import eu.tintera.plume.resources.chats_reorder_hint
 import eu.tintera.plume.core.ui.label
 import eu.tintera.plume.core.ui.resolve
@@ -1054,10 +1053,11 @@ internal fun ChatListContent(
 
     // Režim uspořádání připnutých: zpět ho zruší bez uložení, teprve další zpět odejde.
     val reorder by viewModel.reorder.collectAsStateWithLifecycle()
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = reorder != null,
-        onBackCompleted = viewModel::cancelReorder,
+    val dragState = rememberPinnedReorderDrag(
+        listState = listState,
+        movableIds = reorder?.chats?.map { it.id },
+        onMove = { from, to -> viewModel.moveInReorder(from as Long, to as Long) },
+        onCancel = viewModel::cancelReorder,
     )
     // Výběr víc chatů: zpět ho ukončí, teprve další zpět odejde (jako výběr zpráv).
     val selection by viewModel.selection.collectAsStateWithLifecycle()
@@ -1065,12 +1065,6 @@ internal fun ChatListContent(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = selection != null,
         onBackCompleted = viewModel::closeSelection,
-    )
-    val reorderIds = reorder?.chats?.map { it.id }.orEmpty()
-    val dragState = rememberDragReorderState(
-        listState = listState,
-        canMove = { key -> key in reorderIds },
-        onMove = { from, to -> viewModel.moveInReorder(from as Long, to as Long) },
     )
 
     // Dotažení dalších chatů, jakmile se uživatel blíží ke konci. TDLib pak pošle updaty a seznam
@@ -1216,38 +1210,24 @@ internal fun ChatListContent(
                  */
                 reorder?.let { current ->
                     item(key = REORDER_HINT_KEY, contentType = REORDER_HINT_KEY) {
-                        Text(
-                            stringResource(Res.string.chats_reorder_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                        )
+                        ReorderHint(stringResource(Res.string.chats_reorder_hint), Modifier.padding(top = 8.dp))
                     }
-                    val pinned = current.chats
-                    itemsIndexed(pinned, key = { _, chat -> chat.id }) { index, chat ->
-                        val dragged = dragState.draggedKey == chat.id
-                        ReorderRow(
-                            key = chat.id,
-                            title = chatTitle(chat.id, chat.title),
-                            shape = groupItemShape(index, pinned.size),
-                            dragState = dragState,
-                            onMoveUp = pinned.getOrNull(index - 1)?.let { above -> { viewModel.moveInReorder(chat.id, above.id) } },
-                            onMoveDown = pinned.getOrNull(index + 1)?.let { below -> { viewModel.moveInReorder(chat.id, below.id) } },
-                            // Tažená položka jede pod prstem; animace umístění by se s tím prala.
-                            modifier = Modifier
-                                .then(if (dragged) Modifier else Modifier.animateItem())
-                                .draggedItem(dragState, chat.id),
-                        ) {
-                            Avatar(
-                                chatId = chat.avatarColorId,
-                                title = chat.title,
-                                avatarFileId = chat.avatarFileId,
-                                size = REORDER_AVATAR_SIZE,
-                                isSavedMessages = isSavedMessages(chat.id),
-                                shape = chat.kind.avatarShape(),
-                                backdrop = MaterialTheme.colorScheme.groupRow,
-                            )
-                        }
+                    reorderItems(
+                        items = current.chats,
+                        key = { it.id },
+                        dragState = dragState,
+                        onMove = { moved, target -> viewModel.moveInReorder(moved.id, target.id) },
+                        title = { chatTitle(it.id, it.title) },
+                    ) { chat ->
+                        Avatar(
+                            chatId = chat.avatarColorId,
+                            title = chat.title,
+                            avatarFileId = chat.avatarFileId,
+                            size = REORDER_AVATAR_SIZE,
+                            isSavedMessages = isSavedMessages(chat.id),
+                            shape = chat.kind.avatarShape(),
+                            backdrop = MaterialTheme.colorScheme.groupRow,
+                        )
                     }
                     return@LazyColumn
                 }

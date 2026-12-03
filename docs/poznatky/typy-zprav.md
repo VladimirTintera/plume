@@ -560,7 +560,12 @@ a `topicActions` (`ForumTopics.kt`, testy `TopicManagementTest`).
     s posunem pod prstem prala. Výměnu ohlásí `tick`. Úchyt táhne hned, bez podržení — podržení
     řádku patří nabídce. Hlavička režimu a řádek s úchytem jsou taky sdílené
     (`core/ui/ReorderRow.kt`: `ReorderTopBar`, `ReorderRow`), aby témata a chaty vypadaly
-    i ovládaly se stejně.
+    i ovládaly se stejně. **Seznam v režimu uspořádání skládá `core/ui/ReorderList.kt`**:
+    `reorderItems` (řádky i posun pro čtečku), `ReorderHint`, `rememberPinnedReorderDrag` (zpět
+    režim zruší, tah jen připnutých) pro chaty a témata a `rememberLocalReorder`
+    s `ReorderSheetHeader` pro sheety s místním pořadím (hudba v profilu, alba, příběhy v albu).
+    Pět seznamů to dřív psalo samo; že převod vzhled nezměnil, potvrdil dočasný snímkový test
+    (starý kód na `main` a nové díly na větvi, PNG bajtově shodné).
 - **Hledání hledá server** (`getForumTopics` s dotazem, první stránka), takže najde i téma, které
   ještě není načtené. Rozepsaný dotaz další znak zahodí (`transformLatest`), jako hledání chatů.
 - **Zapnout témata smí jen vlastník** (`EditableChat.canToggleForum`) a diskusní skupina kanálu

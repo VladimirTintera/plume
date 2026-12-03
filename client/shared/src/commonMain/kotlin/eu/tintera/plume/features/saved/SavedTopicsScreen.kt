@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.saved
 
+import eu.tintera.plume.core.ui.ReorderHint
+import eu.tintera.plume.core.ui.reorderItems
+import eu.tintera.plume.core.ui.rememberPinnedReorderDrag
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.TopicMenuSheet
@@ -19,7 +22,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -27,14 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import eu.tintera.plume.core.telegram.pinnedSavedTopics
-import eu.tintera.plume.core.ui.ReorderRow
 import eu.tintera.plume.core.ui.ReorderTopBar
-import eu.tintera.plume.core.ui.draggedItem
-import eu.tintera.plume.core.ui.rememberDragReorderState
 import eu.tintera.plume.resources.drag_indicator_24dp
 import eu.tintera.plume.resources.forum_topic_reorder
 import eu.tintera.plume.resources.saved_topics_reorder_hint
@@ -49,7 +45,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -122,17 +117,12 @@ fun SavedTopicsScreen(
 
     // Režim uspořádání připnutých: zpět ho zruší bez uložení, teprve další zpět odejde.
     val reorder = state.reorder
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = reorder != null,
-        onBackCompleted = viewModel::cancelReorder,
-    )
     val listState = rememberLazyListState()
-    val reorderIds = reorder?.map { it.id }.orEmpty()
-    val dragState = rememberDragReorderState(
+    val dragState = rememberPinnedReorderDrag(
         listState = listState,
-        canMove = { key -> key in reorderIds },
+        movableIds = reorder?.map { it.id },
         onMove = { from, to -> viewModel.moveInReorder(from as Long, to as Long) },
+        onCancel = viewModel::cancelReorder,
     )
 
     Scaffold(
@@ -222,31 +212,14 @@ fun SavedTopicsScreen(
             ) {
                 // Uspořádání ukazuje jen připnutá — ostatní se přeskládat nedají. Jako u témat skupiny.
                 if (reorder != null) {
-                    item(key = "reorder-hint") {
-                        Text(
-                            stringResource(Res.string.saved_topics_reorder_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                        )
-                    }
-                    itemsIndexed(reorder, key = { _, topic -> topic.id }) { index, topic ->
-                        val dragged = dragState.draggedKey == topic.id
-                        ReorderRow(
-                            key = topic.id,
-                            title = savedTopicTitle(topic.header),
-                            shape = groupItemShape(index, reorder.size),
-                            dragState = dragState,
-                            onMoveUp = reorder.getOrNull(index - 1)?.let { above -> { viewModel.moveInReorder(topic.id, above.id) } },
-                            onMoveDown = reorder.getOrNull(index + 1)?.let { below -> { viewModel.moveInReorder(topic.id, below.id) } },
-                            // Tažená položka jede pod prstem; animace umístění by se s tím prala.
-                            modifier = Modifier
-                                .then(if (dragged) Modifier else Modifier.animateItem())
-                                .draggedItem(dragState, topic.id),
-                        ) {
-                            SavedTopicAvatar(topic.header, REORDER_AVATAR_SIZE)
-                        }
-                    }
+                    item(key = "reorder-hint") { ReorderHint(stringResource(Res.string.saved_topics_reorder_hint)) }
+                    reorderItems(
+                        items = reorder,
+                        key = { it.id },
+                        dragState = dragState,
+                        onMove = { moved, target -> viewModel.moveInReorder(moved.id, target.id) },
+                        title = { savedTopicTitle(it.header) },
+                    ) { topic -> SavedTopicAvatar(topic.header, REORDER_AVATAR_SIZE) }
                     return@LazyColumn
                 }
                 itemsIndexed(topics, key = { _, topic -> topic.id }) { index, topic ->

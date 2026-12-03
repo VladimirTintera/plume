@@ -19,8 +19,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatinsights/ChatI
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatlabels/ChatLabelsSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/TextShortcutsScreen.kt 222
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AddBotToGroup.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forward/ReplyElsewhereScreen.kt 212
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt 660
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt 224
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/saved/SavedTopicsScreen.kt 232
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/NewContactScreen.kt 260
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearchFilters.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearchFilters.kt 578
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/NewChatScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/AddMembersScreen.kt 242
@@ -50,7 +48,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Stage
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesSettings.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StorageSettings.kt 214
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/digest/ChannelDigestScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/watching/ContinueWatchingScreen.kt 266
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/direct/DirectTopicsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/saved/SavedTopicsScreen.kt 274
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/saved/SavedTopicsScreen.kt 710
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/saved/SavedTopicsScreen.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/AccountChoiceSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/QuickReactionSettings.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt 200
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt 240
@@ -75,11 +73,10 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPr
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/SettingsSectionScreen.kt 240
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFoldersScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/TextShortcutsScreen.kt 254
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NetworkUsageScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NetworkUsageScreen.kt 220
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OwnProfileMusic.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryAlbumsSheet.kt 688
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OwnProfileMusic.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryAlbumsSheet.kt 262
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/SettingsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/SettingsScreen.kt 323
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/ChatStatisticsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/PostStatisticsScreen.kt 450
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/LiveStoryWatch.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/videochat/VideoChatWatch.kt 318
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryAlbumsSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryAlbumsSheet.kt 306
 client/shared/src/iosMain/kotlin/eu/tintera/plume/core/camera/VideoNoteCamera.ios.kt client/shared/src/iosMain/kotlin/eu/tintera/plume/core/ui/ProfileVideo.ios.kt 200
 client/shared/src/iosMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.ios.kt client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.jvm.kt 248
 client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/audio/FfmpegAudioDecoder.kt client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/video/FfmpegVideoDecoder.kt 286
