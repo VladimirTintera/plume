@@ -1870,7 +1870,7 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   / `PollComposer`~~ (lešení formuláře je `ComposerScaffold`), ~~lešení podstránek profilu~~
   (`ProfileSubpageScaffold`, jedenáct obrazovek). Zbývá obsah statistik (`ChatStatistics`,
   `PostStatistics`, `ChatInsights`, `ChatPlaces`: stav chyby, načítání a řádky přehledu), `ChannelLimitSheet` / `PublicLinkLimitSheet`,
-  `GifPreviewDialog` / `StickerPreviewDialog`, panely napovídání (příkazy, zmínky, hashtagy, zkratky), rozbor
+  `GifPreviewDialog` / `StickerPreviewDialog`, ~~oznamovací karty nad seznamem chatů~~ (`NoticeCard`), panely napovídání (příkazy, zmínky, hashtagy, zkratky), rozbor
   `#`/`@`/zkratek (`Hashtags`, `Mentions`, `TextShortcuts`).
 - **Dvojí komponenty** z `component-names.txt`. ~~`ConfirmDialog`, `LinkRow` 4×, `InfoRow`,
   `SectionHeader`, `LoadMoreAtEnd` 3×~~ jsou vyřešené: co byla tatáž věc, je v `core/ui`

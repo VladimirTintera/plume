@@ -18,14 +18,12 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatinsights/ChatI
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatinsights/ChatInsightsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/PostStatisticsScreen.kt 274
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatlabels/ChatLabelsSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/TextShortcutsScreen.kt 222
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AddBotToGroup.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forward/ReplyElsewhereScreen.kt 212
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AwaitingReplyCard.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/notices/BirthdaysCard.kt 760
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt 660
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt 224
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/saved/SavedTopicsScreen.kt 232
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/NewContactScreen.kt 260
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearchFilters.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearchFilters.kt 578
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/NewChatScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/AddMembersScreen.kt 242
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/NewFolderChatsCard.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/notices/SuggestedActionCard.kt 236
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesViewModel.kt 392
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/BotCommandsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/HashtagSuggestionsPanel.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/BotCommandsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MentionSuggestionsPanel.kt 242
@@ -58,7 +56,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLink
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt 240
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/PhotoDescriptionPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/PhotoText.kt 326
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 216
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/notices/FrozenAccountCard.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/notices/SuggestedActionCard.kt 270
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/places/ChatPlacesScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/ChatStatisticsScreen.kt 274
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/places/ChatPlacesScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/PostStatisticsScreen.kt 274
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/AddMembersScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/BlockedSettings.kt 240

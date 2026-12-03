@@ -662,6 +662,16 @@ Archiv, Nastavení; dřív tu bylo ⋮ vedle pilulky). Po ťuknutí na pilulku s
   s komentářem „jako v seznamu chatů". Ověřeno na emulátoru v Archivu: ztlumené kanály šedě,
   neztlumený chat v akcentu. Zmínka ve ztlumené skupině ověřená není.
 
+### Oznamovací karty nad seznamem
+
+Aktualizace, rada od Telegramu, zmrazený účet, nové chaty ve složce, narozeniny a „Čeká na tvou
+odpověď" stojí na `NoticeCard` (`core/ui/NoticeCard.kt`): plocha v tónové roli (`NoticeTone`),
+hlavička s ikonou v kruhu akcentu, název a text nebo křížek, pod ní tlačítka nebo dlaždice
+(`NoticeCardRow`, `noticeTileShape`). Akcent se ověřuje proti ploše (`accentOn`) na jednom místě
+(`noticeColors`). Dřív si šest karet skládalo rám i výpočet akcentu samo. **Že převod vzhled
+nezměnil, se ověřilo snímky**: dočasný test vykreslil všech šest karet (i oba stavy aktualizace
+a zmrazený účet s odkazem i bez) na větvi i na `main` a PNG vyšla bajtově shodná.
+
 ### Karta narozenin
 
 Nad doporučenou akcí, jen v hlavním seznamu (`BirthdaysCard`, `ChatsViewModel.birthdays`).
