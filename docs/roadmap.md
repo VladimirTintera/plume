@@ -1864,11 +1864,6 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   nad stavem obrazovky a obecná třída by je nezkrátila. Zbývá `act { busy → akce → hláška }` v 9
   a ořez fotky (`cancelCrop`) v 5. `CallRequests`, `ChannelLimitRequests`, `BotStartRequests`
   a `ShareRequests` mají jiný tvar (víc proudů, mapa) a zůstaly.
-- **„Všechna média" z prohlížeče neotevře profil na záložce Média** (ověřeno 3. 12. 2026 na
-  emulátoru i s buildem z `main`, Notifikátor): profil se ukáže, ale zůstane nahoře u Informací.
-  Požadavek `ProfileTabRequests` vyřizuje `LaunchedEffect(requestedTab, tabs)` v `ChatProfileScreen`
-  (`scrollToPage` a `animateScrollTo(maxValue)`); podezření: posun proběhne, než má profil
-  změřenou výšku (`maxValue` 0), nebo záložky ještě nejsou načtené a požadavek se zahodí.
 - **Kopie bloků**: oprávnění skupiny (`EditChatScreen` / `MemberRightsScreen`), `ChecklistComposer`
   / `PollComposer`, hlavička statistik (`ChatStatistics`, `PostStatistics`, `ChatInsights`,
   `ChatPlaces`), `ChannelLimitSheet` / `PublicLinkLimitSheet`, `GifPreviewDialog` /

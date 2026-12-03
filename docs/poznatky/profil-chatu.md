@@ -443,7 +443,26 @@ Karta má navíc tři volby (stejná `groupSettingsOffer`, testy `ChannelBoostSe
   přednost před hlavní záložkou. **Je to stav, ne pole routy**: `ChatProfileRoute` se porovnává
   celá (otevřený profil, profil vedle konverzace, `followProfile`) a pole navíc by ty rovnosti
   rozbilo. Nevyřízený požadavek (chat záložku nemá) se zahodí s profilem, jinak by přeskočil
-  až při některém dalším otevření.
+  až při některém dalším otevření. Vyřizuje ho `ProfileTabRequestEffect` (vlastní soubor,
+  test `ProfileTabRequestEffectTest` v `jvmTest`).
+  - **Požadavek nesmí být klíčem efektu, který ho spotřebuje.** Dřív ho vyřizoval
+    `LaunchedEffect(requestedTab, tabs)`: zavolal `consume`, a teprve pak posouval. Vynulování
+    změnilo klíč, další rekompozice efekt zrušila uprostřed `animateScrollTo` a profil zůstal
+    nahoře u Informací. Ověřeno logem (3. 12. 2026, Notifikátor): efekt naběhl s `maxValue`
+    2077, „po posunu" už nikdy nezalogoval a hned za ním běžel znovu s `null`. Přeskok na
+    stránku vidět nebyl, protože Média bývají první záložka (index 0), takže všechno neslo
+    sbalení hlavičky. Zrušit ho uměly i pozdě dorážející záložky (Společné skupiny o 300 ms
+    později). Tatáž past jako u snackbaru, viz „Chyby ze stavu musí mít kam vyjít" v `CLAUDE.md`
+    a „Past: jednorázová událost ve stavu" v `konverzace-pohyb.md`.
+  - **Proto jeden efekt na celý profil sleduje požadavek a záložky jako tok** (`combine` se
+    `snapshotFlow`) a posun pouští ve vlastní korutině: tah prstem ho přeruší výjimkou zrušení,
+    a ta nesmí ukončit sběr dalších požadavků (prohlížeč otevřený z mřížky profilu požádá
+    znovu, když profil už stojí).
+  - **Výška hlavičky se během posunu mění** (`maxValue` 2077 → 1909 → 2103, jak dorážejí
+    údaje), takže se posouvá až ke dnu v několika kolech (nejvýš tři), ne jednou k cíli
+    změřenému na začátku.
+  - **Ověřeno na emulátoru** (Android, Notifikátor, video v historii → ⋮ → Všechna média):
+    profil na Médiích, záložky přilepené nahoře, pozdě dorazivší záložka Skupiny posun nezrušila.
 - **Ověřeno na emulátoru** („Plume test kanal", vlastník; „Plume test zalozeni", diskuse kanálu):
   sponzorované zprávy zamčené s větou „od úrovně 50, kanál má úroveň 0"; hlavní záložka Příběhy
   a pak GIFy drží server (po novém otevření úpravy), „Automaticky" po první volbě zmizelo a profil
