@@ -22,7 +22,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import eu.tintera.plume.core.ui.LocalSharedTransitionScope
 import eu.tintera.plume.core.ui.flightSpec
 import eu.tintera.plume.core.ui.sharedKey
+import eu.tintera.plume.core.telegram.ChatMessage
+import eu.tintera.plume.core.telegram.SendState
 import eu.tintera.plume.features.conversation.items.BUBBLE_CORNER
+import eu.tintera.plume.ui.model.MessageKind
+import eu.tintera.plume.ui.model.messageKind
 
 /*
  * Let odeslané zprávy ze vstupního pole do konverzace jako container transform (Material motion),
@@ -178,3 +182,65 @@ private const val TARGET_FADE_MS = 150
 /** Plocha startu mizí až pod úplně viditelným cílem. */
 private const val CONTAINER_FADE_DELAY_MS = SOURCE_CONTENT_FADE_MS + TARGET_FADE_MS
 private const val CONTAINER_FADE_MS = 75
+
+/**
+ * Text na cestě ze vstupního pole do bubliny.
+ *
+ * Existuje jen po dobu animace. [itemKey] je `null`, dokud TDLib nevrátí rozepsanou zprávu —
+ * do té doby se text kreslí u vstupního pole, pak ho převezme bublina.
+ *
+ * Míří na **klíč položky**, ne na id zprávy. Potvrzení ze serveru často dorazí dřív, než let
+ * doběhne, a zprávě změní id; klíč zůstává (viz [ConversationState.itemKeys]).
+ *
+ * [id] rozlišuje jednotlivé lety: bez něj by dvě rychle po sobě odeslané zprávy sdílely jeden
+ * klíč a animace by se popraly.
+ *
+ * [launched]: startovní bublina u pole se už rozvrhla a let může začít. Do té doby je cíl
+ * v seznamu skrytý a start zůstává vidět, i když [itemKey] už známe. TDLib totiž vrátí
+ * rozepsanou zprávu během pár milisekund a navázání cíle se často vešlo do TÉHOŽ snímku jako
+ * samo odeslání — start se pak nevykreslil ani jednou, sdílený prvek neměl odkud letět
+ * a bublina se ukázala rovnou dole přes předchozí zprávu, na snímek zmizela a teprve pak
+ * dosedla (viz „Let odeslané zprávy" v `docs/poznatky/konverzace-psani.md`).
+ *
+ * [targetBare]: cíl se kreslí bez bubliny (velká emoji, animované emoji). Plocha startu pak
+ * nesmí doletět do cíle — mizí současně s tím, jak se cíl objevuje (`SendFlight.kt`).
+ */
+data class MessageFlight(
+    val id: Long,
+    val text: String,
+    val itemKey: Long?,
+    val launched: Boolean = false,
+    val targetBare: Boolean = false,
+) {
+    /** Kreslí se ještě start u pole? Do startu ano, i když cíl už známe. */
+    val sourceVisible: Boolean get() = itemKey == null || !launched
+
+    /** Smí se ukázat cíl v seznamu? Až když let opravdu odstartoval. */
+    val targetVisible: Boolean get() = itemKey != null && launched
+
+    /** Klíč sdíleného prvku. Musí být na obou stranách stejný, jinak se prvky nespárují. */
+    val sharedKey: String get() = "message-flight-$id"
+}
+
+/**
+ * Naváže čekající let na právě příchozí zprávu, pokud je to ta odesílaná.
+ *
+ * Pozná se podle textu a stavu `Sending` — id zatím neznáme, `send` ho ještě nevrátil. Zpráva
+ * odeslaná z jiného zařízení v tomhle stavu nepřijde, takže se nespáruje omylem.
+ */
+internal fun MessageFlight?.landingOn(message: ChatMessage, threadRootId: Long?): MessageFlight? = when {
+    this == null || itemKey != null -> this
+    message.isOutgoing && message.sendState == SendState.Sending && message.text == text ->
+        landsOn(message, threadRootId)
+    else -> this
+}
+
+/**
+ * Naváže let na zprávu [message] a zapamatuje si, jestli bude mít bublinu. Rozhoduje [messageKind],
+ * totéž, podle čeho se zpráva v seznamu kreslí: pár emoji nebo animované emoji jdou bez bubliny,
+ * s citací naopak bublinu dostanou.
+ */
+internal fun MessageFlight.landsOn(message: ChatMessage, threadRootId: Long?): MessageFlight = copy(
+    itemKey = message.id,
+    targetBare = messageKind(message, threadRootId = threadRootId) != MessageKind.Bubble,
+)
