@@ -1,5 +1,11 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.adaptive.paneScaffoldColor
+import eu.tintera.plume.core.adaptive.PaneBody
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.PaddingValues
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.adaptive.paneHeaderContainerColor
 import eu.tintera.plume.core.adaptive.PaneHeader
@@ -103,6 +109,43 @@ internal fun ProfileSubpageTopBar(
                 scrollBehavior = scrollBehavior,
             )
         }
+    }
+}
+
+/**
+ * **Kostra podstránky profilu**: [ProfileSubpageTopBar] se sbalováním na jednom panelu, plocha
+ * panelu (`paneScaffoldColor`), snackbar a tělo pod hlavičkou v pásu (`PaneBody`). Obrazovka dává
+ * jen obsah, který dostane odsazení pod hlavičkou. Dřív si ji jedenáct podstránek (úprava chatu,
+ * pozvánky, žádosti, poslední akce, omezení, práva člena, statistiky, statistika chatu, místa,
+ * export) skládalo samo, řádek po řádku stejně.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ProfileSubpageScaffold(
+    title: String,
+    subtitle: String?,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val subpageScroll = profileSubpageScrollBehavior()
+    Scaffold(
+        containerColor = paneScaffoldColor(),
+        modifier = modifier.profileSubpageScroll(subpageScroll),
+        snackbarHost = { snackbarHostState?.let { SnackbarHost(it) } },
+        topBar = {
+            ProfileSubpageTopBar(
+                title = title,
+                subtitle = subtitle,
+                onBack = onBack,
+                scrollBehavior = subpageScroll,
+                actions = actions,
+            )
+        },
+    ) { scaffoldPadding ->
+        PaneBody(scaffoldPadding, content = content)
     }
 }
 

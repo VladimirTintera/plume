@@ -1,8 +1,6 @@
 package eu.tintera.plume.features.profile
 
 import eu.tintera.plume.core.ui.SnackbarMessage
-import eu.tintera.plume.core.adaptive.paneScaffoldColor
-import eu.tintera.plume.core.adaptive.PaneBody
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.foundation.layout.Arrangement
 import eu.tintera.plume.core.ui.SaveActionButton
@@ -18,8 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,18 +34,6 @@ import eu.tintera.plume.core.telegram.MemberGroupKind
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.asUpcomingTime
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.edit_chat_perm_change_info
-import eu.tintera.plume.resources.edit_chat_perm_invite
-import eu.tintera.plume.resources.edit_chat_perm_pin
-import eu.tintera.plume.resources.edit_chat_perm_react
-import eu.tintera.plume.resources.edit_chat_perm_send_documents
-import eu.tintera.plume.resources.edit_chat_perm_send_messages
-import eu.tintera.plume.resources.edit_chat_perm_send_photos
-import eu.tintera.plume.resources.edit_chat_perm_send_polls
-import eu.tintera.plume.resources.edit_chat_perm_send_stickers
-import eu.tintera.plume.resources.edit_chat_perm_send_video_notes
-import eu.tintera.plume.resources.edit_chat_perm_send_videos
-import eu.tintera.plume.resources.edit_chat_perm_send_voice
 import eu.tintera.plume.resources.edit_profile_save
 import eu.tintera.plume.resources.member_restrict_duration
 import eu.tintera.plume.resources.member_restricted_until
@@ -96,72 +80,62 @@ fun MemberRightsScreen(viewModel: MemberRightsViewModel, onBack: () -> Unit, mod
 
     val member = viewModel.member
 
-    val subpageScroll = profileSubpageScrollBehavior()
-
-    Scaffold(
-        containerColor = paneScaffoldColor(),
-        modifier = modifier.profileSubpageScroll(subpageScroll),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            ProfileSubpageTopBar(
-                title = stringResource(
-                    if (viewModel.admin) Res.string.member_rights_admin_title else Res.string.member_rights_restrict_title,
-                ),
-                subtitle = rememberChatTitle(viewModel.chatId),
-                onBack = onBack,
-                scrollBehavior = subpageScroll,
-                actions = {
-                    SaveActionButton(onClick = viewModel::save, enabled = viewModel.canSave) {
-                        Text(stringResource(Res.string.edit_profile_save))
-                    }
-                },
-            )
-        },
-    ) { scaffoldPadding ->
-        PaneBody(scaffoldPadding) { padding ->
-            if (member == null) {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    if (!viewModel.loadFailed) LoadingIndicator()
-                }
-                return@PaneBody
+    ProfileSubpageScaffold(
+        title = stringResource(
+            if (viewModel.admin) Res.string.member_rights_admin_title else Res.string.member_rights_restrict_title,
+        ),
+        subtitle = rememberChatTitle(viewModel.chatId),
+        onBack = onBack,
+        actions = {
+            SaveActionButton(onClick = viewModel::save, enabled = viewModel.canSave) {
+                Text(stringResource(Res.string.edit_profile_save))
             }
+        },
+        modifier = modifier,
+        snackbarHostState = snackbarHostState,
+    ) { padding ->
+        if (member == null) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                if (!viewModel.loadFailed) LoadingIndicator()
+            }
+            return@ProfileSubpageScaffold
+        }
 
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(rememberRestoringScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                MemberHeader(member)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberRestoringScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            MemberHeader(member)
 
-                if (viewModel.admin) {
-                    AdminRightsCard(member.kind, member.isForum, viewModel.rights, viewModel::setRights)
-                    Text(
-                        stringResource(Res.string.member_rights_admin_help),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                } else {
-                    viewModel.permissions?.let { permissions ->
-                        RestrictionsCard(permissions, viewModel::setPermissions)
-                    }
-                    DurationCard(
-                        restrictedUntil = member.restrictedUntil.takeIf { viewModel.remaining != null },
-                        keepsCurrentEnd = viewModel.keepsCurrentEnd,
-                        selected = viewModel.duration,
-                        onKeep = viewModel::keepCurrentEnd,
-                        onSelect = viewModel::chooseDuration,
-                    )
-                    Text(
-                        stringResource(Res.string.member_rights_restrict_help),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
+            if (viewModel.admin) {
+                AdminRightsCard(member.kind, member.isForum, viewModel.rights, viewModel::setRights)
+                Text(
+                    stringResource(Res.string.member_rights_admin_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            } else {
+                viewModel.permissions?.let { permissions ->
+                    RestrictionsCard(permissions, viewModel::setPermissions)
                 }
+                DurationCard(
+                    restrictedUntil = member.restrictedUntil.takeIf { viewModel.remaining != null },
+                    keepsCurrentEnd = viewModel.keepsCurrentEnd,
+                    selected = viewModel.duration,
+                    onKeep = viewModel::keepCurrentEnd,
+                    onSelect = viewModel::chooseDuration,
+                )
+                Text(
+                    stringResource(Res.string.member_rights_restrict_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
             }
         }
     }
@@ -263,42 +237,7 @@ private fun RestrictionsCard(
     onChange: ((GroupPermissions) -> GroupPermissions) -> Unit,
 ) {
     GroupedColumn(Modifier.fillMaxWidth()) {
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_messages), permissions.sendMessages) { value ->
-            onChange { it.copy(sendMessages = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_photos), permissions.sendPhotos) { value ->
-            onChange { it.copy(sendPhotos = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_videos), permissions.sendVideos) { value ->
-            onChange { it.copy(sendVideos = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_documents), permissions.sendDocuments) { value ->
-            onChange { it.copy(sendDocuments = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_voice), permissions.sendVoiceNotes) { value ->
-            onChange { it.copy(sendVoiceNotes = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_video_notes), permissions.sendVideoNotes) { value ->
-            onChange { it.copy(sendVideoNotes = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_stickers), permissions.sendStickers) { value ->
-            onChange { it.copy(sendStickers = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_send_polls), permissions.sendPolls) { value ->
-            onChange { it.copy(sendPolls = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_react), permissions.react) { value ->
-            onChange { it.copy(react = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_invite), permissions.inviteUsers) { value ->
-            onChange { it.copy(inviteUsers = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_pin), permissions.pinMessages) { value ->
-            onChange { it.copy(pinMessages = value) }
-        }
-        SwitchListItem(stringResource(Res.string.edit_chat_perm_change_info), permissions.changeInfo) { value ->
-            onChange { it.copy(changeInfo = value) }
-        }
+        GroupPermissionSwitches(permissions, onChange)
     }
 }
 
