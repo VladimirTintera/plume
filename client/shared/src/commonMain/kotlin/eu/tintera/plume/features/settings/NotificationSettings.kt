@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.ExternalLinkRow
 import eu.tintera.plume.resources.settings_notif_story_poster_summary
 import eu.tintera.plume.resources.settings_notif_story_poster
@@ -59,7 +60,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,7 +79,6 @@ import eu.tintera.plume.core.telegram.NotificationScope
 import eu.tintera.plume.core.telegram.ScopeSettings
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.ui.components.avatarShape
-import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.notification_channel_channels
@@ -146,20 +145,10 @@ fun NotificationSettings(
     var confirmReset by rememberSaveable { mutableStateOf(false) }
 
     val notice = state.notice
-    val noticeText = notice?.resolve()
     val scope = rememberCoroutineScope()
     // Snackbar mimo tělo efektu: vynulování hlášky mění klíč a zrušilo by ho (viz „Vrátit").
-    LaunchedEffect(notice) {
-        if (noticeText != null) {
-            viewModel.noticeShown()
-            scope.launch { snackbarHostState.showSnackbar(noticeText) }
-        }
-    }
-    LaunchedEffect(soundsState.error) {
-        val error = soundsState.error ?: return@LaunchedEffect
-        sounds.consumeError()
-        scope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
+    SnackbarMessage(notice, snackbarHostState) { viewModel.noticeShown() }
+    SnackbarMessage(soundsState.error, snackbarHostState) { sounds.consumeError() }
 
     // Návrat ze systémového nastavení nebo z chatu, kde se mohlo přepnout ztlumení.
     LifecycleResumeEffect(Unit) {

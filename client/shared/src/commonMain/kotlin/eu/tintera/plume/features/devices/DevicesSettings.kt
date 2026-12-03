@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.devices
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.foundation.layout.Row
 import eu.tintera.plume.core.ui.GroupedColumn
@@ -24,9 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -37,7 +36,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,7 +57,6 @@ import eu.tintera.plume.core.ui.asDayLabel
 import eu.tintera.plume.core.ui.asRelativeTime
 import eu.tintera.plume.core.ui.asTimeOfDay
 import eu.tintera.plume.core.ui.rememberQrScanner
-import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.common_try_again
 import eu.tintera.plume.resources.computer_24dp
@@ -140,15 +137,9 @@ fun DevicesSettings(viewModel: DevicesViewModel, snackbarHostState: SnackbarHost
 
     val notice = state.notice
     val scope = rememberCoroutineScope()
-    val noticeText = notice?.resolve()
     // Snackbar běží mimo tělo efektu: vynulování hlášky mění klíč efektu a zrušilo by ho
     // (tatáž past jako „Vrátit" u připnutých zpráv).
-    LaunchedEffect(notice) {
-        if (noticeText != null) {
-            viewModel.noticeShown()
-            scope.launch { snackbarHostState.showSnackbar(noticeText) }
-        }
-    }
+    SnackbarMessage(notice, snackbarHostState) { viewModel.noticeShown() }
 
     // Na jiném zařízení se mezitím mohl někdo přihlásit nebo odhlásit.
     LifecycleResumeEffect(Unit) {

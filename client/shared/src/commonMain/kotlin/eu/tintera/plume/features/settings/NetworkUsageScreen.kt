@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.foundation.layout.Arrangement
 import eu.tintera.plume.resources.history_toggle_off_24dp
@@ -28,10 +29,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,7 +44,6 @@ import eu.tintera.plume.core.telegram.UsageNetwork
 import eu.tintera.plume.core.ui.asDate
 import eu.tintera.plume.core.ui.durationText
 import eu.tintera.plume.core.ui.fileSizeText
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.call_24dp
@@ -69,7 +67,6 @@ import eu.tintera.plume.resources.network_usage_since
 import eu.tintera.plume.resources.network_usage_summary
 import eu.tintera.plume.resources.network_usage_title
 import eu.tintera.plume.resources.network_usage_wifi
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -85,13 +82,8 @@ import eu.tintera.plume.core.ui.TitledGroup
 fun NetworkUsageScreen(viewModel: NetworkUsageViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarScope = rememberCoroutineScope()
     // Snackbar mimo tělo efektu: vynulování chyby mění klíč a zrušilo by ho.
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        viewModel.consumeError()
-        snackbarScope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.consumeError() }
 
     val scrollBehavior = settingsScrollBehavior()
     Scaffold(

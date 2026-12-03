@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import androidx.compose.ui.graphics.Color
@@ -12,11 +13,9 @@ import eu.tintera.plume.resources.drafts_comment_on
 import eu.tintera.plume.resources.drafts_comments
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.core.ui.resolveNow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.ui.accentOn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.MutableTransitionState
@@ -32,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -159,11 +157,7 @@ internal fun DraftsSheet(
     var busy by remember { mutableIntStateOf(0) }
     LaunchedEffect(drafts.isEmpty(), busy) { if (drafts.isEmpty() && busy == 0) onDismiss() }
 
-    LaunchedEffect(error) {
-        val message = error ?: return@LaunchedEffect
-        onErrorShown()
-        scope.launch { snackbarHostState.showSnackbar(message.resolveNow()) }
-    }
+    SnackbarMessage(error, snackbarHostState) { onErrorShown() }
 
     // Snackbar běží mimo efekt: ten se vynulováním události restartuje a zrušil by ho (viz
     // „Vrátit" v ChatActionsHost).

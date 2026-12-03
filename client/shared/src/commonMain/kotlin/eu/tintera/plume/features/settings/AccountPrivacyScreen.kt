@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.highlightAnchor
 import eu.tintera.plume.resources.expand_more_24dp
@@ -26,10 +27,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -50,7 +49,6 @@ import eu.tintera.plume.core.ui.PickerSearch
 import eu.tintera.plume.core.ui.PickerSelection
 import eu.tintera.plume.core.ui.PickerSection
 import eu.tintera.plume.ui.components.avatarShape
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.core.ui.toggle
 import androidx.compose.ui.platform.LocalHapticFeedback
 import eu.tintera.plume.resources.Res
@@ -125,7 +123,6 @@ import eu.tintera.plume.resources.privacy_account_ttl_text
 import eu.tintera.plume.resources.privacy_delete_now
 import eu.tintera.plume.resources.privacy_section_delete
 import eu.tintera.plume.resources.timer_24dp
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -417,13 +414,8 @@ fun PrivacySettingScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarScope = rememberCoroutineScope()
     // Snackbar mimo tělo efektu: vynulování chyby mění klíč a zrušilo by ho (viz „Vrátit").
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        viewModel.consumeError()
-        snackbarScope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.consumeError() }
 
     val picker = state.picker
     NavigationBackHandler(

@@ -1,8 +1,6 @@
 package eu.tintera.plume.features.conversation
 
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import eu.tintera.plume.core.navigation.PerChatRequests
 
 /** Požadavek otevřít odkaz reklamy [url] v konverzaci chatu [chatId]. */
 data class SponsoredLinkRequest(val chatId: Long, val url: String)
@@ -17,17 +15,6 @@ data class SponsoredLinkRequest(val chatId: Long, val url: String)
  * Stav, ne událost, ze stejného důvodu jako [ConversationReplyRequests]: konverzace pod
  * zavíraným prohlížečem se teprve znovu skládá, takže v okamžiku ťuknutí nemusí být komu doručit.
  */
-class SponsoredLinkRequests {
-    private val pending = MutableStateFlow<SponsoredLinkRequest?>(null)
-
-    val request: StateFlow<SponsoredLinkRequest?> = pending.asStateFlow()
-
-    fun request(chatId: Long, url: String) {
-        pending.value = SponsoredLinkRequest(chatId, url)
-    }
-
-    /** Vyřízeno — jen když čeká požadavek právě pro [chatId]. */
-    fun consume(chatId: Long) {
-        pending.value?.takeIf { it.chatId == chatId }?.let { pending.compareAndSet(it, null) }
-    }
+class SponsoredLinkRequests : PerChatRequests<SponsoredLinkRequest>({ it.chatId }) {
+    fun request(chatId: Long, url: String) = post(SponsoredLinkRequest(chatId, url))
 }

@@ -1,8 +1,7 @@
 package eu.tintera.plume.features.conversation
 
-import kotlinx.coroutines.flow.MutableStateFlow
+import eu.tintera.plume.core.navigation.PerChatRequests
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /** Kam konverzace skočí: na zprávu, nebo na první zprávu dne (začátek dne v sekundách epochy). */
 sealed interface JumpTarget {
@@ -19,22 +18,8 @@ sealed interface JumpTarget {
  * vyzvedne, jakmile ho odebírá. Vyzvednutý se vynuluje, takže totéž ťuknutí podruhé je nový
  * požadavek, ne stejná hodnota, kterou `StateFlow` spolkne.
  */
-class ConversationJumpRequests {
-    private val pending = MutableStateFlow<Pair<Long, JumpTarget>?>(null)
+class ConversationJumpRequests : PerChatRequests<Pair<Long, JumpTarget>>({ it.first }) {
+    fun request(chatId: Long, messageId: Long) = post(chatId to JumpTarget.Message(messageId))
 
-    /** (chatId, cíl) čekajícího skoku. */
-    val target: StateFlow<Pair<Long, JumpTarget>?> = pending.asStateFlow()
-
-    fun request(chatId: Long, messageId: Long) {
-        pending.value = chatId to JumpTarget.Message(messageId)
-    }
-
-    fun requestDay(chatId: Long, epochSeconds: Int) {
-        pending.value = chatId to JumpTarget.Day(epochSeconds)
-    }
-
-    /** Vyřízeno — jen když čeká požadavek právě pro [chatId]. */
-    fun consume(chatId: Long) {
-        pending.value?.takeIf { it.first == chatId }?.let { pending.compareAndSet(it, null) }
-    }
+    fun requestDay(chatId: Long, epochSeconds: Int) = post(chatId to JumpTarget.Day(epochSeconds))
 }

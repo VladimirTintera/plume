@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.communities
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.resources.photo_camera_24dp
 import eu.tintera.plume.resources.search_24dp
@@ -55,7 +56,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -86,7 +86,6 @@ import eu.tintera.plume.core.ui.SheetTitle
 import eu.tintera.plume.core.ui.SwitchListItem
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
-import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_24dp
@@ -128,7 +127,6 @@ import eu.tintera.plume.resources.link_off_24dp
 import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.community_error_load
 import eu.tintera.plume.ui.components.avatarShape
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -151,7 +149,6 @@ fun CommunityScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val photoPicker = rememberAttachmentPicker(onPicked = viewModel::pickPhoto, onError = {})
     val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val info = state.info
     val details = state.details
     // Sheet a dialog jsou stav obrazovky, ne ViewModelu (viz CLAUDE.md, „Otevřený sheet").
@@ -159,13 +156,7 @@ fun CommunityScreen(
     var dialog by remember { mutableStateOf<CommunityDialog?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
 
-    val noticeText = state.notice?.resolve()
-    LaunchedEffect(state.notice) {
-        if (noticeText != null) {
-            viewModel.noticeShown()
-            scope.launch { snackbar.showSnackbar(noticeText) }
-        }
-    }
+    SnackbarMessage(state.notice, snackbar) { viewModel.noticeShown() }
     val currentOnBack by rememberUpdatedState(onBack)
     LaunchedEffect(state.deleted) { if (state.deleted) currentOnBack() }
 

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.proxy
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.resources.proxy_field_path_hint
 import eu.tintera.plume.resources.proxy_field_path
 import eu.tintera.plume.core.telegram.WEB_PROXY_PORT
@@ -50,11 +51,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,7 +77,6 @@ import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.resources.check_24dp
@@ -114,7 +112,6 @@ import eu.tintera.plume.resources.proxy_state_on
 import eu.tintera.plume.resources.proxy_title
 import eu.tintera.plume.resources.refresh_24dp
 import eu.tintera.plume.resources.vpn_lock_24dp
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -134,14 +131,8 @@ fun ProxySettingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarScope = rememberCoroutineScope()
     // Snackbar mimo tělo efektu: vynulování hlášky mění klíč a zrušilo by ho (past „Vrátit").
-    LaunchedEffect(state.notice) {
-        val notice = state.notice ?: return@LaunchedEffect
-        viewModel.noticeShown()
-        val message = notice.resolveNow()
-        snackbarScope.launch { snackbarHostState.showSnackbar(message) }
-    }
+    SnackbarMessage(state.notice, snackbarHostState) { viewModel.noticeShown() }
 
     val scrollBehavior = settingsScrollBehavior()
     Scaffold(

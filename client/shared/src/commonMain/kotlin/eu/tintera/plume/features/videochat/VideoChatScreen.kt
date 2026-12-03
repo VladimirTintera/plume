@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.videochat
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,10 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,7 +51,6 @@ import eu.tintera.plume.core.telegram.VideoChatParticipant
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.grouped
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.core.calls.CallAudioOutput
 import eu.tintera.plume.features.calls.AudioOutputButton
 import eu.tintera.plume.features.calls.HangUpButton
@@ -84,7 +82,6 @@ import eu.tintera.plume.resources.video_chat_sends_video
 import eu.tintera.plume.resources.video_chat_you
 import eu.tintera.plume.resources.videocam_24dp
 import eu.tintera.plume.resources.videocam_off_24dp
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -112,13 +109,8 @@ fun VideoChatScreen(viewModel: VideoChatViewModel, onBack: () -> Unit) {
         onDispose { viewModel.screenVisible(false) }
     }
     val snackbarHostState = remember { SnackbarHostState() }
-    val snackbarScope = rememberCoroutineScope()
     // Snackbar mimo tělo efektu: vynulování hlášky mění klíč a zrušilo by ho.
-    LaunchedEffect(notice) {
-        val text = notice ?: return@LaunchedEffect
-        viewModel.noticeShown()
-        snackbarScope.launch { snackbarHostState.showSnackbar(text.resolveNow()) }
-    }
+    SnackbarMessage(notice, snackbarHostState) { viewModel.noticeShown() }
 
     Scaffold(
         topBar = {

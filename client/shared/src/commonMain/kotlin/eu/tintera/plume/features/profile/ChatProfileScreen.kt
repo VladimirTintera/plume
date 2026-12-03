@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.groupRowBackground
 import eu.tintera.plume.features.webapp.BotLocationRow
@@ -70,7 +71,6 @@ import eu.tintera.plume.core.telegram.Verification
 import eu.tintera.plume.resources.verification_by_bot
 import eu.tintera.plume.resources.verification_by_bot_named
 import eu.tintera.plume.core.telegram.BotVerificationNote
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.core.ui.durationText
 import eu.tintera.plume.core.ui.VerificationBadge
 import eu.tintera.plume.core.ui.EmojiStatusBadge
@@ -372,13 +372,7 @@ fun ChatProfileScreen(
     communityViewModel?.let { CommunityBanDialog(it) }
     val communityNotice = communityViewModel?.state?.collectAsStateWithLifecycle()?.value?.notice
     // Snackbar mimo efekt (jako `state.error` níž): vynulování hlášky by efekt zrušilo dřív.
-    val communityScope = rememberCoroutineScope()
-    LaunchedEffect(communityNotice) {
-        val notice = communityNotice ?: return@LaunchedEffect
-        val text = notice.resolveNow()
-        communityViewModel?.consumeNotice()
-        communityScope.launch { snackbarHostState.showSnackbar(text) }
-    }
+    SnackbarMessage(communityNotice, snackbarHostState) { communityViewModel?.consumeNotice() }
     state.memberSheet?.let { member ->
         MemberActionsSheet(
             member = member,
@@ -418,13 +412,7 @@ fun ChatProfileScreen(
     }
     // Snackbar MIMO tělo efektu: `consumeError` mění klíč efektu a zrušil by ho dřív, než se
     // hláška ukáže — tak to bylo, a profil žádnou hlášku (ani chybu) nikdy neukázal.
-    val snackbarScope = rememberCoroutineScope()
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        val text = error.resolveNow()
-        viewModel.consumeError()
-        snackbarScope.launch { snackbarHostState.showSnackbar(text) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.consumeError() }
 
     // Jeden scroll pro celý profil: čte ho i hlavička obrazovky (název se v ní ukáže, až ten
     // velký odjede pod ni), takže žije tady, ne v obsahu.
@@ -767,7 +755,7 @@ private fun ProfileTabs(
      * by přeskočil až při některém dalším otevření.
      */
     val tabRequests = koinInject<ProfileTabRequests>()
-    val requestedTab by tabRequests.target.collectAsState()
+    val requestedTab by tabRequests.request.collectAsState()
     val chatId = viewModel.chatId
     LaunchedEffect(requestedTab, tabs) {
         val (requestedChat, kind) = requestedTab ?: return@LaunchedEffect

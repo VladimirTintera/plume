@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.forum
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.TopicListTitle
 import eu.tintera.plume.core.ui.TopicListRow
@@ -19,7 +20,6 @@ import eu.tintera.plume.resources.search_off_24dp
 import eu.tintera.plume.core.ui.GroupEmptyRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.IconButtonDefaults
-import kotlinx.coroutines.launch
 import eu.tintera.plume.resources.visibility_24dp
 import eu.tintera.plume.resources.chats_search_clear
 import eu.tintera.plume.resources.forum_topics_search
@@ -29,7 +29,6 @@ import eu.tintera.plume.resources.forum_topic_new
 import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.core.ui.SearchPill
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -150,15 +149,8 @@ fun ForumTopicsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val noticeText = state.notice?.resolve()
     // Snackbar mimo tělo efektu: vynulování hlášky mění klíč a zrušilo by ho (viz „Vrátit").
-    LaunchedEffect(state.notice) {
-        if (noticeText != null) {
-            viewModel.noticeShown()
-            scope.launch { snackbarHostState.showSnackbar(noticeText) }
-        }
-    }
+    SnackbarMessage(state.notice, snackbarHostState) { viewModel.noticeShown() }
     val currentOnOpenTopic by rememberUpdatedState(onOpenTopic)
     LaunchedEffect(state.createdTopicId) {
         val created = state.createdTopicId ?: return@LaunchedEffect

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.links
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.features.writingstyle.WritingStyleSheet
 import eu.tintera.plume.features.conversation.DeepLinkInfoDialog
 import androidx.compose.foundation.layout.WindowInsets
@@ -13,20 +14,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.accounts.LocalAccount
 import eu.tintera.plume.core.navigation.LinkOpenRequest
 import eu.tintera.plume.core.navigation.LinkOpenRequests
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.features.conversation.FolderInviteSheet
 import eu.tintera.plume.features.conversation.InviteSheet
 import eu.tintera.plume.features.conversation.LoginLinkWarningDialog
 import eu.tintera.plume.features.conversation.StickerSetSheet
 import eu.tintera.plume.features.proxy.ProxyLinkHost
-import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
@@ -65,13 +63,7 @@ fun ExternalLinkHost(
     }
 
     // Snackbar mimo efekt: vynulování mění klíč efektu a zrušilo by ho (past „Vrátit").
-    val snackbarScope = rememberCoroutineScope()
-    LaunchedEffect(state.message) {
-        val message = state.message ?: return@LaunchedEffect
-        viewModel.consumeMessage()
-        val text = message.resolveNow()
-        snackbarScope.launch { snackbarHostState.showSnackbar(text) }
-    }
+    SnackbarMessage(state.message, snackbarHostState) { viewModel.consumeMessage() }
 
     state.invite?.let { invite ->
         InviteSheet(invite = invite, onJoin = viewModel::joinInvite, onDismiss = viewModel::dismissInvite)

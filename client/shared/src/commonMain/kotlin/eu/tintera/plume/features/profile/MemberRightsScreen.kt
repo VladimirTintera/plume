@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.adaptive.paneScaffoldColor
 import eu.tintera.plume.core.adaptive.PaneBody
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
@@ -14,10 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -29,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +37,6 @@ import eu.tintera.plume.core.telegram.MemberDetail
 import eu.tintera.plume.core.telegram.MemberGroupKind
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.asUpcomingTime
-import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.edit_chat_perm_change_info
 import eu.tintera.plume.resources.edit_chat_perm_invite
@@ -75,9 +70,6 @@ import eu.tintera.plume.resources.member_rights_admin_title
 import eu.tintera.plume.resources.member_rights_restrict_help
 import eu.tintera.plume.resources.member_rights_restrict_title
 import kotlin.time.Duration
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.ui.SwitchListItem
 import eu.tintera.plume.core.ui.TitledGroup
@@ -93,18 +85,11 @@ import eu.tintera.plume.core.ui.TitledGroup
 @Composable
 fun MemberRightsScreen(viewModel: MemberRightsViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val currentOnBack by rememberUpdatedState(onBack)
 
     val notice = viewModel.notice
-    val noticeText = notice?.resolve()
     // Snackbar mimo tělo efektu: vynulování hlášky mění klíč a zrušilo by ho (viz „Vrátit").
-    LaunchedEffect(notice) {
-        if (noticeText != null) {
-            viewModel.noticeShown()
-            scope.launch { snackbarHostState.showSnackbar(noticeText) }
-        }
-    }
+    SnackbarMessage(notice, snackbarHostState) { viewModel.noticeShown() }
     LaunchedEffect(viewModel.saved) {
         if (viewModel.saved) currentOnBack()
     }

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.resources.edit_24dp
 import eu.tintera.plume.resources.sticker_set_edit
 import eu.tintera.plume.resources.sticker_create_from_photo
@@ -70,7 +71,6 @@ import eu.tintera.plume.core.ui.draggedItem
 import eu.tintera.plume.core.ui.groupItemShape
 import org.jetbrains.compose.resources.getString
 import eu.tintera.plume.core.ui.rememberDragReorderState
-import eu.tintera.plume.core.ui.resolveNow
 import eu.tintera.plume.features.conversation.StickerPreview
 import eu.tintera.plume.features.conversation.StickerSetSheet
 import eu.tintera.plume.resources.Res
@@ -139,11 +139,7 @@ fun StickerSetsScreen(
     )
     // Snackbar mimo tělo efektu: vynulování události mění klíč a zrušilo by ho (viz „Vrátit").
     val scope = rememberCoroutineScope()
-    LaunchedEffect(state.error) {
-        val error = state.error ?: return@LaunchedEffect
-        viewModel.consumeError()
-        scope.launch { snackbarHostState.showSnackbar(error.resolveNow()) }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.consumeError() }
     LaunchedEffect(state.notice) {
         val notice = state.notice ?: return@LaunchedEffect
         viewModel.consumeNotice()

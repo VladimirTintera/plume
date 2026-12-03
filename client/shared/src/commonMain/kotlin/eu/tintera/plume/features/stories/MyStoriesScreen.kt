@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stories
 
+import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.accounts.AccountTopAppBar
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +22,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -33,7 +33,6 @@ import androidx.lifecycle.viewModelScope
 import eu.tintera.plume.core.telegram.StoryRepository
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.features.profile.ProfileStories
 import eu.tintera.plume.features.profile.ProfileStoriesGrid
 import eu.tintera.plume.resources.Res
@@ -159,13 +158,7 @@ fun MyStoriesScreen(
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    val errorText = state.error?.resolve()
-    LaunchedEffect(errorText) {
-        if (errorText != null) {
-            viewModel.consumeError()
-            snackbarHostState.showSnackbar(errorText)
-        }
-    }
+    SnackbarMessage(state.error, snackbarHostState) { viewModel.consumeError() }
 
     Scaffold(
         modifier = modifier,
