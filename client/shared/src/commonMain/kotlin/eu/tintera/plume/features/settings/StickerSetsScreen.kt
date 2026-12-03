@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.resources.edit_24dp
 import eu.tintera.plume.resources.sticker_set_edit
@@ -27,8 +28,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -63,7 +62,6 @@ import eu.tintera.plume.resources.emoji_count
 import eu.tintera.plume.resources.emoji_sets_empty
 import eu.tintera.plume.resources.emoji_sets_help
 import eu.tintera.plume.resources.emoji_sets_title
-import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.dragHandle
@@ -78,7 +76,6 @@ import eu.tintera.plume.resources.archive_24dp
 import eu.tintera.plume.resources.chats_undo
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.drag_indicator_24dp
-import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.sticker_sets_archive
 import eu.tintera.plume.resources.sticker_sets_archived
 import eu.tintera.plume.resources.sticker_sets_archived_notice
@@ -350,36 +347,26 @@ private fun SetMenu(
     onArchive: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.sticker_sets_more, set.title))
-        }
-        ExpressiveMenu(
-            expanded = open,
-            onDismiss = { open = false },
-            groups = listOf(
-                listOfNotNull(
-                    onEdit?.let { edit ->
-                        MenuAction(stringResource(Res.string.sticker_set_edit), Res.drawable.edit_24dp) {
-                            open = false
-                            edit()
-                        }
-                    },
-                    MenuAction(stringResource(Res.string.sticker_sets_archive), Res.drawable.archive_24dp) {
-                        open = false
-                        onArchive()
-                    },
-                ),
-                listOfNotNull(
-                    MenuAction(stringResource(Res.string.sticker_sets_remove), Res.drawable.delete_24dp, destructive = true) {
-                        open = false
-                        onRemove()
-                    }.takeIf { !set.isOfficial },
-                ),
+    OverflowMenuButton(
+        groups = listOf(
+            listOfNotNull(
+                onEdit?.let { edit ->
+                    MenuAction(stringResource(Res.string.sticker_set_edit), Res.drawable.edit_24dp) {
+                        edit()
+                    }
+                },
+                MenuAction(stringResource(Res.string.sticker_sets_archive), Res.drawable.archive_24dp) {
+                    onArchive()
+                },
             ),
-        )
-    }
+            listOfNotNull(
+                MenuAction(stringResource(Res.string.sticker_sets_remove), Res.drawable.delete_24dp, destructive = true) {
+                    onRemove()
+                }.takeIf { !set.isOfficial },
+            ),
+        ),
+        contentDescription = stringResource(Res.string.sticker_sets_more, set.title),
+    )
 }
 
 /** Obálka sady v řádku — jako avatar v seznamu chatů menší, ať řádek nevyroste. */

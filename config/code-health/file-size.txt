@@ -22,9 +22,9 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/calls/CallOverlay.
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt 728
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt 1472
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt 863
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchBar.kt 1380
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchBar.kt 1371
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatsViewModel.kt 1432
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityScreen.kt 611
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityScreen.kt 603
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChatCalendarPane.kt 1510
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationBottomBar.kt 837
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationComposer.kt 805
@@ -49,7 +49,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt 1805
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt 1455
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 1727
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt 1844
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt 1838
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileViewModel.kt 1402
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt 776
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatViewModel.kt 885

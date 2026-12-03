@@ -1,23 +1,16 @@
 package eu.tintera.plume.features.conversation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.features.conversation.items.summaryLine
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.close_24dp
 import eu.tintera.plume.resources.history_24dp
 import eu.tintera.plume.resources.history_toggle_off_24dp
-import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.on_this_day_hide_chat
 import eu.tintera.plume.resources.on_this_day_hide_today
 import eu.tintera.plume.resources.on_this_day_menu
@@ -27,7 +20,6 @@ import eu.tintera.plume.resources.on_this_day_turn_off
 import eu.tintera.plume.resources.sender_you
 import eu.tintera.plume.resources.statistics_sender_messages
 import eu.tintera.plume.resources.visibility_off_24dp
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -75,26 +67,19 @@ internal fun OnThisDayBar(
         modifier = modifier,
         leading = { BarBadge(Res.drawable.history_24dp) },
         trailing = {
-            var menuOpen by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { menuOpen = true }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.on_this_day_menu))
-                }
-                ExpressiveMenu(
-                    expanded = menuOpen,
-                    onDismiss = { menuOpen = false },
-                    groups = listOf(
-                        listOf(
-                            MenuAction(stringResource(Res.string.on_this_day_hide_today), Res.drawable.close_24dp, onClick = onDismiss),
-                        ),
-                        // Trvalé volby zvlášť: vrátit je jde jen ze snackbaru nebo z Nastavení.
-                        listOf(
-                            MenuAction(stringResource(Res.string.on_this_day_hide_chat), Res.drawable.visibility_off_24dp, onClick = onHideInChat),
-                            MenuAction(stringResource(Res.string.on_this_day_turn_off), Res.drawable.history_toggle_off_24dp, onClick = onTurnOff),
-                        ),
+            OverflowMenuButton(
+                groups = listOf(
+                    listOf(
+                        MenuAction(stringResource(Res.string.on_this_day_hide_today), Res.drawable.close_24dp, onClick = onDismiss),
                     ),
-                )
-            }
+                    // Trvalé volby zvlášť: vrátit je jde jen ze snackbaru nebo z Nastavení.
+                    listOf(
+                        MenuAction(stringResource(Res.string.on_this_day_hide_chat), Res.drawable.visibility_off_24dp, onClick = onHideInChat),
+                        MenuAction(stringResource(Res.string.on_this_day_turn_off), Res.drawable.history_toggle_off_24dp, onClick = onTurnOff),
+                    ),
+                ),
+                contentDescription = stringResource(Res.string.on_this_day_menu),
+            )
         },
     )
 }

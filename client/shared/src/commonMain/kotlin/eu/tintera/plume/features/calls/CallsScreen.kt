@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.calls
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.accounts.AccountTopAppBar
@@ -83,9 +84,7 @@ import eu.tintera.plume.resources.calls_empty_missed
 import eu.tintera.plume.resources.calls_empty_title
 import eu.tintera.plume.resources.calls_missed
 import eu.tintera.plume.resources.calls_title
-import eu.tintera.plume.resources.profile_more
 import eu.tintera.plume.resources.delete_24dp
-import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.videocam_24dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.StringResource
@@ -135,27 +134,19 @@ internal fun CallsScreen(
                 actions = {
                     // Smazat jde jen to, co je; prázdná historie ⋮ nemá.
                     if (!state.calls.isNullOrEmpty()) {
-                        Box {
-                            IconButton(onClick = { menu = true }, shapes = IconButtonDefaults.shapes()) {
-                                Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.profile_more))
-                            }
-                            ExpressiveMenu(
-                                expanded = menu,
-                                onDismiss = { menu = false },
-                                groups = listOf(
-                                    listOf(
-                                        MenuAction(
-                                            label = stringResource(Res.string.calls_delete),
-                                            icon = Res.drawable.delete_24dp,
-                                            destructive = true,
-                                        ) {
-                                            menu = false
-                                            confirmDelete = true
-                                        },
-                                    ),
+                        OverflowMenuButton(
+                            groups = listOf(
+                                listOf(
+                                    MenuAction(
+                                        label = stringResource(Res.string.calls_delete),
+                                        icon = Res.drawable.delete_24dp,
+                                        destructive = true,
+                                    ) {
+                                        confirmDelete = true
+                                    },
                                 ),
-                            )
-                        }
+                            ),
+                        )
                     }
                 },
             )

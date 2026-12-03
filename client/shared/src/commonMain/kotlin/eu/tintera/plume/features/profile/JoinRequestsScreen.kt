@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.GroupActionText
 import androidx.compose.foundation.layout.fillMaxWidth
 import eu.tintera.plume.core.ui.GroupAction
@@ -18,9 +19,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -42,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.MenuAction
@@ -51,7 +48,6 @@ import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.profile_more
 import eu.tintera.plume.resources.how_to_reg_24dp
 import eu.tintera.plume.resources.join_requests_approve
 import eu.tintera.plume.resources.join_requests_approve_all
@@ -65,9 +61,7 @@ import eu.tintera.plume.resources.join_requests_empty
 import eu.tintera.plume.resources.join_requests_empty_help
 import eu.tintera.plume.resources.join_requests_requested
 import eu.tintera.plume.resources.join_requests_title
-import eu.tintera.plume.resources.more_vert_24dp
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -91,7 +85,6 @@ fun JoinRequestsScreen(viewModel: JoinRequestsViewModel, onBack: () -> Unit, mod
         }
     }
 
-    var menuOpen by remember { mutableStateOf(false) }
     // `true` = přijmout všechny, `false` = odmítnout všechny.
     var confirmAll by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val shown = viewModel.shown
@@ -102,33 +95,13 @@ fun JoinRequestsScreen(viewModel: JoinRequestsViewModel, onBack: () -> Unit, mod
         onBack = onBack,
         actions = {
             if (!shown.isNullOrEmpty()) {
-                Box {
-                    IconButton(
-                        onClick = { menuOpen = true },
-                        enabled = !viewModel.busy,
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.profile_more))
-                    }
-                    ExpressiveMenu(
-                        expanded = menuOpen,
-                        onDismiss = { menuOpen = false },
-                        groups = listOf(
-                            listOf(
-                                MenuAction(stringResource(Res.string.join_requests_approve_all)) {
-                                    menuOpen = false
-                                    confirmAll = true
-                                },
-                            ),
-                            listOf(
-                                MenuAction(stringResource(Res.string.join_requests_decline_all), destructive = true) {
-                                    menuOpen = false
-                                    confirmAll = false
-                                },
-                            ),
-                        ),
-                    )
-                }
+                OverflowMenuButton(
+                    groups = listOf(
+                        listOf(MenuAction(stringResource(Res.string.join_requests_approve_all)) { confirmAll = true }),
+                        listOf(MenuAction(stringResource(Res.string.join_requests_decline_all), destructive = true) { confirmAll = false }),
+                    ),
+                    enabled = !viewModel.busy,
+                )
             }
         },
         modifier = modifier,

@@ -294,6 +294,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 - `NoticeCardRow` — Dlaždice člověka nebo chatu na [NoticeCard]: avatar, název a řádek pod ním. Stojí na vlastní ploše `groupRow`, ne přímo na kartě — barvy avatarů jsou container role, takže avatar v barvě karty na ní zmizel (ověřeno na emulátoru: z „PS"…
 - `noticeColors`
 
+### OverflowMenuButton.kt
+
+- `OverflowMenuButton` — Tlačítko ⋮ s nabídkou ([ExpressiveMenu]) — v horní liště, v řádku (sada samolepek, proxy), v pruhu nad konverzací. Stav otevření drží samo a nabídka se po výběru položky zavře sama, takže položky v [groups] nic zavírat nemusí. Dřív bylo ve…
+
 ### PhoneField.kt
 
 - `PhoneField` — Země a číslo jako **jeden blok**, ne dvě nesouvisející pole: předvolba bez země nic neznamená a naopak. Stejný jazyk jako skupiny v Nastavení — nadpis a obsah drží pohromadě.

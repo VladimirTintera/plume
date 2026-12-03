@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.downloads
 
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.accounts.AccountTopAppBar
@@ -77,10 +78,8 @@ import eu.tintera.plume.resources.downloads_remove_and_delete
 import eu.tintera.plume.resources.downloads_resume
 import eu.tintera.plume.resources.downloads_resume_all
 import eu.tintera.plume.resources.downloads_title
-import eu.tintera.plume.resources.more_vert_24dp
 import eu.tintera.plume.resources.pause_24dp
 import eu.tintera.plume.resources.play_arrow_24dp
-import eu.tintera.plume.resources.profile_more
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.rememberCoroutineScope
 import eu.tintera.plume.ui.model.DocumentKind
@@ -189,23 +188,15 @@ internal fun DownloadsScreen(
                         }
                     }
                     if (merged != null && merged.completed.isNotEmpty()) {
-                        Box {
-                            IconButton(onClick = { menu = true }, shapes = IconButtonDefaults.shapes()) {
-                                Icon(painterResource(Res.drawable.more_vert_24dp), contentDescription = stringResource(Res.string.profile_more))
-                            }
-                            ExpressiveMenu(
-                                expanded = menu,
-                                onDismiss = { menu = false },
-                                groups = listOf(
-                                    listOf(
-                                        MenuAction(stringResource(Res.string.downloads_clear_completed), Res.drawable.delete_24dp) {
-                                            menu = false
-                                            sources.forEach { it.viewModel.clearCompleted() }
-                                        },
-                                    ),
+                        OverflowMenuButton(
+                            groups = listOf(
+                                listOf(
+                                    MenuAction(stringResource(Res.string.downloads_clear_completed), Res.drawable.delete_24dp) {
+                                        sources.forEach { it.viewModel.clearCompleted() }
+                                    },
                                 ),
-                            )
-                        }
+                            ),
+                        )
                     }
                 },
             )
