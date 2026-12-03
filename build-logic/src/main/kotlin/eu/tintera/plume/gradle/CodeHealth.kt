@@ -109,8 +109,15 @@ abstract class CodeHealthTask : DefaultTask() {
     protected val root: File get() = rootDirectory.get().asFile
 
     internal fun readSources(): List<SourceFile> = sources.files
-        .map { SourceFile(it.relativeTo(root).invariantSeparatorsPath, it.readText()) }
+        .map { SourceFile(it.relativeTo(root).invariantSeparatorsPath, it.readLf()) }
         .sortedBy { it.path }
+
+    /**
+     * Text souboru s konci řádků LF. Checkout na Windows runneru má `core.autocrlf=true`, takže
+     * zdrojáky i katalog přijdou s CRLF, kdežto katalog se generuje s LF — `verifyComponentCatalog`
+     * pak v Desktop Release (Windows) padal, i když katalog odpovídal kódu.
+     */
+    protected fun File.readLf(): String = readText().replace("\r\n", "\n")
 
     internal fun baseline(name: String): Baseline = Baseline.read(File(root, "$BASELINE_DIR/$name"))
 
@@ -298,7 +305,7 @@ abstract class VerifyComponentCatalog : CodeHealthTask() {
     @TaskAction
     fun verify() {
         val file = File(root, CodeHealthPlugin.CATALOG)
-        val current = if (file.exists()) file.readText() else ""
+        val current = if (file.exists()) file.readLf() else ""
         check(current == ComponentCatalog.render(readSources())) {
             "${CodeHealthPlugin.CATALOG} neodpovídá komponentám v kódu (přibyla, zmizela nebo změnila KDoc). " +
                 "Přegeneruj ho: ./gradlew updateCodeHealth"
