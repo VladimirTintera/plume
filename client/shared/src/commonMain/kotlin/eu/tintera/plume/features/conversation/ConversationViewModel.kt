@@ -348,6 +348,7 @@ class ConversationViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, accountSettings.usedOneTimeKeyboards.value[chatId])
 
     private val _state = MutableStateFlow(ConversationState(
+            headerPreview = chatRepository.appearanceNow(chatId),
             threadRootId = threadRootId,
             forumTopicId = forumTopicId,
             savedTopicId = savedTopicId,
@@ -2514,15 +2515,6 @@ class ConversationViewModel(
         _state.update { it.copy(error = null) }
     }
 }
-
-/** Doba, po kterou se drží klíč sdíleného prvku po přistání v bublině. */
-internal const val FLIGHT_DURATION_MS = 450L
-
-/**
- * Jak dlouho se čeká, než se startovní bublina letu u pole rozvrhne. Normálně je to jeden
- * snímek; kde se pole nekreslí, let se po téhle době zruší a zpráva se ukáže bez animace.
- */
-internal const val FLIGHT_LAUNCH_TIMEOUT_MS = 250L
 
 /**
  * Kolik stránek historie se kvůli skoku na nepřečtené dotáhne navíc.

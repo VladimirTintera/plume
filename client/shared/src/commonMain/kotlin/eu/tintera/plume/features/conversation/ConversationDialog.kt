@@ -88,3 +88,6 @@ inline fun <reified T : ConversationDialog> ConversationState.dialog(): T? = dia
  */
 inline fun <reified T : ConversationDialog> ConversationState.closing(): ConversationState =
     if (dialog is T) copy(dialog = null) else this
+
+/** Otevřený dialog upozornění na blízkost: u které zprávy a jaký poloměr je nastavený teď. */
+data class ProximityAlertPrompt(val messageId: Long, val currentRadius: Int)

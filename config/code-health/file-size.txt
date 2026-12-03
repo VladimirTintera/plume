@@ -1,6 +1,6 @@
 # Soubory větší než 600 řádků a jejich nejvyšší povolená velikost (verifyFileSize).
 # Čísla smějí jen klesat; po zmenšení souboru je sníží ./gradlew updateCodeHealth.
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ChatRepository.kt 1075
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ChatRepository.kt 1069
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ConversationRepository.kt 3413
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/MessageContent.kt 1699
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ProfileRepository.kt 861
@@ -32,7 +32,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Conve
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationListEffects.kt 603
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationScreen.kt 794
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationState.kt 1131
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationViewModel.kt 2562
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationViewModel.kt 2554
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/DraftRewrite.kt 996
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/EmojiPicker.kt 650
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageContext.kt 1332

@@ -158,6 +158,27 @@ s holým textem působily vytrženě; teď letí uvnitř plochy, která roste s 
   chat a obě obrazovky by se spárovaly navzájem.
 - **Vybraný řádek se na telefonu nezvýrazňuje** (`selectedChatId` jen ve dvoupanelu): otevíraný
   řádek by se uprostřed růstu přebarvil na `secondaryContainer`.
+- **Cíl letu musí být v hlavičce od PRVNÍHO snímku**, jinak avatar vyletí z levého horního
+  rohu. Hlavička brala avatar i název jen z `ConversationState.info` a to skládá `chatInfo`
+  z řady dotazů do TDLib (`getChat`, téma, čtení, práva, `getSupergroup`…), které občas
+  nestihnou první snímek. Compose let spáruje, až se cíl objeví, a výchozí místo bere z AKTUÁLNÍ
+  polohy zdroje (`obtainBoundsFromLastTarget` → `lastBoundsInSharedTransitionScope`). Řádek se
+  mezitím přeměřuje do celé obrazovky a jeho obsah (`skipToLookaheadSize`) sedí v jeho levém
+  horním rohu — avatar s ním odjel do rohu obrazovky. Neviditelně, protože obsah řádku hned na
+  začátku zmizí; spárovaný prvek se ale kreslí v překryvu, takže se v rohu objevil a doletěl.
+  Stávalo se jen občas, podle toho, jak rychle TDLib odpoví. Hlavička proto do načtení `info`
+  bere název a fotku z paměti seznamu chatů (`ChatRepository.appearanceNow`, synchronně při
+  vzniku ViewModelu; `appearance()` jako flow by první hodnotu vydalo až po kompozici, tedy taky
+  pozdě), viz `headerLook`. Kdo do hlavičky přidá další letící prvek, musí ho mít taky hned.
+  - **Včas spárovaný avatar neletí sám, jede uvnitř kontejneru.** Sdílený prvek uvnitř
+    `sharedBounds`, který se kreslí v překryvu, se kreslí v jeho vrstvě (s jeho škálováním
+    a průhledností), takže se v hlavičce objeví s konverzací. Samostatně (a z rohu) letěl jen
+    pozdě spárovaný avatar, protože to už kontejner v překryvu nebyl.
+  - **Reprodukce a ověření na emulátoru** (`Pixel_10_Pro_Fold` složený): dočasný `delay(1500)`
+    na začátku `chatInfo` a `animator_duration_scale 5` (s `delay(300)` a plnou rychlostí kreslí
+    emulátor na let moc málo snímků), záznam `screenrecord --display-id`. Bez náhledu hlavičky
+    se avatar i název objevily přes stavový řádek vlevo nahoře a doletěly; s ním je hlavička
+    hotová od prvního snímku a s rohem se nic neděje.
 - **Bez páru (řádek odscrollovaný, chat se mezitím přesunul, chat v seznamu vůbec není) se
   konverzace jen prolne** přes seznam. Průhlednost si proto řídí `ChatContainer` sám a podle
   `isMatchFound` volí zpožděné mizení letu, nebo rychlý fade through. Spoléhat na

@@ -877,8 +877,8 @@ class TdlChatRepository(
     override fun muted(chatId: Long): Flow<Boolean?> =
         all.map { it[chatId]?.isMuted }.distinctUntilChanged()
 
-    override fun appearance(chatId: Long): Flow<ChatAppearance?> =
-        all.map { chats -> chats[chatId]?.let { ChatAppearance(it.title, it.avatarFileId, it.kind) } }.distinctUntilChanged()
+    override fun appearance(chatId: Long): Flow<ChatAppearance?> = all.map { it[chatId]?.toAppearance() }.distinctUntilChanged()
+    override fun appearanceNow(chatId: Long): ChatAppearance? = all.value[chatId]?.toAppearance()
 
     /**
      * Počet členů se čte znovu po každém updatu skupiny (čtení je lokální, kromě prvního

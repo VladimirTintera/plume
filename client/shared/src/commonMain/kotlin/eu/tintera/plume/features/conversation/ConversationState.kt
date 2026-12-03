@@ -34,6 +34,7 @@ import eu.tintera.plume.core.telegram.MentionCandidate
 import androidx.lifecycle.ViewModel
 import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.telegram.ChatActivity
+import eu.tintera.plume.core.telegram.ChatAppearance
 import eu.tintera.plume.core.telegram.ChatInfo
 import eu.tintera.plume.core.telegram.ContentAccess
 import eu.tintera.plume.core.navigation.BotStartRequests
@@ -494,14 +495,13 @@ internal fun ConversationState.messagesToView(visibleKeys: Set<Long>): List<Long
         .map { it.id }
 }
 
-/** Otevřený dialog upozornění na blízkost: u které zprávy a jaký poloměr je nastavený teď. */
-data class ProximityAlertPrompt(val messageId: Long, val currentRadius: Int)
-
 /** Odpověď na zprávu [messageId] z chatu [chatTitle] — pruh nad polem ho jmenuje místo tohoto chatu. */
 data class ReplyElsewhere(val messageId: Long, val chatTitle: String?)
 
 data class ConversationState(
     val info: ChatInfo? = null,
+    /** Název a fotka ze seznamu chatů pro hlavičku, než dorazí [info] (viz [headerLook]). */
+    val headerPreview: ChatAppearance? = null,
     /**
      * Smí uživatel tady posílat vlastní emoji (Premium, nebo Uložené zprávy)? Podle toho jde
      * upravit zprávu, která ho obsahuje (`composerEdit`) — jinde by ho server tiše zahodil.

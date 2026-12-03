@@ -407,6 +407,9 @@ interface ChatRepository {
      */
     fun appearance(chatId: Long): Flow<ChatAppearance?>
 
+    /** Totéž co [appearance], ale hned, z paměti seznamu chatů — viz [ChatAppearance]. */
+    fun appearanceNow(chatId: Long): ChatAppearance? = null
+
     /**
      * Počet členů skupiny nebo odběratelů kanálu a kolik členů je právě online, živě — pro
      * podtitul hlavičky konverzace. U soukromého chatu nic, `null`, dokud se počet nezjistí.
@@ -1046,15 +1049,6 @@ sealed interface ChatActivity {
 fun interface DraftRestore {
     suspend fun restore(): Result<Unit>
 }
-
-/** Jak se chat představuje: název, fotka a druh. Mění se za běhu — přejmenování, nová fotka. */
-data class ChatAppearance(
-    val title: String,
-    /** `fileId` malé varianty fotky, nebo `null` bez fotky. */
-    val avatarFileId: Int?,
-    /** Druh chatu — tvar avataru v hlavičce (hodinky). */
-    val kind: ChatKind,
-)
 
 
 /** Fotka ze zprávy pro popis na pozadí: kde je a plná velikost, kterou model dostane. */
