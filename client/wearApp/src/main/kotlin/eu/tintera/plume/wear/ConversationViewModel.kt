@@ -9,7 +9,7 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ConversationRepository
-import eu.tintera.plume.core.telegram.SentMessageUpdate
+import eu.tintera.plume.core.telegram.LiveConversation
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.core.telegram.FileState
@@ -55,28 +55,19 @@ class ConversationViewModel(
     private val speech: SpeechToText,
 ) : ViewModel() {
 
-    var messages by mutableStateOf<List<ChatMessage>?>(null)
-        private set
-    var failed by mutableStateOf(false)
-        private set
+    private val live = LiveConversation(chatId, conversations, pageSize = PAGE, logTag = "WearConversation")
 
-    /** Dočítání starší historie: běží-li zrovna, a jestli už začátek chatu přišel. */
-    var loadingOlder by mutableStateOf(false)
-        private set
-    private var historyEnd = false
+    val messages: List<ChatMessage>? get() = live.messages
+    val failed: Boolean get() = live.failed
+
+    /** Běží dočítání starší historie. */
+    val loadingOlder: Boolean get() = live.loadingOlder
 
     /** Citované zprávy, které v načtené historii nejsou (dočtené z TDLib); `null` = zpráva neexistuje. */
-    var quoted by mutableStateOf<Map<Long, ChatMessage?>>(emptyMap())
-        private set
+    val quoted: Map<Long, ChatMessage?> get() = live.quoted
 
-    /**
-     * Ukazatel „protějšek přečetl až sem" (`lastReadOutboxMessageId` z TDLib): odchozí zprávy
-     * s menším nebo rovným id jsou přečtené. Přečtení není ve zprávě, ale na chatu — proto
-     * zvlášť, ne v [messages]. `null`, dokud ho neznáme: s nulou na začátku ukázala každá
-     * odeslaná zpráva po otevření chatu jednu fajfku a po chvíli dvě.
-     */
-    var lastReadOutboxId by mutableStateOf<Long?>(null)
-        private set
+    /** Do které vlastní zprávy protějšek přečetl; `null`, dokud ho neznáme (viz [LiveConversation]). */
+    val lastReadOutboxId: Long? get() = live.lastReadOutboxId
 
     /**
      * Přepisy hlasovek vyžádané na hodinkách (z telefonu nebo z hodinek), podle id zprávy. Přepis
@@ -98,60 +89,8 @@ class ConversationViewModel(
 
     init {
         viewModelScope.launch {
-            conversations.openChat(chatId)
-            // Nové, upravené, smazané, potvrzené a reakce se odebírají DŘÍV než historie, ať se
-            // nic mezi tím neztratí.
-            launch {
-                conversations.newMessages(chatId).collect { message ->
-                    upsert(message)
-                    if (!message.isOutgoing) conversations.markRead(chatId, listOf(message.id))
-                }
-            }
-            launch {
-                conversations.editedMessages(chatId).collect { edited ->
-                    messages = messages?.map { if (it.id == edited.id) edited else it }
-                }
-            }
-            launch {
-                conversations.deletedMessages(chatId).collect { ids -> messages = messages?.filterNot { it.id in ids } }
-            }
-            launch {
-                // TDLib po potvrzení zprávě změní id: dočasnou je potřeba nahradit, ne aktualizovat.
-                conversations.sentMessageUpdates(chatId).collect { update ->
-                    val (oldId, message) = when (update) {
-                        is SentMessageUpdate.Succeeded -> update.oldMessageId to update.message
-                        is SentMessageUpdate.Failed -> update.oldMessageId to update.message
-                    }
-                    messages = (messages.orEmpty().filterNot { it.id == oldId || it.id == message.id } + message).sortedBy { it.id }
-                }
-            }
-            launch {
-                // Ukazatel jen roste; update i počáteční čtení můžou dorazit v libovolném pořadí.
-                conversations.readOutboxUpdates(chatId).collect { lastReadOutboxId = maxOf(lastReadOutboxId ?: it, it) }
-            }
-            launch {
-                conversations.chatInfo(chatId)
-                    .onSuccess { info -> lastReadOutboxId = maxOf(lastReadOutboxId ?: info.lastReadOutboxMessageId, info.lastReadOutboxMessageId) }
-                    .onFailure { logger.w(it) { "Stav přečtení chatu $chatId se na hodinkách nenačetl." } }
-            }
-            launch {
-                conversations.interactionUpdates(chatId).collect { change ->
-                    messages = messages?.map { if (it.id == change.messageId) it.copy(reactions = change.reactions) else it }
-                }
-            }
-            // Citace odpovědi bere zprávu z načtené historie; co v ní není, dočte jednou z TDLib.
-            launch {
-                snapshotFlow { messages }.collect { loaded -> fetchMissingQuotes(loaded.orEmpty()) }
-            }
-            loadHistory()
-                .onSuccess { loaded ->
-                    messages = (loaded + messages.orEmpty()).distinctBy { it.id }.sortedBy { it.id }
-                    if (loaded.isNotEmpty()) conversations.markRead(chatId, loaded.map { it.id })
-                }
-                .onFailure {
-                    logger.w(it) { "Historie chatu $chatId se na hodinkách nenačetla." }
-                    failed = true
-                }
+            live.subscribe(this)
+            live.loadLatest()
         }
     }
 
@@ -228,51 +167,11 @@ class ConversationViewModel(
     }.onFailure { logger.w(it) { "Přepis zprávy $messageId na hodinkách se nepovedl." } }.getOrNull()
 
     /** Zpráva odeslaná z hodinek (dočasné id) nebo nově příchozí, na své místo podle id. */
-    fun upsert(message: ChatMessage) {
-        messages = (messages.orEmpty().filterNot { it.id == message.id } + message).sortedBy { it.id }
-    }
+    fun upsert(message: ChatMessage) = live.upsert(message)
 
-    /** Dočte [PAGE] starších zpráv od nejstarší načtené; prázdná stránka = začátek chatu. */
+    /** Dočte starší zprávy od nejstarší načtené; prázdná stránka = začátek chatu. */
     fun loadOlder() {
-        val oldest = messages?.firstOrNull { it.sendState == null }?.id ?: return
-        if (loadingOlder || historyEnd) return
-        loadingOlder = true
-        viewModelScope.launch {
-            loadHistory(fromMessageId = oldest)
-                .onSuccess { older ->
-                    if (older.isEmpty()) historyEnd = true
-                    messages = (older + messages.orEmpty()).distinctBy { it.id }.sortedBy { it.id }
-                }
-                .onFailure { logger.w(it) { "Starší historie chatu $chatId se na hodinkách nenačetla." } }
-            loadingOlder = false
-        }
-    }
-
-    private suspend fun fetchMissingQuotes(loaded: List<ChatMessage>) {
-        val missing = loaded.mapNotNull { it.replyToMessageId }
-            .filter { id -> id !in quoted && loaded.none { it.id == id } }
-            .distinct()
-        if (missing.isEmpty()) return
-        quoted = quoted + missing.associateWith { id -> conversations.message(chatId, id).getOrNull() }
-    }
-
-    /**
-     * [PAGE] zpráv starších než [fromMessageId] (0 = nejnovější). `getChatHistory` vrací TDLib často
-     * jen to, co má v lokální databázi (klidně jednu zprávu), takže se dočítá od nejstarší, dokud
-     * stránka není plná nebo historie neskončí.
-     */
-    private suspend fun loadHistory(fromMessageId: Long = 0L): Result<List<ChatMessage>> = runCatching {
-        val loaded = mutableListOf<ChatMessage>()
-        var from = fromMessageId
-        repeat(3) {
-            if (loaded.size >= PAGE) return@runCatching loaded
-            val page = conversations.history(chatId, fromMessageId = from, limit = PAGE - loaded.size).getOrThrow()
-                .filterNot { message -> loaded.any { it.id == message.id } }
-            if (page.isEmpty()) return@runCatching loaded
-            loaded += page
-            from = loaded.minOf { it.id }
-        }
-        loaded
+        viewModelScope.launch { live.loadOlder() }
     }
 
     // Zavření v aplikačním scope: viewModelScope je v tu chvíli už zrušený.
