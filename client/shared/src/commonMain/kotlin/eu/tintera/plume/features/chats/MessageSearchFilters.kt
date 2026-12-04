@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.ExpandArrow
 import eu.tintera.plume.resources.common_close
 import eu.tintera.plume.resources.close_24dp
 import eu.tintera.plume.resources.search_filter_community
@@ -9,7 +10,6 @@ import eu.tintera.plume.core.ui.menuGroupShape
 import eu.tintera.plume.core.ui.menuScroll
 import eu.tintera.plume.core.ui.MenuColors
 import eu.tintera.plume.core.ui.horizontalScrollWithWheel
-import androidx.compose.material3.MaterialTheme
 import eu.tintera.plume.core.ui.MenuPopupProperties
 import eu.tintera.plume.resources.search_filter_choose_content
 import eu.tintera.plume.resources.search_content_music
@@ -22,14 +22,12 @@ import eu.tintera.plume.core.telegram.SearchContent
 import eu.tintera.plume.resources.search_filter_choose_period
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,7 +66,6 @@ import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.resources.date_short
-import eu.tintera.plume.resources.expand_more_24dp
 import eu.tintera.plume.resources.search_filter_apply
 import eu.tintera.plume.resources.search_filter_channels
 import eu.tintera.plume.resources.search_filter_custom
@@ -169,42 +166,16 @@ internal fun MessageSearchFilters(filter: MessageSearchFilter, onChange: (Messag
         ContentFilterButton(filter = filter, onChange = onChange)
 
         val active = filter.period != null
-        val rotation by animateFloatAsState(if (periodMenu) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "period-chevron")
         Box {
-            SplitButtonLayout(
-                leadingButton = {
-                    SplitButtonDefaults.LeadingButton(
-                        onClick = { onChange(filter.copy(period = if (active) null else lastPeriod)) },
-                        colors = if (active) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
-                        contentPadding = PaddingValues(start = BUTTON_PADDING, end = BUTTON_PADDING / 2),
-                        // Čtečka obrazovky má slyšet, jestli období platí — plnou barvu nevidí.
-                        modifier = Modifier.semantics { selected = active },
-                    ) {
-                        AnimatedVisibility(visible = active) {
-                            Icon(
-                                painterResource(Res.drawable.check_24dp),
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = ButtonDefaults.IconSpacing).size(ButtonDefaults.IconSize),
-                            )
-                        }
-                        // Krátce („Týden"), plné znění je v nabídce: s „Poslední týden" se řádek
-                        // v češtině nevešel a šipka nabídky skončila za okrajem.
-                        Text(lastPeriod.shortLabel())
-                    }
-                },
-                trailingButton = {
-                    SplitButtonDefaults.TrailingButton(
-                        checked = periodMenu,
-                        onCheckedChange = { periodMenu = it },
-                        colors = if (active) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
-                    ) {
-                        Icon(
-                            painterResource(Res.drawable.expand_more_24dp),
-                            contentDescription = stringResource(Res.string.search_filter_choose_period),
-                            modifier = Modifier.size(SplitButtonDefaults.TrailingIconSize).graphicsLayer { rotationZ = rotation },
-                        )
-                    }
-                },
+            FilterSplitButton(
+                active = active,
+                // Krátce („Týden"), plné znění je v nabídce: s „Poslední týden" se řádek
+                // v češtině nevešel a šipka nabídky skončila za okrajem.
+                label = lastPeriod.shortLabel(),
+                onToggle = { onChange(filter.copy(period = if (active) null else lastPeriod)) },
+                menuOpen = periodMenu,
+                onMenuOpenChange = { periodMenu = it },
+                menuDescription = stringResource(Res.string.search_filter_choose_period),
             )
             /*
              * Expressive menu: vybrané období je zaškrtnuté. Předvolby a vlastní rozsah jsou dvě
@@ -283,39 +254,14 @@ private fun ContentFilterButton(filter: MessageSearchFilter, onChange: (MessageS
     var last by remember { mutableStateOf(SearchContent.Photos) }
     filter.content?.let { if (it != last) last = it }
     val active = filter.content != null
-    val rotation by animateFloatAsState(if (menu) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "content-chevron")
     Box {
-        SplitButtonLayout(
-            leadingButton = {
-                SplitButtonDefaults.LeadingButton(
-                    onClick = { onChange(filter.copy(content = if (active) null else last)) },
-                    colors = if (active) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
-                    contentPadding = PaddingValues(start = BUTTON_PADDING, end = BUTTON_PADDING / 2),
-                    modifier = Modifier.semantics { selected = active },
-                ) {
-                    AnimatedVisibility(visible = active) {
-                        Icon(
-                            painterResource(Res.drawable.check_24dp),
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = ButtonDefaults.IconSpacing).size(ButtonDefaults.IconSize),
-                        )
-                    }
-                    Text(stringResource(last.label))
-                }
-            },
-            trailingButton = {
-                SplitButtonDefaults.TrailingButton(
-                    checked = menu,
-                    onCheckedChange = { menu = it },
-                    colors = if (active) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
-                ) {
-                    Icon(
-                        painterResource(Res.drawable.expand_more_24dp),
-                        contentDescription = stringResource(Res.string.search_filter_choose_content),
-                        modifier = Modifier.size(SplitButtonDefaults.TrailingIconSize).graphicsLayer { rotationZ = rotation },
-                    )
-                }
-            },
+        FilterSplitButton(
+            active = active,
+            label = stringResource(last.label),
+            onToggle = { onChange(filter.copy(content = if (active) null else last)) },
+            menuOpen = menu,
+            onMenuOpenChange = { menu = it },
+            menuDescription = stringResource(Res.string.search_filter_choose_content),
         )
         DropdownMenuPopup(modifier = Modifier.menuScroll(), expanded = menu, onDismissRequest = { menu = false }, properties = MenuPopupProperties) {
             MenuColors {
@@ -441,3 +387,50 @@ private val PERIODS: List<Pair<SearchPeriod, StringResource>> = listOf(
     SearchPeriod.Month to Res.string.search_filter_month,
     SearchPeriod.Year to Res.string.search_filter_year,
 )
+
+/**
+ * Filtr jako split button: levá část ho zapne a vypne (zapnutý má plnou barvu a fajfku, čtečka
+ * slyší „vybráno"), šipka vpravo otevře nabídku s volbami. Nabídku kreslí volající — období
+ * a druh obsahu mají jiné volby.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FilterSplitButton(
+    active: Boolean,
+    label: String,
+    onToggle: () -> Unit,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
+    menuDescription: String,
+) {
+    val colors = if (active) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors()
+    SplitButtonLayout(
+        leadingButton = {
+            SplitButtonDefaults.LeadingButton(
+                onClick = onToggle,
+                colors = colors,
+                contentPadding = PaddingValues(start = BUTTON_PADDING, end = BUTTON_PADDING / 2),
+                // Čtečka obrazovky má slyšet, jestli filtr platí — plnou barvu nevidí.
+                modifier = Modifier.semantics { selected = active },
+            ) {
+                AnimatedVisibility(visible = active) {
+                    Icon(
+                        painterResource(Res.drawable.check_24dp),
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = ButtonDefaults.IconSpacing).size(ButtonDefaults.IconSize),
+                    )
+                }
+                Text(label)
+            }
+        },
+        trailingButton = {
+            SplitButtonDefaults.TrailingButton(checked = menuOpen, onCheckedChange = onMenuOpenChange, colors = colors) {
+                ExpandArrow(
+                    expanded = menuOpen,
+                    contentDescription = menuDescription,
+                    modifier = Modifier.size(SplitButtonDefaults.TrailingIconSize),
+                )
+            }
+        },
+    )
+}

@@ -1,23 +1,18 @@
 package eu.tintera.plume.features.conversation
 
-import androidx.compose.animation.core.animateFloatAsState
+import eu.tintera.plume.core.ui.ExpandArrow
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.conversation_send_options
-import eu.tintera.plume.resources.expand_more_24dp
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -45,21 +40,16 @@ internal fun SendSplitButton(
         Button(onClick = onSend, enabled = enabled, shapes = ButtonDefaults.shapes(), modifier = modifier) { Text(label) }
         return
     }
-    val rotation by animateFloatAsState(
-        targetValue = if (menuOpen) 180f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "send-options-chevron",
-    )
     SplitButtonLayout(
         leadingButton = {
             SplitButtonDefaults.LeadingButton(onClick = onSend, enabled = enabled) { Text(label) }
         },
         trailingButton = {
             SplitButtonDefaults.TrailingButton(checked = menuOpen, onCheckedChange = onMenuOpenChange, enabled = enabled) {
-                Icon(
-                    painterResource(Res.drawable.expand_more_24dp),
+                ExpandArrow(
+                    expanded = menuOpen,
                     contentDescription = stringResource(Res.string.conversation_send_options),
-                    modifier = Modifier.size(SplitButtonDefaults.TrailingIconSize).graphicsLayer { rotationZ = rotation },
+                    modifier = Modifier.size(SplitButtonDefaults.TrailingIconSize),
                 )
             }
         },

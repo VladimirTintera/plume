@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.ExpandArrow
 import eu.tintera.plume.core.ui.menuGroupShape
 import eu.tintera.plume.core.ui.menuScroll
 import eu.tintera.plume.core.ui.MenuColors
@@ -52,7 +53,6 @@ import eu.tintera.plume.resources.event_log_empty
 import eu.tintera.plume.resources.event_log_empty_help
 import eu.tintera.plume.resources.event_log_title
 import eu.tintera.plume.resources.history_24dp
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -69,7 +69,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.graphicsLayer
 import eu.tintera.plume.core.telegram.ChatLogCategory
 import eu.tintera.plume.core.telegram.ChatLogFilter
 import eu.tintera.plume.core.telegram.SenderInfo
@@ -93,7 +92,6 @@ import eu.tintera.plume.resources.event_log_filter_video_chats
 import eu.tintera.plume.resources.event_log_nothing_found
 import eu.tintera.plume.resources.event_log_nothing_found_help
 import eu.tintera.plume.resources.event_log_search
-import eu.tintera.plume.resources.expand_more_24dp
 import eu.tintera.plume.resources.person_24dp
 import eu.tintera.plume.resources.search_24dp
 import org.jetbrains.compose.resources.StringResource
@@ -232,7 +230,6 @@ private fun AuthorChip(
 ) {
     var menu by remember { mutableStateOf(false) }
     val chosen = filter.userIds
-    val rotation by animateFloatAsState(if (menu) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "author-chevron")
     Box {
         FilterChip(
             selected = chosen.isNotEmpty(),
@@ -257,10 +254,10 @@ private fun AuthorChip(
                 )
             },
             trailingIcon = {
-                Icon(
-                    painterResource(Res.drawable.expand_more_24dp),
+                ExpandArrow(
+                    expanded = menu,
                     contentDescription = stringResource(Res.string.event_log_filter_choose_author),
-                    modifier = Modifier.size(FilterChipDefaults.IconSize).graphicsLayer { rotationZ = rotation },
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
                 )
             },
             shapes = FilterChipDefaults.shapes(),

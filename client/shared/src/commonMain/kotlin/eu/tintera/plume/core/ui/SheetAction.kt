@@ -1,5 +1,16 @@
 package eu.tintera.plume.core.ui
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.ShapeDefaults
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.layout.Row
@@ -80,3 +91,37 @@ fun sheetActionShape(index: Int, count: Int) = RoundedCornerShape(
 
 private val SHEET_GROUP_CORNER = GROUP_CORNER
 private val SHEET_INNER_CORNER = INNER_CORNER
+
+/**
+ * Řádek sheetu, který na místě rozbalí své varianty ([content]): doby ztlumení, časy odložení,
+ * seznam složek. Varianty patří k položce nad nimi, proto ne další sheet — nabídka pod prstem
+ * zůstane stejná. Šipka vpravo se při rozbalení otočí ([ExpandArrow]); rozbalení přežije otočení
+ * displeje. Varianty kreslí volající, obvykle [SheetActionRow] bez ikony na ploše
+ * `surfaceContainer` (o stupeň níž).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ExpandableSheetAction(
+    icon: DrawableResource,
+    label: String,
+    shape: CornerBasedShape = ShapeDefaults.ExtraSmall,
+    content: @Composable () -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    SheetActionRow(
+        icon = icon,
+        label = label,
+        shape = shape,
+        onClick = { expanded = !expanded },
+        trailing = { ExpandArrow(expanded, Modifier.size(20.dp)) },
+    )
+    AnimatedVisibility(
+        visible = expanded,
+        enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
+            fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+        exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) +
+            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+    ) {
+        content()
+    }
+}

@@ -1,6 +1,5 @@
 package eu.tintera.plume.core.ui
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,12 +28,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.check_24dp
-import eu.tintera.plume.resources.expand_more_24dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -66,22 +63,13 @@ fun <T> ChoiceRow(
     enabled: Boolean = true,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val rotation by animateFloatAsState(
-        targetValue = if (open) 180f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "choice-arrow",
-    )
     Box(modifier.highlightAnchor(headline)) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = icon?.let { { Icon(painterResource(it), contentDescription = null) } },
             supportingContent = { Text(label(selected)) },
             trailingContent = {
-                Icon(
-                    painterResource(Res.drawable.expand_more_24dp),
-                    contentDescription = null,
-                    modifier = Modifier.graphicsLayer { rotationZ = rotation },
-                )
+                ExpandArrow(open)
             },
             modifier = Modifier.clickable(enabled = enabled, role = Role.DropdownList) { open = true },
         ) { Text(headline) }

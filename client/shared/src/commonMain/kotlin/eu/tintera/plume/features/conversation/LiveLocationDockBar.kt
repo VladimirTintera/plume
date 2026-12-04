@@ -1,8 +1,8 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.ui.ExpandArrow
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -46,7 +45,6 @@ import eu.tintera.plume.features.conversation.items.liveSharingText
 import eu.tintera.plume.features.conversation.items.proximityAlertLabel
 import eu.tintera.plume.features.conversation.items.rememberLiveSharing
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.expand_more_24dp
 import eu.tintera.plume.resources.location_dock_collapse
 import eu.tintera.plume.resources.location_dock_expand
 import eu.tintera.plume.resources.location_dock_many_sharing
@@ -109,7 +107,6 @@ internal fun LiveLocationDockBar(
     } else {
         liveSharingText(firstLocation, rememberLiveSharing(firstLocation))
     }
-    val chevron by animateFloatAsState(if (expanded) 180f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "dock-chevron")
     val toggleLabel = stringResource(if (expanded) Res.string.location_dock_collapse else Res.string.location_dock_expand)
 
     Box(modifier.dockReveal(reveal)) {
@@ -150,11 +147,7 @@ internal fun LiveLocationDockBar(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Icon(
-                        painterResource(Res.drawable.expand_more_24dp),
-                        contentDescription = null,
-                        modifier = Modifier.graphicsLayer { rotationZ = chevron },
-                    )
+                    ExpandArrow(expanded)
                 }
                 AnimatedVisibility(
                     visible = expanded,
