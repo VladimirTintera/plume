@@ -21,6 +21,7 @@ import dev.g000sha256.tdl.dto.MessageSenderUser
 import dev.g000sha256.tdl.dto.ReportStoryResultOk
 import dev.g000sha256.tdl.dto.ReportStoryResultOptionRequired
 import dev.g000sha256.tdl.dto.ReportStoryResultTextRequired
+import dev.g000sha256.tdl.dto.Story
 import dev.g000sha256.tdl.dto.StoryInteraction
 import dev.g000sha256.tdl.dto.StoryInteractionTypeForward
 import dev.g000sha256.tdl.dto.StoryInteractionTypeRepost
@@ -53,7 +54,6 @@ import dev.g000sha256.tdl.toResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -424,16 +424,7 @@ class TdlStoryRepository(
     override suspend fun profileStories(chatId: Long, fromStoryId: Int): Result<ProfileStoriesPage> =
         client.getChatPostedToChatPageStories(chatId = chatId, fromStoryId = fromStoryId, limit = PROFILE_PAGE).toResult()
             .onFailure { logger.w(it) { "getChatPostedToChatPageStories $chatId" } }
-            .map { page ->
-                ProfileStoriesPage(
-                    stories = page.stories.map { story ->
-                        MessageStory(storyPosterChatId = chatId, storyId = story.id, viaMention = false)
-                            .toMedia(story) { id -> _active.value[id]?.title ?: client.getChat(chatId = id).toResult().getOrNull()?.title }
-                    },
-                    totalCount = page.totalCount,
-                    pinnedIds = page.pinnedStoryIds.toSet(),
-                )
-            }
+            .map { page -> storiesPage(chatId, page.stories, page.totalCount, page.pinnedStoryIds) }
 
     override suspend fun author(chatId: Long): ActiveStories? {
         _active.value[chatId]?.let { return it }
@@ -478,17 +469,8 @@ class TdlStoryRepository(
     override suspend fun albumStories(chatId: Long, albumId: Int, offset: Int): Result<ProfileStoriesPage> =
         client.getStoryAlbumStories(chatId = chatId, storyAlbumId = albumId, offset = offset, limit = PROFILE_PAGE).toResult()
             .onFailure { logger.w(it) { "getStoryAlbumStories $chatId/$albumId" } }
-            .map { page ->
-                ProfileStoriesPage(
-                    stories = page.stories.map { story ->
-                        MessageStory(storyPosterChatId = chatId, storyId = story.id, viaMention = false)
-                            .toMedia(story) { id -> _active.value[id]?.title ?: client.getChat(chatId = id).toResult().getOrNull()?.title }
-                    },
-                    totalCount = page.totalCount,
-                    // Připnuté má jen profil, ne album.
-                    pinnedIds = emptySet(),
-                )
-            }
+            // Připnuté má jen profil, ne album.
+            .map { page -> storiesPage(chatId, page.stories, page.totalCount, pinned = null) }
 
     override suspend fun createAlbum(posterChatId: Long, name: String, storyIds: List<Int>): Result<StoryAlbum> =
         client.createStoryAlbum(storyPosterChatId = posterChatId, name = name, storyIds = storyIds.toIntArray()).toResult()
@@ -553,16 +535,20 @@ class TdlStoryRepository(
     override suspend fun archivedStories(chatId: Long, fromStoryId: Int): Result<ProfileStoriesPage> =
         client.getChatArchivedStories(chatId = chatId, fromStoryId = fromStoryId, limit = PROFILE_PAGE).toResult()
             .onFailure { logger.w(it) { "getChatArchivedStories $chatId" } }
-            .map { page ->
-                ProfileStoriesPage(
-                    stories = page.stories.map { story ->
-                        MessageStory(storyPosterChatId = chatId, storyId = story.id, viaMention = false)
-                            .toMedia(story) { id -> _active.value[id]?.title ?: client.getChat(chatId = id).toResult().getOrNull()?.title }
-                    },
-                    totalCount = page.totalCount,
-                    pinnedIds = page.pinnedStoryIds.toSet(),
-                )
-            }
+            .map { page -> storiesPage(chatId, page.stories, page.totalCount, page.pinnedStoryIds) }
+
+    /**
+     * Stránka příběhů z profilu, archivu nebo alba jako média, s pořadím od serveru. Autora sdílení
+     * bere z aktivních příběhů, a když tam není, dočte chat. [pinned] jen profil a archiv.
+     */
+    private suspend fun storiesPage(chatId: Long, stories: Array<Story>, totalCount: Int, pinned: IntArray?) = ProfileStoriesPage(
+        stories = stories.map { story ->
+            MessageStory(storyPosterChatId = chatId, storyId = story.id, viaMention = false)
+                .toMedia(story) { id -> _active.value[id]?.title ?: client.getChat(chatId = id).toResult().getOrNull()?.title }
+        },
+        totalCount = totalCount,
+        pinnedIds = pinned?.toSet().orEmpty(),
+    )
 
     override suspend fun editCaption(posterChatId: Long, storyId: Int, caption: String): Result<Unit> =
         client.editStory(

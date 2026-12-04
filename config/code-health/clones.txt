@@ -4,8 +4,6 @@ client/core/src/androidMain/kotlin/eu/tintera/plume/core/calls/CallSideChannel.a
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/SavedTopics.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/PinnedReorder.kt 218
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 270
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 290
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlLiveStoryRepository.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlVideoChatRepository.kt 398
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStoryRepository.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStoryRepository.kt 424
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ThreadDrafts.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TopicDrafts.kt 200
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/ui/TimeFormat.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/ui/TimeFormat.kt 266
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/settings/AppSettings.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/core/settings/AppSettings.kt 302

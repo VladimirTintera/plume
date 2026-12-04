@@ -9,7 +9,7 @@ client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatReposito
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 5069
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlProfileRepository.kt 1568
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStickerRepository.kt 752
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStoryRepository.kt 628
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStoryRepository.kt 614
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlTelegramSession.kt 773
 client/shared/src/androidMain/kotlin/eu/tintera/plume/core/notifications/NotificationPresenter.android.kt 1141
 client/shared/src/androidMain/kotlin/eu/tintera/plume/core/ui/AttachmentPicker.android.kt 717
