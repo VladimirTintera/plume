@@ -314,6 +314,8 @@ Nastavení → Obecné → Složky chatů (`ChatFoldersScreen`, `ChatFolderEditS
   samo — ověřeno: Notifikátor ze „Boti" ven a zpátky.
 - **„Přidat do složky" nabízí složky, ve kterých chat je, a ty, kam jde přidat**
   (`getChatListsToAddChat`), zaškrtávátkem a přímo v nabídce (rozbalení jako doby ztlumení).
+  Ztlumení, odložení i složky rozbaluje `ExpandableSheetAction` (`core/ui/SheetAction.kt`) se
+  šipkou `ExpandArrow`; dřív byl tentýž řádek se stavem, natočením šipky a animací v sheetu třikrát.
   Členství se čte až při otevření nabídky, přepnutí se ukáže hned a při chybě vrátí.
 - **Pořadí se mění tažením za úchyt** (`DragReorder`) a server dostane nové pořadí až po
   PUŠTĚNÍ (`snapshotFlow { draggedKey }` → `reorderChatFolders`), ne po každé výměně. „Všechny

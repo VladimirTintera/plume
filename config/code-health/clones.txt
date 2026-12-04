@@ -18,9 +18,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatinsights/ChatI
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatinsights/ChatInsightsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/PostStatisticsScreen.kt 274
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatlabels/ChatLabelsSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/TextShortcutsScreen.kt 222
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AddBotToGroup.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forward/ReplyElsewhereScreen.kt 212
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt 660
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/NewContactScreen.kt 260
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearchFilters.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearchFilters.kt 578
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/NewChatScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/AddMembersScreen.kt 242
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesViewModel.kt 392
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/BotCommandsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/HashtagSuggestionsPanel.kt 202

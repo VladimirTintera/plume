@@ -1,12 +1,10 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.ExpandArrow
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.highlightAnchor
-import eu.tintera.plume.resources.expand_more_24dp
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.animation.core.animateFloatAsState
 import eu.tintera.plume.core.ui.ChoiceMenu
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -333,11 +331,6 @@ private fun AccountTtlRow(state: AccountPrivacyState, onSelect: (Int) -> Unit) {
     val days = state.accountTtlDays
     val haptics = LocalHapticFeedback.current
     var open by rememberSaveable { mutableStateOf(false) }
-    val rotation by animateFloatAsState(
-        targetValue = if (open) 180f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "ttl-arrow",
-    )
     Box(Modifier.highlightAnchor(stringResource(Res.string.privacy_account_ttl))) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -355,11 +348,7 @@ private fun AccountTtlRow(state: AccountPrivacyState, onSelect: (Int) -> Unit) {
                 else -> null
             },
             trailingContent = {
-                Icon(
-                    painterResource(Res.drawable.expand_more_24dp),
-                    contentDescription = null,
-                    modifier = Modifier.graphicsLayer { rotationZ = rotation },
-                )
+                ExpandArrow(open)
             },
             modifier = Modifier.clickable(enabled = days != null, role = Role.DropdownList) { open = true },
         ) { Text(stringResource(Res.string.privacy_account_ttl)) }

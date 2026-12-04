@@ -146,6 +146,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 - `embeddedMediaPickerAvailable` — Výběr fotek kreslený UVNITŘ aplikace, ne jako odchod do systémové obrazovky.
 - `rememberEmbeddedMediaSelection`
 
+### ExpandArrow.kt
+
+- `ExpandArrow` — Šipka u rozbalovacího prvku (řádek s nabídkou, split button, rozbalovací řádek sheetu): při [expanded] se otočí o 180° pružinou z `MotionScheme`. Dřív si ji osm míst počítalo samo. [animationSpec] jen tam, kde překmit šipky ruší (pruh…
+
 ### ExpandedSheet.kt
 
 - `rememberExpandedSheetState` — Stav modálního sheetu, který se otevírá **rovnou celý** — do výšky obsahu, u vyššího obsahu přes celou obrazovku. Žádný sheet v aplikaci se neotevírá napůl; hlídá to `verifyExpandedSheets` (každý `ModalBottomSheet` dostane stav odsud).
@@ -437,6 +441,7 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 ### SheetAction.kt
 
+- `ExpandableSheetAction` — Řádek sheetu, který na místě rozbalí své varianty ([content]): doby ztlumení, časy odložení, seznam složek. Varianty patří k položce nad nimi, proto ne další sheet — nabídka pod prstem zůstane stejná. Šipka vpravo se při rozbalení otočí…
 - `SheetActionRow` — Řádek nabídky v bottom sheetu — akce nad chatem v seznamu i nad členem skupiny.
 
 ### SheetTitle.kt

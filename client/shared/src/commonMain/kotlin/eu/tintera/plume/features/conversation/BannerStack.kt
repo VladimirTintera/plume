@@ -1,7 +1,7 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.ui.ExpandArrow
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,7 +27,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
@@ -40,8 +38,6 @@ import eu.tintera.plume.core.ui.groupPress
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.conversation_banners_less
 import eu.tintera.plume.resources.conversation_banners_more
-import eu.tintera.plume.resources.expand_more_24dp
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -153,10 +149,6 @@ private fun BannerSegment(first: Boolean, last: Boolean, glass: Modifier, conten
 /** Řádek „Ještě N dalších" / „Sbalit" na konci stohu. */
 @Composable
 private fun BannerStackToggle(hidden: Int, expanded: Boolean, onExpandedChange: (Boolean) -> Unit) {
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-    )
     Row(
         Modifier
             .fillMaxWidth()
@@ -176,11 +168,11 @@ private fun BannerStackToggle(hidden: Int, expanded: Boolean, onExpandedChange: 
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
         )
-        Icon(
-            painterResource(Res.drawable.expand_more_24dp),
-            contentDescription = null,
+        ExpandArrow(
+            expanded = expanded,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp).rotate(rotation),
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            modifier = Modifier.size(20.dp),
         )
     }
 }

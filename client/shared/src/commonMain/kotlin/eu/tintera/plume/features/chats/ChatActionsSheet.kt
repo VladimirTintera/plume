@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.ExpandableSheetAction
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.resources.add_to_home_screen_24dp
 import eu.tintera.plume.resources.chat_add_to_home_screen
@@ -41,7 +42,6 @@ import eu.tintera.plume.core.ui.SheetActionRow
 import eu.tintera.plume.ui.components.chatTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,7 +52,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.ChatSponsor
@@ -246,32 +245,7 @@ fun ChatActionsSheet(
                      * položky a nabídka pod prstem zůstane stejná. Dřív „Ztlumit" znamenalo navždy,
                      * a na hodinu šlo chat ztlumit jen z notifikace.
                      */
-                    var expanded by rememberSaveable { mutableStateOf(false) }
-                    val rotation by animateFloatAsState(
-                        targetValue = if (expanded) 180f else 0f,
-                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                        label = "mute-expand",
-                    )
-                    SheetActionRow(
-                        icon = Res.drawable.notifications_off_24dp,
-                        label = stringResource(Res.string.chats_action_mute),
-                        shape = ShapeDefaults.ExtraSmall,
-                        onClick = { expanded = !expanded },
-                        trailing = {
-                            Icon(
-                                painterResource(Res.drawable.expand_more_24dp),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rotation },
-                            )
-                        },
-                    )
-                    AnimatedVisibility(
-                        visible = expanded,
-                        enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
-                            fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                        exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) +
-                            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
-                    ) {
+                    ExpandableSheetAction(icon = Res.drawable.notifications_off_24dp, label = stringResource(Res.string.chats_action_mute)) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             MUTE_OPTIONS.forEach { (label, duration) ->
                                 SheetActionRow(
@@ -470,32 +444,7 @@ internal val MUTE_OPTIONS: List<Pair<StringResource, Duration?>> = listOf(
  */
 @Composable
 private fun SnoozeChoices(onSnooze: (SnoozeOption) -> Unit) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "snooze-expand",
-    )
-    SheetActionRow(
-        icon = Res.drawable.snooze_24dp,
-        label = stringResource(Res.string.chats_action_snooze),
-        shape = ShapeDefaults.ExtraSmall,
-        onClick = { expanded = !expanded },
-        trailing = {
-            Icon(
-                painterResource(Res.drawable.expand_more_24dp),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rotation },
-            )
-        },
-    )
-    AnimatedVisibility(
-        visible = expanded,
-        enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
-            fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-        exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) +
-            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
-    ) {
+    ExpandableSheetAction(icon = Res.drawable.snooze_24dp, label = stringResource(Res.string.chats_action_snooze)) {
         SnoozeOptionRows(
             onSnooze = onSnooze,
             // Tónovaná plocha o stupeň níž: varianty patří k položce nad nimi.
@@ -614,32 +563,7 @@ data class FolderChoice(val id: Int, val title: String, val member: Boolean)
  */
 @Composable
 private fun FolderChoices(folders: List<FolderChoice>, onToggle: (Int) -> Unit) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "folders-expand",
-    )
-    SheetActionRow(
-        icon = Res.drawable.folder_24dp,
-        label = stringResource(Res.string.chat_action_folders),
-        shape = ShapeDefaults.ExtraSmall,
-        onClick = { expanded = !expanded },
-        trailing = {
-            Icon(
-                painterResource(Res.drawable.expand_more_24dp),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rotation },
-            )
-        },
-    )
-    AnimatedVisibility(
-        visible = expanded,
-        enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
-            fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-        exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) +
-            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
-    ) {
+    ExpandableSheetAction(icon = Res.drawable.folder_24dp, label = stringResource(Res.string.chat_action_folders)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             folders.forEach { folder ->
                 SheetActionRow(

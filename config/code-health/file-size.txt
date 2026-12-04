@@ -19,7 +19,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/core/settings/AppSettings.k
 client/shared/src/commonMain/kotlin/eu/tintera/plume/di/AppModule.kt 1073
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt 1301
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/calls/CallOverlay.kt 1103
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt 728
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt 652
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt 1472
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt 863
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchBar.kt 1371
@@ -55,7 +55,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatSc
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatViewModel.kt 885
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt 901
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/SharedMediaTabs.kt 1163
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt 621
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt 610
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolderEditScreen.kt 772
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OnDeviceAiSettings.kt 1083
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatScreen.kt 1150

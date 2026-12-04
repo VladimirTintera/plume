@@ -1856,6 +1856,9 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   zbytek kopie mezi `DirectTopicsScreen` a `SavedTopicsScreen` v `clones.txt`. ~~Režim
   uspořádání~~ (připnuté chaty a témata, hudba v profilu, alba a příběhy v albu) stojí na
   `core/ui/ReorderList.kt` (`reorderItems`, `rememberPinnedReorderDrag`, `rememberLocalReorder`).
+- ~~**Rozbalovací šipka**~~ je `ExpandArrow` (osm míst), rozbalovací řádek sheetu
+  `ExpandableSheetAction` (ztlumení, odložení, složky) a filtry hledání zpráv sdílejí
+  `FilterSplitButton`.
 - ~~**Nabídka ⋮ v horní liště**~~ je `OverflowMenuButton` v `core/ui` (14 kopií). Reklama ve videu
   (`VideoAdMenu`) drží stav otevření venku záměrně a zůstala.
 - **Odznaky počtu v nabídce účtu** (`AccountMenu`: archiv, koncepty, záložky) mají ztlumenou

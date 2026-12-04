@@ -24,7 +24,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/calls/CallOverlay.kt CallScreen 327
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AccountMenu.kt AccountMenu 194
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ArchiveScreen.kt ArchiveScreen 156
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt ChatActionsSheet 243
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt ChatActionsSheet 218
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt ChatActionsHost 156
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt ChatListContent 210
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt ChatListScreen 468
@@ -36,7 +36,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchSc
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CollapsedChatList.kt CollapsedChatList 124
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt CreateChatScreen 148
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/DraftsSheet.kt DraftsSheet 120
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearchFilters.kt MessageSearchFilters 145
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearchFilters.kt MessageSearchFilters 120
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityScreen.kt CommunityScreen 171
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/AttachmentModeSheet.kt AttachmentModeSheet 162
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/AudioContent.kt AudioContent 101
