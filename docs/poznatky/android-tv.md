@@ -153,7 +153,10 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
 - **Při procházení záložek si seznam fokus nebere** (`takeFocus`): přenastavování fokusu výš
   by ho při každém přepnutí složky (záložka se vybírá už zaostřením) vytáhlo ze záložek dolů.
 - **Konverzace je stav v kompozici, ne ViewModel** (`ConversationState`): ViewModel by žil
-  v úložišti aktivity i po zavření chatu a `closeChat` by TDLib nikdy nedostala. Zprávy jsou
+  v úložišti aktivity i po zavření chatu a `closeChat` by TDLib nikdy nedostala. **Zprávy, odběry,
+  dočítání starší historie a citace jsou `LiveConversation` z `:client:core`**, sdílená
+  s hodinkami (byla to kopie o 470 tokenech); televizní obal přidává jen okno uprostřed historie,
+  klíče položek a akce nad zprávou. Zprávy jsou
   zaostřitelné jednotlivě (`focusable` s rámečkem), seznam je obrácený (nejnovější dole)
   a starší historie se dočítá, když se fokus blíží horní hraně. Předěl dne je nezaostřitelný
   — šipka ho přeskočí. **Zpráva vyšší než obrazovka** se šipkou napřed odroluje (viz „Dlouhé
@@ -863,7 +866,8 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   novější zprávy, když hraje nejnovější načtená (okno uprostřed historie po skoku).
 - **Dočítá se ve scope obrazovky, ne efektu.** Efekt (`LaunchedEffect(playingMessage, posts)`)
   se s dalším videem ruší, a zrušené `loadOlder` uprostřed čtení by v `ConversationState`
-  nechalo `loadingOlder = true` — feed by se už nikdy nedočetl, ani šipkami.
+  nechalo `loadingOlder = true` — feed by se už nikdy nedočetl, ani šipkami. (Od přesunu do
+  `LiveConversation` vrací příznak `finally`, scope obrazovky zůstává jako pojistka.)
 - **Zpět z přehrávače stojí na příspěvku (zprávě) POSLEDNÍHO přehraného videa**, ne tam, odkud
   se pouštělo. Během přehrávání se na něj přesouvá cíl fokusu (`focusTarget`), otevřený detail
   příspěvku se přepne na jeho příspěvek; po zavření se k němu mřížka (seznam) dosune, je-li mimo

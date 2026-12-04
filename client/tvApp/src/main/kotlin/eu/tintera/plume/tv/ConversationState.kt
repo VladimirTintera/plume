@@ -13,14 +13,12 @@ import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.di.APP_SCOPE
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ConversationRepository
+import eu.tintera.plume.core.telegram.LiveConversation
 import eu.tintera.plume.core.telegram.MessageActions
-import eu.tintera.plume.core.telegram.MessageReaction
 import eu.tintera.plume.core.telegram.ReactionDetail
-import eu.tintera.plume.core.telegram.SentMessageUpdate
 import eu.tintera.plume.core.telegram.WriteAccess
 import eu.tintera.plume.core.telegram.afterEdit
 import eu.tintera.plume.core.telegram.composedFormatsOf
-import androidx.compose.runtime.snapshotFlow
 import eu.tintera.plume.core.telegram.ThreadConversationRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -41,30 +39,34 @@ private const val PAGE = 40
  * a chat by se TDLib nikdy neodhlásil (`closeChat`).
  */
 class ConversationState(val chatId: Long, private val conversations: ConversationRepository) {
-    var messages by mutableStateOf<List<ChatMessage>?>(null)
-        private set
+    private val live = LiveConversation(
+        chatId = chatId,
+        conversations = conversations,
+        pageSize = PAGE,
+        logTag = "TvConversation",
+        acceptsNew = { !hasNewer },
+        onConfirmed = { oldId, newId -> itemKeys = itemKeys + (newId to keyOf(oldId)) },
+        onChatInfo = { canWrite = it.writeAccess == WriteAccess.Allowed },
+    )
+
+    val messages: List<ChatMessage>? get() = live.messages
 
     /** Citované zprávy, které v načtené historii nejsou (dočtené z TDLib); `null` = zpráva neexistuje. */
-    var quoted by mutableStateOf<Map<Long, ChatMessage?>>(emptyMap())
-        private set
+    val quoted: Map<Long, ChatMessage?> get() = live.quoted
 
     /** Smí se do chatu psát (odpovídat)? Kanál ne, diskusní skupina a soukromý chat ano. */
     var canWrite by mutableStateOf(false)
         private set
-    var failed by mutableStateOf(false)
-        private set
+
+    /** Nenačetla se historie: první stránka, nebo okno kolem zprávy, na kterou se chat otevřel. */
+    val failed: Boolean get() = live.failed || windowFailed
+    private var windowFailed by mutableStateOf(false)
 
     /**
      * Do které vlastní zprávy protějšek přečetl; `null`, dokud ho neznáme — pak „odesláno" ani
      * „přečteno" nekreslíme (pravidlo `delivery` z `:client:ui-model`, jako telefon a hodinky).
-     * Jen roste: update a `chatInfo` můžou dorazit v libovolném pořadí.
      */
-    var lastReadOutboxMessageId by mutableStateOf<Long?>(null)
-        private set
-
-    private fun advanceReadOutbox(id: Long) {
-        lastReadOutboxMessageId = maxOf(lastReadOutboxMessageId ?: id, id)
-    }
+    val lastReadOutboxMessageId: Long? get() = live.lastReadOutboxId
 
     /**
      * Kolik zpráv se odeslalo z televize. Na změnu se fokus přesune na novou zprávu — jen na tu
@@ -101,77 +103,17 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
         private set
     private var jumps = 0
 
-    private var loadingOlder = false
     private var loadingNewer = false
-    private var historyEnd = false
 
     /**
      * Odběry a první stránka; běží, dokud je konverzace v kompozici. S [startAt] se místo konce
      * historie načte okno kolem té zprávy a konverzace na ni skočí (hledání, Rozkoukaná videa).
      */
     suspend fun run(startAt: Long? = null) = coroutineScope {
-        conversations.openChat(chatId)
-        // Nové, upravené a smazané se odebírají DŘÍV než historie, ať se nic mezi tím neztratí.
-        launch {
-            conversations.newMessages(chatId).collect { message ->
-                // V okně uprostřed historie by nová zpráva stála za mezerou; přijde s dočtením.
-                if (hasNewer) return@collect
-                upsert(message)
-                if (!message.isOutgoing) conversations.markRead(chatId, listOf(message.id))
-            }
-        }
-        launch {
-            conversations.editedMessages(chatId).collect { edited ->
-                messages = messages?.map { if (it.id == edited.id) edited else it }
-            }
-        }
-        launch {
-            conversations.deletedMessages(chatId).collect { ids -> messages = messages?.filterNot { it.id in ids } }
-        }
-        launch {
-            conversations.interactionUpdates(chatId).collect { change ->
-                messages = messages?.map { if (it.id == change.messageId) it.copy(reactions = change.reactions) else it }
-            }
-        }
-        launch {
-            // TDLib po potvrzení zprávě změní id: dočasnou je potřeba nahradit, ne aktualizovat.
-            conversations.sentMessageUpdates(chatId).collect { update ->
-                val (oldId, message) = when (update) {
-                    is SentMessageUpdate.Succeeded -> update.oldMessageId to update.message
-                    is SentMessageUpdate.Failed -> update.oldMessageId to update.message
-                }
-                itemKeys = itemKeys + (message.id to keyOf(oldId))
-                messages = (messages.orEmpty().filterNot { it.id == oldId || it.id == message.id } + message).sortedBy { it.id }
-            }
-        }
-        launch { conversations.readOutboxUpdates(chatId).collect(::advanceReadOutbox) }
-        // Ukazatel samotný napřed: `chatInfo` skládá řadu dotazů a historie by ho předběhla.
-        launch { conversations.lastReadOutboxMessageId(chatId).onSuccess(::advanceReadOutbox) }
-        launch {
-            conversations.chatInfo(chatId)
-                .onSuccess {
-                    canWrite = it.writeAccess == WriteAccess.Allowed
-                    advanceReadOutbox(it.lastReadOutboxMessageId)
-                }
-                .onFailure { logger.w(it) { "Práva chatu $chatId se na televizi nenačetla." } }
-        }
-        // Citace odpovědi bere zprávu z načtené historie; co v ní není, dočte jednou z TDLib.
-        launch {
-            snapshotFlow { messages }.collect { loaded -> fetchMissingQuotes(loaded.orEmpty()) }
-        }
-        if (startAt != null) {
-            loadAround(startAt)
-            return@coroutineScope
-        }
-        loadHistory()
-            .onSuccess { loaded ->
-                messages = (loaded + messages.orEmpty()).distinctBy { it.id }.sortedBy { it.id }
-                if (loaded.isNotEmpty()) conversations.markRead(chatId, loaded.map { it.id })
-            }
-            .onFailure {
-                logger.w(it) { "Historie chatu $chatId se na televizi nenačetla." }
-                failed = true
-            }
+        // Nové zprávy v okně uprostřed historie se nepřidávají (`acceptsNew`): stály by za
+        // mezerou, přijdou s dočtením.
+        live.subscribe(this)
+        if (startAt != null) loadAround(startAt) else live.loadLatest()
     }
 
     /**
@@ -196,13 +138,12 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
             .onFailure { logger.w(it) { "Okno historie chatu $chatId kolem zprávy $messageId se nenačetlo." } }
             .getOrNull()
         if (window == null) {
-            if (messages == null) failed = true
+            if (messages == null) windowFailed = true
             return
         }
         // Zpráva, která už není (smazaná), okno nemá: aspoň se ukáže okolí.
-        historyEnd = false
         hasNewer = true
-        messages = window.distinctBy { it.id }.sortedBy { it.id }
+        live.showWindow(window)
         if (window.isNotEmpty()) conversations.markRead(chatId, window.map { it.id })
         jump = JumpRequest(messageId, ++jumps)
     }
@@ -221,7 +162,7 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
                 if (newer.isEmpty()) {
                     hasNewer = false
                 } else {
-                    messages = (messages.orEmpty() + newer).distinctBy { it.id }.sortedBy { it.id }
+                    live.updateMessages { (it + newer).distinctBy { message -> message.id }.sortedBy { message -> message.id } }
                     conversations.markRead(chatId, newer.map { it.id })
                 }
             }
@@ -231,29 +172,17 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
 
     /** Konec historie místo okna uprostřed (po odeslání zprávy z okna). */
     private suspend fun loadLatest() {
-        loadHistory().onSuccess { loaded ->
-            messages = loaded.distinctBy { it.id }.sortedBy { it.id }
+        live.loadHistory().onSuccess { loaded ->
+            live.showWindow(loaded)
             hasNewer = false
-            historyEnd = false
         }
     }
 
     /** Dočte [PAGE] starších zpráv od nejstarší načtené; prázdná stránka = začátek chatu. */
-    suspend fun loadOlder() {
-        val oldest = messages?.firstOrNull()?.id ?: return
-        if (loadingOlder || historyEnd) return
-        loadingOlder = true
-        loadHistory(fromMessageId = oldest)
-            .onSuccess { older ->
-                if (older.isEmpty()) historyEnd = true
-                messages = (older + messages.orEmpty()).distinctBy { it.id }.sortedBy { it.id }
-            }
-            .onFailure { logger.w(it) { "Starší historie chatu $chatId se na televizi nenačetla." } }
-        loadingOlder = false
-    }
+    suspend fun loadOlder() = live.loadOlder()
 
     /** Citovaná zpráva [id]: z načtené historie, nebo dočtená. */
-    fun quote(id: Long): ChatMessage? = messages?.firstOrNull { it.id == id } ?: quoted[id]
+    fun quote(id: Long): ChatMessage? = live.quote(id)
 
     /** Pošle text jako odpověď na [replyTo] (`null` = bez citace; ve vláknu komentářů odpoví kořeni). */
     suspend fun send(text: String, replyTo: Long?): Result<Unit> =
@@ -261,7 +190,7 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
             .onSuccess {
                 // Odesláno z okna uprostřed historie: nová zpráva patří na konec, ne za mezeru.
                 if (hasNewer) loadLatest()
-                upsert(it)
+                live.upsert(it)
                 sentCount++
             }
             .onFailure { logger.w(it) { "Zpráva do chatu $chatId se z televize neodeslala." } }
@@ -282,7 +211,7 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     }
 
     private fun applyReaction(messageId: Long, emoji: String, add: Boolean) {
-        messages = messages?.map { if (it.id == messageId) it.copy(reactions = it.reactions.toggled(emoji, add)) else it }
+        live.updateMessages { list -> list.map { if (it.id == messageId) it.copy(reactions = it.reactions.toggled(emoji, add)) else it } }
     }
 
     /**
@@ -328,7 +257,7 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     /** Smaže zprávy [ids] (album celé); [revoke] = i protějšku. Zmizí hned, potvrdí je update. */
     suspend fun delete(ids: List<Long>, revoke: Boolean): Result<Unit> =
         conversations.deleteMessages(chatId, ids, revoke)
-            .onSuccess { messages = messages?.filterNot { it.id in ids } }
+            .onSuccess { live.updateMessages { list -> list.filterNot { it.id in ids } } }
             .onFailure { logger.w(it) { "Zprávy $ids se z televize nesmazaly." } }
 
     /**
@@ -357,37 +286,6 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     /** Emoji, která jdou u zprávy [messageId] dát. */
     suspend fun reactionChoices(messageId: Long): List<String> =
         conversations.availableReactions(chatId, messageId).getOrNull()?.emoji.orEmpty()
-
-    private suspend fun fetchMissingQuotes(loaded: List<ChatMessage>) {
-        val missing = loaded.mapNotNull { it.replyToMessageId }
-            .filter { id -> id !in quoted && loaded.none { it.id == id } }
-            .distinct()
-        if (missing.isEmpty()) return
-        quoted = quoted + missing.associateWith { id -> conversations.message(chatId, id).getOrNull() }
-    }
-
-    private fun upsert(message: ChatMessage) {
-        messages = (messages.orEmpty().filterNot { it.id == message.id } + message).sortedBy { it.id }
-    }
-
-    /**
-     * [PAGE] zpráv starších než [fromMessageId] (0 = nejnovější). `getChatHistory` vrací TDLib často
-     * jen to, co má v lokální databázi (klidně jednu zprávu), takže se dočítá, dokud stránka není
-     * plná nebo historie neskončí.
-     */
-    private suspend fun loadHistory(fromMessageId: Long = 0L): Result<List<ChatMessage>> = runCatching {
-        val loaded = mutableListOf<ChatMessage>()
-        var from = fromMessageId
-        repeat(3) {
-            if (loaded.size >= PAGE) return@runCatching loaded
-            val page = conversations.history(chatId, fromMessageId = from, limit = PAGE - loaded.size).getOrThrow()
-                .filterNot { message -> loaded.any { it.id == message.id } }
-            if (page.isEmpty()) return@runCatching loaded
-            loaded += page
-            from = loaded.minOf { it.id }
-        }
-        loaded
-    }
 }
 
 /** Žádost o skok na zprávu [messageId]; [serial] odliší dva skoky na tutéž zprávu. */

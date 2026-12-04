@@ -247,7 +247,8 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 ## Konverzace
 
 - **Stav konverzace je ve ViewModelu položky navigace** (`ConversationViewModel`: zprávy, odběry,
-  dočítání historie, citace). Výběr reakce a nahrávání jsou samostatné
+  dočítání historie, citace — to vše je `LiveConversation` z `:client:core`, sdílená s televizí;
+  vlastní jsou jen přepisy hlasovek). Výběr reakce a nahrávání jsou samostatné
   cesty a obrazovka konverzace při nich opustí kompozici (fotka dřív taky, teď je vrstvou nad ní); se stavem v `remember` se po návratu
   načetla znovu a sjela na nejnovější zprávu — reakce na starší zprávu uživatele vždycky vrátila
   dolů (nahlášeno z Pixel Watch). Pozici drží `rememberTransformingLazyColumnState` (je
