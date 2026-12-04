@@ -12,7 +12,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/core/settings/AppSettings.k
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ContextClickable.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ContextClickable.kt 256
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthViewModel.kt 202
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/channellimit/ChannelLimitSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/channellimit/PublicLinkLimitSheet.kt 496
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatlabels/ChatLabelsSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/TextShortcutsScreen.kt 222
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AddBotToGroup.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forward/ReplyElsewhereScreen.kt 212
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/NewContactScreen.kt 260

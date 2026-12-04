@@ -1877,7 +1877,8 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   / `PollComposer`~~ (lešení formuláře je `ComposerScaffold`), ~~lešení podstránek profilu~~
   (`ProfileSubpageScaffold`, jedenáct obrazovek), ~~statistika chatu a místa v chatu~~ (kostra
   a hlavička s „Načíst starší" jsou `HistoryScanPage` / `HistoryScanHeader`). Zbývá obsah statistik
-  kanálu a příspěvku (`ChatStatistics` / `PostStatistics`), `ChannelLimitSheet` / `PublicLinkLimitSheet`,
+  kanálu a příspěvku (`ChatStatistics` / `PostStatistics`), ~~`ChannelLimitSheet` / `PublicLinkLimitSheet`~~
+  (`LimitSheet`),
   `GifPreviewDialog` / `StickerPreviewDialog`, ~~oznamovací karty nad seznamem chatů~~ (`NoticeCard`), panely napovídání (příkazy, zmínky, hashtagy, zkratky), rozbor
   `#`/`@`/zkratek (`Hashtags`, `Mentions`, `TextShortcuts`).
 - **Dvojí komponenty** z `component-names.txt`. ~~`ConfirmDialog`, `LinkRow` 4×, `InfoRow`,
