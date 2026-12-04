@@ -72,5 +72,4 @@ client/shared/src/iosMain/kotlin/eu/tintera/plume/core/camera/VideoNoteCamera.io
 client/shared/src/iosMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.ios.kt client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.jvm.kt 248
 client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/audio/FfmpegAudioDecoder.kt client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/video/FfmpegVideoDecoder.kt 286
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ConversationScreen.kt client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ConversationScreen.kt 202
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ForwardDialog.kt client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Search.kt 250
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/VideoPlayerOverlays.kt client/tvApp/src/main/kotlin/eu/tintera/plume/tv/VideoPlayerOverlays.kt 216
