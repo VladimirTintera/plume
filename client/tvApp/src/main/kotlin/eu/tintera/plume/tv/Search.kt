@@ -1,6 +1,5 @@
 package eu.tintera.plume.tv
 
-import androidx.compose.foundation.background
 import eu.tintera.plume.ui.model.maskSpoilers
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
@@ -11,20 +10,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,25 +27,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -76,7 +57,6 @@ import eu.tintera.plume.resources.tv_search_voice
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -170,7 +150,7 @@ fun SearchPane(
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxHeight().fillMaxWidth(SEARCH_LIST_FRACTION)) {
-                SearchField(state, Modifier.padding(start = SAFE_HORIZONTAL, end = 12.dp, top = 8.dp, bottom = 12.dp))
+                ScreenSearchField(state, Modifier.padding(start = SAFE_HORIZONTAL, end = 12.dp, top = 8.dp, bottom = 12.dp))
                 val results = state.results.takeIf { query.isNotEmpty() && state.resultsFor == query }
                 when {
                     query.isEmpty() && recent.isNullOrEmpty() ->
@@ -219,78 +199,30 @@ fun SearchPane(
 }
 
 /**
- * Pole a mikrofon. Hlasové zadání je systémové ([rememberVoiceInput]) a výsledek se vrátí jako
- * text dotazu. Kde ho nic neobslouží, tlačítko není.
+ * Pole hledání ([SearchField]) nad stavem obrazovky. Tlačítko hledání na ovladači
+ * (KEYCODE_SEARCH) rovnou spustí hlasové zadání; fokus jde na mikrofon: obrazovka, odkud se
+ * přišlo, z kompozice odešla a fokus by zůstal na záložce — šipka vpravo by pak místo pole
+ * přepnula složku.
  */
 @Composable
-private fun SearchField(state: TvSearchState, modifier: Modifier) {
+private fun ScreenSearchField(state: TvSearchState, modifier: Modifier) {
     val voice = rememberVoiceInput(stringResource(Res.string.tv_search_prompt)) { state.query = it }
-    // Tlačítko hledání na ovladači (KEYCODE_SEARCH) rovnou spustí hlasové zadání. Fokus jde na
-    // mikrofon: obrazovka, odkud se přišlo, z kompozice odešla a fokus by zůstal na záložce —
-    // šipka vpravo by pak místo pole přepnula složku.
     val micFocus = remember { FocusRequester() }
     LaunchedEffect(state.voiceRequests) {
         if (state.voiceRequests == 0 || voice == null) return@LaunchedEffect
         runCatching { micFocus.requestFocus() }
         voice.launch()
     }
-    val focusManager = LocalFocusManager.current
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (voice != null) {
-            MicButton(voice, stringResource(Res.string.tv_search_voice), Modifier.focusRequester(micFocus))
-        }
-        var focused by remember { mutableStateOf(false) }
-        val colors = MaterialTheme.colorScheme
-        // Hodnota s kurzorem: šipka vlevo na začátku textu má z pole odejít na mikrofon.
-        var value by remember { mutableStateOf(TextFieldValue(state.query, TextRange(state.query.length))) }
-        LaunchedEffect(state.query) {
-            if (value.text != state.query) value = TextFieldValue(state.query, TextRange(state.query.length))
-        }
-        BasicTextField(
-            value = value,
-            onValueChange = {
-                value = it
-                state.query = it.text
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focusManager.moveFocus(FocusDirection.Down) }),
-            textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.onSurface),
-            cursorBrush = SolidColor(colors.primary),
-            modifier = Modifier
-                .weight(1f)
-                .onFocusChanged { focused = it.isFocused }
-                // Jednořádkové pole šipku dolů nepustí (viz odpověď v konverzaci): pošle se výslovně.
-                // Šipku vlevo pole bere na posun kurzoru; na začátku textu z něj odejde na mikrofon.
-                .onPreviewKeyEvent { event ->
-                    when {
-                        event.type != KeyEventType.KeyDown -> false
-                        event.key == Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
-                        event.key == Key.DirectionLeft && value.selection.collapsed && value.selection.start == 0 ->
-                            focusManager.moveFocus(FocusDirection.Left)
-                        else -> false
-                    }
-                },
-            decorationBox = { inner ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(if (focused) colors.surfaceVariant else colors.surfaceVariant.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(painterResource(Res.drawable.search_24dp), contentDescription = null, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Box(Modifier.weight(1f)) {
-                        if (value.text.isEmpty()) {
-                            Text(stringResource(Res.string.tv_search_hint), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
-                        }
-                        inner()
-                    }
-                }
-            },
-        )
-    }
+    SearchField(
+        query = state.query,
+        onQuery = { state.query = it },
+        hint = stringResource(Res.string.tv_search_hint),
+        voice = voice,
+        voiceLabel = stringResource(Res.string.tv_search_voice),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = modifier,
+        micModifier = Modifier.focusRequester(micFocus),
+    )
 }
 
 private class SearchSection(val title: String, val items: List<SearchItem>)

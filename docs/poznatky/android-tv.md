@@ -1023,6 +1023,11 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
 - **Šipku vlevo si pole bere na posun kurzoru**, takže se z něj na mikrofon nedalo dostat. Na
   začátku textu šipka vlevo z pole odejde (`TextFieldValue` kvůli kurzoru); šipka dolů se posílá
   výslovně jako v okně odpovědi.
+- **Pole hledání je jedno** (`SearchField.kt`): hledání chatů i výběr cíle přeposlání, dřív dvě
+  kopie, které se rozešly i vzhledem (lupa jen v hledání, rámeček fokusu jen v dialogu). Teď mají
+  obě lupu i rámeček v `primary` — na televizi je fokus jediný kurzor, který uživatel vidí —
+  a liší se jen plochou (`containerColor`: na obrazovce `surfaceVariant`, v dialogu `surface`,
+  protože panel dialogu je sám tónovaný).
 - **Hlasové zadání je systémové** (`RecognizerIntent.ACTION_RECOGNIZE_SPEECH`): na Google TV ho
   obslouží aplikace Google vlastním okénkem a vrátí text. Od Androidu 11 je k tomu potřeba
   `<queries>` v manifestu, jinak `resolveActivity` vrátí `null` a tlačítko se nikdy neukáže.
@@ -1299,7 +1304,7 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   zakazuje) otevře `ForwardDialog`: citace toho, co se posílá, a chaty ze seznamu, **Uložené
   zprávy první** jako na telefonu. OK na řádku zprávu rovnou přepošle; album celé
   (`ConversationState.albumIds`, společné se smazáním), id vzestupně, jak to chce TDLib.
-- **Nad seznamem je hledání s mikrofonem** (`ForwardSearchField`): s dotazem se místo seznamu
+- **Nad seznamem je hledání s mikrofonem** (`SearchField`): s dotazem se místo seznamu
   chatů ukážou nalezené (`searchChats` napřed lokálně, pak i ze serveru; 300 ms po posledním
   písmenu), Uložené zprávy jen když odpovídají. Šipka nahoru z prvního řádku jde do pole,
   šipka dolů z pole do výsledků, vlevo na začátku textu na mikrofon. Fokus při otevření zůstává
