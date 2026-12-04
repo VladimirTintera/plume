@@ -13,9 +13,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ContextClickable.kt
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthViewModel.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/channellimit/ChannelLimitSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/channellimit/PublicLinkLimitSheet.kt 496
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatinsights/ChatInsightsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/places/ChatPlacesScreen.kt 502
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatinsights/ChatInsightsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/ChatStatisticsScreen.kt 274
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatinsights/ChatInsightsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/PostStatisticsScreen.kt 274
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatlabels/ChatLabelsSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/TextShortcutsScreen.kt 222
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AddBotToGroup.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forward/ReplyElsewhereScreen.kt 212
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/NewContactScreen.kt 260
@@ -51,8 +48,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLink
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt 240
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/PhotoDescriptionPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/PhotoText.kt 326
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 216
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/places/ChatPlacesScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/ChatStatisticsScreen.kt 274
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/places/ChatPlacesScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/PostStatisticsScreen.kt 274
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/AddMembersScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/BlockedSettings.kt 240
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/AddMembersViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/BlockSenderViewModel.kt 250
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActionsViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActionsViewModel.kt 250
