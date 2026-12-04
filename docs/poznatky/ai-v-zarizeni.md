@@ -21,7 +21,8 @@ moduly mají souřadnice `eu.tintera.ai:<modul>` a Gradle je za ně dosadí sám
 | Modul ai-engine | Co nese | Kdo ho v Plume bere |
 |---|---|---|
 | `:ai-engine` | rozhraní runtime (`LlmEngineFactory`, `LlmEngine`, `LlmConversation`), jména tříd pro reflexi (`LITERT_ENGINE_FACTORY`, `LLAMACPP_ENGINE_FACTORY`) a nativní knihovny (`LLAMACPP_NATIVE_LIBRARY` = `ai_engine_llama`) | přes `:ai-core` |
-| `:ai-core` | `OnDeviceAi` a poskytovatelé (Gemini Nano, LiteRT-LM / llama.cpp, Apple), stahování | `shared` (`api`, iOS `export`) |
+| `:ai-core` | `OnDeviceAi` a poskytovatelé (Gemini Nano, LiteRT-LM / llama.cpp, Apple), stahování, přibalený runtime (`BundledModelRuntime`); na Google Play nezávisí | `shared` (`api`, iOS `export`) |
+| `:ai-play-delivery` | runtime jako součást z Google Play (`PlayModelRuntime`, `SplitInstallConfirmations`), jediný s `com.google.android.play` | `shared` (androidMain) |
 | `:ai-litert` | implementace nad LiteRT-LM, jediná s `com.google.ai.edge.litertlm` | `litertFeature`, desktopApp |
 | `:ai-llamacpp` | kód nad llama.cpp (JNI, GGUF), čistě JVM; submodul llama.cpp | přes `-android` / `-desktop` |
 | `:ai-llamacpp-android` | `libai_engine_llama.so` z NDK | `llamacppFeature` |
@@ -57,7 +58,9 @@ moduly mají souřadnice `eu.tintera.ai:<modul>` a Gradle je za ně dosadí sám
   `com.google.ai.edge.litertlm` v `:ai-litert`). V `androidApp/proguard-rules.pro` zůstávají jen
   typy odpovědí Plume pro strukturovaný výstup.
 - **Součásti z Google Play deklaruje aplikace** (`litertFeature`, `llamacppFeature`): jméno modulu
-  je jméno součásti a předává se `PlayLiteRtRuntime` v Koinu (`AppModule.android.kt`).
+  je jméno součásti a předává se `PlayModelRuntime` v Koinu (`AppModule.android.kt`). Play kód
+  je v ai-engine volitelný modul `:ai-play-delivery` (balíček `eu.tintera.ai.play`); `:ai-core`
+  na Google Play nezávisí, aby knihovnu mohly vzít i aplikace mimo Play (`BundledModelRuntime`).
 - **Testy knihovny** se pouštějí v ai-engine (`./gradlew build` v `external/ai-engine` nebo
   `./gradlew :ai-engine:ai-core:jvmTest` z Plume); `check` Plume je nespouští. Poznatky ke kódu
   knihovny (llama.cpp, LiteRT-LM, GPU záloha) jsou dál níž, ale cesty v nich míří do ai-engine.
@@ -72,8 +75,8 @@ Feature Delivery). Hranici hlídá Gradle: ai-engine je samostatný build a na `
   s `AiFailureReason` a `isReportable` (bez textů); `generateAnswer` (strukturovaně, jinak textem);
   `estimatedTokenCount`; `MeteredNetwork`, `DeviceLoad` a `avoidUnderLoad` i s implementacemi pro
   Android. Stahované modely: `LiteRtOnDeviceAi`, `LiteRtPlatform` (`AndroidLiteRtPlatform`,
-  `DesktopLiteRtPlatform`), `LiteRtRuntime` (`PlayLiteRtRuntime`, `BundledLiteRtRuntime`),
-  `SplitInstallConfirmations`, úloha stahování. Gemini Nano `MlKitOnDeviceAi` a pomůcka
+  `DesktopLiteRtPlatform`), `ModelRuntimeLoader` (`BundledModelRuntime`; `PlayModelRuntime`
+  a `SplitInstallConfirmations` ve volitelném `:ai-play-delivery`), úloha stahování. Gemini Nano `MlKitOnDeviceAi` a pomůcka
   `generableStringField` pro ruční `GenerableProvider`. Na iOS `AppleOnDeviceAi` s mostem
   `OnDeviceTextModel` / `IosOnDeviceModel` (Swift `AppleTextModel` je v `iosApp`).
 - **V Plume (`shared`):** katalog modelů `ModelCatalog.kt` (`LiteRtModel`, `AiProvider`, převody
@@ -319,7 +322,7 @@ poskytovatelích nemusí vědět nic.
     pro každý runtime zvlášť**: Metal v llama.cpp a GPU v LiteRT-LM jsou různé backendy
     a selhání jednoho nesmí vzít GPU druhému (`LiteRtGpuFallbackTest`).
   - **Test jede nad rozhraním enginu z `:ai-engine`** (`LlmEngineFactory`), falešný
-    engine dodá `FakeLiteRtRuntime(engines = …)`.
+    engine dodá `FakeModelRuntimeLoader(engines = …)`.
   - **Ověřeno na emulátoru x86_64** (Qwen3 0.6B, sonda v `AndroidLiteRtPlatform.canRun`, jinak
     se tam model nenabízí): shrnutí chatu napoprvé hlásí v logu „GPU selhalo při generování,
     zkouším CPU" a doběhne na CPU. **Nezdařený pokus na GPU ale stojí ~24 s** — LiteRT-LM bez
@@ -606,7 +609,7 @@ stažení.
   kruh. Keep pravidlo nese knihovna (consumer rules `:ai-core`) — R8 zpracovává základ i součást
   dohromady. Bez něj by model po stažení hlásil chybu jen v release buildu.
 - **Runtime se stahuje SPOLU s modelem a NAPŘED** (`LiteRtOnDeviceAi.download`,
-  `installRuntimeThenDownload`, testy `LiteRtRuntimeTest`). Desítky MB proti gigabajtům: když
+  `installRuntimeThenDownload`, testy `ModelRuntimeLoaderTest`). Desítky MB proti gigabajtům: když
   instalace selže (aplikace není z Play), uživatel to má vědět hned. Stav pro obrazovku je pořád
   `Downloading`, průběh napřed v bajtech runtime, pak modelu. Instalace běží v `scope` runtime,
   ne v obrazovce, a „Zastavit" ji zruší i v Play (`cancelInstall`).
@@ -617,7 +620,7 @@ stažení.
   Kdo má AI vypnutou, na model se nikdo neptá a nic se nestahuje. **Jen jednou za proces** —
   selhávající instalace (aplikace mimo Play) by se jinak pouštěla s každým dotazem na stav; pak
   zůstává `Paused` a „Pokračovat ve stahování" doinstaluje jen runtime.
-- **Instalaci dělá Play, aplikace poslouchá** (`PlayLiteRtRuntime`). Na instalaci, která běží
+- **Instalaci dělá Play, aplikace poslouchá** (`PlayModelRuntime`). Na instalaci, která běží
   z minulého ťuknutí, se napojí přes `sessionStates` — druhou by Play odmítl. Po instalaci za
   běhu je součást vidět až po `SplitCompat.install` (volá ho i `MainApplication`
   v `attachBaseContext`) a nativní knihovnu napřed načte `SplitInstallHelper.loadLibrary`;
@@ -665,7 +668,7 @@ stažení.
   tím se vrátí i ověřování z odstavce výš. Ověřeno bundletoolem (`build-apks --connected-device`
   a `install-apks`) na emulátoru s dříve staženou Gemmou: bez doinstalace „Model připravený",
   shrnutí načetlo `liblitertlm_jni.so` ze základu (`nativeloader … ok`) a počítalo.
-- **Jméno modulu je jméno součásti** (`PlayLiteRtRuntime.MODULE` = `litertFeature`).
+- **Jméno modulu je jméno součásti** (`PlayModelRuntime.MODULE` = `litertFeature`).
   Přejmenování projektu by instalaci tiše rozbilo.
 - **bundletool chce stejnou sadu ABI ve všech modulech s nativními knihovnami** („All modules
   with native libraries must support the same set of ABIs"). Základ má kvůli TDLib čtyři,

@@ -9,7 +9,7 @@ plugins {
  * tedy :ai-llamacpp z knihovny ai-engine s nativní knihovnou `libai_engine_llama.so` (:ai-llamacpp-android). Stejný princip jako
  * :client:litertFeature — viz tamní komentář a docs/poznatky/ai-v-zarizeni.md.
  *
- * **Jméno modulu je jméno součásti** (`llamacppFeature` v Koinu u `PlayLiteRtRuntime`) —
+ * **Jméno modulu je jméno součásti** (`llamacppFeature` v Koinu u `PlayModelRuntime`) —
  * přejmenování by instalaci tiše rozbilo.
  */
 android {

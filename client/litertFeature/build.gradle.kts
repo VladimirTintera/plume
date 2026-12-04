@@ -10,10 +10,10 @@ plugins {
  * (23 MB na arm64). V základu aplikace by ji měl každý, přitom model v zařízení si zapne málokdo.
  *
  * Kód tu žádný není. Základ aplikace na třídy součásti nevidí ani při překladu, implementaci si
- * po instalaci najde podle jména (`PlayLiteRtRuntime` v ai-engine :ai-core); keep pravidlo pro R8 nese knihovna
+ * po instalaci najde podle jména (`PlayModelRuntime` v ai-engine :ai-play-delivery); keep pravidlo pro R8 nese knihovna
  * (consumer rules :ai-core), R8 zpracovává základ i součást dohromady.
  *
- * **Jméno modulu je jméno součásti** (`litertFeature` v `PlayLiteRtRuntime.MODULE`) — přejmenování
+ * **Jméno modulu je jméno součásti** (`litertFeature` v `PlayModelRuntime.MODULE`) — přejmenování
  * by instalaci tiše rozbilo.
  */
 android {
