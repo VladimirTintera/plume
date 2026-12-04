@@ -10,23 +10,20 @@ import eu.tintera.plume.ui.tokens.LocalPlumeColors
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import eu.tintera.plume.core.accounts.Accounts
-import eu.tintera.plume.core.telegram.AuthStage
 import eu.tintera.plume.core.telegram.TelegramSession
+import eu.tintera.plume.ui.components.QrOnlyLogin
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.connection_connecting
 import eu.tintera.plume.resources.error_24dp
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.koinInject
@@ -51,24 +48,16 @@ fun PrimaryAccountScope(content: @Composable () -> Unit) {
  */
 @Composable
 fun TvApp(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
-    val session = koinInject<TelegramSession>()
-    val stage by session.authStage.collectAsState()
-    val scope = rememberCoroutineScope()
-
     TvTheme {
-        when (val current = stage) {
-            AuthStage.Ready -> TvNavigation(openChat = openChat, onChatOpened = onChatOpened)
-            is AuthStage.WaitQrConfirmation -> QrLoginScreen(link = current.link)
-            is AuthStage.WaitPassword -> PasswordScreen(stage = current)
-            AuthStage.WaitPhoneNumber -> {
-                LaunchedEffect(Unit) { session.startQrLogin() }
-                LoadingScreen(stringResource(Res.string.connection_connecting))
-            }
-            is AuthStage.Failed -> MessageScreen(current.message.resolve(), Res.drawable.error_24dp, error = true)
-            AuthStage.Connecting, AuthStage.LoggingOut -> LoadingScreen(stringResource(Res.string.connection_connecting))
-            // Kód, e-mail a registrace: na televizi nepsat, vrátit se k QR kódu.
-            else -> QrOnlyScreen(onShowQr = { scope.launch { session.restartLogin() } })
-        }
+        QrOnlyLogin(
+            session = koinInject<TelegramSession>(),
+            ready = { TvNavigation(openChat = openChat, onChatOpened = onChatOpened) },
+            qr = { link -> QrLoginScreen(link) },
+            password = { stage -> PasswordScreen(stage) },
+            connecting = { LoadingScreen(stringResource(Res.string.connection_connecting)) },
+            failed = { message -> MessageScreen(message.resolve(), Res.drawable.error_24dp, error = true) },
+            qrOnly = { onShowQr -> QrOnlyScreen(onShowQr) },
+        )
     }
 }
 

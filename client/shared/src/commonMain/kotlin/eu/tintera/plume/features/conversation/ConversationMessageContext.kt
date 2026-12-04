@@ -5,7 +5,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import okio.FileSystem
 import eu.tintera.plume.core.ui.qrPng
-import eu.tintera.plume.core.ui.encodeQrCode
+import eu.tintera.plume.ui.components.encodeQrCode
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.ai.ScamKind
 import eu.tintera.plume.core.calendar.CalendarEvent

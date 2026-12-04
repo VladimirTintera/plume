@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.remember
@@ -31,6 +30,7 @@ import androidx.wear.compose.material3.dynamicColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 import eu.tintera.plume.core.telegram.AuthStage
 import eu.tintera.plume.core.telegram.TelegramSession
+import eu.tintera.plume.ui.components.QrOnlyLogin
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.error_24dp
@@ -62,7 +62,6 @@ fun PrimaryAccountScope(content: @Composable () -> Unit) {
 fun WearApp(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
     val session = koinInject<TelegramSession>()
     val stage by session.authStage.collectAsState()
-    val scope = rememberCoroutineScope()
     // Fajfka po přihlášení (QR kódem i telefonem): jen po průchodu přihlašováním, ne při startu
     // už přihlášené aplikace. Patří sem, ne do QR obrazovky — ta s `Ready` zmizí i s dialogem.
     var signingIn by remember { mutableStateOf(false) }
@@ -80,23 +79,18 @@ fun WearApp(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
 
     WearTheme {
         SuccessConfirmation(visible = signedIn, text = stringResource(Res.string.wear_login_signed_in), onDismiss = { signedIn = false })
-        when (val current = stage) {
-            AuthStage.Ready -> {
+        QrOnlyLogin(
+            session = session,
+            ready = {
                 NotificationPermissionRequest()
                 WearNavigation(openChat = openChat, onChatOpened = onChatOpened)
-            }
-            is AuthStage.WaitQrConfirmation -> QrLoginScreen(link = current.link)
-            is AuthStage.WaitPassword -> PasswordScreen(stage = current)
-            // Telefonní číslo se na hodinkách nezadává: rovnou QR kód.
-            AuthStage.WaitPhoneNumber -> {
-                LaunchedEffect(Unit) { session.startQrLogin() }
-                LoadingScreen(stringResource(Res.string.connection_connecting))
-            }
-            is AuthStage.Failed -> MessageScreen(current.message.resolve(), Res.drawable.error_24dp, error = true)
-            AuthStage.Connecting, AuthStage.LoggingOut -> LoadingScreen(stringResource(Res.string.connection_connecting))
-            // Kód, e-mail a registrace: na hodinkách nepsat, vrátit se k QR kódu.
-            else -> QrOnlyScreen(onShowQr = { scope.launch { session.restartLogin() } })
-        }
+            },
+            qr = { link -> QrLoginScreen(link) },
+            password = { stage -> PasswordScreen(stage) },
+            connecting = { LoadingScreen(stringResource(Res.string.connection_connecting)) },
+            failed = { message -> MessageScreen(message.resolve(), Res.drawable.error_24dp, error = true) },
+            qrOnly = { onShowQr -> QrOnlyScreen(onShowQr) },
+        )
     }
 }
 

@@ -11,6 +11,13 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
 - **QR se generuje na platformě** (`encodeQrCode`): Android přes zxing, iOS přes CoreImage
   (`CIQRCodeGenerator`). Kodér v commonMain není. Platforma vrací jen mřížku modulů,
   kreslí se společně na `Canvas` — ostré v každé velikosti a nic se neškáluje z bitmapy.
+  Kodér i kresba (`QrCard`) jsou v `:client:ui-components`, takže je berou i televize a hodinky;
+  ty si do prosince 2026 dělaly vlastní bitmapu přes zxing a zvětšovaly ji. Telefonní `QrCode`
+  je jen obal s tvarem M3 — **pozadí se kreslí `background(barva, tvar)`, ne ořezem**: s `clip`
+  vycházely rohy karty o pár pixelů jinak vyhlazené než dřív u `Surface`.
+- **Rozcestník přihlášení televize a hodinek je společný** (`QrOnlyLogin`, `:client:ui-components`):
+  jen QR kód a heslo, telefonní číslo spustí rovnou QR přihlášení, kód a e-mail vrátí k QR kódu.
+  Obrazovky jsou sloty — každá platforma je kreslí svou knihovnou (tv-material, Wear M3).
 - **Natvrdo černá na bílé, i v tmavém režimu.** Čtečky počítají s tmavými moduly na světlém
   podkladu; inverzní kód spousta z nich nepřečte. Stejná výjimka z rolí `colorScheme` jako
   bílé ovládání v prohlížeči médií.

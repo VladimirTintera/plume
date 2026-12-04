@@ -122,8 +122,6 @@ dependencies {
     implementation(libs.wear.phone.interactions)
     // Odkaz z tlačítka bota se otevře v telefonu (RemoteActivityHelper), web na hodinkách ne.
     implementation(libs.wear.remote.interactions)
-    // QR kód pro přihlášení (jako telefon).
-    implementation(libs.zxing.core)
     // Přihlášení potvrzené z telefonu: odkaz z QR kódu jde přes Wearable Data Layer.
     implementation(libs.play.services.wearable)
 

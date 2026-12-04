@@ -1,7 +1,5 @@
 package eu.tintera.plume.tv
 
-import android.graphics.Bitmap
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -34,10 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -48,11 +43,9 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import co.touchlab.kermit.Logger
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.EncodeHintType
-import com.google.zxing.qrcode.QRCodeWriter
 import eu.tintera.plume.core.telegram.AuthStage
 import eu.tintera.plume.core.telegram.TelegramSession
+import eu.tintera.plume.ui.components.QrCard
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.auth_qr_content_description
 import eu.tintera.plume.resources.auth_support_qr
@@ -82,20 +75,17 @@ private val QR_SIZE = 320.dp
  */
 @Composable
 fun QrLoginScreen(link: String) {
-    val qr = remember(link) { qrBitmap(link, sizePx = 600) }
     Row(
         Modifier.fillMaxSize().padding(horizontal = 96.dp, vertical = 48.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Bílý okraj kolem kódu: na tmavé ploše by ho čtečka nenašla.
-        Image(
-            bitmap = qr,
+        QrCard(
+            content = link,
             contentDescription = stringResource(Res.string.auth_qr_content_description),
-            modifier = Modifier
-                .size(QR_SIZE)
-                .background(Color.White, RoundedCornerShape(16.dp))
-                .padding(16.dp),
+            shape = RoundedCornerShape(16.dp),
+            quietZone = 16.dp,
+            modifier = Modifier.size(QR_SIZE),
         )
         Spacer(Modifier.width(64.dp))
         Column(Modifier.widthIn(max = 480.dp)) {
@@ -277,13 +267,4 @@ fun MessageScreen(text: String, icon: DrawableResource, modifier: Modifier = Mod
         Spacer(Modifier.height(16.dp))
         Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }
-}
-
-/** QR kód odkazu jako obrázek: černé moduly na bílém, okraj si dělá obrazovka sama. */
-private fun qrBitmap(link: String, sizePx: Int): ImageBitmap {
-    val matrix = QRCodeWriter().encode(link, BarcodeFormat.QR_CODE, sizePx, sizePx, mapOf(EncodeHintType.MARGIN to 0))
-    val pixels = IntArray(matrix.width * matrix.height) { index ->
-        if (matrix.get(index % matrix.width, index / matrix.width)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-    }
-    return Bitmap.createBitmap(pixels, matrix.width, matrix.height, Bitmap.Config.ARGB_8888).asImageBitmap()
 }

@@ -1,4 +1,4 @@
-package eu.tintera.plume.core.ui
+package eu.tintera.plume.ui.components
 
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType

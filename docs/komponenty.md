@@ -331,7 +331,7 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 ### QrCode.kt
 
-- `QrCode` — QR kód kreslený po modulech, takže je ostrý v každé velikosti.
+- `QrCode` — QR kód na kartě telefonu ([QrCard] z `:client:ui-components` s tvarem M3), ostrý v každé velikosti. Klidová zóna 16 dp — standard chce 4 moduly, u zaoblené karty stačí méně.
 
 ### QrScanner.kt
 
@@ -629,6 +629,14 @@ Jen nad Compose foundation, bere je telefon, TV i hodinky (barvy z `LocalPlumeCo
 ### OriginText.kt
 
 - `originText` — Text značky původu: „Přeposláno od **Jana**", „přes **@gif**" — telefon, televize i hodinky.
+
+### QrModules.kt
+
+- `QrCard` — QR kód na bílé kartě tvaru [shape], kreslený po modulech — ostrý v každé velikosti, i na televizi přes pokoj. [quietZone] je bílý okraj kolem modulů: na tmavé ploše by čtečka kód bez něj nenašla. Telefon ho bere přes `QrCode` (tvar z M3)…
+
+### QrOnlyLogin.kt
+
+- `QrOnlyLogin` — Rozcestník přihlášení pro zařízení bez klávesnice na číslo a kód (televize, hodinky): jen QR kód a heslo dvoufázového ověření, po přihlášení [ready]. Telefonní číslo se nezadává — místo něj se rovnou spustí QR přihlášení; kód, e-mail a…
 
 ### ReactionChip.kt
 

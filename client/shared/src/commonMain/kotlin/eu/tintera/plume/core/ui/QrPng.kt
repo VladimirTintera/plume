@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.ui
 
+import eu.tintera.plume.ui.components.QrModules
+
 /**
  * QR kód jako PNG: černé moduly na bílém, klidová zóna [quietZone] modulů (standard chce čtyři),
  * každý modul [moduleSize] × [moduleSize] pixelů. Pro sdílení QR kódu jako obrázku — QR platbu
