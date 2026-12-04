@@ -1,13 +1,11 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.EditablePhoto
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.highlightAnchor
 import eu.tintera.plume.features.profile.MainTabRow
-import androidx.compose.foundation.layout.FlowRow
 import eu.tintera.plume.features.profile.EmojiPhotoSheet
-import eu.tintera.plume.resources.mood_24dp
-import eu.tintera.plume.resources.emoji_photo_open
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.ui.SaveActionButton
 import eu.tintera.plume.core.ui.FormTextField
@@ -17,7 +15,6 @@ import eu.tintera.plume.resources.change_phone_row
 import eu.tintera.plume.resources.call_24dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.runtime.produceState
 import eu.tintera.plume.core.ui.GroupedColumn
@@ -42,7 +39,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -50,7 +46,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -84,7 +79,6 @@ import eu.tintera.plume.resources.edit_profile_title
 import eu.tintera.plume.resources.edit_profile_username
 import eu.tintera.plume.resources.edit_profile_username_help
 import eu.tintera.plume.resources.edit_profile_username_prefix
-import eu.tintera.plume.resources.photo_camera_24dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -187,7 +181,15 @@ fun EditProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                EditablePhoto(
+                    busy = viewModel.photoBusy,
+                    avatarSize = AVATAR_SIZE,
+                    onPick = picker::pickMedia,
+                    onEmoji = { showEmojiPhoto = true },
+                    onDelete = if (profile.photoFileId != null) ({ confirmDeletePhoto = true }) else null,
+                    deleteLabel = stringResource(Res.string.edit_profile_delete_photo),
+                    pickModifier = Modifier.highlightAnchor(stringResource(Res.string.edit_profile_change_photo)),
+                ) {
                     Avatar(
                         chatId = profile.id,
                         title = listOf(viewModel.firstName, viewModel.lastName).joinToString(" ").trim(),
@@ -202,29 +204,6 @@ fun EditProfileScreen(
                                 onClick = { onOpenPhotos(profile.id) },
                             ),
                     )
-                    // Nahrávání fotky trvá: kolečko přes avatar, jako průběh nahrávání přílohy.
-                    if (viewModel.photoBusy) CircularWavyProgressIndicator(Modifier.size(AVATAR_SIZE))
-                }
-                // Tři tlačítka se na úzký telefon nevejdou vedle sebe — co přeteče, jde pod.
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                    TextButton(
-                        onClick = picker::pickMedia,
-                        enabled = !viewModel.photoBusy,
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.highlightAnchor(stringResource(Res.string.edit_profile_change_photo)),
-                    ) {
-                        Icon(painterResource(Res.drawable.photo_camera_24dp), contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                        Text(stringResource(Res.string.edit_profile_change_photo))
-                    }
-                    TextButton(onClick = { showEmojiPhoto = true }, enabled = !viewModel.photoBusy, shapes = ButtonDefaults.shapes()) {
-                        Icon(painterResource(Res.drawable.mood_24dp), contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                        Text(stringResource(Res.string.emoji_photo_open))
-                    }
-                    if (profile.photoFileId != null) {
-                        TextButton(onClick = { confirmDeletePhoto = true }, enabled = !viewModel.photoBusy, shapes = ButtonDefaults.shapes()) {
-                            Text(stringResource(Res.string.edit_profile_delete_photo))
-                        }
-                    }
                 }
 
                 FormTextField(

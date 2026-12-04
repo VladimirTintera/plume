@@ -85,7 +85,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatAction
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt ChatProfileScreen 347
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt ProfileInfo 223
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt TabContent 136
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt EditChatScreen 422
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt EditChatScreen 413
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditContactSheet.kt EditContactSheet 101
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EmojiPhotoSheet.kt EmojiPhotoSheet 139
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt InviteLinksScreen 200
@@ -100,7 +100,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChangePho
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolderEditScreen.kt ChatFolderEditScreen 207
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolderEditScreen.kt FolderLinkSheet 111
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFoldersScreen.kt ChatFoldersScreen 172
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/EditProfileScreen.kt EditProfileScreen 197
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/EditProfileScreen.kt EditProfileScreen 184
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/HelpGroup.kt HelpGroup 133
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/MyQrCodeSheet.kt MyQrCodeSheet 172
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NotificationSettings.kt NotificationSettings 135

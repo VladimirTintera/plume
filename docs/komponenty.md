@@ -140,6 +140,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 - `Modifier.draggedItem` — Položka, která se dá táhnout: posun pod prstem a nad sousedy, dokud se táhne.
 - `rememberDragReorderState`
 
+### EditablePhoto.kt
+
+- `EditablePhoto` — Fotka v úpravě profilu nebo skupiny a kanálu: [avatar] o velikosti [avatarSize], přes něj během nahrávání vlnité kolečko (jako průběh nahrávání přílohy), pod ním tlačítka Změnit fotku ([onPick]), Fotka z emoji ([onEmoji]) a s [onDelete]…
+
 ### EmbeddedMediaPicker.kt
 
 - `EmbeddedMediaPicker` — Vykreslí vestavěný výběr na místo, které dostane. Potřebuje **pevnou velikost** od volajícího: na Androidu je to cizí okno (`SurfaceView`), které se s rodičem neposouvá a neumí prolínat.

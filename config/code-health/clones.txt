@@ -50,7 +50,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/AddMembers
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActionsViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActionsViewModel.kt 250
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt 228
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/DiscussionSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/GroupStickerSetSheet.kt 274
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/EditProfileScreen.kt 354
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/EditProfileViewModel.kt 294
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt 210
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ProfileGifts.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ProfileStories.kt 288

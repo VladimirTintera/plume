@@ -1880,7 +1880,9 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   (přes třicet kopií). Samotné `consumeError()` / `noticeShown()` ve ViewModelech jsou jednořádky
   nad stavem obrazovky a obecná třída by je nezkrátila. Totéž `act { busy → akce → hláška }`
   (8 ViewModelů): každý píše do jiných polí stavu, jinak hlídá souběh a jinak po akci načítá —
-  obecná verze by potřebovala pět parametrů a jen by složitost přestěhovala. Ořez fotky už sdílí
+  obecná verze by potřebovala pět parametrů a jen by složitost přestěhovala (nejpodobnější dvojice
+  `CommunityViewModel` / `DevicesViewModel` zůstává v `clones.txt` vědomě; stejně tak úprava fotky
+  `applyPhotoMarkup` v konverzaci a ve sdílení — stavy s jinými poli, sdílet by šly jen callbacky). Ořez fotky už sdílí
   `photoCrop`, ve ViewModelech je jen přeposlání. `CallRequests`, `ChannelLimitRequests`,
   `BotStartRequests` a `ShareRequests` mají jiný tvar (víc proudů, mapa) a zůstaly.
 - **Kopie bloků**: ~~oprávnění skupiny~~ (`GroupPermissionSwitches`), ~~`ChecklistComposer`
@@ -1890,7 +1892,8 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   a příspěvku~~ (`ChatDataPage`). Zbývá ~~`ChannelLimitSheet` / `PublicLinkLimitSheet`~~
   (`LimitSheet`), ~~stav konverzace televize a hodinek~~ (`LiveConversation` v `:client:core`),
   ~~přihlášení televize a hodinek~~ (`QrOnlyLogin`, `QrCard` v `:client:ui-components`),
-  ~~pole hledání na televizi~~ (`SearchField`),
+  ~~pole hledání na televizi~~ (`SearchField`), ~~fotka v úpravě profilu a skupiny~~
+  (`EditablePhoto`),
   `GifPreviewDialog` / `StickerPreviewDialog`, ~~oznamovací karty nad seznamem chatů~~ (`NoticeCard`), panely napovídání (příkazy, zmínky, hashtagy, zkratky), rozbor
   `#`/`@`/zkratek (`Hashtags`, `Mentions`, `TextShortcuts`).
 - **Dvojí komponenty** z `component-names.txt`. ~~`ConfirmDialog`, `LinkRow` 4×, `InfoRow`,
