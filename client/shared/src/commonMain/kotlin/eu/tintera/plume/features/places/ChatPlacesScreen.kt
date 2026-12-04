@@ -52,7 +52,7 @@ import eu.tintera.plume.core.ui.asDate
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.features.statistics.HistoryScanHeader
-import eu.tintera.plume.features.statistics.HistoryScanPage
+import eu.tintera.plume.features.statistics.ChatDataPage
 import eu.tintera.plume.features.statistics.HistoryScanTexts
 import eu.tintera.plume.features.statistics.StatSectionTitle
 import eu.tintera.plume.resources.Res
@@ -97,7 +97,7 @@ fun ChatPlacesScreen(
     // Vedle konverzace panel zůstane a konverzace se posune; stojí-li sám (telefon), skok by
     // proběhl pod ním — zavře se, jako kalendář zpráv.
     val sideBySide = LocalPanesSideBySide.current
-    HistoryScanPage(
+    ChatDataPage(
         title = stringResource(Res.string.chat_places_title),
         chatId = viewModel.chatId,
         onBack = onBack,

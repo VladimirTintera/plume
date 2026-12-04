@@ -55,7 +55,7 @@ import eu.tintera.plume.core.ui.onName
 import eu.tintera.plume.core.ui.shortName
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.features.statistics.HistoryScanHeader
-import eu.tintera.plume.features.statistics.HistoryScanPage
+import eu.tintera.plume.features.statistics.ChatDataPage
 import eu.tintera.plume.features.statistics.HistoryScanTexts
 import eu.tintera.plume.features.statistics.SEPARATOR
 import eu.tintera.plume.features.statistics.StatChartCard
@@ -132,7 +132,7 @@ fun ChatInsightsScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HistoryScanPage(
+    ChatDataPage(
         title = stringResource(Res.string.chat_insights_title),
         chatId = viewModel.chatId,
         onBack = onBack,

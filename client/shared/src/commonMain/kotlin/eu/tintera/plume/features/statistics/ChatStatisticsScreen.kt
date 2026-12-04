@@ -1,24 +1,16 @@
 package eu.tintera.plume.features.statistics
 
-import eu.tintera.plume.features.profile.ProfileSubpageScaffold
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,16 +23,12 @@ import eu.tintera.plume.core.telegram.RecentInteraction
 import eu.tintera.plume.core.telegram.SenderInfo
 import eu.tintera.plume.core.telegram.StatGraphEntry
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.asDate
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.features.profile.rememberChatTitle
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.bar_chart_24dp
-import eu.tintera.plume.resources.common_try_again
-import eu.tintera.plume.resources.empty_state_error_title
 import eu.tintera.plume.resources.statistics_admin_banned
 import eu.tintera.plume.resources.statistics_admin_deleted
 import eu.tintera.plume.resources.statistics_admin_restricted
@@ -85,49 +73,30 @@ fun ChatStatisticsScreen(
     onOpenPost: (messageId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ProfileSubpageScaffold(
+    ChatDataPage(
         title = stringResource(Res.string.statistics_title),
-        subtitle = rememberChatTitle(viewModel.chatId),
+        chatId = viewModel.chatId,
         onBack = onBack,
+        icon = Res.drawable.bar_chart_24dp,
+        failure = viewModel.failure,
+        onRetry = viewModel::load,
+        data = viewModel.statistics,
         modifier = modifier,
-    ) { padding ->
-        val statistics = viewModel.statistics
-        val failure = viewModel.failure
-        when {
-            failure != null -> IntroEmptyState(
-                icon = Res.drawable.bar_chart_24dp,
-                title = stringResource(Res.string.empty_state_error_title),
-                text = failure.resolve(),
-                modifier = Modifier.fillMaxSize().padding(padding),
-                action = {
-                    FilledTonalButton(onClick = viewModel::load, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.common_try_again))
-                    }
-                },
+    ) { statistics ->
+        item(key = "period") {
+            Text(
+                stringResource(Res.string.statistics_period, statistics.period.start.asDate(), statistics.period.end.asDate()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 32.dp, vertical = 4.dp),
             )
-            statistics == null -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                LoadingIndicator()
-            }
-            else -> LazyColumn(
-                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                item(key = "period") {
-                    Text(
-                        stringResource(Res.string.statistics_period, statistics.period.start.asDate(), statistics.period.end.asDate()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 32.dp, vertical = 4.dp),
-                    )
-                }
-                item(key = "overview-title") { StatSectionTitle(stringResource(Res.string.statistics_overview)) }
-                item(key = "overview") { StatTiles(overviewTiles(statistics), Modifier.padding(horizontal = 16.dp)) }
-                graphItems(viewModel.graphs)
-                when (statistics) {
-                    is ChatStatistics.Channel -> recentPosts(statistics.recent, onOpenPost)
-                    is ChatStatistics.Group -> groupLeaders(statistics)
-                }
-            }
+        }
+        item(key = "overview-title") { StatSectionTitle(stringResource(Res.string.statistics_overview)) }
+        item(key = "overview") { StatTiles(overviewTiles(statistics), Modifier.padding(horizontal = 16.dp)) }
+        graphItems(viewModel.graphs)
+        when (statistics) {
+            is ChatStatistics.Channel -> recentPosts(statistics.recent, onOpenPost)
+            is ChatStatistics.Group -> groupLeaders(statistics)
         }
     }
 }
