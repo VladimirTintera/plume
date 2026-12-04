@@ -11,6 +11,8 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import eu.tintera.plume.ui.components.encodeQrCode
+import eu.tintera.plume.ui.components.QrModules
 
 /** PNG s QR kódem musí přečíst skutečný dekodér — kontroluje ho ImageIO, ne vlastní parser. */
 class QrPngTest {

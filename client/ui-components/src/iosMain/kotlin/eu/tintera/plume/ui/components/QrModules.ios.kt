@@ -1,4 +1,4 @@
-package eu.tintera.plume.core.ui
+package eu.tintera.plume.ui.components
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf

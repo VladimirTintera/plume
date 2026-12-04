@@ -3,11 +3,8 @@ package eu.tintera.plume.wear
 import android.app.RemoteInput
 import androidx.activity.compose.BackHandler
 import android.content.Intent
-import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,8 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,11 +47,9 @@ import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.input.RemoteInputIntentHelper
 import co.touchlab.kermit.Logger
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.EncodeHintType
-import com.google.zxing.qrcode.QRCodeWriter
 import eu.tintera.plume.core.telegram.AuthStage
 import eu.tintera.plume.core.telegram.TelegramSession
+import eu.tintera.plume.ui.components.QrCard
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.auth_qr_content_description
 import eu.tintera.plume.resources.close_24dp
@@ -107,7 +100,6 @@ private const val QR_SCREEN_FRACTION = 0.62f
 @Composable
 fun QrLoginScreen(link: String) {
     val state = rememberTransformingLazyColumnState()
-    val qr = remember(link) { qrBitmap(link, sizePx = 400) }
     val configuration = LocalConfiguration.current
     val screen = minOf(configuration.screenWidthDp, configuration.screenHeightDp).dp
     val qrSize = screen * QR_SCREEN_FRACTION
@@ -128,14 +120,12 @@ fun QrLoginScreen(link: String) {
             // Kód se u okraje NEzmenšuje (ostatní položky ano): zmenšený by čtečka nemusela přečíst.
             item {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    // Bílý okraj kolem kódu: na černém pozadí hodinek by ho čtečka nenašla.
-                    Image(
-                        bitmap = qr,
+                    QrCard(
+                        content = link,
                         contentDescription = stringResource(Res.string.auth_qr_content_description),
-                        modifier = Modifier
-                            .size(qrSize)
-                            .background(Color.White, RoundedCornerShape(12.dp))
-                            .padding(8.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        quietZone = 8.dp,
+                        modifier = Modifier.size(qrSize),
                     )
                 }
             }
@@ -415,12 +405,3 @@ private fun passwordInput(label: String): Intent =
     RemoteInputIntentHelper.createActionRemoteInputIntent().also { intent ->
         RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(RemoteInput.Builder(PASSWORD_KEY).setLabel(label).build()))
     }
-
-/** QR kód odkazu jako obrázek: černé moduly na bílém, okraj si dělá obrazovka sama. */
-private fun qrBitmap(link: String, sizePx: Int): ImageBitmap {
-    val matrix = QRCodeWriter().encode(link, BarcodeFormat.QR_CODE, sizePx, sizePx, mapOf(EncodeHintType.MARGIN to 0))
-    val pixels = IntArray(matrix.width * matrix.height) { index ->
-        if (matrix.get(index % matrix.width, index / matrix.width)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-    }
-    return Bitmap.createBitmap(pixels, matrix.width, matrix.height, Bitmap.Config.ARGB_8888).asImageBitmap()
-}

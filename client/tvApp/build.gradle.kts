@@ -114,9 +114,6 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
     implementation(libs.media3.session)
-
-    // QR kód pro přihlášení (jako telefon a hodinky).
-    implementation(libs.zxing.core)
 }
 
 // Hlášení pádů přes Crashlytics: plugin `google-services` jen s `google-services.json`, jako

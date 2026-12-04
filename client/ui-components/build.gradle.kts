@@ -66,6 +66,13 @@ kotlin {
             implementation(libs.okio)
             implementation(libs.kermit)
         }
+        // Kodér QR kódu (`encodeQrCode`); na iOS je CoreImage.
+        androidMain.dependencies {
+            implementation(libs.zxing.core)
+        }
+        jvmMain.dependencies {
+            implementation(libs.zxing.core)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
