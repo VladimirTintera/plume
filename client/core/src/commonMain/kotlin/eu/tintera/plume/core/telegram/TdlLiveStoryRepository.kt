@@ -4,9 +4,6 @@ import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.dto.FormattedText
 import dev.g000sha256.tdl.dto.GroupCall
 import dev.g000sha256.tdl.dto.GroupCallMessage
-import dev.g000sha256.tdl.dto.MessageSender
-import dev.g000sha256.tdl.dto.MessageSenderChat
-import dev.g000sha256.tdl.dto.MessageSenderUser
 import dev.g000sha256.tdl.toResult
 import dev.g000sha256.tdl.dto.GroupCallJoinParameters
 import dev.g000sha256.tdl.dto.GroupCallParticipant
@@ -79,7 +76,7 @@ class TdlLiveStoryRepository(private val holder: TelegramClientHolder) : LiveSto
             LiveMessageEvent.SendFailed(update.groupCallId, update.messageId)
         },
         holder.updates { newGroupCallPaidReactionUpdates }.map { update ->
-            LiveMessageEvent.PaidReaction(update.groupCallId, sender(update.senderId)?.name, update.starCount)
+            LiveMessageEvent.PaidReaction(update.groupCallId, senders.of(update.senderId)?.name, update.starCount)
         },
     )
 
@@ -103,7 +100,7 @@ class TdlLiveStoryRepository(private val holder: TelegramClientHolder) : LiveSto
             .map { }
 
     private suspend fun GroupCallMessage.toLiveMessage(): LiveMessage? {
-        val sender = sender(senderId) ?: return null
+        val sender = senders.of(senderId) ?: return null
         return LiveMessage(
             id = messageId,
             senderId = senderId.plainId(),
@@ -116,22 +113,7 @@ class TdlLiveStoryRepository(private val holder: TelegramClientHolder) : LiveSto
         )
     }
 
-    private class Sender(val name: String, val avatarFileId: Int?)
-
-    private val senders = ClientCache<Long, Sender>(holder)
-
-    /** Jméno a fotka odesílatele; ve vysílání píšou stále titíž, proto mezipaměť. */
-    private suspend fun sender(id: MessageSender): Sender? =
-        senders.getOrLoad(id.plainId()) { client ->
-            when (id) {
-                is MessageSenderUser -> client.getUser(userId = id.userId).toResult().getOrNull()?.let { user ->
-                    Sender(listOf(user.firstName, user.lastName).filter { it.isNotBlank() }.joinToString(" "), user.profilePhoto?.small?.id)
-                }
-                is MessageSenderChat -> client.getChat(chatId = id.chatId).toResult().getOrNull()?.let { chat ->
-                    Sender(chat.title, chat.photo?.small?.id)
-                }
-            }
-        }
+    private val senders = GroupCallSenders(holder)
 }
 
 private fun GroupCall.toLiveCall() = LiveCall(

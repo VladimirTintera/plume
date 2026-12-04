@@ -4,9 +4,6 @@ import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.dto.GroupCall
 import dev.g000sha256.tdl.dto.GroupCallJoinParameters
 import dev.g000sha256.tdl.dto.GroupCallParticipant
-import dev.g000sha256.tdl.dto.MessageSender
-import dev.g000sha256.tdl.dto.MessageSenderChat
-import dev.g000sha256.tdl.dto.MessageSenderUser
 import dev.g000sha256.tdl.toResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -87,7 +84,7 @@ class TdlVideoChatRepository(private val holder: TelegramClientHolder) : VideoCh
         client.getChat(chatId = chatId).toResult().getOrNull()?.title
 
     private suspend fun GroupCallParticipant.toParticipant(): VideoChatParticipant? {
-        val sender = sender(participantId) ?: return null
+        val sender = senders.of(participantId) ?: return null
         return VideoChatParticipant(
             id = participantId.plainId(),
             name = sender.name,
@@ -102,22 +99,7 @@ class TdlVideoChatRepository(private val holder: TelegramClientHolder) : VideoCh
         )
     }
 
-    private class Sender(val name: String, val avatarFileId: Int?)
-
-    private val senders = ClientCache<Long, Sender>(holder)
-
-    /** Jméno a fotka účastníka; updaty téhož účastníka chodí pořád dokola, proto mezipaměť. */
-    private suspend fun sender(id: MessageSender): Sender? =
-        senders.getOrLoad(id.plainId()) { client ->
-            when (id) {
-                is MessageSenderUser -> client.getUser(userId = id.userId).toResult().getOrNull()?.let { user ->
-                    Sender(listOf(user.firstName, user.lastName).filter { it.isNotBlank() }.joinToString(" "), user.profilePhoto?.small?.id)
-                }
-                is MessageSenderChat -> client.getChat(chatId = id.chatId).toResult().getOrNull()?.let { chat ->
-                    Sender(chat.title, chat.photo?.small?.id)
-                }
-            }
-        }
+    private val senders = GroupCallSenders(holder)
 }
 
 private fun GroupCall.toVideoChatCall() = VideoChatCall(
