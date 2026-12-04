@@ -1118,6 +1118,8 @@ oficiální klient zprávy ignoruje.
   by šly do knihovny.
   - Obsah je JSON (`Hello`, `Pointer`) zašifrovaný AES-256-GCM klíčem odvozeným z klíče
     hovoru (SHA-256 se solí). Server signalizaci vidí, obsah hovoru vidět nemá.
+  - Šifra je pro Android i desktop jedna (`javax.crypto`, source set `javaMain` v `:client:core`,
+    na který oba závisí); iOS hovory zatím nemá a jeho `actual` jen hází výjimku.
   - **Sonda (14. 10. 2026)**: ping → pong Plume ↔ Plume trval 178–197 ms, jedním směrem tedy
     kolem 0,1 s. Oficiální klient (ntgcalls zprávu nerozšifruje a zahodí) hovor po přijetí
     pingu udržel; 25 s bez výpadku.

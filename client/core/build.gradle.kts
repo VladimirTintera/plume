@@ -52,7 +52,23 @@ kotlin {
     iosSimulatorArm64()
     jvm()
 
+    // Výchozí hierarchie (iosMain nad iosArm64/iosSimulatorArm64) zůstává i s vlastním `javaMain`
+    // níž — bez výslovného zapnutí by ji ruční `dependsOn` vypnul (tak to má i :client:shared).
+    applyDefaultHierarchyTemplate()
+
     sourceSets {
+        // Android a desktop jsou oba JVM (`java.security`, `javax.crypto`): co mají stejné, je tu
+        // jednou. Dřív to byly dvě shodné kopie `actual`, které hlídal až `verifyNoClones`.
+        val javaMain = create("javaMain") {
+            dependsOn(commonMain.get())
+        }
+        androidMain {
+            dependsOn(javaMain)
+        }
+        jvmMain {
+            dependsOn(javaMain)
+        }
+
         commonMain.dependencies {
             // Texty a `Res` (UiText, chybové hlášky, servisní zprávy).
             api(projects.client.resources)

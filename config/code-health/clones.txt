@@ -1,6 +1,5 @@
 # Dvojice souborů se zkopírovaným kódem a kolik tokenů kopií v nich smí být (verifyNoClones).
 # Čísla smějí jen klesat; řádky zmizí, až se kopie vytáhne do společné funkce.
-client/core/src/androidMain/kotlin/eu/tintera/plume/core/calls/CallSideChannel.android.kt client/core/src/jvmMain/kotlin/eu/tintera/plume/core/calls/CallSideChannel.jvm.kt 352
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/SavedTopics.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/PinnedReorder.kt 218
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 270
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 290
