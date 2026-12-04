@@ -1,6 +1,5 @@
 package eu.tintera.plume.features.chatinsights
 
-import eu.tintera.plume.features.profile.ProfileSubpageScaffold
 import eu.tintera.plume.core.ui.ReactionGlyph
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -9,26 +8,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
@@ -60,10 +52,11 @@ import eu.tintera.plume.core.ui.compactCountText
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.onName
-import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.shortName
 import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.features.profile.rememberChatTitle
+import eu.tintera.plume.features.statistics.HistoryScanHeader
+import eu.tintera.plume.features.statistics.HistoryScanPage
+import eu.tintera.plume.features.statistics.HistoryScanTexts
 import eu.tintera.plume.features.statistics.SEPARATOR
 import eu.tintera.plume.features.statistics.StatChartCard
 import eu.tintera.plume.features.statistics.StatSectionTitle
@@ -115,17 +108,13 @@ import eu.tintera.plume.resources.chat_insights_under_minute
 import eu.tintera.plume.resources.chat_insights_video_notes
 import eu.tintera.plume.resources.chat_insights_voice
 import eu.tintera.plume.resources.chat_insights_when
-import eu.tintera.plume.resources.common_try_again
 import eu.tintera.plume.resources.decimal_number
-import eu.tintera.plume.resources.empty_state_error_title
-import eu.tintera.plume.resources.history_24dp
 import eu.tintera.plume.resources.sender_you
 import eu.tintera.plume.resources.statistics_sender_messages
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -143,109 +132,71 @@ fun ChatInsightsScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ProfileSubpageScaffold(
+    HistoryScanPage(
         title = stringResource(Res.string.chat_insights_title),
-        subtitle = rememberChatTitle(viewModel.chatId),
+        chatId = viewModel.chatId,
         onBack = onBack,
+        icon = Res.drawable.bar_chart_24dp,
+        failure = state.failure,
+        onRetry = viewModel::load,
+        data = state.insights,
+        isEmpty = { it.isEmpty },
+        busy = state.scanning || state.loadingOlder,
         modifier = modifier,
-    ) { padding ->
-        val insights = state.insights
-        val failure = state.failure
-        when {
-            failure != null -> IntroEmptyState(
-                icon = Res.drawable.bar_chart_24dp,
-                title = stringResource(Res.string.empty_state_error_title),
-                text = failure.resolve(),
-                modifier = Modifier.fillMaxSize().padding(padding),
-                action = {
-                    FilledTonalButton(onClick = viewModel::load, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.common_try_again))
-                    }
-                },
-            )
-            insights == null || (insights.isEmpty && (state.scanning || state.loadingOlder)) ->
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    LoadingIndicator()
-                }
-            insights.isEmpty -> IntroEmptyState(
+        emptyState = { pageModifier ->
+            IntroEmptyState(
                 icon = Res.drawable.bar_chart_24dp,
                 title = stringResource(Res.string.chat_insights_empty),
                 text = stringResource(Res.string.chat_insights_empty_text),
-                modifier = Modifier.fillMaxSize().padding(padding),
+                modifier = pageModifier,
             )
-            else -> LazyColumn(
-                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                item(key = "scope") { ScopeHeader(state, insights, viewModel::loadOlder) }
-                item(key = "overview-title") { StatSectionTitle(stringResource(Res.string.chat_insights_overview)) }
-                item(key = "overview") { StatTiles(overviewTiles(insights), Modifier.padding(horizontal = 16.dp)) }
-                senderItems(insights, state)
-                insights.replies?.let { replies -> replyItems(replies, partnerName(insights, state)) }
-                item(key = "when-title") { StatSectionTitle(stringResource(Res.string.chat_insights_when)) }
-                item(key = "when") { WeekHeatmap(insights, Modifier.padding(horizontal = 16.dp)) }
-                if (insights.months.size >= 2) {
-                    item(key = "months") { MonthChart(insights, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) }
-                }
-                if (insights.reactions.isNotEmpty()) {
-                    item(key = "reactions-title") { StatSectionTitle(stringResource(Res.string.chat_insights_reactions)) }
-                    item(key = "reactions") { ReactionRow(insights.reactions, Modifier.padding(horizontal = 16.dp)) }
-                }
-                state.mediaCounts?.let { counts ->
-                    if (contentCounts(counts).isNotEmpty()) {
-                        item(key = "content-title") { StatSectionTitle(stringResource(Res.string.chat_insights_content)) }
-                        item(key = "content") { StatTiles(contentTiles(counts), Modifier.padding(horizontal = 16.dp)) }
-                    }
-                }
+        },
+    ) { insights ->
+        item(key = "scope") { ScopeHeader(state, insights, viewModel::loadOlder) }
+        item(key = "overview-title") { StatSectionTitle(stringResource(Res.string.chat_insights_overview)) }
+        item(key = "overview") { StatTiles(overviewTiles(insights), Modifier.padding(horizontal = 16.dp)) }
+        senderItems(insights, state)
+        insights.replies?.let { replies -> replyItems(replies, partnerName(insights, state)) }
+        item(key = "when-title") { StatSectionTitle(stringResource(Res.string.chat_insights_when)) }
+        item(key = "when") { WeekHeatmap(insights, Modifier.padding(horizontal = 16.dp)) }
+        if (insights.months.size >= 2) {
+            item(key = "months") { MonthChart(insights, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) }
+        }
+        if (insights.reactions.isNotEmpty()) {
+            item(key = "reactions-title") { StatSectionTitle(stringResource(Res.string.chat_insights_reactions)) }
+            item(key = "reactions") { ReactionRow(insights.reactions, Modifier.padding(horizontal = 16.dp)) }
+        }
+        state.mediaCounts?.let { counts ->
+            if (contentCounts(counts).isNotEmpty()) {
+                item(key = "content-title") { StatSectionTitle(stringResource(Res.string.chat_insights_content)) }
+                item(key = "content") { StatTiles(contentTiles(counts), Modifier.padding(horizontal = 16.dp)) }
             }
         }
     }
 }
 
 /** Z čeho je statistika spočtená, a jak dostat víc. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ScopeHeader(state: ChatInsightsState, insights: ChatInsights, onLoadOlder: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 4.dp)) {
-        val count = compactCountText(insights.messageCount)
-        val scope = if (state.reachedStart) {
+    val count = compactCountText(insights.messageCount)
+    HistoryScanHeader(
+        summary = if (state.reachedStart) {
             pluralStringResource(Res.plurals.chat_insights_period_all, insights.messageCount, count)
         } else {
             pluralStringResource(Res.plurals.chat_insights_period, insights.messageCount, count, insights.oldestTimestamp?.asDate().orEmpty())
-        }
-        Text(scope, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        when {
-            state.scanning || state.loadingOlder -> Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                LoadingIndicator(Modifier.height(32.dp).width(32.dp))
-                Text(
-                    stringResource(Res.string.chat_insights_scanning),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 12.dp),
-                )
-            }
-            !state.reachedStart -> {
-                Text(
-                    stringResource(if (state.olderFailed) Res.string.chat_insights_older_failed else Res.string.chat_insights_local_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (state.olderFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                // Tónové tlačítko s ikonou, ne TextButton: textové má vnitřní odsazení, takže jeho
-                // popisek stál o kus vpravo od textu nad ním a vypadalo to jako chyba zarovnání.
-                FilledTonalButton(
-                    onClick = onLoadOlder,
-                    shapes = ButtonDefaults.shapes(),
-                    enabled = state.canLoadOlder,
-                    modifier = Modifier.padding(top = 12.dp),
-                ) {
-                    Icon(painterResource(Res.drawable.history_24dp), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(stringResource(Res.string.chat_insights_load_older))
-                }
-            }
-        }
-    }
+        },
+        busy = state.scanning || state.loadingOlder,
+        reachedStart = state.reachedStart,
+        olderFailed = state.olderFailed,
+        canLoadOlder = state.canLoadOlder,
+        texts = HistoryScanTexts(
+            scanning = Res.string.chat_insights_scanning,
+            localNote = Res.string.chat_insights_local_note,
+            olderFailed = Res.string.chat_insights_older_failed,
+            loadOlder = Res.string.chat_insights_load_older,
+        ),
+        onLoadOlder = onLoadOlder,
+    )
 }
 
 @Composable

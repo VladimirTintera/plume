@@ -1,12 +1,10 @@
 package eu.tintera.plume.features.places
 
-import eu.tintera.plume.features.profile.ProfileSubpageScaffold
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,17 +14,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
@@ -57,8 +51,9 @@ import eu.tintera.plume.core.ui.WithTooltip
 import eu.tintera.plume.core.ui.asDate
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
-import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.features.profile.rememberChatTitle
+import eu.tintera.plume.features.statistics.HistoryScanHeader
+import eu.tintera.plume.features.statistics.HistoryScanPage
+import eu.tintera.plume.features.statistics.HistoryScanTexts
 import eu.tintera.plume.features.statistics.StatSectionTitle
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chat_24dp
@@ -75,9 +70,6 @@ import eu.tintera.plume.resources.chat_places_overview_far
 import eu.tintera.plume.resources.chat_places_scanning
 import eu.tintera.plume.resources.chat_places_title
 import eu.tintera.plume.resources.chat_places_whole_history
-import eu.tintera.plume.resources.common_try_again
-import eu.tintera.plume.resources.empty_state_error_title
-import eu.tintera.plume.resources.history_24dp
 import eu.tintera.plume.resources.location_on_24dp
 import eu.tintera.plume.resources.location_on_filled_24dp
 import eu.tintera.plume.resources.media_show_in_chat
@@ -105,108 +97,66 @@ fun ChatPlacesScreen(
     // Vedle konverzace panel zůstane a konverzace se posune; stojí-li sám (telefon), skok by
     // proběhl pod ním — zavře se, jako kalendář zpráv.
     val sideBySide = LocalPanesSideBySide.current
-    ProfileSubpageScaffold(
+    HistoryScanPage(
         title = stringResource(Res.string.chat_places_title),
-        subtitle = rememberChatTitle(viewModel.chatId),
+        chatId = viewModel.chatId,
         onBack = onBack,
+        icon = Res.drawable.location_on_24dp,
+        failure = state.failure,
+        onRetry = viewModel::load,
+        data = state.places,
+        isEmpty = { it.isEmpty() },
+        busy = state.scanning || state.loadingOlder,
         modifier = modifier,
-    ) { padding ->
-        val places = state.places
-        val failure = state.failure
-        when {
-            failure != null -> IntroEmptyState(
-                icon = Res.drawable.location_on_24dp,
-                title = stringResource(Res.string.empty_state_error_title),
-                text = failure.resolve(),
-                modifier = Modifier.fillMaxSize().padding(padding),
-                action = {
-                    FilledTonalButton(onClick = viewModel::load, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.common_try_again))
-                    }
-                },
-            )
-            places == null || (places.isEmpty() && (state.scanning || state.loadingOlder)) ->
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { LoadingIndicator() }
-            else -> LazyColumn(
-                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                item(key = "scope") { ScopeHeader(state, places, viewModel::loadOlder) }
-                if (places.isEmpty()) {
-                    item(key = "empty") {
-                        IntroEmptyState(
-                            icon = Res.drawable.location_on_24dp,
-                            title = stringResource(Res.string.chat_places_empty_title),
-                            text = stringResource(Res.string.chat_places_empty),
-                            modifier = Modifier.padding(top = 24.dp),
-                        )
-                    }
-                } else {
-                    item(key = "overview-title") { StatSectionTitle(stringResource(Res.string.chat_places_overview)) }
-                    item(key = "overview") { OverviewMap(places, viewModel.chatId, Modifier.padding(horizontal = 16.dp)) }
-                    item(key = "list-title") { StatSectionTitle(stringResource(Res.string.chat_places_list)) }
-                    itemsIndexed(places, key = { _, it -> it.id }) { index, message ->
-                        ChatPlaceRow(
-                            message = message,
-                            index = index,
-                            count = places.size,
-                            chatId = viewModel.chatId,
-                            onOpenMap = { location -> urlOpener.open(mapsUrl(location.latitude, location.longitude)) },
-                            onShowInChat = {
-                                viewModel.jumpToMessage(message.id)
-                                if (!sideBySide) onBack()
-                            },
-                        )
-                    }
-                }
+    ) { places ->
+        item(key = "scope") { ScopeHeader(state, places, viewModel::loadOlder) }
+        if (places.isEmpty()) {
+            item(key = "empty") {
+                IntroEmptyState(
+                    icon = Res.drawable.location_on_24dp,
+                    title = stringResource(Res.string.chat_places_empty_title),
+                    text = stringResource(Res.string.chat_places_empty),
+                    modifier = Modifier.padding(top = 24.dp),
+                )
+            }
+        } else {
+            item(key = "overview-title") { StatSectionTitle(stringResource(Res.string.chat_places_overview)) }
+            item(key = "overview") { OverviewMap(places, viewModel.chatId, Modifier.padding(horizontal = 16.dp)) }
+            item(key = "list-title") { StatSectionTitle(stringResource(Res.string.chat_places_list)) }
+            itemsIndexed(places, key = { _, it -> it.id }) { index, message ->
+                ChatPlaceRow(
+                    message = message,
+                    index = index,
+                    count = places.size,
+                    chatId = viewModel.chatId,
+                    onOpenMap = { location -> urlOpener.open(mapsUrl(location.latitude, location.longitude)) },
+                    onShowInChat = {
+                        viewModel.jumpToMessage(message.id)
+                        if (!sideBySide) onBack()
+                    },
+                )
             }
         }
     }
 }
 
 /** Kolik zpráv prošlo a odkud, a jak dostat víc (jako statistika chatu). */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ScopeHeader(state: ChatPlacesState, places: List<ChatMessage>, onLoadOlder: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 4.dp)) {
-        if (state.reachedStart) {
-            Text(
-                pluralStringResource(Res.plurals.chat_places_whole_history, places.size, places.size),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        when {
-            state.scanning || state.loadingOlder -> Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                LoadingIndicator(Modifier.size(32.dp))
-                Text(
-                    stringResource(Res.string.chat_places_scanning),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 12.dp),
-                )
-            }
-            !state.reachedStart -> {
-                Text(
-                    stringResource(if (state.olderFailed) Res.string.chat_places_older_failed else Res.string.chat_places_local_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (state.olderFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                // Tónové tlačítko s ikonou, ne TextButton: textové má vnitřní odsazení, takže jeho
-                // popisek stál o kus vpravo od textu nad ním a vypadalo to jako chyba zarovnání.
-                FilledTonalButton(
-                    onClick = onLoadOlder,
-                    shapes = ButtonDefaults.shapes(),
-                    enabled = state.canLoadOlder,
-                    modifier = Modifier.padding(top = 12.dp),
-                ) {
-                    Icon(painterResource(Res.drawable.history_24dp), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(stringResource(Res.string.chat_places_load_older))
-                }
-            }
-        }
-    }
+    HistoryScanHeader(
+        summary = if (state.reachedStart) pluralStringResource(Res.plurals.chat_places_whole_history, places.size, places.size) else null,
+        busy = state.scanning || state.loadingOlder,
+        reachedStart = state.reachedStart,
+        olderFailed = state.olderFailed,
+        canLoadOlder = state.canLoadOlder,
+        texts = HistoryScanTexts(
+            scanning = Res.string.chat_places_scanning,
+            localNote = Res.string.chat_places_local_note,
+            olderFailed = Res.string.chat_places_older_failed,
+            loadOlder = Res.string.chat_places_load_older,
+        ),
+        onLoadOlder = onLoadOlder,
+    )
 }
 
 /**
