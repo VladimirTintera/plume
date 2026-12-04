@@ -716,6 +716,16 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
     je tlumená `surfaceContainerHigh` (po srovnání snímků „mnohem lepší"). Zbývá rozhodnout
     metadata pod kolečkem (čas a reakce tam zůstaly pod ním) a jestli ztlumit i servisní pilulku.
 
+16. ~~**Feed kanálu jako bublina**~~ — hotovo (4. 12. 2026): přeposlání a „přes @bot" na kartě
+    i v detailu, citace v detailu, hlasovky, soubory, ankety, polohy a kolečka v detailu, štítek
+    přeposlání a citace u kolečka i v konverzaci. Zbývá ověřit na skutečném kanálu
+    s přeposlanými příspěvky. **Co televize v konverzaci kreslí jinak než telefon** (srovnání
+    4. 12. 2026): GIF, soubor, placené médium, produkt, soutěž, dárek a příběh jen řádkem
+    „ukáže jen telefon"; anketa, seznam úkolů a widget taky (hlasovat jde jen na telefonu);
+    kostka znakem, velká emoji a karta odkazu v bublině, dárek jako textové oznámení,
+    videosamolepky, časové předěly a ťuknutí na „Přeposláno od …" (skok na zdroj) chybí.
+    Většina jde doplnit přesunem dílu z telefonu do `ui-components` jako u samolepek.
+
 Vědomě ne (aspoň zatím): hovory, psaní dlouhých zpráv, správa skupin a nastavení účtu,
 notifikace (centrum notifikací na televizi skoro není), **řada „Pokračovat ve sledování" na
 ploše Google TV** (Engage SDK chce schválení a aplikace pro zprávy nebere, Watch Next pravidla

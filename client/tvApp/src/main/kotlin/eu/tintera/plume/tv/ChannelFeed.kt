@@ -220,7 +220,7 @@ fun ChannelFeedScreen(
         val olderVideos = remember(posts, opened.id) {
             videoQueue(chatId, posts.dropWhile { it.id != opened.id }.drop(1).flatMap { it.messages })
         }
-        PostDetail(chatId, info, opened, playerOpen, actions, olderVideos)
+        PostDetail(chatId, info, opened, opened.messages.first().replyToMessageId?.let(state::quote), playerOpen, actions, olderVideos)
         return
     }
     // Karta s videem: OK ho pustí rovnou (a po něm videa starších příspěvků, jako z detailu),
@@ -368,8 +368,10 @@ private fun PostCard(
     onFocused: () -> Unit,
     modifier: Modifier,
 ) {
-    // Karta kreslí holý text: spoiler se zamaskuje, jinak by tu byl čitelný.
-    val text = maskSpoilers(post.text, post.entities).ifBlank { post.description?.resolve().orEmpty() }
+    // Karta kreslí holý text: spoiler se zamaskuje, jinak by tu byl čitelný. Bez textu popis
+    // obsahu („Hlasová zpráva", soubor, anketa) — dřív zůstala karta souboru prázdná.
+    val ownText = maskSpoilers(post.text, post.entities)
+    val text = ownText.ifBlank { (post.description ?: post.attachmentLabel)?.resolve().orEmpty() }
     val headline = text.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
     val media = post.media.ifEmpty { listOfNotNull(post.previewPhoto) }
     // Zaostřená karta si sama řekne jen o SEBE: popisek pod ní zůstal pod spodním okrajem
@@ -409,16 +411,16 @@ private fun PostCard(
                 )
             }
         }
-        if (media.isNotEmpty() && headline.isNotEmpty()) {
-            Text(
-                headline,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = BELOW_CARD),
-            )
+        Column(Modifier.padding(top = BELOW_CARD), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // „Přeposláno od …" a „přes @bot" jako v konverzaci (dřív je feed nevěděl).
+            PostOriginLine(post)
+            if (media.isNotEmpty() && headline.isNotEmpty()) {
+                Text(headline, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            // Text v plošce, příloha pod ní: jinak by o hlasovce nebo souboru s popiskem karta mlčela.
+            if (ownText.isNotBlank()) PostAttachmentLine(post)
+            PostMeta(post, Modifier)
         }
-        PostMeta(post, Modifier.padding(top = if (media.isNotEmpty() && headline.isNotEmpty()) 4.dp else BELOW_CARD))
     }
 }
 
@@ -544,6 +546,7 @@ private fun PostDetail(
     chatId: Long,
     info: ChatInfo,
     post: ChannelPost,
+    quote: ChatMessage?,
     playerOpen: Boolean,
     actions: MediaActions,
     olderVideos: List<VideoRequest>,
@@ -554,7 +557,7 @@ private fun PostDetail(
             Modifier.fillMaxSize().padding(start = SAFE_HORIZONTAL, end = SAFE_HORIZONTAL, bottom = SAFE_VERTICAL),
             horizontalArrangement = Arrangement.spacedBy(32.dp),
         ) {
-            PostBody(chatId, post, playerOpen, actions, olderVideos, Modifier.weight(0.56f).fillMaxHeight())
+            PostBody(chatId, post, quote, info.title, playerOpen, actions, olderVideos, Modifier.weight(0.56f).fillMaxHeight())
             PostComments(chatId, info.title, post, actions, Modifier.weight(0.44f).fillMaxHeight())
         }
     }
@@ -564,6 +567,9 @@ private fun PostDetail(
 private fun PostBody(
     chatId: Long,
     post: ChannelPost,
+    /** Citovaná zpráva (příspěvek jako odpověď) a název kanálu pro její autora. */
+    quote: ChatMessage?,
+    chatTitle: String,
     playerOpen: Boolean,
     actions: MediaActions,
     olderVideos: List<VideoRequest>,
@@ -627,41 +633,16 @@ private fun PostBody(
             .verticalScroll(scroll)
             .padding(20.dp),
     ) {
-        post.mediaMessages.firstOrNull()?.let { message ->
-            val media = message.media
-            val cover = mediaCover(message.id, media, message.isSelfDestruct)
-            when {
-                media is MessageMedia.Video -> MessageVideo(media, cover = cover)
-                media is MessageMedia.Photo && cover != null -> MediaCoverBox(
-                    cover,
-                    media.minithumbnail,
-                    isVideo = false,
-                    modifier = Modifier.fillMaxWidth().height(DETAIL_MEDIA_HEIGHT).clip(RoundedCornerShape(16.dp)),
-                )
-                media is MessageMedia.Photo -> {
-                    val targetPx = with(LocalDensity.current) { DETAIL_MEDIA_HEIGHT.roundToPx() }
-                    rememberImage(media.fileId, targetPx)?.let {
-                        Image(
-                            it,
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxWidth().height(DETAIL_MEDIA_HEIGHT).clip(RoundedCornerShape(16.dp)),
-                        )
-                    }
-                }
-                else -> {}
-            }
-            if (post.mediaMessages.size > 1) {
-                Spacer(Modifier.height(12.dp))
-                AlbumStrip(post.mediaMessages)
-            }
-            Spacer(Modifier.height(20.dp))
-        }
+        // Hlavička jako u bubliny: citace a „Přeposláno od …" (ChannelPostParts.kt).
+        PostHeader(post, quote, chatTitle)
+        PostDetailMedia(post)
         val content = LocalContentColor.current
+        // Hlasovka, soubor, anketa, poloha, kolečko… jako v bublině; popis přílohy se pak neopakuje.
+        val drewAttachment = postAttachments(post, content, focused)
         if (post.text.isNotBlank()) {
             val rich = rememberRichText(post.text, post.entities, content, MaterialTheme.colorScheme.primary, spoilersRevealed)
             Text(rich, style = MaterialTheme.typography.bodyLarge, inlineContent = rememberCustomEmojiContent(rich))
-        } else {
+        } else if (!drewAttachment) {
             Text(post.description?.resolve().orEmpty(), style = MaterialTheme.typography.bodyLarge)
         }
         post.messages.firstNotNullOfOrNull { it.linkPreview }?.let { preview ->
@@ -670,41 +651,6 @@ private fun PostBody(
         }
         Spacer(Modifier.height(16.dp))
         PostFooter(post)
-    }
-}
-
-/** Zbytek alba pod hlavním médiem: řada malých náhledů; celé album se prochází v prohlížeči (OK). */
-@Composable
-private fun AlbumStrip(media: List<ChatMessage>) {
-    val targetPx = with(LocalDensity.current) { STRIP_HEIGHT.roundToPx() }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        media.drop(1).take(STRIP_TILES).forEachIndexed { index, message ->
-            val item = message.media
-            val cover = mediaCover(message.id, item, message.isSelfDestruct)
-            val fileId = when (item) {
-                is MessageMedia.Photo -> item.fileId
-                is MessageMedia.Video -> item.thumbnailFileId
-                else -> null
-            }?.takeIf { cover == null }
-            Box(
-                Modifier.height(STRIP_HEIGHT).aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(Color.Black),
-                contentAlignment = Alignment.Center,
-            ) {
-                rememberImage(fileId, targetPx)?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                if (cover != null) {
-                    MediaCoverBox(cover, item.minithumbnail, isVideo = item is MessageMedia.Video, modifier = Modifier.fillMaxSize(), hint = false, iconSize = 24.dp)
-                }
-                if (item is MessageMedia.Video && cover == null) {
-                    Icon(painterResource(Res.drawable.play_arrow_24dp), contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
-                }
-                val more = media.size - 1 - STRIP_TILES
-                if (index == STRIP_TILES - 1 && more > 0) {
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
-                        Text("+$more", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -829,11 +775,8 @@ private val META_ICON = 14.dp
 /** Popisek pod kartou: zvětšená zaostřená karta (1,1) přesahuje o 7,5 dp, text pod ní nesmí krýt. */
 private val BELOW_CARD = 14.dp
 private val HINT_WIDTH = 360.dp
-private val DETAIL_MEDIA_HEIGHT = 320.dp
 private val SCROLL_STEP = 160.dp
 private const val MAX_REACTIONS = 3
-private val STRIP_HEIGHT = 96.dp
-private const val STRIP_TILES = 5
 
 /** Kolik příspěvků (dvě řady karet) před koncem načtené části se dočítají starší. */
 private const val LOAD_AHEAD = 6

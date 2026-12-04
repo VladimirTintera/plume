@@ -321,6 +321,9 @@ v `docs/navrh-sdilene-ui.md`.
   co televize nebo hodinky nenakreslí, ohlásí řádkem s ikonou telefonu „GIF · ukáže jen
   telefon", „Anketa: Kam na oběd? · ukáže jen telefon" (`phoneOnlyText` v `ui-model`, popis je
   `describeText` přílohy, u zprávy bez přílohy náš popis z `core`).
+- **Platí i pro feed kanálu na televizi**, který si příspěvek kreslí sám: do 4. 12. 2026 ho
+  nebral a přílohy i značky původu tam mizely (viz „Kanály: feed a komentáře" v `android-tv.md`).
+  Kdo přidá další vlastní kresbu zprávy, sáhne po dílech z `MessageParts.kt`.
 - **Řádek stojí i nad popiskem.** Dřív televize i hodinky u zprávy s popiskem ukázaly jen ten,
   takže GIF, soubor, placené médium nebo hudba zmizely beze stopy a zpráva vypadala jako text.
 - **Platforma ve `when` nad druhem přílohy výslovně říká, co kreslí** (`phoneOnlyOnTv`,
