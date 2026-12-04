@@ -64,8 +64,8 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesVie
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppScreen.kt 632
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppViewModel.kt 778
 client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/calls/DesktopCallMedia.kt 623
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ChannelFeed.kt 846
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ConversationScreen.kt 1319
+client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ChannelFeed.kt 789
+client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ConversationScreen.kt 1182
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageInteractions.kt 686
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt 786
 client/wearApp/src/main/kotlin/eu/tintera/plume/wear/ConversationScreen.kt 1237

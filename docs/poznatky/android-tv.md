@@ -1424,6 +1424,9 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   se po spuštění nahlásí jako zhlédnuté (`openContent`).
 - Ověřeno na emulátoru s kolečkem poslaným testovacím botem (`sendVideoNote`, 384×384, 10 s):
   náhled, přehrání v kruhu s prstencem, návrat na náhled po dohrání, zastavení OK.
+- **Citace a „Přeposláno od …" stojí nad kruhem** (`NoteHeader`). Kolečko do bubliny nejde,
+  takže je dřív ztratilo — přestože právě kvůli nim z něj telefon dělá kartu. Ověřeno
+  4. 12. 2026 na přeposlaném kolečku od testovacího bota.
 
 ## Kanály: feed a komentáře
 
@@ -1480,6 +1483,24 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   příspěvku ve skupině) se mezi komentáři vynechává, je vlevo. Počet komentářů se živě
   aktualizuje (ověřeno: 64 → 67 během testu). Kanál bez diskuse (`postStats.comments == null`)
   ukáže větu, že komentáře nemá.
+- **Příspěvek nese, co bublina konverzace** (`ChannelPostParts.kt` nad díly z `MessageParts.kt`).
+  Feed měl vlastní kresbu a sdílená pravidla zpráv nebral: přeposlaný příspěvek vypadal jako
+  vlastní kanálu a hlasovka, soubor, anketa nebo poloha s popiskem zmizely beze stopy (pravidlo
+  fáze 9 „každá zpráva se nějak ukáže" platilo jen v konverzaci). Teď:
+  - **karta**: pod obrazem „Přeposláno od …" / „přes @bot", u textu v plošce řádek s přílohou
+    (sponka a popis přílohy); příspěvek bez textu dostane do plošky popis obsahu („Hlasová
+    zpráva", „Video zpráva", „Anketa: …") — dřív zůstala karta souboru nebo kolečka prázdná,
+  - **detail**: nahoře citace (příspěvek jako odpověď, `state.quote`) a značky původu, pod
+    médiem přílohy stejnými díly jako bublina (`messageAttachment`: hlasovka, skladba, řádek
+    polohy, kontaktu a hovoru, „… · ukáže jen telefon"), kolečko jako kruh. OK je pustí
+    (`mediaOpenAction` nad první zprávou příspěvku); dřív OK na kolečku spustilo přehrávání,
+    které nebylo kde vidět.
+  - **Kolečko v detailu nese hlavičku i fokus detailu** (`VideoNoteBubble(header = false,
+    focused = false)`): jinak byl „Přeposláno od …" dvakrát a kolem kruhu druhý prstenec.
+  - Ověřeno 4. 12. 2026 na `Plume_TV_Play` dočasným háčkem, který otevřel chat s Notifikátorem
+    jako feed (necommitovaný): přeposlaný text, hlasovka a kolečko, soubor s popiskem, anketa,
+    poloha a odpověď od testovacího bota; detail s citací, přehrání hlasovky i kolečka z detailu.
+    Skutečný kanál s přeposlanými příspěvky ověřený NENÍ (testovací kanál nemá zapsané id).
 - **Vstup do komentářů padá na nejnovější** (`focusRestorer` s nejnovějším komentářem jako
   zálohou, příště naposledy zaostřený). Bez toho šipka z textu vybrala komentář podle polohy
   — kterýkoli, který zrovna ležel naproti.

@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import eu.tintera.plume.ui.model.origins
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -93,7 +96,17 @@ val LocalVideoNotes = staticCompositionLocalOf<VideoNotePlayback?> { null }
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun VideoNoteBubble(message: ChatMessage, note: MessageMedia.VideoNote, sender: String?, focused: Boolean) {
+fun VideoNoteBubble(
+    message: ChatMessage,
+    note: MessageMedia.VideoNote,
+    sender: String?,
+    focused: Boolean,
+    /** Citovaná zpráva nad kruhem (kolečko jako odpověď); `null` = žádná. */
+    quote: ChatMessage? = null,
+    chatTitle: String = "",
+    /** Citace a značky původu nad kruhem; detail příspěvku kanálu je má ve vlastní hlavičce. */
+    header: Boolean = true,
+) {
     val colors = MaterialTheme.colorScheme
     val playback = LocalVideoNotes.current
     val playingIn = playback?.playing?.takeIf { it.second == message.id }
@@ -105,6 +118,7 @@ fun VideoNoteBubble(message: ChatMessage, note: MessageMedia.VideoNote, sender: 
         if (sender != null) {
             Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.primary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp))
         }
+        if (header) NoteHeader(message, quote, chatTitle)
         val ring = colors.primary
         Box(
             Modifier
@@ -184,6 +198,21 @@ fun VideoNoteBubble(message: ChatMessage, note: MessageMedia.VideoNote, sender: 
             Spacer(Modifier.height(6.dp))
             ReactionChips(it)
         }
+    }
+}
+
+/**
+ * Citace a „Přeposláno od …" nad kolečkem. Kolečko do bubliny nejde, takže stojí nad kruhem na
+ * ploše; dřív je kolečko ztratilo, přestože právě kvůli nim telefon dělá z kolečka kartu.
+ */
+@Composable
+private fun NoteHeader(message: ChatMessage, quote: ChatMessage?, chatTitle: String) {
+    if (quote != null) {
+        QuoteCard(quote, chatTitle, Modifier.width(NOTE_SIZE).padding(bottom = 8.dp))
+    }
+    val origins = message.origins()
+    if (origins.isNotEmpty()) {
+        OriginLabels(origins, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.widthIn(max = NOTE_SIZE).padding(start = 16.dp, end = 16.dp, bottom = 6.dp))
     }
 }
 

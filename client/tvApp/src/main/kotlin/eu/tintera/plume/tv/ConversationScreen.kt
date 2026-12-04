@@ -623,7 +623,7 @@ internal fun MessageRow(
             contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
             Column(horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start) {
-                VideoNoteBubble(message, note, sender, focused)
+                VideoNoteBubble(message, note, sender, focused, quote = quote, chatTitle = chatTitle)
                 // Přepis kolečka v kartě v barvě bubliny pod ním (jako na telefonu).
                 if (transcript != null) {
                     Spacer(Modifier.height(8.dp))
@@ -723,29 +723,19 @@ internal fun MessageRow(
                         OriginLabels(origins, content)
                         Spacer(Modifier.height(6.dp))
                     }
+                    // Hlasovka, řádek s ikonou, nebo „… · ukáže jen telefon" (MessageParts.kt, totéž
+                    // má příspěvek kanálu).
                     val isAudio = message.media is MessageMedia.VoiceNote || message.media is MessageMedia.Audio
-                    if (isAudio) {
-                        AudioBubbleContent(message, content, seekHint = focused && playingHere)
-                        if (transcript != null) {
-                            Spacer(Modifier.height(8.dp))
-                            TranscriptText(message, transcript, content)
-                        }
-                    }
-                    // Samolepka v bublině (bublinu si vynutila citace nebo přeposlání), poloha, kontakt
-                    // a hovor jako řádek s ikonou — dřív jen „ukáže jen telefon".
-                    val drawnRow = message.media?.let { media -> TvAttachmentRow(media, content, playing = focused) } == true
-                    // Co televize v bublině nenakreslí, ohlásí řádkem „… · ukáže jen telefon" — i nad
-                    // popiskem (dřív zbyl jen popisek a GIF nebo soubor zmizel beze stopy).
-                    val phoneOnly = message.phoneOnlyOnTv()
-                    if (phoneOnly) {
-                        PhoneOnlyNotice(message.phoneOnlyText().resolve(), content)
-                        Spacer(Modifier.height(6.dp))
+                    val drewAttachment = messageAttachment(message, content, focused, seekHint = focused && playingHere)
+                    if (isAudio && transcript != null) {
+                        Spacer(Modifier.height(8.dp))
+                        TranscriptText(message, transcript, content)
                     }
                     // Vlastní text s formátováním; bez něj náš popis (servisní…), popis přílohy
                     // (znak animovaného emoji, kostka) a teprve pak obecná věta.
                     val text = if (captioned.text.isNotEmpty()) {
                         richCaption
-                    } else if (isAudio || phoneOnly || drawnRow) {
+                    } else if (drewAttachment) {
                         AnnotatedString("")
                     } else {
                         AnnotatedString(
@@ -1148,67 +1138,11 @@ private const val ALBUM_TILES = 4
 /** Kolik zpráv před nejstarší načtenou se dočítá další stránka. */
 private const val LOAD_AHEAD = 8
 
-/**
- * Značky původu nad obsahem: „Přeposláno od **Jana**“, „přes **@gif**“ (text se jménem tučně
- * sdílený s telefonem a hodinkami, `originText` z :client:ui-components), ztlumené, s ikonou.
- */
-@Composable
-private fun OriginLabels(origins: List<MessageOrigin>, content: Color, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        origins.forEach { origin ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val icon = when (origin) {
-                    is MessageOrigin.Forwarded -> Res.drawable.forward_24dp
-                    is MessageOrigin.ViaBot -> Res.drawable.smart_toy_24dp
-                }
-                Icon(painterResource(icon), contentDescription = null, tint = content.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(originText(origin), style = MaterialTheme.typography.labelLarge, color = content.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
 /** Šířka karty s přepisem pod kolečkem (širší než kolečko, užší než bublina). */
 private val TRANSCRIPT_CARD_WIDTH = 420.dp
 
 /** Jak televize nakreslí druh zprávy (`MessageKind` z :client:ui-model) — viz `MessageRow`. */
 private enum class TvLayout { VideoNote, Visual, Sticker, Bubble }
-
-/**
- * Nekreslí televize obsah téhle zprávy v bublině? Pak dostane řádek „… · ukáže jen telefon"
- * (`phoneOnlyText` z :client:ui-model). `when` bez `else`: nový druh přílohy se tu musí rozhodnout.
- */
-internal fun ChatMessage.phoneOnlyOnTv(): Boolean {
-    // Hlasovat, odškrtávat a widget ovládat jde jen na telefonu; popis („Anketa: …") je v řádku.
-    if (poll != null || checklist != null || widget != null) return true
-    return when (val attachment = media) {
-        null -> false
-        // Přehrávač v bublině.
-        is MessageMedia.VoiceNote, is MessageMedia.Audio -> false
-        // Kreslí se mimo bublinu (karta se snímkem, kolečko), sem nepřijdou.
-        is MessageMedia.Photo, is MessageMedia.Video, is MessageMedia.VideoNote -> false
-        // Animované emoji se kreslí jako samolepka (i v bublině), kostka zatím znakem („🎲 6").
-        is MessageMedia.AnimatedEmoji, is MessageMedia.Dice -> false
-        // Řádek s ikonou v bublině (`TvAttachmentRow`); samolepka i bez bubliny.
-        is MessageMedia.Location, is MessageMedia.Contact, is MessageMedia.Call -> false
-        // Citlivou samolepku televize odkrýt neumí.
-        is MessageMedia.Sticker -> attachment.isSensitive
-        is MessageMedia.Animation, is MessageMedia.Document, is MessageMedia.PaidMedia, is MessageMedia.Product,
-        is MessageMedia.Attachment, is MessageMedia.Giveaway, is MessageMedia.Gift, is MessageMedia.Story -> true
-    }
-}
-
-/** Řádek o obsahu, který ukáže jen telefon: ikona telefonu a popis, ztlumeně jako značka původu. */
-@Composable
-private fun PhoneOnlyNotice(text: String, content: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(Res.drawable.smartphone_24dp), contentDescription = null, tint = content.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = content.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
 
 /** Místo zprávy v bloku bublin téhož odesílatele (`ConversationPlacement` z :client:ui-model). */
 @Immutable
@@ -1238,79 +1172,8 @@ internal fun bubbleShapes(outgoing: Boolean, block: MessageBlock): BubbleShapes 
     )
 }
 
-/**
- * Příloha, kterou televize v bublině nakreslí jako řádek nebo obrázek: samolepka a animované emoji
- * (v bublině, když si ji vynutila citace nebo přeposlání; animace hraje jen s [playing]), poloha,
- * kontakt a hovor. Vrací `true`, když něco
- * nakreslila — pak se pod ní nepíše popis přílohy znovu jako text. Dřív tyhle druhy dostaly jen
- * „ukáže jen telefon".
- */
-@Composable
-private fun TvAttachmentRow(media: MessageMedia, content: Color, playing: Boolean): Boolean {
-    when (media) {
-        is MessageMedia.Sticker -> if (media.isSensitive) return false else TvSticker(media, STICKER_IN_BUBBLE_SIZE, playing)
-        is MessageMedia.AnimatedEmoji -> TvAnimatedEmoji(media, STICKER_IN_BUBBLE_SIZE, playing)
-        is MessageMedia.Location -> {
-            val title = media.title?.takeIf { it.isNotBlank() }
-                ?: stringResource(if (media.isLive) Res.string.content_live_location else Res.string.content_location)
-            // Souřadnice s tečkou v každém jazyce: s desetinnou čárkou by nešlo přečíst, kde končí šířka.
-            val detail = media.address?.takeIf { it.isNotBlank() }
-                ?: "%.5f, %.5f".format(java.util.Locale.ROOT, media.latitude, media.longitude)
-            AttachmentRow(Res.drawable.location_on_24dp, title, detail, content)
-        }
-        is MessageMedia.Contact -> Row(verticalAlignment = Alignment.CenterVertically) {
-            // Bez účtu na Telegramu nemá tvář id; iniciály a barva se berou z čísla (jako telefon).
-            ChatAvatar(
-                chatId = media.userId ?: media.phone.hashCode().toLong(),
-                title = media.name.ifBlank { media.phone },
-                photoFileId = media.photoFileId,
-                size = 48.dp,
-            )
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(media.name.ifBlank { media.phone }, style = MaterialTheme.typography.titleMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (media.phone.isNotBlank() && media.name.isNotBlank()) {
-                    Text(media.phone, style = MaterialTheme.typography.bodyMedium, color = content.copy(alpha = 0.8f), maxLines = 1)
-                }
-            }
-        }
-        is MessageMedia.Call -> {
-            val icon = when (media.outcome) {
-                CallOutcome.Outgoing, CallOutcome.Cancelled -> Res.drawable.call_made_24dp
-                CallOutcome.Incoming -> Res.drawable.call_received_24dp
-                CallOutcome.Missed, CallOutcome.Declined -> Res.drawable.call_missed_24dp
-            }
-            AttachmentRow(
-                icon,
-                stringResource(media.outcome.title(media.isVideo, media.isGroup, media.isActive)),
-                media.durationSeconds.takeIf { it > 0 }?.let(::formatDuration),
-                content,
-                iconTint = if (media.outcome.isFailure) MaterialTheme.colorScheme.error else content,
-            )
-        }
-        else -> return false
-    }
-    return true
-}
-
-/** Řádek přílohy v bublině: ikona, nadpis a pod ním podrobnost (adresa, délka hovoru). */
-@Composable
-private fun AttachmentRow(icon: DrawableResource, title: String, detail: String?, content: Color, iconTint: Color = content) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(icon), contentDescription = null, tint = iconTint, modifier = Modifier.size(32.dp))
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = content, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (detail != null) {
-                Text(detail, style = MaterialTheme.typography.bodyMedium, color = content.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
-/** Samolepka bez bubliny a v bublině (tam menší, nese ji citace nad ní). */
+/** Samolepka bez bubliny (v bublině menší, `STICKER_IN_BUBBLE_SIZE` v MessageParts.kt). */
 private val STICKER_SIZE = 180.dp
-private val STICKER_IN_BUBBLE_SIZE = 140.dp
 
 /** Animované emoji bez bubliny: menší než samolepka, jako na telefonu (112 dp proti 160). */
 private val ANIMATED_EMOJI_SIZE = 128.dp
