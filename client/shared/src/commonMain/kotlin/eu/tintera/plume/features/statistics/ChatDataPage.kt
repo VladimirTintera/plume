@@ -38,17 +38,17 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Stránka nad prošlou historií chatu (statistika chatu, místa v chatu): obě procházejí zprávy
- * napřed v zařízení a pak „Načíst starší" ze serveru, takže mají stejnou kostru — chybu se
- * „Zkusit znovu" ([onRetry]), čekání na první úsek a pak seznam [content] nad načtenými daty.
+ * Podstránka profilu nad daty chatu, která se načítají (statistiky kanálu a příspěvku,
+ * statistika chatu, místa v chatu): chyba se „Zkusit znovu" ([onRetry]), čekání na data a pak
+ * seznam [content] nad nimi. Všechny čtyři měly tutéž kostru jako kopii.
  *
- * Čeká se, dokud [data] nejsou, nebo jsou prázdná ([isEmpty]) a ještě se prochází ([busy]).
+ * Čeká se, dokud [data] nejsou, nebo jsou prázdná ([isEmpty]) a ještě se načítají ([busy]).
  * S [emptyState] se prázdný výsledek ukáže přes celou stránku; bez něj jde do [content]
  * (místa v chatu nechávají nahoře „Načíst starší" i nad prázdným seznamem).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun <T : Any> HistoryScanPage(
+fun <T : Any> ChatDataPage(
     title: String,
     chatId: Long,
     onBack: () -> Unit,
@@ -56,9 +56,9 @@ fun <T : Any> HistoryScanPage(
     failure: UiText?,
     onRetry: () -> Unit,
     data: T?,
-    isEmpty: (T) -> Boolean,
-    busy: Boolean,
     modifier: Modifier = Modifier,
+    isEmpty: (T) -> Boolean = { false },
+    busy: Boolean = false,
     emptyState: (@Composable (Modifier) -> Unit)? = null,
     content: LazyListScope.(T) -> Unit,
 ) {
@@ -102,7 +102,7 @@ class HistoryScanTexts(
 )
 
 /**
- * Hlavička [HistoryScanPage]: [summary] (z čeho je výsledek), pod ní buď že se prochází, nebo —
+ * Hlavička stránky nad prošlou historií ([ChatDataPage] statistiky chatu a míst): [summary] (z čeho je výsledek), pod ní buď že se prochází, nebo —
  * dokud historie nedošla na začátek ([reachedStart]) — že jde o zprávy v zařízení a tlačítko
  * „Načíst starší" ([onLoadOlder], povolené s [canLoadOlder]).
  */

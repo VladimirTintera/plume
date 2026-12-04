@@ -113,7 +113,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StorageSe
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/TwoStepScreen.kt FlowStep 113
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatScreen.kt ShareToChatContent 218
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatScreen.kt SharedPhoto 160
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/statistics/PostStatisticsScreen.kt PostStatisticsScreen 118
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stickers/OwnedStickerSetScreen.kt OwnedStickerSetScreen 227
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stickers/StickerComposerScreen.kt StickerForm 129
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt StoriesScreen 281
