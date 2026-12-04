@@ -1,10 +1,8 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.EditablePhoto
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
-import androidx.compose.foundation.layout.FlowRow
-import eu.tintera.plume.resources.mood_24dp
-import eu.tintera.plume.resources.emoji_photo_open
 import eu.tintera.plume.resources.campaign_24dp
 import eu.tintera.plume.resources.broadcast_group_confirm
 import eu.tintera.plume.resources.broadcast_group_body
@@ -29,7 +27,6 @@ import eu.tintera.plume.core.ui.FormTextField
 import eu.tintera.plume.core.ui.ConfirmDialog
 import eu.tintera.plume.resources.event_log_row_help
 import eu.tintera.plume.resources.event_log_row
-import androidx.compose.material3.ButtonDefaults
 import eu.tintera.plume.resources.edit_chat_forum_help
 import eu.tintera.plume.resources.edit_chat_forum
 import eu.tintera.plume.resources.how_to_reg_24dp
@@ -54,7 +51,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -62,7 +58,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -132,10 +127,8 @@ import eu.tintera.plume.resources.edit_chat_title
 import eu.tintera.plume.resources.edit_chat_title_channel
 import eu.tintera.plume.resources.edit_chat_name
 import eu.tintera.plume.resources.edit_chat_name_required
-import eu.tintera.plume.resources.edit_profile_change_photo
 import eu.tintera.plume.resources.edit_profile_delete_photo_confirm
 import eu.tintera.plume.resources.edit_profile_save
-import eu.tintera.plume.resources.photo_camera_24dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.ui.SwitchListItem
@@ -388,7 +381,14 @@ fun EditChatScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (chat.rights.canChangeInfo) {
-                    Box(contentAlignment = Alignment.Center) {
+                    EditablePhoto(
+                        busy = viewModel.photoBusy,
+                        avatarSize = AVATAR_SIZE,
+                        onPick = picker::pickMedia,
+                        onEmoji = { showEmojiPhoto = true },
+                        onDelete = if (chat.photoFileId != null) ({ confirmDeletePhoto = true }) else null,
+                        deleteLabel = stringResource(Res.string.edit_chat_delete_photo),
+                    ) {
                         Avatar(
                             chatId = chat.chatId,
                             title = viewModel.title,
@@ -397,24 +397,6 @@ fun EditChatScreen(
                             // Tentýž tvar jako v seznamu a v hlavičce — skupina sušenka, kanál čtverec.
                             shape = (if (chat.isChannel) ChatKind.Channel else ChatKind.Group).avatarShape(),
                         )
-                        // Nahrávání fotky trvá: kolečko přes avatar, jako průběh nahrávání přílohy.
-                        if (viewModel.photoBusy) CircularWavyProgressIndicator(Modifier.size(AVATAR_SIZE))
-                    }
-                    // Tři tlačítka se na úzký telefon nevejdou vedle sebe — co přeteče, jde pod.
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                        TextButton(onClick = picker::pickMedia, enabled = !viewModel.photoBusy, shapes = ButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.photo_camera_24dp), contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                            Text(stringResource(Res.string.edit_profile_change_photo))
-                        }
-                        TextButton(onClick = { showEmojiPhoto = true }, enabled = !viewModel.photoBusy, shapes = ButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.mood_24dp), contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                            Text(stringResource(Res.string.emoji_photo_open))
-                        }
-                        if (chat.photoFileId != null) {
-                            TextButton(onClick = { confirmDeletePhoto = true }, enabled = !viewModel.photoBusy, shapes = ButtonDefaults.shapes()) {
-                                Text(stringResource(Res.string.edit_chat_delete_photo))
-                            }
-                        }
                     }
 
                     FormTextField(
