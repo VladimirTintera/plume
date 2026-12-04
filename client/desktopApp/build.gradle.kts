@@ -30,7 +30,7 @@ kotlin {
 dependencies {
     implementation(project(":client:shared"))
     // Gemma a Qwen v zařízení (LiteRT-LM, knihovna ai-engine v external/ai-engine). Na Androidu je to součást z Google Play, tady přímo
-    // v balíčku; `shared` si implementaci najde za běhu (`BundledLiteRtRuntime`).
+    // v balíčku; `shared` si implementaci najde za běhu (`BundledModelRuntime`).
     runtimeOnly("eu.tintera.ai:ai-litert")
     // EuroLLM (llama.cpp), s nativní knihovnou přeloženou pro tenhle systém (ai-engine :ai-llamacpp-desktop).
     runtimeOnly("eu.tintera.ai:ai-llamacpp-desktop")

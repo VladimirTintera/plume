@@ -465,9 +465,10 @@ kotlin {
             // popis tvaru, KSP procesor ne — providery jsou ručně v core/ai. Samotný ML Kit GenAI
             // (Prompt API) je jen v knihovně ai-engine (:ai-core).
             implementation(libs.mlkit.genai.schema)
-            // Dialog souhlasu Google Play před instalací runtime modelu (core/ai/
-            // SplitInstallConfirmationHost); runtime sám doinstalovává ai-engine (:ai-core).
-            implementation(libs.play.feature.delivery)
+            // Runtime modelu jako součást z Google Play (`PlayModelRuntime`, `SplitInstallConfirmations`
+            // v Koinu) a dialog souhlasu Play před jeho instalací (core/ai/SplitInstallConfirmationHost).
+            // Volitelný modul ai-engine; nese i `com.google.android.play:feature-delivery`.
+            implementation("eu.tintera.ai:ai-play-delivery")
             // androidContext() v platformModule — Koin na Androidu potřebuje Context pro cestu k DB.
             implementation(libs.koin.android)
         }
@@ -499,7 +500,7 @@ kotlin {
             // Hovory: C API ntgcalls (`core/calls/NtgNative.kt`).
             implementation(libs.jna)
             // Gemma a Qwen v zařízení: runtime LiteRT-LM (ai-engine :ai-litert) přidává až desktopApp,
-            // tady je jen rozhraní (přes :ai-core). Najde se za běhu (`BundledLiteRtRuntime`).
+            // tady je jen rozhraní (přes :ai-core). Najde se za běhu (`BundledModelRuntime`).
             // Tmavý titulek okna na Windows (`WindowTitleBarAppearance`).
             implementation(libs.platformtools.darkmodedetector)
             // Vlastní titulek okna (`DesktopTitleBar`): obsah pod titulkem, tlačítka okna systémová.

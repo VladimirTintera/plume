@@ -1773,7 +1773,7 @@ v source setu `liteRtMain` modulu :ai-core, sdíleném androidMain a jvmMain) a 
 dodá jen `LiteRtPlatform` (`DesktopLiteRtPlatform`; adresář modelů a dekodér zvuku jí předá
 Plume, `core/ai/DesktopAiPlatform.kt`; moduly `:ai-*` jsou z knihovny ai-engine v `external/ai-engine`,
 viz „Knihovna ai-engine" v `docs/poznatky/ai-v-zarizeni.md`). Samotnou knihovnu má modul :ai-litert, který
-desktopApp přibaluje přímo (`runtimeOnly`); ai-core ho najde za běhu (`BundledLiteRtRuntime`).
+desktopApp přibaluje přímo (`runtimeOnly`); ai-core ho najde za běhu (`BundledModelRuntime`).
 Na Androidu je týž modul součást z Google Play, viz „Runtime jako součást z Google Play"
 v `docs/poznatky/ai-v-zarizeni.md`. Gemini Nano tu není; směrovač na jeho místo dostane
 `NoopOnDeviceAi` a „Automaticky" ho přeskočí. Obecné poznatky k modelům jsou
@@ -1868,7 +1868,7 @@ Druhý runtime vedle LiteRT-LM (obecně „EuroLLM přes llama.cpp" v `docs/pozn
 Kód je týž jako na Androidu (:ai-llamacpp, čistě JVM), knihovnu `libai_engine_llama.dylib` /
 `ai_engine_llama.dll` / `libai_engine_llama.so` překládá :ai-llamacpp-desktop (úloha
 `buildLlamaCppDesktop`) ze stejného CMakeLists a dává ji do jaru, který desktopApp přibaluje
-(`runtimeOnly`). `shared` najde runtime jako LiteRT-LM (`BundledLiteRtRuntime(LLAMACPP_ENGINE_FACTORY)`).
+(`runtimeOnly`). `shared` najde runtime jako LiteRT-LM (`BundledModelRuntime(LLAMACPP_ENGINE_FACTORY)`).
 
 - **Jen pro systém a architekturu, na kterých se staví** (jako TDLib a LiteRT-LM), pod
   `eu/tintera/ai/llamacpp/native/<systém>-<arch>/` v jaru. `LlamaNative` ji vybalí do

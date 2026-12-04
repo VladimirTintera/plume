@@ -113,7 +113,7 @@ crashlytics = "3.0.8"
 # stačí Task API a ktx by táhl coroutines-play-services kvůli dvěma voláním.
 playAppUpdate = "2.1.0"
 # Play Feature Delivery: runtime LiteRT-LM (:client:litertFeature) se stahuje z Play až na požádání,
-# viz core/ai/PlayLiteRtRuntime. Jen základní artefakt s Task API, stejná úvaha jako playAppUpdate.
+# viz PlayModelRuntime v ai-engine :ai-play-delivery. Jen základní artefakt s Task API, stejná úvaha jako playAppUpdate.
 playFeatureDelivery = "2.1.0"
 # Čtečka QR kódů (přihlášení jiného zařízení). Google code scanner: skenovací obrazovku dodá
 # Play služby, aplikace nepotřebuje oprávnění ke kameře ani vlastní CameraX + ML Kit.

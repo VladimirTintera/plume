@@ -54,8 +54,8 @@ import eu.tintera.ai.core.LiteRtOnDeviceAi
 import eu.tintera.ai.core.AndroidLiteRtPlatform
 import eu.tintera.ai.core.AndroidMeteredNetwork
 import eu.tintera.ai.core.MeteredNetwork
-import eu.tintera.ai.core.PlayLiteRtRuntime
-import eu.tintera.ai.core.SplitInstallConfirmations
+import eu.tintera.ai.play.PlayModelRuntime
+import eu.tintera.ai.play.SplitInstallConfirmations
 import eu.tintera.ai.engine.LITERT_ENGINE_FACTORY
 import eu.tintera.ai.engine.LLAMACPP_ENGINE_FACTORY
 import eu.tintera.ai.engine.LLAMACPP_NATIVE_LIBRARY
@@ -166,14 +166,14 @@ actual fun Module.platformModule() {
             AndroidLiteRtPlatform(androidContext(), ModelDownloadWorker::class.java, AudioClipDecoder(AudioClips::wavClips)),
             // Každý runtime je vlastní součást z Google Play (client/litertFeature, client/llamacppFeature).
             mapOf(
-                ModelRuntime.LiteRt to PlayLiteRtRuntime(
+                ModelRuntime.LiteRt to PlayModelRuntime(
                     androidContext(),
                     module = "litertFeature",
                     nativeLibrary = "litertlm_jni",
                     factoryClass = LITERT_ENGINE_FACTORY,
                     confirmations = get(),
                 ),
-                ModelRuntime.LlamaCpp to PlayLiteRtRuntime(
+                ModelRuntime.LlamaCpp to PlayModelRuntime(
                     androidContext(),
                     module = "llamacppFeature",
                     nativeLibrary = LLAMACPP_NATIVE_LIBRARY,

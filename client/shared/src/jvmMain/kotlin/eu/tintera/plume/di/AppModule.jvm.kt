@@ -22,7 +22,7 @@ import eu.tintera.plume.core.ai.AiProvider
 import eu.tintera.plume.core.ai.provider
 import eu.tintera.ai.engine.LITERT_ENGINE_FACTORY
 import eu.tintera.ai.engine.LLAMACPP_ENGINE_FACTORY
-import eu.tintera.ai.core.BundledLiteRtRuntime
+import eu.tintera.ai.core.BundledModelRuntime
 import eu.tintera.ai.core.ModelRuntime
 import eu.tintera.ai.core.DesktopLiteRtPlatform
 import eu.tintera.plume.core.ai.GEMMA_IDLE_TEXT_MS
@@ -100,8 +100,8 @@ actual fun Module.platformModule() {
             DesktopLiteRtPlatform(aiModelsDirectory, DesktopAudioClips),
             // Oba runtime jsou v balíčku (ai-engine :ai-litert a :ai-llamacpp-desktop).
             mapOf(
-                ModelRuntime.LiteRt to BundledLiteRtRuntime(LITERT_ENGINE_FACTORY),
-                ModelRuntime.LlamaCpp to BundledLiteRtRuntime(LLAMACPP_ENGINE_FACTORY),
+                ModelRuntime.LiteRt to BundledModelRuntime(LITERT_ENGINE_FACTORY),
+                ModelRuntime.LlamaCpp to BundledModelRuntime(LLAMACPP_ENGINE_FACTORY),
             )::getValue,
             get(),
             // Až po použití, ne při stavbě: směrovač (OnDeviceAi) tuhle instanci sám potřebuje.

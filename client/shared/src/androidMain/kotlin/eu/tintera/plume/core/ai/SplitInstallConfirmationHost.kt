@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
-import eu.tintera.ai.core.SplitInstallConfirmations
+import eu.tintera.ai.play.SplitInstallConfirmations
 import org.koin.compose.koinInject
 
 /**
@@ -19,7 +19,7 @@ import org.koin.compose.koinInject
  * ne do obrazovky Nastavení: instalace běží dál, i když uživatel odejde, a dialog se ukáže tam,
  * kde zrovna je.
  *
- * Výsledek dialogu: souhlas pokračuje sám (Play instalaci rozběhne a `PlayLiteRtRuntime` dostane
+ * Výsledek dialogu: souhlas pokračuje sám (Play instalaci rozběhne a `PlayModelRuntime` dostane
  * stahování přes listener), odmítnutí stahování zastaví — jinak by Nastavení ukazovalo stahování,
  * které nikdy nezačne.
  */
