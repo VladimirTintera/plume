@@ -699,21 +699,7 @@ internal fun MessageRow(
                     .clip(shapes.bubble)
                     .background(container),
             ) {
-                if (quote != null) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(colors.tertiaryContainer)
-                            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
-                    ) {
-                        // Má-li karta hlavičku, je jméno odesílatele v ní (jako na telefonu).
-                        if (sender != null) {
-                            Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.onTertiaryContainer)
-                            Spacer(Modifier.height(6.dp))
-                        }
-                        QuoteContent(quote, chatTitle, message.replyQuote)
-                    }
-                }
+                if (quote != null) ReplyQuoteHeader(sender, quote, chatTitle, message.replyQuote)
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     if (sender != null && quote == null) {
                         Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.primary)
@@ -896,18 +882,7 @@ private fun MediaCard(
         above = {
             Column(Modifier.fillMaxWidth()) {
                 if (quote != null) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(colors.tertiaryContainer)
-                            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
-                    ) {
-                        if (sender != null) {
-                            Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.onTertiaryContainer)
-                            Spacer(Modifier.height(6.dp))
-                        }
-                        QuoteContent(quote, chatTitle, album.firstNotNullOfOrNull { it.replyQuote })
-                    }
+                    ReplyQuoteHeader(sender, quote, chatTitle, album.firstNotNullOfOrNull { it.replyQuote })
                 } else if (sender != null) {
                     Text(
                         sender,
@@ -1179,3 +1154,24 @@ private val STICKER_SIZE = 180.dp
 private val ANIMATED_EMOJI_SIZE = 128.dp
 private val STICKER_SHAPE = RoundedCornerShape(16.dp)
 private val STICKER_RING_SHAPE = focusRingShape(16.dp)
+
+/**
+ * Horní část karty odpovědi: citace v ploše `tertiaryContainer` přes celou šířku karty.
+ * Má-li karta hlavičku, je jméno odesílatele [sender] v ní (jako na telefonu), ne nad odpovědí.
+ */
+@Composable
+private fun ReplyQuoteHeader(sender: String?, quote: ChatMessage, chatTitle: String, snippet: String?) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.tertiaryContainer)
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+    ) {
+        if (sender != null) {
+            Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.onTertiaryContainer)
+            Spacer(Modifier.height(6.dp))
+        }
+        QuoteContent(quote, chatTitle, snippet)
+    }
+}

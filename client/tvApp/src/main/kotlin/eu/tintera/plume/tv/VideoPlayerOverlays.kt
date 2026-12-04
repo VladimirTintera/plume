@@ -24,11 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import eu.tintera.plume.resources.Res
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
@@ -101,14 +103,7 @@ fun UpNextCard(next: VideoRequest, modifier: Modifier) {
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(painterResource(Res.drawable.play_arrow_24dp), contentDescription = null, tint = Color.Black, modifier = Modifier.size(20.dp))
-                    Text(stringResource(Res.string.tv_up_next_play), style = MaterialTheme.typography.labelLarge, color = Color.Black)
-                }
+                OkPill(Res.drawable.play_arrow_24dp, stringResource(Res.string.tv_up_next_play), horizontalPadding = 14.dp, spacing = 6.dp)
                 Text(
                     stringResource(Res.string.tv_up_next_cancel),
                     style = MaterialTheme.typography.labelLarge,
@@ -133,14 +128,24 @@ fun ResumeHint(fromMs: Long) {
             style = MaterialTheme.typography.titleMedium,
             color = Color.White,
         )
-        Row(
-            Modifier.clip(CircleShape).background(Color.White).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(painterResource(Res.drawable.replay_24dp), contentDescription = null, tint = Color.Black, modifier = Modifier.size(20.dp))
-            Text(stringResource(Res.string.media_video_from_start), style = MaterialTheme.typography.labelLarge, color = Color.Black)
-        }
+        OkPill(Res.drawable.replay_24dp, stringResource(Res.string.media_video_from_start), horizontalPadding = 16.dp, spacing = 8.dp)
+    }
+}
+
+/**
+ * Bílá pilulka s ikonou: akce, kterou v překryvu přehrávače vezme OK (přehrát další, od
+ * začátku). Není zaostřitelná — fokus drží přehrávač a OK se mu posílá, dokud je pilulka vidět;
+ * bílá na černém je jako ovládání v prohlížeči médií na telefonu.
+ */
+@Composable
+private fun OkPill(icon: DrawableResource, label: String, horizontalPadding: Dp, spacing: Dp) {
+    Row(
+        Modifier.clip(CircleShape).background(Color.White).padding(horizontal = horizontalPadding, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = Color.Black, modifier = Modifier.size(20.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = Color.Black)
     }
 }
 
