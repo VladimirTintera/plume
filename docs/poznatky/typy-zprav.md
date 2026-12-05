@@ -836,7 +836,7 @@ funkce `openTarget` (`ChatsStack.kt`, testy `ChatsStackTest`).
 
 `MessagePaidMedia` (fotka nebo video za hvězdy, častá v kanálech) je `MessageMedia.PaidMedia`:
 holé médium s rozmazaným náhledem, cenou s hvězdou uprostřed a u videa délkou v rohu
-(`PaidMediaPreview` v `Attachments.kt`, převod `toPaidMedia`, testy `PaidMediaTest`).
+(`PaidMediaPreview` v `PaidMediaPreview.kt`, převod `toPaidMedia`, testy `PaidMediaTest`).
 
 - **Server před zaplacením vydá jen náhled** (`PaidMediaPreview`: rozměry, délka, minithumbnail),
   ne soubor. Rozmazání je tedy všechno, co je; nestahuje se nic a nic se neodkrývá.

@@ -46,7 +46,7 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
 ### Hod kostkou
 
 Kostka, šipky, míč, koš, kuželky i automat (`MessageDice`) jsou příloha `MessageMedia.Dice`
-a kreslí se bez bubliny jako samolepka (`DiceImage` v `Attachments.kt`, převod `toDiceMedia`,
+a kreslí se bez bubliny jako samolepka (`DiceImage` v `StickerAndDice.kt`, převod `toDiceMedia`,
 testy `DiceMediaTest`).
 
 - **Animaci posílá Telegram, výsledek je v ní NAKRESLENÝ.** `finalState` končí snímkem s tím,
