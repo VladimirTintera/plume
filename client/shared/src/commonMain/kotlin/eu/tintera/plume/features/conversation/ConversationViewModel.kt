@@ -78,7 +78,6 @@ import eu.tintera.plume.core.navigation.ChannelLimitRequests
 import eu.tintera.plume.core.navigation.ContactOffers
 import eu.tintera.plume.core.telegram.MessageSchedule
 import eu.tintera.plume.core.telegram.MessageViewMetrics
-import eu.tintera.plume.core.telegram.SendState
 import eu.tintera.plume.core.telegram.MessageEffect
 import eu.tintera.plume.core.telegram.SendOptions
 import eu.tintera.plume.core.telegram.SpeechTrial
@@ -103,7 +102,6 @@ import eu.tintera.plume.core.telegram.AttachmentMode
 import eu.tintera.plume.core.telegram.SelfDestructType
 import eu.tintera.plume.core.telegram.SentMessageUpdate
 import eu.tintera.plume.core.telegram.SponsoredMessage
-import eu.tintera.plume.core.telegram.isTrustedSponsorUrl
 import eu.tintera.plume.core.telegram.StickerItem
 import eu.tintera.plume.core.telegram.StickerRepository
 import eu.tintera.plume.core.ui.TextClipboard
@@ -114,14 +112,11 @@ import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.UrlOpener
 import eu.tintera.plume.features.conversation.items.MessageAction
 import eu.tintera.plume.features.conversation.items.MessageMenuAction
-import eu.tintera.plume.resources.conversation_unpin_all_failed
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.paid_media_unsupported
 import eu.tintera.plume.resources.conversation_history_failed
 import eu.tintera.plume.resources.conversation_message_deleted
 import eu.tintera.plume.resources.conversation_quote_deleted
-import eu.tintera.plume.resources.conversation_repin_failed
-import eu.tintera.plume.resources.conversation_unpin_failed
 import eu.tintera.plume.resources.conversation_unread_mark_failed
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -138,13 +133,11 @@ import eu.tintera.plume.core.telegram.ProxyRepository
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -1032,6 +1025,39 @@ class ConversationViewModel(
     internal fun tapAnimatedEmoji(messageId: Long) = emojiBurstsPart.tap(messageId)
     internal fun emojiBurstShown(burst: EmojiBurst) = emojiBurstsPart.shown(burst)
 
+    /** Pruh připnutých zpráv a jejich odepnutí — viz [ConversationPinned]. */
+    private val pinnedBar: ConversationPinned = ConversationPinned(
+        chatId = chatId,
+        state = _state,
+        scope = viewModelScope,
+        repository = repository,
+        logger = logger,
+    )
+    fun unpin(message: ChatMessage) = pinnedBar.unpin(message)
+    fun unpinAll() = pinnedBar.unpinAll()
+    fun undoUnpin(message: ChatMessage) = pinnedBar.undoUnpin(message)
+    fun consumeUnpinned() = pinnedBar.consumeUnpinned()
+
+    /** Reklamy v konverzaci: načtení, zhlédnutí, kliknutí, nahlášení a metriky zobrazení — viz [ConversationSponsored]. */
+    private val sponsoredPart: ConversationSponsored = ConversationSponsored(
+        chatId = chatId,
+        state = _state,
+        scope = viewModelScope,
+        appScope = appScope,
+        repository = repository,
+        settings = settings,
+        sponsoredLinks = sponsoredLinks,
+        reportFlow = sponsoredReportFlow,
+        openLink = { url, confirmExternal -> links.openLink(url, confirmExternal = confirmExternal) },
+        logger = logger,
+    )
+    fun reportSponsoredSeen(messageId: Long) = sponsoredPart.reportSeen(messageId)
+    fun reportViewMetrics(metrics: List<MessageViewMetrics>) = sponsoredPart.reportViewMetrics(metrics)
+    fun onSponsoredClick(sponsored: SponsoredMessage, isMediaClick: Boolean = false) =
+        sponsoredPart.onClick(sponsored, isMediaClick)
+    fun onSponsoredVideoOpened(sponsored: SponsoredMessage) = sponsoredPart.onVideoOpened(sponsored)
+    fun reportSponsored(sponsored: SponsoredMessage) = sponsoredPart.report(sponsored)
+
     /** Akce se zprávou: připnutí, smazání, přeposlání, připomínka, nahlášení — viz [ConversationMessageActions]. */
     private val messageActions: ConversationMessageActions = ConversationMessageActions(
         chatId = chatId,
@@ -1043,7 +1069,7 @@ class ConversationViewModel(
         reminderTimeModel = reminderTimeModel,
         reportFlow = reportFlow,
         closeMenus = { menu.closeMenus() },
-        unpin = { unpin(it) },
+        unpin = { pinnedBar.unpin(it) },
         logger = logger,
     )
     fun cancelPin() = messageActions.cancelPin()
@@ -1085,9 +1111,6 @@ class ConversationViewModel(
 
     /** Serializuje stránkování — bez toho by dva rychlé scrolly načetly tutéž stránku dvakrát. */
     private val loadMutex = Mutex()
-
-    /** Už nahlášená zhlédnutí reklam — každé se hlásí jen jednou. */
-    private val reportedSponsoredViews = mutableSetOf<Long>()
 
     /**
      * Ohlášení TDLib, že je chat otevřený (viz [ConversationRepository.openChat]).
@@ -1282,16 +1305,6 @@ class ConversationViewModel(
             }
         }
 
-        // Tlačítko reklamy v prohlížeči: kliknutí nahlásil prohlížeč, odkaz se otevírá tady.
-        viewModelScope.launch {
-            sponsoredLinks.request.collect { request ->
-                if (request?.chatId == chatId) {
-                    sponsoredLinks.consume(chatId)
-                    openSponsoredLink(request.url)
-                }
-            }
-        }
-
         // Anketa se zakládá ve vlastním formuláři a rozepsanou odpověď si odnesla; formulář
         // ohlásí, že odešla (i naplánovaná), a odpověď zmizí jako po odeslání textu.
         viewModelScope.launch {
@@ -1440,18 +1453,12 @@ class ConversationViewModel(
             shareRequests.pending(slot, chatId).collect { pending -> _state.update { it.copy(sharedPending = pending) } }
         }
 
-        viewModelScope.launch {
-            // Mimo kanály a chaty s botem vrací TDLib prázdný seznam, takže se nemusí ptát na
-            // typ chatu. TDLib výsledek drží v keši (specifikace chce 5 minut), proto se může
-            // ptát při každém otevření.
-            repository.sponsoredMessages(chatId).onSuccess { sponsored ->
-                _state.update { it.copy(sponsored = sponsored) }
-            }
-        }
+        sponsoredPart.load()
+        sponsoredPart.observeLinkRequests()
 
         loadOlder()
         observeUpdates()
-        observePinned()
+        pinnedBar.observe()
         observeLiveLocations()
     }
 
@@ -1501,161 +1508,6 @@ class ConversationViewModel(
     }
 
     private fun now(): Long = Clock.System.now().epochSeconds
-
-    /**
-     * Připnuté zprávy.
-     *
-     * Na změnu se seznam **čte znovu**, ne odvozuje z updatu: update nese jen jednu zprávu a „odepnout
-     * vše" jich pošle celou dávku. `conflate` z dávky udělá jedno čtení — dokud jedno běží, další
-     * signály se slijí do jednoho. Odběr stojí před prvním čtením, aby se mezi nimi nic neztratilo.
-     */
-    private fun observePinned() {
-        viewModelScope.launch {
-            repository.pinnedMessageChanges(chatId)
-                .onStart { emit(Unit) }
-                .conflate()
-                .collect { refreshPinned() }
-        }
-    }
-
-    private suspend fun refreshPinned() {
-        repository.pinnedMessages(chatId)
-            .onSuccess { pinned ->
-                _state.update { it.copy(pinned = pinned.messages, canUnpin = pinned.canUnpin) }
-            }
-            .onFailure { failure -> logger.w(failure) { "Připnuté zprávy se nepodařilo načíst." } }
-    }
-
-    /**
-     * Odepne zprávu.
-     *
-     * Z pruhu zmizí **hned**: ťuknutí na křížek, po kterém řádek chvíli visí, působí jako nefunkční.
-     * Potvrzení dorazí updatem a seznam se přečte znovu; při selhání se přečte taky, takže se
-     * zpráva vrátí. Místo potvrzovacího dialogu je „Vrátit" ve snackbaru — odepnutí jde vzít
-     * zpátky, a dialog před vratnou akcí jen zdržuje.
-     */
-    fun unpin(message: ChatMessage) {
-        _state.update { it.copy(pinned = it.pinned.filterNot { m -> m.id == message.id }) }
-
-        viewModelScope.launch {
-            repository.unpin(chatId, message.id)
-                .onSuccess { _state.update { it.copy(unpinned = message) } }
-                .onFailure { failure ->
-                    _state.update { it.copy(error = failure.reported(logger, Res.string.conversation_unpin_failed)) }
-                    refreshPinned()
-                }
-        }
-    }
-
-    /**
-     * Odepne všechny připnuté (v tématu jen jeho). Pruh zmizí hned, jako u jedné zprávy; při
-     * selhání se seznam přečte znovu. „Vrátit" tu není — vracet by se muselo připnout každou
-     * zprávu zvlášť, proto se obrazovka ptá předem.
-     */
-    fun unpinAll() {
-        _state.update { it.copy(pinned = emptyList()) }
-        viewModelScope.launch {
-            repository.unpinAll(chatId).onFailure { failure ->
-                _state.update { it.copy(error = failure.reported(logger, Res.string.conversation_unpin_all_failed)) }
-                refreshPinned()
-            }
-        }
-    }
-
-    /** „Vrátit" ze snackbaru. */
-    fun undoUnpin(message: ChatMessage) {
-        viewModelScope.launch {
-            repository.pin(chatId, message.id).onFailure { failure ->
-                _state.update { it.copy(error = failure.reported(logger, Res.string.conversation_repin_failed)) }
-            }
-        }
-    }
-
-    /** Obrazovka snackbar k odepnutí ukázala. */
-    fun consumeUnpinned() {
-        _state.update { it.copy(unpinned = null) }
-    }
-
-    /**
-     * Nahlásí zhlédnutí reklamy. Volá obrazovka, teprve až je vidět celá.
-     *
-     * Hlásí se **jen jednou za relaci** — opakované hlášení téhož zhlédnutí při každém scrollu
-     * by nafouklo statistiku inzerenta.
-     */
-    fun reportSponsoredSeen(messageId: Long) {
-        if (!reportedSponsoredViews.add(messageId)) return
-        viewModelScope.launch { repository.reportSponsoredView(chatId, messageId) }
-    }
-
-    /**
-     * Nahlásí, jak dlouho a jak celé byly zprávy vidět (`sendMessageViewMetrics`). Volá
-     * obrazovka, když zpráva zmizí, obrazovka zanikne nebo zobrazení přesáhne 5 minut
-     * (`MessageViewMetricsTracker`); [metrics] nesou KLÍČE položek, ne id.
-     *
-     * Běží v [appScope]: poslední dávka odchází při zavírání obrazovky, kdy se `viewModelScope`
-     * ruší. Diskrétní čtení nehlásí nic — jako u přečtení se tím nemá prozradit, co uživatel viděl.
-     */
-    fun reportViewMetrics(metrics: List<MessageViewMetrics>) {
-        if (metrics.isEmpty() || settings.discreetReading.value) return
-        val current = _state.value
-        val reports = metrics.mapNotNull { viewed ->
-            // Rozesílaná zpráva má dočasné id, které server nezná.
-            val message = current.messages.firstOrNull { current.keyOf(it) == viewed.messageId } ?: return@mapNotNull null
-            if (message.sendState == SendState.Sending || message.sendState == SendState.Failed) return@mapNotNull null
-            viewed.copy(messageId = message.id)
-        }
-        if (reports.isEmpty()) return
-        appScope.launch {
-            reports.forEach { viewed ->
-                repository.reportViewMetrics(chatId, viewed).onFailure { failure ->
-                    logger.w(failure) { "Metriky zobrazení zprávy ${viewed.messageId} se nepodařilo nahlásit." }
-                }
-            }
-        }
-    }
-
-    /**
-     * Zpracuje kliknutí na reklamu.
-     *
-     * Hlášení odchází **před** otevřením odkazu — jakmile se otevře prohlížeč, aplikace jde do
-     * pozadí a doručení by už nebylo jisté.
-     *
-     * Odkaz jde cestou odkazů z textu ([ConversationLinks.openLink]): odkaz do Telegramu se
-     * otevře v aplikaci, webová adresa mimo domény Telegramu ([isTrustedSponsorUrl]) až po
-     * potvrzení v dialogu — obojí specifikace reklam předepisuje.
-     */
-    fun onSponsoredClick(sponsored: SponsoredMessage, isMediaClick: Boolean = false) {
-        viewModelScope.launch {
-            repository.reportSponsoredClick(chatId, sponsored.messageId, isMediaClick = isMediaClick)
-            openSponsoredLink(sponsored.url)
-        }
-    }
-
-    /**
-     * Ťuknutí na video reklamy: hlásí se jako kliknutí na médium, ale odkaz se neotevře —
-     * video jde na celou obrazovku (navigace je věc obrazovky) a odkaz otevře až tlačítko
-     * reklamy tam ([SponsoredLinkRequests]).
-     */
-    fun onSponsoredVideoOpened(sponsored: SponsoredMessage) {
-        viewModelScope.launch {
-            repository.reportSponsoredClick(chatId, sponsored.messageId, isMediaClick = true)
-        }
-    }
-
-    private fun openSponsoredLink(url: String) {
-        links.openLink(url, confirmExternal = !isTrustedSponsorUrl(url))
-    }
-
-    /**
-     * Nahlášení reklamy. Po nahlášení (i po skrytí reklam nebo když už reklama neexistuje)
-     * zmizí z konverzace, jako v oficiálním klientovi — ukazovat dál něco, co uživatel právě
-     * nahlásil, by působilo, že se nic nestalo. Další reklamy se načtou při příštím otevření.
-     */
-    fun reportSponsored(sponsored: SponsoredMessage) {
-        sponsoredReportFlow.start(chatId, messageIds = listOf(sponsored.messageId)) {
-            _state.update { state -> state.copy(sponsored = state.sponsored.filterNot { it.messageId == sponsored.messageId }) }
-        }
-    }
 
     /**
      * Načte další stránku směrem do minulosti.
@@ -1974,7 +1826,17 @@ class ConversationViewModel(
         _state.update { it.copy(scrollTarget = null, pendingJump = null) }
     }
 
+    /** Odběry updatů konverzace, rozdělené podle toho, čeho se týkají. */
     private fun observeUpdates() {
+        observeMessages()
+        observeMessageMarks()
+        observeChatState()
+        observeChatExtras()
+        observeDeletedMessages()
+    }
+
+    /** Nové, upravené zprávy a klávesnice bota; rozepsané odpovědi botů. */
+    private fun observeMessages() {
         viewModelScope.launch {
             repository.newMessages(chatId).collect { message ->
                 _state.update {
@@ -2018,7 +1880,10 @@ class ConversationViewModel(
                 }
             }
         }
+    }
 
+    /** Nepřečtené značky, reakce a počty u zpráv, potvrzení odeslání a přečtení protějškem. */
+    private fun observeMessageMarks() {
         // Počty jsou za celý chat; ve vlákně komentářů by vedly do zpráv mimo něj.
         if (threadRootId == null) {
             viewModelScope.launch {
@@ -2082,7 +1947,10 @@ class ConversationViewModel(
                 _state.update { it.copy(lastReadOutboxMessageId = maxOf(it.lastReadOutboxMessageId ?: 0L, lastReadId)) }
             }
         }
+    }
 
+    /** Stav chatu, který se mění za běhu: kdo píše, pomalý režim, práva, vzhled, ztlumení, spam a blokování, ochrana obsahu. */
+    private fun observeChatState() {
         viewModelScope.launch {
             /*
              * Kdo píše, se kreslí jeho tváří v místě, kam jeho zpráva naskočí. V soukromém chatu je
@@ -2162,7 +2030,10 @@ class ConversationViewModel(
                 _state.update { it.copy(info = it.info?.copy(protectsContent = protects)) }
             }
         }
+    }
 
+    /** Úvod bota a firmy, naplánované zprávy, přítomnost protějšku a počty členů skupiny. */
+    private fun observeChatExtras() {
         // Chat s botem: popis do prázdného chatu a tlačítko Start. Ve vlákně komentářů bot není.
         if (threadRootId == null) {
             viewModelScope.launch {
@@ -2199,7 +2070,10 @@ class ConversationViewModel(
             // chatu (`openChat` výš), a dokud je otevřený, posílá změny sám.
             chatRepository.groupMembers(chatId).collect { members -> _state.update { it.copy(members = members) } }
         }
+    }
 
+    /** Smazané zprávy zmizí ze seznamu, z docku polohy, z pruhu připnutých i z úpravy. */
+    private fun observeDeletedMessages() {
         viewModelScope.launch {
             repository.deletedMessages(chatId).collect { ids ->
                 val removed = ids.toSet()
@@ -2211,11 +2085,12 @@ class ConversationViewModel(
                     )
                 }
                 // Smazaná připnutá zpráva: nejnovější připnutá je teď jiná (nebo žádná).
-                if (_state.value.pinned.any { it.id in removed }) refreshPinned()
+                if (_state.value.pinned.any { it.id in removed }) pinnedBar.refresh()
                 // Upravovaná zpráva zmizela (smazaná jinde) — není co upravovat.
                 if (_state.value.editing?.id in removed) composer.cancelEdit()
             }
         }
+    
     }
 
     /** Hláška z platformy (výběr souboru selhal) do snackbaru. */

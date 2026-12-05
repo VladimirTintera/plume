@@ -43,8 +43,8 @@ vlastní soubor v `features/conversation/`:
 ## Skladba ViewModelu
 
 `ConversationViewModel` sám drží jen jádro: stav a jeho plnění z TDLib (`observeUpdates`),
-stránkování, skoky na zprávu, hlášení přečtení, připnuté zprávy, reklamy a rozcestník akcí
-z bubliny (`onAction`). Ostatní dělají části v `features/conversation/`:
+stránkování, skoky na zprávu, hlášení přečtení a rozcestník akcí z bubliny (`onAction`).
+Ostatní dělají části v `features/conversation/`:
 
 | Část | Co dělá |
 |---|---|
@@ -67,6 +67,8 @@ z bubliny (`onAction`). Ostatní dělají části v `features/conversation/`:
 | `ConversationDocuments` | stažení, otevření, sdílení a uložení souboru |
 | `ConversationChatActions` | chat jako celek: pruhy nad konverzací, vstup, ztlumení, smazání |
 | `ConversationScheduled` | naplánované zprávy |
+| `ConversationPinned` | pruh připnutých zpráv: čtení při změně, odepnutí jedné i všech, „Vrátit" |
+| `ConversationSponsored` | reklamy: načtení, zhlédnutí, kliknutí, odkaz z prohlížeče, nahlášení, metriky zobrazení |
 | `ConversationPendingReplies` | rozepsané odpovědi botů a jejich zastavení (viz „Streamované odpovědi botů" v `boti.md`) |
 
 `ConversationState.kt` nese stav a jeho typy, `ConversationParts.kt` to, co si části volají
