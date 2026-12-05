@@ -840,6 +840,21 @@ na připojení, se tím může rozbít, a to bez chyby v logu.
   se pak nahraná, už uvolněná vrstva. Tak mizela ikona z FAB „Vytvořit" (`animateIcon` z M3,
   bod „Ikona FAB po rozložení Foldu" v `seznam-chatu.md`). Vrstva z modifikátoru `graphicsLayer`
   tímhle netrpí, vlastní ji uzel a po připojení ji nahraje znovu.
+- **Přesune se jen to, co se uvnitř položky volá z TÉHOŽ místa.** Obal, který podle scény
+  (`LocalPanesSideBySide`) volá obsah ve dvou větvích (`if (vedle) content() else
+  Box(sdílená plocha) { content() }`), ho při změně scény zahodí a složí znovu — přesun
+  položky přes `movableContentOf` v Nav3 pod ním nepomůže. Zahodí se `remember` i
+  `rememberSaveable`: `SaveableStateProvider` položky zůstává, takže uložený stav nikdo
+  neuloží ani nevrátí. Tak se **otočením telefonu ztrácel rozepsaný text** (12/2026):
+  `ChatContainer` (let konverzace ze seznamu, `core/ui/ChatContainerTransform.kt`) volal
+  obsah na telefonu v `Box` se `sharedBounds` a vedle seznamu přímo, a Pixel 7 naležato
+  (914 dp) přejde na seznam vedle konverzace. ViewModel přežil (je v úložišti položky), stav
+  obrazovky ne — koncept z TDLib se nevrátil, protože `inputFill` byl už spotřebovaný.
+  Oprava: obsah vždy z jednoho `Box(modifier) { content() }`, mění se jen modifikátor.
+  Tentýž obal mají seznam témat, Uložené po chatech a přímé zprávy kanálu; poznámka
+  v `TopicSidebarFrame` („`rememberSaveable` rozložení Foldu nepřežil") má nejspíš tutéž příčinu.
+  **Poznat to jde sondou**: `DisposableEffect` s logem v obrazovce — při přesunu se neozve,
+  při zahození přijde `onDispose` a hned nový vstup.
 - Viz také „Modifikátor insetů … při rozložení nebo složení Foldu" v Gotchas v CLAUDE.md:
   tamtéž přesunutí, jen u insetů padá aplikace.
 - **Ověřuje se na emulátoru Fold**: aplikace spuštěná složená, pak `adb emu unfold`. Ikona

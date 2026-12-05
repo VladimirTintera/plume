@@ -116,10 +116,17 @@ fun rememberChatContainerSource(chatId: Long): ChatContainerSource {
 @Composable
 fun ChatContainer(chatId: Long, fromList: Boolean, content: @Composable () -> Unit) {
     val shared = LocalSharedTransitionScope.current
-    if (shared == null || !fromList || LocalPanesSideBySide.current) {
-        content()
-        return
-    }
+    val modifier = if (shared == null || !fromList || LocalPanesSideBySide.current) Modifier else chatContainerModifier(shared, chatId)
+    // Obsah VŽDY z tohoto jediného místa, mění se jen modifikátor. Otočení telefonu přepne
+    // `LocalPanesSideBySide` (jeden panel ↔ seznam vedle konverzace) a obsah volaný v každé větvi
+    // zvlášť by Compose zahodil a složil znovu — i s rozepsanou zprávou (`rememberSaveable`
+    // uvnitř téže položky stav nevrátí). Viz „Obsah přesouvaný mezi scénami" v navigace.md.
+    Box(modifier) { content() }
+}
+
+/** Sdílená plocha kontejneru, která vyrůstá z řádku seznamu, s ořezem a průhledností letu. */
+@Composable
+private fun chatContainerModifier(shared: SharedTransitionScope, chatId: Long): Modifier {
     val scope = LocalNavAnimatedContentScope.current
     // 0 = obrazovka je ještě řádkem, 1 = je celá. Táž pružina jako let, aby rohy dosedly s ním.
     val open = scope.transition.animateFloat(
@@ -157,7 +164,7 @@ fun ChatContainer(chatId: Long, fromList: Boolean, content: @Composable () -> Un
     ) { if (it == EnterExitState.Visible) 1f else 0f }
     val transition = scope.transition
     val state = with(shared) { rememberSharedContentState(key = sharedKey(chatContainerKey(chatId))) }
-    val modifier = with(shared) {
+    return with(shared) {
         Modifier.fillMaxSize().sharedBounds(
             sharedContentState = state,
             animatedVisibilityScope = scope,
@@ -179,7 +186,6 @@ fun ChatContainer(chatId: Long, fromList: Boolean, content: @Composable () -> Un
             }
         }
     }
-    Box(modifier) { content() }
 }
 
 /**
