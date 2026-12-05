@@ -285,3 +285,9 @@ private const val PREVIEW_EDGE = 1600
 private const val COVER_FRAME_DELAY = 150L
 private const val VEIL_ALPHA = 0.6f
 private val CIRCLE_MARGIN = 24.dp
+
+/** Ořez nad [ProfilePhotoCrop] z ViewModelu; `null` = ořez se tu nepoužívá (nic se neukáže). */
+@Composable
+fun PhotoCropOverlay(crop: ProfilePhotoCrop?, onConfirm: (CropRegion) -> Unit) {
+    PhotoCropOverlay(path = crop?.image, onCancel = { crop?.cancel() }, onConfirm = onConfirm, video = crop?.video)
+}

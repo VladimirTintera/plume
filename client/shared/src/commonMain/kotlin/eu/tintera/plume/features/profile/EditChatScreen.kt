@@ -604,12 +604,7 @@ fun EditChatScreen(
                 }
             }
         }
-        PhotoCropOverlay(
-            path = viewModel.cropping,
-            onCancel = viewModel::cancelCrop,
-            onConfirm = viewModel::cropPhoto,
-            video = viewModel.croppingVideo,
-        )
+        PhotoCropOverlay(viewModel.photoCrop, onConfirm = viewModel::cropPhoto)
     }
 }
 

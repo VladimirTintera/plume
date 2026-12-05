@@ -53,7 +53,6 @@ import eu.tintera.plume.core.telegram.GroupSettings
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.CropRegion
 import eu.tintera.plume.core.ui.ProfilePhotoCrop
-import eu.tintera.plume.core.ui.VideoCropControl
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.invite_links_share_failed
@@ -67,7 +66,6 @@ import eu.tintera.plume.resources.edit_chat_permissions_failed
 import eu.tintera.plume.resources.edit_chat_photo_failed
 import eu.tintera.plume.resources.edit_chat_save_failed
 import eu.tintera.plume.resources.edit_chat_upgrade_failed
-import eu.tintera.plume.resources.edit_profile_not_photo
 import androidx.compose.runtime.snapshotFlow
 import eu.tintera.plume.core.telegram.UsernameCheck
 import eu.tintera.plume.core.telegram.isPublicChatsLimit
@@ -94,7 +92,8 @@ import kotlinx.coroutines.launch
 class EditChatViewModel(
     chatId: Long,
     private val repository: ProfileRepository,
-    private val photoCrop: ProfilePhotoCrop,
+    /** Ořez nové fotky; obrazovka ho kreslí přes `PhotoCropOverlay`. */
+    val photoCrop: ProfilePhotoCrop,
     inviteLinks: InviteLinkRepository,
     private val forums: ForumRepository,
     private val chats: ChatRepository,
@@ -527,25 +526,13 @@ class EditChatViewModel(
         }
     }
 
-    /** Obrázek čekající na ořez ([PhotoCropOverlay]); `null` = ořez zavřený. */
-    val cropping: String? get() = photoCrop.image
-
-    /** V ořezu je snímek videa — ořez řekne, že se zkrátí a přijde o zvuk. */
-    val croppingVideo: VideoCropControl? get() = photoCrop.video
-
     /** Z výběru příloh; bere se první fotka nebo video (animovaná fotka chatu). */
     fun setPhoto(attachments: List<OutgoingAttachment>) {
         photoBusy = true
         viewModelScope.launch {
-            runCatching { photoCrop.open(attachments) }
-                .onSuccess { opened -> if (!opened) notice = UiText(Res.string.edit_profile_not_photo) }
-                .onFailure { notice = it.reported(Res.string.edit_chat_photo_failed) }
+            photoCrop.openOrNotice(attachments) { it.reported(Res.string.edit_chat_photo_failed) }?.let { notice = it }
             photoBusy = false
         }
-    }
-
-    fun cancelCrop() {
-        photoCrop.cancel()
     }
 
     fun cropPhoto(region: CropRegion) {
@@ -553,8 +540,7 @@ class EditChatViewModel(
         viewModelScope.launch {
             // Ořez na čtverec: fotka se kreslí v kruhu a neoříznutou by každý klient ořízl
             // jinak — stejně jako u vlastní profilovky. Výřez vybral uživatel.
-            runCatching { photoCrop.crop(region) }
-                .mapCatching { prepared -> prepared?.let { repository.setPhoto(chatId, it.file).getOrThrow() } }
+            photoCrop.cropAnd(region) { repository.setPhoto(chatId, it.file).getOrThrow() }
                 .onSuccess { reloadPhoto() }
                 .onFailure { notice = it.reported(Res.string.edit_chat_photo_failed) }
             photoBusy = false

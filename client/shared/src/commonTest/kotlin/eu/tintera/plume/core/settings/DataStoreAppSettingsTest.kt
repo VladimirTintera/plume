@@ -255,6 +255,27 @@ class DataStoreAppSettingsTest {
         }
     }
 
+    /**
+     * Množiny chatů účtu (zamčené, skryté „Před rokem"): přidání, odebrání, po posledním
+     * odebrání prázdná, a celá množina naráz.
+     */
+    @Test
+    fun mnozinyChatuPridavajiAOdebiraji() = settingsTest { settings, _ ->
+        val account = settings.forAccount(AccountSlot.Primary)
+        account.setChatLocked(1, locked = true)
+        account.setChatLocked(2, locked = true)
+        account.lockedChats.awaitValue("zamčené 1 a 2") { it == setOf(1L, 2L) }
+        account.setChatLocked(1, locked = false)
+        account.lockedChats.awaitValue("zamčený jen 2") { it == setOf(2L) }
+        account.setChatLocked(2, locked = false)
+        account.lockedChats.awaitValue("nic zamčeného") { it == emptySet<Long>() }
+
+        account.setOnThisDayHiddenChats(setOf(3, 4))
+        account.onThisDayHiddenChats.awaitValue("skryté 3 a 4") { it == setOf(3L, 4L) }
+        account.setOnThisDayHidden(3, hidden = false)
+        account.onThisDayHiddenChats.awaitValue("skrytý jen 4") { it == setOf(4L) }
+    }
+
     /** `null` znamená „uživatel si nevybral" — výchozí motiv se podle platformy dopočítá až v UI. */
     @Test
     fun motivJeVychoziNevybrany() = settingsTest { settings, _ ->

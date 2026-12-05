@@ -290,12 +290,7 @@ fun EditProfileScreen(
                 OwnProfileMusicSection(onNotice = { viewModel.notice = it })
             }
         }
-        PhotoCropOverlay(
-            path = viewModel.cropping,
-            onCancel = viewModel::cancelCrop,
-            onConfirm = viewModel::cropPhoto,
-            video = viewModel.croppingVideo,
-        )
+        PhotoCropOverlay(viewModel.photoCrop, onConfirm = viewModel::cropPhoto)
     }
 }
 

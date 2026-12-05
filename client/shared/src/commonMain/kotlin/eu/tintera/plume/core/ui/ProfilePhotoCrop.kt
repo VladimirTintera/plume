@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.ProfilePhotoFile
+import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.edit_profile_not_photo
 
 /** Profilovka připravená k nahrání a obrázek, který ji ukazuje v náhledu (u videa jeho snímek). */
 data class PreparedProfilePhoto(val file: ProfilePhotoFile, val preview: String)
@@ -36,7 +38,11 @@ interface VideoCropControl {
  * **Video jde stejným ořezem jako fotka**: výřez se vybírá nad snímkem ([ProfileVideo.frame])
  * a v podílech platí pro celé video. Navíc se volí úsek a snímek pro statickou podobu
  * ([video]); ten se ukazuje v ořezu, takže výřez se vybírá právě nad ním.
+ *
+ * ViewModely ho dávají obrazovce celý (`PhotoCropOverlay(crop, …)`) a samy řeší jen to, co
+ * s hotovou fotkou udělat ([openOrNotice], [cropAnd]).
  */
+@Stable
 class ProfilePhotoCrop(
     private val squarePhoto: SquarePhoto,
     private val profileVideo: ProfileVideo,
@@ -72,10 +78,25 @@ class ProfilePhotoCrop(
             else -> false
         }
 
+    /**
+     * [open] s hláškou pro uživatele: `null`, když se ořez otevřel; „Tohle není fotka ani
+     * video", když příloha profilovkou být nemůže; [failed] po chybě (video se nenačetlo).
+     */
+    suspend fun openOrNotice(attachments: List<OutgoingAttachment>, failed: (Throwable) -> UiText): UiText? =
+        runCatching { open(attachments) }
+            .fold(onSuccess = { opened -> if (opened) null else UiText(Res.string.edit_profile_not_photo) }, onFailure = failed)
+
     fun cancel() {
         image = null
         video = null
     }
+
+    /**
+     * [crop] a hotovou fotku předá [use] (nahrání, uložení k založení chatu). Chyba ořezu i [use]
+     * je nezdar; `null` v úspěchu = ořez nebyl otevřený.
+     */
+    suspend fun <T> cropAnd(region: CropRegion, use: suspend (PreparedProfilePhoto) -> T): Result<T?> =
+        runCatching { crop(region)?.let { use(it) } }
 
     /**
      * Ořízne podle vybraného výřezu. Ořez se zavře hned, ještě před první suspenzí, takže
