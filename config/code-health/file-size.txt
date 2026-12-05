@@ -53,10 +53,10 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfil
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileViewModel.kt 1402
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt 758
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatViewModel.kt 885
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt 901
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt 873
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/SharedMediaTabs.kt 1120
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt 610
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolderEditScreen.kt 772
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolderEditScreen.kt 765
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OnDeviceAiSettings.kt 1083
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatScreen.kt 1150
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt 1174

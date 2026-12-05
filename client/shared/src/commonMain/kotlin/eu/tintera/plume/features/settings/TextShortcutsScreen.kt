@@ -1,20 +1,13 @@
 package eu.tintera.plume.features.settings
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -22,14 +15,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -43,17 +34,17 @@ import eu.tintera.plume.core.shortcuts.newShortcutId
 import eu.tintera.plume.core.shortcuts.shortcutName
 import eu.tintera.plume.core.shortcuts.shortcutText
 import eu.tintera.plume.core.shortcuts.SHORTCUT_PREFIX
+import eu.tintera.plume.core.ui.SheetEditorActions
+import eu.tintera.plume.core.ui.GroupAddRow
+import eu.tintera.plume.core.ui.GroupListPage
 import eu.tintera.plume.core.ui.ConfirmDialog
 import eu.tintera.plume.core.ui.FormTextField
-import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.SheetTitle
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.resources.bolt_filled_24dp
-import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.resources.common_delete
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.text_shortcuts_add
@@ -91,30 +82,14 @@ internal fun TextShortcutsScreen(onBack: () -> Unit, modifier: Modifier = Modifi
         topBar = { SettingsTopBar(title = stringResource(Res.string.text_shortcuts_title), onBack = onBack, scrollBehavior = scrollBehavior) },
     ) { padding ->
         val count = shortcuts.size + 1
-        LazyColumn(
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            item(key = "help") {
-                Text(
-                    stringResource(Res.string.text_shortcuts_help),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                )
-            }
+        GroupListPage(padding, help = stringResource(Res.string.text_shortcuts_help)) {
             item(key = "add") {
-                ListItem(
-                    leadingContent = { Icon(painterResource(Res.drawable.add_24dp), contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.groupRow, headlineColor = MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.animateItem().clip(groupItemShape(0, count)).clickable { editing = NEW_SHORTCUT },
-                ) { Text(stringResource(Res.string.text_shortcuts_add)) }
+                GroupAddRow(
+                    text = stringResource(Res.string.text_shortcuts_add),
+                    shape = groupItemShape(0, count),
+                    onClick = { editing = NEW_SHORTCUT },
+                    modifier = Modifier.animateItem(),
+                )
             }
             itemsIndexed(shortcuts, key = { _, it -> it.id }) { index, shortcut ->
                 ListItem(
@@ -191,24 +166,14 @@ private fun ShortcutEditorSheet(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             )
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (onDelete != null) {
-                    TextButton(
-                        onClick = { confirmDelete = true },
-                        shapes = ButtonDefaults.shapes(),
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text(stringResource(Res.string.common_delete)) }
-                }
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.common_cancel)) }
-                    FilledTonalButton(
-                        onClick = { onSave(name, text.trimEnd()) },
-                        enabled = name.isNotEmpty() && !nameTaken && text.isNotBlank(),
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.padding(start = 8.dp),
-                    ) { Text(stringResource(Res.string.text_shortcuts_save)) }
-                }
-            }
+            SheetEditorActions(
+                saveLabel = stringResource(Res.string.text_shortcuts_save),
+                saveEnabled = name.isNotEmpty() && !nameTaken && text.isNotBlank(),
+                onSave = { onSave(name, text.trimEnd()) },
+                onCancel = onDismiss,
+                deleteLabel = stringResource(Res.string.common_delete),
+                onDelete = onDelete?.let { { confirmDelete = true } },
+            )
         }
     }
     if (confirmDelete && initial != null && onDelete != null) {

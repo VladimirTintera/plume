@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.GroupListPage
 import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.GroupActionText
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,10 +11,8 @@ import eu.tintera.plume.resources.person_remove_24dp
 import eu.tintera.plume.core.ui.ConfirmDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.asDayLabel
@@ -117,16 +115,7 @@ fun JoinRequestsScreen(viewModel: JoinRequestsViewModel, onBack: () -> Unit, mod
                 text = stringResource(Res.string.join_requests_empty_help),
                 modifier = Modifier.fillMaxSize().padding(padding),
             )
-            else -> LazyColumn(
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = padding.calculateTopPadding() + 8.dp,
-                    bottom = padding.calculateBottomPadding() + 24.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-                modifier = Modifier.fillMaxSize(),
-            ) {
+            else -> GroupListPage(padding) {
                 itemsIndexed(shown, key = { _, request -> request.userId }) { index, request ->
                     Surface(
                         shape = groupItemShape(index, shown.size),

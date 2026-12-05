@@ -1,7 +1,6 @@
 package eu.tintera.plume.features.settings
 
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.material3.ripple
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -67,7 +65,6 @@ import eu.tintera.plume.resources.settings_sign_out_account_title
 import eu.tintera.plume.core.ui.ControlledSearchPill
 import androidx.navigation3.runtime.NavKey
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
-import eu.tintera.plume.core.ui.INNER_CORNER
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.auto_awesome_24dp
@@ -516,48 +513,49 @@ private fun LogOutDialog(
 }
 
 /** Název sekce. Nese ho jedno místo, protože stojí i v hlavičce otevřené sekce. */
-internal val SettingsSection.title: StringResource
-    get() = when (this) {
-        SettingsSection.Privacy -> Res.string.settings_section_privacy
-        SettingsSection.Notifications -> Res.string.settings_section_notifications
-        SettingsSection.Chats -> Res.string.settings_section_chats
-        SettingsSection.Appearance -> Res.string.settings_section_appearance
-        SettingsSection.Storage -> Res.string.settings_section_storage
-        SettingsSection.Devices -> Res.string.settings_section_devices
-        SettingsSection.Ai -> Res.string.settings_section_ai
-        SettingsSection.WhatsNew -> Res.string.settings_section_whats_new
-        SettingsSection.About -> Res.string.settings_section_about
-    }
+internal val SettingsSection.title: StringResource get() = look.title
 
 /**
  * Ikona sekce — v delším seznamu se řádek najde koutkem oka, ne podle slov.
  * „Co je nového" má megafon, ne raketu: raketa uvnitř sekce značí novinku u jedné poznámky.
  */
-internal val SettingsSection.icon: DrawableResource
-    get() = when (this) {
-        SettingsSection.Privacy -> Res.drawable.lock_24dp
-        SettingsSection.Notifications -> Res.drawable.notifications_24dp
-        SettingsSection.Chats -> Res.drawable.forum_24dp
-        SettingsSection.Appearance -> Res.drawable.palette_24dp
-        SettingsSection.Storage -> Res.drawable.hard_drive_24dp
-        SettingsSection.Devices -> Res.drawable.devices_24dp
-        SettingsSection.Ai -> Res.drawable.auto_awesome_24dp
-        SettingsSection.WhatsNew -> Res.drawable.campaign_24dp
-        SettingsSection.About -> Res.drawable.info_24dp
-    }
+internal val SettingsSection.icon: DrawableResource get() = look.icon
 
 /** Co v sekci je. Bez toho by ze seznamu slov nebylo poznat, kde co hledat. */
-internal val SettingsSection.summary: StringResource
+internal val SettingsSection.summary: StringResource get() = look.summary
+
+/** Název, ikona a popis sekce v jedné tabulce (sekce je routa v `core`, prostředky nezná). */
+private class SectionLook(val title: StringResource, val icon: DrawableResource, val summary: StringResource)
+
+private val SettingsSection.look: SectionLook
     get() = when (this) {
-        SettingsSection.Privacy -> Res.string.settings_section_privacy_summary
-        SettingsSection.Notifications -> Res.string.settings_section_notifications_summary
-        SettingsSection.Chats -> Res.string.settings_section_chats_summary
-        SettingsSection.Appearance -> Res.string.settings_section_appearance_summary
-        SettingsSection.Storage -> Res.string.settings_section_storage_summary
-        SettingsSection.Devices -> Res.string.settings_section_devices_summary
-        SettingsSection.Ai -> Res.string.settings_section_ai_summary
-        SettingsSection.WhatsNew -> Res.string.settings_section_whats_new_summary
-        SettingsSection.About -> Res.string.settings_section_about_summary
+        SettingsSection.Privacy -> SectionLook(
+            Res.string.settings_section_privacy, Res.drawable.lock_24dp, Res.string.settings_section_privacy_summary,
+        )
+        SettingsSection.Notifications -> SectionLook(
+            Res.string.settings_section_notifications, Res.drawable.notifications_24dp, Res.string.settings_section_notifications_summary,
+        )
+        SettingsSection.Chats -> SectionLook(
+            Res.string.settings_section_chats, Res.drawable.forum_24dp, Res.string.settings_section_chats_summary,
+        )
+        SettingsSection.Appearance -> SectionLook(
+            Res.string.settings_section_appearance, Res.drawable.palette_24dp, Res.string.settings_section_appearance_summary,
+        )
+        SettingsSection.Storage -> SectionLook(
+            Res.string.settings_section_storage, Res.drawable.hard_drive_24dp, Res.string.settings_section_storage_summary,
+        )
+        SettingsSection.Devices -> SectionLook(
+            Res.string.settings_section_devices, Res.drawable.devices_24dp, Res.string.settings_section_devices_summary,
+        )
+        SettingsSection.Ai -> SectionLook(
+            Res.string.settings_section_ai, Res.drawable.auto_awesome_24dp, Res.string.settings_section_ai_summary,
+        )
+        SettingsSection.WhatsNew -> SectionLook(
+            Res.string.settings_section_whats_new, Res.drawable.campaign_24dp, Res.string.settings_section_whats_new_summary,
+        )
+        SettingsSection.About -> SectionLook(
+            Res.string.settings_section_about, Res.drawable.info_24dp, Res.string.settings_section_about_summary,
+        )
     }
 
 /**

@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.CircleRowIcon
+import eu.tintera.plume.core.ui.GroupAddRow
+import eu.tintera.plume.core.ui.GroupListPage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.GroupActionText
 import eu.tintera.plume.core.ui.GroupAction
@@ -28,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -95,7 +97,6 @@ import eu.tintera.plume.core.ui.grouped
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.content_copy_24dp
 import eu.tintera.plume.resources.delete_24dp
@@ -145,7 +146,6 @@ import eu.tintera.plume.resources.invite_links_title
 import eu.tintera.plume.resources.link_24dp
 import eu.tintera.plume.resources.link_off_24dp
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import eu.tintera.plume.core.ui.LinkQrSheet
 import eu.tintera.plume.resources.link_qr_code
@@ -202,16 +202,7 @@ fun InviteLinksScreen(viewModel: InviteLinksViewModel, onBack: () -> Unit, modif
         }
         val now = viewModel.now
 
-        LazyColumn(
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-            modifier = Modifier.fillMaxSize(),
-        ) {
+        GroupListPage(padding) {
             links.primary?.let { primary ->
                 item(key = "primary-header") { InviteSectionTitle(Res.string.invite_links_primary, first = true) }
                 item(key = "primary") {
@@ -230,18 +221,14 @@ fun InviteLinksScreen(viewModel: InviteLinksViewModel, onBack: () -> Unit, modif
             item(key = "additional-header") { InviteSectionTitle(Res.string.invite_links_additional, first = links.primary == null) }
             val additional = links.additional
             item(key = "create") {
-                ListItem(
-                    supportingContent = { Text(stringResource(Res.string.invite_links_additional_help)) },
-                    leadingContent = { RowIcon(Res.drawable.add_24dp, accent = true) },
-                    colors = ListItemDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.groupRow,
-                        headlineColor = MaterialTheme.colorScheme.primary,
-                    ),
-                    modifier = Modifier
-                        .animateItem()
-                        .clip(groupItemShape(0, additional.size + 1))
-                        .clickable(enabled = !viewModel.busy, onClick = viewModel::openCreate),
-                ) { Text(stringResource(Res.string.invite_links_create)) }
+                GroupAddRow(
+                    text = stringResource(Res.string.invite_links_create),
+                    supporting = stringResource(Res.string.invite_links_additional_help),
+                    shape = groupItemShape(0, additional.size + 1),
+                    onClick = viewModel::openCreate,
+                    enabled = !viewModel.busy,
+                    modifier = Modifier.animateItem(),
+                )
             }
             itemsIndexed(additional, key = { _, link -> "link-${link.url}" }) { index, link ->
                 InviteLinkRow(
@@ -495,26 +482,11 @@ private fun InviteLinkRow(link: InviteLink, now: Long, shape: Shape, onClick: ()
     val usable = status == InviteLinkStatus.Active
     ListItem(
         supportingContent = { Text(linkSummary(link, status), maxLines = 2) },
-        leadingContent = { RowIcon(if (usable) Res.drawable.link_24dp else Res.drawable.link_off_24dp, accent = usable) },
+        leadingContent = { CircleRowIcon(if (usable) Res.drawable.link_24dp else Res.drawable.link_off_24dp, accent = usable) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.groupRow),
         modifier = modifier.clip(shape).clickable(onClick = onClick),
     ) {
         Text(link.name.ifBlank { link.shortUrl() }, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-    }
-}
-
-/** Ikona v tónovaném kolečku; platný odkaz v akcentu, zrušený a propadlý tlumeně. */
-@Composable
-private fun RowIcon(icon: DrawableResource, accent: Boolean) {
-    Surface(
-        shape = CircleShape,
-        color = if (accent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = if (accent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(40.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
-        }
     }
 }
 

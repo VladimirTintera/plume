@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.GroupAddRow
+import eu.tintera.plume.core.ui.GroupListPage
 import eu.tintera.plume.core.ui.SnackbarMessage
 import org.jetbrains.compose.resources.pluralStringResource
 import eu.tintera.plume.resources.chat_folders_ai_more
@@ -12,13 +14,9 @@ import eu.tintera.plume.resources.chat_folders_ai_suggest
 import eu.tintera.plume.resources.chat_folders_ai
 import eu.tintera.plume.resources.auto_awesome_24dp
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,9 +43,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import eu.tintera.plume.core.ui.FolderIcon
+import eu.tintera.plume.core.ui.CircleRowIcon
 import eu.tintera.plume.core.ui.folderIcon
-import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.appendWithCustomEmoji
 import eu.tintera.plume.core.ui.customEmojiInlineContent
 import eu.tintera.plume.core.ui.dragHandle
@@ -57,7 +54,6 @@ import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.rememberDragReorderState
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chat_24dp
-import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.resources.chat_folders_add
 import eu.tintera.plume.resources.chat_folders_all
 import eu.tintera.plume.resources.chat_folders_all_fixed
@@ -116,37 +112,17 @@ fun ChatFoldersScreen(
         },
     ) { padding ->
         val entries = state.entries
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            item(key = "help") {
-                Text(
-                    stringResource(Res.string.chat_folders_help),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                )
-            }
+        GroupListPage(padding, help = stringResource(Res.string.chat_folders_help), state = listState) {
             item(key = "mine-header") { GroupTitle(stringResource(Res.string.chat_folders_mine), Modifier.padding(bottom = 6.dp)) }
             // „Nová složka" je první řádek bloku, jako „Vytvořit odkaz" u pozvánek.
             val count = entries.size + 1
             item(key = "create") {
-                ListItem(
-                    leadingContent = { FolderIcon(Res.drawable.add_24dp, accent = true) },
-                    colors = ListItemDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.groupRow,
-                        headlineColor = MaterialTheme.colorScheme.primary,
-                    ),
-                    modifier = Modifier.animateItem().clip(groupItemShape(0, count)).clickable { onEdit(0) },
-                ) { Text(stringResource(Res.string.chat_folders_create)) }
+                GroupAddRow(
+                    text = stringResource(Res.string.chat_folders_create),
+                    shape = groupItemShape(0, count),
+                    onClick = { onEdit(0) },
+                    modifier = Modifier.animateItem(),
+                )
             }
             itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
                 val folder = entry.folder
@@ -158,7 +134,7 @@ fun ChatFoldersScreen(
                     } else {
                         null
                     },
-                    leadingContent = { FolderIcon(if (folder == null) Res.drawable.chat_24dp else folderIcon(folder.iconName), accent = false) },
+                    leadingContent = { CircleRowIcon(if (folder == null) Res.drawable.chat_24dp else folderIcon(folder.iconName), accent = false) },
                     trailingContent = if (folder != null) {
                         {
                             Box(
@@ -208,7 +184,7 @@ fun ChatFoldersScreen(
                 itemsIndexed(recommended, key = { _, it -> "rec-${it.draft.title}" }) { index, folder ->
                     ListItem(
                         supportingContent = { Text(folder.description) },
-                        leadingContent = { FolderIcon(folderIcon(folder.iconName), accent = false) },
+                        leadingContent = { CircleRowIcon(folderIcon(folder.iconName), accent = false) },
                         trailingContent = {
                             if (state.adding == folder.draft.title) {
                                 LoadingIndicator(Modifier.size(40.dp))
@@ -254,7 +230,7 @@ fun ChatFoldersScreen(
                                 Text(stringResource(if (ai == AiFolders.Failed) Res.string.chat_folders_ai_failed else Res.string.chat_folders_ai_suggest_summary))
                             },
                             leadingContent = {
-                                if (working) LoadingIndicator(Modifier.size(40.dp)) else FolderIcon(Res.drawable.auto_awesome_24dp, accent = true)
+                                if (working) LoadingIndicator(Modifier.size(40.dp)) else CircleRowIcon(Res.drawable.auto_awesome_24dp, accent = true)
                             },
                             colors = ListItemDefaults.colors(
                                 containerColor = MaterialTheme.colorScheme.groupRow,
@@ -282,7 +258,7 @@ private fun SuggestedFolderRow(folder: SuggestedFolder, adding: String?, onAdd: 
         supportingContent = {
             Text(if (more > 0) pluralStringResource(Res.plurals.chat_folders_ai_more, more, shown, more) else shown)
         },
-        leadingContent = { FolderIcon(Res.drawable.auto_awesome_24dp, accent = false) },
+        leadingContent = { CircleRowIcon(Res.drawable.auto_awesome_24dp, accent = false) },
         trailingContent = {
             if (adding == folder.addingKey) {
                 LoadingIndicator(Modifier.size(40.dp))
