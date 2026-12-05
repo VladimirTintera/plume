@@ -1,14 +1,10 @@
 package eu.tintera.plume.features.chats
 
-import eu.tintera.plume.core.stories.storyListOrder
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.accounts.SharedChats
 import eu.tintera.plume.core.share.ShareTargets
 import eu.tintera.plume.core.telegram.isPrivate
 import eu.tintera.plume.resources.chat_folder_delete_failed
-import eu.tintera.plume.core.settings.StoredPhotoDescription
-import eu.tintera.plume.features.media.PhotoDescriptions
-import kotlinx.coroutines.flow.mapLatest
 import eu.tintera.plume.core.bookmarks.MessageBookmark
 import eu.tintera.plume.core.bookmarks.MessageBookmarks
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -76,12 +72,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import eu.tintera.plume.core.telegram.ActiveStories
-import eu.tintera.plume.core.telegram.StoryListKind
-import eu.tintera.plume.core.telegram.StoryPostCheck
-import eu.tintera.plume.core.telegram.StoryPostResult
 import eu.tintera.plume.core.telegram.StoryRepository
-import eu.tintera.plume.resources.story_photo_only
-import eu.tintera.plume.resources.story_posted
 import kotlinx.coroutines.launch
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
@@ -334,7 +325,7 @@ class ChatsViewModel(
      */
     fun selectFolder(id: Int?) {
         // Výběr patří složce, ve které vznikl; v jiné by ukazoval na chaty, které nejsou vidět.
-        _selection.value = null
+        selectionPart.closeSelection()
         _selectedFolderId.value = id
         savedState[FOLDER_KEY] = id
         // Složka se načítá až při prvním otevření, jako archiv.
@@ -428,64 +419,16 @@ class ChatsViewModel(
         }
     }
 
-    /** Aktivní příběhy po autorech — kroužek kolem avataru v řádku chatu. */
-    val storyRings: StateFlow<Map<Long, ActiveStories>> = stories?.active ?: MutableStateFlow(emptyMap())
-
-    /**
-     * Autoři jednoho seznamu příběhů v pořadí od TDLib — hromádka v pilulce hledání (hlavní
-     * seznam) a v liště archivu (skrytí autoři). Patří sem i kontakty, se kterými chat nemáme,
-     * a ty jinde vidět nejsou.
-     */
-    val storyStack: StateFlow<List<ActiveStories>> = run {
-        val list = when (folder) {
-            ChatFolder.Main -> StoryListKind.Main
-            ChatFolder.Archive -> StoryListKind.Archive
-            else -> null
-        }
-        if (stories == null || list == null) {
-            MutableStateFlow(emptyList())
-        } else {
-            stories.active
-                .map { all -> storyListOrder(all.values, list) }
-                // Hned s hodnotou: hromádka by jinak naskočila snímek po složení lišty.
-                .stateIn(viewModelScope, SharingStarted.Eagerly, storyListOrder(stories.active.value.values, list))
-        }
-    }
-
-    private val _storyNotice = MutableStateFlow<UiText?>(null)
-
-    /** Hláška k vlastnímu příběhu pro snackbar (limit, zveřejněno, chyba); UI ji sundá [storyNoticeShown]. */
-    val storyNotice: StateFlow<UiText?> = _storyNotice.asStateFlow()
-
-    /** Jde se zveřejnit příběh? Jen pro hlavní seznam — jinde nabídka „+" není. */
-    val canComposeStory: Boolean get() = stories != null && folder == ChatFolder.Main
-
-    /**
-     * Nový příběh: napřed se zeptá, jestli limit pustí (free účet jeden za den), a teprve pak
-     * otevře výběr fotky ([openPicker]). Jinak by si uživatel příběh připravil zbytečně.
-     */
-    fun startStory(openPicker: () -> Unit) {
-        val repository = stories ?: return
-        viewModelScope.launch {
-            when (val check = repository.canPost()) {
-                StoryPostCheck.Allowed -> openPicker()
-                is StoryPostCheck.Denied -> _storyNotice.value = check.reason
-            }
-        }
-    }
-
-    /** Z výběru přišlo něco, z čeho příběh nejde (video tam, kde ho platforma nepřevede — desktop). */
-    fun storyNeedsPhoto() {
-        _storyNotice.value = UiText(Res.string.story_photo_only)
-    }
-
-    fun storyError(error: UiText) {
-        _storyNotice.value = error
-    }
-
-    fun storyNoticeShown() {
-        _storyNotice.value = null
-    }
+    /** Příběhy v seznamu: kroužky, hromádka a zveřejnění vlastního — viz [ChatListStories]. */
+    private val storiesPart: ChatListStories = ChatListStories(folder, stories, viewModelScope)
+    val storyRings: StateFlow<Map<Long, ActiveStories>> get() = storiesPart.storyRings
+    val storyStack: StateFlow<List<ActiveStories>> get() = storiesPart.storyStack
+    val storyNotice: StateFlow<UiText?> get() = storiesPart.storyNotice
+    val canComposeStory: Boolean get() = storiesPart.canComposeStory
+    fun startStory(openPicker: () -> Unit) = storiesPart.startStory(openPicker)
+    fun storyNeedsPhoto() = storiesPart.storyNeedsPhoto()
+    fun storyError(error: UiText) = storiesPart.storyError(error)
+    fun storyNoticeShown() = storiesPart.storyNoticeShown()
 
     private val _account = MutableStateFlow<AccountInfo?>(null)
 
@@ -562,17 +505,7 @@ class ChatsViewModel(
             viewModelScope.launch {
                 accounts.account.collect { account -> if (account != null) _account.value = account }
             }
-            // Jak dopadlo nahrávání vlastního příběhu: obrazovka příběhu je už zavřená.
-            stories?.let { storyRepository ->
-                viewModelScope.launch {
-                    storyRepository.postResults.collect { result ->
-                        _storyNotice.value = when (result) {
-                            StoryPostResult.Posted -> UiText(Res.string.story_posted)
-                            is StoryPostResult.Failed -> result.reason
-                        }
-                    }
-                }
-            }
+            storiesPart.observePostResults()
         }
     }
 
@@ -1062,160 +995,33 @@ class ChatsViewModel(
         if (chat.hasUnread) readChatEverywhere(chat.id) else repository.setMarkedAsUnread(chat.id, true)
     }
 
-    private val _selection = MutableStateFlow<ChatSelection?>(null)
-
-    /** Výběr víc chatů; `null` = seznam jako obvykle. */
-    val selection: StateFlow<ChatSelection?> = _selection.asStateFlow()
-
-    /** Co lišta výběru nabídne; `null` mimo výběr. */
-    val selectionActions: StateFlow<ChatSelectionActions?> =
-        combine(_selection, state, repository.savedMessagesChatId, repository.chatFolders) { selection, state, savedId, folders ->
-            selection ?: return@combine null
-            // Do složky jen tam, kde složky jdou upravovat (`folderRepository`).
-            chatSelectionActions(selectedChats(selection, state), savedId, folders.folders.takeIf { folderRepository != null }.orEmpty())
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    /** Jsou vybrané všechny chaty, které seznam ukazuje? Pak „Vybrat vše" zšedne. */
-    val allSelected: StateFlow<Boolean> = combine(_selection, state) { selection, state ->
-        val chats = (state as? ChatListState.Ready)?.chats ?: return@combine true
-        selection?.hasAll(chats) ?: false
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
-    /** Co lišta a hlavička výběru volají — jedna instance na ViewModel (viz [ChatSelectionCallbacks]). */
-    internal val selectionCallbacks = ChatSelectionCallbacks(
-        onArchive = ::archiveSelected,
-        onPin = ::pinSelected,
-        onMute = ::muteSelected,
-        onRead = ::readSelected,
-        onAddToFolder = ::addSelectedToFolder,
-        onDelete = ::deleteSelected,
+    /** Výběr víc chatů a hromadné akce — viz [ChatListSelection]. */
+    private val selectionPart: ChatListSelection = ChatListSelection(
+        scope = viewModelScope,
+        state = state,
+        repository = repository,
+        folderRepository = folderRepository,
+        pendingDeletes = pendingDeletes,
+        chatActions = _actions,
+        readChatEverywhere = ::readChatEverywhere,
+        scheduleDelete = ::scheduleDelete,
+        reportFailure = ::reportFailure,
+        logger = logger,
     )
-
-    init {
-        // Chat, který ze seznamu odešel (archivace jinde, opuštěná skupina), z výběru vypadne;
-        // poslední odchozí výběr ukončí.
-        viewModelScope.launch {
-            state.collect { current ->
-                val chats = (current as? ChatListState.Ready)?.chats ?: return@collect
-                _selection.update { it?.within(chats) }
-            }
-        }
-    }
-
-    /** „Vybrat" z nabídky nad chatem: zavře nabídku a začne výběr tímhle chatem. */
-    fun startSelection(chat: ChatSummary) {
-        _actions.value = ChatActionsState()
-        if (chat.isSelectable()) _selection.value = ChatSelection(setOf(chat.id))
-    }
-
-    fun toggleSelected(chat: ChatSummary) {
-        if (!chat.isSelectable()) return
-        _selection.update { it?.toggled(chat.id) }
-    }
-
-    fun closeSelection() {
-        _selection.value = null
-    }
-
-    fun archiveSelected() {
-        val (actions, selected) = selectionNow() ?: return
-        if (!actions.canArchive) return
-        runOnSelection(actions.archiveTargets(selected), onDone = { done ->
-            _actions.update { it.copy(archived = ArchiveChange(done, actions.archive)) }
-        }) { repository.setArchived(it.id, actions.archive) }
-    }
-
-    /** Ztlumení z výběru je natrvalo, jako „Ztlumit" bez doby; zrušit jde stejnou lištou. */
-    fun muteSelected() {
-        val (actions, selected) = selectionNow() ?: return
-        runOnSelection(actions.muteTargets(selected)) { repository.setMuted(it.id, actions.mute) }
-    }
-
-    fun readSelected() {
-        val (actions, selected) = selectionNow() ?: return
-        runOnSelection(actions.readTargets(selected)) {
-            if (actions.read) readChatEverywhere(it.id) else repository.setMarkedAsUnread(it.id, true)
-        }
-    }
-
-    /**
-     * Připnutí z výběru, přepínač podle všech vybraných jako ostatní akce. Strop připnutých hlídá
-     * server: chat nad strop selže s vlastní hláškou (`userMessage`) a ty před ním zůstanou připnuté.
-     */
-    fun pinSelected() {
-        val (actions, selected) = selectionNow() ?: return
-        runOnSelection(actions.pinTargets(selected)) { repository.setPinned(it.id, it.folder, actions.pin) }
-    }
-
-    /**
-     * Přidá vybrané do složky. Chat, který tam už je, TDLib přijme bez chyby; chat, který do
-     * složky nejde (strop chatů ve složce), selže a ohlásí se.
-     */
-    fun addSelectedToFolder(folderId: Int) {
-        val repo = folderRepository ?: return
-        val (_, selected) = selectionNow() ?: return
-        runOnSelection(selected) { repo.addChat(folderId, it.id) }
-    }
-
-    /**
-     * Smaže soukromé chaty a opustí skupiny a kanály ve výběru — tatáž operace jako „Smazat" /
-     * „Opustit" u jednoho chatu ([ChatRepository.deleteOrLeave]), potvrzená dialogem lišty.
-     * Uložené zprávy ve výběru akci zakážou ([ChatSelectionActions.canDelete]).
-     */
-    fun deleteSelected() {
-        val (actions, selected) = selectionNow() ?: return
-        if (!actions.canDelete) return
-        if (selected.isNotEmpty() && pendingDeletes != null) {
-            _selection.value = null
-            scheduleDelete(selected)
-            return
-        }
-        runOnSelection(selected) { repository.deleteOrLeave(it.id) }
-    }
-
-    /** „Vybrat vše" v hlavičce výběru: všechny načtené chaty seznamu, které jde vybrat. */
-    fun selectAll() {
-        val chats = (state.value as? ChatListState.Ready)?.chats ?: return
-        _selection.update { it?.withAll(chats) }
-    }
-
-    private fun selectionNow(): Pair<ChatSelectionActions, List<ChatSummary>>? {
-        val selection = _selection.value ?: return null
-        val selected = selectedChats(selection, state.value)
-        return chatSelectionActions(selected, repository.savedMessagesChatId.value) to selected
-    }
-
-    private fun selectedChats(selection: ChatSelection, state: ChatListState): List<ChatSummary> =
-        (state as? ChatListState.Ready)?.chats?.filter { it.id in selection.ids }.orEmpty()
-
-    /**
-     * Akce nad celým výběrem: výběr se ukončí hned (jako po akci v Gmailu), chaty jdou postupně
-     * a selhání jednoho ostatní nezastaví — co prošlo, prošlo, a chyba se ohlásí na konci.
-     * Stav se lokálně nepřepisuje, stejně jako u [run].
-     */
-    private fun runOnSelection(
-        targets: List<ChatSummary>,
-        onDone: (List<Long>) -> Unit = {},
-        action: suspend (ChatSummary) -> Result<Unit>,
-    ) {
-        _selection.value = null
-        _actions.value = ChatActionsState()
-        if (targets.isEmpty()) return
-        viewModelScope.launch {
-            var failure: Throwable? = null
-            val done = targets.mapNotNull { chat ->
-                action(chat).fold(
-                    onSuccess = { chat.id },
-                    onFailure = { failure = failure ?: it; null },
-                )
-            }
-            if (done.isNotEmpty()) onDone(done)
-            failure?.let {
-                logger.w(it) { "Akce nad vybranými chaty selhala." }
-                reportFailure(it)
-            }
-        }
-    }
+    val selection: StateFlow<ChatSelection?> get() = selectionPart.selection
+    val selectionActions: StateFlow<ChatSelectionActions?> get() = selectionPart.selectionActions
+    val allSelected: StateFlow<Boolean> get() = selectionPart.allSelected
+    internal val selectionCallbacks: ChatSelectionCallbacks get() = selectionPart.selectionCallbacks
+    fun startSelection(chat: ChatSummary) = selectionPart.startSelection(chat)
+    fun toggleSelected(chat: ChatSummary) = selectionPart.toggleSelected(chat)
+    fun closeSelection() = selectionPart.closeSelection()
+    fun archiveSelected() = selectionPart.archiveSelected()
+    fun muteSelected() = selectionPart.muteSelected()
+    fun readSelected() = selectionPart.readSelected()
+    fun pinSelected() = selectionPart.pinSelected()
+    fun addSelectedToFolder(folderId: Int) = selectionPart.addSelectedToFolder(folderId)
+    fun deleteSelected() = selectionPart.deleteSelected()
+    fun selectAll() = selectionPart.selectAll()
 
     private fun reportFailure(failure: Throwable) {
         _actions.update { it.copy(error = failure.userMessage(Res.string.chats_action_failed)) }
