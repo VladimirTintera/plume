@@ -1,6 +1,6 @@
 package eu.tintera.plume.features.stories
 
-import eu.tintera.plume.core.ui.BackButton
+import eu.tintera.plume.core.ui.FormTopBar
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.adaptive.isWindowHeightCompact
 import eu.tintera.plume.resources.story_cover_title
@@ -37,7 +37,6 @@ import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,7 +66,6 @@ import eu.tintera.plume.core.ui.ChoiceListItem
 import eu.tintera.plume.core.ui.FormTextField
 import eu.tintera.plume.core.ui.GroupedColumn
 import eu.tintera.plume.core.ui.PickerSection
-import eu.tintera.plume.core.ui.SaveActionButton
 import eu.tintera.plume.core.ui.localImage
 import eu.tintera.plume.core.ui.reject
 import eu.tintera.plume.core.ui.resolveNow
@@ -104,8 +102,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import eu.tintera.plume.core.ui.SwitchListItem
 import eu.tintera.plume.core.ui.rememberAttachmentPicker
-import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
-import eu.tintera.plume.core.adaptive.WindowControlsSpace
 
 /**
  * Nový vlastní příběh: náhled na plátně 9 : 16 (vyplnit, nebo celá fotka), popisek, kdo ho
@@ -178,29 +174,19 @@ fun StoryComposerScreen(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(
-                            when {
-                                viewModel.edit?.coverOnly == true -> Res.string.story_cover_title
-                                viewModel.edit != null -> Res.string.story_edit_title
-                                else -> Res.string.story_compose_title
-                            },
-                        ),
-                    )
-                },
-                navigationIcon = {
-                    WindowControlsSpace {
-                        BackButton(onClick = onBack, enabled = !state.posting)
-                    }
-                },
-                actions = {
-                    SaveActionButton(onClick = viewModel::post, enabled = true, busy = state.posting) {
-                        Text(stringResource(if (viewModel.edit != null) Res.string.story_edit_save else Res.string.story_post))
-                    }
-                    WindowControlsEndSpace()
-                },
+            FormTopBar(
+                title = stringResource(
+                    when {
+                        viewModel.edit?.coverOnly == true -> Res.string.story_cover_title
+                        viewModel.edit != null -> Res.string.story_edit_title
+                        else -> Res.string.story_compose_title
+                    },
+                ),
+                onBack = onBack,
+                saveLabel = stringResource(if (viewModel.edit != null) Res.string.story_edit_save else Res.string.story_post),
+                canSave = true,
+                busy = state.posting,
+                onSave = viewModel::post,
             )
         },
     ) { padding ->

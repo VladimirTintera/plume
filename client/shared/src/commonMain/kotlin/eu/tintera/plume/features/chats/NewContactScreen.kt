@@ -1,21 +1,14 @@
 package eu.tintera.plume.features.chats
 
-import eu.tintera.plume.core.ui.BackButton
-import eu.tintera.plume.core.ui.rememberRestoringScrollState
-import androidx.compose.foundation.layout.Arrangement
-import eu.tintera.plume.core.ui.SaveActionButton
+import eu.tintera.plume.core.ui.FormTopBar
+import eu.tintera.plume.core.ui.FormColumn
 import eu.tintera.plume.core.ui.FormTextField
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,8 +34,6 @@ import eu.tintera.plume.resources.new_chat_new_contact
 import eu.tintera.plume.resources.new_contact_add
 import eu.tintera.plume.resources.new_contact_help
 import org.jetbrains.compose.resources.stringResource
-import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
-import eu.tintera.plume.core.adaptive.WindowControlsSpace
 
 /**
  * Formulář nového kontaktu: jméno, příjmení a číslo. Tvarem jako založení kanálu (akce
@@ -73,31 +64,17 @@ fun NewContactScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.new_chat_new_contact)) },
-                navigationIcon = {
-                    WindowControlsSpace {
-                        BackButton(onClick = onBack, enabled = !viewModel.adding)
-                    }
-                },
-                actions = {
-                    SaveActionButton(onClick = viewModel::add, enabled = viewModel.canAdd, busy = viewModel.adding) {
-                        Text(stringResource(Res.string.new_contact_add))
-                    }
-                    WindowControlsEndSpace()
-                },
+            FormTopBar(
+                title = stringResource(Res.string.new_chat_new_contact),
+                onBack = onBack,
+                saveLabel = stringResource(Res.string.new_contact_add),
+                canSave = viewModel.canAdd,
+                busy = viewModel.adding,
+                onSave = viewModel::add,
             )
         },
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .imePadding()
-                .verticalScroll(rememberRestoringScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+        FormColumn(padding) {
             FormTextField(
                 value = viewModel.firstName,
                 onValueChange = viewModel::onFirstNameChange,

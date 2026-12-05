@@ -1,8 +1,8 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.ui.FormColumn
 import eu.tintera.plume.core.ui.EditablePhoto
 import eu.tintera.plume.core.ui.SnackbarMessage
-import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.resources.campaign_24dp
 import eu.tintera.plume.resources.broadcast_group_confirm
 import eu.tintera.plume.resources.broadcast_group_body
@@ -41,16 +41,13 @@ import org.jetbrains.compose.resources.pluralStringResource
 import eu.tintera.plume.core.ui.grouped
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -370,16 +367,7 @@ fun EditChatScreen(
                 return@ProfileSubpageScaffold
             }
 
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .imePadding()
-                    .verticalScroll(rememberRestoringScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            FormColumn(padding, horizontalAlignment = Alignment.CenterHorizontally) {
                 if (chat.rights.canChangeInfo) {
                     EditablePhoto(
                         busy = viewModel.photoBusy,
