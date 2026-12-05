@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -37,6 +36,26 @@ import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import eu.tintera.plume.core.telegram.ChatKind
+import eu.tintera.plume.core.ui.Avatar
+import eu.tintera.plume.ui.components.avatarShape
+import eu.tintera.plume.core.ui.RemoteImage
+import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.schedule_24dp
+import eu.tintera.plume.resources.star_24dp
+import eu.tintera.plume.resources.stickers_tab_favorites
+import eu.tintera.plume.resources.stickers_tab_group
+import eu.tintera.plume.resources.stickers_tab_recent
+import eu.tintera.plume.resources.stickers_tab_trending
+import eu.tintera.plume.resources.trending_up_24dp
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Řádek záložek výběru samolepek, který skládá jen VIDITELNÉ záložky.
@@ -148,3 +167,36 @@ private val INDICATOR_WIDTH = 24.dp
 
 /** `PrimaryNavigationTabTokens.ActiveIndicatorHeight`. */
 private val INDICATOR_HEIGHT = 3.dp
+
+@Composable
+internal fun StickerTabIcon(tab: StickerTab) {
+    when (tab) {
+        StickerTab.Recent -> Icon(painterResource(Res.drawable.schedule_24dp), contentDescription = stringResource(Res.string.stickers_tab_recent))
+        StickerTab.Favorites -> Icon(painterResource(Res.drawable.star_24dp), contentDescription = stringResource(Res.string.stickers_tab_favorites))
+        StickerTab.Trending -> Icon(painterResource(Res.drawable.trending_up_24dp), contentDescription = stringResource(Res.string.stickers_tab_trending))
+        /*
+         * Fotka skupiny, ne obálka sady: obálka by vypadala jako další nainstalovaná sada
+         * a nebylo by poznat, že tahle patří k chatu. Tvar jako avatar skupiny všude jinde.
+         */
+        is StickerTab.Group -> {
+            val description = stringResource(Res.string.stickers_tab_group, tab.group.chatTitle)
+            Avatar(
+                chatId = tab.group.chatId,
+                title = tab.group.chatTitle,
+                avatarFileId = tab.group.chatPhotoFileId,
+                size = 28.dp,
+                shape = ChatKind.Group.avatarShape(),
+                modifier = Modifier.semantics { contentDescription = description },
+            )
+        }
+        is StickerTab.Set -> {
+            val cover = tab.summary.cover
+            if (cover != null) {
+                StickerPreview(cover, playing = false, modifier = Modifier.size(28.dp))
+            } else {
+                // Sada bez obálky: aspoň první písmeno názvu, ať se záložky dají rozeznat.
+                Text(tab.summary.title.take(1), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
