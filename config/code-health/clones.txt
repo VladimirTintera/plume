@@ -22,7 +22,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Conve
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationLinks.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt 252
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMenu.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMenu.kt 206
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMessageActions.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMessageActions.kt 262
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMessageMenu.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMessageMenu.kt 278
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationRecorder.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationRecorder.kt 216
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPicker.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPreviewDialog.kt 200
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/HashtagSuggestionsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MentionSuggestionsPanel.kt 202
@@ -48,4 +47,3 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NetworkUs
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OwnProfileMusic.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryAlbumsSheet.kt 262
 client/shared/src/iosMain/kotlin/eu/tintera/plume/core/camera/VideoNoteCamera.ios.kt client/shared/src/iosMain/kotlin/eu/tintera/plume/core/ui/ProfileVideo.ios.kt 200
 client/shared/src/iosMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.ios.kt client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.jvm.kt 248
-client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/audio/FfmpegAudioDecoder.kt client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/video/FfmpegVideoDecoder.kt 286

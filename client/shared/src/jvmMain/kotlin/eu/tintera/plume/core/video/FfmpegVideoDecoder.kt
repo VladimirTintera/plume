@@ -3,33 +3,24 @@ package eu.tintera.plume.core.video
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.min
 import kotlin.math.roundToInt
-import org.bytedeco.ffmpeg.avcodec.AVCodec
 import org.bytedeco.ffmpeg.avcodec.AVCodecContext
 import org.bytedeco.ffmpeg.avcodec.AVPacket
 import org.bytedeco.ffmpeg.avformat.AVFormatContext
-import org.bytedeco.ffmpeg.avformat.AVInputFormat
 import org.bytedeco.ffmpeg.avformat.AVStream
-import org.bytedeco.ffmpeg.avutil.AVDictionary
 import org.bytedeco.ffmpeg.avutil.AVFrame
 import org.bytedeco.ffmpeg.global.avcodec.av_packet_alloc
 import org.bytedeco.ffmpeg.global.avcodec.AV_PKT_DATA_DISPLAYMATRIX
 import org.bytedeco.ffmpeg.global.avcodec.av_packet_free
 import org.bytedeco.ffmpeg.global.avcodec.av_packet_side_data_get
 import org.bytedeco.ffmpeg.global.avcodec.av_packet_unref
-import org.bytedeco.ffmpeg.global.avcodec.avcodec_alloc_context3
-import org.bytedeco.ffmpeg.global.avcodec.avcodec_find_decoder
 import org.bytedeco.ffmpeg.global.avcodec.avcodec_flush_buffers
 import org.bytedeco.ffmpeg.global.avcodec.avcodec_free_context
-import org.bytedeco.ffmpeg.global.avcodec.avcodec_open2
-import org.bytedeco.ffmpeg.global.avcodec.avcodec_parameters_to_context
 import org.bytedeco.ffmpeg.global.avcodec.avcodec_receive_frame
 import org.bytedeco.ffmpeg.global.avcodec.avcodec_send_packet
 import org.bytedeco.ffmpeg.global.avformat.AVSEEK_FLAG_BACKWARD
-import org.bytedeco.ffmpeg.global.avformat.av_find_best_stream
 import org.bytedeco.ffmpeg.global.avformat.av_guess_sample_aspect_ratio
 import org.bytedeco.ffmpeg.global.avformat.av_read_frame
 import org.bytedeco.ffmpeg.global.avformat.av_seek_frame
-import org.bytedeco.ffmpeg.global.avformat.avformat_find_stream_info
 import org.bytedeco.ffmpeg.global.avutil.AVCOL_RANGE_JPEG
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_EOF
 import org.bytedeco.ffmpeg.global.avutil.AVMEDIA_TYPE_VIDEO
@@ -40,7 +31,6 @@ import org.bytedeco.ffmpeg.global.avutil.av_display_rotation_get
 import org.bytedeco.ffmpeg.global.avutil.av_frame_alloc
 import org.bytedeco.ffmpeg.global.avutil.av_frame_free
 import org.bytedeco.ffmpeg.global.avutil.av_log_set_level
-import org.bytedeco.ffmpeg.global.avutil.av_strerror
 import org.bytedeco.ffmpeg.global.swscale.SWS_BILINEAR
 import org.bytedeco.ffmpeg.global.swscale.sws_alloc_context
 import org.bytedeco.ffmpeg.global.swscale.sws_freeContext
@@ -49,7 +39,6 @@ import org.bytedeco.ffmpeg.presets.avutil.AVERROR_EAGAIN
 import org.bytedeco.ffmpeg.swscale.SwsContext
 import org.bytedeco.javacpp.BytePointer
 import org.bytedeco.javacpp.IntPointer
-import org.bytedeco.javacpp.PointerPointer
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image
@@ -115,7 +104,7 @@ internal class FfmpegVideoDecoder private constructor(
                 return lastPtsMs
             }
             if (received == AVERROR_EOF) return null
-            if (received != AVERROR_EAGAIN()) throw IllegalStateException("avcodec_receive_frame: ${errorText(received)}")
+            if (received != AVERROR_EAGAIN()) throw IllegalStateException("avcodec_receive_frame: ${ffmpegErrorText(received)}")
             if (inputEnded) return null
 
             // Konec souboru i chyba čtení: dekodér se vyprázdní a vydá snímky, které drží.
@@ -173,7 +162,7 @@ internal class FfmpegVideoDecoder private constructor(
          * ručně (HD bylo do zelena). A jen nový umí převod rozdělit do vláken ([threads]).
          */
         val scaledOk = sws_scale_frame(sws, scaled, frame)
-        if (scaledOk < 0) throw IllegalStateException("sws_scale_frame: ${errorText(scaledOk)}")
+        if (scaledOk < 0) throw IllegalStateException("sws_scale_frame: ${ffmpegErrorText(scaledOk)}")
         output.get(outputBytes)
         // `makeRaster` pixely kopíruje, buffer se smí přepsat dalším snímkem.
         return Image.makeRaster(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.OPAQUE), outputBytes, width * 4)
@@ -204,36 +193,17 @@ internal class FfmpegVideoDecoder private constructor(
         /** Otevře [source]; vyhodí výjimku, když nejde přečíst. */
         fun open(source: FfmpegInput, threads: Int = 1): FfmpegVideoDecoder {
             logLevel
-            val input = openInput(source, ::errorText)
+            val input = openInput(source, ::ffmpegErrorText)
             val format = input.format
-            var codec: AVCodecContext? = null
             try {
-                avformat_find_stream_info(format, null as PointerPointer<*>?).checked("avformat_find_stream_info")
-                val streamIndex = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, null as AVCodec?, 0)
-                    .checked("av_find_best_stream")
-                val stream = format.streams(streamIndex)
-                val decoder = avcodec_find_decoder(stream.codecpar().codec_id())
-                    ?: throw IllegalStateException("avcodec_find_decoder: ${stream.codecpar().codec_id()}")
-                codec = avcodec_alloc_context3(decoder)
-                avcodec_parameters_to_context(codec, stream.codecpar()).checked("avcodec_parameters_to_context")
                 /*
                  * GIF jedním vláknem (hraje jich v konverzaci víc naráz a každý s vlastní sadou
                  * by jich vyrobil desítky), video v prohlížeči podle jader (`0`): 4K jedním
                  * vláknem stálo 13 ms na snímek a 25 ms s převodem, přes jádra 2 a 5 ms
                  * (M5, viz `docs/poznatky/desktop.md`, „Video (FFmpeg)").
                  */
-                codec.thread_count(threads)
-                avcodec_open2(codec, decoder, null as AVDictionary?).checked("avcodec_open2")
-
-                val timeBase = stream.time_base()
-                val num = timeBase.num().toLong().coerceAtLeast(1)
-                val den = timeBase.den().toLong().coerceAtLeast(1)
-                val start = stream.start_time().takeIf { it != AV_NOPTS_VALUE } ?: 0L
-                val durationMs = when {
-                    stream.duration() != AV_NOPTS_VALUE && stream.duration() > 0 -> stream.duration() * num * 1000 / den
-                    format.duration() != AV_NOPTS_VALUE && format.duration() > 0 -> format.duration() / 1000
-                    else -> 0L
-                }
+                val opened = FfmpegStream.open(format, AVMEDIA_TYPE_VIDEO, threads)
+                val stream = opened.stream
                 val pixelAspect = av_guess_sample_aspect_ratio(format, stream, null as AVFrame?)
                     .let { if (it.num() > 0 && it.den() > 0) it.num().toFloat() / it.den() else 1f }
                 val rotation = stream.rotation()
@@ -245,19 +215,18 @@ internal class FfmpegVideoDecoder private constructor(
                 )
                 return FfmpegVideoDecoder(
                     input = input,
-                    codec = codec,
-                    streamIndex = streamIndex,
-                    timeBaseNum = num,
-                    timeBaseDen = den,
-                    startTs = start,
-                    durationMs = durationMs,
+                    codec = opened.codec,
+                    streamIndex = opened.index,
+                    timeBaseNum = opened.timeBaseNum,
+                    timeBaseDen = opened.timeBaseDen,
+                    startTs = opened.startTs,
+                    durationMs = opened.durationMs,
                     pixelAspect = pixelAspect,
                     rotation = rotation,
                     displayAspectRatio = displayAspect,
                     threads = threads,
                 )
             } catch (failure: Throwable) {
-                codec?.let(::avcodec_free_context)
                 input.close()
                 throw failure
             }
@@ -272,15 +241,6 @@ internal class FfmpegVideoDecoder private constructor(
             val side = av_packet_side_data_get(parameters.coded_side_data(), parameters.nb_coded_side_data(), AV_PKT_DATA_DISPLAYMATRIX)
             if (side == null || side.isNull || side.size() < DISPLAY_MATRIX_BYTES) return 0
             return clockwiseRotation(av_display_rotation_get(IntPointer(side.data())))
-        }
-
-        private fun Int.checked(call: String): Int =
-            if (this < 0) throw IllegalStateException("$call: ${errorText(this)}") else this
-
-        private fun errorText(code: Int): String {
-            val buffer = ByteArray(ERROR_BUFFER)
-            av_strerror(code, buffer, buffer.size.toLong())
-            return buffer.decodeToString().substringBefore('\u0000') + " ($code)"
         }
     }
 }
@@ -323,4 +283,3 @@ private const val DISPLAY_MATRIX_BYTES = 9 * 4
 /** Odhad délky snímku, když u něj soubor čas neuvádí (25 snímků za vteřinu). */
 private const val FALLBACK_FRAME_MS = 40L
 
-private const val ERROR_BUFFER = 256
