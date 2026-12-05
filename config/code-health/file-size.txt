@@ -30,7 +30,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Draft
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/EmojiPicker.kt 650
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageContextSheet.kt 704
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageInput.kt 1626
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageMenu.kt 1274
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageMenu.kt 601
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt 615
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/BubbleMessageItem.kt 650
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageAction.kt 861
