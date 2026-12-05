@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import org.jetbrains.compose.resources.StringResource
 import eu.tintera.plume.core.telegram.GifRepository
 import eu.tintera.plume.core.telegram.GifItem
 import eu.tintera.plume.resources.conversation_saved_gif_added
@@ -314,19 +315,10 @@ internal class ConversationMessageMenu(
         val favorite = menu.favoriteSticker ?: return
         val sticker = state.value.messages.firstOrNull { it.id == messageId }?.media as? MessageMedia.Sticker
             ?: return
-        closeMenus()
-
-        scope.launch {
-            stickerRepository.setFavorite(sticker.stickerFileId, !favorite)
-                .onSuccess {
-                    state.update {
-                        it.copy(notice = UiText(if (favorite) Res.string.conversation_favorite_removed else Res.string.conversation_favorite_added))
-                    }
-                }
-                .onFailure { failure ->
-                    state.update { it.copy(error = failure.reported(logger, Res.string.conversation_favorite_failed)) }
-                }
-        }
+        toggleWithNotice(
+            done = if (favorite) Res.string.conversation_favorite_removed else Res.string.conversation_favorite_added,
+            failed = Res.string.conversation_favorite_failed,
+        ) { stickerRepository.setFavorite(sticker.stickerFileId, !favorite) }
     }
 
     /**
@@ -340,19 +332,12 @@ internal class ConversationMessageMenu(
         val saved = menu.savedGif ?: return
         val animation = state.value.messages.firstOrNull { it.id == messageId }?.media as? MessageMedia.Animation
             ?: return
-        closeMenus()
-
-        scope.launch {
+        toggleWithNotice(
+            done = if (saved) Res.string.conversation_saved_gif_removed else Res.string.conversation_saved_gif_added,
+            failed = Res.string.conversation_saved_gif_failed,
+        ) {
             val gif = GifItem(animation)
-            (if (saved) gifs.removeSaved(gif) else gifs.addSaved(gif))
-                .onSuccess {
-                    state.update {
-                        it.copy(notice = UiText(if (saved) Res.string.conversation_saved_gif_removed else Res.string.conversation_saved_gif_added))
-                    }
-                }
-                .onFailure { failure ->
-                    state.update { it.copy(error = failure.reported(logger, Res.string.conversation_saved_gif_failed)) }
-                }
+            if (saved) gifs.removeSaved(gif) else gifs.addSaved(gif)
         }
     }
 
@@ -365,19 +350,22 @@ internal class ConversationMessageMenu(
         val menu = state.value.messageMenu?.takeIf { it.messageId == messageId } ?: return
         val inProfile = menu.profileAudio ?: return
         val audio = state.value.messages.firstOrNull { it.id == messageId }?.media as? MessageMedia.Audio ?: return
-        closeMenus()
+        toggleWithNotice(
+            done = if (inProfile) Res.string.conversation_profile_audio_removed else Res.string.conversation_profile_audio_added,
+            failed = Res.string.conversation_profile_audio_failed,
+        ) { if (inProfile) profiles.removeProfileAudio(audio.fileId) else profiles.addProfileAudio(audio) }
+    }
 
+    /**
+     * Zavře nabídku a provede [action], která v konverzaci nic nezmění (oblíbená samolepka,
+     * uložený GIF, hudba v profilu) — výsledek proto hlásí snackbar: [done], nebo [failed].
+     */
+    private fun toggleWithNotice(done: StringResource, failed: StringResource, action: suspend () -> Result<*>) {
+        closeMenus()
         scope.launch {
-            val result = if (inProfile) profiles.removeProfileAudio(audio.fileId) else profiles.addProfileAudio(audio)
-            result
-                .onSuccess {
-                    state.update {
-                        it.copy(notice = UiText(if (inProfile) Res.string.conversation_profile_audio_removed else Res.string.conversation_profile_audio_added))
-                    }
-                }
-                .onFailure { failure ->
-                    state.update { it.copy(error = failure.reported(logger, Res.string.conversation_profile_audio_failed)) }
-                }
+            action()
+                .onSuccess { state.update { it.copy(notice = UiText(done)) } }
+                .onFailure { failure -> state.update { it.copy(error = failure.reported(logger, failed)) } }
         }
     }
 

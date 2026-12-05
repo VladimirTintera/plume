@@ -1,23 +1,19 @@
 package eu.tintera.plume.core.audio
 
-import org.bytedeco.ffmpeg.avcodec.AVCodec
+import eu.tintera.plume.core.video.FfmpegStream
+import eu.tintera.plume.core.video.checked
+import eu.tintera.plume.core.video.ffmpegErrorText
 import org.bytedeco.ffmpeg.avcodec.AVCodecContext
 import org.bytedeco.ffmpeg.avcodec.AVPacket
 import org.bytedeco.ffmpeg.avfilter.AVFilterContext
 import org.bytedeco.ffmpeg.avfilter.AVFilterGraph
 import org.bytedeco.ffmpeg.avformat.AVFormatContext
-import org.bytedeco.ffmpeg.avformat.AVInputFormat
-import org.bytedeco.ffmpeg.avutil.AVDictionary
 import org.bytedeco.ffmpeg.avutil.AVFrame
 import org.bytedeco.ffmpeg.global.avcodec.av_packet_alloc
 import org.bytedeco.ffmpeg.global.avcodec.av_packet_free
 import org.bytedeco.ffmpeg.global.avcodec.av_packet_unref
-import org.bytedeco.ffmpeg.global.avcodec.avcodec_alloc_context3
-import org.bytedeco.ffmpeg.global.avcodec.avcodec_find_decoder
 import org.bytedeco.ffmpeg.global.avcodec.avcodec_flush_buffers
 import org.bytedeco.ffmpeg.global.avcodec.avcodec_free_context
-import org.bytedeco.ffmpeg.global.avcodec.avcodec_open2
-import org.bytedeco.ffmpeg.global.avcodec.avcodec_parameters_to_context
 import org.bytedeco.ffmpeg.global.avcodec.avcodec_receive_frame
 import org.bytedeco.ffmpeg.global.avcodec.avcodec_send_packet
 import org.bytedeco.ffmpeg.global.avfilter.av_buffersink_get_frame
@@ -30,10 +26,8 @@ import org.bytedeco.ffmpeg.global.avfilter.avfilter_graph_free
 import org.bytedeco.ffmpeg.global.avfilter.avfilter_graph_send_command
 import org.bytedeco.ffmpeg.global.avfilter.avfilter_link
 import org.bytedeco.ffmpeg.global.avformat.AVSEEK_FLAG_BACKWARD
-import org.bytedeco.ffmpeg.global.avformat.av_find_best_stream
 import org.bytedeco.ffmpeg.global.avformat.av_read_frame
 import org.bytedeco.ffmpeg.global.avformat.av_seek_frame
-import org.bytedeco.ffmpeg.global.avformat.avformat_find_stream_info
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_EOF
 import org.bytedeco.ffmpeg.global.avutil.AVMEDIA_TYPE_AUDIO
 import org.bytedeco.ffmpeg.global.avutil.AV_LOG_ERROR
@@ -44,13 +38,11 @@ import org.bytedeco.ffmpeg.global.avutil.av_frame_free
 import org.bytedeco.ffmpeg.global.avutil.av_frame_unref
 import org.bytedeco.ffmpeg.global.avutil.av_get_sample_fmt_name
 import org.bytedeco.ffmpeg.global.avutil.av_log_set_level
-import org.bytedeco.ffmpeg.global.avutil.av_strerror
 import org.bytedeco.ffmpeg.presets.avutil.AVERROR_EAGAIN
 import eu.tintera.plume.core.video.FfmpegInput
 import eu.tintera.plume.core.video.OpenedInput
 import eu.tintera.plume.core.video.openInput
 import org.bytedeco.javacpp.BytePointer
-import org.bytedeco.javacpp.PointerPointer
 
 /**
  * Zvuk souboru jako PCM pro reproduktor, přes FFmpeg (JavaCPP): hlasovky (Ogg/Opus), hudba
@@ -114,7 +106,7 @@ internal class FfmpegAudioDecoder private constructor(
                 continue
             }
             if (pulled == AVERROR_EOF) return null
-            if (pulled != AVERROR_EAGAIN()) throw IllegalStateException("av_buffersink_get_frame: ${errorText(pulled)}")
+            if (pulled != AVERROR_EAGAIN()) throw IllegalStateException("av_buffersink_get_frame: ${ffmpegErrorText(pulled)}")
             if (!feedFilter()) return null
         }
     }
@@ -138,7 +130,7 @@ internal class FfmpegAudioDecoder private constructor(
                 filterFlushed = true
                 return true
             }
-            if (received != AVERROR_EAGAIN()) throw IllegalStateException("avcodec_receive_frame: ${errorText(received)}")
+            if (received != AVERROR_EAGAIN()) throw IllegalStateException("avcodec_receive_frame: ${ffmpegErrorText(received)}")
             if (inputEnded) {
                 avcodec_send_packet(codec, null as AVPacket?)
                 continue
@@ -255,7 +247,6 @@ internal class FfmpegAudioDecoder private constructor(
         const val OUTPUT_FRAME_BYTES = 4
 
         private const val LAYOUT_BUFFER = 64
-        private const val ERROR_BUFFER = 128
 
         /** Hlášky FFmpegu na stderr jen u chyb. */
         private val logLevel by lazy { av_log_set_level(AV_LOG_ERROR) }
@@ -266,45 +257,22 @@ internal class FfmpegAudioDecoder private constructor(
         /** Otevře [source]; vyhodí výjimku, když nejde přečíst. */
         fun open(source: FfmpegInput): FfmpegAudioDecoder {
             logLevel
-            val input = openInput(source, ::errorText)
-            val format = input.format
-            var codec: AVCodecContext? = null
+            val input = openInput(source, ::ffmpegErrorText)
             try {
-                avformat_find_stream_info(format, null as PointerPointer<*>?).checked("avformat_find_stream_info")
-                val streamIndex = av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, null as AVCodec?, 0)
-                    .checked("av_find_best_stream")
-                val stream = format.streams(streamIndex)
-                val decoder = avcodec_find_decoder(stream.codecpar().codec_id())
-                    ?: throw IllegalStateException("avcodec_find_decoder: ${stream.codecpar().codec_id()}")
-                codec = avcodec_alloc_context3(decoder)
-                avcodec_parameters_to_context(codec, stream.codecpar()).checked("avcodec_parameters_to_context")
-                codec.thread_count(1)
-                avcodec_open2(codec, decoder, null as AVDictionary?).checked("avcodec_open2")
-
-                val timeBase = stream.time_base()
-                val num = timeBase.num().toLong().coerceAtLeast(1)
-                val den = timeBase.den().toLong().coerceAtLeast(1)
-                val start = stream.start_time().takeIf { it != AV_NOPTS_VALUE } ?: 0L
-                val durationMs = when {
-                    stream.duration() != AV_NOPTS_VALUE && stream.duration() > 0 -> stream.duration() * num * 1000 / den
-                    format.duration() != AV_NOPTS_VALUE && format.duration() > 0 -> format.duration() / 1000
-                    else -> 0L
-                }
-                return FfmpegAudioDecoder(input, codec, streamIndex, num, den, start, durationMs)
+                val opened = FfmpegStream.open(input.format, AVMEDIA_TYPE_AUDIO, threads = 1)
+                return FfmpegAudioDecoder(
+                    input,
+                    opened.codec,
+                    opened.index,
+                    opened.timeBaseNum,
+                    opened.timeBaseDen,
+                    opened.startTs,
+                    opened.durationMs,
+                )
             } catch (failure: Throwable) {
-                codec?.let(::avcodec_free_context)
                 input.close()
                 throw failure
             }
-        }
-
-        private fun Int.checked(call: String): Int =
-            if (this < 0) throw IllegalStateException("$call: ${errorText(this)}") else this
-
-        private fun errorText(code: Int): String {
-            val buffer = ByteArray(ERROR_BUFFER)
-            av_strerror(code, buffer, buffer.size.toLong())
-            return buffer.decodeToString().substringBefore('\u0000') + " ($code)"
         }
     }
 }
