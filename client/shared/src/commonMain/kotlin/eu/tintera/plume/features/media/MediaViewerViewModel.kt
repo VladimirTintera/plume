@@ -365,16 +365,7 @@ class MediaViewerViewModel(
          */
         if (initialMessage?.media is MessageMedia.Story) {
             single = true
-            _state.update {
-                it.copy(
-                    items = listOfNotNull(initialItem),
-                    initialPosition = null,
-                    reachedOldest = true,
-                    reachedNewest = true,
-                    loading = false,
-                    error = if (initialItem == null) UiText(Res.string.media_unsupported) else null,
-                )
-            }
+            _state.update { it.singlePage(initialItem) }
             if (initialItem != null) loadDetails(messageId)
             return
         }
@@ -435,16 +426,7 @@ class MediaViewerViewModel(
                         fileName = media?.originalFileName,
                     )
                 }
-                _state.update {
-                    it.copy(
-                        items = listOfNotNull(item),
-                        initialPosition = null,
-                        reachedOldest = true,
-                        reachedNewest = true,
-                        loading = false,
-                        error = if (item == null) UiText(Res.string.media_unsupported) else null,
-                    )
-                }
+                _state.update { it.singlePage(item) }
             }
             .onFailure { failure ->
                 logger.w(failure) { "Příloha ankety $messageId/$pollMedia se nepodařila načíst." }
@@ -482,16 +464,7 @@ class MediaViewerViewModel(
                         fileName = null,
                     )
                 }
-                _state.update {
-                    it.copy(
-                        items = listOfNotNull(item),
-                        initialPosition = null,
-                        reachedOldest = true,
-                        reachedNewest = true,
-                        loading = false,
-                        error = if (item == null) UiText(Res.string.media_unsupported) else null,
-                    )
-                }
+                _state.update { it.singlePage(item) }
             }
             .onFailure { failure ->
                 logger.w(failure) { "Médium článku $messageId/$articleMedia se nepodařilo načíst." }
@@ -523,16 +496,7 @@ class MediaViewerViewModel(
                     timestamp = story.postedAt,
                 )
             }
-        _state.update {
-            it.copy(
-                items = listOfNotNull(item),
-                initialPosition = null,
-                reachedOldest = true,
-                reachedNewest = true,
-                loading = false,
-                error = if (item == null) UiText(Res.string.story_unavailable) else null,
-            )
-        }
+        _state.update { it.singlePage(item, missing = Res.string.story_unavailable) }
     }
 
     /**
@@ -559,14 +523,8 @@ class MediaViewerViewModel(
                         )
                     }
                 _state.update {
-                    it.copy(
-                        items = listOfNotNull(item),
-                        initialPosition = null,
-                        reachedOldest = true,
-                        reachedNewest = true,
-                        loading = false,
+                    it.singlePage(item).copy(
                         sponsored = ad?.takeIf { item != null }?.let { ViewerSponsored(it.buttonText, it.url, it.isRecommended) },
-                        error = if (item == null) UiText(Res.string.media_unsupported) else null,
                     )
                 }
             }
@@ -1452,3 +1410,16 @@ data class MediaViewerState(
 
 /** Reklama v prohlížeči: popisek tlačítka od Telegramu (nepřekládá se), cíl a druh štítku. */
 data class ViewerSponsored(val buttonText: String, val url: String, val isRecommended: Boolean)
+
+/**
+ * Jediná stránka bez listování (příloha ankety, médium článku, příběh, reklama): [item], nebo
+ * [missing], když se ukázat nedá — prázdný stav by vypadal jako chyba načítání.
+ */
+private fun MediaViewerState.singlePage(item: ViewerItem?, missing: StringResource = Res.string.media_unsupported) = copy(
+    items = listOfNotNull(item),
+    initialPosition = null,
+    reachedOldest = true,
+    reachedNewest = true,
+    loading = false,
+    error = if (item == null) UiText(missing) else null,
+)

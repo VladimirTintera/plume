@@ -10,7 +10,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AddBotToGrou
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesViewModel.kt 392
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChatCalendarPane.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChatCalendarPane.kt 204
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChecklistComposer.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt 320
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ContactPicker.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/RecentFilesPicker.kt 226
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationAttachments.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatViewModel.kt 358
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationChatActions.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationChatActions.kt 216
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationLinks.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt 252
@@ -22,7 +21,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Stage
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesSettings.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StorageSettings.kt 214
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/AccountChoiceSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/QuickReactionSettings.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt 200
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt 240
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 216
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt 228
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/SettingsSectionScreen.kt 240
