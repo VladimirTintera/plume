@@ -1,21 +1,16 @@
 package eu.tintera.plume.features.digest
 
+import eu.tintera.plume.core.ui.ReadingListBody
 import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,9 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.accounts.AccountTopAppBar
-import eu.tintera.plume.core.adaptive.ContentWidth
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.asRelativeTime
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
@@ -97,27 +90,16 @@ internal fun ChannelDigestScreen(
             )
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            val content = Modifier.widthIn(max = ContentWidth.Reading)
-            val channels = state.channels
-            when {
-                channels == null -> Box(content.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                channels.isEmpty() -> IntroEmptyState(
-                    icon = Res.drawable.summarize_24dp,
-                    title = stringResource(Res.string.digest_empty_title),
-                    text = stringResource(Res.string.digest_empty),
-                    modifier = content.padding(top = 48.dp),
-                )
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = content.fillMaxSize(),
-                ) {
-                    item(key = "ai") { AiNote(state.ai, onOpenAiSettings) }
-                    itemsIndexed(channels, key = { _, channel -> channel.chatId }) { index, channel ->
-                        DigestRow(channel, index, channels.size, onClick = { onOpenChannel(channel.chatId) })
-                    }
-                }
+        ReadingListBody(
+            padding = padding,
+            items = state.channels,
+            emptyIcon = Res.drawable.summarize_24dp,
+            emptyTitle = stringResource(Res.string.digest_empty_title),
+            emptyText = stringResource(Res.string.digest_empty),
+        ) { channels ->
+            item(key = "ai") { AiNote(state.ai, onOpenAiSettings) }
+            itemsIndexed(channels, key = { _, channel -> channel.chatId }) { index, channel ->
+                DigestRow(channel, index, channels.size, onClick = { onOpenChannel(channel.chatId) })
             }
         }
     }

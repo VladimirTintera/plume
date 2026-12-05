@@ -347,6 +347,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `ReactionGlyph` — Reakce jako znak: obyčejné emoji jako text, vlastní (klíč s id) jako obrázek velikosti [size]. Písmo emoji je mimo typografickou škálu schválně: u emoji je nosná celá kresba, ne výška písmen, takže by v roli působilo menší; 0,85 × [size] ho…
 
+### ReadingListBody.kt
+
+- `ReadingListBody` — Obsah obrazovky se seznamem řádků bloku uprostřed v šířce pro čtení ([ContentWidth.Reading]; přehled kanálů, rozkoukaná videa): do načtení ([items] `null`) čekání, prázdný seznam jako [IntroEmptyState], jinak seznam. Bez vodorovného okraje…
+
 ### RemoteImage.kt
 
 - `BlurredThumbnail` — Jen rozmazaný náhled ze zprávy, BEZ stahování — pro obsah, který má zůstat skrytý (spoiler v citaci). [RemoteImage] by si stáhl i ostrou verzi a po chvíli ji prolnul.

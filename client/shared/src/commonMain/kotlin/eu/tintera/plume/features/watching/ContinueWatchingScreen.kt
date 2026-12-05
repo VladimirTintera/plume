@@ -1,18 +1,15 @@
 package eu.tintera.plume.features.watching
 
+import eu.tintera.plume.core.ui.ReadingListBody
 import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -21,7 +18,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShapeDefaults
@@ -45,9 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.accounts.AccountTopAppBar
-import eu.tintera.plume.core.adaptive.ContentWidth
 import eu.tintera.plume.core.ui.ExpressiveMenu
-import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.WithTooltip
@@ -120,35 +114,23 @@ internal fun ContinueWatchingScreen(
             )
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            val items = state.items
-            val content = Modifier.widthIn(max = ContentWidth.Reading)
-            when {
-                items == null -> Box(content.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                items.isEmpty() -> IntroEmptyState(
-                    icon = Res.drawable.resume_24dp,
-                    title = stringResource(Res.string.continue_watching_empty_title),
-                    text = stringResource(Res.string.continue_watching_empty),
-                    modifier = content.padding(top = 48.dp),
+        ReadingListBody(
+            padding = padding,
+            items = state.items,
+            emptyIcon = Res.drawable.resume_24dp,
+            emptyTitle = stringResource(Res.string.continue_watching_empty_title),
+            emptyText = stringResource(Res.string.continue_watching_empty),
+        ) { items ->
+            itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
+                WatchingRow(
+                    item = item,
+                    index = index,
+                    count = items.size,
+                    onOpen = { onOpenVideo(item.chatId, item.messageId) },
+                    onShowInChat = { onShowInChat(item.chatId, item.messageId) },
+                    onRemove = { viewModel.remove(item) },
+                    modifier = Modifier.animateItem(),
                 )
-                else -> LazyColumn(
-                    // Bez vodorovného okraje: řádky bloku (`groupedItem`) si ho dávají samy.
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = content.fillMaxSize(),
-                ) {
-                    itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
-                        WatchingRow(
-                            item = item,
-                            index = index,
-                            count = items.size,
-                            onOpen = { onOpenVideo(item.chatId, item.messageId) },
-                            onShowInChat = { onShowInChat(item.chatId, item.messageId) },
-                            onRemove = { viewModel.remove(item) },
-                            modifier = Modifier.animateItem(),
-                        )
-                    }
-                }
             }
         }
     }
