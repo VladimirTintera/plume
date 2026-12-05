@@ -361,6 +361,7 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `ReorderHint` — Věta nad seznamem v režimu uspořádání („Pořadí změníš tažením…").
 - `ReorderSheetHeader` — Hlavička přeskládání v sheetu: [title] a „Hotovo" ([onDone], bez něj se nenabízí — třeba u prázdného alba). [navigation] je šipka zpět, když sheet vede z jiného panelu.
+- `ReorderSheetList` — Seznam k přeskládání v sheetu nad [reorder] (hudba v profilu, alba, příběhy v albu): řádky s úchytem ([reorderItems] bez animace — seznam je krátký), nejvýš [ReorderSheetMaxHeight].
 - `rememberLocalReorder` — [LocalReorder] nad [items]; nový seznam (jiný počet, načtený obsah) pořadí založí znovu.
 - `rememberPinnedReorderDrag` — Uspořádání připnutých přímo v seznamu (chaty, témata): zpět režim zruší bez uložení ([onCancel]), teprve další zpět odejde. Táhnout jde jen položky [movableIds]; `null` = režim neběží. Pořadí drží ViewModel, [onMove] dostane klíče položek.
 

@@ -308,20 +308,13 @@ fun DayOfWeek.longName(): StringResource = when (this) {
  * formátovací řetězec (`date_day_month`), ne slepenec tady v kódu.
  */
 /** Název měsíce ve tvaru za dnem („5. února"), tedy i za „od" („od března 2021"). */
-fun Month.name(): StringResource = when (this) {
-    Month.JANUARY -> Res.string.month_1
-    Month.FEBRUARY -> Res.string.month_2
-    Month.MARCH -> Res.string.month_3
-    Month.APRIL -> Res.string.month_4
-    Month.MAY -> Res.string.month_5
-    Month.JUNE -> Res.string.month_6
-    Month.JULY -> Res.string.month_7
-    Month.AUGUST -> Res.string.month_8
-    Month.SEPTEMBER -> Res.string.month_9
-    Month.OCTOBER -> Res.string.month_10
-    Month.NOVEMBER -> Res.string.month_11
-    else -> Res.string.month_12
-}
+fun Month.name(): StringResource = MONTH_NAMES[number - 1]
+
+private val MONTH_NAMES = listOf(
+    Res.string.month_1, Res.string.month_2, Res.string.month_3, Res.string.month_4,
+    Res.string.month_5, Res.string.month_6, Res.string.month_7, Res.string.month_8,
+    Res.string.month_9, Res.string.month_10, Res.string.month_11, Res.string.month_12,
+)
 
 /**
  * Samotné datum jako [UiText] — pro věty skládané mimo kompozici (servisní zprávy): „5. února",
@@ -361,17 +354,11 @@ fun monthTitle(month: YearMonth): String =
     stringResource(Res.string.calendar_month_year, stringResource(month.month.standaloneName()), month.year)
 
 /** Název měsíce v 1. pádě („leden"), pro nadpis bez dne — [name] je 2. pád za dnem („ledna"). */
-fun Month.standaloneName(): StringResource = when (this) {
-    Month.JANUARY -> Res.string.month_standalone_1
-    Month.FEBRUARY -> Res.string.month_standalone_2
-    Month.MARCH -> Res.string.month_standalone_3
-    Month.APRIL -> Res.string.month_standalone_4
-    Month.MAY -> Res.string.month_standalone_5
-    Month.JUNE -> Res.string.month_standalone_6
-    Month.JULY -> Res.string.month_standalone_7
-    Month.AUGUST -> Res.string.month_standalone_8
-    Month.SEPTEMBER -> Res.string.month_standalone_9
-    Month.OCTOBER -> Res.string.month_standalone_10
-    Month.NOVEMBER -> Res.string.month_standalone_11
-    else -> Res.string.month_standalone_12
-}
+fun Month.standaloneName(): StringResource = MONTH_STANDALONE_NAMES[number - 1]
+
+private val MONTH_STANDALONE_NAMES = listOf(
+    Res.string.month_standalone_1, Res.string.month_standalone_2, Res.string.month_standalone_3,
+    Res.string.month_standalone_4, Res.string.month_standalone_5, Res.string.month_standalone_6,
+    Res.string.month_standalone_7, Res.string.month_standalone_8, Res.string.month_standalone_9,
+    Res.string.month_standalone_10, Res.string.month_standalone_11, Res.string.month_standalone_12,
+)

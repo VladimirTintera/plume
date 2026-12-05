@@ -1,8 +1,12 @@
 package eu.tintera.plume.core.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -105,7 +109,7 @@ fun rememberPinnedReorderDrag(
 class LocalReorder<T : Any> internal constructor(
     val order: SnapshotStateList<T>,
     val listState: LazyListState,
-    private val key: (T) -> Any,
+    internal val key: (T) -> Any,
 ) {
     internal lateinit var dragState: DragReorderState
 
@@ -153,6 +157,34 @@ fun ReorderSheetHeader(
         onDone?.let { done ->
             TextButton(onClick = done, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.reorder_done)) }
         }
+    }
+}
+
+/**
+ * Seznam k přeskládání v sheetu nad [reorder] (hudba v profilu, alba, příběhy v albu): řádky
+ * s úchytem ([reorderItems] bez animace — seznam je krátký), nejvýš [ReorderSheetMaxHeight].
+ */
+@Composable
+fun <T : Any> ReorderSheetList(
+    reorder: LocalReorder<T>,
+    title: @Composable (T) -> String,
+    leading: @Composable (T) -> Unit,
+) {
+    LazyColumn(
+        state = reorder.listState,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
+        modifier = Modifier.fillMaxWidth().heightIn(max = ReorderSheetMaxHeight),
+    ) {
+        reorderItems(
+            items = reorder.order,
+            key = reorder.key,
+            dragState = reorder.drag,
+            onMove = reorder::move,
+            title = title,
+            animate = false,
+            leading = leading,
+        )
     }
 }
 
