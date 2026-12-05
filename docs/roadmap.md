@@ -1922,7 +1922,9 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   napřed `MessageInput` a `VideoPage` (780), `appAccountModule` (640),
   `ConversationBottomBar` (600). ~~`ChatProfileScreen`~~ je rozdělený na soubory podle částí
   (záložky, hlavička, informace); zbývá zkrátit `ProfileInfo` (223) a `TabContent` (136), výjimky
-  se s nimi přestěhovaly do `ProfileInfo.kt` a `ProfileTabs.kt`.
+  se s nimi přestěhovaly do `ProfileInfo.kt` a `ProfileTabs.kt`. ~~`MediaViewerScreen`~~ má lišty,
+  nabídku a reakce v `ViewerChrome.kt`; pod 600 ho dostane až rozdělení `ViewerContent` (516 řádků
+  kódu: stav celé obrazovky, otočení, okno přes celou obrazovku a pager v jedné funkci).
 
 ---
 
