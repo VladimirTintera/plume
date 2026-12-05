@@ -28,7 +28,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Conve
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/FormattingBar.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/FormattingBar.kt 222
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/FormattingBar.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt 288
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPicker.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPreviewDialog.kt 200
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPreviewDialog.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StickerPreviewDialog.kt 294
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/HashtagSuggestionsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MentionSuggestionsPanel.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/HashtagSuggestionsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ShortcutSuggestionsPanel.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MentionSuggestionsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ShortcutSuggestionsPanel.kt 244
