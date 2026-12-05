@@ -1896,7 +1896,7 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   ~~pole hledání na televizi~~ (`SearchField`), ~~fotka v úpravě profilu a skupiny~~
   (`EditablePhoto`), ~~hostitel přenosu živého příběhu a videochatu~~ (`GroupCallStreamHost`
   nad `GroupCallStream`),
-  `GifPreviewDialog` / `StickerPreviewDialog`, ~~oznamovací karty nad seznamem chatů~~ (`NoticeCard`), panely napovídání (příkazy, zmínky, hashtagy, zkratky), rozbor
+  ~~`GifPreviewDialog` / `StickerPreviewDialog`~~ (`HeldPreviewDialog`), ~~oznamovací karty nad seznamem chatů~~ (`NoticeCard`), panely napovídání (příkazy, zmínky, hashtagy, zkratky), rozbor
   `#`/`@`/zkratek (`Hashtags`, `Mentions`, `TextShortcuts`).
 - **Dvojí komponenty** z `component-names.txt`. ~~`ConfirmDialog`, `LinkRow` 4×, `InfoRow`,
   `SectionHeader`, `LoadMoreAtEnd` 3×~~ jsou vyřešené: co byla tatáž věc, je v `core/ui`
