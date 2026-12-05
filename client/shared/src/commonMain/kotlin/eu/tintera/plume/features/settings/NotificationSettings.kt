@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SheetIntro
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.ExternalLinkRow
 import eu.tintera.plume.resources.settings_notif_story_poster_summary
@@ -33,7 +34,6 @@ import eu.tintera.plume.core.ui.WithTooltip
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
-import eu.tintera.plume.core.ui.SheetTitle
 import org.koin.compose.viewmodel.koinViewModel
 import eu.tintera.plume.resources.notif_sound_unknown
 import eu.tintera.plume.resources.notif_sound_row
@@ -469,13 +469,7 @@ private fun ExceptionsSheet(
     val sheetState = rememberExpandedSheetState()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column {
-            SheetTitle(stringResource(scope.title), modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
-            Text(
-                stringResource(Res.string.settings_notif_exceptions_summary),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 4.dp, bottom = 16.dp),
-            )
+            SheetIntro(stringResource(scope.title), stringResource(Res.string.settings_notif_exceptions_summary))
             // Chaty v bloku zaoblených řádků; „Obnovit" je ikonové tlačítko s bublinou — textové
             // tlačítko v každém řádku dělalo ze seznamu sloupec odkazů.
             LazyColumn(Modifier.navigationBarsPadding(), contentPadding = PaddingValues(bottom = 16.dp)) {
