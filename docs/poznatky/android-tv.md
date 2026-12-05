@@ -83,8 +83,9 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
 - **Složky jsou záložky nahoře** (`TabRow` s pilulkou), ne lišta: záložky jsou podle návodu
   pro rovnocenné sekce jedné obrazovky a smí jich být kolik je potřeba. `NavigationDrawer` je
   „páteř" aplikace jen pro hlavní cíle (pět až šest, s ikonami) — první verze ho měla na složky
-  a s víc složkami by přetekl. Lišta se vrátí, až budou hlavní cíle (Chaty, Hledání,
-  Nastavení). Záložka se vybírá už zaostřením (`onFocus`), jako všude na TV.
+  a s víc složkami by přetekl. Hledání a Nastavení jsou záložky jen s ikonou na začátku a na
+  konci řady, jako v horní navigaci Google TV (viz „Hledání" a „Úklid mezipaměti").
+  Záložka se vybírá už zaostřením (`onFocus`), jako všude na TV.
 - **Všechny záložky mají stejnou výšku obsahu** (`TAB_HEIGHT`, 32 dp; text na střed přes
   `heightIn` + `wrapContentHeight`). `TabRow` kreslí záložky od HORNÍ hrany řádku, ale pilulku
   vybrané nebo zaostřené záložky (její výšky) zarovná ke SPODNÍ. Záložka s lupou (64 px)
@@ -802,11 +803,65 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   úklid nesmaže (TDLib nechá soubory mladší než hodina).
 - **Společný s hodinkami**: dřív `WearStorageCleaner` ve `wearApp`, teď tatáž třída v `core`
   s mezemi od aplikace (hodinky dál `wear_storage`, 3 dny a 100 MB; televize `tv_storage`).
-  Dvě kopie téhož úklidu by se rozešly.
-- **Kontroluje se po přihlášení a pak každou hodinu, dokud proces běží** (úklid sám nejvýš
-  jednou za 24 h). Televize nechává aplikaci v paměti celé dny — jen po startu procesu by
-  úklid neproběhl nikdy. Kontrola je jen čtení času z `SharedPreferences`.
-- **Ruční vyčištění televize nemá** (nemá nastavení); hodinky ho mají v Nastavení.
+  Dvě kopie téhož úklidu by se rozešly. Čistič je v kontejneru účtu jeden na proces
+  (`accountModules` v `TvApplication`): souběžné `optimizeStorage` TDLib ruší.
+- **Kontroluje se po přihlášení a pak každých 10 minut, dokud proces běží** (úklid podle času
+  nejvýš jednou za 24 h). Televize nechává aplikaci v paměti celé dny — jen po startu procesu by
+  úklid neproběhl nikdy. Kontrola je jen čtení času a volného místa (`StatFs`).
+- **Úklid jednou denně úložiště neuhlídal** (Shield TV Pro, 5. 12. 2026: úložiště plné, video
+  shazovalo aplikaci). Dvě příčiny ze zdroje TDLib (`FileGcWorker.cpp`):
+  - strop platí jen v okamžiku úklidu, mezi úklidy nic; videa puštěná po sobě stáhnou za hodinu
+    i gigabajty,
+  - soubor mladší než `immunity_delay` (výchozí hodina) TDLib vyřadí z kandidátů DŘÍV, než sčítá
+    velikost — do stropu se vůbec nepočítá, takže co se stáhlo za poslední hodinu, smí strop
+    přesáhnout libovolně.
+- **Proto při nedostatku místa úklid hned a přísněji**: pod 1,5 GB volného místa v televizi
+  (`lowSpaceBytes`) bez ohledu na čas posledního úklidu, se čtvrtinovým stropem (256 MB)
+  a nedotknutelností jen 10 minut (`cleanUp(immunitySeconds = …)`). Kontrolu si vyžádá
+  i přehrávač před stahováním videa (`requestCheck` ve `VideoSourceLoader`). Hotové video, na
+  které se někdo dívá déle než 10 minut, tak smazat jde — `optimizeStorage` neumí vyloučit
+  otevřené soubory; je to menší zlo než plné úložiště.
+- **Na úplně plném úložišti TDLib shodí proces** (`SIGABRT` ve vlákně `TDL-Sender-Thread`, bez
+  výjimky v Kotlinu, `tombstoned` ani nezapíše tombstone), a to **hned po startu aplikace**:
+  zapisuje do databáze dřív, než se kdo dostane k přihlášení. Úklid přes TDLib se tak ke slovu
+  nedostane a aplikace padá dokola. Ověřeno na `Plume_TV_Play` se zaplněným `/data`: pád po
+  spuštění videa a pak při každém startu.
+- **Záchrana před startem TDLib** (`rescueLowStorage` v `core/storage`, volá ji
+  `TvApplication.onCreate` před `startKoin`): pod 200 MB volného místa smaže z disku média
+  (`videos`, `video_notes`, `temp`, `documents`, `music`, `voice`, `animations`, `photos`
+  v `tdlib-files` všech účtů), nejdéle neměněná napřed, dokud nezbude 1 GB nebo co mazat.
+  Samolepky, avatary a databáze zůstávají. TDLib chybějící soubor pozná až při použití
+  (`getFile` hlásí nestažený) a stáhne ho znovu.
+- **Ruční vyčištění a přehled: záložka Nastavení** (ozubené kolečko na konci záložek,
+  `StoragePane` a `StorageBreakdown`). Vlevo souhrn: stažené soubory, volné místo v televizi,
+  věta o automatickém úklidu a „Vyčistit N" (média bez samolepek a avatarů, tedy jejich součet,
+  ne celé zabrané místo). Vpravo tentýž rozpis jako na telefonu: druhy s pruhem podílu,
+  databáze zpráv a chaty od největšího s tím, co v nich zabírá nejvíc.
+  - **Data a mazání jsou společné s telefonem** (`StorageOverview` v `core/storage`), jména,
+    ikony druhů a ikona v tónovaném kruhu taky (`StorageCategories.kt` v `:client:ui-components`).
+    Řádky a rozložení jsou po platformách: tv-material `ListItem` s fokusem, telefon M3
+    `ListItem`; pruh podílu na televizi kreslí `ShareBar` barvou obsahu řádku (tv-material
+    pruh nemá a M3 `LinearProgressIndicator` by na světlém zaostřeném řádku nebyl vidět).
+  - **Každý řádek rozpisu bere fokus**, i databáze a „Ostatní chaty", které nic nesmažou: seznam
+    na televizi roluje jen fokusem a nezaostřitelný řádek by šipkami nešel odkrýt.
+  - **OK na druhu nebo chatu otevře potvrzení s velikostí** (`ClearStorageDialog`), fokus napřed
+    na Zrušit — OK, které dialog otevřelo, nemá rovnou mazat. Druh se maže všude (i samolepky
+    a „Ostatní", když o ně někdo výslovně stojí), chat jen jeho média. „Ostatní chaty a soubory"
+    smazat nejde (`optimizeStorage` s chatem 0 maže soubory MIMO chaty, `nastaveni.md`).
+  - **Mazání jde přes `AutoStorageCleaner.clearNow(categories, chatId)`**, ne rovnou přes
+    repository — automatický úklid může zrovna běžet a souběžné `optimizeStorage` TDLib ruší.
+  - **Zmizí-li zaostřený řádek** (vyčištěný druh), fokus po šipce přejde na další řádek seznamu.
+- **Rozpis ověřen 5. 12. 2026 na `Plume_TV_Play`**: druhy s pruhy (i na zaostřeném řádku),
+  databáze, chaty s avatary; „Smazat stažené Videa" a „Vyčistit soubory z chatu Notifikator"
+  s fokusem na Zrušit, vyčištění chatu (5,7 MB, přehled se přepočítal, fokus zůstal na řádku),
+  vyčištění druhu „Ostatní" (zaostřený řádek zmizel, šipka dolů zaostřila databázi).
+- **Ověřeno 5. 12. 2026 na `Plume_TV_Play`** (testovací účet, `/data` plněné `dd` do
+  `/data/local/tmp`): záložka Nastavení s čísly, „Vyčistit 5,8 MB" smazalo stažené video
+  („Uvolněno 5,8 MB", `videos` prázdné); s 500 MB volného místa spuštění videa vyvolalo úklid
+  „málo místa"; s 0 B volného místa start smazal stažené video (`Málo místa před startem
+  TDLib`), aplikace nespadla a po uvolnění místa se video stáhlo znovu a přehrálo. Úklid „málo
+  místa", který skutečně maže (soubory starší než 10 minut nad 256 MB), ověřený NENÍ — testovací
+  videa jsou malá. **Na Shieldu neověřené.**
 - **Ověřeno 27. 11. 2026**: po startu „Úklid úložiště (tv_storage) uvolnil 0 B" (vše mladší než
   3 dny a pod stropem, `files` 91 MB) a zapsaný čas v `tv_storage.xml`.
 - **Úklid nad stropem ověřen 28. 11. 2026 sondou** (strop dočasně 40 MB místo 1 GB, smazaný
@@ -814,11 +869,12 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   „Úklid úložiště (tv_storage) uvolnil 127791104 B", po úklidu 39 MB — zůstal dnešní testovací
   soubor (mladší než hodina) a jedno novější video, starší videa, skladby a fotky zmizely.
   Aplikace dál funguje: smazaná fotka karty se po otevření kanálu stáhla znovu, smazané video
-  z karty se stáhlo a přehrálo a po něm navázalo další z fronty. **Na skutečné televizi
-  s plným úložištěm neověřené.**
-- **Ověřuje se snížením stropu, ne čekáním**: úklid běží nejvýš jednou za 24 h podle
+  z karty se stáhlo a přehrálo a po něm navázalo další z fronty.
+- **Ověřuje se snížením stropu, ne čekáním**: úklid podle času běží nejvýš jednou za 24 h podle
   `last_cleanup` v `shared_prefs/tv_storage.xml`. `run-as eu.tintera.plume rm
-  shared_prefs/tv_storage.xml` a nový start procesu ho spustí hned po přihlášení.
+  shared_prefs/tv_storage.xml` a nový start procesu ho spustí hned po přihlášení. Nedostatek
+  místa: `adb shell dd if=/dev/zero of=/data/local/tmp/fill bs=1048576 count=<MB>` (instalace
+  APK potřebuje stovky MB rezervy — `fill` před `adb install` smazat).
 
 ## Skok na zprávu
 

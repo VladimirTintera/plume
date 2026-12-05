@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.di.APP_SCOPE
+import eu.tintera.plume.core.storage.AutoStorageCleaner
 import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.video.streamOriginalVideo
@@ -30,6 +31,8 @@ private val logger = Logger.withTag("TvVideo")
  * - **Opuštěná kvalita i zavřené video se přestanou stahovat**: odběr `files.file` stahování
  *   spustil a sám ho nezruší. Televize mívají kolem 8 GB a náhled pár vteřin dlouhého videa
  *   z kanálu by jinak stáhl celé.
+ * - **Před stahováním se zkontroluje volné místo** ([AutoStorageCleaner.requestCheck]): videa
+ *   puštěná po sobě stáhnou za hodinu i gigabajty a na plném úložišti TDLib shodí proces.
  */
 @Composable
 fun VideoSourceLoader(playback: TvVideoPlayback, item: VideoItemState) {
@@ -42,6 +45,8 @@ fun VideoSourceLoader(playback: TvVideoPlayback, item: VideoItemState) {
     SideEffect { item.quality = quality }
     val chosen = quality?.playing
     val chosenId = chosen?.fileId
+    val cleaner = koinInject<AutoStorageCleaner>()
+    LaunchedEffect(chosenId) { if (chosenId != null) cleaner.requestCheck() }
 
     // V aplikačním scope: scope kompozice je při zavření už zrušený.
     DisposableEffect(item, chosenId) {

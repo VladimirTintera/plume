@@ -125,6 +125,9 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
+import eu.tintera.plume.ui.components.CategoryIcon
+import eu.tintera.plume.ui.components.icon
+import eu.tintera.plume.ui.components.label
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.ui.TitledGroup
 
@@ -473,17 +476,6 @@ private fun ChatStorageRow(chat: ChatStorage, onClick: (() -> Unit)?) {
     ) { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
-/** Ikona v tónovaném kruhu, jako u Zařízení — řádky se tím srovnají s avatary chatů. */
-@Composable
-internal fun CategoryIcon(icon: DrawableResource) {
-    Box(
-        Modifier.size(40.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-    }
-}
-
 /**
  * Co smazat. Zaškrtávátka s velikostí u každého druhu a součet v tlačítku: uživatel vidí, kolik
  * místa získá, dřív než potvrdí. Předvybraná jsou média ([DEFAULT_CLEAR_CATEGORIES]).
@@ -530,28 +522,4 @@ private val KeepMedia.label: StringResource
         KeepMedia.Week -> Res.string.storage_keep_week
         KeepMedia.Month -> Res.string.storage_keep_month
         KeepMedia.Forever -> Res.string.storage_keep_forever
-    }
-
-internal val StorageCategory.label: StringResource
-    get() = when (this) {
-        StorageCategory.Photos -> Res.string.storage_category_photos
-        StorageCategory.Videos -> Res.string.storage_category_videos
-        StorageCategory.VoiceMessages -> Res.string.storage_category_voice
-        StorageCategory.Music -> Res.string.storage_category_music
-        StorageCategory.Files -> Res.string.storage_category_files
-        StorageCategory.Gifs -> Res.string.storage_category_gifs
-        StorageCategory.Stickers -> Res.string.storage_category_stickers
-        StorageCategory.Other -> Res.string.storage_category_other
-    }
-
-internal val StorageCategory.icon: DrawableResource
-    get() = when (this) {
-        StorageCategory.Photos -> Res.drawable.image_24dp
-        StorageCategory.Videos -> Res.drawable.videocam_24dp
-        StorageCategory.VoiceMessages -> Res.drawable.mic_24dp
-        StorageCategory.Music -> Res.drawable.music_note_24dp
-        StorageCategory.Files -> Res.drawable.description_24dp
-        StorageCategory.Gifs -> Res.drawable.gif_box_24dp
-        StorageCategory.Stickers -> Res.drawable.sticker_24dp
-        StorageCategory.Other -> Res.drawable.folder_24dp
     }

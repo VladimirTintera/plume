@@ -1384,6 +1384,14 @@ a stažený model Gemmy. Hranice je `StorageRepository` (`TdlStorageRepository`:
 a `optimizeStorage`), pravidla jsou čisté funkce v `core/telegram/Storage.kt` a `cleanupDue`
 (testy `StorageTest`, `StorageCleanerTest`). Odkaz `tg://settings/data_and_storage` vede sem.
 
+- **Přehled a mazání sdílí telefon s televizí** (`StorageOverview` v `core/storage`: databáze,
+  podrobný přehled, chyba načtení, příznak mazání, zapomenutí cest k obrázkům po mazání).
+  `StorageViewModel` si nad ním drží jen to, co má telefon navíc (modely, balíčky překladu,
+  přenesená data, volby úklidu, hlášky), a jeho stav do `StorageState` přepisuje. Jména a ikony
+  druhů a ikona v tónovaném kruhu (`CategoryIcon`) jsou v `:client:ui-components`. Mazání,
+  které už běží, další nespustí — ani úklid po změně „Uchovávat média" (volba se uloží, úklid
+  proběhne při dalším pravidelném). Televize: „Úklid mezipaměti" v `android-tv.md`.
+
 - **Rychlý přehled (`getStorageStatisticsFast`) velikost SOUBORŮ neříká pravdu.** Na emulátoru
   hlásil 12 MB, podrobný přehled pak 65 MB — velké číslo skákalo o pětinásobek. Z rychlého
   přehledu se proto bere jen databáze (ta sedí), součet souborů až z podrobného, který prochází

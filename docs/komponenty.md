@@ -695,6 +695,10 @@ Jen nad Compose foundation, bere je telefon, TV i hodinky (barvy z `LocalPlumeCo
 - `chatTitle` — Název chatu, jak ho má vidět uživatel. Uložené zprávy nesou v TDLib jméno vlastního účtu; všichni klienti je ale ukazují jako „Uložené zprávy" — jméno uživatele by mátlo (hodinky je dřív ukazovaly jako chat se sebou samým).
 - `isSavedMessages`
 
+### StorageCategories.kt
+
+- `CategoryIcon` — Ikona v tónovaném kruhu (`secondaryContainer`) na začátku řádku přehledu — druh souborů, databáze, „Ostatní chaty", na telefonu i Zařízení a přenesená data. Velikostí sedí s avatarem chatu, takže se řádky druhů a chatů pod sebou srovnají.
+
 ### StoryRing.kt
 
 - `Modifier.storyRing` — Lem kolem avataru, který autor má příběhy. **Jde po tvaru avataru** (kruh, sušenka, čtverec), ne po kruhu — tvar nese druh chatu a lem ho nesmí přebít. S víc příběhy se rozdělí na dílky, od horního středu po směru hodinových ručiček…

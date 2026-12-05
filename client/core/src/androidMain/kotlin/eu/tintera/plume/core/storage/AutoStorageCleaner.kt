@@ -1,9 +1,11 @@
 package eu.tintera.plume.core.storage
 
 import android.content.Context
+import android.os.StatFs
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.telegram.AuthStage
 import eu.tintera.plume.core.telegram.DEFAULT_CLEAR_CATEGORIES
+import eu.tintera.plume.core.telegram.StorageCategory
 import eu.tintera.plume.core.telegram.StorageRepository
 import eu.tintera.plume.core.telegram.TelegramSession
 import kotlinx.coroutines.CoroutineScope
@@ -25,9 +27,15 @@ import kotlinx.coroutines.sync.withLock
  *   meze z dalších voleb TDLib s výchozími hodnotami, které nikdo nevolil (zdůvodnění u telefonu).
  *   Samolepky, avatary a náhledy úklid nechá být, soubor mladší než hodina taky — tedy i video,
  *   které se právě přehrává.
- * - **Nejvýš jednou za [intervalSeconds]**, kontroluje se po přihlášení a pak každou hodinu,
- *   dokud proces běží: televize nechává aplikaci v paměti celé dny a jen po startu by úklid
- *   neproběhl nikdy. Kontrola je jen čtení času z `SharedPreferences`.
+ * - **Nejvýš jednou za [intervalSeconds]**, kontroluje se po přihlášení a pak každých
+ *   [checkPeriodMs], dokud proces běží: televize nechává aplikaci v paměti celé dny a jen po
+ *   startu by úklid neproběhl nikdy. Kontrola je jen čtení času a volného místa.
+ * - **Při nedostatku místa ([lowSpaceBytes]) hned a přísněji**, bez ohledu na čas posledního
+ *   úklidu: strop [maxBytes] dělený [LOW_SPACE_DIVISOR] a čerstvé soubory nedotknutelné jen
+ *   [LOW_SPACE_IMMUNITY_SECONDS]. Úklid jednou za den totiž strop drží jen v tu chvíli a soubory
+ *   mladší než hodina do něj TDLib vůbec nepočítá: televize, která pouští videa z kanálu jedno
+ *   za druhým, stáhne za večer gigabajty a zaplnila úložiště tak, že přehrávání padalo.
+ *   Kontrolu si může vyžádat i ten, kdo se chystá stahovat ([requestCheck], přehrávač).
  * - Úklid a ruční vyčištění ([clearNow]) se nesmí potkat: souběžné `optimizeStorage` TDLib ruší.
  *   Proto má být čistič v procesu jeden.
  */
@@ -39,8 +47,12 @@ class AutoStorageCleaner(
     private val prefsName: String,
     private val keepSeconds: Int,
     private val maxBytes: Long,
+    /** Volné místo v zařízení, pod kterým se uklízí hned a přísněji; `null` = jen podle času. */
+    private val lowSpaceBytes: Long? = null,
+    private val checkPeriodMs: Long = HOUR_MS,
     private val intervalSeconds: Long = DAY_SECONDS,
     private val now: () -> Long = { System.currentTimeMillis() / 1000 },
+    private val freeBytes: () -> Long = { StatFs(context.filesDir.path).availableBytes },
 ) {
     private val logger = Logger.withTag("AutoStorage")
     private val mutex = Mutex()
@@ -51,32 +63,64 @@ class AutoStorageCleaner(
                 if (stage != AuthStage.Ready) return@collectLatest
                 while (true) {
                     runIfDue()
-                    delay(CHECK_PERIOD_MS)
+                    delay(checkPeriodMs)
                 }
             }
         }
     }
 
+    /**
+     * Zkontroluje volné místo hned, ne až při další pravidelné kontrole — před stahováním velkého
+     * souboru (video). Kontrola je levná; úklid proběhne, jen když je místa málo nebo je na řadě.
+     */
+    fun requestCheck() {
+        scope.launch { runIfDue() }
+    }
+
     private suspend fun runIfDue() = mutex.withLock {
+        val free = runCatching(freeBytes).getOrNull()
+        val low = lowSpaceBytes != null && free != null && free < lowSpaceBytes
         val last = prefs().getLong(KEY_LAST, 0L)
-        if (now() - last < intervalSeconds) return@withLock
-        repository.cleanUp(olderThanSeconds = keepSeconds, maxBytes = maxBytes).onSuccess { freed ->
+        if (!low && now() - last < intervalSeconds) return@withLock
+        val result = if (low) {
+            repository.cleanUp(
+                olderThanSeconds = keepSeconds,
+                maxBytes = maxBytes / LOW_SPACE_DIVISOR,
+                immunitySeconds = LOW_SPACE_IMMUNITY_SECONDS,
+            )
+        } else {
+            repository.cleanUp(olderThanSeconds = keepSeconds, maxBytes = maxBytes)
+        }
+        result.onSuccess { freed ->
             prefs().edit().putLong(KEY_LAST, now()).apply()
-            logger.i { "Úklid úložiště ($prefsName) uvolnil $freed B" }
+            logger.i { "Úklid úložiště ($prefsName${if (low) ", málo místa: $free B volných" else ""}) uvolnil $freed B" }
         }
     }
 
     /**
-     * Vyčistí stažená média hned (tlačítko v Nastavení hodinek) — stejný výběr jako výchozí
-     * v dialogu telefonu: média ano, samolepky a avatary ne. Vrací uvolněné bajty.
+     * Vyčistí stažené soubory hned (Nastavení hodinek a televize) — výchozí výběr jako v dialogu
+     * telefonu: média ano, samolepky a avatary ne; v chatu [chatId], nebo všude. Vrací uvolněné
+     * bajty.
      */
-    suspend fun clearNow(): Result<Long> = mutex.withLock { repository.clear(DEFAULT_CLEAR_CATEGORIES) }
+    suspend fun clearNow(categories: Set<StorageCategory> = DEFAULT_CLEAR_CATEGORIES, chatId: Long? = null): Result<Long> =
+        mutex.withLock { repository.clear(categories, chatId) }
 
     private fun prefs() = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 
     private companion object {
         const val KEY_LAST = "last_cleanup"
         const val DAY_SECONDS = 24 * 3600L
-        const val CHECK_PERIOD_MS = 3600_000L
+        const val HOUR_MS = 3600_000L
+
+        /** Při nedostatku místa smí stažená média zabrat jen čtvrtinu běžného stropu. */
+        const val LOW_SPACE_DIVISOR = 4
+
+        /**
+         * Jak dlouho je čerstvý soubor nedotknutelný při nedostatku místa. Rozestahované video se
+         * zapisuje pořád, takže zůstane. Hotové video, na které se někdo dívá déle, smazat jde
+         * (TDLib nezná soubory otevřené přehrávačem, `optimizeStorage` je vyloučit neumí); je to
+         * menší zlo než plné úložiště, na kterém nejde stáhnout nic.
+         */
+        const val LOW_SPACE_IMMUNITY_SECONDS = 10 * 60
     }
 }

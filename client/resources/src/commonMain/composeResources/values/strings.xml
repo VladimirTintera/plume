@@ -5122,6 +5122,13 @@
     <string name="tv_compose_button">Write a message</string>
     <string name="tv_compose_comment">Write a comment</string>
     <string name="tv_compose_title">New message</string>
+    <string name="tv_storage_clear_category_title">Clear downloaded “%1$s”?</string>
+    <string name="tv_storage_database_summary">Chats and message history. Clearing the cache doesn’t shrink it.</string>
+    <string name="tv_storage_downloaded">Downloaded media and files: %1$s</string>
+    <string name="tv_storage_free">Free space on this TV: %1$s</string>
+    <string name="tv_storage_auto">Plume also clears them on its own: what you haven’t opened for 3 days and whatever goes over 1 GB, sooner when the TV is running out of space.</string>
+    <string name="tv_storage_clear">Clear cache</string>
+    <string name="tv_storage_clearing">Clearing…</string>
     <string name="tv_search_tab">Search</string>
     <string name="tv_search_hint">Search chats and messages</string>
     <string name="tv_search_voice">Search by voice</string>

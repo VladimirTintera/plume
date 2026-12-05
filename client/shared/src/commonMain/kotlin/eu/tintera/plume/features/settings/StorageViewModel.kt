@@ -12,6 +12,7 @@ import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.settings.CacheLimit
 import eu.tintera.plume.core.settings.KeepMedia
 import eu.tintera.plume.core.storage.StorageCleaner
+import eu.tintera.plume.core.storage.StorageOverview
 import eu.tintera.plume.core.telegram.KnownImagePaths
 import eu.tintera.plume.core.telegram.StorageCategory
 import eu.tintera.plume.core.telegram.NetworkUsage
@@ -30,7 +31,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class StorageState(
-    /** Databáze TDLib; `null` = ještě se nezjistila. */
+    /** Databáze TDLib; `null` = ještě se nezjistila. Z [StorageOverview], stejně jako tři pod ní. */
     val databaseBytes: Long? = null,
     /** Podrobný přehled; `null` = ještě se počítá (u velké keše vteřiny). */
     val usage: StorageUsage? = null,
@@ -67,6 +68,8 @@ sealed interface StorageNotice {
  * Sekce Úložiště: kolik zabírají stažené soubory, jejich mazání (všude i v jednom chatu),
  * volba „Uchovávat média" a stažený model AI.
  *
+ * Přehled a mazání jsou společné s televizí ([StorageOverview] v `core`); tady přibývá to, co má
+ * jen telefon (modely, balíčky překladu, přenesená data, volby úklidu), a hlášky pro snackbar.
  * Přehled se po každé akci **čte znovu** — co se smazalo a co mezitím přibylo, ví jen TDLib.
  */
 class StorageViewModel(
@@ -81,8 +84,25 @@ class StorageViewModel(
 
     private val logger = Logger.withTag("Storage")
 
+    private val overview = StorageOverview(repository, knownImagePaths)
+
     private val _state = MutableStateFlow(StorageState())
     val state: StateFlow<StorageState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            overview.state.collect { shared ->
+                _state.update {
+                    it.copy(
+                        databaseBytes = shared.databaseBytes,
+                        usage = shared.usage,
+                        loadFailed = shared.loadFailed,
+                        clearing = shared.clearing,
+                    )
+                }
+            }
+        }
+    }
 
     val keepMedia: StateFlow<KeepMedia> = settings.keepMedia
 
@@ -96,35 +116,20 @@ class StorageViewModel(
         // Rozběhnuté počítání se nezačíná znovu — podrobný přehled prochází celý adresář.
         if (loading?.isActive == true) return
         loading = viewModelScope.launch {
-            repository.databaseBytes()
-                .onSuccess { bytes -> _state.update { it.copy(databaseBytes = bytes) } }
-                .onFailure { failure -> logger.w(failure) { "Velikost databáze se nepodařilo zjistit" } }
             loadModels()
             loadTranslationPacks()
             // Rychlé lokální čtení — před podrobným přehledem, který trvá vteřiny.
             repository.networkUsage().onSuccess { usage -> _state.update { it.copy(networkUsage = usage) } }
-            repository.usage()
-                .onSuccess { usage -> _state.update { it.copy(usage = usage, loadFailed = false) } }
-                .onFailure { failure ->
-                    logger.w(failure) { "Přehled úložiště se nepodařilo načíst" }
-                    _state.update {
-                        it.copy(
-                            loadFailed = it.usage == null,
-                            notice = StorageNotice.Failed(failure.userMessage(Res.string.storage_error_load)),
-                        )
-                    }
-                }
+            overview.load().onFailure { failure ->
+                _state.update { it.copy(notice = StorageNotice.Failed(failure.userMessage(Res.string.storage_error_load))) }
+            }
         }
     }
 
     /** Smaže stažené soubory daných druhů — v chatu [chatId], nebo všude. */
     fun clear(categories: Set<StorageCategory>, chatId: Long? = null) {
-        if (categories.isEmpty() || _state.value.clearing) return
-        viewModelScope.launch {
-            _state.update { it.copy(clearing = true) }
-            val result = repository.clear(categories, chatId)
-            finishClearing(result)
-        }
+        if (categories.isEmpty()) return
+        clearWith { repository.clear(categories, chatId) }
     }
 
     /**
@@ -135,10 +140,7 @@ class StorageViewModel(
         if (keep == keepMedia.value) return
         settings.setKeepMedia(keep)
         if (keep.seconds == null) return
-        viewModelScope.launch {
-            _state.update { it.copy(clearing = true) }
-            finishClearing(cleaner.runNow(keep, cacheLimit.value))
-        }
+        clearWith { cleaner.runNow(keep, cacheLimit.value) }
     }
 
     /**
@@ -149,10 +151,7 @@ class StorageViewModel(
         if (limit == cacheLimit.value) return
         settings.setCacheLimit(limit)
         if (limit.bytes == null) return
-        viewModelScope.launch {
-            _state.update { it.copy(clearing = true) }
-            finishClearing(cleaner.runNow(keepMedia.value, limit))
-        }
+        clearWith { cleaner.runNow(keepMedia.value, limit) }
     }
 
     fun deleteModel(model: LiteRtModel) {
@@ -186,23 +185,17 @@ class StorageViewModel(
         _state.update { it.copy(notice = null) }
     }
 
-    private suspend fun finishClearing(result: Result<Long>) {
-        result
-            .onSuccess { freed ->
-                // Obrázky, které si cestu pamatují, by jinak sahaly na smazaný soubor.
-                knownImagePaths.forget()
-                _state.update { it.copy(clearing = false, notice = StorageNotice.Freed(freed)) }
-            }
-            .onFailure { failure ->
-                _state.update {
-                    it.copy(
-                        clearing = false,
-                        notice = StorageNotice.Failed(failure.userMessage(Res.string.storage_error_clear)),
-                    )
+    private fun clearWith(action: suspend () -> Result<Long>) {
+        viewModelScope.launch {
+            val result = overview.clear(action) ?: return@launch
+            result
+                .onSuccess { freed -> _state.update { it.copy(notice = StorageNotice.Freed(freed)) } }
+                .onFailure { failure ->
+                    _state.update { it.copy(notice = StorageNotice.Failed(failure.userMessage(Res.string.storage_error_clear))) }
                 }
-            }
-        loading?.cancel()
-        refresh()
+            loading?.cancel()
+            refresh()
+        }
     }
 
     /**
