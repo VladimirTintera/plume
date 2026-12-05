@@ -1,12 +1,11 @@
 package eu.tintera.plume.features.videochat
 
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.core.calls.GroupCallStreamHost
 import eu.tintera.plume.core.calls.CallAudioOutput
 import eu.tintera.plume.core.calls.CallConnection
-import eu.tintera.plume.core.calls.LiveStreamHost
 import eu.tintera.plume.core.calls.LiveStreamMedia
 import eu.tintera.plume.core.telegram.LiveVideo
-import eu.tintera.plume.core.telegram.LiveVideoQuality
 import eu.tintera.plume.core.telegram.VideoChatCall
 import eu.tintera.plume.core.telegram.VideoChatParticipant
 import eu.tintera.plume.core.telegram.VideoChatRepository
@@ -192,24 +191,14 @@ class VideoChatWatch(
         }
     }
 
-    private inner class Host(private val groupCallId: Int) : LiveStreamHost {
+    private inner class Host(groupCallId: Int) : GroupCallStreamHost(groupCallId, repository) {
+        override val isWatching: Boolean get() = watching == groupCallId
 
-        override suspend fun join(payload: String, audioSourceId: Int): String? {
-            val response = repository.join(groupCallId, payload, audioSourceId).getOrNull()
-            if (response != null) {
-                if (watching == groupCallId) joined = true
-                return response
-            }
-            // Videochat mezitím skončil — to není nezdar připojení, ale konec.
-            val call = repository.call(groupCallId).getOrNull()
-            if (watching == groupCallId && (call == null || !call.isActive)) ended()
-            return null
+        override fun onJoinAccepted() {
+            joined = true
         }
 
-        override suspend fun timestamp(): Long = repository.streamTimestamp(groupCallId).getOrDefault(0L)
-
-        override suspend fun segment(timeMs: Long, channelId: Int, quality: LiveVideoQuality?): ByteArray? =
-            repository.segment(groupCallId, timeMs, channelId, quality).getOrNull()
+        override fun onCallEnded() = ended()
 
         override fun onJoined() {
             scope.launch { if (watching == groupCallId) repository.loadParticipants(groupCallId) }
