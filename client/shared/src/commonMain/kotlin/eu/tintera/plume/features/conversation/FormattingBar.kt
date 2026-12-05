@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.KeyboardType
 import eu.tintera.plume.core.telegram.linkTargetOf
 import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.resources.format_link
@@ -270,34 +269,15 @@ internal fun CodeLanguageDialog(current: String?, onConfirm: (String?) -> Unit, 
  */
 @Composable
 internal fun LinkDialog(current: String?, onConfirm: (String?) -> Unit, onDismiss: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf(current.orEmpty()) }
-    val url = linkTargetOf(text)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.format_link)) },
-        text = {
-            // Jako pole v ostatních dialozích (odkaz v anketě, štítek člena).
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                placeholder = { Text(stringResource(Res.string.format_link_hint)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            TextButton(enabled = url != null, onClick = { url?.let(onConfirm) }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.format_link_save))
-            }
-        },
-        dismissButton = {
-            Row {
-                if (current != null) {
-                    TextButton(onClick = { onConfirm(null) }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.format_link_remove)) }
-                }
-                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.common_cancel)) }
-            }
-        },
+    UrlDialog(
+        title = stringResource(Res.string.format_link),
+        hint = stringResource(Res.string.format_link_hint),
+        confirmLabel = stringResource(Res.string.format_link_save),
+        target = ::linkTargetOf,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        initial = current.orEmpty(),
+        removeLabel = stringResource(Res.string.format_link_remove),
+        onRemove = current?.let { { onConfirm(null) } },
     )
 }

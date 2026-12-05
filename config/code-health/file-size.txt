@@ -38,7 +38,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Messa
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageContextSheet.kt 704
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageInput.kt 1626
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageMenu.kt 1274
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt 1451
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt 1428
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt 635
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StickerPicker.kt 1704
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/Attachments.kt 1318

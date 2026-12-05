@@ -24,8 +24,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Conve
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMessageActions.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMessageActions.kt 262
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMessageMenu.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMessageMenu.kt 278
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationRecorder.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationRecorder.kt 216
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/FormattingBar.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/FormattingBar.kt 222
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/FormattingBar.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt 288
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPicker.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPreviewDialog.kt 200
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/HashtagSuggestionsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MentionSuggestionsPanel.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/HashtagSuggestionsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ShortcutSuggestionsPanel.kt 202
@@ -44,7 +42,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/AddMembers
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActionsViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActionsViewModel.kt 222
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt 228
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/DiscussionSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/GroupStickerSetSheet.kt 274
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ProfileGifts.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ProfileStories.kt 288
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt 272
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/SettingsSectionScreen.kt 240
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NetworkUsageScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NetworkUsageScreen.kt 220

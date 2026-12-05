@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -101,12 +99,10 @@ import eu.tintera.plume.resources.poll_compose_drop_reply
 import eu.tintera.plume.resources.poll_compose_duration
 import eu.tintera.plume.resources.poll_compose_hide_results
 import eu.tintera.plume.resources.poll_duration_none
-import androidx.compose.material3.TextButton
 import eu.tintera.plume.core.telegram.flagEmoji
 import eu.tintera.plume.core.telegram.localizedCountryName
 import eu.tintera.plume.core.ui.CountryPickerSheet
 import eu.tintera.plume.core.ui.asUpcomingTime
-import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.resources.poll_compose_close_invalid
 import eu.tintera.plume.resources.poll_compose_close_time
 import eu.tintera.plume.resources.poll_compose_countries
@@ -133,11 +129,7 @@ import eu.tintera.plume.core.ui.rememberAttachmentPicker
 import eu.tintera.plume.resources.add_photo_alternate_24dp
 import eu.tintera.plume.resources.poll_compose_add_media
 import eu.tintera.plume.resources.poll_compose_remove_media
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import eu.tintera.plume.core.settings.ExpressionMode
 import eu.tintera.plume.core.telegram.PlaceRepository
 import eu.tintera.plume.core.telegram.PollDraftMedia
@@ -1320,28 +1312,13 @@ private fun PollMediaKind.icon(): DrawableResource = when (this) {
  */
 @Composable
 private fun PollLinkDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
-    val url = pollLinkOf(text)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.poll_link_title)) },
-        text = {
-            // Jako pole v ostatních dialozích (heslo při převodu vlastnictví, štítek člena).
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                placeholder = { Text(stringResource(Res.string.poll_link_hint)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            TextButton(enabled = url != null, onClick = { url?.let(onConfirm) }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.poll_link_add))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.common_cancel)) } },
+    UrlDialog(
+        title = stringResource(Res.string.poll_link_title),
+        hint = stringResource(Res.string.poll_link_hint),
+        confirmLabel = stringResource(Res.string.poll_link_add),
+        target = ::pollLinkOf,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 

@@ -4,14 +4,10 @@ import eu.tintera.plume.core.ui.LoadMoreAtEnd
 import androidx.compose.foundation.background
 import eu.tintera.plume.resources.profile_gift_collection_chip
 import eu.tintera.plume.resources.profile_gift_collection_empty
-import eu.tintera.plume.resources.profile_story_albums_all
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.GroupEmptyRow
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,32 +110,12 @@ internal fun ProfileGiftsGrid(
  */
 @Composable
 private fun CollectionChips(gifts: ProfileGifts, onSelect: (Int?) -> Unit) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-    ) {
-        item(key = "all") {
-            FilterChip(
-                selected = gifts.collectionId == null,
-                onClick = { onSelect(null) },
-                label = { Text(stringResource(Res.string.profile_story_albums_all)) },
-                shapes = FilterChipDefaults.shapes(),
-            )
-        }
-        items(gifts.collections, key = { it.id }) { collection ->
-            FilterChip(
-                selected = gifts.collectionId == collection.id,
-                onClick = { onSelect(collection.id) },
-                label = {
-                    Text(
-                        stringResource(Res.string.profile_gift_collection_chip, collection.name, collection.giftCount.grouped()),
-                        maxLines = 1,
-                        style = LocalTextStyle.current.tabularNumbers(),
-                    )
-                },
-                shapes = FilterChipDefaults.shapes(),
-            )
-        }
+    AllOrOneChips(gifts.collections, selected = gifts.collectionId, id = { it.id }, onSelect = onSelect) { collection ->
+        Text(
+            stringResource(Res.string.profile_gift_collection_chip, collection.name, collection.giftCount.grouped()),
+            maxLines = 1,
+            style = LocalTextStyle.current.tabularNumbers(),
+        )
     }
 }
 
