@@ -1883,7 +1883,7 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   obecná verze by potřebovala pět parametrů a jen by složitost přestěhovala (nejpodobnější dvojice
   `CommunityViewModel` / `DevicesViewModel` zůstává v `clones.txt` vědomě; stejně tak úprava fotky
   `applyPhotoMarkup` v konverzaci a ve sdílení a odeslání v `ChecklistComposer` / `PollComposer` — stavy
-  s jinými poli, sdílet by šly jen callbacky; zobrazení, kliknutí a nahlášení reklamy v `TdlChatRepository`
+  s jinými poli, sdílet by šly jen callbacky; zobrazení, kliknutí a nahlášení reklamy v `TdlSearchHistoryActions`
   a `TdlSponsoredContentActions` — tři jednořádková volání různých funkcí TDLib; dvě přetížení
   `contextClickable` — zrcadlí `combinedClickable` a první bere indikaci z kompozice, přesměrovat ho na druhé nejde;
   větve `InternalLink` v `ConversationLinks` a `ExternalLinkViewModel` — zapisují do dvou různých stavů; volání
@@ -1912,7 +1912,8 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   totéž (sloučit, nebo přejmenovat).
 - **Rozdělit největší soubory**: `TdlConversationRepository` (4 100 řádků; ~~ankety, moderování,
   reklamy, import a boti~~ jsou vlastní rozhraní s implementací přes delegaci `by`, další skupiny
-  metod můžou jít stejně), `TdlChatRepository`,
+  metod můžou jít stejně), `TdlChatRepository` (2 200; ~~pruh nad chatem, historie hledání, odkazy
+  a akce v seznamu~~ stejně),
   `ConversationViewModel`, `MessageFrame`. ~~Doménové typy z rozhraní `ConversationRepository`,
   `ChatRepository` a `ProfileRepository`~~ jsou v souborech podle tématu (`ChatMessage`,
   `MessageMedia`, `BotKeyboards`, `ChatSummaries`, `ChatProfile`…), ~~převody

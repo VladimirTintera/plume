@@ -44,7 +44,6 @@ import dev.g000sha256.tdl.dto.SettingsSectionPrivacyPolicy
 import dev.g000sha256.tdl.dto.SettingsSectionSearch
 import dev.g000sha256.tdl.dto.SettingsSectionSendGift
 import dev.g000sha256.tdl.dto.FoundMessages
-import dev.g000sha256.tdl.dto.ChatMemberStatusAdministrator
 import dev.g000sha256.tdl.dto.InternalLinkTypeBotStartInGroup
 import dev.g000sha256.tdl.dto.SearchMessagesChatTypeFilterChannel
 import dev.g000sha256.tdl.dto.SearchMessagesChatTypeFilterCommunity
@@ -62,8 +61,6 @@ import dev.g000sha256.tdl.dto.InviteLinkChatTypeChannel
 import dev.g000sha256.tdl.dto.InternalLinkTypeStickerSet
 import dev.g000sha256.tdl.dto.InternalLinkTypeStory
 import dev.g000sha256.tdl.dto.InternalLinkTypeTextCompositionStyle
-import dev.g000sha256.tdl.dto.LoginUrlInfoRequestConfirmation
-import dev.g000sha256.tdl.dto.LoginUrlInfoOpen
 import dev.g000sha256.tdl.dto.InternalLinkTypeBotStart
 import dev.g000sha256.tdl.dto.InternalLinkTypeMainWebApp
 import dev.g000sha256.tdl.dto.InternalLinkTypeWebApp
@@ -83,7 +80,6 @@ import dev.g000sha256.tdl.dto.Chat
 import dev.g000sha256.tdl.dto.MessageGroupCall
 import dev.g000sha256.tdl.dto.MessageCall
 import dev.g000sha256.tdl.toResult
-import dev.g000sha256.tdl.dto.ArchiveChatListSettings
 import dev.g000sha256.tdl.dto.ChatList
 import dev.g000sha256.tdl.dto.ChatListArchive
 import dev.g000sha256.tdl.dto.ChatListFolder
@@ -118,29 +114,16 @@ import dev.g000sha256.tdl.dto.SecretChatStateReady
 import dev.g000sha256.tdl.dto.SecretChatStatePending
 import dev.g000sha256.tdl.dto.SecretChatStateClosed
 import dev.g000sha256.tdl.dto.SecretChatState
-import dev.g000sha256.tdl.dto.BlockListMain
 import dev.g000sha256.tdl.dto.ChatActionBarReportAddBlock
-import dev.g000sha256.tdl.dto.ChatActionBarAddContact
-import dev.g000sha256.tdl.dto.ChatActionBarJoinRequest
-import dev.g000sha256.tdl.dto.ChatActionBarSharePhoneNumber
-import dev.g000sha256.tdl.dto.ChatActionBarInviteMembers
-import dev.g000sha256.tdl.dto.ImportedContact
-import dev.g000sha256.tdl.dto.ReportChatResultMessagesRequired
-import dev.g000sha256.tdl.dto.ReportChatResultOptionRequired
-import dev.g000sha256.tdl.dto.ReportChatResultTextRequired
 import dev.g000sha256.tdl.dto.ChatActionBarReportSpam
-import dev.g000sha256.tdl.dto.ReportChatResultOk
 import dev.g000sha256.tdl.dto.DraftMessage
 import dev.g000sha256.tdl.dto.DraftMessageContentText
-import dev.g000sha256.tdl.dto.MessageSourceChatHistory
-import dev.g000sha256.tdl.dto.MessageSourceChatList
 import dev.g000sha256.tdl.dto.MessageSender
 import dev.g000sha256.tdl.dto.Message
 import dev.g000sha256.tdl.dto.User
 import dev.g000sha256.tdl.dto.UserTypeBot
 import dev.g000sha256.tdl.dto.MessageSenderChat
 import dev.g000sha256.tdl.dto.MessageTopicForum
-import dev.g000sha256.tdl.dto.OptionValueBoolean
 import dev.g000sha256.tdl.dto.MessageSenderUser
 import dev.g000sha256.tdl.dto.TopChatCategory
 import dev.g000sha256.tdl.dto.TopChatCategoryForwardChats
@@ -152,7 +135,6 @@ import dev.g000sha256.tdl.dto.UserStatusOnline
 import dev.g000sha256.tdl.dto.UserStatusRecently
 import kotlinx.coroutines.coroutineScope
 import dev.g000sha256.tdl.dto.SearchMessagesFilter
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -211,7 +193,11 @@ class TdlChatRepository(
     private val scope: CoroutineScope,
     /** Chaty zamčené v tomhle zařízení (`LockedChats`); bez aplikace (hodinky) žádné. */
     private val locked: Flow<Set<Long>> = flowOf(emptySet()),
-) : ChatRepository {
+) : ChatRepository,
+    ChatBarActions by TdlChatBarActions(holder),
+    SearchHistoryActions by TdlSearchHistoryActions(holder),
+    ChatLinkActions by TdlChatLinkActions(holder),
+    ChatListActions by TdlChatListActions(holder) {
 
     private val logger = Logger.withTag("Chats")
 
@@ -815,65 +801,6 @@ class TdlChatRepository(
         return copy(presence = status.toPresence())
     }
 
-    override suspend fun readAll(folder: ChatFolder): Result<Unit> {
-        val list = folder.toChatList() ?: return Result.failure(UnsupportedOperationException("Složka $folder není seznam TDLib."))
-        return client.readChatList(chatList = list).toResult().map { }
-    }
-
-    override suspend fun setPinned(chatId: Long, folder: ChatFolder, pinned: Boolean): Result<Unit> {
-        val list = folder.toChatList() ?: return Result.failure(UnsupportedOperationException("Složka $folder není seznam TDLib."))
-        return client.toggleChatIsPinned(chatList = list, chatId = chatId, isPinned = pinned).toResult().map { }
-    }
-
-    override suspend fun setPinnedOrder(folder: ChatFolder, chatIds: List<Long>): Result<Unit> {
-        val list = folder.toChatList() ?: return Result.failure(UnsupportedOperationException("Složka $folder není seznam TDLib."))
-        return client.setPinnedChats(chatList = list, chatIds = chatIds.toLongArray()).toResult().map { }
-    }
-
-    /**
-     * `addChatToList` chat do cílové složky PŘESUNE: hlavní seznam a archiv se vylučují, takže
-     * TDLib z té druhé pošle odebrání samo (`UpdateChatPosition` s nulovým `order`).
-     */
-    override suspend fun setArchived(chatId: Long, archived: Boolean): Result<Unit> =
-        client.addChatToList(
-            chatId = chatId,
-            chatList = if (archived) ChatListArchive() else ChatListMain(),
-        )
-            .toResult()
-            .map { }
-
-    /**
-     * Nastavení archivu a k němu volba serveru, jestli se smí zapínat automatická archivace.
-     * Nenastavená volba přijde jako `OptionValueEmpty`, tedy „nesmí".
-     */
-    override suspend fun archiveSettings(): Result<ArchiveSettings> {
-        val settings = client.getArchiveChatListSettings().toResult()
-            .onFailure { logger.w(it) { "Nastavení archivu se nepodařilo přečíst." } }
-            .getOrElse { return Result.failure(it) }
-        val canArchiveUnknown = client.getOption(name = ARCHIVE_UNKNOWN_OPTION).toResult().getOrNull()
-        return Result.success(
-            ArchiveSettings(
-                archiveUnknownSenders = settings.archiveAndMuteNewChatsFromUnknownUsers,
-                keepUnmutedArchived = settings.keepUnmutedChatsArchived,
-                keepFromFoldersArchived = settings.keepChatsFromFoldersArchived,
-                canArchiveUnknownSenders = (canArchiveUnknown as? OptionValueBoolean)?.value == true,
-            ),
-        )
-    }
-
-    /** Zapisuje se celým objektem — všechny tři volby jsou v [ArchiveSettings]. */
-    override suspend fun setArchiveSettings(settings: ArchiveSettings): Result<Unit> =
-        client.setArchiveChatListSettings(
-            settings = ArchiveChatListSettings(
-                archiveAndMuteNewChatsFromUnknownUsers = settings.archiveUnknownSenders,
-                keepUnmutedChatsArchived = settings.keepUnmutedArchived,
-                keepChatsFromFoldersArchived = settings.keepFromFoldersArchived,
-            ),
-        )
-            .toResult()
-            .map { }
-            .onFailure { logger.w(it) { "Nastavení archivu se nepodařilo uložit." } }
-
     override fun muted(chatId: Long): Flow<Boolean?> =
         all.map { it[chatId]?.isMuted }.distinctUntilChanged()
 
@@ -1043,59 +970,6 @@ class TdlChatRepository(
             .toResult()
             .map { }
     }
-
-    override suspend fun setMarkedAsUnread(chatId: Long, unread: Boolean): Result<Unit> =
-        client.toggleChatIsMarkedAsUnread(chatId = chatId, isMarkedAsUnread = unread)
-            .toResult()
-            .map { }
-
-    /**
-     * Totéž co „označit jako přečtené" v oficiálních klientech: nejnovější zpráva se nahlásí jako
-     * zhlédnutá (`forceRead`, zdroj seznam chatů) — server tím přečte i všechno před ní —
-     * a zmínky, reakce a ruční příznak se vynulují zvlášť, protože na přečtení zpráv nevisí.
-     * Volá se jen to, co je potřeba; `getChat` je lokální.
-     */
-    override suspend fun readChat(chatId: Long): Result<Unit> = runCatching {
-        val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
-        chat.lastMessage?.let { last ->
-            if (chat.unreadCount > 0) {
-                client.viewMessages(
-                    chatId = chatId,
-                    messageIds = longArrayOf(last.id),
-                    source = MessageSourceChatList(),
-                    forceRead = true,
-                ).toResult().getOrThrow()
-            }
-        }
-        if (chat.unreadMentionCount > 0) client.readAllChatMentions(chatId = chatId).toResult().getOrThrow()
-        if (chat.unreadReactionCount > 0) client.readAllChatReactions(chatId = chatId).toResult().getOrThrow()
-        if (chat.isMarkedAsUnread) {
-            client.toggleChatIsMarkedAsUnread(chatId = chatId, isMarkedAsUnread = false).toResult().getOrThrow()
-        }
-    }
-
-    /** `when` bez `else`: nový druh odpovědi v novější TDLib má rozbít překlad. */
-    override suspend fun externalLinkInfo(url: String): Result<LoginUrlPrompt> = runCatching {
-        when (val info = client.getExternalLinkInfo(link = url).toResult().getOrThrow()) {
-            is LoginUrlInfoOpen -> LoginUrlPrompt.Open(url = info.url, skipConfirmation = info.skipConfirmation)
-            is LoginUrlInfoRequestConfirmation -> LoginUrlPrompt.Confirm(
-                url = info.url,
-                domain = info.domain,
-                botName = botDisplayName(info.botUserId),
-                requestWriteAccess = info.requestWriteAccess,
-            )
-        }
-    }
-
-    override suspend fun externalLoginUrl(url: String, allowWriteAccess: Boolean): Result<String> =
-        client.getExternalLink(link = url, allowWriteAccess = allowWriteAccess).toResult().map { it.url }
-
-    /** Bot jako „@jméno", jinak celé jméno; lokální dotaz, TDLib ho zná s odpovědí. */
-    private suspend fun botDisplayName(userId: Long): String =
-        client.getUser(userId = userId).toResult().getOrNull()?.let { user ->
-            user.usernames?.activeUsernames?.firstOrNull()?.let { "@$it" }
-                ?: listOf(user.firstName, user.lastName).filter { it.isNotBlank() }.joinToString(" ")
-        }.orEmpty()
 
     override suspend fun resolveLink(url: String): Result<InternalLink?> {
         // Neinterní odkaz TDLib hlásí chybou — to není selhání, jen adresa pro prohlížeč.
@@ -1300,56 +1174,13 @@ class TdlChatRepository(
                 }
         }
 
-    override suspend fun joinByInvite(link: String): Result<JoinResult> =
-        client.joinChatByInviteLink(inviteLink = link).toResult().map { it.toJoinResult() }
-
     override suspend fun awaitGuardDecision(queryId: Long): GuardDecision =
         guardDecisions.first { it.first == queryId }.second
-
-    override fun blockChanges(): Flow<BlockChange> =
-        holder.updates { chatBlockListUpdates }.map { BlockChange(it.chatId, blocked = it.blockList != null) }
-
-    override suspend fun addFolderByInvite(link: String, chatIds: List<Long>): Result<Unit> =
-        client.addChatFolderByInviteLink(inviteLink = link, chatIds = chatIds.toLongArray()).toResult().map { }
-            .onFailure { logger.w(it) { "Sdílenou složku se nepodařilo přidat." } }
-
-    override suspend fun chatByUsername(username: String): Result<Long> =
-        client.searchPublicChat(username = username).toResult().map { it.id }
-
-    override suspend fun supportChat(): Result<Long> =
-        client.getSupportUser().toResult()
-            .onFailure { logger.w(it) { "Uživatele podpory se nepodařilo zjistit." } }
-            .mapCatching { user -> client.createPrivateChat(userId = user.id, force = false).toResult().getOrThrow().id }
-
-    override suspend fun privateChat(userId: Long): Result<Long> =
-        client.createPrivateChat(userId = userId, force = false).toResult().map { it.id }
-
-    override suspend fun createSecretChat(userId: Long): Result<Long> =
-        client.createNewSecretChat(userId = userId).toResult().map { it.id }
-
-    override suspend fun closeSecretChat(chatId: Long): Result<Unit> = runCatching {
-        val type = client.getChat(chatId = chatId).toResult().getOrThrow().type as? ChatTypeSecret
-            ?: error("Chat $chatId není tajný.")
-        client.closeSecretChat(secretChatId = type.secretChatId).toResult().getOrThrow()
-        Unit
-    }
 
     override suspend fun opensAsTopics(chatId: Long): Boolean =
         mutex.withLock { known[chatId]?.opensAsTopics }
             ?: client.getChat(chatId = chatId).toResult().getOrNull()?.let { client.opensAsTopics(it) }
             ?: false
-
-    /**
-     * U chatu s botem se volba NEUKLÁDÁ: TDLib ji přijme jen ve skupině („The method is available
-     * only in forum channels", `toggle_dialog_view_as_messages`). Přepnutí tak platí jen pro
-     * otevřenou obrazovku a příště se bot otevře zase konverzací (viz [botForumLayout]).
-     */
-    override suspend fun setViewAsTopics(chatId: Long, viewAsTopics: Boolean): Result<Unit> {
-        if (client.getChat(chatId = chatId).toResult().getOrNull()?.type is ChatTypePrivate) return Result.success(Unit)
-        return client.toggleChatViewAsTopics(chatId = chatId, viewAsTopics = viewAsTopics)
-            .toResult()
-            .map { }
-    }
 
     override suspend fun groupsForBot(asAdmin: Boolean): List<ChatSummary> {
         // Pořadí jako v seznamu chatů: hlavní seznam, pak archiv.
@@ -1400,32 +1231,6 @@ class TdlChatRepository(
         }
     }
 
-    override suspend fun addBotToGroup(url: String, groupChatId: Long): Result<Unit> = runCatching {
-        val link = client.getInternalLinkType(link = url).toResult().getOrThrow() as? InternalLinkTypeBotStartInGroup
-            ?: error("Odkaz nepřidává bota do skupiny.")
-        val bot = client.searchPublicChat(username = link.botUsername).toResult().getOrThrow()
-        val botUserId = (bot.type as? ChatTypePrivate)?.userId ?: error("Odkaz nevede na bota.")
-        val rights = link.administratorRights
-        if (rights != null) {
-            // V základní skupině jmenovat jde jen člena; supergroupa bota přidá rovnou se jmenováním.
-            val basicGroup = client.getChat(chatId = groupChatId).toResult().getOrThrow().type is ChatTypeBasicGroup
-            if (basicGroup) {
-                client.addChatMember(chatId = groupChatId, userId = botUserId, forwardLimit = 0).toResult().getOrThrow()
-            }
-            // Práva přesně z odkazu: bot si o ně řekl a uživatel je v potvrzení viděl jako „správce".
-            client.setChatMemberStatus(
-                chatId = groupChatId,
-                memberId = MessageSenderUser(userId = botUserId),
-                status = ChatMemberStatusAdministrator(canBeEdited = true, rights = rights),
-            ).toResult().getOrThrow()
-        } else {
-            client.addChatMember(chatId = groupChatId, userId = botUserId, forwardLimit = 0).toResult().getOrThrow()
-        }
-        client.sendBotStartMessage(botUserId = botUserId, chatId = groupChatId, parameter = link.startParameter)
-            .toResult().getOrThrow()
-        Unit
-    }
-
     override suspend fun suitableDiscussionChats(): List<ChatSummary> =
         client.getSuitableDiscussionChats().toResult()
             .map { summariesFor(it.chatIds) }
@@ -1461,27 +1266,6 @@ class TdlChatRepository(
             is ChatTypeBasicGroup, is ChatTypeSupergroup -> client.ownMemberStatus(chat).isMember()
             else -> false
         }
-    }
-
-    override suspend fun readUpTo(chatId: Long, messageId: Long): Result<Unit> = runCatching {
-        val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
-        if (chat.unreadCount == 0 || messageId <= chat.lastReadInboxMessageId) return@runCatching
-        val last = chat.lastMessage
-        // Až po poslední zprávu: ta je v databázi vždycky. Starší se napřed dočte (`getMessage`
-        // jde i na server), jinak by ji TDLib v `viewMessages` nemusel znát.
-        val target = if (last != null && messageId >= last.id) {
-            last.id
-        } else {
-            client.getMessage(chatId = chatId, messageId = messageId).toResult().getOrThrow()
-            messageId
-        }
-        client.viewMessages(
-            chatId = chatId,
-            messageIds = longArrayOf(target),
-            source = MessageSourceChatHistory(),
-            // Přečte i všechno před ní, jako hlášení z konverzace (`markRead`).
-            forceRead = true,
-        ).toResult().getOrThrow()
     }
 
     override suspend fun openSavedMessages(): Result<Long> {
@@ -1543,122 +1327,6 @@ class TdlChatRepository(
         return OwnerAfterLeaving(name = name, immediately = immediately)
     }
 
-    override suspend fun setBlocked(chatId: Long, blocked: Boolean): Result<Unit> {
-        val chat = client.getChat(chatId = chatId).toResult().getOrNull()
-        val userId = chat?.blockableUserId()
-            ?: return Result.failure(IllegalStateException("V chatu $chatId není koho blokovat."))
-        return setSenderBlocked(userId, blocked)
-    }
-
-    // Blokuje se hlavní seznam (`BlockListMain`) — ten brání psát i volat; stories mají vlastní.
-    override suspend fun setSenderBlocked(senderId: Long, blocked: Boolean): Result<Unit> =
-        client.setMessageSenderBlockList(
-            senderId = senderId.toMessageSender(),
-            blockList = if (blocked) BlockListMain() else null,
-        ).toResult().map { }
-
-    /**
-     * Server vrací jen id odesílatelů; jména a fotky se dočítají lokálně (`getUser` / `getChat`
-     * TDLib zná, protože mu je server k seznamu poslal). Kdo se dočíst nedá, ze stránky vypadne —
-     * [BlockedSendersPage.totalCount] ale zůstává od serveru, aby stránkování nepřeskočilo zbytek.
-     */
-    override suspend fun blockedSenders(offset: Int, limit: Int): Result<BlockedSendersPage> = runCatching {
-        val page = client.getBlockedMessageSenders(blockList = BlockListMain(), offset = offset, limit = limit)
-            .toResult().getOrThrow()
-        BlockedSendersPage(
-            senders = page.senders.filterNotNull().mapNotNull { blockedSender(it) },
-            totalCount = page.totalCount,
-        )
-    }
-
-    private suspend fun blockedSender(sender: MessageSender): BlockedSender? = when (sender) {
-        is MessageSenderUser -> client.getUser(userId = sender.userId).toResult().getOrNull()?.let { user ->
-            BlockedSender(
-                id = user.id,
-                title = listOf(user.firstName, user.lastName).filter { it.isNotBlank() }.joinToString(" "),
-                avatarFileId = user.profilePhoto?.small?.id,
-                kind = ChatKind.Private,
-                username = user.usernames?.activeUsernames?.firstOrNull(),
-                isBot = user.type is UserTypeBot,
-            )
-        }
-        is MessageSenderChat -> client.getChat(chatId = sender.chatId).toResult().getOrNull()?.let { chat ->
-            BlockedSender(
-                id = chat.id,
-                title = chat.title,
-                avatarFileId = chat.photo?.small?.id,
-                kind = chat.type.chatKind(),
-                username = null,
-                isBot = false,
-            )
-        }
-    }
-
-    /**
-     * `reportChat` je PRŮVODCE: server smí odpovědět, že chce volbu důvodu, text nebo konkrétní
-     * zprávy. Jedním krokem projde jen chat se spamovým action barem (viz
-     * [Chat.reportsSpamDirectly]); jinde vede odpověď do dalšího kroku průvodce.
-     */
-    override suspend fun report(chatId: Long, request: ReportRequest): Result<ReportStep> = client
-        .reportChat(
-            chatId = chatId,
-            optionId = request.optionId?.bytes ?: ByteArray(0),
-            messageIds = request.messageIds.toLongArray(),
-            text = request.text,
-        )
-        .toResult()
-        .map { result ->
-            // Bez `else`: nový krok v novější TDLib musí rozbít překlad, ne tiše skončit.
-            when (result) {
-                is ReportChatResultOk -> ReportStep.Done
-                is ReportChatResultOptionRequired -> ReportStep.ChooseOption(
-                    title = result.title,
-                    options = result.options.map { ReportOption(ReportOptionId(it.id), it.text) },
-                )
-                is ReportChatResultTextRequired -> ReportStep.EnterText(ReportOptionId(result.optionId), result.isOptional)
-                is ReportChatResultMessagesRequired -> ReportStep.NeedsMessages
-            }
-        }
-
-    /**
-     * Odběr stojí před prvním čtením (`onStart`), aby se změna mezi nimi neztratila. Update nese
-     * pruh sám, ale čte se znovu celý chat: kdo jde zablokovat, se pozná z typu chatu.
-     */
-    override fun chatBar(chatId: Long): Flow<ChatBar?> =
-        holder.updates { chatActionBarUpdates }
-            .filter { it.chatId == chatId }
-            .map { }
-            .onStart { emit(Unit) }
-            .map { client.getChat(chatId = chatId).toResult().getOrNull()?.chatBar() }
-            .distinctUntilChanged()
-
-    /** Jako [chatBar]: odběr před prvním čtením, update se jen promítne do celého pruhu. */
-    override fun businessBotBar(chatId: Long): Flow<BusinessBotBar?> =
-        holder.updates { chatBusinessBotManageBarUpdates }
-            .filter { it.chatId == chatId }
-            .map { it.businessBotManageBar }
-            .onStart { emit(client.getChat(chatId = chatId).toResult().getOrNull()?.businessBotManageBar) }
-            .map { bar ->
-                bar?.let {
-                    BusinessBotBar(
-                        botUserId = it.botUserId,
-                        botName = botDisplayName(it.botUserId),
-                        manageUrl = it.manageUrl,
-                        isPaused = it.isBotPaused,
-                        canReply = it.canBotReply,
-                    )
-                }
-            }
-            .distinctUntilChanged()
-
-    override suspend fun setBusinessBotPaused(chatId: Long, paused: Boolean): Result<Unit> =
-        client.toggleBusinessConnectedBotChatIsPaused(chatId = chatId, isPaused = paused).toResult().map { }
-            .onFailure { logger.w(it) { "Firemního bota v chatu $chatId se nepodařilo pozastavit ($paused)." } }
-
-    override suspend fun removeBusinessBotFromChat(chatId: Long): Result<Unit> =
-        client.removeBusinessConnectedBotFromChat(chatId = chatId).toResult().map { }
-            .onFailure { logger.w(it) { "Firemního bota se z chatu $chatId nepodařilo odebrat." } }
-
     /**
      * Chat říká, ŽE videochat je (`groupCallId`, nula = není), hovor, kolik v něm je lidí a jestli
      * teprve začne. Při změně hovoru se odběr přepne (`flatMapLatest`).
@@ -1702,56 +1370,6 @@ class TdlChatRepository(
                 title = title,
             )
         }
-
-    override suspend fun dismissChatBar(chatId: Long): Result<Unit> =
-        client.removeChatActionBar(chatId = chatId).toResult().map { }
-
-    /** Pruh zmizí sám — TDLib ho po nasdílení odebere a pošle `UpdateChatActionBar`. */
-    override suspend fun sharePhoneNumber(chatId: Long): Result<Unit> = runCatching {
-        val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
-        val userId = chat.blockableUserId() ?: error("V chatu $chatId není komu číslo nasdílet.")
-        client.sharePhoneNumber(userId = userId).toResult().getOrThrow()
-    }
-
-    /**
-     * Obojí souběžně, jak to TDLib u `canUnarchive` předepisuje („simultaneously"). Selhání
-     * kteréhokoli je selhání celku; co prošlo, se nevrací — přesunutý chat se ztlumením by
-     * uživatel viděl a napravil, kdežto „vrácení" bez přesunu by vypadalo, že nic neudělalo.
-     */
-    override suspend fun unarchiveFromSpamBar(chatId: Long): Result<Unit> = coroutineScope {
-        val move = async { setArchived(chatId, archived = false) }
-        val unmute = async {
-            client.setChatNotificationSettings(chatId = chatId, notificationSettings = defaultChatNotificationSettings())
-                .toResult()
-                .map { }
-        }
-        listOf(move, unmute).awaitAll().firstOrNull { it.isFailure } ?: Result.success(Unit)
-    }
-
-    /**
-     * Jméno se bere z účtu protějšku, ne od uživatele: pruh nabízí „přidat", ne „vyplnit
-     * formulář". Telefon se posílá jen známý — neznámý smí být prázdný. Svoje číslo protějšku
-     * nesdílíme (`sharePhoneNumber = false`); to je samostatné rozhodnutí o soukromí.
-     */
-    override suspend fun addToContacts(chatId: Long): Result<Unit> = runCatching {
-        val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
-        val userId = chat.blockableUserId() ?: error("V chatu $chatId není koho přidat do kontaktů.")
-        val user = client.getUser(userId = userId).toResult().getOrThrow()
-        client.addContact(
-            userId = userId,
-            contact = ImportedContact(
-                phoneNumber = user.phoneNumber,
-                // TDLib chce aspoň jeden znak křestního jména; bez něj vezmeme příjmení.
-                firstName = user.firstName.ifBlank { user.lastName }.ifBlank { chat.title },
-                lastName = if (user.firstName.isBlank()) "" else user.lastName,
-                note = null,
-            ),
-            sharePhoneNumber = false,
-        ).toResult().getOrThrow()
-    }
-
-    override suspend fun removeContact(userId: Long): Result<Unit> =
-        client.removeContacts(userIds = longArrayOf(userId)).toResult().map { }
 
     override suspend fun searchChats(query: String, onServer: Boolean): Result<List<ChatSummary>> {
         val result = if (onServer) {
@@ -1846,21 +1464,6 @@ class TdlChatRepository(
                 }
             }
 
-    /**
-     * Jen hashtagy (prefix „#"), cashtagy („$") Plume nehledá. TDLib je vrací BEZ mřížky
-     * („telegram"), aplikace s nimi ale pracuje jako s dotazem „#telegram" — jinak by ťuknutí
-     * hledalo obyčejné slovo, ne tag. Zapisuje je jen hledání veřejných příspěvků podle tagu.
-     */
-    override suspend fun searchedTags(): Result<List<String>> =
-        client.getSearchedForTags(tagPrefix = "#", limit = SEARCHED_TAGS_LIMIT).toResult()
-            .map { found -> found.hashtags.map { if (it.startsWith("#")) it else "#$it" } }
-
-    override suspend fun removeSearchedTag(tag: String): Result<Unit> =
-        client.removeSearchedForTag(tag = tag).toResult().map { }
-
-    override suspend fun clearSearchedTags(): Result<Unit> =
-        client.clearSearchedForTags(clearCashtags = false).toResult().map { }
-
     override suspend fun searchPublicPosts(tag: String, offset: String): Result<FoundMessagesPage> =
         client.searchPublicMessagesByTag(tag = tag, offset = offset, limit = MESSAGE_SEARCH_PAGE)
             .toResult()
@@ -1914,18 +1517,6 @@ class TdlChatRepository(
     override suspend fun recentlyFoundChats(): Result<List<ChatSummary>> =
         client.searchChats(query = "", limit = SEARCH_LIMIT).toResult().map { summariesFor(it.chatIds) }
 
-    override suspend fun addRecentlyFound(chatId: Long): Result<Unit> =
-        client.addRecentlyFoundChat(chatId = chatId).toResult().map { }
-
-    override suspend fun clearRecentlyFound(): Result<Unit> =
-        client.clearRecentlyFoundChats().toResult().map { }
-
-    override suspend fun removeRecentlyFound(chatId: Long): Result<Unit> =
-        client.removeRecentlyFoundChat(chatId = chatId).toResult().map { }
-
-    override suspend fun removeTopChat(chatId: Long): Result<Unit> =
-        client.removeTopChat(category = TopChatCategoryUsers(), chatId = chatId).toResult().map { }
-
     override suspend fun searchSponsoredChats(query: String): Result<List<SponsoredSearchChat>> =
         client.getSearchSponsoredChats(query = query).toResult().map { result ->
             val summaries = summariesFor(result.chats.map { it.chatId }.toLongArray()).associateBy { it.id }
@@ -1941,17 +1532,6 @@ class TdlChatRepository(
                 }
             }
         }
-
-    override suspend fun reportSponsoredChatView(uniqueId: Long): Result<Unit> =
-        client.viewSponsoredChat(sponsoredChatUniqueId = uniqueId).toResult().map { }
-
-    override suspend fun reportSponsoredChatOpen(uniqueId: Long): Result<Unit> =
-        client.openSponsoredChat(sponsoredChatUniqueId = uniqueId).toResult().map { }
-
-    override suspend fun reportSponsoredChat(uniqueId: Long, optionId: ReportOptionId?): Result<ReportStep> =
-        client.reportSponsoredChat(sponsoredChatUniqueId = uniqueId, optionId = optionId.tdlBytes)
-            .toResult()
-            .toReportStep { logger.w(it) { "Nahlášení sponzorovaného chatu $uniqueId selhalo." } }
 
     override suspend fun recommendedChannels(): Result<List<ChatSummary>> =
         client.getRecommendedChats().toResult().map { chats ->
@@ -2394,9 +1974,6 @@ class TdlChatRepository(
          * zhruba po pěti sekundách, takže tohle nechytne souvislé psaní, jen ztracený konec.
          */
         const val ACTIVITY_TIMEOUT_MS = 8_000L
-
-        /** Server rozhoduje, jestli účet smí zapnout automatickou archivaci chatů od neznámých. */
-        const val ARCHIVE_UNKNOWN_OPTION = "can_archive_and_mute_new_chats_from_unknown_users"
     }
 }
 
@@ -2465,7 +2042,7 @@ private data class FolderPosition(val order: Long, val isPinned: Boolean, val sp
  * Jen soukromý a tajný chat s NĚKÝM JINÝM: ve skupině a kanálu se blokuje jinak (vyhození člena)
  * a v Uložených zprávách by šlo o blokování sebe — to TDLib odmítne.
  */
-private fun Chat.blockableUserId(): Long? = when (val type = type) {
+internal fun Chat.blockableUserId(): Long? = when (val type = type) {
     is ChatTypePrivate -> type.userId
     is ChatTypeSecret -> type.userId
     else -> null
@@ -2481,54 +2058,8 @@ private fun Chat.blockableUserId(): Long? = when (val type = type) {
 private fun Chat.reportsSpamDirectly(): Boolean =
     actionBar is ChatActionBarReportSpam || actionBar is ChatActionBarReportAddBlock
 
-/**
- * Soukromý chat s cizím, který má emoji status — pruh spamu pak MUSÍ upozornit, že status nic
- * nepotvrzuje (dokumentace `chatActionBarReportSpam` / `ReportAddBlock`: „a notice about emoji
- * status usage must be shown"). Status jde koupit s Premium a vypadá jako odznak u jména.
- */
-private fun Chat.warnsEmojiStatus(): Boolean = blockableUserId() != null && emojiStatus.statusEmojiId() != null
-
-/** Pruh nad konverzací; `null` u pruhů, které aplikace nekreslí. */
-private fun Chat.chatBar(): ChatBar? = when (val bar = actionBar) {
-    is ChatActionBarSharePhoneNumber -> SharePhoneBar
-    is ChatActionBarInviteMembers -> InviteMembersBar
-    is ChatActionBarJoinRequest -> JoinRequestBar(
-        chatTitle = bar.title,
-        isChannel = bar.isChannel,
-        requestDate = bar.requestDate,
-    )
-    is ChatActionBarReportSpam -> SpamBar(
-        canReportSpam = true,
-        canBlock = false,
-        canAddContact = false,
-        canUnarchive = bar.canUnarchive,
-        warnsEmojiStatus = warnsEmojiStatus(),
-    )
-    is ChatActionBarReportAddBlock -> SpamBar(
-        canReportSpam = true,
-        canBlock = blockableUserId() != null,
-        canAddContact = blockableUserId() != null,
-        canUnarchive = bar.canUnarchive,
-        warnsEmojiStatus = warnsEmojiStatus(),
-        account = bar.accountInfo?.let {
-            CounterpartAccount.of(
-                month = it.registrationMonth,
-                year = it.registrationYear,
-                phoneCountryCode = it.phoneNumberCountryCode,
-                nameChangedAt = it.lastNameChangeDate,
-                photoChangedAt = it.lastPhotoChangeDate,
-            )
-        },
-    )
-    is ChatActionBarAddContact -> SpamBar(canReportSpam = false, canBlock = false, canAddContact = true)
-    else -> null
-}
-
 /** `getChatOwnerAfterLeaving`: vlastnictví nemá kdo převzít. */
 private const val FUTURE_CREATOR_NONE = "FUTURE_CREATOR_NONE"
-
-/** Kolik naposledy hledaných hashtagů se nabídne pod prázdným hledáním. */
-private const val SEARCHED_TAGS_LIMIT = 10
 
 /** Kolik hovorů se čte naráz; TDLib jich vrátí, kolik uzná za vhodné (do stovky). */
 private const val CALL_HISTORY_PAGE = 50
@@ -2569,7 +2100,7 @@ private fun ChatList?.folder(): ChatFolder? = when (this) {
 }
 
 /** Seznam TDLib pro složku; zamčené chaty TDLib nezná (`null`). */
-private fun ChatFolder.toChatList(): ChatList? = when (this) {
+internal fun ChatFolder.toChatList(): ChatList? = when (this) {
     ChatFolder.Main -> ChatListMain()
     ChatFolder.Archive -> ChatListArchive()
     is ChatFolder.Custom -> ChatListFolder(chatFolderId = id)
@@ -2593,7 +2124,6 @@ private fun Array<ChatPosition>.toFolderPositions(): Map<ChatFolder, FolderPosit
         val folder = position.list.folder() ?: return@mapNotNull null
         if (position.order == 0L) null else folder to position.toFolderPosition()
     }.toMap()
-
 
 /**
  * Ztlumení se pozná z `muteFor`, ne z nějakého příznaku.
