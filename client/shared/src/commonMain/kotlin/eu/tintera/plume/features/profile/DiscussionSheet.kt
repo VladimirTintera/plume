@@ -1,6 +1,5 @@
 package eu.tintera.plume.features.profile
 
-import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import org.jetbrains.compose.resources.painterResource
@@ -8,23 +7,7 @@ import eu.tintera.plume.resources.block_24dp
 import eu.tintera.plume.core.ui.ChoiceListItem
 import eu.tintera.plume.resources.forum_24dp
 import eu.tintera.plume.core.ui.ConfirmDialog
-import eu.tintera.plume.core.ui.rememberExpandedSheetState
-import eu.tintera.plume.core.ui.SheetTitle
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,8 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.ChatSummary
@@ -66,58 +47,36 @@ internal fun DiscussionSheet(
     onSelect: (ChatSummary?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberExpandedSheetState()
     var confirming by remember { mutableStateOf<ChatSummary?>(null) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        SheetTitle(stringResource(Res.string.edit_chat_discussion), modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
-        Text(
-            text = stringResource(Res.string.edit_chat_discussion_explanation),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-        )
-        if (candidates == null) {
-            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
-            return@ModalBottomSheet
-        }
+    ChoiceSheet(
+        title = stringResource(Res.string.edit_chat_discussion),
+        explanation = stringResource(Res.string.edit_chat_discussion_explanation),
+        loading = candidates == null,
+        onDismiss = onDismiss,
+    ) {
         // Připojená skupina mezi vhodnými být nemusí — ukázat ji jde vždycky.
-        val groups = (listOfNotNull(current?.let { linked -> candidates.firstOrNull { it.id == linked.chatId } ?: linked.toSummary() }) + candidates)
+        val groups = (listOfNotNull(current?.let { linked -> candidates.orEmpty().firstOrNull { it.id == linked.chatId } ?: linked.toSummary() }) + candidates.orEmpty())
             .distinctBy { it.id }
-        Column(
-            Modifier
-                .selectableGroup()
-                .heightIn(max = 480.dp)
-                .verticalScroll(rememberRestoringScrollState())
-                .padding(top = 8.dp, bottom = 16.dp),
-        ) {
+        DiscussionRow(
+            selected = current == null,
+            title = stringResource(Res.string.edit_chat_discussion_none),
+            group = null,
+            index = 0,
+            count = groups.size + 1,
+            onClick = { if (current != null) onSelect(null) },
+        )
+        groups.forEachIndexed { index, group ->
             DiscussionRow(
-                selected = current == null,
-                title = stringResource(Res.string.edit_chat_discussion_none),
-                group = null,
-                index = 0,
+                selected = group.id == current?.chatId,
+                title = group.title,
+                group = group,
+                index = index + 1,
                 count = groups.size + 1,
-                onClick = { if (current != null) onSelect(null) },
+                onClick = { if (group.id != current?.chatId) confirming = group },
             )
-            groups.forEachIndexed { index, group ->
-                DiscussionRow(
-                    selected = group.id == current?.chatId,
-                    title = group.title,
-                    group = group,
-                    index = index + 1,
-                    count = groups.size + 1,
-                    onClick = { if (group.id != current?.chatId) confirming = group },
-                )
-            }
-            if (groups.isEmpty()) {
-                Text(
-                    text = stringResource(Res.string.edit_chat_discussion_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                )
-            }
         }
+        if (groups.isEmpty()) ChoiceSheetNote(stringResource(Res.string.edit_chat_discussion_empty))
     }
 
     confirming?.let { group ->

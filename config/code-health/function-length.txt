@@ -94,7 +94,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/MediaFastS
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/MemberActionsSheet.kt MemberActionsSheet 111
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt ProxyEditorSheet 195
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt ProxySettingsScreen 109
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/saved/SavedTopicsScreen.kt SavedTopicsScreen 141
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/saved/SavedTopicsScreen.kt SavedTopicsScreen 125
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AutosaveGroup.kt AutosaveGroup 112
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChangePhoneScreen.kt ChangePhoneScreen 104
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolderEditScreen.kt ChatFolderEditScreen 207

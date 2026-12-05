@@ -498,6 +498,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `ForumTopicIcon` — Ikona tématu: vlastní emoji, když ho téma má, jinak bublina v barvě tématu s počátečním písmenem. Obecné téma má `#` — tak ho znají lidé z oficiálních klientů.
 
+### TopicListBody.kt
+
+- `TopicListBody` — Obsah obrazovky se seznamem témat nebo vláken (Uložené zprávy, přímé zprávy kanálu) pod lištou `Scaffold`u s `contentWindowInsets = WindowInsets(0)`: do načtení ([topics] `null`) čekání, prázdný seznam jako [IntroEmptyState], jinak seznam…
+
 ### TopicListRow.kt
 
 - `TopicListRow` — Řádek vlákna v seznamu uvnitř chatu: téma skupiny, téma Uložených zpráv, vlákno přímých zpráv kanálu. Kostra je společná (plocha bloku, podržení jako u chatu, ikona nebo avatar [leading], nad náhledem [preview] název a čas), liší se jen…

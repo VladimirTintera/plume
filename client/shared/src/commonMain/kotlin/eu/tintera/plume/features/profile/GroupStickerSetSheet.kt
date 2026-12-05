@@ -1,34 +1,14 @@
 package eu.tintera.plume.features.profile
 
-import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.material3.Icon
 import org.jetbrains.compose.resources.painterResource
 import eu.tintera.plume.resources.block_24dp
 import eu.tintera.plume.core.ui.ChoiceListItem
-import eu.tintera.plume.core.ui.rememberExpandedSheetState
-import eu.tintera.plume.core.ui.SheetTitle
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.StickerSetSummary
 import eu.tintera.plume.features.conversation.StickerPreview
@@ -58,54 +38,31 @@ internal fun GroupStickerSetSheet(
     onSelect: (StickerSetSummary?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberExpandedSheetState()
-
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        SheetTitle(stringResource(Res.string.edit_chat_sticker_set), modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
-        Text(
-            text = stringResource(Res.string.edit_chat_sticker_set_explanation),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-        )
-        if (candidates == null) {
-            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
-            return@ModalBottomSheet
-        }
+    ChoiceSheet(
+        title = stringResource(Res.string.edit_chat_sticker_set),
+        explanation = stringResource(Res.string.edit_chat_sticker_set_explanation),
+        loading = candidates == null,
+        onDismiss = onDismiss,
+    ) {
         // Současná sada mezi nainstalovanými být nemusí (nastavil ji jiný správce) — ukázat ji jde vždycky.
-        val sets = (listOfNotNull(current) + candidates).distinctBy { it.id }
-        Column(
-            Modifier
-                .selectableGroup()
-                .heightIn(max = 480.dp)
-                .verticalScroll(rememberRestoringScrollState())
-                .padding(top = 8.dp, bottom = 16.dp),
-        ) {
+        val sets = (listOfNotNull(current) + candidates.orEmpty()).distinctBy { it.id }
+        StickerSetChoice(
+            selected = current == null,
+            set = null,
+            index = 0,
+            count = sets.size + 1,
+            onClick = { if (current != null) onSelect(null) },
+        )
+        sets.forEachIndexed { index, set ->
             StickerSetChoice(
-                selected = current == null,
-                set = null,
-                index = 0,
+                selected = set.id == current?.id,
+                set = set,
+                index = index + 1,
                 count = sets.size + 1,
-                onClick = { if (current != null) onSelect(null) },
+                onClick = { if (set.id != current?.id) onSelect(set) },
             )
-            sets.forEachIndexed { index, set ->
-                StickerSetChoice(
-                    selected = set.id == current?.id,
-                    set = set,
-                    index = index + 1,
-                    count = sets.size + 1,
-                    onClick = { if (set.id != current?.id) onSelect(set) },
-                )
-            }
-            if (candidates.isEmpty()) {
-                Text(
-                    text = stringResource(Res.string.edit_chat_sticker_set_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                )
-            }
         }
+        if (candidates.isNullOrEmpty()) ChoiceSheetNote(stringResource(Res.string.edit_chat_sticker_set_empty))
     }
 }
 

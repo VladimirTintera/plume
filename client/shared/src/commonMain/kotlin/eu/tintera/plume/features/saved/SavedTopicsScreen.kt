@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.saved
 
+import eu.tintera.plume.core.ui.TopicListBody
 import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.ReorderHint
 import eu.tintera.plume.core.ui.reorderItems
@@ -16,18 +17,9 @@ import eu.tintera.plume.features.conversation.AccountSwitchButton
 import eu.tintera.plume.core.accounts.LocalAccount
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.ui.ConfirmDialog
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import eu.tintera.plume.core.telegram.pinnedSavedTopics
@@ -38,7 +30,6 @@ import eu.tintera.plume.resources.saved_topics_reorder_hint
 import eu.tintera.plume.resources.saved_topics_reorder_title
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -50,15 +41,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.telegram.SavedTopic
 import eu.tintera.plume.core.telegram.SavedTopicKind
 import eu.tintera.plume.core.telegram.header
-import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
-import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.SavedTopicAvatar
 import eu.tintera.plume.core.ui.groupItemShape
@@ -172,50 +160,34 @@ fun SavedTopicsScreen(
         // Spodek si bere seznam (`contentPadding`): témata jedou pod navigační lištu.
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
-        val bottom = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues()
-        val topics = state.topics
-        when {
-            topics == null -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                LoadingIndicator()
+        TopicListBody(
+            padding = padding,
+            topics = state.topics,
+            emptyIcon = Res.drawable.bookmark_24dp,
+            emptyTitle = stringResource(Res.string.saved_topics_empty_title),
+            emptyText = state.error?.resolve() ?: stringResource(Res.string.saved_topics_empty),
+            state = listState,
+        ) { topics ->
+            // Uspořádání ukazuje jen připnutá — ostatní se přeskládat nedají. Jako u témat skupiny.
+            if (reorder != null) {
+                item(key = "reorder-hint") { ReorderHint(stringResource(Res.string.saved_topics_reorder_hint)) }
+                reorderItems(
+                    items = reorder,
+                    key = { it.id },
+                    dragState = dragState,
+                    onMove = { moved, target -> viewModel.moveInReorder(moved.id, target.id) },
+                    title = { savedTopicTitle(it.header) },
+                ) { topic -> SavedTopicAvatar(topic.header, REORDER_AVATAR_SIZE) }
+                return@TopicListBody
             }
-            topics.isEmpty() -> IntroEmptyState(
-                icon = Res.drawable.bookmark_24dp,
-                title = stringResource(Res.string.saved_topics_empty_title),
-                text = state.error?.resolve() ?: stringResource(Res.string.saved_topics_empty),
-                modifier = Modifier.padding(padding),
-            )
-            else -> LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = padding.calculateTopPadding() + 8.dp,
-                    bottom = bottom.calculateBottomPadding() + 16.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                // Uspořádání ukazuje jen připnutá — ostatní se přeskládat nedají. Jako u témat skupiny.
-                if (reorder != null) {
-                    item(key = "reorder-hint") { ReorderHint(stringResource(Res.string.saved_topics_reorder_hint)) }
-                    reorderItems(
-                        items = reorder,
-                        key = { it.id },
-                        dragState = dragState,
-                        onMove = { moved, target -> viewModel.moveInReorder(moved.id, target.id) },
-                        title = { savedTopicTitle(it.header) },
-                    ) { topic -> SavedTopicAvatar(topic.header, REORDER_AVATAR_SIZE) }
-                    return@LazyColumn
-                }
-                itemsIndexed(topics, key = { _, topic -> topic.id }) { index, topic ->
-                    SavedTopicRow(
-                        topic = topic,
-                        shape = groupItemShape(index, topics.size),
-                        onClick = { onOpenTopic(topic.id) },
-                        onLongClick = { actionsFor = topic },
-                        modifier = Modifier.animateItem(),
-                    )
-                }
+            itemsIndexed(topics, key = { _, topic -> topic.id }) { index, topic ->
+                SavedTopicRow(
+                    topic = topic,
+                    shape = groupItemShape(index, topics.size),
+                    onClick = { onOpenTopic(topic.id) },
+                    onLongClick = { actionsFor = topic },
+                    modifier = Modifier.animateItem(),
+                )
             }
         }
     }
