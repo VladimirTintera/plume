@@ -158,7 +158,7 @@ fun ChannelFeedScreen(
     chatId: Long,
     info: ChatInfo,
     playerOpen: Boolean,
-    playingMessage: Long?,
+    playing: VideoRequest?,
     mediaActions: MediaActions,
     startAt: Long? = null,
 ) {
@@ -168,39 +168,19 @@ fun ChannelFeedScreen(
     var focusTarget by remember { mutableStateOf<Long?>(null) }
     val messages = state.messages
     val posts = remember(messages) { channelPosts(messages.orEmpty()) }
-    // Kanál jako pořad: fronta přehrávače se doplňuje z příspěvků, které se dočetly během
-    // přehrávání (starší než právě dohrané video).
+    // Kanál jako pořad (`ChannelShow.kt`): fronta přehrávače se doplňuje z příspěvků, které se
+    // dočetly během přehrávání, týmž směrem, jakým pořad jede.
     val latestPosts by rememberUpdatedState(posts)
     val actions = remember(mediaActions, chatId) {
         mediaActions.withMoreVideos { current ->
             val all = latestPosts
             val index = all.indexOfFirst { post -> post.messages.any { it.id == current.messageId } }
-            if (index < 0) emptyList() else videoQueue(chatId, all.drop(index + 1).flatMap { it.messages })
+            showVideos(chatId, all, index, current.order ?: QueueOrder.Older)
         }
     }
-    // Během přehrávání: fokus (a otevřený detail) přejde na příspěvek právě hrajícího videa, ať
-    // po zavření přehrávače stojí na tom, co se dívalo naposled, ne na kartě, odkud se pustilo.
-    // Blíží-li se video konci načteného feedu, dočtou se starší příspěvky — a znovu, dokud za
-    // ním nejsou aspoň dvě videa (kanál, kde je video jen občas), nejvýš pár stránek na video.
-    // Dočítá se ve scope obrazovky, ne efektu: efekt se s dalším videem ruší a zrušené čtení
-    // uprostřed by v `ConversationState` nechalo viset příznak, že se čte.
-    val scope = rememberCoroutineScope()
-    // Kolik stránek se už pro které video dočetlo (zpráva → počet).
-    var pagesForVideo by remember { mutableStateOf(0L to 0) }
-    LaunchedEffect(playingMessage, posts) {
-        val playing = playingMessage ?: return@LaunchedEffect
-        val index = posts.indexOfFirst { post -> post.messages.any { it.id == playing } }
-        if (index < 0) return@LaunchedEffect
-        val post = posts[index]
+    FollowChannelShow(chatId, state, posts, playing) { post ->
         focusTarget = post.id
         if (openPost != null) openPost = post.id
-        val videosAfter = videoQueue(chatId, posts.drop(index + 1).flatMap { it.messages }).size
-        val nearEnd = index >= posts.size - LOAD_AHEAD || videosAfter < MIN_VIDEOS_AHEAD
-        val pages = if (pagesForVideo.first == playing) pagesForVideo.second else 0
-        if (nearEnd && pages < MAX_PAGES_PER_VIDEO) {
-            pagesForVideo = playing to pages + 1
-            scope.launch { state.loadOlder() }
-        }
     }
     // Skok na zprávu kanálu (hledání, Rozkoukaná videa): rovnou detail jejího příspěvku; po
     // návratu z něj je fokus ve feedu na tomtéž příspěvku.
@@ -216,21 +196,19 @@ fun ChannelFeedScreen(
     val opened = openPost?.let { id -> posts.firstOrNull { it.id == id } }
     if (opened != null) {
         BackHandler { openPost = null }
-        // Kanál jako pořad: po videu příspěvku hrají videa STARŠÍCH příspěvků, jak jde feed dolů.
-        val olderVideos = remember(posts, opened.id) {
-            videoQueue(chatId, posts.dropWhile { it.id != opened.id }.drop(1).flatMap { it.messages })
-        }
-        PostDetail(chatId, info, opened, opened.messages.first().replyToMessageId?.let(state::quote), playerOpen, actions, olderVideos)
+        // Kanál jako pořad: směr podle toho, odkud se pouští (`channelShow`).
+        val show = remember(posts, opened.id, state.hasNewer) { channelShow(chatId, posts, opened.id, state.hasNewer) }
+        PostDetail(chatId, info, opened, opened.messages.first().replyToMessageId?.let(state::quote), playerOpen, actions, show)
         return
     }
-    // Karta s videem: OK ho pustí rovnou (a po něm videa starších příspěvků, jako z detailu),
+    // Karta s videem: OK ho pustí rovnou (a po něm další videa pořadu, jako z detailu),
     // podržení OK otevře detail s textem a komentáři.
     val playableVideo: (ChannelPost) -> (() -> Unit)? = { post ->
         videoQueue(chatId, post.messages).singleOrNull()?.takeIf { post.messages.size == 1 }?.let { request ->
             {
                 focusTarget = post.id
-                val older = posts.dropWhile { it.id != post.id }.drop(1).flatMap { it.messages }
-                actions.playVideo(request.copy(queue = videoQueue(chatId, older)))
+                val show = channelShow(chatId, posts, post.id, state.hasNewer)
+                actions.playVideo(request.copy(queue = show.videos, order = show.order))
             }
         }
     }
@@ -549,7 +527,7 @@ private fun PostDetail(
     quote: ChatMessage?,
     playerOpen: Boolean,
     actions: MediaActions,
-    olderVideos: List<VideoRequest>,
+    show: ChannelShow,
 ) {
     Column(Modifier.fillMaxSize()) {
         ChatHeader(chatId, info)
@@ -557,7 +535,7 @@ private fun PostDetail(
             Modifier.fillMaxSize().padding(start = SAFE_HORIZONTAL, end = SAFE_HORIZONTAL, bottom = SAFE_VERTICAL),
             horizontalArrangement = Arrangement.spacedBy(32.dp),
         ) {
-            PostBody(chatId, post, quote, info.title, playerOpen, actions, olderVideos, Modifier.weight(0.56f).fillMaxHeight())
+            PostBody(chatId, post, quote, info.title, playerOpen, actions, show, Modifier.weight(0.56f).fillMaxHeight())
             PostComments(chatId, info.title, post, actions, Modifier.weight(0.44f).fillMaxHeight())
         }
     }
@@ -572,7 +550,7 @@ private fun PostBody(
     chatTitle: String,
     playerOpen: Boolean,
     actions: MediaActions,
-    olderVideos: List<VideoRequest>,
+    show: ChannelShow,
     modifier: Modifier,
 ) {
     val scroll = rememberScrollState()
@@ -584,7 +562,7 @@ private fun PostBody(
     // Samotné video se pustí, fotka nebo album otevře prohlížeč na první položce.
     // Médium se pustí, příspěvek bez média s odkazem na Telegram (jiný příspěvek, kanál) ho otevře.
     val articlePreview = post.messages.firstNotNullOfOrNull { it.linkPreview?.takeIf { preview -> preview.instantView } }
-    val open = mediaOpenAction(chatId, post.messages, post.messages, actions, videosAfter = olderVideos)
+    val open = mediaOpenAction(chatId, post.messages, post.messages, actions, videosAfter = show.videos, order = show.order)
         ?: articlePreview?.let { preview -> { actions.openArticle(preview.url) } }
         ?: telegramLinkOf(post.entities)?.let { url -> { actions.openLink(url, post.id) } }
     // Spoiler v textu příspěvku i zakryté médium: první OK je odkryje, teprve další pustí médium.
@@ -780,9 +758,3 @@ private const val MAX_REACTIONS = 3
 
 /** Kolik příspěvků (dvě řady karet) před koncem načtené části se dočítají starší. */
 private const val LOAD_AHEAD = 6
-
-/** Kolik videí má být za právě hrajícím načtených, než se přestanou dočítat starší příspěvky. */
-private const val MIN_VIDEOS_AHEAD = 2
-
-/** Nejvýš tolik stránek historie se dočte kvůli jednomu hrajícímu videu (kanál bez dalších videí). */
-private const val MAX_PAGES_PER_VIDEO = 4

@@ -71,8 +71,8 @@ data class ViewerItem(val chatId: Long, val messageId: Long, val media: MessageM
 /**
  * Video k přehrání a zpráva, ze které je: podle ní se pamatuje, kde uživatel přestal sledovat
  * (seznam Rozkoukaná videa otevírá video zase z té zprávy). [queue] jsou videa, která po něm
- * přehrávač pustí sám („kanál jako pořad"): v konverzaci novější zprávy, v kanálu starší
- * příspěvky — tím směrem, kterým se obrazovka čte.
+ * přehrávač pustí sám („kanál jako pořad"): v konverzaci novější zprávy, v kanálu podle místa
+ * startu ([QueueOrder], `ChannelShow.kt`).
  */
 @Immutable
 data class VideoRequest(
@@ -88,13 +88,21 @@ data class VideoRequest(
      * skončil na konci toho, co bylo načtené při ťuknutí. `null` = fronta je konečná.
      */
     val more: ((VideoRequest) -> List<VideoRequest>)? = null,
+    /**
+     * Kterým směrem fronta vede, když to není samozřejmé (kanál); karta dalšího videa ho říká.
+     * `null` = tím směrem, kterým se obrazovka čte (konverzace), karta ho nejmenuje.
+     */
+    val order: QueueOrder? = null,
 ) {
     /** Další video z fronty (a když dojde, z [more]), se zbytkem fronty za sebou; `null` na konci. */
     fun next(): VideoRequest? {
         val upcoming = queue.ifEmpty { more?.invoke(this).orEmpty() }
-        return upcoming.firstOrNull()?.copy(queue = upcoming.drop(1), more = more)
+        return upcoming.firstOrNull()?.copy(queue = upcoming.drop(1), more = more, order = order)
     }
 }
+
+/** Směr fronty videí v čase: k novějším zprávám, nebo ke starším. */
+enum class QueueOrder { Newer, Older }
 
 /**
  * [MediaActions], které ke každému puštěnému videu přidají doplnění fronty [more]
@@ -180,7 +188,8 @@ fun viewerItems(chatId: Long, messages: List<ChatMessage>): List<ViewerItem> = m
  * Zpráva bez média nic nedělá (`null`).
  *
  * Po videu přehrávač pustí další videa z [videosAfter] — bez něj novější videa z [allMessages]
- * (konverzace se čte od nejstarší dolů). Kanál dává frontu sám: jeho feed jde od nejnovějšího.
+ * (konverzace se čte od nejstarší dolů). Kanál dává frontu sám i s jejím směrem [order]: jeho
+ * feed jde od nejnovějšího a směr pořadu záleží na tom, odkud se pouští (`ChannelShow.kt`).
  */
 fun mediaOpenAction(
     chatId: Long,
@@ -188,6 +197,7 @@ fun mediaOpenAction(
     allMessages: List<ChatMessage>,
     actions: MediaActions,
     videosAfter: List<VideoRequest>? = null,
+    order: QueueOrder? = null,
     /** Položka alba vybraná šipkami v bublině ([AlbumPick]); prohlížeč se otevře na ní. */
     pick: AlbumPick? = null,
 ): (() -> Unit)? {
@@ -208,7 +218,7 @@ fun mediaOpenAction(
         album.size == 1 && media is MessageMedia.Video -> {
             {
                 val queue = videosAfter ?: videoQueue(chatId, allMessages.filter { it.id > first.id })
-                actions.playVideo(VideoRequest(chatId, first.id, media, first.text, queue))
+                actions.playVideo(VideoRequest(chatId, first.id, media, first.text, queue, order = order))
             }
         }
         album.any { (it.media is MessageMedia.Photo || it.media is MessageMedia.Video) && !it.isSelfDestruct } -> {

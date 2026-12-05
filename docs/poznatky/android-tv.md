@@ -932,22 +932,36 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   OK přehraje hned, Zpět odpočet zruší (video zůstane na konci, druhé Zpět zavře), jiná klávesa
   ho zruší a udělá, co dělá vždycky (šipka vlevo skočí zpět). Tlačítko „další" na ovladači pustí
   další video kdykoli. Ovládání během odpočtu ustoupí kartě — jinak ji překrývalo.
-- **Směr podle toho, jak se obrazovka čte**: v konverzaci novější zprávy (`mediaOpenAction`
-  z `allMessages`), v kanálu STARŠÍ příspěvky, protože feed jde od nejnovějšího dolů
-  (`ChannelFeedScreen` předá frontu sám přes `videosAfter`). Ve frontě jsou jen videa, která
-  přehrávač pustí (ne mizející a tajná), nejvýš 50.
+- **Směr v konverzaci podle toho, jak se čte**: novější zprávy (`mediaOpenAction` z `allMessages`).
+  Ve frontě jsou jen videa, která přehrávač pustí (ne mizející a tajná), nejvýš 50.
+- **Směr v kanálu podle místa startu** (`channelShow` v `ChannelShow.kt`, testy `ChannelShowTest`).
+  Feed jde od nejnovějšího, takže „další" znamená buď o kartu níž (starší), nebo dál v čase
+  (novější), a dokud pořad jel vždy dolů, sledoval se seriál pozpátku: z dílu 1 naskočil díl 0.
+  Teď: z nejnovějšího videa kanálu (nad příspěvkem žádné přehratelné video a feed dočtený
+  nahoru, `hasNewer == false`) jde pořad do historie, jako „přehrát vše" u kanálu na YouTube;
+  z kteréhokoli staršího k přítomnosti a u nejnovějšího skončí. Kdo sjel ke staršímu videu,
+  dohání nebo sleduje díly popořadě — tak čte kanál i oficiální Telegram (od první nepřečtené
+  k novějším). Zvažovaná alternativa „podle nepřečtených" by se po přečtení kanálu sama
+  přepnula a těžko by se vysvětlovala; volba v nastavení by řešila něco, co se dá uhodnout.
+- **Směr nese žádost o přehrání** (`VideoRequest.order`, `QueueOrder`) a `next()` ho předává
+  dál, takže ho znají doplnění fronty (`more`), dočítání feedu i karta dalšího videa. Karta
+  v kanálu směr říká („Novější příspěvek za 5 s" / „Starší příspěvek za 5 s"), v konverzaci
+  zůstává „Další za 5 s" (`order == null`) — tam je směr samozřejmý. Omyl vrátí Předchozí
+  do 3 s. Video puštěné odjinud než z feedu (Rozkoukaná) směr nemá a feed se dočítá dolů jako dřív.
 - **Fronta se doplňuje z toho, co obrazovka dočetla během přehrávání** (`VideoRequest.more`,
   `MediaActions.withMoreVideos`). Skládá se při spuštění z načtené části historie a dřív tam
   končila: kanál s videem jen občas (Pavel Durov: tři videa ve 39 příspěvcích) skončil po
   druhém. Když fronta dojde, `next()` se zeptá obrazovky pod přehrávačem na videa za právě
   dohraným — podle AKTUÁLNÍCH zpráv, ne těch z doby ťuknutí. Fronta jako hodnota zůstala:
   karta „Další za 5 s" ji potřebuje znát dopředu a prohlížeč s ní pracuje dál beze změny.
-- **Obrazovka ví, které video hraje** (`playingMessage` z `TvNavigation`, jen v otevřeném chatu)
-  a feed podle něj dočítá starší příspěvky: když je video u konce načteného feedu nebo za ním
-  nejsou aspoň dvě videa, dočte se stránka — a znovu, dokud dvě nejsou, nejvýš čtyři stránky
-  na jedno video (kanál, kde další video už není, se nesmí dočíst celý). Konverzace dočítá
-  novější zprávy, když hraje nejnovější načtená (okno uprostřed historie po skoku).
-- **Dočítá se ve scope obrazovky, ne efektu.** Efekt (`LaunchedEffect(playingMessage, posts)`)
+- **Obrazovka ví, které video hraje** (`playing` z `TvNavigation`, jen v otevřeném chatu; kanál
+  dostává celou žádost kvůli směru, konverzace jen id zprávy) a feed podle něj dočítá tím směrem,
+  kudy pořad jede (`FollowChannelShow`): když je video u kraje načteného feedu nebo před ním
+  nejsou aspoň dvě videa, dočte se stránka (`loadOlder`, nahoru `loadNewer`, jen dokud
+  `hasNewer`) — a znovu, dokud dvě nejsou, nejvýš čtyři stránky na jedno video (kanál, kde další
+  video už není, se nesmí dočíst celý). Konverzace dočítá novější zprávy, když hraje nejnovější
+  načtená (okno uprostřed historie po skoku).
+- **Dočítá se ve scope obrazovky, ne efektu.** Efekt (`LaunchedEffect` v `FollowChannelShow`)
   se s dalším videem ruší, a zrušené `loadOlder` uprostřed čtení by v `ConversationState`
   nechalo `loadingOlder = true` — feed by se už nikdy nedočetl, ani šipkami. (Od přesunu do
   `LiveConversation` vrací příznak `finally`, scope obrazovky zůstává jako pojistka.)
@@ -957,6 +971,11 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   obrazovku, a teprve pak dostane fokus. Dřív Zpět vracelo na první video, i když se mezitím
   dívalo o deset příspěvků níž. Přehrávač je jedna vrstva nad obrazovkou a videa z fronty se
   v ní střídají (`TvVideoPlayback.current`).
+- **Směr ověřen 5. 12. 2026** na `Plume_TV_Play` na kanálu Pavla Durova (dvě videa v načteném
+  feedu, 1:16 starší a 0:25 nejnovější): z karty staršího videa karta „Novější příspěvek za 5 s"
+  s videem 0:25, po něm konec bez karty; z karty nejnovějšího „Starší příspěvek za 5 s" s videem
+  1:16. **Neověřené**: pořad z detailu příspěvku (podržení OK) a dočítání novějších příspěvků
+  v okně uprostřed historie (po skoku z hledání) — jen v logice a testech.
 - **Ověřeno 27. 11. 2026** v chatu s Notifikátorem na dvou patnáctivteřinových videích od
   testovacího bota: po dohrání karta „Další za 5 s" s náhledem a popiskem videa B, samo pustí B;
   Zpět během odpočtu zůstane na konci A; tlačítko „další" (`KEYCODE_MEDIA_NEXT`) pustí B hned;
@@ -1550,8 +1569,8 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   neodroluje (zaostřená plocha je v obraze aspoň zčásti) — karta zůstala napůl pod okrajem.
   Zjištěno logem `firstVisibleItemScrollOffset`: 115 → 0 hned po zavření.
 - **Karta s videem: OK ho pustí rovnou, podržení OK otevře detail** s textem a komentáři
-  (`playableVideo` v `ChannelFeedScreen`, `onLongClick` karty). Po videu hrají videa starších
-  příspěvků jako z detailu (kanál jako pořad) a po zavření přehrávače jde fokus na kartu
+  (`playableVideo` v `ChannelFeedScreen`, `onLongClick` karty). Po videu hrají další videa
+  pořadu jako z detailu (kanál jako pořad, směr podle místa startu) a po zavření přehrávače jde fokus na kartu
   posledního přehraného (viz „Kanál jako pořad").
   Zaostřená karta s videem to napoví v hlavičce vpravo („OK: přehrát · podržet: příspěvek
   a komentáře", `ChatHeader(trailing)`) — na kartu do třetiny šířky se věta nevejde a měnila by

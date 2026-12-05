@@ -48,12 +48,14 @@ import eu.tintera.plume.resources.replay_24dp
 import eu.tintera.plume.resources.tv_player_restore_hint
 import eu.tintera.plume.resources.tv_up_next
 import eu.tintera.plume.resources.tv_up_next_cancel
+import eu.tintera.plume.resources.tv_up_next_newer
+import eu.tintera.plume.resources.tv_up_next_older
 import eu.tintera.plume.resources.tv_up_next_play
 import kotlinx.coroutines.delay
 
 /**
- * Karta dalšího videa vpravo dole: náhled, popisek, odpočet a „Přehrát hned" (OK) / „Zrušit"
- * (Zpět). Jako u streamovacích služeb: tlačítka nejsou samostatný fokus, klávesy bere přehrávač.
+ * Karta dalšího videa vpravo dole: náhled, popisek, odpočet (v kanálu i se směrem pořadu)
+ * a „Přehrát hned" (OK) / „Zrušit" (Zpět). Jako u streamovacích služeb: tlačítka nejsou samostatný fokus, klávesy bere přehrávač.
  */
 @Composable
 fun UpNextCard(next: VideoRequest, modifier: Modifier) {
@@ -91,7 +93,15 @@ fun UpNextCard(next: VideoRequest, modifier: Modifier) {
         }
         Column(Modifier.padding(16.dp)) {
             Text(
-                stringResource(Res.string.tv_up_next, seconds),
+                // V kanálu říká i směr: „další" tam může být novější i starší příspěvek (`ChannelShow.kt`).
+                stringResource(
+                    when (next.order) {
+                        QueueOrder.Newer -> Res.string.tv_up_next_newer
+                        QueueOrder.Older -> Res.string.tv_up_next_older
+                        null -> Res.string.tv_up_next
+                    },
+                    seconds,
+                ),
                 style = MaterialTheme.typography.labelLarge.tabularNums(),
                 color = Color.White.copy(alpha = 0.75f),
             )

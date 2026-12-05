@@ -5136,6 +5136,8 @@
     <string name="tv_search_prompt">What are you looking for?</string>
     <string name="tv_search_start">Type or say the name of a chat or channel, or words from a message.</string>
     <string name="tv_up_next">Up next in %1$d s</string>
+    <string name="tv_up_next_newer">Newer post in %1$d s</string>
+    <string name="tv_up_next_older">Older post in %1$d s</string>
     <string name="tv_up_next_play">Play now</string>
     <string name="tv_video_quality_title">Video quality</string>
     <string name="tv_video_downloading_whole">This video can't play while downloading. Downloading it whole… %1$d %</string>
