@@ -39,7 +39,8 @@ v `ChatsViewModel` ještě:
   `reportSponsoredChat`,
 - hledání přirozeným jazykem: `naturalSearchAvailable`, `parseSearch`.
 
-**UI je `ChatSearchBar`** (`features/chats/ChatSearchBar.kt`, ~1450 řádků):
+**UI je `ChatSearchBar`** (`features/chats/ChatSearchBar.kt`; výsledky v `SearchResults.kt`,
+řádky výsledků v `SearchResultRows.kt`, návrhy v `SearchSuggestions.kt`, úryvky v `SearchSnippets.kt`):
 - sbalená pilulka (`AppBarWithSearch`) se stavem spojení a hromádkou příběhů,
 - rozbalené hledání: docked na široké ploše, celoobrazovkové na telefonu,
 - obsah `SearchResults`: návrhy pod prázdným dotazem, sekce chatů, veřejných chatů,
