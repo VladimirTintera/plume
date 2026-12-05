@@ -5336,6 +5336,8 @@
     <string name="tv_search_prompt">Co hledáte?</string>
     <string name="tv_search_start">Napište nebo řekněte jméno chatu, kanálu nebo slova ze zprávy.</string>
     <string name="tv_up_next">Další za %1$d s</string>
+    <string name="tv_up_next_newer">Novější příspěvek za %1$d s</string>
+    <string name="tv_up_next_older">Starší příspěvek za %1$d s</string>
     <string name="tv_up_next_play">Přehrát hned</string>
     <string name="tv_video_quality_title">Kvalita videa</string>
     <string name="tv_video_downloading_whole">Video nejde přehrát během stahování. Stahuji ho celé… %1$d %</string>

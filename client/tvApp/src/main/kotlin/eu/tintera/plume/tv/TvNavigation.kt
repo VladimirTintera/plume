@@ -191,7 +191,7 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
                         chatId = current,
                         startAt = openedAt,
                         overlayOpen = playerFullScreen || viewer != null || article != null,
-                        playingMessage = video.current?.takeIf { it.chatId == current }?.messageId,
+                        playing = video.current?.takeIf { it.chatId == current },
                         actions = actions,
                     )
                 }
@@ -271,19 +271,19 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
 
 /**
  * Otevřený chat: kanál jako feed příspěvků ([ChannelFeedScreen]), ostatní jako konverzace.
- * Druh chatu se zjistí z `chatInfo`, než se cokoli nakreslí. [playingMessage] je zpráva, jejíž
- * video právě hraje (s frontou se mění): obrazovka podle ní dočítá historii a po zavření
- * přehrávače stojí na ní.
+ * Druh chatu se zjistí z `chatInfo`, než se cokoli nakreslí. [playing] je video, které právě
+ * hraje (s frontou se mění): obrazovka podle jeho zprávy (a v kanálu směru pořadu) dočítá
+ * historii a po zavření přehrávače stojí na ní.
  */
 @Composable
-private fun ChatScreen(chatId: Long, startAt: Long?, overlayOpen: Boolean, playingMessage: Long?, actions: MediaActions) {
+private fun ChatScreen(chatId: Long, startAt: Long?, overlayOpen: Boolean, playing: VideoRequest?, actions: MediaActions) {
     val conversations = koinInject<ConversationRepository>()
     val info by produceState<Result<ChatInfo>?>(null, chatId) { value = conversations.chatInfo(chatId) }
     val loaded = info?.getOrNull()
     when {
         info == null -> LoadingScreen(stringResource(Res.string.tv_loading))
-        loaded?.isChannel == true -> ChannelFeedScreen(chatId, loaded, overlayOpen, playingMessage, actions, startAt)
-        else -> ConversationScreen(chatId = chatId, playerOpen = overlayOpen, playingMessage = playingMessage, actions = actions, startAt = startAt)
+        loaded?.isChannel == true -> ChannelFeedScreen(chatId, loaded, overlayOpen, playing, actions, startAt)
+        else -> ConversationScreen(chatId = chatId, playerOpen = overlayOpen, playingMessage = playing?.messageId, actions = actions, startAt = startAt)
     }
 }
 
