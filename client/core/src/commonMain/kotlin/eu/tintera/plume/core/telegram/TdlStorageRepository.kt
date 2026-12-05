@@ -81,7 +81,7 @@ class TdlStorageRepository(private val holder: TelegramClientHolder) : StorageRe
         )
     }
 
-    override suspend fun cleanUp(olderThanSeconds: Int?, maxBytes: Long?): Result<Long> = optimize(
+    override suspend fun cleanUp(olderThanSeconds: Int?, maxBytes: Long?, immunitySeconds: Int?): Result<Long> = optimize(
         /*
          * Mez, kterou uživatel nezvolil, VÝSLOVNĚ bez omezení. S -1 by TDLib vzal výchozí hodnoty
          * voleb (`FileGcParameters`): `storage_max_files_size` 100 MB, `storage_max_time_from_last_access`
@@ -93,8 +93,10 @@ class TdlStorageRepository(private val holder: TelegramClientHolder) : StorageRe
         ttl = olderThanSeconds ?: Int.MAX_VALUE,
         count = Int.MAX_VALUE,
         // Výchozí doba (`storage_immunity_delay`, hodina), po kterou je čerstvý soubor
-        // nedotknutelný — úklid nemá smazat obrázek, který se právě stáhl. Do stropu se nepočítá.
-        immunityDelay = -1,
+        // nedotknutelný — úklid nemá smazat obrázek, který se právě stáhl. Do stropu se nepočítá
+        // (`FileGcWorker` ho z kandidátů vyřadí dřív, než sčítá velikost), takže co se stáhlo
+        // v té době, smí strop libovolně přesáhnout. Kratší dobu bere úklid při nedostatku místa.
+        immunityDelay = immunitySeconds ?: -1,
         // Prázdné = výchozí výběr TDLib: všechno kromě náhledů, avatarů, samolepek a tapet.
         fileTypes = emptyList(),
         chatIds = emptyList(),

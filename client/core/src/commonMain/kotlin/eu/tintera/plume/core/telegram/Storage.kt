@@ -29,9 +29,10 @@ interface StorageRepository {
      * Automatický úklid: smaže soubory, na které se nesáhlo déle než [olderThanSeconds], a pak
      * nejdéle nepoužité, dokud zbytek nepřesahuje [maxBytes]. `null` = tahle mez neplatí.
      * Samolepky, avatary, náhledy, tapety a zvuky notifikací nechá být (výchozí výběr TDLib)
-     * a do stropu je nepočítá; soubor mladší než hodina je nedotknutelný. Vrací uvolněné bajty.
+     * a do stropu je nepočítá. Soubor změněný před méně než [immunitySeconds] je nedotknutelný
+     * a do stropu se NEPOČÍTÁ (`null` = výchozí TDLib, hodina). Vrací uvolněné bajty.
      */
-    suspend fun cleanUp(olderThanSeconds: Int?, maxBytes: Long?): Result<Long>
+    suspend fun cleanUp(olderThanSeconds: Int?, maxBytes: Long?, immunitySeconds: Int? = null): Result<Long>
 
     /** Přenesená data od instalace nebo od vynulování (`getNetworkStatistics`). Jen lokální čtení. */
     suspend fun networkUsage(): Result<NetworkUsage> = Result.failure(UnsupportedOperationException())

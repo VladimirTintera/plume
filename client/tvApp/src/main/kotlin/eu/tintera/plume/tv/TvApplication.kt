@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import android.app.Application
+import android.content.Context
 import eu.tintera.plume.core.accounts.defaultAccount
 import eu.tintera.plume.core.connectivity.AppForeground
 import eu.tintera.plume.core.di.APP_SCOPE
@@ -8,8 +9,10 @@ import eu.tintera.plume.core.di.coreModule
 import eu.tintera.plume.core.logging.configureLogging
 import eu.tintera.plume.core.settings.sync.BotCloudStore
 import eu.tintera.plume.core.storage.AutoStorageCleaner
+import eu.tintera.plume.core.storage.rescueLowStorage
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ConnectionController
+import eu.tintera.plume.core.telegram.StorageRepository
 import eu.tintera.plume.core.telegram.TelegramSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -29,9 +32,14 @@ class TvApplication : Application() {
         // Kermit do logcatu a do Crashlytics (release), PŘED grafem závislostí: eager singletony
         // a start TDLib logují už uvnitř `startKoin` (docs/poznatky/release.md, „Hlášení pádů").
         configureLogging()
+        // Na plném úložišti TDLib po startu hned shodí proces a úklid níž by nedostal šanci.
+        rescueLowStorage(this, minFreeBytes = RESCUE_BELOW_BYTES, targetFreeBytes = RESCUE_TARGET_BYTES)
         val koin = startKoin {
             androidContext(this@TvApplication)
-            modules(coreModule(), module { single { TvVideoPositions(androidContext()) } })
+            modules(
+                coreModule(accountModules = { listOf(module { single { storageCleaner(androidContext(), get(), get(named(APP_SCOPE))) } }) }),
+                module { single { TvVideoPositions(androidContext()) } },
+            )
         }.koin.defaultAccount()
 
         // TDLib se startuje s procesem, ne s první obrazovkou — jako na telefonu a hodinkách:
@@ -51,16 +59,33 @@ class TvApplication : Application() {
             scope = koin.get(named(APP_SCOPE)),
         ).start()
 
-        // Úklid stažených médií: levné televize mají kolem 8 GB a videa z kanálů (i přehrávaná
-        // po sobě) a příběhy by je zaplnila. 3 dny a 1 GB — strop výš než na hodinkách, video
-        // má desítky MB a rozkoukané se smazáním souboru neztratí (pozice je zvlášť).
-        AutoStorageCleaner(
-            context = this,
-            repository = koin.get(),
-            scope = koin.get(named(APP_SCOPE)),
-            prefsName = "tv_storage",
-            keepSeconds = 3 * 24 * 3600,
-            maxBytes = 1024L * 1024 * 1024,
-        ).start(koin.get())
+        koin.get<AutoStorageCleaner>().start(koin.get())
     }
 }
+
+/**
+ * Úklid stažených médií, jeden na proces: automatický úklid, kontrola před přehráváním
+ * a ruční vyčištění v Nastavení se nesmí potkat. Levné televize mají kolem 8 GB a videa
+ * z kanálů (i přehrávaná po sobě) a příběhy by je zaplnila. 3 dny a 1 GB — strop výš než na
+ * hodinkách, video má desítky MB a rozkoukané se smazáním souboru neztratí (pozice je zvlášť).
+ * Pod 1,5 GB volného místa v televizi uklízí hned a přísněji; kontrola každých 10 minut,
+ * protože přehrávání videí po sobě stáhne za hodinu i gigabajty.
+ */
+private fun storageCleaner(context: Context, repository: StorageRepository, scope: CoroutineScope) = AutoStorageCleaner(
+    context = context,
+    repository = repository,
+    scope = scope,
+    prefsName = "tv_storage",
+    keepSeconds = 3 * 24 * 3600,
+    maxBytes = GIB,
+    lowSpaceBytes = GIB * 3 / 2,
+    checkPeriodMs = 10 * 60_000L,
+)
+
+private const val GIB = 1024L * 1024 * 1024
+
+/** Pod tímhle volným místem se před startem TDLib maže z disku ([rescueLowStorage]) … */
+private const val RESCUE_BELOW_BYTES = 200L * 1024 * 1024
+
+/** … dokud volné místo nedosáhne tohohle (nebo nezbude co smazat). */
+private const val RESCUE_TARGET_BYTES = GIB

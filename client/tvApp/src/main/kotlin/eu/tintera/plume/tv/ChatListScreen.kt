@@ -75,6 +75,8 @@ import eu.tintera.plume.resources.continue_watching_title
 import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.resources.push_pin_filled_24dp
 import eu.tintera.plume.resources.search_24dp
+import eu.tintera.plume.resources.settings_24dp
+import eu.tintera.plume.resources.settings_title
 import eu.tintera.plume.resources.tv_chats_empty
 import eu.tintera.plume.resources.tv_loading
 import eu.tintera.plume.resources.tv_search_tab
@@ -160,6 +162,10 @@ fun ChatListScreen(
                 }
                 return@Column
             }
+            if (section == ListSection.Settings) {
+                StoragePane(Modifier.weight(1f))
+                return@Column
+            }
             if (watching) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (watchingPositions.isEmpty()) {
@@ -208,7 +214,7 @@ fun ChatListScreen(
 }
 
 /** Co ukazuje hlavní obrazovka pod záložkami. */
-enum class ListSection { Chats, ContinueWatching, Search }
+enum class ListSection { Chats, ContinueWatching, Search, Settings }
 
 /**
  * Výška obsahu záložky, stejná pro ikonu i text. `TabRow` kreslí záložky od horní hrany řádku,
@@ -218,10 +224,13 @@ enum class ListSection { Chats, ContinueWatching, Search }
  */
 private val TAB_HEIGHT = 32.dp
 
-/** Záložka: složka chatů ([section] Chats), Rozkoukaná videa, nebo Hledání (jen ikona). */
+/** Záložka: složka chatů ([section] Chats), Rozkoukaná videa, nebo Hledání a Nastavení (jen ikona). */
 private data class TabEntry(val section: ListSection, val folder: ChatFolder?, val title: String, val count: Int)
 
-/** Záložky: Hledání, Všechny chaty, Rozkoukaná videa, složky Telegramu v pořadí uživatele, Archiv. */
+/**
+ * Záložky: Hledání, Všechny chaty, Rozkoukaná videa, složky Telegramu v pořadí uživatele, Archiv
+ * a Nastavení (ozubené kolečko na konci, jako profil a nastavení vpravo v horní navigaci Google TV).
+ */
 @Composable
 private fun FolderTabs(
     selected: ChatFolder,
@@ -239,12 +248,14 @@ private fun FolderTabs(
     val archive = stringResource(Res.string.chats_archive)
     val continueWatching = stringResource(Res.string.continue_watching_title)
     val searchLabel = stringResource(Res.string.tv_search_tab)
+    val settingsLabel = stringResource(Res.string.settings_title)
     val tabs = buildList {
         add(TabEntry(ListSection.Search, null, searchLabel, 0))
         add(TabEntry(ListSection.Chats, ChatFolder.Main, all, 0))
         if (showWatching) add(TabEntry(ListSection.ContinueWatching, null, continueWatching, 0))
         folders.folders.forEach { add(TabEntry(ListSection.Chats, ChatFolder.Custom(it.id), it.title, unread[it.id]?.chats ?: 0)) }
         add(TabEntry(ListSection.Chats, ChatFolder.Archive, archive, archiveUnread.chats))
+        add(TabEntry(ListSection.Settings, null, settingsLabel, 0))
     }
     val selectedIndex = tabs.indexOfFirst { it.section == section && (section != ListSection.Chats || it.folder == selected) }.coerceAtLeast(0)
     // Šipka nahoru ze seznamu jde na VYBRANOU záložku, ne na tu, která je nad zaostřeným řádkem
@@ -264,9 +275,9 @@ private fun FolderTabs(
                 onClick = choose,
                 modifier = if (index == selectedIndex) Modifier.focusRequester(selectedTab) else Modifier,
             ) {
-                if (tabSection == ListSection.Search) {
+                if (tabSection == ListSection.Search || tabSection == ListSection.Settings) {
                     Icon(
-                        painterResource(Res.drawable.search_24dp),
+                        painterResource(if (tabSection == ListSection.Search) Res.drawable.search_24dp else Res.drawable.settings_24dp),
                         contentDescription = title,
                         modifier = Modifier.padding(horizontal = 14.dp).height(TAB_HEIGHT).wrapContentHeight().size(20.dp),
                     )
