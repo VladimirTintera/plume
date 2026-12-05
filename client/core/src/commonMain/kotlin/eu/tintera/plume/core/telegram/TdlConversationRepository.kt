@@ -10,41 +10,19 @@ import dev.g000sha256.tdl.dto.ChatPhoto
 import dev.g000sha256.tdl.dto.InputChatPhotoStatic
 import dev.g000sha256.tdl.dto.InputChatPhotoAnimation
 import dev.g000sha256.tdl.dto.MessageSuggestProfilePhoto
-import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.conversation_send_failed_unknown
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.MessageLiveLocation
 import dev.g000sha256.tdl.dto.UnreadReaction
-import dev.g000sha256.tdl.dto.InputTextQuote
 import dev.g000sha256.tdl.dto.InputMessageReplyTo
-import dev.g000sha256.tdl.dto.TextEntityTypeBold
-import dev.g000sha256.tdl.dto.TextEntityTypeItalic
-import dev.g000sha256.tdl.dto.TextEntityTypeUnderline
-import dev.g000sha256.tdl.dto.TextEntityTypeStrikethrough
-import dev.g000sha256.tdl.dto.TextEntityTypeSpoiler
-import dev.g000sha256.tdl.dto.TextEntityTypeCustomEmoji
-import dev.g000sha256.tdl.dto.TextEntityType
-import dev.g000sha256.tdl.dto.TextEntityTypeCode
-import dev.g000sha256.tdl.dto.TextEntityTypePre
-import dev.g000sha256.tdl.dto.TextEntityTypeBlockQuote
-import dev.g000sha256.tdl.dto.TextEntityTypeExpandableBlockQuote
-import dev.g000sha256.tdl.dto.TextEntityTypePreCode
 import dev.g000sha256.tdl.dto.MessageRichMessage
 import dev.g000sha256.tdl.dto.RichMessage
 import dev.g000sha256.tdl.dto.MessageContent
 import dev.g000sha256.tdl.dto.MessagePoll
 import dev.g000sha256.tdl.dto.MessageChecklist
-import dev.g000sha256.tdl.dto.Checklist
-import dev.g000sha256.tdl.dto.InputChecklist
-import dev.g000sha256.tdl.dto.InputChecklistTask
 import dev.g000sha256.tdl.dto.InputMessageChecklist
 import dev.g000sha256.tdl.dto.MessageContact
 import dev.g000sha256.tdl.dto.ChatTypeSecret
-import dev.g000sha256.tdl.dto.MessageFileTypeUnknown
-import dev.g000sha256.tdl.dto.MessageFileTypeGroup
-import dev.g000sha256.tdl.dto.MessageFileTypePrivate
 import dev.g000sha256.tdl.dto.MessageChatHasProtectedContentDisableRequested
 import dev.g000sha256.tdl.dto.SecretChatStatePending
 import dev.g000sha256.tdl.dto.SecretChatStateClosed
@@ -55,17 +33,9 @@ import dev.g000sha256.tdl.dto.Usernames
 import dev.g000sha256.tdl.dto.OptionValueInteger
 import dev.g000sha256.tdl.dto.InputPollTypeRegular
 import dev.g000sha256.tdl.dto.InputPollTypeQuiz
-import dev.g000sha256.tdl.dto.InputPollMedia
-import dev.g000sha256.tdl.dto.InputPollMediaAnimation
-import dev.g000sha256.tdl.dto.InputPollMediaLink
-import dev.g000sha256.tdl.dto.InputPollMediaLocation
-import dev.g000sha256.tdl.dto.InputPollMediaSticker
-import dev.g000sha256.tdl.dto.InputPollMediaVenue
 import dev.g000sha256.tdl.dto.LiveLocation
 import dev.g000sha256.tdl.dto.Location
 import dev.g000sha256.tdl.dto.Venue
-import dev.g000sha256.tdl.dto.InputPollMediaPhoto
-import dev.g000sha256.tdl.dto.InputPollMediaVideo
 import dev.g000sha256.tdl.dto.InputPollOption
 import dev.g000sha256.tdl.dto.InputMessagePoll
 import dev.g000sha256.tdl.dto.MessagePhoto
@@ -75,46 +45,12 @@ import dev.g000sha256.tdl.dto.MessageDocument
 import dev.g000sha256.tdl.dto.MessageAudio
 import dev.g000sha256.tdl.dto.MessageVoiceNote
 import dev.g000sha256.tdl.dto.MessageWidget
-import dev.g000sha256.tdl.dto.MessagePaidMedia
-import dev.g000sha256.tdl.dto.ReplyMarkupShowKeyboard
-import dev.g000sha256.tdl.dto.ReplyMarkupForceReply
-import dev.g000sha256.tdl.dto.ReplyMarkupRemoveKeyboard
-import dev.g000sha256.tdl.dto.KeyboardButtonTypeText
-import dev.g000sha256.tdl.dto.KeyboardButtonTypeRequestPhoneNumber
-import dev.g000sha256.tdl.dto.KeyboardButtonTypeRequestLocation
-import dev.g000sha256.tdl.dto.KeyboardButtonTypeRequestPoll
-import dev.g000sha256.tdl.dto.KeyboardButtonTypeRequestUsers
-import dev.g000sha256.tdl.dto.KeyboardButtonTypeRequestChat
-import dev.g000sha256.tdl.dto.KeyboardButtonTypeWebApp
-import dev.g000sha256.tdl.dto.KeyboardButtonTypeRequestManagedBot
-import dev.g000sha256.tdl.dto.KeyboardButtonSource
-import dev.g000sha256.tdl.dto.TargetChatTypes
-import dev.g000sha256.tdl.dto.KeyboardButtonSourceMessage
-import dev.g000sha256.tdl.dto.KeyboardButtonSourceWebApp
-import dev.g000sha256.tdl.dto.ButtonStyle
 import dev.g000sha256.tdl.dto.InputMessageContact
 import dev.g000sha256.tdl.dto.Contact
 import dev.g000sha256.tdl.dto.ReplyMarkupInlineKeyboard
-import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeCallback
-import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeUrl
-import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeCopyText
-import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeUser
-import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeDisabled
-import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeWebApp
-import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeLoginUrl
 import dev.g000sha256.tdl.dto.LoginUrlInfoRequestConfirmation
 import dev.g000sha256.tdl.dto.LoginUrlInfoOpen
 import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeSwitchInline
-import dev.g000sha256.tdl.dto.TargetChatChosen
-import dev.g000sha256.tdl.dto.TargetChatCurrent
-import dev.g000sha256.tdl.dto.TargetChatInternalLink
-import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeBuy
-import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeCallbackGame
-import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeCallbackWithPassword
-import dev.g000sha256.tdl.dto.ButtonStylePrimary
-import dev.g000sha256.tdl.dto.ButtonStyleSuccess
-import dev.g000sha256.tdl.dto.ButtonStyleDanger
-import dev.g000sha256.tdl.dto.CallbackQueryPayloadData
 import dev.g000sha256.tdl.dto.ChatActionCancel
 import dev.g000sha256.tdl.dto.ChatActionTyping
 import dev.g000sha256.tdl.dto.ChatActionWatchingAnimations
@@ -128,17 +64,8 @@ import dev.g000sha256.tdl.dto.CanSendMessageToUserResultUserIsDeleted
 import dev.g000sha256.tdl.dto.CanSendMessageToUserResultUserRestrictsNewChats
 import dev.g000sha256.tdl.dto.ChatTypeSupergroup
 import dev.g000sha256.tdl.dto.Chat
-import dev.g000sha256.tdl.dto.ChatMemberStatus
-import dev.g000sha256.tdl.dto.ChatMemberStatusAdministrator
-import dev.g000sha256.tdl.dto.ChatMemberStatusBanned
-import dev.g000sha256.tdl.dto.ChatMemberStatusCreator
-import dev.g000sha256.tdl.dto.ChatMemberStatusLeft
-import dev.g000sha256.tdl.dto.ChatMemberStatusMember
-import dev.g000sha256.tdl.dto.ChatMemberStatusRestricted
-import dev.g000sha256.tdl.dto.ChatPermissions
 import dev.g000sha256.tdl.dto.DraftMessage
 import dev.g000sha256.tdl.dto.DraftMessageContentText
-import dev.g000sha256.tdl.dto.LinkPreviewOptions as TdlLinkPreviewOptions
 import dev.g000sha256.tdl.dto.TextEntityTypeTextUrl
 import dev.g000sha256.tdl.dto.TextEntityTypeUrl
 import dev.g000sha256.tdl.dto.FormattedText
@@ -170,7 +97,6 @@ import dev.g000sha256.tdl.dto.InputThumbnail
 import dev.g000sha256.tdl.dto.InputVideo
 import dev.g000sha256.tdl.dto.InputVideoNote
 import dev.g000sha256.tdl.dto.InputVoiceNote
-import dev.g000sha256.tdl.dto.InternalLinkTypeWebApp
 import dev.g000sha256.tdl.dto.Message
 import dev.g000sha256.tdl.dto.MessageInteractionInfo
 import dev.g000sha256.tdl.dto.MessageOrigin
@@ -178,9 +104,6 @@ import dev.g000sha256.tdl.dto.MessageOriginChannel
 import dev.g000sha256.tdl.dto.MessageOriginChat
 import dev.g000sha256.tdl.dto.MessageOriginHiddenUser
 import dev.g000sha256.tdl.dto.MessageOriginUser
-import dev.g000sha256.tdl.dto.MessageSelfDestructType
-import dev.g000sha256.tdl.dto.MessageSelfDestructTypeImmediately
-import dev.g000sha256.tdl.dto.MessageSelfDestructTypeTimer
 import dev.g000sha256.tdl.dto.MessageReadDateMyPrivacyRestricted
 import dev.g000sha256.tdl.dto.MessageReadDateRead
 import dev.g000sha256.tdl.dto.MessageReadDateTooOld
@@ -208,12 +131,9 @@ import dev.g000sha256.tdl.dto.ForumTopic as TdlForumTopic
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import dev.g000sha256.tdl.dto.MessageSender
 import dev.g000sha256.tdl.dto.MessageSenderChat
 import dev.g000sha256.tdl.dto.MessageSenderUser
-import dev.g000sha256.tdl.dto.MessageSendingState
 import dev.g000sha256.tdl.dto.MessageSendingStateFailed
-import dev.g000sha256.tdl.dto.MessageSendingStatePending
 import dev.g000sha256.tdl.dto.MessageSourceChatHistory
 import dev.g000sha256.tdl.dto.MessageSourceMessageThreadHistory
 import dev.g000sha256.tdl.dto.MessageThreadInfo
@@ -224,9 +144,6 @@ import dev.g000sha256.tdl.dto.MessageVenue
 import dev.g000sha256.tdl.dto.MessageLocation
 import dev.g000sha256.tdl.dto.MessageVideoNote
 import dev.g000sha256.tdl.dto.MessageSticker
-import dev.g000sha256.tdl.dto.ReactionType
-import dev.g000sha256.tdl.dto.ReactionTypeCustomEmoji
-import dev.g000sha256.tdl.dto.ReactionTypeEmoji
 import dev.g000sha256.tdl.dto.ReactionTypePaid
 import dev.g000sha256.tdl.dto.SearchMessagesFilter
 import dev.g000sha256.tdl.dto.SearchMessagesFilterAudio
@@ -265,7 +182,6 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.math.ceil
-import eu.tintera.plume.core.location.GeoPoint
 
 /**
  * Konverzace nad TDLib.
@@ -291,7 +207,12 @@ class TdlConversationRepository(
     private val directTopicId: Long? = null,
     /** Odkud vzít vlákno přímých zpráv — jméno odesílatele, koncept, nepřečtené. */
     private val directTopics: DirectTopicsRepository? = null,
-) : ConversationRepository {
+) : ConversationRepository,
+    PollActions by TdlPollActions(holder),
+    ModerationActions by TdlModerationActions(holder),
+    SponsoredContentActions by TdlSponsoredContentActions(holder),
+    ChatImportActions by TdlChatImportActions(holder),
+    BotActions by TdlBotActions(holder) {
 
     /**
      * Téma pro ODESLÁNÍ, koncept, „píše…" a zmínky; `null` = celý chat. Téma Uložených zpráv sem
@@ -521,7 +442,6 @@ class TdlConversationRepository(
             (message.topicId as? MessageTopicDirectMessages)?.directMessagesChatTopicId == directTopicId
         else -> true
     }
-
 
     private val logger = Logger.withTag("Conversation")
 
@@ -1027,73 +947,6 @@ class TdlConversationRepository(
         )
             .toResult()
             .map { }
-
-    override suspend fun senderModeration(chatId: Long, messageIds: List<Long>): Result<SenderModeration?> =
-        runCatching {
-            val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
-            // Smazat všechno od autora i nahlásit spam umí TDLib jen v supergroupě; v kanálu nikdo nepíše.
-            val type = chat.type as? ChatTypeSupergroup
-            if (type == null || type.isChannel || messageIds.isEmpty()) return@runCatching null
-            val messages = client.getMessages(chatId = chatId, messageIds = messageIds.toLongArray())
-                .toResult().getOrThrow().messages.filterNotNull()
-            if (messages.size != messageIds.size || messages.any { it.isOutgoing }) return@runCatching null
-            // Volby míří na JEDNOHO člověka; výběr zpráv od víc lidí je jen mazání.
-            val userId = messages.map { (it.senderId as? MessageSenderUser)?.userId }.distinct().singleOrNull()
-                ?: return@runCatching null
-            val user = client.getUser(userId = userId).toResult().getOrThrow()
-            val status = client.getChatMember(chatId = chatId, memberId = MessageSenderUser(userId = userId))
-                .toResult().getOrThrow().status
-            val spamReportable = messages.all { message ->
-                client.getMessageProperties(chatId = chatId, messageId = message.id).toResult().getOrNull()
-                    ?.canReportSupergroupSpam == true
-            }
-            val rights = senderModerationRights(
-                own = client.ownMemberStatus(chat),
-                target = TargetMember(
-                    role = status.role(),
-                    canBeEdited = (status as? ChatMemberStatusAdministrator)?.canBeEdited == true,
-                    isSelf = userId == client.getMe().toResult().getOrNull()?.id,
-                    isBot = user.type is UserTypeBot,
-                ),
-                spamReportable = spamReportable,
-            )
-            val name = listOf(user.firstName, user.lastName).filter { it.isNotBlank() }.joinToString(" ")
-            rights.takeIf { it.any && name.isNotBlank() }?.let { SenderModeration(userId = userId, name = name, rights = it) }
-        }
-
-    override suspend fun deleteAsModerator(
-        chatId: Long,
-        messageIds: List<Long>,
-        userId: Long,
-        choice: ModerationChoice,
-    ): Result<Unit> {
-        val sender = MessageSenderUser(userId = userId)
-        val failures = mutableListOf<Throwable>()
-        fun Result<*>.collect() = onFailure { failures += it }
-
-        if (choice.reportSpam) {
-            val supergroupId = (client.getChat(chatId = chatId).toResult().getOrNull()?.type as? ChatTypeSupergroup)?.supergroupId
-            if (supergroupId != null) {
-                client.reportSupergroupSpam(supergroupId = supergroupId, messageIds = messageIds.toLongArray()).toResult().collect()
-            }
-        }
-        if (choice.deleteReactions) {
-            // Ještě před vyhozením, dokud je autor členem: dokumentace neříká, jestli server
-            // maže reakce i někomu, kdo už ve skupině není.
-            client.deleteAllRecentMessageReactionsFromSender(chatId = chatId, senderId = sender).toResult().collect()
-        }
-        if (choice.ban) {
-            // Navždy a bez mazání: zprávy řeší krok níž podle toho, co si správce zaškrtl.
-            client.banChatMember(chatId = chatId, memberId = sender, bannedUntilDate = FOREVER, revokeMessages = false)
-                .toResult().collect()
-        }
-        if (choice.deleteAll) {
-            client.deleteChatMessagesBySender(chatId = chatId, senderId = sender).toResult().collect()
-        } else {
-            client.deleteMessages(chatId = chatId, messageIds = messageIds.toLongArray(), revoke = true).toResult().collect()
-        }
-        return failures.firstOrNull()?.let { Result.failure(it) } ?: Result.success(Unit)
-    }
 
     /**
      * Připnuté zprávy přes vyhledávání s filtrem, ne `getChatPinnedMessage` — to vrací jen nejnovější.
@@ -1855,76 +1708,6 @@ class TdlConversationRepository(
         ).toResult().map { sent -> sent.messages.filterNotNull().map { it.toChatMessage(isGroup) } }
     }
 
-    /**
-     * Příloha do ankety. Fotka a video se nahrávají podle cesty, jako u zprávy; GIF a samolepka
-     * jsou soubory, které server už má (`InputFileId`). Popisek příloha ankety nemá — „without
-     * caption" v dokumentaci TDLib.
-     */
-    private fun PollDraftMedia.toPollMedia(): InputPollMedia? = when (this) {
-        is PollDraftMedia.File -> when (val file = attachment) {
-            is OutgoingAttachment.Photo -> InputPollMediaPhoto(
-                photo = InputPhoto(
-                    photo = InputFileLocal(path = file.path),
-                    thumbnail = null,
-                    video = null,
-                    addedStickerFileIds = intArrayOf(),
-                    width = file.width,
-                    height = file.height,
-                ),
-            )
-            is OutgoingAttachment.Video -> InputPollMediaVideo(
-                video = InputVideo(
-                    video = InputFileLocal(path = file.path),
-                    thumbnail = file.thumbnail?.let {
-                        InputThumbnail(thumbnail = InputFileLocal(path = it.path), width = it.width, height = it.height)
-                    },
-                    cover = null,
-                    startTimestamp = 0,
-                    addedStickerFileIds = intArrayOf(),
-                    duration = file.durationSeconds,
-                    width = file.width,
-                    height = file.height,
-                    supportsStreaming = file.streamable,
-                ),
-            )
-            // Formulář soubor nenabízí; kdyby se sem dostal, anketa odejde bez něj.
-            is OutgoingAttachment.Document, is OutgoingAttachment.Audio -> null
-        }
-        is PollDraftMedia.Gif -> InputPollMediaAnimation(
-            animation = InputAnimation(
-                animation = InputFileId(id = animation.fileId),
-                thumbnail = null,
-                addedStickerFileIds = intArrayOf(),
-                duration = 0,
-                width = animation.width,
-                height = animation.height,
-            ),
-        )
-        is PollDraftMedia.Sticker -> InputPollMediaSticker(
-            sticker = InputSticker(
-                sticker = InputFileId(id = sticker.sendFileId),
-                thumbnail = null,
-                width = sticker.preview.width,
-                height = sticker.preview.height,
-            ),
-        )
-        is PollDraftMedia.Link -> InputPollMediaLink(url = url)
-        is PollDraftMedia.Location -> if (place.id.isEmpty() && place.title.isBlank()) {
-            InputPollMediaLocation(location = Location(latitude = place.latitude, longitude = place.longitude, horizontalAccuracy = 0.0))
-        } else {
-            InputPollMediaVenue(
-                venue = Venue(
-                    location = Location(latitude = place.latitude, longitude = place.longitude, horizontalAccuracy = 0.0),
-                    title = place.title,
-                    address = place.address,
-                    provider = place.provider,
-                    id = place.id,
-                    type = place.type,
-                ),
-            )
-        }
-    }
-
     private fun OutgoingAttachment.toInputContent(caption: FormattedText?): InputMessageContent {
         val file = InputFileLocal(path = path)
         if (mode == AttachmentMode.AsFile || this is OutgoingAttachment.Document) {
@@ -2118,34 +1901,6 @@ class TdlConversationRepository(
 
     override suspend fun listenToAudio(audioFileId: Int, durationSeconds: Int): Result<Unit> =
         client.listenToAudio(audioFileId = audioFileId, duration = durationSeconds).toResult().map { }
-
-    override suspend fun chatExportKind(head: String): Result<ChatExportKind?> =
-        client.getMessageFileType(messageFileHead = head).toResult().map { type ->
-            when (type) {
-                is MessageFileTypePrivate -> ChatExportKind.Private(type.name)
-                is MessageFileTypeGroup -> ChatExportKind.Group(type.title)
-                is MessageFileTypeUnknown -> null
-            }
-        }
-
-    override suspend fun importConfirmation(chatId: Long, kind: ChatExportKind): Result<String> = runCatching {
-        // Větu server vydá do každého chatu, kde smíme importovat, druh exportu ale nehlídá — ten
-        // odmítne až samotný import (IMPORT_PEER_TYPE_INVALID), tedy po potvrzení a nahrání.
-        val type = client.getChat(chatId = chatId).toResult().getOrThrow().type
-        val fits = when (kind) {
-            is ChatExportKind.Private -> type is ChatTypePrivate
-            is ChatExportKind.Group -> type is ChatTypeBasicGroup || (type is ChatTypeSupergroup && !type.isChannel)
-        }
-        check(fits) { "Export druhu $kind do chatu typu ${type::class.simpleName} nejde." }
-        client.getMessageImportConfirmationText(chatId = chatId).toResult().getOrThrow().text
-    }
-
-    override suspend fun importMessages(chatId: Long, messageFile: String, attachedFiles: List<String>): Result<Unit> =
-        client.importMessages(
-            chatId = chatId,
-            messageFile = InputFileLocal(path = messageFile),
-            attachedFiles = attachedFiles.map { InputFileLocal(path = it) }.toTypedArray(),
-        ).toResult().map { }
 
     override suspend fun answerProtectionDisableRequest(chatId: Long, messageId: Long, approve: Boolean): Result<Unit> =
         client.processChatHasProtectedContentDisableRequest(chatId = chatId, requestMessageId = messageId, approve = approve)
@@ -2350,23 +2105,6 @@ class TdlConversationRepository(
             }
             .onSuccess { cache[key] = it }
     }
-
-    override suspend fun inlineResults(
-        botUserId: Long,
-        chatId: Long,
-        query: String,
-        offset: String,
-        location: GeoPoint?,
-    ): Result<InlineResultsPage> =
-        client.getInlineQueryResults(
-            botUserId = botUserId,
-            chatId = chatId,
-            userLocation = location?.let { Location(latitude = it.latitude, longitude = it.longitude, horizontalAccuracy = 0.0) },
-            query = query,
-            offset = offset,
-        )
-            .toResult()
-            .map { it.toPage() }
 
     override suspend fun sendInlineResult(
         chatId: Long,
@@ -2874,7 +2612,6 @@ class TdlConversationRepository(
         return userId to (full?.supportsVideoCalls != false)
     }
 
-
     /** Protějšek soukromého nebo tajného chatu, když je to člověk (ne bot, ne vlastní účet); jinak `null`. */
     private suspend fun personUserId(chat: Chat): Long? {
         val userId = when (val type = chat.type) {
@@ -2902,27 +2639,6 @@ class TdlConversationRepository(
             quote = (reply?.quote ?: external?.quote)?.let { ReplyQuote(text = it.text.text, position = it.position) },
             replyFromChatId = external?.chatId,
             linkPreview = content?.linkPreviewOptions?.toDomain(),
-        )
-    }
-
-    override suspend fun botIntro(chatId: Long): Result<BotIntro?> = runCatching {
-        val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
-        val userId = (chat.type as? ChatTypePrivate)?.userId ?: return@runCatching null
-        val user = client.getUser(userId = userId).toResult().getOrThrow()
-        if (user.type !is UserTypeBot) return@runCatching null
-        val info = client.getUserFullInfo(userId = userId).toResult().getOrNull()?.botInfo
-        // Popis bot nastavuje jako holý text; odkazy, zmínky a příkazy v něm dohledá TDLib
-        // lokálně (`getTextEntities`), stejně jako u popisu skupiny v profilu.
-        val description = info?.description.orEmpty()
-        val entities = description.takeIf { it.isNotBlank() }
-            ?.let { client.getTextEntities(text = it).toResult().getOrNull()?.entities }
-            ?: emptyArray()
-        val body = FormattedText(text = description, entities = entities).toBody()
-        BotIntro(
-            description = body.text,
-            descriptionEntities = body.entities,
-            photo = info?.photo?.toIntroPicture(),
-            animation = info?.animation?.toMedia(),
         )
     }
 
@@ -2963,49 +2679,6 @@ class TdlConversationRepository(
             }
         }
     }
-
-    /**
-     * Tlačítko nabídky z plných údajů bota (po prvním dotazu lokální, jako příkazy).
-     *
-     * **Odkaz typu `t.me/bot/app` se otevírá jako odkaz** ([BotMenuApp.isLink]). TDLib u tlačítka
-     * předepisuje: když je adresa interní odkaz na mini aplikaci (`InternalLinkTypeWebApp`), musí
-     * se zpracovat jako ten odkaz (`getWebAppLinkUrl`), ne poslat do `openWebApp`.
-     */
-    override suspend fun botMenuApp(chatId: Long): Result<BotMenuApp?> = runCatching {
-        val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
-        val userId = (chat.type as? ChatTypePrivate)?.userId ?: return@runCatching null
-        val button = client.getUserFullInfo(userId = userId).toResult().getOrNull()?.botInfo?.menuButton
-            ?: return@runCatching null
-        if (button.url.isBlank() || button.text.isBlank()) return@runCatching null
-        val linkType = client.getInternalLinkType(link = button.url).toResult().getOrNull()
-        BotMenuApp(text = button.text, url = button.url, isLink = linkType is InternalLinkTypeWebApp)
-    }
-
-    override suspend fun shareUsersWithBot(
-        source: BotShareSource,
-        buttonId: Int,
-        userIds: List<Long>,
-        onlyCheck: Boolean,
-    ): Result<Unit> =
-        client.shareUsersWithBot(
-            source = source.toTdl(),
-            buttonId = buttonId,
-            sharedUserIds = userIds.toLongArray(),
-            onlyCheck = onlyCheck,
-        ).toResult().map { }
-
-    override suspend fun shareChatWithBot(
-        source: BotShareSource,
-        buttonId: Int,
-        sharedChatId: Long,
-        onlyCheck: Boolean,
-    ): Result<Unit> =
-        client.shareChatWithBot(
-            source = source.toTdl(),
-            buttonId = buttonId,
-            sharedChatId = sharedChatId,
-            onlyCheck = onlyCheck,
-        ).toResult().map { }
 
     /**
      * Bot, kterému má zpráva jít jako mizející, nebo `null` (běžná zpráva). Jen ve skupině:
@@ -3246,79 +2919,6 @@ class TdlConversationRepository(
             }
     }
 
-    override suspend fun reportSponsoredView(chatId: Long, messageId: Long): Result<Unit> =
-        // TDLib nemá pro sponzorované zprávy zvláštní funkci — jejich id se předává do
-        // `viewMessages` stejně jako u běžných.
-        client.viewMessages(
-            chatId = chatId,
-            messageIds = longArrayOf(messageId),
-            source = MessageSourceChatHistory(),
-            forceRead = false,
-        )
-            .toResult()
-            .map { }
-
-    override suspend fun videoAds(chatId: Long, messageId: Long): Result<VideoAds?> = runCatching {
-        val properties = client.getMessageProperties(chatId = chatId, messageId = messageId).toResult().getOrThrow()
-        if (!properties.canGetVideoAdvertisements) return@runCatching null
-        val result = client.getVideoMessageAdvertisements(chatId = chatId, messageId = messageId).toResult().getOrThrow()
-        val ads = result.advertisements.map { ad ->
-            VideoAd(
-                uniqueId = ad.uniqueId,
-                title = ad.title,
-                text = ad.text,
-                minDisplaySeconds = ad.minDisplayDuration,
-                maxDisplaySeconds = ad.maxDisplayDuration,
-                canBeReported = ad.canBeReported,
-                url = ad.sponsor.url,
-                photo = ad.sponsor.photo?.toMedia(),
-                sponsorInfo = ad.sponsor.info,
-                additionalInfo = ad.additionalInfo,
-            )
-        }
-        ads.takeIf { it.isNotEmpty() }?.let {
-            VideoAds(ads = it, startDelaySeconds = result.startDelay, betweenDelaySeconds = result.betweenDelay)
-        }
-    }
-
-    override suspend fun reportVideoAdView(uniqueId: Long): Result<Unit> =
-        client.viewVideoMessageAdvertisement(advertisementUniqueId = uniqueId).toResult().map { }
-
-    override suspend fun reportVideoAdClick(uniqueId: Long): Result<Unit> =
-        client.clickVideoMessageAdvertisement(advertisementUniqueId = uniqueId).toResult().map { }
-
-    override suspend fun reportVideoAd(uniqueId: Long, optionId: ReportOptionId?): Result<ReportStep> =
-        client.reportVideoMessageAdvertisement(advertisementUniqueId = uniqueId, optionId = optionId.tdlBytes)
-            .toResult()
-            .toReportStep { logger.w(it) { "Nahlášení reklamy ve videu $uniqueId selhalo." } }
-
-    override suspend fun reportSponsoredClick(
-        chatId: Long,
-        messageId: Long,
-        isMediaClick: Boolean,
-        fromFullscreen: Boolean,
-    ): Result<Unit> =
-        client.clickChatSponsoredMessage(
-            chatId = chatId,
-            messageId = messageId,
-            isMediaClick = isMediaClick,
-            fromFullscreen = fromFullscreen,
-        )
-            .toResult()
-            .map { }
-
-    override suspend fun reportViewMetrics(chatId: Long, metrics: MessageViewMetrics): Result<Unit> =
-        client.sendMessageViewMetrics(
-            chatId = chatId,
-            messageId = metrics.messageId,
-            timeInViewMs = metrics.timeInViewMs,
-            activeTimeInViewMs = metrics.activeTimeInViewMs,
-            heightToViewportRatioPerMille = metrics.heightToViewportRatioPerMille,
-            seenRangeRatioPerMille = metrics.seenRangeRatioPerMille,
-        )
-            .toResult()
-            .map { }
-
     override fun pendingMessages(chatId: Long): Flow<PendingBotMessage> =
         holder.updates { pendingMessageUpdates }
             // V tématu jen jeho odpovědi; mimo téma všechny — chat s botem bez témat má 0.
@@ -3334,11 +2934,6 @@ class TdlConversationRepository(
                     keepOnStop = update.keepOnStop,
                 )
             }
-
-    override suspend fun reportSponsored(chatId: Long, messageId: Long, optionId: ReportOptionId?): Result<ReportStep> =
-        client.reportChatSponsoredMessage(chatId = chatId, messageId = messageId, optionId = optionId.tdlBytes)
-            .toResult()
-            .toReportStep { logger.w(it) { "Nahlášení sponzorované zprávy $messageId selhalo." } }
 
     override fun stoppedPendingMessages(chatId: Long): Flow<Long> =
         holder.updates { stopMessageDraftUpdates }
@@ -3665,27 +3260,6 @@ class TdlConversationRepository(
         return ExternalReply(quote = quote, target = null)
     }
 
-    override fun replyMarkup(chatId: Long): Flow<ChatReplyMarkup?> = flow {
-        val updates = holder.updates { chatReplyMarkupUpdates }
-            .filter { it.chatId == chatId }
-            .map { it.replyMarkupMessage?.toChatReplyMarkup() }
-        // Odběr napřed, pak první čtení — změna mezi nimi by se jinak ztratila.
-        emitAll(
-            updates.onStart {
-                val chat = client.getChat(chatId = chatId).toResult().getOrNull()
-                val messageId = chat?.replyMarkupMessageId?.takeIf { it != 0L }
-                emit(
-                    messageId?.let {
-                        client.getMessage(chatId = chatId, messageId = it).toResult().getOrNull()?.toChatReplyMarkup()
-                    },
-                )
-            },
-        )
-    }
-
-    override suspend fun dismissReplyMarkup(chatId: Long, messageId: Long): Result<Unit> =
-        client.deleteChatReplyMarkup(chatId = chatId, messageId = messageId).toResult().map { }
-
     override suspend fun sendKeyboardText(chatId: Long, text: String, replyToMessageId: Long?): Result<ChatMessage> {
         val replyTo = replyInput(chatId, replyToMessageId, quote = null)
         val content = InputMessageText(
@@ -3768,11 +3342,6 @@ class TdlConversationRepository(
         ).toResult().getOrThrow().toChatMessage(isGroup(chatId))
     }
 
-    override suspend fun vote(chatId: Long, messageId: Long, answerIndexes: List<Int>): Result<Unit> =
-        client.setPollAnswer(chatId = chatId, messageId = messageId, optionIds = answerIndexes.toIntArray())
-            .toResult()
-            .map { }
-
     override suspend fun sendPoll(
         chatId: Long,
         poll: PollDraft,
@@ -3833,20 +3402,6 @@ class TdlConversationRepository(
         ).toResult().getOrThrow().toChatMessage(isGroup(chatId))
     }
 
-    override suspend fun pollLimits(): PollLimits {
-        suspend fun option(name: String) =
-            (client.getOption(name = name).toResult().getOrNull() as? OptionValueInteger)?.value?.toInt()
-        val limits = PollLimits(
-            maxAnswers = option("poll_answer_count_max")?.takeIf { it >= MIN_POLL_ANSWERS }
-                ?: DEFAULT_POLL_ANSWER_COUNT_MAX,
-            maxOpenPeriodSeconds = option("poll_open_period_max")?.coerceAtLeast(0) ?: 0,
-            maxDescription = option("message_caption_length_max")?.takeIf { it > 0 } ?: DEFAULT_POLL_DESCRIPTION_MAX,
-            maxCountries = option("poll_country_count_max")?.coerceAtLeast(0) ?: 0,
-        )
-        logger.d { "Meze ankety od serveru: $limits" }
-        return limits
-    }
-
     /**
      * Smí uživatel odpověď smazat? `getPollOptionProperties` je offline dotaz, takže se ptá
      * u každé odpovědi otevřené ankety při převodu zprávy. Odpověď bez id (server ho ještě
@@ -3860,38 +3415,6 @@ class TdlConversationRepository(
     override suspend fun deleteGift(receivedGiftId: String): Result<Unit> =
         client.deleteGift(businessConnectionId = "", receivedGiftId = receivedGiftId).toResult().map { }
             .onFailure { logger.w(it) { "Dárek $receivedGiftId se nepodařilo smazat." } }
-
-    override suspend fun deletePollOption(chatId: Long, messageId: Long, optionId: String): Result<Unit> =
-        client.deletePollOption(chatId = chatId, messageId = messageId, optionId = optionId).toResult().map { }
-
-    override suspend fun stopPoll(chatId: Long, messageId: Long): Result<Unit> =
-        client.stopPoll(chatId = chatId, messageId = messageId, replyMarkup = null).toResult().map { }
-
-    override suspend fun addPollOption(chatId: Long, messageId: Long, text: String, media: PollDraftMedia?): Result<Unit> =
-        client.addPollOption(
-            chatId = chatId,
-            messageId = messageId,
-            option = InputPollOption(text = FormattedText(text = text, entities = emptyArray()), media = media?.toPollMedia()),
-        ).toResult().map { }
-
-    override suspend fun markChecklistTasks(chatId: Long, messageId: Long, done: List<Int>, notDone: List<Int>): Result<Unit> =
-        client.markChecklistTasksAsDone(
-            chatId = chatId,
-            messageId = messageId,
-            markedAsDoneTaskIds = done.toIntArray(),
-            markedAsNotDoneTaskIds = notDone.toIntArray(),
-        ).toResult().map { }
-
-    override suspend fun addChecklistTasks(chatId: Long, messageId: Long, tasks: List<String>): Result<Unit> = runCatching {
-        // Id nového úkolu volí klient a musí být v seznamu jedinečné; bere se za nejvyšším.
-        val message = client.getMessage(chatId = chatId, messageId = messageId).toResult().getOrThrow()
-        val existing = (message.content as? MessageChecklist)?.list?.tasks?.maxOfOrNull { it.id } ?: 0
-        client.addChecklistTasks(
-            chatId = chatId,
-            messageId = messageId,
-            tasks = tasks.mapIndexed { index, text -> checklistTask(existing + index + 1, text) }.toTypedArray(),
-        ).toResult().getOrThrow()
-    }
 
     override suspend fun sendChecklist(
         chatId: Long,
@@ -3908,51 +3431,6 @@ class TdlConversationRepository(
             replyMarkup = null,
             inputMessageContent = InputMessageChecklist(checklist = checklist.toInput()),
         ).toResult().getOrThrow().toChatMessage(isGroup(chatId))
-    }
-
-    override suspend fun editChecklist(chatId: Long, messageId: Long, checklist: ChecklistDraft): Result<Unit> = runCatching {
-        // Formulář nese jen holý text. Co uživatel nezměnil, si podrží formátování ze zprávy —
-        // úprava jednoho úkolu nesmí potichu smazat tučné písmo u ostatních.
-        val current = (client.getMessage(chatId = chatId, messageId = messageId).toResult().getOrNull()?.content as? MessageChecklist)?.list
-        client.editMessageChecklist(
-            chatId = chatId,
-            messageId = messageId,
-            replyMarkup = null,
-            checklist = checklist.toInput(current),
-        ).toResult().getOrThrow()
-    }
-
-    /**
-     * Id úkolů volí klient: kladná a v seznamu jedinečná ([resolvedTaskIds]). Text, který se
-     * oproti [current] nezměnil, jde i s jeho entitami.
-     */
-    private fun ChecklistDraft.toInput(current: Checklist? = null): InputChecklist {
-        val ids = resolvedTaskIds()
-        val currentTasks = current?.tasks?.associateBy { it.id }.orEmpty()
-        return InputChecklist(
-            title = current?.title?.takeIf { it.text == title } ?: FormattedText(text = title, entities = emptyArray()),
-            tasks = tasks.mapIndexed { index, text ->
-                val kept = currentTasks[ids[index]]?.text?.takeIf { it.text == text }
-                if (kept != null) InputChecklistTask(id = ids[index], text = kept) else checklistTask(ids[index], text)
-            }.toTypedArray(),
-            othersCanAddTasks = othersCanAddTasks,
-            othersCanMarkTasksAsDone = othersCanMarkTasksAsDone,
-        )
-    }
-
-    private fun checklistTask(id: Int, text: String) =
-        InputChecklistTask(id = id, text = FormattedText(text = text, entities = emptyArray()))
-
-    override suspend fun checklistLimits(): ChecklistLimits {
-        suspend fun option(name: String) =
-            (client.getOption(name = name).toResult().getOrNull() as? OptionValueInteger)?.value?.toInt()?.takeIf { it > 0 }
-        val limits = ChecklistLimits(
-            maxTitle = option("checklist_title_length_max") ?: DEFAULT_CHECKLIST_TITLE_MAX,
-            maxTasks = option("checklist_task_count_max") ?: DEFAULT_CHECKLIST_TASK_COUNT_MAX,
-            maxTaskText = option("checklist_task_text_length_max") ?: DEFAULT_CHECKLIST_TASK_TEXT_MAX,
-        )
-        logger.d { "Meze seznamu úkolů od serveru: $limits" }
-        return limits
     }
 
     override suspend fun pollVoters(
@@ -3992,34 +3470,6 @@ class TdlConversationRepository(
             )
         }
     }.onFailure { logger.w(it) { "Přihlášení z tlačítka ve zprávě $messageId nejde zjistit." } }
-
-    override suspend fun loginUrl(chatId: Long, messageId: Long, buttonId: Long, allowWriteAccess: Boolean): Result<String> =
-        client.getLoginUrl(chatId = chatId, messageId = messageId, buttonId = buttonId, allowWriteAccess = allowWriteAccess)
-            .toResult()
-            .map { it.url }
-            .onFailure { logger.w(it) { "Přihlašovací adresu z tlačítka ve zprávě $messageId nejde získat." } }
-
-    override suspend fun pressBotButton(
-        chatId: Long,
-        messageId: Long,
-        row: Int,
-        column: Int,
-        text: String,
-    ): Result<BotAnswer> = runCatching {
-        val message = client.getMessage(chatId = chatId, messageId = messageId).toResult().getOrThrow()
-        val button = (message.replyMarkup as? ReplyMarkupInlineKeyboard)
-            ?.rows?.getOrNull(row)?.getOrNull(column)
-            ?.takeIf { it.text == text }
-            ?: error("Tlačítko se mezitím změnilo.")
-        val data = (button.type as? InlineKeyboardButtonTypeCallback)?.data
-            ?: error("Tlačítko nemá zpětné volání.")
-        val answer = client.getCallbackQueryAnswer(
-            chatId = chatId,
-            messageId = messageId,
-            payload = CallbackQueryPayloadData(data = data),
-        ).toResult().getOrThrow()
-        BotAnswer(text = answer.text.trim(), alert = answer.showAlert, url = answer.url.trim())
-    }
 
     /**
      * Původ přeposlané zprávy. Jméno jde z keše odesílatelů ([resolveSender]) — v kanálu, kam
@@ -4337,19 +3787,6 @@ class TdlConversationRepository(
         return Result.success(details)
     }
 
-    override suspend fun reactionModeration(chatId: Long, messageId: Long): ReactionModeration =
-        client.getMessageProperties(chatId = chatId, messageId = messageId).toResult().getOrNull()
-            ?.let { ReactionModeration(canDelete = it.canDeleteReactions, canReport = it.canReportReactions) }
-            ?: ReactionModeration()
-
-    override suspend fun deleteReactionsFrom(chatId: Long, messageId: Long, senderId: Long): Result<Unit> =
-        client.deleteMessageReactionsFromSender(chatId = chatId, messageId = messageId, senderId = senderId.toMessageSender())
-            .toResult().map { }
-
-    override suspend fun reportReactionsFrom(chatId: Long, messageId: Long, senderId: Long): Result<Unit> =
-        client.reportMessageReactions(chatId = chatId, messageId = messageId, senderId = senderId.toMessageSender())
-            .toResult().map { }
-
     override suspend fun sender(senderId: Long): Result<SenderInfo> =
         resolveSender(senderId)?.let { Result.success(it) }
             ?: Result.failure(IllegalStateException("Odesílatel $senderId není známý"))
@@ -4498,119 +3935,6 @@ class TdlConversationRepository(
 /** Kolik emoji nabídnout na řádek ve výběru reakcí. */
 private const val REACTION_ROW_SIZE = 8
 
-/**
- * Do kolika reakcí se ještě vyplatí zjišťovat, kdo je poslal.
- *
- * Musí sedět se stropem, který používá UI pro zobrazení avatarů — kdyby byl tenhle nižší,
- * UI by chtělo avatary, které nikdo nenačetl.
- */
-
-/** `MessageSender` je buď uživatel, nebo chat; pro naše účely stačí číselné id. */
-/**
- * Texty úkolů ze zprávy se seznamem podle id, jen z lokální databáze (`getMessageLocally`):
- * servisní věta se skládá při převodu každé zprávy a kvůli ní se nemá čekat na server. Když
- * seznam lokálně není, věta úkol jen spočítá.
- */
-internal suspend fun TdlClient.checklistTaskTexts(chatId: Long, messageId: Long): Map<Int, String>? =
-    (getMessageLocally(chatId = chatId, messageId = messageId).toResult().getOrNull()?.content as? MessageChecklist)
-        ?.list?.tasks?.associate { it.id to it.text.text }
-
-internal fun MessageSender.plainId(): Long = when (this) {
-    is MessageSenderUser -> userId
-    is MessageSenderChat -> chatId
-}
-
-/**
- * Převod stavu odeslání.
- *
- * `null` znamená, že zpráva je na serveru — TDLib pole vyplňuje jen dokud je rozepsaná
- * nebo selhala.
- */
-/**
- * Proč zpráva neodešla. `needAnotherSender` a `needDropReply` opakování nebrání — TDLib při
- * něm sám vezme výchozího odesílatele, resp. zahodí odpověď (`MessagesManager::resend_messages`).
- */
-internal fun MessageSendingStateFailed.toSendFailure(): SendFailure = SendFailure(
-    canRetry = canRetry && !needAnotherReplyQuote && requiredPaidMessageStarCount == 0L,
-    reason = errorText(error.message, Res.string.conversation_send_failed_unknown),
-)
-
-internal fun MessageSendingState?.toSendState(): SendState = when (this) {
-    is MessageSendingStatePending -> SendState.Sending
-    is MessageSendingStateFailed -> SendState.Failed
-    else -> SendState.Sent
-}
-
-/**
- * Citace úryvku pro TDLib: kde úryvek v původním textu doopravdy začíná a jeho formátování.
- *
- * [ReplyQuote.position] je jen odhad (dohledává se kolem něj, pak kdekoli); úryvek, který
- * v textu není, vrátí `null` — server by ho odmítl a odpověď bez citace je lepší než žádná.
- *
- * **Formátování se MUSÍ přenést.** TDLib: „Only Bold, Italic, Underline, Strikethrough, Spoiler,
- * and CustomEmoji entities are allowed to be kept and must be kept in the quote." Entity se
- * proto oříznou na úryvek a posunou na jeho začátek; ostatní druhy (odkazy, zmínky, kód…)
- * odpadnou.
- */
-internal fun quoteInput(original: FormattedText, quote: ReplyQuote): InputTextQuote? {
-    if (quote.text.isEmpty()) return null
-    val start = original.text.indexOf(quote.text, startIndex = quote.position.coerceAtLeast(0))
-        .takeIf { it >= 0 }
-        ?: original.text.indexOf(quote.text).takeIf { it >= 0 }
-        ?: return null
-    val end = start + quote.text.length
-    val entities = original.entities.mapNotNull { entity ->
-        val kept = when (entity.type) {
-            is TextEntityTypeBold, is TextEntityTypeItalic, is TextEntityTypeUnderline,
-            is TextEntityTypeStrikethrough, is TextEntityTypeSpoiler, is TextEntityTypeCustomEmoji,
-            -> true
-            else -> false
-        }
-        val from = maxOf(entity.offset, start)
-        val to = minOf(entity.offset + entity.length, end)
-        if (!kept || from >= to) null else TextEntity(offset = from - start, length = to - from, type = entity.type)
-    }
-    // Citace z běžného textu, ne z článku (`richTexts` jen pro zprávy s bohatým obsahem).
-    return InputTextQuote(
-        text = FormattedText(text = quote.text, entities = entities.toTypedArray()),
-        richTexts = emptyArray(),
-        position = start,
-    )
-}
-
-/**
- * Text zprávy, ze kterého jde citovat, i s formátováním — text nebo popisek přílohy. U druhů bez
- * vlastního textu `null`: nabídka tam citaci nenabídne, protože kopie nemá co označit.
- */
-internal fun MessageContent.quotableText(): FormattedText? = when (this) {
-    is MessageText -> text
-    is MessagePhoto -> caption
-    is MessageVideo -> caption
-    is MessageAnimation -> caption
-    is MessageDocument -> caption
-    is MessageAudio -> caption
-    is MessageVoiceNote -> caption
-    is MessagePaidMedia -> caption
-    is MessageWidget -> caption
-    else -> null
-}
-
-/**
- * Médium sponzorované zprávy: fotka, video, nebo GIF — jiná média specifikace reklam nezná.
- * Video s přepočítanými kvalitami jako u běžné zprávy, přehrává se v prohlížeči.
- */
-internal fun MessageContent.sponsoredMedia(): MessageMedia? = when (this) {
-    is MessagePhoto -> photo.toMedia(hasSpoiler = hasSpoiler)
-    is MessageVideo -> video.toMedia(hasSpoiler = hasSpoiler).copy(alternatives = alternativeVideos.toQualities())
-    is MessageAnimation -> animation.toMedia().copy(hasSpoiler = hasSpoiler)
-    else -> null
-}
-
-private fun SelfDestructType.toTdl(): MessageSelfDestructType = when (this) {
-    is SelfDestructType.Immediately -> MessageSelfDestructTypeImmediately()
-    is SelfDestructType.Timer -> MessageSelfDestructTypeTimer(seconds)
-}
-
 /** Připnutých zpráv na jeden dotaz. Víc TDLib nedovolí. */
 private const val PINNED_PAGE_SIZE = 100
 
@@ -4649,67 +3973,6 @@ private const val MENTION_LIMIT = 20
 /** Strop stránek připnutých zpráv. Pět set připnutých v jednom chatu je víc než dost. */
 private const val MAX_PINNED_PAGES = 5
 
-/** Práva na druhy obsahu z `ChatPermissions`. Bere se jen to, co aplikace umí poslat. */
-private fun ChatPermissions.toContentAccess(): ContentAccess = ContentAccess(
-    photos = canSendPhotos,
-    videos = canSendVideos,
-    documents = canSendDocuments,
-    audios = canSendAudios,
-    voiceNotes = canSendVoiceNotes,
-    videoNotes = canSendVideoNotes,
-    stickers = canSendOtherMessages,
-    polls = canSendPolls,
-    // „True, if the user can send polls and checklists" — jedno právo pro obojí.
-    checklists = canSendPolls,
-)
-
-/**
- * Vlastní postavení ve skupině nebo kanálu; `null` v soukromém chatu i tam, kde ho zjistit nejde.
- * Oba dotazy jsou lokální — TDLib skupinu zná, když zná chat.
- */
-internal suspend fun TdlClient.ownMemberStatus(chat: Chat): OwnMemberStatus? = when (val type = chat.type) {
-    is ChatTypeSupergroup -> getSupergroup(supergroupId = type.supergroupId).toResult().getOrNull()?.status?.toOwn()
-    // Převedená skupina (`isActive == false`) žije dál jako supergroup; do té staré se nepíše.
-    is ChatTypeBasicGroup -> getBasicGroup(basicGroupId = type.basicGroupId).toResult().getOrNull()
-        ?.let { group -> if (group.isActive) group.status.toOwn() else OwnMemberStatus.Left }
-    else -> null
-}
-
-/** Je uživatel členem (i omezený nebo vlastník, který ze skupiny neodešel)? */
-internal fun OwnMemberStatus?.isMember(): Boolean = when (this) {
-    is OwnMemberStatus.Creator -> isMember
-    is OwnMemberStatus.Admin, OwnMemberStatus.Member -> true
-    is OwnMemberStatus.Restricted -> isMember
-    OwnMemberStatus.Left, OwnMemberStatus.Banned, null -> false
-}
-
-/** Postavení uživatele ve skupině; `when` bez `else`, takže nový stav v TDLib rozbije překlad. */
-private fun ChatMemberStatus.toOwn(): OwnMemberStatus = when (this) {
-    is ChatMemberStatusCreator -> OwnMemberStatus.Creator(isMember = isMember)
-    is ChatMemberStatusAdministrator -> OwnMemberStatus.Admin(
-        canPostMessages = rights.canPostMessages,
-        canChangeInfo = rights.canChangeInfo,
-        canRestrictMembers = rights.canRestrictMembers,
-        canPromoteMembers = rights.canPromoteMembers,
-        canManageTags = rights.canManageTags,
-        canInviteUsers = rights.canInviteUsers,
-        canManageTopics = rights.canManageTopics,
-        canDeleteMessages = rights.canDeleteMessages,
-        canSendWelcomeMessages = rights.canSendWelcomeMessages,
-    )
-    is ChatMemberStatusMember -> OwnMemberStatus.Member
-    is ChatMemberStatusRestricted -> OwnMemberStatus.Restricted(
-        isMember = isMember,
-        canSendMessages = permissions.canSendBasicMessages,
-        content = permissions.toContentAccess(),
-        canChangeInfo = permissions.canChangeInfo,
-        canInviteUsers = permissions.canInviteUsers,
-        canCreateTopics = permissions.canCreateTopics,
-    )
-    is ChatMemberStatusLeft -> OwnMemberStatus.Left
-    is ChatMemberStatusBanned -> OwnMemberStatus.Banned
-}
-
 /** Zpráv na stránku sdíleného obsahu. Mřížka jich na obrazovku vezme pár desítek. */
 /** Kolik řídkých pozic chtít; víc server nevydá (`getChatSparseMessagePositions`: 50–2000). */
 private const val SPARSE_POSITIONS_LIMIT = 2000
@@ -4718,9 +3981,6 @@ private const val SHARED_MEDIA_PAGE = 50
 
 /** Kolik hlasujících se načte naráz; víc TDLib nevydá (strop je 50). */
 private const val POLL_VOTERS_PAGE = 50
-
-/** Když server strop počtu odpovědí nepošle; dlouho platná hodnota Telegramu. */
-private const val DEFAULT_POLL_ANSWER_COUNT_MAX = 10
 
 /** Filtr `searchChatMessages` pro druh sdíleného obsahu. */
 private fun SharedMediaKind.toFilter(): SearchMessagesFilter = when (this) {
@@ -4763,189 +4023,6 @@ private val CLIENT_ERRORS = 400..499
 
 /** Jak dlouho smí převod zprávy čekat na sdílený příběh ze serveru. */
 private val STORY_FETCH_TIMEOUT = 3.seconds
-
-/**
- * Volba náhledu odkazu v podobě pro TDLib; výchozí volba je `null` (rozhoduje server).
- * Vynucená velikost bez [LinkPreviewOptions.url] se odešle taky, TDLib ji pak jen ignoruje.
- */
-private fun LinkPreviewOptions.toTdl(): TdlLinkPreviewOptions? =
-    takeUnless { it.isDefault }?.let {
-        TdlLinkPreviewOptions(
-            isDisabled = disabled,
-            url = url.orEmpty(),
-            forceSmallMedia = largeMedia == false,
-            forceLargeMedia = largeMedia == true,
-            showAboveText = aboveText,
-        )
-    }
-
-/**
- * Volba uložená v konceptu zpátky v doménové podobě. Adresa vybraného odkazu se přenáší taky;
- * jestli v textu pořád stojí, ověří až první náhled ([LinkPreviewOptions.url]).
- */
-internal fun TdlLinkPreviewOptions.toDomain(): LinkPreviewOptions? =
-    LinkPreviewOptions(
-        disabled = isDisabled,
-        url = url.takeIf { it.isNotEmpty() },
-        largeMedia = when {
-            forceLargeMedia -> true
-            forceSmallMedia -> false
-            else -> null
-        },
-        aboveText = showAboveText,
-    ).takeUnless { it.isDefault }
-
-/**
- * Inline klávesnice bota. Prázdné řádky se zahazují — v klávesnici by po nich zbyla mezera.
- *
- * `when` nad druhem tlačítka je bez `else`: nový druh v novější TDLib má rozbít překlad, ne se
- * tiše nakreslit jako něco jiného.
- */
-private fun ReplyMarkupInlineKeyboard.toBotKeyboard(inlineBot: String?): BotKeyboard? {
-    val rows = rows.map { row ->
-        row.filterNotNull().map { button ->
-            BotButton(
-                text = button.text,
-                kind = when (val type = button.type) {
-                    is InlineKeyboardButtonTypeCallback -> BotButtonKind.Callback
-                    is InlineKeyboardButtonTypeUrl -> BotButtonKind.Url(type.url)
-                    is InlineKeyboardButtonTypeCopyText -> BotButtonKind.CopyText(type.text)
-                    is InlineKeyboardButtonTypeUser -> BotButtonKind.User(type.userId)
-                    is InlineKeyboardButtonTypeDisabled -> BotButtonKind.Disabled
-                    is InlineKeyboardButtonTypeWebApp -> BotButtonKind.WebApp(type.url)
-                    is InlineKeyboardButtonTypeLoginUrl -> BotButtonKind.LoginUrl(type.url, type.id)
-                    is InlineKeyboardButtonTypeSwitchInline -> type.toSwitchInline(inlineBot)
-                        ?: BotButtonKind.Unsupported(UnsupportedBotButton.SwitchInline)
-                    is InlineKeyboardButtonTypeBuy -> BotButtonKind.Unsupported(UnsupportedBotButton.Buy)
-                    is InlineKeyboardButtonTypeCallbackGame -> BotButtonKind.Unsupported(UnsupportedBotButton.Game)
-                    is InlineKeyboardButtonTypeCallbackWithPassword -> BotButtonKind.Unsupported(UnsupportedBotButton.Password)
-                },
-                style = button.style.toBotButtonStyle(),
-                // Nula = tlačítko ikonu nemá.
-                iconCustomEmojiId = button.iconCustomEmojiId.takeIf { it != 0L },
-            )
-        }
-    }.filter { it.isNotEmpty() }
-    return BotKeyboard(rows).takeIf { rows.isNotEmpty() }
-}
-
-/**
- * Tlačítko s inline dotazem. `null` = Plume ho neumí: bot bez jména (dotaz by nešlo napsat)
- * a cíl daný odkazem (`TargetChatInternalLink`), který by chtěl odkaz nejdřív otevřít.
- */
-private fun InlineKeyboardButtonTypeSwitchInline.toSwitchInline(bot: String?): BotButtonKind.SwitchInline? {
-    bot ?: return null
-    val target = when (val chat = targetChat) {
-        is TargetChatCurrent -> SwitchInlineTarget.Current
-        is TargetChatChosen -> chat.types.toChosen()
-        is TargetChatInternalLink -> return null
-    }
-    return BotButtonKind.SwitchInline(bot = bot, query = query, target = target)
-}
-
-/**
- * Vlastní klávesnice nebo vynucená odpověď ze zprávy bota. Inline klávesnice sem nepatří (ta je
- * u zprávy, viz [toBotKeyboard]) a „odebrat klávesnici" znamená žádnou.
- */
-private fun Message.toChatReplyMarkup(): ChatReplyMarkup? = when (val markup = replyMarkup) {
-    is ReplyMarkupShowKeyboard -> {
-        val rows = markup.rows.map { row ->
-            row.filterNotNull().map { button ->
-                ReplyKeyboardButton(
-                    text = button.text,
-                    kind = when (val type = button.type) {
-                        is KeyboardButtonTypeText -> ReplyKeyboardButtonKind.Text
-                        is KeyboardButtonTypeRequestPhoneNumber -> ReplyKeyboardButtonKind.PhoneNumber
-                        is KeyboardButtonTypeRequestLocation -> ReplyKeyboardButtonKind.Location
-                        is KeyboardButtonTypeRequestPoll -> ReplyKeyboardButtonKind.Poll(
-                            when {
-                                type.forceQuiz -> PollComposerMode.QuizOnly
-                                type.forceRegular -> PollComposerMode.RegularOnly
-                                else -> PollComposerMode.Any
-                            },
-                        )
-                        is KeyboardButtonTypeRequestUsers -> ReplyKeyboardButtonKind.Users(type.toBotUsersRequest())
-                        is KeyboardButtonTypeRequestChat -> ReplyKeyboardButtonKind.Chat(type.toBotChatRequest())
-                        is KeyboardButtonTypeWebApp -> ReplyKeyboardButtonKind.WebApp(type.url)
-                        is KeyboardButtonTypeRequestManagedBot -> ReplyKeyboardButtonKind.Unsupported(UnsupportedKeyboardButton.ManagedBot)
-                    },
-                    style = button.style.toBotButtonStyle(),
-                    iconCustomEmojiId = button.iconCustomEmojiId.takeIf { it != 0L },
-                )
-            }
-        }.filter { it.isNotEmpty() }
-        if (rows.isEmpty()) {
-            null
-        } else {
-            ChatReplyMarkup.Keyboard(
-                messageId = id,
-                placeholder = markup.inputFieldPlaceholder.trim(),
-                rows = rows,
-                oneTime = markup.oneTime,
-            )
-        }
-    }
-    is ReplyMarkupForceReply -> ChatReplyMarkup.ForceReply(messageId = id, placeholder = markup.inputFieldPlaceholder.trim())
-    is ReplyMarkupRemoveKeyboard, is ReplyMarkupInlineKeyboard, null -> null
-}
-
-private fun ButtonStyle?.toBotButtonStyle(): BotButtonStyle = when (this) {
-    is ButtonStylePrimary -> BotButtonStyle.Primary
-    is ButtonStyleSuccess -> BotButtonStyle.Success
-    is ButtonStyleDanger -> BotButtonStyle.Danger
-    else -> BotButtonStyle.Default
-}
-
-/**
- * Klíč reakce (viz [customEmojiReaction]). Placená reakce (hvězdičky) klíč nemá — neumíme ji
- * ukázat ani dát, a `when` bez `else` zařídí, že nový druh reakce v novější TDLib rozbije
- * překlad, místo aby tiše zmizel.
- */
-internal fun ReactionType.toReactionKey(): String? = when (this) {
-    is ReactionTypeEmoji -> emoji
-    is ReactionTypeCustomEmoji -> customEmojiReaction(customEmojiId)
-    is ReactionTypePaid -> null
-}
-
-internal fun String.toReactionType(): ReactionType =
-    customEmojiIdOf(this)?.let { ReactionTypeCustomEmoji(customEmojiId = it) } ?: ReactionTypeEmoji(emoji = this)
-
-/** Stojí popisek téhle přílohy nad médiem? Jen fotka, video, GIF a placené médium to umí. */
-internal fun MessageContent?.showsCaptionAboveMedia(): Boolean = when (this) {
-    is MessagePhoto -> showCaptionAboveMedia
-    is MessageVideo -> showCaptionAboveMedia
-    is MessageAnimation -> showCaptionAboveMedia
-    is MessagePaidMedia -> showCaptionAboveMedia
-    else -> false
-}
-
-/**
- * Ruční formátování z pole jako entity TDLib. Rozsahy mimo text se ořežou — server by celou
- * zprávu odmítl kvůli jednomu špatnému offsetu.
- */
-internal fun List<FormatSpan>.toTdl(text: String): List<TextEntity> = mapNotNull { span ->
-    // Odkaz bez adresy by server odmítl i s celou zprávou.
-    if (span.format == TextFormat.Link && span.url.isNullOrEmpty()) return@mapNotNull null
-    if (span.format == TextFormat.CustomEmoji && span.customEmojiId == null) return@mapNotNull null
-    val start = span.start.coerceIn(0, text.length)
-    val end = span.end.coerceIn(start, text.length)
-    if (end > start) TextEntity(offset = start, length = end - start, type = span.toTdl()) else null
-}
-
-private fun FormatSpan.toTdl(): TextEntityType = when (format) {
-    TextFormat.Bold -> TextEntityTypeBold()
-    TextFormat.Italic -> TextEntityTypeItalic()
-    TextFormat.Underline -> TextEntityTypeUnderline()
-    TextFormat.Strikethrough -> TextEntityTypeStrikethrough()
-    TextFormat.Spoiler -> TextEntityTypeSpoiler()
-    TextFormat.Code -> TextEntityTypeCode()
-    // Blok s jazykem je `preCode` — příjemce podle něj kód obarví.
-    TextFormat.CodeBlock -> language?.takeIf { it.isNotEmpty() }?.let { TextEntityTypePreCode(language = it) } ?: TextEntityTypePre()
-    TextFormat.Quote -> TextEntityTypeBlockQuote()
-    TextFormat.ExpandableQuote -> TextEntityTypeExpandableBlockQuote()
-    TextFormat.Link -> TextEntityTypeTextUrl(url = url.orEmpty())
-    TextFormat.CustomEmoji -> TextEntityTypeCustomEmoji(customEmojiId = customEmojiId ?: 0)
-}
 
 /**
  * Cíl skoku na datum z poslední zprávy PŘED dnem ([before], `null` = žádná) a pár zpráv za ní
@@ -4996,33 +4073,6 @@ private fun SuggestedPostInfo.toDomain() = SuggestedPost(
 
 /** Strop komentáře k odmítnutí (`declineSuggestedPost`). */
 private const val DECLINE_COMMENT_MAX = 128
-
-internal fun BotShareSource.toTdl(): KeyboardButtonSource = when (this) {
-    is BotShareSource.Message -> KeyboardButtonSourceMessage(chatId = chatId, messageId = messageId)
-    is BotShareSource.WebApp -> KeyboardButtonSourceWebApp(botUserId = botUserId, preparedButtonId = preparedButtonId)
-}
-
-internal fun KeyboardButtonTypeRequestUsers.toBotUsersRequest() = BotUsersRequest(
-    buttonId = id,
-    bots = userIsBot.takeIf { restrictUserIsBot },
-    maxQuantity = maxQuantity.coerceAtLeast(1),
-)
-
-internal fun KeyboardButtonTypeRequestChat.toBotChatRequest() = BotChatRequest(
-    buttonId = id,
-    channel = chatIsChannel,
-    forum = chatIsForum.takeIf { restrictChatIsForum },
-    botIsMember = botIsMember,
-    botAdministrator = botAdministratorRights != null,
-)
-
-/** Druhy chatů, kam bot dovolil poslat výsledek (`TargetChatTypes`). */
-internal fun TargetChatTypes.toChosen() = SwitchInlineTarget.Chosen(
-    users = allowUserChats,
-    bots = allowBotChats,
-    groups = allowGroupChats,
-    channels = allowChannelChats,
-)
 
 /**
  * Otisk zprávy pro statistiku chatu; servisní oznámení `null`. [savedMessages]: v Uložených

@@ -1,6 +1,5 @@
 package eu.tintera.plume.core.telegram
 
-import eu.tintera.plume.core.location.GeoPoint
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.TimeZone
@@ -14,8 +13,19 @@ import kotlinx.datetime.TimeZone
  *
  * Protějšek je [ChatRepository], který je naopak stavový: seznam chatů je jeden pro celou
  * aplikaci a musí žít i když na něj nikdo nekouká.
+ *
+ * **Ucelené skupiny metod jsou vlastní rozhraní** ([PollActions], [ModerationActions],
+ * [SponsoredContentActions], [ChatImportActions], [BotActions]) a `TdlConversationRepository`
+ * je deleguje přes `by` na samostatné třídy. Volající to nepozná, dědí je tohle rozhraní.
+ * Patří tam skupina, která nepotřebuje stav konverzace (téma, keš odesílatelů, převod zprávy
+ * přes `toChatMessage`); co ho potřebuje, zůstává tady.
  */
-interface ConversationRepository {
+interface ConversationRepository :
+    PollActions,
+    ModerationActions,
+    SponsoredContentActions,
+    ChatImportActions,
+    BotActions {
 
     /**
      * První zpráva od okamžiku [epochSeconds] (začátek vybraného dne) — cíl skoku na datum.
@@ -151,44 +161,10 @@ interface ConversationRepository {
         Result.failure(UnsupportedOperationException())
 
     /**
-     * Ťuknutí na tlačítko bota se zpětným voláním ([BotButtonKind.Callback]).
-     *
-     * Tlačítko se určuje POZICÍ v klávesnici a data, která bot dostane, si repository dočte ze
-     * zprávy samo — do domény nepatří (jsou to bajty od bota) a klávesnice se mezi vykreslením
-     * a ťuknutím mohla změnit. Proto se kontroluje i [text]: když na tom místě už je jiné
-     * tlačítko, nepošle se nic.
-     *
-     * Bot odpovídá, jak chce: textem, upozorněním, odkazem, nebo nijak (jen přepíše zprávu).
-     */
-    /**
-     * Vlastní klávesnice bota nebo vynucená odpověď, která v chatu právě platí; `null` = žádná.
-     *
-     * Patří CHATU, ne zprávě: TDLib drží, ze které zprávy se bere (`Chat.replyMarkupMessageId`),
-     * a změnu hlásí `UpdateChatReplyMarkup` — nová zpráva bota ji přepíše, jednorázová po použití
-     * zmizí. Odběr stojí před prvním čtením, aby se změna mezi nimi neztratila.
-     */
-    fun replyMarkup(chatId: Long): Flow<ChatReplyMarkup?>
-
-    /**
-     * Klávesnice nebo vynucená odpověď se použila a má zmizet. TDLib to po jednorázové klávesnici
-     * a po vynucené odpovědi výslovně chce (`deleteChatReplyMarkup`) — sám to neudělá.
-     */
-    suspend fun dismissReplyMarkup(chatId: Long, messageId: Long): Result<Unit>
-
-    /**
      * Text z tlačítka vlastní klávesnice jako zpráva. **Rozepsaný koncept nemaže** — na rozdíl od
      * [send] (`clearDraft`): ťuknutí na tlačítko není odeslání toho, co je v poli.
      */
     suspend fun sendKeyboardText(chatId: Long, text: String, replyToMessageId: Long?): Result<ChatMessage>
-
-    /**
-     * Hlas v anketě. [answerIndexes] jsou pozice odpovědí v PŮVODNÍM pořadí
-     * ([PollAnswer.index]), ne v tom, v jakém se ukazují; prázdný seznam hlas zruší.
-     *
-     * Výsledek dorazí změnou obsahu zprávy ([editedMessages]) — napřed s `isBeingChosen`,
-     * po potvrzení se skutečnými počty. Lokálně se nepřepisuje nic.
-     */
-    suspend fun vote(chatId: Long, messageId: Long, answerIndexes: List<Int>): Result<Unit>
 
     /**
      * Odešle anketu nebo kvíz. V kanálu je anketa vždycky anonymní — neanonymní server do
@@ -202,28 +178,6 @@ interface ConversationRepository {
         options: SendOptions = SendOptions(),
     ): Result<ChatMessage>
 
-    /** Meze nové ankety (`poll_answer_count_max`, `poll_open_period_max`). */
-    suspend fun pollLimits(): PollLimits
-
-    /** Uzavře anketu; smí jen autor (nebo správce), pozná se podle `canBeEdited`. */
-    suspend fun stopPoll(chatId: Long, messageId: Long): Result<Unit>
-
-    /**
-     * Přidá do ankety vlastní odpověď ([ChatPoll.canAddOption]), případně s přílohou [media]
-     * (tytéž druhy jako u odpovědi při zakládání ankety). Novou odpověď přinese úprava obsahu
-     * zprávy (`editedMessages`), jako hlas.
-     */
-    suspend fun addPollOption(chatId: Long, messageId: Long, text: String, media: PollDraftMedia? = null): Result<Unit>
-
-    /**
-     * Odškrtne úkoly [done] a zruší odškrtnutí u [notDone] v seznamu úkolů ([ChatChecklist]).
-     * Jen s Premium; nový stav přinese úprava obsahu zprávy (`editedMessages`), jako hlas v anketě.
-     */
-    suspend fun markChecklistTasks(chatId: Long, messageId: Long, done: List<Int>, notDone: List<Int>): Result<Unit>
-
-    /** Doplní do seznamu úkoly [tasks] ([ChatChecklist.canAddTasks], jen s Premium). */
-    suspend fun addChecklistTasks(chatId: Long, messageId: Long, tasks: List<String>): Result<Unit>
-
     /** Odešle seznam úkolů. Jen s Premium a ne do kanálu ani tajného chatu (viz [ContentAccess.checklists]). */
     suspend fun sendChecklist(
         chatId: Long,
@@ -232,21 +186,6 @@ interface ConversationRepository {
         quote: ReplyQuote? = null,
         options: SendOptions = SendOptions(),
     ): Result<ChatMessage>
-
-    /**
-     * Uloží upravený seznam úkolů ([ChatChecklist], vlastní zpráva s `canBeEdited`). Úkoly se
-     * stávajícím id ([ChecklistDraft.taskIds]) si podrží odškrtnutí. Jen s Premium.
-     */
-    suspend fun editChecklist(chatId: Long, messageId: Long, checklist: ChecklistDraft): Result<Unit>
-
-    /** Meze nového seznamu úkolů od serveru. */
-    suspend fun checklistLimits(): ChecklistLimits
-
-    /**
-     * Smaže odpověď z ankety ([PollAnswer.canDelete], id [PollAnswer.id]). Bez odpovědi přijde
-     * úprava obsahu zprávy, jako po přidání.
-     */
-    suspend fun deletePollOption(chatId: Long, messageId: Long, optionId: String): Result<Unit>
 
     /** Kdo hlasoval pro odpověď s [answerIndex] (v původním pořadí). */
     suspend fun pollVoters(chatId: Long, messageId: Long, answerIndex: Int, offset: Int): Result<PollVotersPage>
@@ -259,17 +198,6 @@ interface ConversationRepository {
      * se napřed zeptat. Chyba = tlačítko se bere jako obyčejný odkaz (tak to chce TDLib).
      */
     suspend fun loginUrlInfo(chatId: Long, messageId: Long, buttonId: Long): Result<LoginUrlPrompt>
-
-    /** Adresa, která uživatele na webu rovnou přihlásí; [allowWriteAccess] = bot mu smí psát. */
-    suspend fun loginUrl(chatId: Long, messageId: Long, buttonId: Long, allowWriteAccess: Boolean): Result<String>
-
-    suspend fun pressBotButton(
-        chatId: Long,
-        messageId: Long,
-        row: Int,
-        column: Int,
-        text: String,
-    ): Result<BotAnswer>
 
     /**
      * Id zpráv, jejichž obsah někdo otevřel — u hlasovky „poslechnuto". Chodí i pro naše
@@ -381,20 +309,6 @@ interface ConversationRepository {
     suspend fun reactionDetails(chatId: Long, messageId: Long, reaction: String? = null): Result<List<ReactionDetail>>
 
     /**
-     * Co smí správce s cizími reakcemi u zprávy (`messageProperties.canDeleteReactions`,
-     * `canReportReactions`). Nezjištěno = nic.
-     */
-    suspend fun reactionModeration(chatId: Long, messageId: Long): ReactionModeration = ReactionModeration()
-
-    /** Smaže všechny reakce odesílatele [senderId] u zprávy (`deleteMessageReactionsFromSender`). */
-    suspend fun deleteReactionsFrom(chatId: Long, messageId: Long, senderId: Long): Result<Unit> =
-        Result.failure(UnsupportedOperationException())
-
-    /** Nahlásí reakce odesílatele [senderId] u zprávy moderátorům (`reportMessageReactions`). */
-    suspend fun reportReactionsFrom(chatId: Long, messageId: Long, senderId: Long): Result<Unit> =
-        Result.failure(UnsupportedOperationException())
-
-    /**
      * Podrobnosti o zprávě pro sheet „Informace" — viz [MessageInfo].
      *
      * Dílčí dotazy (odkaz, zhlédnutí, čas přečtení) se ptají **současně** a selhání kteréhokoli
@@ -459,25 +373,6 @@ interface ConversationRepository {
 
     /** Smaže přijatý dárek ([MessageMedia.Gift.deletableGiftId], `deleteGift`). */
     suspend fun deleteGift(receivedGiftId: String): Result<Unit> = Result.failure(UnsupportedOperationException())
-
-    /**
-     * Co smí správce supergroupy při smazání [messageIds] udělat s jejich autorem navíc
-     * ([senderModerationRights]). `null` = nic: zprávy od víc lidí nebo vlastní, soukromý chat,
-     * kanál, základní skupina, chybějící práva.
-     */
-    suspend fun senderModeration(chatId: Long, messageIds: List<Long>): Result<SenderModeration?>
-
-    /**
-     * Smaže cizí zprávy a s jejich autorem udělá, co si správce zaškrtl. Pořadí: napřed
-     * nahlášení (zprávy musí ještě existovat), pak smazání jeho nedávných reakcí, vyhození,
-     * nakonec mazání — buď všeho od autora, nebo jen [messageIds]. Selhání jednoho kroku další nezastaví; vrátí se první chyba.
-     */
-    suspend fun deleteAsModerator(
-        chatId: Long,
-        messageIds: List<Long>,
-        userId: Long,
-        choice: ModerationChoice,
-    ): Result<Unit>
 
     /**
      * Pošle znovu zprávy, které neodešly ([SendState.Failed] s [SendFailure.canRetry]).
@@ -729,12 +624,6 @@ interface ConversationRepository {
     suspend fun setMessageSender(chatId: Long, senderId: Long): Result<Unit>
 
     /**
-     * Co bot o sobě říká v prázdném chatu („Co tento bot umí?"). `null`, když chat není
-     * soukromý chat s botem — podle toho obrazovka pozná, že má nabízet tlačítko Start.
-     */
-    suspend fun botIntro(chatId: Long): Result<BotIntro?>
-
-    /**
      * Úvodní stránka firemního účtu (Telegram Business, `businessInfo.startPage`) pro prázdný
      * chat; `null` u chatu, který ji nemá.
      */
@@ -833,25 +722,6 @@ interface ConversationRepository {
     suspend fun blockFromReplies(messageId: Long, deleteMessage: Boolean, deleteAll: Boolean, reportSpam: Boolean): Result<Unit> =
         Result.failure(UnsupportedOperationException())
 
-    /**
-     * Je [head] (prvních až sto řádků souboru) export chatu z jiné aplikace (`getMessageFileType`)?
-     * `null` = není, nebo ho Telegram nezná.
-     */
-    suspend fun chatExportKind(head: String): Result<ChatExportKind?> = Result.success(null)
-
-    /**
-     * Věta, kterou má uživatel před importem do chatu [chatId] potvrdit (`getMessageImportConfirmationText`).
-     * Selže i tam, kam export druhu [kind] nepatří: soukromý jen do soukromého chatu, skupinový do skupiny.
-     */
-    suspend fun importConfirmation(chatId: Long, kind: ChatExportKind): Result<String> = Result.failure(UnsupportedOperationException())
-
-    /**
-     * Naimportuje zprávy ze souboru [messageFile] (s přílohami [attachedFiles], párovanými podle
-     * jména souboru) do chatu [chatId] (`importMessages`). Hotovo = server import převzal.
-     */
-    suspend fun importMessages(chatId: Long, messageFile: String, attachedFiles: List<String>): Result<Unit> =
-        Result.failure(UnsupportedOperationException())
-
     suspend fun answerProtectionDisableRequest(chatId: Long, messageId: Long, approve: Boolean): Result<Unit> =
         Result.failure(UnsupportedOperationException())
 
@@ -918,19 +788,6 @@ interface ConversationRepository {
      * nenese. Pozná se to až odpovědí na dotaz ([inlineResults] selže).
      */
     suspend fun inlineBot(username: String): Result<InlineBotInfo?>
-
-    /**
-     * Jedna stránka výsledků inline dotazu. [offset] je [InlineResultsPage.nextOffset] předchozí
-     * stránky, na začátku prázdný. [chatId] chce bot vědět, kam se píše; [location] jen botům,
-     * kteří o ni stojí ([InlineBotInfo.needLocation]).
-     */
-    suspend fun inlineResults(
-        botUserId: Long,
-        chatId: Long,
-        query: String,
-        offset: String,
-        location: GeoPoint?,
-    ): Result<InlineResultsPage>
 
     /**
      * Odešle výsledek inline dotazu (`sendInlineQueryResultMessage`). Obsah zprávy si připravil
@@ -1127,25 +984,6 @@ interface ConversationRepository {
     suspend fun botCommands(chatId: Long): Result<List<BotCommandItem>>
 
     /**
-     * Tlačítko nabídky bota (`BotInfo.menuButton`): mini aplikace, kterou bot nabízí u pole
-     * místo seznamu příkazů. Jen v soukromém chatu s botem; `null` = bot žádné nemá.
-     */
-    suspend fun botMenuApp(chatId: Long): Result<BotMenuApp?>
-
-    /**
-     * Sdílí účty [userIds] s botem přes tlačítko klávesnice z [source]. S [onlyCheck] se jen
-     * ověří, že je tlačítko přijme (bot, prémiový účet…) — nic neodejde.
-     */
-    suspend fun shareUsersWithBot(source: BotShareSource, buttonId: Int, userIds: List<Long>, onlyCheck: Boolean): Result<Unit>
-
-    /**
-     * Sdílí chat [sharedChatId] s botem. S [onlyCheck] jen ověří omezení tlačítka; to, jestli
-     * bot do chatu smí (člen, správce), se ověří až při skutečném sdílení — TDLib ho tam případně
-     * přidá a práva udělí sám.
-     */
-    suspend fun shareChatWithBot(source: BotShareSource, buttonId: Int, sharedChatId: Long, onlyCheck: Boolean): Result<Unit>
-
-    /**
      * Změny toho, jestli se do chatu smí psát a jestli se k němu jde přidat (správce změní
      * práva, uživatel se přidá nebo odejde). Soukromý chat nic nevydá — tam se píše vždycky.
      */
@@ -1252,60 +1090,6 @@ interface ConversationRepository {
      * zapnutý i v chatu, který mezitím obsah ochránil.
      */
     fun protectedContentUpdates(chatId: Long): Flow<Boolean> = emptyFlow()
-
-    /**
-     * Nahlásí, že uživatel sponzorovanou zprávu viděl.
-     *
-     * Volá se teprve, když je na obrazovce **celý text** reklamy (bez tlačítka) — tak to
-     * vyžaduje TDLib. Hlásit ji při prvním pixelu by znamenalo vykazovat zhlédnutí, která
-     * se nestala.
-     */
-    suspend fun reportSponsoredView(chatId: Long, messageId: Long): Result<Unit>
-
-    /**
-     * Reklamy k videu zprávy na celé obrazovce (`getVideoMessageAdvertisements`); `null`, když je
-     * zpráva mít nemůže (`canGetVideoAdvertisements`) nebo server žádnou nedal.
-     */
-    suspend fun videoAds(chatId: Long, messageId: Long): Result<VideoAds?> = Result.success(null)
-
-    /** Reklama nad videem byla celá na obrazovce (`viewVideoMessageAdvertisement`); jednou. */
-    suspend fun reportVideoAdView(uniqueId: Long): Result<Unit> = Result.success(Unit)
-
-    /** Ťuknutí na reklamu nad videem (`clickVideoMessageAdvertisement`); hlásí se PŘED otevřením. */
-    suspend fun reportVideoAdClick(uniqueId: Long): Result<Unit> = Result.success(Unit)
-
-    /** Krok nahlášení reklamy nad videem (`reportVideoMessageAdvertisement`); `null` = první požadavek. */
-    suspend fun reportVideoAd(uniqueId: Long, optionId: ReportOptionId?): Result<ReportStep> =
-        Result.failure(UnsupportedOperationException())
-
-    /**
-     * Nahlásí kliknutí. Musí odejít dřív, než se otevře odkaz.
-     *
-     * [isMediaClick] = ťuknutí na médium reklamy, ne na tlačítko; [fromFullscreen] = kliknutí
-     * z videa reklamy na celé obrazovce (tlačítko v prohlížeči médií).
-     */
-    suspend fun reportSponsoredClick(
-        chatId: Long,
-        messageId: Long,
-        isMediaClick: Boolean = false,
-        fromFullscreen: Boolean = false,
-    ): Result<Unit>
-
-    /**
-     * Krok nahlášení sponzorované zprávy moderátorům (`reportChatSponsoredMessage`). Průvodce
-     * jako u chatu: úvodní požadavek bez [optionId], server se zeptá na důvod ([ReportStep.ChooseOption]).
-     * Mezi důvody bývá i „skrýt reklamy", které bez Premium skončí [ReportStep.Ended].
-     */
-    suspend fun reportSponsored(chatId: Long, messageId: Long, optionId: ReportOptionId?): Result<ReportStep> =
-        Result.failure(UnsupportedOperationException())
-
-    /**
-     * Jak dlouho a jak celou uživatel zprávu viděl (TDLib `sendMessageViewMetrics`).
-     *
-     * TDLib to PŘIKAZUJE: volá se, když zpráva zmizí z obrazovky na víc než 300 ms, obrazovka
-     * zanikne, nebo zobrazení přesáhne 5 minut. Kdy přesně, počítá `MessageViewMetricsTracker`.
-     */
-    suspend fun reportViewMetrics(chatId: Long, metrics: MessageViewMetrics): Result<Unit>
 
     /**
      * Rozepsané odpovědi bota v chatu (TDLib `updatePendingMessage`) — AI boti tak posílají
