@@ -69,6 +69,26 @@ import eu.tintera.plume.resources.on_this_day_show_again
 import eu.tintera.plume.resources.chat_translate
 import org.jetbrains.compose.resources.stringResource
 
+/** Volitelné položky ⋮ konverzace; `null` = položka se nenabízí. */
+internal data class ConversationMenuActions(
+    /** Shrnutí modelem v zařízení; `null`, když tu není. */
+    val onSummary: (() -> Unit)?,
+    /** Uložené zprávy po zdrojových chatech; `null` mimo celé Uložené zprávy. */
+    val onViewAsChats: (() -> Unit)?,
+    /** Skupina s tématy jako seznam témat; `null` mimo celou skupinu s tématy. */
+    val onViewAsTopics: (() -> Unit)?,
+    /** Rychlý přepínač chatů pod šipkou zpět; `null`, když není na co přepnout. */
+    val onSwitchChat: (() -> Unit)?,
+    /** „Přejít na datum": kalendář zpráv; `null` = konverzace bez kalendáře. */
+    val onOpenCalendar: (() -> Unit)?,
+    /** „Statistika chatu"; `null` = vlákno nebo téma. */
+    val onOpenInsights: (() -> Unit)?,
+    /** „Místa v chatu"; `null` = vlákno nebo téma. */
+    val onOpenPlaces: (() -> Unit)?,
+    /** „Exportovat chat" v Další; `null` = vlákno nebo téma. */
+    val onOpenExport: (() -> Unit)?,
+)
+
 /**
  * ⋮ v hlavičce konverzace: všechno kromě hovoru (ten je v liště, `ConversationCallButtons`).
  *
@@ -93,22 +113,7 @@ internal fun ConversationMenu(
     state: ConversationState,
     viewModel: ConversationViewModel,
     showsContent: Boolean,
-    /** Shrnutí modelem v zařízení; `null`, když tu není. */
-    onSummary: (() -> Unit)?,
-    /** Uložené zprávy po zdrojových chatech; `null` mimo celé Uložené zprávy. */
-    onViewAsChats: (() -> Unit)?,
-    /** Skupina s tématy jako seznam témat; `null` mimo celou skupinu s tématy. */
-    onViewAsTopics: (() -> Unit)?,
-    /** Rychlý přepínač chatů pod šipkou zpět; `null`, když není na co přepnout. */
-    onSwitchChat: (() -> Unit)?,
-    /** „Přejít na datum": kalendář zpráv; `null` = konverzace bez kalendáře. */
-    onOpenCalendar: (() -> Unit)?,
-    /** „Statistika chatu"; `null` = vlákno nebo téma. */
-    onOpenInsights: (() -> Unit)?,
-    /** „Místa v chatu"; `null` = vlákno nebo téma. */
-    onOpenPlaces: (() -> Unit)?,
-    /** „Exportovat chat" v Další; `null` = vlákno nebo téma. */
-    onOpenExport: (() -> Unit)?,
+    actions: ConversationMenuActions,
     /** Akce nad chatem → Sdílet kontakt: výběr chatů, do kterých ho poslat. */
     onShareContact: (userId: Long) -> Unit,
     /** Akce nad chatem → Přidat členy / odběratele. */
@@ -125,6 +130,9 @@ internal fun ConversationMenu(
     val wholeChat = info != null && !state.narrowed && !info.isSavedMessages
     // Akce nad chatem (odkaz, kontakt, blokování…) jen u celého chatu, jako ztlumení a smazání:
     // ve vlákně nebo tématu hlavička ukazuje jeho kus, ne chat.
+    val content: @Composable (ChatActionGroups) -> Unit = { groups ->
+        ConversationMenuContent(state, viewModel, showsContent, actions, groups)
+    }
     if (wholeChat) {
         ChatActions(
             viewModel = chatActions,
@@ -134,11 +142,10 @@ internal fun ConversationMenu(
             onEdit = onEditChat,
             // Hovor je v liště vedle (`ConversationCallButtons`), v nabídce podruhé ne.
             onCall = null,
-        ) { groups ->
-            ConversationMenuContent(state, viewModel, showsContent, onSummary, onViewAsChats, onViewAsTopics, onSwitchChat, onOpenCalendar, onOpenInsights, onOpenPlaces, onOpenExport, groups)
-        }
+            content = content,
+        )
     } else {
-        ConversationMenuContent(state, viewModel, showsContent, onSummary, onViewAsChats, onViewAsTopics, onSwitchChat, onOpenCalendar, onOpenInsights, onOpenPlaces, onOpenExport, ChatActionGroups.Empty)
+        content(ChatActionGroups.Empty)
     }
 }
 
@@ -147,16 +154,10 @@ private fun ConversationMenuContent(
     state: ConversationState,
     viewModel: ConversationViewModel,
     showsContent: Boolean,
-    onSummary: (() -> Unit)?,
-    onViewAsChats: (() -> Unit)?,
-    onViewAsTopics: (() -> Unit)?,
-    onSwitchChat: (() -> Unit)?,
-    onOpenCalendar: (() -> Unit)?,
-    onOpenInsights: (() -> Unit)?,
-    onOpenPlaces: (() -> Unit)?,
-    onOpenExport: (() -> Unit)?,
+    actions: ConversationMenuActions,
     chatActions: ChatActionGroups,
 ) {
+    val (onSummary, onViewAsChats, onViewAsTopics, onSwitchChat, onOpenCalendar, onOpenInsights, onOpenPlaces, onOpenExport) = actions
     val info = state.info
     val wholeChat = info != null && !state.narrowed && !info.isSavedMessages
     val isPrivate = info != null && !info.isGroup && !info.isChannel

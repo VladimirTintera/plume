@@ -10,11 +10,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/Commun
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChatCalendarPane.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChatCalendarPane.kt 204
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChecklistComposer.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt 320
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationAttachments.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatViewModel.kt 358
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationChatActions.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationChatActions.kt 216
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationLinks.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt 252
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMenu.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMenu.kt 206
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMessageActions.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMessageActions.kt 262
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationRecorder.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationRecorder.kt 216
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPicker.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPreviewDialog.kt 200
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt 200
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/AccountChoiceSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/QuickReactionSettings.kt 202

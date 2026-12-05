@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import org.jetbrains.compose.resources.StringResource
 import eu.tintera.plume.resources.suggested_post_action_failed
 import eu.tintera.plume.resources.ephemeral_show_original_failed
 import co.touchlab.kermit.Logger
@@ -283,16 +284,11 @@ internal class ConversationMessageActions(
     }
 
     /** Nastaví vlastní datum narození na to, které protějšek navrhl zprávou [messageId]. */
-    fun acceptSuggestedBirthdate(messageId: Long) {
-        scope.launch {
-            repository.acceptSuggestedBirthdate(chatId, messageId)
-                .onSuccess { state.update { it.copy(error = UiText(Res.string.birthdate_suggestion_saved)) } }
-                .onFailure { failure ->
-                    logger.w(failure) { "Nastavení navrženého data narození ze zprávy $messageId selhalo." }
-                    state.update { it.copy(error = failure.userMessage(Res.string.birthdate_suggestion_failed)) }
-                }
-        }
-    }
+    fun acceptSuggestedBirthdate(messageId: Long) = acceptSuggestion(
+        saved = Res.string.birthdate_suggestion_saved,
+        failed = Res.string.birthdate_suggestion_failed,
+        logFailure = { logger.w(it) { "Nastavení navrženého data narození ze zprávy $messageId selhalo." } },
+    ) { repository.acceptSuggestedBirthdate(chatId, messageId) }
 
     /**
      * Odpoví na žádost protějšku o vypnutí ochrany obsahu. Oznámení se pak samo přepne podle
@@ -313,13 +309,28 @@ internal class ConversationMessageActions(
     }
 
     /** Nastaví jako profilovku fotku, kterou protějšek navrhl zprávou [messageId]. */
-    fun acceptSuggestedPhoto(messageId: Long) {
+    fun acceptSuggestedPhoto(messageId: Long) = acceptSuggestion(
+        saved = Res.string.photo_suggestion_saved,
+        failed = Res.string.photo_suggestion_failed,
+        logFailure = { logger.w(it) { "Nastavení navržené profilovky ze zprávy $messageId selhalo." } },
+    ) { repository.acceptSuggestedPhoto(chatId, messageId) }
+
+    /**
+     * Přijetí návrhu od protějšku (datum narození, profilovka): výsledek i nezdar jdou do
+     * snackbaru ([ConversationState.error]); nezdar navíc dostane [logFailure].
+     */
+    private fun acceptSuggestion(
+        saved: StringResource,
+        failed: StringResource,
+        logFailure: (Throwable) -> Unit,
+        accept: suspend () -> Result<*>,
+    ) {
         scope.launch {
-            repository.acceptSuggestedPhoto(chatId, messageId)
-                .onSuccess { state.update { it.copy(error = UiText(Res.string.photo_suggestion_saved)) } }
+            accept()
+                .onSuccess { state.update { it.copy(error = UiText(saved)) } }
                 .onFailure { failure ->
-                    logger.w(failure) { "Nastavení navržené profilovky ze zprávy $messageId selhalo." }
-                    state.update { it.copy(error = failure.userMessage(Res.string.photo_suggestion_failed)) }
+                    logFailure(failure)
+                    state.update { it.copy(error = failure.userMessage(failed)) }
                 }
         }
     }

@@ -173,16 +173,7 @@ private fun ConversationHeaderRow(
             state = state,
             viewModel = viewModel,
             showsContent = !showsIntroPage(state) && !chatHidden,
-            onSummary = onSummary,
-            // Uložené zprávy podle zdrojového chatu: jen u celých Uložených zpráv, ne v tématu.
-            onViewAsChats = navigation.onViewAsChats?.takeIf { state.info?.isSavedMessages == true && !state.narrowed },
-            // Skupina s tématy otevřená jako zprávy: zpátky na seznam témat, jen z celé skupiny.
-            onViewAsTopics = navigation.onViewAsTopics?.takeIf { state.info?.isForum == true && !state.narrowed },
-            onSwitchChat = switcher::open.takeIf { switcher.canSwitch && navigation.showBack },
-            onOpenCalendar = navigation.onOpenCalendar?.let { open -> { open(viewModel.calendarAnchor()) } },
-            onOpenInsights = navigation.onOpenInsights,
-            onOpenPlaces = navigation.onOpenPlaces,
-            onOpenExport = navigation.onOpenExport,
+            actions = conversationMenuActions(state, viewModel, navigation, switcher, onSummary),
             onShareContact = navigation.onShareContact,
             onAddMembers = navigation.onAddMembers,
             onEditChat = navigation.onEditChat,
@@ -487,3 +478,23 @@ private fun SubtitleText(text: String) {
         maxLines = 1,
     )
 }
+
+/** Volitelné položky ⋮ konverzace podle toho, co je otevřené (celý chat, téma, Uložené zprávy). */
+private fun conversationMenuActions(
+    state: ConversationState,
+    viewModel: ConversationViewModel,
+    navigation: ConversationNavigation,
+    switcher: ChatSwitcherState,
+    onSummary: (() -> Unit)?,
+) = ConversationMenuActions(
+    onSummary = onSummary,
+    // Uložené zprávy podle zdrojového chatu: jen u celých Uložených zpráv, ne v tématu.
+    onViewAsChats = navigation.onViewAsChats?.takeIf { state.info?.isSavedMessages == true && !state.narrowed },
+    // Skupina s tématy otevřená jako zprávy: zpátky na seznam témat, jen z celé skupiny.
+    onViewAsTopics = navigation.onViewAsTopics?.takeIf { state.info?.isForum == true && !state.narrowed },
+    onSwitchChat = switcher::open.takeIf { switcher.canSwitch && navigation.showBack },
+    onOpenCalendar = navigation.onOpenCalendar?.let { open -> { open(viewModel.calendarAnchor()) } },
+    onOpenInsights = navigation.onOpenInsights,
+    onOpenPlaces = navigation.onOpenPlaces,
+    onOpenExport = navigation.onOpenExport,
+)

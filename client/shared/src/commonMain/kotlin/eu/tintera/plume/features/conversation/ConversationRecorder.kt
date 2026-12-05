@@ -19,12 +19,10 @@ import eu.tintera.plume.core.camera.VideoNoteCamera
 import eu.tintera.plume.core.camera.prepareVideoNote
 import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.settings.RecordMode
-import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.telegram.LiveUpload
 import eu.tintera.plume.core.telegram.LiveUploads
 import eu.tintera.plume.core.telegram.OutgoingVideoNote
-import eu.tintera.plume.core.telegram.ReplyQuote
 import eu.tintera.plume.core.telegram.SendOptions
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
@@ -104,17 +102,13 @@ internal class ConversationRecorder(
      * Začne nahrávat hlasovku. Oprávnění k mikrofonu řeší obrazovka dřív, než sem dojde.
      * Hrající hlasovka se zastaví — nahrával by se i její zvuk z reproduktoru.
      */
-    fun startRecording() {
-        if (!state.value.content.voiceNotes) {
-            state.update { it.copy(notice = UiText(Res.string.conversation_content_not_allowed)) }
-            return
-        }
-        if (videoRecorder.state.value != null) return
-        silencePlayback()
-        voiceRecorder.start()
-            .onSuccess { liveUpload = audioRecorder.livePath?.let { path -> liveUploads?.startVoiceNote(path) } }
-            .onFailure { state.update { it.copy(error = UiText(Res.string.conversation_recording_start_failed)) } }
-    }
+    fun startRecording() = startCapture(
+        allowed = state.value.content.voiceNotes,
+        recorder = voiceRecorder,
+        other = videoRecorder,
+        startUpload = { audioRecorder.livePath?.let { path -> liveUploads?.startVoiceNote(path) } },
+        failed = Res.string.conversation_recording_start_failed,
+    )
 
     /** Předem nahrávaná hlasovka se nepoužije (zahozená, pozastavená). */
     private fun abandonLiveUpload() {
@@ -158,16 +152,35 @@ internal class ConversationRecorder(
     }
 
     /** Začne nahrávat kolečko. Oprávnění ke kameře a mikrofonu řeší obrazovka, jako u hlasovky. */
-    fun startVideoRecording() {
-        if (!state.value.content.videoNotes) {
+    fun startVideoRecording() = startCapture(
+        allowed = state.value.content.videoNotes,
+        recorder = videoRecorder,
+        other = voiceRecorder,
+        startUpload = { cameraSlot.livePath?.let { path -> liveUploads?.startVideoNote(path) } },
+        failed = Res.string.conversation_video_note_start_failed,
+    )
+
+    /**
+     * Začne nahrávat [recorder] (hlasovku, nebo kolečko), když to chat dovoluje ([allowed]) a druhé
+     * nahrávání ([other]) neběží; hrající zvuk ztiší. Po startu rovnou nahrává do Telegramu
+     * ([startUpload], viz [withLiveUpload]); nepovedený start ohlásí [failed].
+     */
+    private fun startCapture(
+        allowed: Boolean,
+        recorder: VoiceRecorder,
+        other: VoiceRecorder,
+        startUpload: () -> LiveUpload?,
+        failed: StringResource,
+    ) {
+        if (!allowed) {
             state.update { it.copy(notice = UiText(Res.string.conversation_content_not_allowed)) }
             return
         }
-        if (voiceRecorder.state.value != null) return
+        if (other.state.value != null) return
         silencePlayback()
-        videoRecorder.start()
-            .onSuccess { liveUpload = cameraSlot.livePath?.let { path -> liveUploads?.startVideoNote(path) } }
-            .onFailure { state.update { it.copy(error = UiText(Res.string.conversation_video_note_start_failed)) } }
+        recorder.start()
+            .onSuccess { liveUpload = startUpload() }
+            .onFailure { state.update { it.copy(error = UiText(failed)) } }
     }
 
     /** Přepne, co nahraje podržení tlačítka. Zápis jde přes [appScope], jako ostatní volby. */
