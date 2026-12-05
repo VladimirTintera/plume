@@ -1539,58 +1539,35 @@ class DataStoreAppSettings(
             }
         }
 
-        override val confirmedWebAppBots: StateFlow<Set<Long>> = value(emptySet()) { preferences ->
-            preferences[webAppBotsKey]?.split(' ')?.mapNotNullTo(HashSet()) { it.toLongOrNull() }.orEmpty()
-        }
+        override val confirmedWebAppBots: StateFlow<Set<Long>> = value(emptySet()) { it.ids(webAppBotsKey) }
 
         override fun confirmWebAppBot(botUserId: Long) {
             scope.launch {
-                edit { preferences ->
-                    val current = preferences[webAppBotsKey]?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
-                    preferences[webAppBotsKey] = (current + botUserId.toString()).distinct().joinToString(" ")
-                }
+                edit { preferences -> preferences.markId(webAppBotsKey, botUserId, present = true) }
             }
         }
 
-        override val lockedChats: StateFlow<Set<Long>?> = loadedValue { preferences ->
-            preferences[lockedChatsKey]?.split(' ')?.mapNotNullTo(HashSet()) { it.toLongOrNull() }.orEmpty()
-        }
+        override val lockedChats: StateFlow<Set<Long>?> = loadedValue { it.ids(lockedChatsKey) }
 
         override fun setChatLocked(chatId: Long, locked: Boolean) {
             scope.launch {
-                edit { preferences ->
-                    val current = preferences[lockedChatsKey]?.split(' ')?.mapNotNull { it.toLongOrNull() }.orEmpty()
-                    val next = if (locked) (current + chatId).distinct() else current - chatId
-                    if (next.isEmpty()) preferences.remove(lockedChatsKey) else preferences[lockedChatsKey] = next.joinToString(" ")
-                }
+                edit { preferences -> preferences.markId(lockedChatsKey, chatId, locked) }
             }
         }
 
-        override val translatedChats: StateFlow<Set<Long>?> = loadedValue { preferences ->
-            preferences[translatedChatsKey]?.split(' ')?.mapNotNullTo(HashSet()) { it.toLongOrNull() }.orEmpty()
-        }
+        override val translatedChats: StateFlow<Set<Long>?> = loadedValue { it.ids(translatedChatsKey) }
 
         override fun setChatTranslated(chatId: Long, translated: Boolean) {
             scope.launch {
-                edit { preferences ->
-                    val current = preferences[translatedChatsKey]?.split(' ')?.mapNotNull { it.toLongOrNull() }.orEmpty()
-                    val next = if (translated) (current + chatId).distinct() else current - chatId
-                    if (next.isEmpty()) preferences.remove(translatedChatsKey) else preferences[translatedChatsKey] = next.joinToString(" ")
-                }
+                edit { preferences -> preferences.markId(translatedChatsKey, chatId, translated) }
             }
         }
 
-        override val onThisDayHiddenChats: StateFlow<Set<Long>?> = loadedValue { preferences ->
-            preferences[onThisDayHiddenKey]?.split(' ')?.mapNotNullTo(HashSet()) { it.toLongOrNull() }.orEmpty()
-        }
+        override val onThisDayHiddenChats: StateFlow<Set<Long>?> = loadedValue { it.ids(onThisDayHiddenKey) }
 
         override fun setOnThisDayHidden(chatId: Long, hidden: Boolean) {
             scope.launch {
-                edit { preferences ->
-                    val current = preferences[onThisDayHiddenKey]?.split(' ')?.mapNotNull { it.toLongOrNull() }.orEmpty()
-                    val next = if (hidden) (current + chatId).distinct() else current - chatId
-                    if (next.isEmpty()) preferences.remove(onThisDayHiddenKey) else preferences[onThisDayHiddenKey] = next.joinToString(" ")
-                }
+                edit { preferences -> preferences.markId(onThisDayHiddenKey, chatId, hidden) }
             }
         }
 
@@ -1602,9 +1579,7 @@ class DataStoreAppSettings(
 
         override fun setOnThisDayHiddenChats(chats: Set<Long>) {
             scope.launch {
-                edit { preferences ->
-                    if (chats.isEmpty()) preferences.remove(onThisDayHiddenKey) else preferences[onThisDayHiddenKey] = chats.joinToString(" ")
-                }
+                edit { preferences -> preferences.writeIds(onThisDayHiddenKey, chats) }
             }
         }
 
@@ -1817,4 +1792,22 @@ private sealed class SyncedKey(val name: String) {
             preferences.remove(key)
         }
     }
+}
+
+/**
+ * Množina id uložená jako čísla oddělená mezerou (zamčené a překládané chaty, skryté
+ * „Před rokem", boti s potvrzenou mini aplikací). Pořadí zápisu zůstává.
+ */
+private fun Preferences.ids(key: Preferences.Key<String>): Set<Long> =
+    this[key]?.split(' ')?.mapNotNullTo(LinkedHashSet()) { it.toLongOrNull() }.orEmpty()
+
+/** Zapíše množinu [ids] pod [key]; prázdná klíč smaže. */
+private fun MutablePreferences.writeIds(key: Preferences.Key<String>, ids: Collection<Long>) {
+    if (ids.isEmpty()) remove(key) else this[key] = ids.joinToString(" ")
+}
+
+/** Přidá [id] do množiny pod [key] ([present]), nebo ho z ní odebere. */
+private fun MutablePreferences.markId(key: Preferences.Key<String>, id: Long, present: Boolean) {
+    val current = ids(key)
+    writeIds(key, if (present) current + id else current - id)
 }

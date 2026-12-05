@@ -412,12 +412,7 @@ internal fun ChatActionsHost(
         viewModel.consumeOpenChat()
         currentOnOpenChat(target)
     }
-    PhotoCropOverlay(
-        path = viewModel.cropping,
-        onCancel = viewModel::cancelCrop,
-        onConfirm = viewModel::confirmCrop,
-        video = viewModel.croppingVideo,
-    )
+    PhotoCropOverlay(viewModel.photoCrop, onConfirm = viewModel::confirmCrop)
 }
 
 /** Avatar v QR kódu odkazu na chat. */

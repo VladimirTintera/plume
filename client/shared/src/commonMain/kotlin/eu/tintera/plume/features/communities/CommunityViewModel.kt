@@ -1,9 +1,7 @@
 package eu.tintera.plume.features.communities
 
-import eu.tintera.plume.resources.edit_profile_not_photo
 import eu.tintera.plume.resources.community_error_photo
 import eu.tintera.plume.resources.community_chat_requested
-import eu.tintera.plume.core.ui.VideoCropControl
 import eu.tintera.plume.core.ui.ProfilePhotoCrop
 import eu.tintera.plume.core.ui.CropRegion
 import eu.tintera.plume.core.telegram.OutgoingAttachment
@@ -58,8 +56,8 @@ data class CommunityState(
 class CommunityViewModel(
     private val communityId: Long,
     private val repository: CommunityRepository,
-    /** Ořez nové fotky komunity na čtverec, stejně jako u fotky skupiny. */
-    private val photoCrop: ProfilePhotoCrop? = null,
+    /** Ořez nové fotky komunity na čtverec, stejně jako u fotky skupiny; kreslí ho `PhotoCropOverlay`. */
+    val photoCrop: ProfilePhotoCrop? = null,
 ) : ViewModel() {
 
     private val logger = Logger.withTag("Communities")
@@ -159,24 +157,13 @@ class CommunityViewModel(
         act(done = null) { repository.setMembersCanEditChats(communityId, allowed) }
     }
 
-    /** Obrázek čekající na ořez (`PhotoCropOverlay`); `null` = ořez zavřený. */
-    val cropping: String? get() = photoCrop?.image
-
-    /** V ořezu je snímek videa. */
-    val croppingVideo: VideoCropControl? get() = photoCrop?.video
-
     /** Z výběru příloh; bere se první fotka nebo video. */
     fun pickPhoto(attachments: List<OutgoingAttachment>) {
         val crop = photoCrop ?: return
         viewModelScope.launch {
-            runCatching { crop.open(attachments) }
-                .onSuccess { opened -> if (!opened) _state.update { it.copy(notice = UiText(Res.string.edit_profile_not_photo)) } }
-                .onFailure { failure -> _state.update { it.copy(notice = failure.userMessage(Res.string.community_error_photo)) } }
+            crop.openOrNotice(attachments) { it.userMessage(Res.string.community_error_photo) }
+                ?.let { notice -> _state.update { it.copy(notice = notice) } }
         }
-    }
-
-    fun cancelCrop() {
-        photoCrop?.cancel()
     }
 
     /** Ořez je hotový: fotka jde na server; komunitu s novou fotkou pošle `updateCommunity`. */
@@ -184,8 +171,7 @@ class CommunityViewModel(
         val crop = photoCrop ?: return
         viewModelScope.launch {
             _state.update { it.copy(busy = true) }
-            runCatching { crop.crop(region) }
-                .mapCatching { prepared -> prepared?.let { repository.setPhoto(communityId, it.file).getOrThrow() } }
+            crop.cropAnd(region) { repository.setPhoto(communityId, it.file).getOrThrow() }
                 .onFailure { failure ->
                     logger.w(failure) { "Fotku komunity $communityId se nepodařilo nastavit." }
                     _state.update { it.copy(notice = failure.userMessage(Res.string.community_error_photo)) }

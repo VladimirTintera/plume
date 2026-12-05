@@ -25,14 +25,12 @@ import eu.tintera.plume.features.channellimit.PublicLinkLimitCheck
 import eu.tintera.plume.core.ui.CropRegion
 import eu.tintera.plume.core.ui.PreparedProfilePhoto
 import eu.tintera.plume.core.ui.ProfilePhotoCrop
-import eu.tintera.plume.core.ui.VideoCropControl
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.create_channel_failed
 import eu.tintera.plume.resources.create_group_failed
 import eu.tintera.plume.resources.add_members_invite_failed
 import eu.tintera.plume.resources.edit_chat_photo_failed
-import eu.tintera.plume.resources.edit_profile_not_photo
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -67,7 +65,8 @@ class CreateChatViewModel(
     private val memberChatIds: List<Long>,
     private val creation: ChatCreation,
     private val profiles: ProfileRepository,
-    private val photoCrop: ProfilePhotoCrop,
+    /** Ořez nové fotky; obrazovka ho kreslí přes `PhotoCropOverlay`. */
+    val photoCrop: ProfilePhotoCrop,
     conversations: ConversationRepository,
     /** Limit skupin a kanálů: založit další nejde, sheet s neaktivními k opuštění ukazuje shell. */
     private val channelLimit: ChannelLimitRequests? = null,
@@ -192,40 +191,25 @@ class CreateChatViewModel(
             return title.isNotBlank() && !creating && !photoBusy && usernameOk
         }
 
-    /** Obrázek čekající na ořez ([PhotoCropOverlay]); `null` = ořez zavřený. */
-    val cropping: String? get() = photoCrop.image
-
-    /** V ořezu je snímek videa — ořez řekne, že se zkrátí a přijde o zvuk. */
-    val croppingVideo: VideoCropControl? get() = photoCrop.video
-
     /** Z výběru příloh; bere se první fotka nebo video (animovaná fotka chatu). */
     fun setPhoto(attachments: List<OutgoingAttachment>) {
         photoBusy = true
         viewModelScope.launch {
-            runCatching { photoCrop.open(attachments) }
-                .onSuccess { opened -> if (!opened) notice = UiText(Res.string.edit_profile_not_photo) }
-                .onFailure { failure ->
-                    logger.w(failure) { "Fotku pro nový chat se nepodařilo připravit." }
-                    notice = UiText(Res.string.edit_chat_photo_failed)
-                }
+            photoCrop.openOrNotice(attachments) { failure ->
+                logger.w(failure) { "Fotku pro nový chat se nepodařilo připravit." }
+                UiText(Res.string.edit_chat_photo_failed)
+            }?.let { notice = it }
             photoBusy = false
         }
-    }
-
-    fun cancelCrop() {
-        photoCrop.cancel()
     }
 
     fun cropPhoto(region: CropRegion) {
         photoBusy = true
         viewModelScope.launch {
-            runCatching { photoCrop.crop(region) }
-                .onSuccess { prepared ->
-                    if (prepared != null) {
-                        photo = prepared
-                        emojiPhoto = null
-                    }
-                }
+            photoCrop.cropAnd(region) { prepared ->
+                photo = prepared
+                emojiPhoto = null
+            }
                 .onFailure { failure ->
                     logger.w(failure) { "Fotku pro nový chat se nepodařilo připravit." }
                     notice = UiText(Res.string.edit_chat_photo_failed)

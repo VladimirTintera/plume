@@ -21,12 +21,10 @@ import eu.tintera.plume.core.telegram.usernameFormatError
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.CropRegion
 import eu.tintera.plume.core.ui.ProfilePhotoCrop
-import eu.tintera.plume.core.ui.VideoCropControl
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.usernames_failed
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.edit_profile_load_failed
-import eu.tintera.plume.resources.edit_profile_not_photo
 import eu.tintera.plume.resources.edit_profile_photo_failed
 import eu.tintera.plume.resources.edit_profile_save_failed
 import kotlinx.coroutines.FlowPreview
@@ -50,7 +48,8 @@ import eu.tintera.plume.core.ui.UsernameStatus
 @OptIn(FlowPreview::class)
 class EditProfileViewModel(
     private val account: AccountRepository,
-    private val photoCrop: ProfilePhotoCrop,
+    /** Ořez nové fotky; obrazovka ho kreslí přes `PhotoCropOverlay`. */
+    val photoCrop: ProfilePhotoCrop,
 ) : ViewModel() {
 
     private val logger = Logger.withTag("EditProfile")
@@ -267,12 +266,6 @@ class EditProfileViewModel(
         }
     }
 
-    /** Obrázek čekající na ořez ([PhotoCropOverlay]); `null` = ořez zavřený. */
-    val cropping: String? get() = photoCrop.image
-
-    /** V ořezu je snímek videa — ořez řekne, že se zkrátí a přijde o zvuk. */
-    val croppingVideo: VideoCropControl? get() = photoCrop.video
-
     /**
      * Z výběru příloh; bere se první fotka nebo video (animovaná profilovka). Napřed jde do
      * ořezu — nahraje se až s vybraným výřezem ([cropPhoto]).
@@ -280,22 +273,15 @@ class EditProfileViewModel(
     fun setPhoto(attachments: List<OutgoingAttachment>) {
         photoBusy = true
         viewModelScope.launch {
-            runCatching { photoCrop.open(attachments) }
-                .onSuccess { opened -> if (!opened) notice = UiText(Res.string.edit_profile_not_photo) }
-                .onFailure { notice = it.reported(Res.string.edit_profile_photo_failed) }
+            photoCrop.openOrNotice(attachments) { it.reported(Res.string.edit_profile_photo_failed) }?.let { notice = it }
             photoBusy = false
         }
-    }
-
-    fun cancelCrop() {
-        photoCrop.cancel()
     }
 
     fun cropPhoto(region: CropRegion) {
         photoBusy = true
         viewModelScope.launch {
-            runCatching { photoCrop.crop(region) }
-                .mapCatching { prepared -> prepared?.let { account.setPhoto(it.file).getOrThrow() } }
+            photoCrop.cropAnd(region) { account.setPhoto(it.file).getOrThrow() }
                 .onSuccess { reloadPhoto() }
                 .onFailure { notice = it.reported(Res.string.edit_profile_photo_failed) }
             photoBusy = false

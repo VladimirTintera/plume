@@ -15,7 +15,6 @@ import eu.tintera.plume.core.ui.CropRegion
 import eu.tintera.plume.core.ui.ProfilePhotoCrop
 import eu.tintera.plume.core.ui.TextClipboard
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.core.ui.VideoCropControl
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.birthdate_suggest_failed
 import eu.tintera.plume.resources.birthdate_suggest_sent
@@ -27,7 +26,6 @@ import eu.tintera.plume.resources.contact_remove_failed
 import eu.tintera.plume.resources.contact_removed
 import eu.tintera.plume.resources.contact_save_failed
 import eu.tintera.plume.resources.contact_saved
-import eu.tintera.plume.resources.edit_profile_not_photo
 import eu.tintera.plume.resources.photo_suggest_failed
 import eu.tintera.plume.resources.photo_suggest_sent
 import eu.tintera.plume.resources.profile_action_failed
@@ -62,8 +60,8 @@ class ChatActionsViewModel(
     private val profiles: ProfileRepository,
     private val chats: ChatRepository,
     private val clipboard: TextClipboard,
-    /** Ořez navrhované / vlastní fotky; bez něj se fotka navrhnout ani nastavit nedá. */
-    private val photoCrop: ProfilePhotoCrop? = null,
+    /** Ořez navrhované / vlastní fotky (kreslí ho `PhotoCropOverlay`); bez něj se fotka navrhnout ani nastavit nedá. */
+    val photoCrop: ProfilePhotoCrop? = null,
     /** „Přidat na plochu"; bez něj (a mimo Android) se nenabízí. */
     private val shareTargets: ShareTargets? = null,
 ) : ViewModel() {
@@ -121,11 +119,6 @@ class ChatActionsViewModel(
     /** „Navrhnout profilovou fotku" a vlastní fotka kontaktu jsou k dispozici (je čím ořezat). */
     val canCropPhoto: Boolean get() = photoCrop != null
 
-    /** Obrázek v ořezu; `null` = ořez zavřený. */
-    val cropping: String? get() = photoCrop?.image
-
-    val croppingVideo: VideoCropControl? get() = photoCrop?.video
-
     /** K čemu je otevřený ořez: návrh fotky člověku, nebo vlastní fotka kontaktu. */
     private var cropForPersonalPhoto = false
 
@@ -144,14 +137,8 @@ class ChatActionsViewModel(
     private fun openCrop(attachments: List<OutgoingAttachment>) {
         val crop = photoCrop ?: return
         viewModelScope.launch {
-            runCatching { crop.open(attachments) }
-                .onSuccess { opened -> if (!opened) reportError(UiText(Res.string.edit_profile_not_photo)) }
-                .onFailure { failure -> _state.update { it.copy(message = failure.reported(Res.string.photo_suggest_failed)) } }
+            crop.openOrNotice(attachments) { it.reported(Res.string.photo_suggest_failed) }?.let(::reportError)
         }
-    }
-
-    fun cancelCrop() {
-        photoCrop?.cancel()
     }
 
     /** Potvrzený ořez: podle toho, k čemu se otevřel, návrh fotky, nebo vlastní fotka kontaktu. */
@@ -162,8 +149,7 @@ class ChatActionsViewModel(
         val crop = photoCrop ?: return
         val userId = _state.value.profile?.userId ?: return
         viewModelScope.launch {
-            runCatching { crop.crop(region) }
-                .mapCatching { prepared -> prepared?.let { profiles.setPersonalPhoto(userId, it.file).getOrThrow() } }
+            crop.cropAnd(region) { profiles.setPersonalPhoto(userId, it.file).getOrThrow() }
                 .onSuccess { _state.update { it.copy(message = UiText(Res.string.contact_photo_set)) } }
                 .onFailure { failure -> _state.update { it.copy(message = failure.reported(Res.string.contact_photo_failed)) } }
         }
@@ -174,8 +160,7 @@ class ChatActionsViewModel(
         val crop = photoCrop ?: return
         val userId = _state.value.profile?.userId ?: return
         viewModelScope.launch {
-            runCatching { crop.crop(region) }
-                .mapCatching { prepared -> prepared?.let { profiles.suggestPhoto(userId, it.file).getOrThrow() } }
+            crop.cropAnd(region) { profiles.suggestPhoto(userId, it.file).getOrThrow() }
                 .onSuccess { _state.update { it.copy(message = UiText(Res.string.photo_suggest_sent)) } }
                 .onFailure { failure -> _state.update { it.copy(message = failure.reported(Res.string.photo_suggest_failed)) } }
         }

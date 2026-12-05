@@ -317,12 +317,7 @@ fun CommunityScreen(
         null -> Unit
     }
 
-    PhotoCropOverlay(
-        path = viewModel.cropping,
-        onCancel = viewModel::cancelCrop,
-        onConfirm = viewModel::cropPhoto,
-        video = viewModel.croppingVideo,
-    )
+    PhotoCropOverlay(viewModel.photoCrop, onConfirm = viewModel::cropPhoto)
 }
 
 private enum class CommunitySheet { AddChat, Requests }
