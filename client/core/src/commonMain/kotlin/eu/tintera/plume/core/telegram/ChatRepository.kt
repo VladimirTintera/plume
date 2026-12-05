@@ -15,8 +15,17 @@ import kotlinx.coroutines.flow.StateFlow
  * v klasickém smyslu „načti stránku a vrať ji": TDLib drží lokální databázi a **posílá změny
  * updaty**. [loadMore] jen řekne TDLib, ať dotáhne další kus ze serveru; výsledek se objeví
  * v [chats] sám, až updaty dorazí.
+ *
+ * **Ucelené skupiny metod jsou vlastní rozhraní** ([ChatBarActions], [SearchHistoryActions],
+ * [ChatLinkActions], [ChatListActions]) a [TdlChatRepository] je deleguje přes `by` na samostatné
+ * třídy. Patří tam skupina, která nepotřebuje stav seznamu (složky, keš chatů, `summariesFor`);
+ * stejně jako u [ConversationRepository].
  */
-interface ChatRepository {
+interface ChatRepository :
+    ChatBarActions,
+    SearchHistoryActions,
+    ChatLinkActions,
+    ChatListActions {
 
     /**
      * Chaty jedné složky. Archiv se začne načítat až prvním [loadMore] — do té doby je
@@ -118,22 +127,6 @@ interface ChatRepository {
     suspend fun resolveLink(url: String): Result<InternalLink?>
 
     /**
-     * Co udělat s webovým odkazem po ťuknutí (`getExternalLinkInfo`): otevřít, nebo se zeptat,
-     * jestli se na webu přihlásit účtem Telegramu ([LoginUrlPrompt.Confirm]).
-     */
-    suspend fun externalLinkInfo(url: String): Result<LoginUrlPrompt> = Result.failure(UnsupportedOperationException())
-
-    /**
-     * Adresa, která uživatele na webu [url] rovnou přihlásí (`getExternalLink`); prázdná =
-     * přihlášení proběhlo a stačí to oznámit.
-     */
-    suspend fun externalLoginUrl(url: String, allowWriteAccess: Boolean): Result<String> =
-        Result.failure(UnsupportedOperationException())
-
-    /** Přidá se do chatu přes pozvánku ([InternalLink.Invite]). */
-    suspend fun joinByInvite(link: String): Result<JoinResult>
-
-    /**
      * Počká, jak strážní bot rozhodne o vstupu [JoinResult.GuardBot] s [queryId]. Rozhodnutí,
      * které přišlo dřív, než se začalo čekat, se neztratí (pár posledních si repository drží).
      * Když uživatel mini aplikaci zavře bez rozhodnutí, nepřijde nikdy — čekání patří do scope,
@@ -142,55 +135,10 @@ interface ChatRepository {
     suspend fun awaitGuardDecision(queryId: Long): GuardDecision = awaitCancellation()
 
     /**
-     * Zablokování a odblokování odkudkoli, i z jiného zařízení (`updateChatBlockList`).
-     * [BlockChange.chatId] je u člověka zároveň id uživatele.
-     */
-    fun blockChanges(): Flow<BlockChange> = emptyFlow()
-
-    /**
-     * Přidá sdílenou složku z pozvánky ([InternalLink.FolderInvite]) a přidá se do [chatIds] —
-     * podmnožiny [FolderInvitePreview.missingChats], kterou si uživatel vybral.
-     */
-    suspend fun addFolderByInvite(link: String, chatIds: List<Long>): Result<Unit> =
-        Result.failure(UnsupportedOperationException())
-
-    /** Chat veřejného uživatele, skupiny nebo kanálu podle uživatelského jména (bez `@`). */
-    suspend fun chatByUsername(username: String): Result<Long>
-
-    /**
-     * Soukromý chat s uživatelem. TDLib ho zná, až když ho vytvoří `createPrivateChat` (lokálně,
-     * nic se neposílá) — u zmínky uživatele, se kterým se ještě nepsalo, v databázi není.
-     */
-    suspend fun privateChat(userId: Long): Result<Long>
-
-    /**
-     * Chat s podporou Telegramu (`getSupportUser`) — dobrovolníci, kteří odpovídají na otázky
-     * k Telegramu. Založí se lokálně jako [privateChat], nic se neposílá.
-     */
-    suspend fun supportChat(): Result<Long> = Result.failure(UnsupportedOperationException())
-
-    /**
-     * Nový tajný chat s uživatelem; vrací jeho id. Každé volání založí NOVÝ — tajný chat patří
-     * k jednomu zařízení na každé straně a starý se neobnovuje.
-     */
-    suspend fun createSecretChat(userId: Long): Result<Long> = Result.failure(UnsupportedOperationException())
-
-    /** Ukončí tajný chat; historie zůstane, psát do něj už nepůjde (ani protějšku). */
-    suspend fun closeSecretChat(chatId: Long): Result<Unit> = Result.failure(UnsupportedOperationException())
-
-    /**
      * Otevírá se chat seznamem témat, ne konverzací (viz [opensAsTopics])? Lokální dotaz;
      * chat, který TDLib nezná, fórum není. Výchozí `false` pro podvrhy v testech.
      */
     suspend fun opensAsTopics(chatId: Long): Boolean = false
-
-    /**
-     * Skupina s tématy jako seznam témat ([viewAsTopics] `true`), nebo jako jeden proud zpráv
-     * (`toggleChatViewAsTopics`). Volba se ukládá na serveru, takže platí i na ostatních
-     * zařízeních; potvrzení chodí updatem do [ChatSummary.viewAsTopics].
-     */
-    suspend fun setViewAsTopics(chatId: Long, viewAsTopics: Boolean): Result<Unit> =
-        Result.failure(UnsupportedOperationException())
 
     /**
      * Skupiny, které jde připojit ke kanálu jako diskusi (`getSuitableDiscussionChats`): kde je
@@ -216,15 +164,6 @@ interface ChatRepository {
     suspend fun takesPartIn(chatId: Long): Boolean = false
 
     /**
-     * Přečte chat [chatId] po zprávu [messageId] včetně, jako by ji uživatel viděl v historii.
-     * Volá se za DRUHÝ účet společné skupiny nebo kanálu, když ji uživatel přečetl v prvním
-     * (`SharedChats`): id zpráv jsou tam v obou účtech stejná. Zmínky a reakce zůstávají —
-     * patří tomu účtu, kterého se týkají. Zpráva, kterou účet ještě nemá v databázi, se napřed
-     * dočte; přečtení starší než to, co už účet přečetl, nic neudělá.
-     */
-    suspend fun readUpTo(chatId: Long, messageId: Long): Result<Unit> = Result.success(Unit)
-
-    /**
      * Skupiny ze seznamu chatů (i archivu), do kterých smí uživatel přidat bota ([canAddBot]);
      * s [asAdmin] jen ty, kde ho smí i jmenovat správcem.
      */
@@ -236,12 +175,6 @@ interface ChatRepository {
      * výběr kreslí zvlášť.
      */
     suspend fun inlineQueryTargets(target: SwitchInlineTarget.Chosen): List<ChatSummary>
-
-    /**
-     * Přidá bota ze startovacího odkazu do skupiny [groupChatId] — jako správce s právy z odkazu,
-     * když je odkaz chce — a spustí ho tam s parametrem (`sendBotStartMessage`).
-     */
-    suspend fun addBotToGroup(url: String, groupChatId: Long): Result<Unit>
 
     /**
      * Chaty podle názvu a uživatelského jména, ze VŠECH známých — i archivované a chaty mimo
@@ -272,20 +205,6 @@ interface ChatRepository {
     /** Naposledy nalezené chaty (nejvýš 50), nejnovější první. Historii vede TDLib. */
     suspend fun recentlyFoundChats(): Result<List<ChatSummary>>
 
-    /** Zapíše chat do historie hledání — volá se po ťuknutí na výsledek. */
-    suspend fun addRecentlyFound(chatId: Long): Result<Unit>
-
-    suspend fun clearRecentlyFound(): Result<Unit>
-
-    /** Odebere jeden chat z historie hledání (`removeRecentlyFoundChat`). */
-    suspend fun removeRecentlyFound(chatId: Long): Result<Unit>
-
-    /**
-     * Odebere člověka z nejčastějších (`removeTopChat`). Telegram ho tam vrátí, až si s ním
-     * uživatel zase začne psát často — tak to dělají i oficiální klienti.
-     */
-    suspend fun removeTopChat(chatId: Long): Result<Unit>
-
     /**
      * Lidé, se kterými si uživatel píše nejčastěji. Prázdný seznam, když si to uživatel
      * v Telegramu vypnul (TDLib pak vrátí chybu, kterou tu nepovažujeme za selhání).
@@ -311,16 +230,6 @@ interface ChatRepository {
      * Premium).
      */
     suspend fun searchSponsoredChats(query: String): Result<List<SponsoredSearchChat>> = Result.success(emptyList())
-
-    /** Sponzorovaný chat byl na obrazovce celý (`viewSponsoredChat`); hlásí se jednou. */
-    suspend fun reportSponsoredChatView(uniqueId: Long): Result<Unit> = Result.success(Unit)
-
-    /** Uživatel sponzorovaný chat otevřel (`openSponsoredChat`); hlásí se PŘED otevřením. */
-    suspend fun reportSponsoredChatOpen(uniqueId: Long): Result<Unit> = Result.success(Unit)
-
-    /** Krok nahlášení sponzorovaného chatu (`reportSponsoredChat`); `null` = první požadavek. */
-    suspend fun reportSponsoredChat(uniqueId: Long, optionId: ReportOptionId?): Result<ReportStep> =
-        Result.failure(UnsupportedOperationException())
 
     /**
      * Nejnovější fotky ze všech chatů (hlavní seznam i archiv; tajné chaty TDLib neprochází),
@@ -353,48 +262,8 @@ interface ChatRepository {
      */
     val unreadMessages: StateFlow<Int?>
 
-    /**
-     * Nastavení archivu. Čte se na vyžádání — TDLib na jeho změnu žádný update neposílá, takže
-     * se pak drží u toho, kdo ho zobrazuje.
-     */
-    suspend fun archiveSettings(): Result<ArchiveSettings>
-
-    /** Zapíše nastavení archivu. [ArchiveSettings.canArchiveUnknownSenders] se ignoruje — to říká server. */
-    suspend fun setArchiveSettings(settings: ArchiveSettings): Result<Unit>
-
     /** Požádá TDLib o dotažení dalších chatů ze serveru. Výsledek přijde updaty do [chats]. */
     suspend fun loadMore(folder: ChatFolder = ChatFolder.Main)
-
-    /**
-     * Připne nebo odepne chat ve složce, ve které je. Připnutí je vlastnost pozice ve složce,
-     * ne chatu: archiv má vlastní připnuté.
-     *
-     * Počet připnutých chatů je omezený (`pinned_chat_count_max`, v archivu
-     * `pinned_archived_chat_count_max`) a Premium ho zvedá; při překročení vrátí TDLib chybu,
-     * kterou je potřeba ukázat — jinak to vypadá, že se nic nestalo.
-     */
-    suspend fun setPinned(chatId: Long, folder: ChatFolder, pinned: Boolean): Result<Unit>
-
-    /**
-     * Označí jako přečtené všechny chaty složky (`readChatList`): zprávy, zmínky i reakce. Nové
-     * počty přijdou updaty, nic se nepřepisuje lokálně.
-     */
-    suspend fun readAll(folder: ChatFolder): Result<Unit>
-
-    /**
-     * Nové pořadí připnutých chatů ve složce, jedním voláním (`setPinnedChats`).
-     *
-     * **[chatIds] musí být VŠECHNY připnuté chaty složky**: TDLib bere seznam jako nový stav
-     * připnutých, ne jako přeskládání — chat, který v něm chybí, by odepnul. Nové pořadí přijde
-     * zpátky updaty pozic, seznam chatů se přeskládá sám.
-     */
-    suspend fun setPinnedOrder(folder: ChatFolder, chatIds: List<Long>): Result<Unit>
-
-    /**
-     * Přesune chat do archivu nebo z něj zpátky do hlavního seznamu. Vratné, takže bez potvrzení.
-     * Uložené zprávy archivovat nejdou (TDLib to odmítne), nabídka je proto u nich nemá.
-     */
-    suspend fun setArchived(chatId: Long, archived: Boolean): Result<Unit>
 
     /** Je chat ztlumený? Živě, pro profil chatu; `null`, dokud chat repository nezná. */
     fun muted(chatId: Long): Flow<Boolean?>
@@ -414,18 +283,6 @@ interface ChatRepository {
      * Online počítá TDLib jen u OTEVŘENÉHO chatu (`openChat`), jinak je nula.
      */
     fun groupMembers(chatId: Long): Flow<GroupMembers?> = emptyFlow()
-
-    /**
-     * Naposledy hledané hashtagy (`getSearchedForTags`), od nejnovějšího. Zapisuje je TDLib sám
-     * při hledání podle tagu; aplikace je jen čte a odebírá ([removeSearchedTag], [clearSearchedTags]).
-     */
-    suspend fun searchedTags(): Result<List<String>> = Result.success(emptyList())
-
-    /** Jeden hashtag z historie hledání pryč (`removeSearchedForTag`). */
-    suspend fun removeSearchedTag(tag: String): Result<Unit> = Result.failure(UnsupportedOperationException())
-
-    /** Všechny hashtagy z historie hledání pryč (`clearSearchedForTags`); cashtagy Plume nehledá. */
-    suspend fun clearSearchedTags(): Result<Unit> = Result.failure(UnsupportedOperationException())
 
     /**
      * Historie hovorů napříč chaty (`searchCallMessages`), od nejnovějšího; [offset] z předchozí
@@ -476,16 +333,6 @@ interface ChatRepository {
     /** Ztlumí chat na [duration]; pak se zvuk vrátí sám (odpočet vede server). */
     suspend fun muteFor(chatId: Long, duration: Duration): Result<Unit>
 
-    /** Ruční příznak nepřečtení. Nezávislý na počtu nepřečtených zpráv. */
-    suspend fun setMarkedAsUnread(chatId: Long, unread: Boolean): Result<Unit>
-
-    /**
-     * Přečte chat celý: nejnovější zprávu (a tím všechny před ní), zmínky, reakce a ruční
-     * příznak nepřečtení. [setMarkedAsUnread] s `false` NESTAČÍ — shodí jen ruční příznak
-     * a nepřečtené zprávy nechá, jak jsou.
-     */
-    suspend fun readChat(chatId: Long): Result<Unit>
-
     /**
      * Odstraní chat ze seznamu. **Nevratné.**
      *
@@ -505,82 +352,12 @@ interface ChatRepository {
     suspend fun spamActions(chatId: Long): Result<SpamActions>
 
     /**
-     * Zablokuje protějšek soukromého chatu, nebo blokování zruší (`setMessageSenderBlockList`).
-     *
-     * Blokovaný nenapíše ani nezavolá; u bota je to zároveň jeho zastavení. Chat v seznamu
-     * ZŮSTÁVÁ — blokování a mazání jsou dvě různé věci a nabídka je nabízí každou zvlášť.
-     */
-    suspend fun setBlocked(chatId: Long, blocked: Boolean): Result<Unit>
-
-    /**
-     * Stránka blokovaných odesílatelů (`getBlockedMessageSenders`, hlavní seznam blokování).
-     * Blokovat jde i chat (kanál, skupinu), ne jen člověka — proto odesílatel, ne uživatel.
-     */
-    suspend fun blockedSenders(offset: Int, limit: Int): Result<BlockedSendersPage>
-
-    /**
-     * Zablokuje odesílatele, nebo blokování zruší — podle [BlockedSender.id], tedy bez chatu.
-     * Seznam blokovaných nese i ty, se kterými uživatel chat smazal; [setBlocked] by na ně
-     * nedosáhl, protože stojí na chatu.
-     */
-    suspend fun setSenderBlocked(senderId: Long, blocked: Boolean): Result<Unit>
-
-    /**
-     * Jeden krok nahlášení chatu moderátorům Telegramu (`reportChat`).
-     *
-     * Je to PRŮVODCE, ne jedno volání: na úvodní prázdný [ReportRequest] server odpoví, co chce
-     * dál — volbu důvodu, text, nebo zprávy —, a teprve po posledním kroku vrátí
-     * [ReportStep.Done]. Jen chat se spamovým action barem ([SpamActions.reportsSpamDirectly])
-     * nahlásí jako spam hned úvodní požadavek.
-     */
-    suspend fun report(chatId: Long, request: ReportRequest): Result<ReportStep>
-
-    /**
-     * Pruh nad konverzací, živě (`UpdateChatActionBar`); `null` = žádný (viz [ChatBar]).
-     */
-    fun chatBar(chatId: Long): Flow<ChatBar?>
-
-    /**
-     * Pruh firemního bota (`updateChatBusinessBotManageBar`, jen účty s Telegram Business):
-     * bot, který za uživatele odpovídá v tomhle chatu; `null` = žádný.
-     */
-    fun businessBotBar(chatId: Long): Flow<BusinessBotBar?> = kotlinx.coroutines.flow.flowOf(null)
-
-    /** Pozastavit / obnovit firemního bota v chatu (`toggleBusinessConnectedBotChatIsPaused`). */
-    suspend fun setBusinessBotPaused(chatId: Long, paused: Boolean): Result<Unit> = Result.failure(UnsupportedOperationException())
-
-    /**
-     * Firemní bot v chatu přestane odpovídat napořád (`removeBusinessConnectedBotFromChat`):
-     * chat přibude mezi vyloučené v nastavení Business.
-     */
-    suspend fun removeBusinessBotFromChat(chatId: Long): Result<Unit> = Result.failure(UnsupportedOperationException())
-
-    /**
      * Probíhající nebo naplánovaný videochat (ve skupině) či živé vysílání (v kanálu), nebo
      * `null`. Živé: chat hlásí začátek a konec (`UpdateChatVideoChat`), hovor počet účastníků
      * (`UpdateGroupCall`).
      */
     fun videoChat(chatId: Long): Flow<VideoChatInfo?>
 
-    /** Zavře pruh nad konverzací napořád (`removeChatActionBar`). */
-    suspend fun dismissChatBar(chatId: Long): Result<Unit>
-
-    /** Nasdílí vlastní telefonní číslo protějšku, který ho nevidí ([SharePhoneBar]). */
-    suspend fun sharePhoneNumber(chatId: Long): Result<Unit>
-
-    /**
-     * Vrátí automaticky archivovaný chat mezi chaty ([SpamBar.canUnarchive]). Podle TDLib to
-     * jsou DVĚ věci naráz: `addChatToList(ChatListMain)` a upozornění chatu zpátky na výchozí
-     * — server chat od neznámého při archivaci i ztlumil. Pruh si pak TDLib upraví sám
-     * (nahlášení a blokování z něj zmizí, přidání kontaktu zůstane).
-     */
-    suspend fun unarchiveFromSpamBar(chatId: Long): Result<Unit>
-
-    /** Přidá protějšek soukromého chatu do kontaktů pod jménem, které má v Telegramu. */
-    suspend fun addToContacts(chatId: Long): Result<Unit>
-
-    /** Odebere uživatele [userId] z adresáře účtu (`removeContacts`); chat s ním zůstane. */
-    suspend fun removeContact(userId: Long): Result<Unit>
 }
 
 private val NO_LOCKED_CHATS: StateFlow<Set<Long>> = MutableStateFlow(emptySet())
