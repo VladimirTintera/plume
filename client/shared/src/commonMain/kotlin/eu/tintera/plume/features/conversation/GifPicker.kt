@@ -44,13 +44,10 @@ import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.GifItem
 import eu.tintera.plume.core.telegram.GifPage
 import eu.tintera.plume.core.telegram.GifRepository
-import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.toggle
 import eu.tintera.plume.core.ui.rememberFileState
 import eu.tintera.plume.core.video.VideoSurface
-import eu.tintera.plume.core.video.rememberVideoPlayer
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.content_gif
 import eu.tintera.plume.resources.conversation_send
 import eu.tintera.plume.resources.gifs_failed
 import eu.tintera.plume.resources.gifs_none_found
@@ -367,22 +364,7 @@ internal fun GifCell(
                 onLongClick = onPreview,
             ),
     ) {
-        // Náhled drží místo, dokud GIF nedorazí; server ho ale nemusí dát vůbec.
-        animation.thumbnailFileId?.let { thumbnail ->
-            RemoteImage(
-                fileId = thumbnail,
-                contentDescription = stringResource(Res.string.content_gif),
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        if (path != null) {
-            val player = rememberVideoPlayer()
-            LaunchedEffect(player, path) {
-                player.load(path, loop = true, muted = true)
-                player.play()
-            }
-            VideoSurface(player, Modifier.coverAspect(animation.width, animation.height))
-        }
+        LoopingGif(animation, path)
 
         if (active) {
             Box(

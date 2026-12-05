@@ -45,17 +45,8 @@ class TdlThreadDrafts(private val holder: TelegramClientHolder) : ThreadDrafts {
             ThreadDraft(chatId = thread.chatId, threadId = thread.messageThreadId, post = root?.previewText(), draft = draft)
         }
 
-    override suspend fun delete(chatId: Long, threadId: Long): Result<DraftRestore?> {
-        val topic = MessageTopicThread(messageThreadId = threadId)
-        val draft = client.getMessageThread(chatId = chatId, messageId = threadId).toResult()
-            .getOrElse { return Result.failure(it) }
-            .draftMessage ?: return Result.success(null)
-        return client.setChatDraftMessage(chatId = chatId, topicId = topic, draftMessage = null)
-            .toResult()
-            .map {
-                DraftRestore {
-                    client.setChatDraftMessage(chatId = chatId, topicId = topic, draftMessage = draft).toResult().map { }
-                }
-            }
-    }
+    override suspend fun delete(chatId: Long, threadId: Long): Result<DraftRestore?> =
+        client.deleteDraft(chatId, MessageTopicThread(messageThreadId = threadId)) {
+            client.getMessageThread(chatId = chatId, messageId = threadId).toResult().map { it.draftMessage }
+        }
 }

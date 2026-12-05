@@ -2,6 +2,7 @@ package eu.tintera.plume.features.settings
 
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.highlightAnchor
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.ui.SecurityBadge
 import org.jetbrains.compose.resources.DrawableResource
@@ -40,6 +42,8 @@ import org.jetbrains.compose.resources.painterResource
  * sbalování hlavičky, zatímco o řádek vedle stojící dvoufázové ověření mělo hlavičku vlevo
  * a bloky řádků. Vedle sebe to vypadalo jako dvě aplikace.
  *
+ * Užívá ji i přehled Nastavení, sekce a soukromí účtu (seznamy bloků).
+ *
  * [scrollable] `false` je pro obsah, který má vyplnit výšku a scrollovat nemá (číselník PINu);
  * hlavička se pak nesbaluje, protože není co.
  */
@@ -50,6 +54,10 @@ internal fun SettingsPage(
     modifier: Modifier = Modifier,
     snackbarHost: @Composable () -> Unit = {},
     scrollable: Boolean = true,
+    /** Rolování, které má přežít víc než stránku (přehled Nastavení přes přepnutí účtu). */
+    scrollState: ScrollState? = null,
+    /** Vzduch pod posledním kusem; seznamy bloků (přehled, sekce) mají 8 dp. */
+    bottomSpace: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollBehavior = if (scrollable) settingsScrollBehavior() else null
@@ -62,8 +70,8 @@ internal fun SettingsPage(
             Modifier
                 .fillMaxSize()
                 .settingsContentPadding(padding)
-                .then(if (scrollable) Modifier.verticalScroll(rememberRestoringScrollState()) else Modifier)
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = settingsContentBottom(padding, 16.dp)),
+                .then(if (scrollable) Modifier.verticalScroll(scrollState ?: rememberRestoringScrollState()) else Modifier)
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = settingsContentBottom(padding, bottomSpace)),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )

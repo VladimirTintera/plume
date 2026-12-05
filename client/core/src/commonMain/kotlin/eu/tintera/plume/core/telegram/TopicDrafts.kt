@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.DraftMessage
+import dev.g000sha256.tdl.dto.MessageTopic
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.MessageTopicForum
@@ -139,20 +141,30 @@ class TdlTopicDrafts(
             }
     }
 
-    override suspend fun delete(chatId: Long, topicId: Int): Result<DraftRestore?> {
-        val topic = MessageTopicForum(forumTopicId = topicId)
-        val draft = client.getForumTopic(chatId = chatId, forumTopicId = topicId).toResult()
-            .getOrElse { return Result.failure(it) }
-            .draftMessage ?: return Result.success(null)
-        return client.setChatDraftMessage(chatId = chatId, topicId = topic, draftMessage = null)
-            .toResult()
-            .map {
-                DraftRestore {
-                    client.setChatDraftMessage(chatId = chatId, topicId = topic, draftMessage = draft).toResult().map { }
-                }
-            }
-    }
+    override suspend fun delete(chatId: Long, topicId: Int): Result<DraftRestore?> =
+        client.deleteDraft(chatId, MessageTopicForum(forumTopicId = topicId)) {
+            client.getForumTopic(chatId = chatId, forumTopicId = topicId).toResult().map { it.draftMessage }
+        }
 }
 
 /** Témat na skupinu, ve kterých se při prvním průchodu hledají koncepty. Víc TDLib naráz nevrátí. */
 private const val SCAN_LIMIT = 100
+
+/**
+ * Smaže koncept v [topic] chatu [chatId] (vlákno, téma) a vrátí, jak ho obnovit („Vrátit"
+ * u přehledu konceptů); `null` v úspěchu = koncept tam nebyl. Kde koncept leží, ví [read].
+ */
+internal suspend fun TdlClient.deleteDraft(
+    chatId: Long,
+    topic: MessageTopic,
+    read: suspend () -> Result<DraftMessage?>,
+): Result<DraftRestore?> {
+    val draft = read().getOrElse { return Result.failure(it) } ?: return Result.success(null)
+    return setChatDraftMessage(chatId = chatId, topicId = topic, draftMessage = null)
+        .toResult()
+        .map {
+            DraftRestore {
+                setChatDraftMessage(chatId = chatId, topicId = topic, draftMessage = draft).toResult().map { }
+            }
+        }
+}

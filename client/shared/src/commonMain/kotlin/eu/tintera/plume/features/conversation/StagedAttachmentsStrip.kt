@@ -345,44 +345,24 @@ private fun SinglePhotoPreview(
             }
         }
 
-        // Ovládací prvek napravo: kombinace FilledTonal (výchozí) a Filled (aktivní režim)
+        // Ovládací prvek napravo: tónový ve výchozím režimu, plný v aktivním (ne standardním).
         val isCustomMode = mode !is AttachmentMode.Standard
-        if (isCustomMode) {
-            FilledIconButton(
-                onClick = { showSheet = true },
-                modifier = Modifier
-                    .padding(start = 12.dp)
-                    .size(48.dp),
-                shape = ShapeDefaults.Large,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            ) {
-                Icon(
-                    painter = painterResource(getAttachmentModeIcon(mode, isVideo)),
-                    contentDescription = stringResource(Res.string.attachment_mode_title),
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        } else {
-            FilledTonalIconButton(
-                onClick = { showSheet = true },
-                modifier = Modifier
-                    .padding(start = 12.dp)
-                    .size(48.dp),
-                shape = ShapeDefaults.Large,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ),
-            ) {
-                Icon(
-                    painter = painterResource(getAttachmentModeIcon(mode, isVideo)),
-                    contentDescription = stringResource(Res.string.attachment_mode_title),
-                    modifier = Modifier.size(24.dp),
-                )
-            }
+        FilledIconButton(
+            onClick = { showSheet = true },
+            modifier = Modifier
+                .padding(start = 12.dp)
+                .size(48.dp),
+            shape = ShapeDefaults.Large,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = if (isCustomMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = if (isCustomMode) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+        ) {
+            Icon(
+                painter = painterResource(getAttachmentModeIcon(mode, isVideo)),
+                contentDescription = stringResource(Res.string.attachment_mode_title),
+                modifier = Modifier.size(24.dp),
+            )
         }
     }
 }

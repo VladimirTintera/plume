@@ -63,7 +63,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Photo
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt PollComposerScreen 302
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentPreview.kt StagedAttachmentPreview 206
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt PhotoCarousel 113
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt SinglePhotoPreview 114
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StickerPicker.kt StickerPickerSheet 185
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StickerSetSheet.kt StickerSetSheet 129
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/TranslationSheet.kt TranslationSheet 137
@@ -107,7 +106,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/Notificat
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NotificationSoundSheet.kt NotificationSoundSheet 111
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OnDeviceAiSettings.kt ModelStatus 102
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OnDeviceAiSettings.kt OnDeviceAiSettings 145
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/SettingsScreen.kt SettingsScreen 133
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/SettingsScreen.kt SettingsScreen 124
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StickerSetsScreen.kt StickerSetsScreen 156
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StorageSettings.kt StorageSettings 204
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/TwoStepScreen.kt FlowStep 113
