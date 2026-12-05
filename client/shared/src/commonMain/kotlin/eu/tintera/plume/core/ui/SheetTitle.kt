@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -7,6 +9,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 
 /**
  * **Nadpis modálního sheetu.** Jedna role pro všechny: `titleLargeEmphasized`.
@@ -32,5 +35,21 @@ fun SheetTitle(
         overflow = TextOverflow.Ellipsis,
         // Čtečka obrazovky mezi nadpisy skáče — ve sheetu je to nejrychlejší cesta na jeho začátek.
         modifier = modifier.semantics { heading() },
+    )
+}
+
+/**
+ * Začátek sheetu s výběrem (účet pro odkaz, rychlá reakce, výjimky notifikací, alba příběhů):
+ * [SheetTitle] a pod ním věta [text], co se vybírá. Odsazení od okrajů sheetu (24 dp) i mezera
+ * k obsahu pod ní jsou tu, ať je mají všechny sheety stejně.
+ */
+@Composable
+fun SheetIntro(title: String, text: String) {
+    SheetTitle(title, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 4.dp, bottom = 16.dp),
     )
 }

@@ -477,6 +477,7 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 ### SheetTitle.kt
 
+- `SheetIntro` — Začátek sheetu s výběrem (účet pro odkaz, rychlá reakce, výjimky notifikací, alba příběhů): [SheetTitle] a pod ním věta [text], co se vybírá. Odsazení od okrajů sheetu (24 dp) i mezera k obsahu pod ní jsou tu, ať je mají všechny sheety…
 - `SheetTitle` — **Nadpis modálního sheetu.** Jedna role pro všechny: `titleLargeEmphasized`.
 
 ### SnackbarMessage.kt

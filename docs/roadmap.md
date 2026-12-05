@@ -1887,7 +1887,8 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   a `TdlConversationRepository` — tři jednořádková volání různých funkcí TDLib; dvě přetížení
   `contextClickable` — zrcadlí `combinedClickable` a první bere indikaci z kompozice, přesměrovat ho na druhé nejde;
   větve `InternalLink` v `ConversationLinks` a `ExternalLinkViewModel` — zapisují do dvou různých stavů; volání
-  `ChatPicker` s jedním oddílem v `AddBotToGroup` a `ReplyElsewhereScreen` — shodný je jen tvar argumentů). Ořez fotky už sdílí
+  `ChatPicker` s jedním oddílem v `AddBotToGroup` a `ReplyElsewhereScreen` — shodný je jen tvar argumentů; prázdné
+  `actual` `EmbeddedMediaPicker` pro iOS a desktop — společný zdrojový set jen kvůli nim nestojí za to). Ořez fotky už sdílí
   `photoCrop`, ve ViewModelech je jen přeposlání. `CallRequests`, `ChannelLimitRequests`,
   `BotStartRequests` a `ShareRequests` mají jiný tvar (víc proudů, mapa) a zůstaly.
 - **Kopie bloků**: ~~oprávnění skupiny~~ (`GroupPermissionSwitches`), ~~`ChecklistComposer`

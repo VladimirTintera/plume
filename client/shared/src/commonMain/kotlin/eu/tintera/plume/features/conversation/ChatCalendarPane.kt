@@ -63,12 +63,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
@@ -132,9 +130,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.adaptive.ContentWidth
 import eu.tintera.plume.core.telegram.CalendarMonth
@@ -480,20 +475,7 @@ private val TODAY_BUTTON_MARGIN = 16.dp
  * vyrolovat nad tlačítko „Dnes", jinak pod ním zůstane schovaný — tlačítko je vidět právě tehdy,
  * když je seznam odrolovaný, tedy i na úplném konci.
  */
-private val TODAY_BUTTON_CLEARANCE = TODAY_BUTTON_MARGIN + ButtonDefaults.MinHeight + TODAY_BUTTON_MARGIN
-
-/**
- * Odsazení obsahu seznamu měsíců (i ročního přehledu). Seznam sám jde až ke spodní hraně, pod
- * navigační lištu, a spodní inset (lišta, otevřená klávesnice u hledání) je až v odsazení obsahu:
- * poslední měsíc se nad lištu doroluje a nad ní je vidět, co pod ní projíždí. Dřív měl inset
- * seznam na modifikátoru (`navigationBarsPadding`) — seznam končil nad lištou a pod ním zůstal
- * prázdný pruh plochy, stránka byla o lištu useknutá. Stejně to dělá profil.
- */
-@Composable
-private fun monthListPadding(bottom: Dp): PaddingValues {
-    val inset = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
-    return PaddingValues(top = 16.dp, bottom = bottom + inset)
-}
+internal val TODAY_BUTTON_CLEARANCE = TODAY_BUTTON_MARGIN + ButtonDefaults.MinHeight + TODAY_BUTTON_MARGIN
 
 /**
  * Čipy: všechny zprávy, hledání, člen skupiny (s hledáním se kombinuje — výraz od toho člena)
@@ -608,21 +590,10 @@ private fun AllMessagesMonths(
         }
     }
     ScrollToTarget(scrollTarget, listState) { target -> months.indexOf(target) }
-    // Měsíce přibývají, jak se počítá (osa roste), a mění výšku (prázdný měsíc → mřížka, souhrn):
-    // nový se prolne, ostatní se posunou plynule.
-    val itemFade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    val itemFadeOut = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val itemPlacement = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
-    val monthResize = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
-    LazyColumn(
-        Modifier.fillMaxWidth(),
-        state = listState,
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-        contentPadding = monthListPadding(bottom = TODAY_BUTTON_CLEARANCE),
-    ) {
+    MonthAxis(listState) { motion ->
         itemsIndexed(months, key = { _, month -> month.toString() }) { _, month ->
-            Column(Modifier.animateItem(fadeInSpec = itemFade, placementSpec = itemPlacement, fadeOutSpec = itemFadeOut)) {
-                Column(MonthModifier.animateContentSize(monthResize), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(monthItem(motion)) {
+                Column(MonthModifier.animateContentSize(motion.resize), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (month >= coveredMonth) {
                         CoveredMonth(month, all.days, all.islands, partialDay, today, actions)
                     } else {
@@ -797,16 +768,7 @@ private fun ServerMonths(
     }
     // Druh má jen měsíce, ve kterých něco je: z přehledu na nejbližší starší.
     ScrollToTarget(scrollTarget, listState) { target -> months.indexOfFirst { it.month <= target } }
-    val itemFade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    val itemFadeOut = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val itemPlacement = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
-    val monthResize = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
-    LazyColumn(
-        Modifier.fillMaxWidth(),
-        state = listState,
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-        contentPadding = monthListPadding(bottom = TODAY_BUTTON_CLEARANCE),
-    ) {
+    MonthAxis(listState) { motion ->
         itemsIndexed(months, key = { _, month -> month.month.toString() }) { index, month: CalendarMonth ->
             // Dotahuje se, už když se ukáže předposlední měsíc. Klíčem je místo, odkud se
             // pokračuje, ne počet měsíců: stránka rušného kanálu přinese jen pár dnů téhož
@@ -815,10 +777,9 @@ private fun ServerMonths(
             val days = counts.filterKeys { it.yearMonth == month.month }
             val complete = server.reachedEnd || index < months.size - 1
             Column(
-                Modifier
-                    .animateItem(fadeInSpec = itemFade, placementSpec = itemPlacement, fadeOutSpec = itemFadeOut)
+                monthItem(motion)
                     .then(MonthModifier)
-                    .animateContentSize(monthResize),
+                    .animateContentSize(motion.resize),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 MonthHeader(month.month, total = MonthTotal(days.values.sum(), atLeast = !complete))

@@ -1,12 +1,12 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SheetIntro
 import eu.tintera.plume.core.ui.ReactionGlyph
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -14,7 +14,6 @@ import eu.tintera.plume.core.ui.animateMorph
 import eu.tintera.plume.core.ui.ShapeMorphs
 import eu.tintera.plume.core.ui.MorphShape
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
-import eu.tintera.plume.core.ui.SheetTitle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -118,16 +117,7 @@ private fun QuickReactionSheet(
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
-            SheetTitle(
-                stringResource(Res.string.settings_quick_reaction_choose),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            )
-            Text(
-                stringResource(Res.string.settings_quick_reaction_choose_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 4.dp, bottom = 16.dp),
-            )
+            SheetIntro(stringResource(Res.string.settings_quick_reaction_choose), stringResource(Res.string.settings_quick_reaction_choose_body))
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(REACTION_CELL),
                 contentPadding = PaddingValues(horizontal = 16.dp),

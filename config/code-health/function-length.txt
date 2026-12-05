@@ -118,7 +118,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stickers/StickerCo
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt StoriesScreen 281
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt StoryContent 118
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt StoryHeader 169
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryAlbumsSheet.kt StoryAlbumsSheet 109
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryAlbumsSheet.kt StoryAlbumsSheet 103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryComposerScreen.kt StoryComposerScreen 231
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryReplyBar.kt StoryReplyBar 113
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppBridge.kt parseWebAppEvent 134

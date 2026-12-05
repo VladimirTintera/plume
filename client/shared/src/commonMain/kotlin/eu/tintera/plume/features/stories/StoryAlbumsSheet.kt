@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stories
 
+import eu.tintera.plume.core.ui.SheetIntro
 import eu.tintera.plume.core.ui.ReorderSheetList
 import eu.tintera.plume.core.ui.ReorderSheetHeader
 import eu.tintera.plume.core.ui.rememberLocalReorder
@@ -62,7 +63,6 @@ import eu.tintera.plume.core.ui.ConfirmDialog
 import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.GroupedColumn
 import eu.tintera.plume.core.ui.MenuAction
-import eu.tintera.plume.core.ui.SheetTitle
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_24dp
@@ -131,13 +131,7 @@ internal fun StoryAlbumsSheet(
             return@ModalBottomSheet
         }
         Column(Modifier.verticalScroll(rememberRestoringScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
-            SheetTitle(stringResource(Res.string.story_albums_title), modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
-            Text(
-                stringResource(Res.string.story_albums_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 4.dp, bottom = 16.dp),
-            )
+            SheetIntro(stringResource(Res.string.story_albums_title), stringResource(Res.string.story_albums_hint))
             state.error?.let { error ->
                 Text(
                     error.resolve(),
