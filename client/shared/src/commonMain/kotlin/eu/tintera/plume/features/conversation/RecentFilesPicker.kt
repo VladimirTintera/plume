@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,9 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,16 +30,12 @@ import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.RecentFile
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.MediumButton
-import eu.tintera.plume.core.ui.SearchPill
-import eu.tintera.plume.core.ui.SheetTitle
 import eu.tintera.plume.core.ui.asDate
 import eu.tintera.plume.core.ui.fileSizeText
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.groupRow
-import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.conversation_search_clear
 import eu.tintera.plume.resources.description_24dp
 import eu.tintera.plume.resources.recent_files_empty
 import eu.tintera.plume.resources.recent_files_none_found
@@ -68,58 +61,54 @@ internal fun RecentFilesPicker(
     onSend: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
-        SheetTitle(stringResource(Res.string.recent_files_title), modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
-        SearchPill(
-            initialQuery = sheet.query,
-            onQueryChange = onQueryChange,
-            placeholder = stringResource(Res.string.recent_files_search),
-            clearDescription = stringResource(Res.string.conversation_search_clear),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-        Box(Modifier.fillMaxWidth().height(LIST_HEIGHT)) {
-            val files = sheet.files
-            when {
-                files == null -> LoadingIndicator(Modifier.align(Alignment.Center))
-                files.isEmpty() -> Text(
-                    text = sheet.error?.resolve() ?: stringResource(
-                        if (sheet.query.isBlank()) Res.string.recent_files_empty else Res.string.recent_files_none_found,
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
-                )
-                else -> LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-                ) {
-                    itemsIndexed(files, key = { _, file -> file.fileId }) { index, file ->
-                        RecentFileRow(
-                            file = file,
-                            selected = file.fileId in sheet.selected,
-                            // Plné album: další soubory ustoupí, vybrané jde dál odznačit.
-                            enabled = file.fileId in sheet.selected || sheet.canSelectMore,
-                            index = index,
-                            count = files.size,
-                            onToggle = { onToggle(file.fileId) },
-                        )
-                    }
-                }
-            }
-        }
-        MediumButton(
-            onClick = onSend,
-            enabled = sheet.selected.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        ) {
-            val count = sheet.selected.size
-            Text(
-                if (count == 0) {
-                    stringResource(Res.string.recent_files_pick)
-                } else {
-                    pluralStringResource(Res.plurals.recent_files_send, count, count)
-                },
+    val files = sheet.files
+    SearchListSheet(
+        title = stringResource(Res.string.recent_files_title),
+        initialQuery = sheet.query,
+        onQueryChange = onQueryChange,
+        placeholder = stringResource(Res.string.recent_files_search),
+        loading = files == null,
+        empty = if (files.isNullOrEmpty()) {
+            sheet.error?.resolve() ?: stringResource(
+                if (sheet.query.isBlank()) Res.string.recent_files_empty else Res.string.recent_files_none_found,
             )
+        } else {
+            null
+        },
+        onDismiss = onDismiss,
+        footer = {
+            MediumButton(
+                onClick = onSend,
+                enabled = sheet.selected.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            ) {
+                val count = sheet.selected.size
+                Text(
+                    if (count == 0) {
+                        stringResource(Res.string.recent_files_pick)
+                    } else {
+                        pluralStringResource(Res.plurals.recent_files_send, count, count)
+                    },
+                )
+            }
+        },
+    ) {
+        val shown = files.orEmpty()
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+        ) {
+            itemsIndexed(shown, key = { _, file -> file.fileId }) { index, file ->
+                RecentFileRow(
+                    file = file,
+                    selected = file.fileId in sheet.selected,
+                    // Plné album: další soubory ustoupí, vybrané jde dál odznačit.
+                    enabled = file.fileId in sheet.selected || sheet.canSelectMore,
+                    index = index,
+                    count = shown.size,
+                    onToggle = { onToggle(file.fileId) },
+                )
+            }
         }
     }
 }
@@ -152,8 +141,6 @@ private fun RecentFileRow(file: RecentFile, selected: Boolean, enabled: Boolean,
         Text(file.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
     }
 }
-
-private val LIST_HEIGHT = 420.dp
 
 /** Řádek, který už vybrat nejde (plné album) — ustoupí, ale zůstane čitelný. */
 private const val DISABLED_ALPHA = 0.5f
