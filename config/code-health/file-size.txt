@@ -4,7 +4,7 @@ client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ConversationRep
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlCallRepository.kt 791
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt 2217
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 4110
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlProfileRepository.kt 1568
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlProfileRepository.kt 1125
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStickerRepository.kt 752
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStoryRepository.kt 614
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlTelegramSession.kt 773

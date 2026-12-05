@@ -2,7 +2,6 @@ package eu.tintera.plume.core.telegram
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlin.time.Duration
 
 /**
  * Profil chatu: kdo nebo co to je, o čem je a kdo v něm je.
@@ -10,8 +9,16 @@ import kotlin.time.Duration
  * Hranice kolem TDLib jako ostatní repository — obrazovka vidí jen [ChatProfile] a [ProfileMember].
  * Data se čtou při otevření profilu a znovu po každé změně ([profileUpdates], [memberUpdates]);
  * zvlášť živé je ztlumení ([ChatRepository.muted]) a dostupnost ([ConversationRepository.presenceUpdates]).
+ *
+ * **Ucelené skupiny metod jsou vlastní rozhraní** ([ProfileAudioActions], [GroupSettingsActions],
+ * [MemberManagementActions], [ProfilePhotoManagement]) a [TdlProfileRepository] je deleguje přes
+ * `by` na samostatné třídy, stejně jako u [ConversationRepository].
  */
-interface ProfileRepository {
+interface ProfileRepository :
+    ProfileAudioActions,
+    GroupSettingsActions,
+    MemberManagementActions,
+    ProfilePhotoManagement {
     suspend fun profile(chatId: Long): Result<ChatProfile>
 
     /**
@@ -26,43 +33,6 @@ interface ProfileRepository {
 
     /** Je [chatId] chat s vlastním účtem (Uložené zprávy)? Jen tam jde profilovky spravovat. */
     suspend fun isOwnAccount(chatId: Long): Boolean
-
-    /**
-     * Hudba v profilu uživatele [userId] (`getUserProfileAudios`), v pořadí, které si nastavil,
-     * nejvýš [PROFILE_AUDIO_LIMIT] skladeb. Prázdné = žádná, nebo ji uživatel soukromím skrývá.
-     */
-    suspend fun profileAudios(userId: Long): Result<List<MessageMedia.Audio>>
-
-    /** Přidá skladbu na ZAČÁTEK hudby ve vlastním profilu (`addProfileAudio`). */
-    suspend fun addProfileAudio(audio: MessageMedia.Audio): Result<Unit>
-
-    /**
-     * Nahraje skladbu [file] ze zařízení (název, interpret, délka a obal ze značek) a přidá ji
-     * na ZAČÁTEK hudby ve vlastním profilu (`addProfileAudio` s místním souborem).
-     */
-    suspend fun addProfileAudioFile(file: OutgoingAttachment.Audio): Result<Unit>
-
-    /** Odebere skladbu [fileId] z hudby ve vlastním profilu (`removeProfileAudio`). */
-    suspend fun removeProfileAudio(fileId: Int): Result<Unit>
-
-    /**
-     * Přesune skladbu [fileId] ve vlastním profilu hned za [afterFileId]; `0` = na začátek
-     * (`setProfileAudioPosition`). Celé nové pořadí rozloží na tahy [profileAudioMoves].
-     */
-    suspend fun moveProfileAudio(fileId: Int, afterFileId: Int): Result<Unit>
-
-    /** Je skladba [fileId] v hudbě vlastního profilu? (`isProfileAudio`; 404 = není). */
-    suspend fun isProfileAudio(fileId: Int): Boolean
-
-    /**
-     * Starší vlastní profilovka [photoId] bude zase hlavní (`setProfilePhoto` s
-     * `InputChatPhotoPrevious`). Jen pro vlastní účet — u skupiny TDLib starší fotku znovu
-     * použít neumí.
-     */
-    suspend fun setMainProfilePhoto(photoId: Long): Result<Unit>
-
-    /** Smaže vlastní profilovku [photoId] z historie (`deleteProfilePhoto`). */
-    suspend fun deleteProfilePhoto(photoId: Long): Result<Unit>
 
     /**
      * Nastaví automatické mazání NOVÝCH zpráv chatu po [seconds] (`setChatMessageAutoDeleteTime`),
@@ -103,24 +73,6 @@ interface ProfileRepository {
      * id se tím přepíše). [note] `null` = poznámku nechat, jak je (i s formátováním).
      */
     suspend fun editContact(userId: Long, firstName: String, lastName: String, note: String?): Result<Unit> =
-        Result.failure(UnsupportedOperationException())
-
-    /**
-     * Vlastní fotka kontaktu, kterou vidí jen uživatel (`setUserPersonalProfilePhoto`); `null`
-     * ji odebere a vrátí se fotka, kterou si kontakt nastavil sám.
-     */
-    suspend fun setPersonalPhoto(userId: Long, photo: ProfilePhotoFile?): Result<Unit> =
-        Result.failure(UnsupportedOperationException())
-
-    /** Jdou fotky chatu nahlásit moderátorům (`Chat.canBeReported`)? */
-    suspend fun canReportPhotos(chatId: Long): Boolean = false
-
-    /** Nahlásí profilovou fotku chatu moderátorům Telegramu (`reportChatPhoto`); [text] nepovinný. */
-    suspend fun reportPhoto(chatId: Long, fileId: Int, reason: PhotoReportReason, text: String): Result<Unit> =
-        Result.failure(UnsupportedOperationException())
-
-    /** Navrhne uživateli [userId] profilovou fotku (`suggestUserProfilePhoto`), oříznutou jako vlastní. */
-    suspend fun suggestPhoto(userId: Long, photo: ProfilePhotoFile): Result<Unit> =
         Result.failure(UnsupportedOperationException())
 
     /**
@@ -165,63 +117,6 @@ interface ProfileRepository {
      * z toho potřebuje jen [ChatProfile.editRights], aby věděl, jestli položku nabídnout.
      */
     suspend fun editableChat(chatId: Long): Result<EditableChat>
-
-    suspend fun setTitle(chatId: Long, title: String): Result<Unit>
-
-    suspend fun setDescription(chatId: Long, description: String): Result<Unit>
-
-    /**
-     * Připojí ke kanálu [channelId] diskusní skupinu [groupId] — pod příspěvky pak jdou komentáře.
-     * `null` diskusi odpojí. Smí správce kanálu s právem měnit údaje (`EditableChat.canSetDiscussion`).
-     */
-    suspend fun setDiscussionGroup(channelId: Long, groupId: Long?): Result<Unit>
-
-    /**
-     * Sada samolepek skupiny [chatId] (`setSupergroupStickerSet`); `null` sadu zruší. Členové ji
-     * mají ve výběru samolepek té skupiny, i když ji nainstalovanou nemají. Smí správce, kterému
-     * to server dovolí (`EditableChat.canSetStickerSet`).
-     */
-    suspend fun setStickerSet(chatId: Long, setId: Long?): Result<Unit>
-
-    /**
-     * Veřejné jméno supergroupy nebo kanálu (`t.me/…`); prázdné = chat bude soukromý. Smí jen
-     * vlastník ([EditableChat.canChangeUsername]).
-     */
-    suspend fun setUsername(chatId: Long, username: String): Result<Unit>
-
-    /** Dá se [username] použít pro chat [chatId]? Až nad jménem, které projde [usernameFormatError]. */
-    suspend fun checkUsername(chatId: Long, username: String): Result<UsernameCheck>
-
-    /**
-     * Převede základní skupinu na supergroupu (`upgradeBasicGroupChatToSupergroupChat`) a vrátí
-     * id NOVÉHO chatu. Veřejný odkaz ani témata základní skupina nemá; převod je nevratný a stará
-     * skupina zůstane jako neaktivní chat s dosavadními zprávami. Smí jen vlastník.
-     */
-    suspend fun upgradeToSupergroup(chatId: Long): Result<Long>
-
-    /** Nová fotka chatu z lokálního souboru (fotka, nebo krátké čtvercové video). */
-    suspend fun setPhoto(chatId: Long, photo: ProfilePhotoFile): Result<Unit>
-
-    suspend fun deletePhoto(chatId: Long): Result<Unit>
-
-    /**
-     * Výchozí práva členů. Zapisuje se **celým objektem**, takže co aplikace nenabízí
-     * (hudba, video kolečka, ankety, témata…), se přenese z aktuálního stavu — nastavit to
-     * mohl jiný klient a přepsat mu to tiše by bylo horší než to nenabízet.
-     */
-    suspend fun setPermissions(chatId: Long, permissions: GroupPermissions): Result<Unit>
-
-    /**
-     * Smaže skupinu nebo kanál pro všechny (`deleteChat`): zmizí zprávy i členové a uvolní se
-     * veřejné jméno. Nevratné; jen když [EditableChat.canDeleteForAll].
-     */
-    suspend fun deleteChatForAll(chatId: Long): Result<Unit>
-
-    /**
-     * Převede supergroupu na gigaskupinu (`toggleSupergroupIsBroadcastGroup`): bez stropu členů,
-     * psát smějí jen správci. **Nevratné.** Jen vlastník, viz [offersBroadcastGroup].
-     */
-    suspend fun convertToBroadcastGroup(supergroupId: Long): Result<Unit> = Result.failure(UnsupportedOperationException())
 
     /**
      * Uvítací zprávy chatu pro nové členy, od první po poslední (`loadChatWelcomeMessages`
@@ -276,30 +171,6 @@ interface ProfileRepository {
      */
     suspend fun administrators(chatId: Long): Result<List<SenderInfo>>
 
-    /** Pomalý režim; jen hodnoty z [SLOW_MODE_DELAYS], 0 = vypnout. */
-    suspend fun setSlowMode(chatId: Long, seconds: Int): Result<Unit>
-
-    /**
-     * Jeden přepínač nastavení. Podpisy a profily autorů jsou v TDLib jedno volání — druhou
-     * hodnotu repository dočte, a vypnuté podpisy vypnou i profily.
-     */
-    suspend fun setGroupToggle(chatId: Long, toggle: GroupToggle, value: Boolean): Result<Unit>
-
-    /**
-     * Povolené reakce. Vlastní emoji reakce, které aplikace nenabízí, a strop počtu reakcí na
-     * zprávu se přenesou z aktuálního stavu.
-     */
-    suspend fun setReactions(chatId: Long, reactions: ChatReactions): Result<Unit>
-
-    /** Boosty, se kterými člen obejde pomalý režim a omezení; hodnoty z [UNRESTRICT_BOOST_COUNTS]. */
-    suspend fun setUnrestrictBoostCount(chatId: Long, count: Int): Result<Unit> = Result.failure(UnsupportedOperationException())
-
-    /** Reklamy v kanálu zapnout / vypnout (vypnout jen od úrovně z [SponsoredMessagesSetting]). */
-    suspend fun setSponsoredMessages(chatId: Long, enabled: Boolean): Result<Unit> = Result.failure(UnsupportedOperationException())
-
-    /** Hlavní záložka profilu kanálu. */
-    suspend fun setMainProfileTab(chatId: Long, tab: ProfileMainTab): Result<Unit> = Result.failure(UnsupportedOperationException())
-
     /**
      * Jeden člen se vším, co jeho správa potřebuje — role, práva, omezení a hlavně
      * [MemberDetail.actions], tedy co s ním smí právě tenhle uživatel.
@@ -328,80 +199,4 @@ interface ProfileRepository {
      */
     fun profileUpdates(chatId: Long): Flow<Unit>
 
-    /**
-     * Práva správce. **Prázdná práva ([AdminRights.any] `false`) člena ze správcovství sesadí** —
-     * tak to bere TDLib, takže „Sesadit" není vlastní volání.
-     *
-     * Zapisuje se celým objektem: co aplikace nenabízí (videohovory, stories, témata), se přenese
-     * z jeho současných práv, stejně jako u [setPermissions].
-     */
-    suspend fun setAdminRights(chatId: Long, userId: Long, rights: AdminRights): Result<Unit>
-
-    /**
-     * Omezit, co člen smí posílat; [duration] `null` = navždy. Jen v supergroupě — jinde TDLib
-     * odpoví „Can't restrict users in basic group chats".
-     *
-     * [keepUntil]: běžící omezení si nechává svůj konec (unixový čas), [duration] se pak nebere.
-     * Přepočítat ho jako „teď + zbytek" by konec posunulo o čas strávený na obrazovce.
-     */
-    suspend fun restrictMember(
-        chatId: Long,
-        userId: Long,
-        permissions: GroupPermissions,
-        duration: Duration?,
-        keepUntil: Int? = null,
-    ): Result<Unit>
-
-    /** Zrušit omezení: člen se vrátí k výchozím právům skupiny. */
-    suspend fun unrestrictMember(chatId: Long, userId: Long): Result<Unit>
-
-    /**
-     * Vyhodit ze skupiny; [duration] `null` = navždy. Zprávy po něm zůstanou — mazání historie
-     * je jiná věc a v nabídce by se vedle vyhození dalo snadno ťuknout omylem.
-     */
-    suspend fun banMember(chatId: Long, userId: Long, duration: Duration?): Result<Unit>
-
-    /**
-     * Zrušit vyhození. Člověk se tím do skupiny NEVRÁTÍ, jen se do ní smí znovu přidat sám
-     * (odkazem) nebo ho někdo přidá — tak to dělají i oficiální klienti.
-     */
-    suspend fun unbanMember(chatId: Long, userId: Long): Result<Unit>
-
-    /** Vlastní štítek člena; prázdný řetězec ho odebere. */
-    suspend fun setMemberTag(chatId: Long, userId: Long, tag: String): Result<Unit>
-
-    /**
-     * Jestli účet vůbec smí předávat vlastnictví. Ptát se je potřeba PŘED zadáním hesla:
-     * bez dvoufázového ověření (nebo s čerstvě nastaveným heslem) to Telegram nedovolí
-     * a uživatel by jinak psal heslo zbytečně.
-     */
-    suspend fun canTransferOwnership(): Result<OwnershipTransferCheck>
-
-    /**
-     * Předat vlastnictví skupiny nebo kanálu. **Nevratné** a vyžaduje heslo dvoufázového
-     * ověření — to jde rovnou do TDLib a nikde se nedrží.
-     */
-    suspend fun transferOwnership(chatId: Long, userId: Long, password: String): Result<Unit>
-
-    /**
-     * Přidá [userIds] do skupiny nebo kanálu. Vrací ty, které server nepřidal kvůli JEJICH
-     * nastavení soukromí (nedovolují, aby je někdo přidával) — přidaní ostatních tím neselže.
-     *
-     * Supergroup a kanál berou všechny naráz (`addChatMembers`); základní skupina jen po jednom
-     * (`addChatMember`) a novému členovi rovnou přepošle posledních [BASIC_GROUP_HISTORY]
-     * zpráv, jako oficiální klienti — jinak by vstoupil do skupiny, ve které nic nevidí.
-     */
-    suspend fun addMembers(chatId: Long, userIds: List<Long>): Result<List<Long>>
-
-    /**
-     * Kteří z [userIds] jsou boti. Do KANÁLU bota přidat jako odběratele nejde (server odpoví
-     * `USER_BOT`) — jen rovnou jako správce ([setAdminRights]), takže je výběr musí oddělit.
-     */
-    suspend fun botsAmong(userIds: List<Long>): List<Long>
-
-    /**
-     * Pošle [link] (pozvánku) každému z [userIds] do soukromého chatu. Pro ty, které server
-     * přidat nedovolil ([addMembers]): přes pozvánku se přidají sami.
-     */
-    suspend fun sendInviteLink(userIds: List<Long>, link: String): Result<Unit>
 }

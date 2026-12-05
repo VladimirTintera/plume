@@ -8,17 +8,12 @@ import dev.g000sha256.tdl.dto.CollectibleItemTypePhoneNumber
 import dev.g000sha256.tdl.dto.CollectibleItemTypeUsername
 import dev.g000sha256.tdl.dto.ChatBoostSourceGiveaway
 import dev.g000sha256.tdl.dto.ChatBoostSourcePremium
-import dev.g000sha256.tdl.dto.CanTransferOwnershipResultOk
-import dev.g000sha256.tdl.dto.CanTransferOwnershipResultPasswordNeeded
-import dev.g000sha256.tdl.dto.CanTransferOwnershipResultPasswordTooFresh
-import dev.g000sha256.tdl.dto.CanTransferOwnershipResultSessionTooFresh
 import dev.g000sha256.tdl.dto.Chat
 import dev.g000sha256.tdl.dto.ChatAdministratorRights
 import dev.g000sha256.tdl.dto.ChatMember
 import dev.g000sha256.tdl.dto.ChatMemberStatus
 import dev.g000sha256.tdl.dto.SupergroupFullInfo
 import dev.g000sha256.tdl.dto.Supergroup
-import dev.g000sha256.tdl.dto.ReactionTypeCustomEmoji
 import dev.g000sha256.tdl.dto.ReactionTypeEmoji
 import dev.g000sha256.tdl.dto.ChatAvailableReactionsSome
 import dev.g000sha256.tdl.dto.ChatAvailableReactionsAll
@@ -34,8 +29,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
-import kotlin.time.Clock
-import kotlin.time.Duration
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.ChatMemberStatusAdministrator
 import dev.g000sha256.tdl.dto.ChatPermissions
@@ -56,7 +49,6 @@ import dev.g000sha256.tdl.dto.UserFullInfo
 import dev.g000sha256.tdl.dto.ImportedContact
 import dev.g000sha256.tdl.dto.OptionValueInteger
 import dev.g000sha256.tdl.dto.InputMessageText
-import dev.g000sha256.tdl.dto.InputChatPhotoPrevious
 import dev.g000sha256.tdl.dto.MessageSenderUser
 import dev.g000sha256.tdl.dto.MessageSenderChat
 import dev.g000sha256.tdl.dto.MessageSender
@@ -72,19 +64,6 @@ import dev.g000sha256.tdl.dto.BotVerification
 import eu.tintera.plume.resources.content_audio
 import eu.tintera.plume.resources.Res
 import org.jetbrains.compose.resources.getString
-import dev.g000sha256.tdl.dto.InputFileId
-import dev.g000sha256.tdl.dto.InputAudio
-import dev.g000sha256.tdl.dto.InputThumbnail
-import dev.g000sha256.tdl.dto.InputFileLocal
-import dev.g000sha256.tdl.dto.ReportReasonChildAbuse
-import dev.g000sha256.tdl.dto.ReportReasonCopyright
-import dev.g000sha256.tdl.dto.ReportReasonCustom
-import dev.g000sha256.tdl.dto.ReportReasonFake
-import dev.g000sha256.tdl.dto.ReportReasonIllegalDrugs
-import dev.g000sha256.tdl.dto.ReportReasonPersonalDetails
-import dev.g000sha256.tdl.dto.ReportReasonPornography
-import dev.g000sha256.tdl.dto.ReportReasonSpam
-import dev.g000sha256.tdl.dto.ReportReasonViolence
 
 /**
  * [ProfileRepository] nad TDLib: `getChat` + podrobnosti podle druhu chatu (`getUserFullInfo`,
@@ -93,15 +72,16 @@ import dev.g000sha256.tdl.dto.ReportReasonViolence
  */
 class TdlProfileRepository(
     private val holder: TelegramClientHolder,
-) : ProfileRepository {
+) : ProfileRepository,
+    ProfileAudioActions by TdlProfileAudioActions(holder),
+    GroupSettingsActions by TdlGroupSettingsActions(holder),
+    MemberManagementActions by TdlMemberManagementActions(holder),
+    ProfilePhotoManagement by TdlProfilePhotoManagement(holder) {
 
     private val client: TdlClient get() = holder.client
 
     override suspend fun suggestBirthdate(userId: Long, birthdate: Birthdate): Result<Unit> =
         client.suggestUserBirthdate(userId = userId, birthdate = birthdate.toTdl()).toResult().map { }
-
-    override suspend fun suggestPhoto(userId: Long, photo: ProfilePhotoFile): Result<Unit> =
-        client.suggestUserProfilePhoto(userId = userId, photo = photo.toInputChatPhoto()).toResult().map { }
 
     override suspend fun setAutoDeleteTime(chatId: Long, seconds: Int): Result<Unit> =
         client.setChatMessageAutoDeleteTime(chatId = chatId, messageAutoDeleteTime = seconds)
@@ -304,51 +284,6 @@ class TdlProfileRepository(
             ),
             sharePhoneNumber = false,
         ).toResult().map { }
-
-    override suspend fun setPersonalPhoto(userId: Long, photo: ProfilePhotoFile?): Result<Unit> =
-        client.setUserPersonalProfilePhoto(userId = userId, photo = photo?.toInputChatPhoto()).toResult().map { }
-
-    override suspend fun profileAudios(userId: Long): Result<List<MessageMedia.Audio>> {
-        val fallback = getString(Res.string.content_audio)
-        return client.getUserProfileAudios(userId = userId, offset = 0, limit = PROFILE_AUDIO_LIMIT)
-            .toResult()
-            .map { audios -> audios.audios.map { it.toMedia(fallback) } }
-    }
-
-    override suspend fun addProfileAudio(audio: MessageMedia.Audio): Result<Unit> =
-        client.addProfileAudio(
-            audio = InputAudio(
-                // Soubor už na serveru je (skladba ze zprávy), TDLib ho podle id nenahrává znovu.
-                audio = InputFileId(id = audio.fileId),
-                albumCoverThumbnail = null,
-                duration = audio.durationSeconds,
-                title = audio.title,
-                performer = audio.performer.orEmpty(),
-            ),
-        ).toResult().map { }
-
-    override suspend fun addProfileAudioFile(file: OutgoingAttachment.Audio): Result<Unit> =
-        client.addProfileAudio(
-            audio = InputAudio(
-                audio = InputFileLocal(path = file.path),
-                albumCoverThumbnail = file.cover?.let {
-                    InputThumbnail(thumbnail = InputFileLocal(path = it.path), width = it.width, height = it.height)
-                },
-                duration = file.durationSeconds,
-                // Bez značky název souboru — prázdný název by profil ukázal jako „Audio".
-                title = file.title ?: file.path.substringAfterLast('/').substringBeforeLast('.'),
-                performer = file.performer.orEmpty(),
-            ),
-        ).toResult().map { }
-
-    override suspend fun moveProfileAudio(fileId: Int, afterFileId: Int): Result<Unit> =
-        client.setProfileAudioPosition(fileId = fileId, afterFileId = afterFileId).toResult().map { }
-
-    override suspend fun removeProfileAudio(fileId: Int): Result<Unit> =
-        client.removeProfileAudio(fileId = fileId).toResult().map { }
-
-    override suspend fun isProfileAudio(fileId: Int): Boolean =
-        client.isProfileAudio(fileId = fileId).toResult().isSuccess
 
     /** Ověření od bota pro profil; jméno bota je lokální dotaz (TDLib ho zná s plnými údaji). */
     private suspend fun botVerificationNote(verification: BotVerification?): BotVerificationNote? {
@@ -610,150 +545,11 @@ class TdlProfileRepository(
             .distinctBy { it.id }
     }
 
-    override suspend fun deleteChatForAll(chatId: Long): Result<Unit> =
-        client.deleteChat(chatId = chatId).toResult().map { }
-
-    override suspend fun setSlowMode(chatId: Long, seconds: Int): Result<Unit> =
-        client.setChatSlowModeDelay(chatId = chatId, slowModeDelay = seconds).toResult().map { }
-
-    private suspend fun supergroupIdOf(chatId: Long): Long =
-        (client.getChat(chatId = chatId).toResult().getOrThrow().type as? ChatTypeSupergroup)?.supergroupId
-            ?: error("Chat $chatId není supergroup ani kanál.")
-
-    override suspend fun setUnrestrictBoostCount(chatId: Long, count: Int): Result<Unit> = runCatching {
-        client.setSupergroupUnrestrictBoostCount(supergroupId = supergroupIdOf(chatId), unrestrictBoostCount = count)
-            .toResult().getOrThrow()
-        Unit
-    }
-
-    override suspend fun setSponsoredMessages(chatId: Long, enabled: Boolean): Result<Unit> = runCatching {
-        client.toggleSupergroupCanHaveSponsoredMessages(supergroupId = supergroupIdOf(chatId), canHaveSponsoredMessages = enabled)
-            .toResult().getOrThrow()
-        Unit
-    }
-
-    override suspend fun setMainProfileTab(chatId: Long, tab: ProfileMainTab): Result<Unit> = runCatching {
-        client.setSupergroupMainProfileTab(supergroupId = supergroupIdOf(chatId), mainProfileTab = tab.toTdl())
-            .toResult().getOrThrow()
-        Unit
-    }
-
-    override suspend fun setGroupToggle(chatId: Long, toggle: GroupToggle, value: Boolean): Result<Unit> = runCatching {
-        if (toggle == GroupToggle.ProtectedContent) {
-            client.toggleChatHasProtectedContent(chatId = chatId, hasProtectedContent = value).toResult().getOrThrow()
-            return@runCatching
-        }
-        if (toggle == GroupToggle.DirectMessages) {
-            // Placené zprávy aplikace neumí poslat ani nastavit, takže se zapíná zdarma.
-            client.setChatDirectMessagesGroup(chatId = chatId, isEnabled = value, paidMessageStarCount = 0)
-                .toResult().getOrThrow()
-            return@runCatching
-        }
-        val type = client.getChat(chatId = chatId).toResult().getOrThrow().type as? ChatTypeSupergroup
-            ?: error("Chat $chatId není supergroup ani kanál.")
-        val id = type.supergroupId
-        val result = when (toggle) {
-            GroupToggle.AllHistory -> client.toggleSupergroupIsAllHistoryAvailable(supergroupId = id, isAllHistoryAvailable = value)
-            GroupToggle.JoinToSend -> client.toggleSupergroupJoinToSendMessages(supergroupId = id, joinToSendMessages = value)
-            // Bez strážního bota a bez zásahu do existujících pozvánek — ty mají schvalování vlastní.
-            GroupToggle.JoinByRequest -> client.toggleSupergroupJoinByRequest(
-                supergroupId = id,
-                joinByRequest = value,
-                guardBotUserId = 0,
-                applyToInviteLinks = false,
-            )
-            GroupToggle.HiddenMembers -> client.toggleSupergroupHasHiddenMembers(supergroupId = id, hasHiddenMembers = value)
-            GroupToggle.AggressiveAntiSpam ->
-                client.toggleSupergroupHasAggressiveAntiSpamEnabled(supergroupId = id, hasAggressiveAntiSpamEnabled = value)
-            GroupToggle.SignMessages, GroupToggle.ShowMessageSender -> {
-                val current = client.getSupergroup(supergroupId = id).toResult().getOrThrow()
-                val sign = if (toggle == GroupToggle.SignMessages) value else current.signMessages
-                // Profily autorů bez podpisů nedávají smysl; vypnuté podpisy je vypnou taky.
-                val show = sign && (if (toggle == GroupToggle.ShowMessageSender) value else current.showMessageSender)
-                client.toggleSupergroupSignMessages(supergroupId = id, signMessages = sign, showMessageSender = show)
-            }
-            GroupToggle.ProtectedContent, GroupToggle.DirectMessages -> error("vyřízeno výš")
-        }
-        result.toResult().getOrThrow()
-        Unit
-    }
-
-    override suspend fun setReactions(chatId: Long, reactions: ChatReactions): Result<Unit> = runCatching {
-        val current = client.getChat(chatId = chatId).toResult().getOrThrow().availableReactions
-        val available = if (reactions.all) {
-            ChatAvailableReactionsAll(maxReactionCount = current.maxReactionCount())
-        } else {
-            // Vlastní emoji reakce aplikace vybrat neumí, takže je nesmí ani smazat.
-            val custom = (current as? ChatAvailableReactionsSome)?.reactions?.filterIsInstance<ReactionTypeCustomEmoji>().orEmpty()
-            ChatAvailableReactionsSome(
-                reactions = (reactions.emojis.map { ReactionTypeEmoji(emoji = it) } + custom).toTypedArray(),
-                maxReactionCount = current.maxReactionCount(),
-            )
-        }
-        client.setChatAvailableReactions(chatId = chatId, availableReactions = available).toResult().getOrThrow()
-        Unit
-    }
-
-    private fun ChatAvailableReactions.maxReactionCount(): Int = when (this) {
-        is ChatAvailableReactionsAll -> maxReactionCount
-        is ChatAvailableReactionsSome -> maxReactionCount
-    }
-
     /** Smí číst a rušit omezení a vyhození — stejné právo, jaké chce `banChatMember`. */
     private fun OwnMemberStatus?.canModerate(): Boolean = when (this) {
         is OwnMemberStatus.Creator -> isMember
         is OwnMemberStatus.Admin -> canRestrictMembers
         else -> false
-    }
-
-    override suspend fun setStickerSet(chatId: Long, setId: Long?): Result<Unit> = runCatching {
-        val type = client.getChat(chatId = chatId).toResult().getOrThrow().type as? ChatTypeSupergroup
-            ?: error("Sadu samolepek má jen supergroupa.")
-        client.setSupergroupStickerSet(supergroupId = type.supergroupId, stickerSetId = setId ?: 0)
-            .toResult().getOrThrow()
-        Unit
-    }
-
-    override suspend fun setDiscussionGroup(channelId: Long, groupId: Long?): Result<Unit> =
-        client.setChatDiscussionGroup(chatId = channelId, discussionChatId = groupId ?: 0).toResult().map { }
-
-    override suspend fun setUsername(chatId: Long, username: String): Result<Unit> = runCatching {
-        val type = client.getChat(chatId = chatId).toResult().getOrThrow().type as? ChatTypeSupergroup
-            ?: error("Veřejné jméno má jen supergroupa nebo kanál.")
-        client.setSupergroupUsername(supergroupId = type.supergroupId, username = username).toResult().getOrThrow()
-        Unit
-    }
-
-    override suspend fun checkUsername(chatId: Long, username: String): Result<UsernameCheck> {
-        // Základní skupinu TDLib nebere — ta veřejné jméno dostane až jako supergroupa, a pro
-        // chat, který ještě není, se ptá nulou (stejně jako při zakládání).
-        val basic = chatId != 0L && client.getChat(chatId = chatId).toResult().getOrNull()?.type is ChatTypeBasicGroup
-        return client.checkChatUsername(chatId = if (basic) 0 else chatId, username = username)
-            .toResult().map { it.toUsernameCheck() }
-    }
-
-    override suspend fun upgradeToSupergroup(chatId: Long): Result<Long> =
-        client.upgradeBasicGroupChatToSupergroupChat(chatId = chatId).toResult().map { it.id }
-
-    override suspend fun setTitle(chatId: Long, title: String): Result<Unit> =
-        client.setChatTitle(chatId = chatId, title = title).toResult().map { }
-
-    override suspend fun setDescription(chatId: Long, description: String): Result<Unit> =
-        client.setChatDescription(chatId = chatId, description = description).toResult().map { }
-
-    override suspend fun setPhoto(chatId: Long, photo: ProfilePhotoFile): Result<Unit> =
-        client.setChatPhoto(chatId = chatId, photo = photo.toInputChatPhoto()).toResult().map { }
-
-    /** `photo = null` fotku odebere — jiné volání na to TDLib nemá. */
-    override suspend fun deletePhoto(chatId: Long): Result<Unit> =
-        client.setChatPhoto(chatId = chatId, photo = null).toResult().map { }
-
-    override suspend fun setPermissions(chatId: Long, permissions: GroupPermissions): Result<Unit> = runCatching {
-        // Celým objektem: co aplikace nenabízí, se přenese z aktuálního stavu.
-        val current = client.getChat(chatId = chatId).toResult().getOrThrow().permissions
-        client.setChatPermissions(chatId = chatId, permissions = current.merged(permissions))
-            .toResult().getOrThrow()
-        Unit
     }
 
     private fun ChatProfile.withAbout(body: MessageBody) = copy(about = body.text, aboutEntities = body.entities)
@@ -795,34 +591,6 @@ class TdlProfileRepository(
 
     override suspend fun isOwnAccount(chatId: Long): Boolean =
         client.getMe().toResult().getOrNull()?.id == chatId
-
-    override suspend fun canReportPhotos(chatId: Long): Boolean =
-        client.getChat(chatId = chatId).toResult().getOrNull()?.canBeReported == true
-
-    override suspend fun reportPhoto(chatId: Long, fileId: Int, reason: PhotoReportReason, text: String): Result<Unit> =
-        client.reportChatPhoto(
-            chatId = chatId,
-            fileId = fileId,
-            reason = when (reason) {
-                PhotoReportReason.Spam -> ReportReasonSpam()
-                PhotoReportReason.Violence -> ReportReasonViolence()
-                PhotoReportReason.Pornography -> ReportReasonPornography()
-                PhotoReportReason.ChildAbuse -> ReportReasonChildAbuse()
-                PhotoReportReason.Copyright -> ReportReasonCopyright()
-                PhotoReportReason.Fake -> ReportReasonFake()
-                PhotoReportReason.IllegalDrugs -> ReportReasonIllegalDrugs()
-                PhotoReportReason.PersonalDetails -> ReportReasonPersonalDetails()
-                PhotoReportReason.Other -> ReportReasonCustom()
-            },
-            text = text.take(REPORT_TEXT_MAX),
-        ).toResult().map { }
-
-    override suspend fun setMainProfilePhoto(photoId: Long): Result<Unit> =
-        client.setProfilePhoto(photo = InputChatPhotoPrevious(chatPhotoId = photoId), isPublic = false)
-            .toResult().map { }
-
-    override suspend fun deleteProfilePhoto(photoId: Long): Result<Unit> =
-        client.deleteProfilePhoto(profilePhotoId = photoId).toResult().map { }
 
     /** Fotky uživatele po stránkách, dokud je server má (strop [MAX_PROFILE_PHOTOS]). */
     private suspend fun userPhotos(userId: Long): List<ChatPhoto> {
@@ -1219,9 +987,6 @@ class TdlProfileRepository(
         emitAll(sources.merge())
     }
 
-    override suspend fun convertToBroadcastGroup(supergroupId: Long): Result<Unit> =
-        client.toggleSupergroupIsBroadcastGroup(supergroupId = supergroupId).toResult().map { }
-
     override fun welcomeMessages(chatId: Long): Flow<List<WelcomeMessage>> = channelFlow {
         // Seznam přichází updatem: odběr musí běžet dřív, než se o načtení řekne, jinak by první
         // dávka odešla do prázdna (`onStart` by čekal na odpověď a sběr by ještě nezačal).
@@ -1300,139 +1065,6 @@ class TdlProfileRepository(
         holder.updates { basicGroupFullInfoUpdates }.filter { -it.basicGroupId == chatId }.map { },
     )
 
-    override suspend fun setAdminRights(chatId: Long, userId: Long, rights: AdminRights): Result<Unit> = runCatching {
-        val memberId = MessageSenderUser(userId = userId)
-        val status = if (rights.any) {
-            // Celým objektem: co aplikace nenabízí, se přenese ze současných práv správce.
-            val current = client.getChatMember(chatId = chatId, memberId = memberId).toResult()
-                .getOrNull()?.status as? ChatMemberStatusAdministrator
-            ChatMemberStatusAdministrator(
-                canBeEdited = current?.canBeEdited ?: true,
-                rights = (current?.rights ?: emptyAdministratorRights()).merged(rights),
-            )
-        } else {
-            // Bez jediného práva je to sesazení na běžného člena; vlastní volání na to není.
-            ChatMemberStatusMember(memberUntilDate = FOREVER)
-        }
-        client.setChatMemberStatus(chatId = chatId, memberId = memberId, status = status).toResult().getOrThrow()
-        Unit
-    }
-
-    override suspend fun restrictMember(
-        chatId: Long,
-        userId: Long,
-        permissions: GroupPermissions,
-        duration: Duration?,
-        keepUntil: Int?,
-    ): Result<Unit> = runCatching {
-        val memberId = MessageSenderUser(userId = userId)
-        val now = Clock.System.now().epochSeconds
-        // Základ jsou jeho současná práva (u neomezeného výchozí práva skupiny), aby se
-        // nepřepsalo to, co aplikace nenabízí — stejně jako u `setPermissions`.
-        val current = (client.getChatMember(chatId = chatId, memberId = memberId).toResult()
-            .getOrNull()?.status as? ChatMemberStatusRestricted)?.permissions
-            ?: client.getChat(chatId = chatId).toResult().getOrThrow().permissions
-        client.setChatMemberStatus(
-            chatId = chatId,
-            memberId = memberId,
-            status = ChatMemberStatusRestricted(
-                // Omezený člen ve skupině zůstává; vyhození je `banMember`.
-                isMember = true,
-                restrictedUntilDate = keepUntil?.let { keptUntilDate(it, now) } ?: untilDate(duration, now),
-                permissions = current.merged(permissions),
-            ),
-        ).toResult().getOrThrow()
-        Unit
-    }
-
-    /** Návrat mezi běžné členy: od té chvíle platí výchozí práva skupiny. */
-    override suspend fun unrestrictMember(chatId: Long, userId: Long): Result<Unit> =
-        client.setChatMemberStatus(
-            chatId = chatId,
-            memberId = MessageSenderUser(userId = userId),
-            status = ChatMemberStatusMember(memberUntilDate = FOREVER),
-        ).toResult().map { }
-
-    /**
-     * `banChatMember`, ne `setChatMemberStatus` — jen ono umí dobu a rozhodnutí o zprávách.
-     * `revokeMessages = false`: co po něm zůstalo, zůstane. Mazání celé historie je jiná věc
-     * a v nabídce hned vedle vyhození by se na něj dalo ťuknout omylem.
-     */
-    override suspend fun banMember(chatId: Long, userId: Long, duration: Duration?): Result<Unit> =
-        client.banChatMember(
-            chatId = chatId,
-            memberId = MessageSenderUser(userId = userId),
-            bannedUntilDate = untilDate(duration, Clock.System.now().epochSeconds),
-            revokeMessages = false,
-        ).toResult().map { }
-
-    /** Zpět na „opustil": vyhození přestane platit, ale do skupiny se tím nikdo nepřidá. */
-    override suspend fun unbanMember(chatId: Long, userId: Long): Result<Unit> =
-        client.setChatMemberStatus(
-            chatId = chatId,
-            memberId = MessageSenderUser(userId = userId),
-            status = ChatMemberStatusLeft(),
-        ).toResult().map { }
-
-    override suspend fun setMemberTag(chatId: Long, userId: Long, tag: String): Result<Unit> =
-        client.setChatMemberTag(chatId = chatId, userId = userId, tag = tag).toResult().map { }
-
-    override suspend fun canTransferOwnership(): Result<OwnershipTransferCheck> =
-        client.canTransferOwnership().toResult().map { result ->
-            // Bez `else`: nový důvod v novější TDLib má rozbít překlad, ne tiše projít jako „jde to".
-            when (result) {
-                is CanTransferOwnershipResultOk -> OwnershipTransferCheck.Ready
-                is CanTransferOwnershipResultPasswordNeeded -> OwnershipTransferCheck.PasswordNeeded
-                is CanTransferOwnershipResultPasswordTooFresh ->
-                    OwnershipTransferCheck.TooFresh(result.retryAfter)
-                is CanTransferOwnershipResultSessionTooFresh ->
-                    OwnershipTransferCheck.TooFresh(result.retryAfter)
-            }
-        }
-
-    /** Heslo jde rovnou do TDLib a nikde se nedrží — ani v logu, ani ve stavu obrazovky. */
-    override suspend fun transferOwnership(chatId: Long, userId: Long, password: String): Result<Unit> =
-        client.transferChatOwnership(chatId = chatId, userId = userId, password = password).toResult().map { }
-
-    override suspend fun addMembers(chatId: Long, userIds: List<Long>): Result<List<Long>> = runCatching {
-        val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
-        val failed = if (chat.type is ChatTypeBasicGroup) {
-            // Základní skupina bere jen po jednom; první chyba (ne soukromí) zastaví zbytek a ohlásí se.
-            userIds.flatMap { userId ->
-                client.addChatMember(chatId = chatId, userId = userId, forwardLimit = BASIC_GROUP_HISTORY)
-                    .toResult().getOrThrow().failedToAddMembers.toList()
-            }
-        } else {
-            client.addChatMembers(chatId = chatId, userIds = userIds.toLongArray())
-                .toResult().getOrThrow().failedToAddMembers.toList()
-        }
-        failed.filterNotNull().map { it.userId }
-    }
-
-    override suspend fun botsAmong(userIds: List<Long>): List<Long> = userIds.filter { userId ->
-        client.getUser(userId = userId).toResult().getOrNull()?.type is UserTypeBot
-    }
-
-    override suspend fun sendInviteLink(userIds: List<Long>, link: String): Result<Unit> = runCatching {
-        // Server odkaz v textu sám neoznačí; bez entity by u příjemce nešel ťuknout.
-        val entities = client.getTextEntities(text = link).toResult().getOrNull()?.entities ?: emptyArray()
-        userIds.forEach { userId ->
-            val chat = client.createPrivateChat(userId = userId, force = false).toResult().getOrThrow()
-            client.sendMessage(
-                chatId = chat.id,
-                topicId = null,
-                replyTo = null,
-                options = null,
-                replyMarkup = null,
-                inputMessageContent = InputMessageText(
-                    text = FormattedText(text = link, entities = entities),
-                    linkPreviewOptions = null,
-                    clearDraft = false,
-                ),
-            ).toResult().getOrThrow()
-        }
-    }
-
     /** Druh chatu z pohledu správy členů; `null` = soukromý chat, tam se nespravuje nic. */
     private fun Chat.memberGroupKind(): MemberGroupKind? = when (val type = type) {
         is ChatTypeBasicGroup -> MemberGroupKind.BasicGroup
@@ -1464,55 +1096,6 @@ private fun ChatAdministratorRights.toAdminRights() = AdminRights(
     manageTopics = canManageTopics,
 )
 
-/** Nový správce: všechno vypnuté, a teprve na to se položí vybraná práva. */
-private fun emptyAdministratorRights() = ChatAdministratorRights(
-    canManageChat = false,
-    canChangeInfo = false,
-    canPostMessages = false,
-    canEditMessages = false,
-    canDeleteMessages = false,
-    canInviteUsers = false,
-    canRestrictMembers = false,
-    canPinMessages = false,
-    canManageTopics = false,
-    canPromoteMembers = false,
-    canManageVideoChats = false,
-    canPostStories = false,
-    canEditStories = false,
-    canDeleteStories = false,
-    canManageDirectMessages = false,
-    canManageTags = false,
-    canSendWelcomeMessages = false,
-    isAnonymous = false,
-)
-
-/**
- * Vybraná práva nad těmi současnými. Pojmenované argumenty, jako u všeho generovaného.
- *
- * `canManageChat` je v Telegramu implicitní právo každého správce (přístup ke statistikám
- * a k seznamu členů), takže se drží podle toho, jestli správcem vůbec zůstává.
- */
-private fun ChatAdministratorRights.merged(next: AdminRights) = ChatAdministratorRights(
-    canManageChat = next.any,
-    canChangeInfo = next.changeInfo,
-    canPostMessages = next.postMessages,
-    canEditMessages = next.editMessages,
-    canDeleteMessages = next.deleteMessages,
-    canInviteUsers = next.inviteUsers,
-    canRestrictMembers = next.restrictMembers,
-    canPinMessages = next.pinMessages,
-    canManageTopics = next.manageTopics,
-    canPromoteMembers = next.promoteMembers,
-    canManageVideoChats = canManageVideoChats,
-    canPostStories = canPostStories,
-    canEditStories = canEditStories,
-    canDeleteStories = canDeleteStories,
-    canManageDirectMessages = canManageDirectMessages,
-    canManageTags = canManageTags,
-    canSendWelcomeMessages = canSendWelcomeMessages,
-    isAnonymous = next.anonymous,
-)
-
 private fun ChatPermissions.toGroupPermissions() = GroupPermissions(
     sendMessages = canSendBasicMessages,
     sendPhotos = canSendPhotos,
@@ -1528,37 +1111,11 @@ private fun ChatPermissions.toGroupPermissions() = GroupPermissions(
     changeInfo = canChangeInfo,
 )
 
-/**
- * Nová práva nad těmi současnými. Pojmenované argumenty, jako u všeho generovaného: upstream
- * do `ChatPermissions` přidává pole a poziční volání by se tiše rozsypalo.
- */
-private fun ChatPermissions.merged(next: GroupPermissions) = ChatPermissions(
-    canSendBasicMessages = next.sendMessages,
-    canSendAudios = canSendAudios,
-    canSendDocuments = next.sendDocuments,
-    canSendPhotos = next.sendPhotos,
-    canSendVideos = next.sendVideos,
-    canSendVideoNotes = next.sendVideoNotes,
-    canSendVoiceNotes = next.sendVoiceNotes,
-    canSendPolls = next.sendPolls,
-    canSendOtherMessages = next.sendStickers,
-    canAddLinkPreviews = canAddLinkPreviews,
-    canReactToMessages = next.react,
-    canEditTag = canEditTag,
-    canChangeInfo = next.changeInfo,
-    canInviteUsers = next.inviteUsers,
-    canPinMessages = next.pinMessages,
-    canCreateTopics = canCreateTopics,
-)
-
 /** Kolik profilových fotek se čte najednou (`getUserProfilePhotos` bere nejvýš 100). */
 private const val PROFILE_PHOTOS_PAGE = 100
 
 /** Strop historie profilovek; víc nikdo neprolistuje a každá stránka je dotaz na server. */
 private const val MAX_PROFILE_PHOTOS = 300
-
-/** `reportChatPhoto` bere popis nejvýš 1024 znaků. */
-private const val REPORT_TEXT_MAX = 1024
 
 /** Dárků na stránku — mřížka po třech je ukáže na pár posunutí. */
 private const val GIFTS_PAGE_SIZE = 30
