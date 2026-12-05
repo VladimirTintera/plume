@@ -7,8 +7,8 @@ import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.userMessage
+import eu.tintera.plume.core.ui.peopleCandidates
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.core.ui.foldDiacritics
 import eu.tintera.plume.features.chats.ChatSearch
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.new_chat_load_failed
@@ -36,17 +36,10 @@ internal fun blockCandidates(
     searchResults: List<ChatSummary>,
     savedMessagesChatId: Long?,
     blockedIds: Set<Long>,
-): Pair<List<ChatSummary>, List<ChatSummary>> {
-    fun ChatSummary.offered() = kind == ChatKind.Private && id != savedMessagesChatId && id !in blockedIds
-    val needle = foldDiacritics(query.trim())
-    val shownContacts = contacts
-        .filter { it.offered() }
-        .filter { needle.isEmpty() || foldDiacritics(it.title).contains(needle, ignoreCase = true) }
-    if (needle.isEmpty()) return shownContacts to emptyList()
-    val contactIds = contacts.mapTo(HashSet()) { it.id }
-    val others = searchResults.filter { it.offered() && it.id !in contactIds }.distinctBy { it.id }
-    return shownContacts to others
-}
+): Pair<List<ChatSummary>, List<ChatSummary>> =
+    peopleCandidates(query, contacts, searchResults) { chat ->
+        chat.kind == ChatKind.Private && chat.id != savedMessagesChatId && chat.id !in blockedIds
+    }
 
 data class BlockSenderState(
     val query: String = "",

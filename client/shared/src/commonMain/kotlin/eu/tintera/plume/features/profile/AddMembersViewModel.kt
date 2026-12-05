@@ -11,8 +11,8 @@ import eu.tintera.plume.core.telegram.MAX_MEMBERS_REQUEST
 import eu.tintera.plume.core.telegram.ProfileKind
 import eu.tintera.plume.core.telegram.ProfileRepository
 import eu.tintera.plume.core.telegram.userMessage
+import eu.tintera.plume.core.ui.peopleCandidates
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.core.ui.foldDiacritics
 import eu.tintera.plume.features.chats.ChatSearch
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_members_failed
@@ -40,18 +40,11 @@ internal fun addMemberCandidates(
     searchResults: List<ChatSummary>,
     savedMessagesChatId: Long?,
     memberIds: Set<Long>,
-): Pair<List<ChatSummary>, List<ChatSummary>> {
+): Pair<List<ChatSummary>, List<ChatSummary>> =
     // Tajný chat má vlastní id, ne id člověka — přidat ho jako člena nejde.
-    fun ChatSummary.offered() = kind == ChatKind.Private && !isSecret && id != savedMessagesChatId && id !in memberIds
-    val needle = foldDiacritics(query.trim())
-    val shownContacts = contacts
-        .filter { it.offered() }
-        .filter { needle.isEmpty() || foldDiacritics(it.title).contains(needle, ignoreCase = true) }
-    if (needle.isEmpty()) return shownContacts to emptyList()
-    val contactIds = contacts.mapTo(HashSet()) { it.id }
-    val others = searchResults.filter { it.offered() && it.id !in contactIds }.distinctBy { it.id }
-    return shownContacts to others
-}
+    peopleCandidates(query, contacts, searchResults) { chat ->
+        chat.kind == ChatKind.Private && !chat.isSecret && chat.id != savedMessagesChatId && chat.id !in memberIds
+    }
 
 /**
  * Přidání lidí do skupiny nebo kanálu [chatId] — z pruhu „Pozvat členy" nad čerstvou skupinou

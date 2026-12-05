@@ -1,6 +1,9 @@
 package eu.tintera.plume.features.settings
 
 import eu.tintera.plume.features.webapp.MiniAppLocationGroup
+import eu.tintera.plume.core.ui.contactsSection
+import eu.tintera.plume.core.ui.foundChatsSection
+import eu.tintera.plume.core.ui.peoplePickerEmpty
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.highlightAnchor
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
@@ -80,10 +83,6 @@ import eu.tintera.plume.resources.settings_app_lock_off
 import eu.tintera.plume.resources.settings_app_lock_on
 import eu.tintera.plume.resources.settings_strip_tracking_params
 import eu.tintera.plume.resources.settings_strip_tracking_params_summary
-import eu.tintera.plume.resources.chats_search_section_chats
-import eu.tintera.plume.resources.new_chat_contacts
-import eu.tintera.plume.resources.new_chat_empty
-import eu.tintera.plume.resources.person_24dp
 import eu.tintera.plume.resources.profile_block
 import eu.tintera.plume.resources.profile_block_title
 import eu.tintera.plume.resources.settings_block_body
@@ -458,7 +457,6 @@ fun BlockSenderScreen(
         // Jednorázově: obrazovka odchází a seznam blokovaných pod ní se přečte znovu.
         LaunchedEffect(Unit) { onBack() }
     }
-    val blankQuery = state.query.isBlank()
     ChatPicker(
         title = stringResource(Res.string.settings_block_user),
         search = PickerSearch(
@@ -467,17 +465,11 @@ fun BlockSenderScreen(
             placeholder = stringResource(Res.string.settings_block_search),
         ),
         loading = state.loading && state.contacts.isEmpty(),
-        sections = listOf(
-            PickerSection(key = "contacts", chats = state.contacts, title = stringResource(Res.string.new_chat_contacts)),
-            PickerSection(key = "others", chats = state.others, title = stringResource(Res.string.chats_search_section_chats)),
-        ),
+        sections = listOf(contactsSection(state.contacts), foundChatsSection(state.others)),
         enabled = !state.blocking,
         onPick = viewModel::choose,
         onBack = onBack,
-        empty = PickerEmpty(
-            icon = if (blankQuery) Res.drawable.person_24dp else Res.drawable.search_off_24dp,
-            title = if (blankQuery) stringResource(Res.string.new_chat_empty) else null,
-        ),
+        empty = peoplePickerEmpty(state.query),
         error = state.error?.let { PickerError(it, viewModel::consumeError) },
         modifier = modifier,
     )
