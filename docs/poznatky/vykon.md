@@ -160,7 +160,7 @@ Nálezy a opravy (emulátor Plume_Galerie_Fold, debug build, říjen 2026):
   Je v `compose-stability.conf`. Dvě příchozí zprávy: `ChatRow` 40× → 4×.
 - **Příchozí zpráva přeskládala starší bublinu v každém snímku animace nároží** (`animateDpAsState`
   se četl v kompozici a z hodnoty se stavěl nový `RoundedCornerShape`). Teď je tvar jedna stálá
-  instance s vlastním `CornerSize` (`AnimatedCorner` v `MessageFrame.kt`), který stav čte až
+  instance s vlastním `CornerSize` (`AnimatedCorner` v `MessageBodyScope.kt`), který stav čte až
   v `toPx`, tedy při výpočtu obrysu. Tři zprávy od bota: `MessageFrame` 14× (490 ms) → 6× (72 ms).
   - **Překreslí se to bez rekompozice, protože Compose čtení stavu při počítání obrysu hlídá**
     (přečteno ve zdrojích ui 1.12): ořez a `graphicsLayer(shape)` počítají obrys uvnitř
