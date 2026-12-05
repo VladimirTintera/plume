@@ -832,6 +832,33 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   v `tdlib-files` všech účtů), nejdéle neměněná napřed, dokud nezbude 1 GB nebo co mazat.
   Samolepky, avatary a databáze zůstávají. TDLib chybějící soubor pozná až při použití
   (`getFile` hlásí nestažený) a stáhne ho znovu.
+- **Místo, které dojde během stahování, TDLib neohlásí výjimkou — ukončí proces.** Zápis
+  stahovaného souboru by chybu vrátil (`FileDownloader.cpp`: `pwrite` → `on_error`), jenže
+  TDLib mezitím zapisuje svůj deník (průběh, updaty) a na tom při plném disku skončí:
+  `LOG_IF(FATAL, …) << "Failed to flush binlog"` v `Binlog.cpp`. Ověřeno 5. 12. 2026 na
+  `Plume_TV_Play`: 47MB video při 2 MB volného místa, `SIGABRT` necelou vteřinu po začátku
+  stahování. Zachytit to nejde, stahování se musí zastavit, DOKUD místo je.
+- **Brána na místo v `TdlFileRepository`** (`DownloadSpaceGate` v `core/storage`, platforma
+  dodá `DownloadSpace`; televize `AndroidDownloadSpace` s rezervou 300 MB, bez něj — telefon,
+  desktop — se stahuje jako dřív). Hlídá všechna stahování, nejen přehrávač: náhledy v kanálu,
+  příběhy, hudba, fotky.
+  - **Před stahováním**: vejde se zbytek souboru (`size − downloadedSize`) tak, aby zůstala
+    rezerva? Když ne, `AutoStorageCleaner.freeUpNow` smaže média starší než minuta (nejvýš
+    jednou za minutu) a zeptá se znovu. Pořád ne → soubor dostane `FileState.Failed`
+    s „V zařízení dochází místo. Uvolněte ho v Nastavení → Úložiště."
+  - **Během stahování**: při průběhu (nejvýš jednou za vteřinu) `StatFs`; pod rezervou se
+    zastaví VŠECHNA běžící stahování a dostanou tutéž hlášku. Update „nestahuje se", který po
+    zrušení přijde, ji nesmí přepsat na `Pending` (`outOfSpace`).
+  - **Nový odběr hlášku zahodí** (`file()`): jinak dostal přehrávač puštěný znovu po vyčištění
+    starý `Failed` jako první stav a skončil dřív, než se stahování rozjelo (ověřeno: soubor se
+    stáhl celý, obrazovka ukazovala chybu). Stažená část zůstává, stahování naváže.
+  - **Přehrávač videa** ukáže hlášku na černém pozadí a zastaví se (`failureMessage`
+    ve `VideoItemState`); bez pozadí ležel text přes poslední snímek a nešel přečíst. Hudba
+    položku jen přeskočí (`skipUnplayable`), hlášku neukazuje.
+  - **Ověřeno 5. 12. 2026 na `Plume_TV_Play`** (47MB video od testovacího bota): při 320 MB
+    volného místa se nespustilo (úklid uvolnil 45 kB), hláška; při 400 MB se rozjelo,
+    `dd` za běhu sebral 150 MB a stahování se zastavilo při 244 MB volných, bez pádu; po
+    uvolnění místa video navázalo na stažený úsek a hrálo. **Na Shieldu neověřené.**
 - **Ruční vyčištění a přehled: záložka Nastavení** (ozubené kolečko na konci záložek,
   `StoragePane` a `StorageBreakdown`). Vlevo souhrn: stažené soubory, volné místo v televizi,
   věta o automatickém úklidu a „Vyčistit N" (média bez samolepek a avatarů, tedy jejich součet,

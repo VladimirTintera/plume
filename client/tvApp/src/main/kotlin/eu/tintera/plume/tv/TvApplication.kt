@@ -8,7 +8,9 @@ import eu.tintera.plume.core.di.APP_SCOPE
 import eu.tintera.plume.core.di.coreModule
 import eu.tintera.plume.core.logging.configureLogging
 import eu.tintera.plume.core.settings.sync.BotCloudStore
+import eu.tintera.plume.core.storage.AndroidDownloadSpace
 import eu.tintera.plume.core.storage.AutoStorageCleaner
+import eu.tintera.plume.core.storage.DownloadSpace
 import eu.tintera.plume.core.storage.rescueLowStorage
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ConnectionController
@@ -37,7 +39,17 @@ class TvApplication : Application() {
         val koin = startKoin {
             androidContext(this@TvApplication)
             modules(
-                coreModule(accountModules = { listOf(module { single { storageCleaner(androidContext(), get(), get(named(APP_SCOPE))) } }) }),
+                coreModule(
+                    accountModules = {
+                        listOf(
+                            module {
+                                single { storageCleaner(androidContext(), get(), get(named(APP_SCOPE))) }
+                                // Stahování se zastaví dřív, než dojde místo (TDLib by na plném disku spadl).
+                                single<DownloadSpace> { AndroidDownloadSpace(androidContext(), get(), reserveBytes = DOWNLOAD_RESERVE_BYTES) }
+                            },
+                        )
+                    },
+                ),
                 module { single { TvVideoPositions(androidContext()) } },
             )
         }.koin.defaultAccount()
@@ -83,6 +95,12 @@ private fun storageCleaner(context: Context, repository: StorageRepository, scop
 )
 
 private const val GIB = 1024L * 1024 * 1024
+
+/**
+ * Kolik místa musí po stahování zbýt: menší soubor se nespustí a běžící stahování se pod touhle
+ * hranicí zastaví (`DownloadSpaceGate`). Výš než záchrana před startem, ať k ní nedojde.
+ */
+private const val DOWNLOAD_RESERVE_BYTES = 300L * 1024 * 1024
 
 /** Pod tímhle volným místem se před startem TDLib maže z disku ([rescueLowStorage]) … */
 private const val RESCUE_BELOW_BYTES = 200L * 1024 * 1024

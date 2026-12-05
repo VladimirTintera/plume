@@ -15,9 +15,13 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import eu.tintera.plume.core.storage.DownloadSpace
+import eu.tintera.plume.core.storage.DownloadSpaceGate
 import eu.tintera.plume.core.ui.UiText
+import kotlin.time.TimeSource
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.file_download_failed
+import eu.tintera.plume.resources.file_no_space
 import eu.tintera.plume.resources.file_unavailable
 
 /**
@@ -25,15 +29,31 @@ import eu.tintera.plume.resources.file_unavailable
  *
  * Drží mapu `fileId → StateFlow<FileState>`. Jeden stav na soubor znamená, že když tentýž obrázek
  * visí na dvou místech (náhled v seznamu i v konverzaci), sdílí jedno stahování a jeden průběh.
+ *
+ * S [space] (televize) se stahování pouští přes [DownloadSpaceGate]: nevejde-li se soubor
+ * i s rezervou, nezačne, a dojde-li místo během stahování, zastaví se všechna. Soubor pak má
+ * stav `Failed` s hláškou o místě, dokud o něj někdo nepožádá znovu (nový odběr, [retryDownload]).
  */
 class TdlFileRepository(
     private val holder: TelegramClientHolder,
     private val scope: CoroutineScope,
+    space: DownloadSpace? = null,
 ) : FileRepository {
 
     private val logger = Logger.withTag("Files")
 
     private val client: TdlClient get() = holder.client
+
+    private val gate: DownloadSpaceGate? = space?.let { platform ->
+        val start = TimeSource.Monotonic.markNow()
+        DownloadSpaceGate(platform, nowMs = { start.elapsedNow().inWholeMilliseconds })
+    }
+
+    /** Soubory, které se právě stahují — při nedostatku místa se zastaví všechny. */
+    private val active = mutableSetOf<Int>()
+
+    /** Soubory zastavené kvůli místu: update „nestahuje se" jim nesmí přepsat hlášku na `Pending`. */
+    private val outOfSpace = mutableSetOf<Int>()
 
     private val states = mutableMapOf<Int, MutableStateFlow<FileState>>()
     private val uploads = mutableMapOf<Int, MutableStateFlow<Float?>>()
@@ -68,6 +88,8 @@ class TdlFileRepository(
                     requested.clear()
                     confirming.clear()
                     maps.clear()
+                    active.clear()
+                    outOfSpace.clear()
                 }
             }
         }
@@ -79,6 +101,10 @@ class TdlFileRepository(
      * (hlavní vlákno) i z odběru `fileUpdates` (Dispatchers.Default) najednou.
      */
     override fun file(fileId: Int): Flow<FileState> = flow {
+        // Hláška o místě patřila minulému pokusu. Nový odběr (video puštěné znovu po vyčištění
+        // mezipaměti) by ji jinak dostal jako první stav a přehrávač by skončil dřív, než
+        // [request] rozhodne znovu; když místo pořád není, [request] ji vrátí.
+        if (mutex.withLock { outOfSpace.remove(fileId) }) stateOf(fileId).value = FileState.Pending
         // Stahování se spouští jako vedlejší efekt odběru — UI tak nemusí volat nic navíc
         // a nemůže se stát, že se obrázek nikdy nezačne stahovat, protože to někdo zapomněl.
         scope.launch { request(fileId) }
@@ -110,7 +136,10 @@ class TdlFileRepository(
         mutex.withLock { uploads.getOrPut(fileId) { MutableStateFlow(null) } }
 
     override suspend fun retryDownload(fileId: Int) {
-        mutex.withLock { requested.remove(fileId) }
+        mutex.withLock {
+            requested.remove(fileId)
+            outOfSpace.remove(fileId)
+        }
         request(fileId)
     }
 
@@ -130,6 +159,7 @@ class TdlFileRepository(
      * jako u běžného stahování. Opakované volání se stejným offsetem TDLib nevadí.
      */
     override suspend fun downloadFrom(fileId: Int, offset: Long) {
+        if (!allowDownload(fileId, remainingBytes = 0)) return
         logger.d { "Stahování souboru $fileId se přesouvá na $offset" }
         client.downloadFile(
             fileId = fileId,
@@ -182,6 +212,8 @@ class TdlFileRepository(
                     stateOf(fileId).value = FileState.Failed(UiText(Res.string.file_download_failed))
                     return@onSuccess
                 }
+                val total = current.size.takeIf { it > 0 } ?: current.expectedSize
+                if (!allowDownload(fileId, remainingBytes = total - current.local.downloadedSize)) return@onSuccess
 
                 client.downloadFile(
                     fileId = fileId,
@@ -207,8 +239,53 @@ class TdlFileRepository(
             }
     }
 
+    /**
+     * Pustí stahování, jen když se zbytek souboru vejde (bez [gate] vždycky). Když ne, soubor
+     * dostane hlášku o místě a zapomene se, že se o něj žádalo — nový odběr to zkusí znovu,
+     * třeba po vyčištění mezipaměti.
+     */
+    private suspend fun allowDownload(fileId: Int, remainingBytes: Long): Boolean {
+        val gate = gate ?: return true
+        if (gate.allows(remainingBytes)) {
+            mutex.withLock { outOfSpace.remove(fileId) }
+            return true
+        }
+        logger.w { "Soubor $fileId se nestáhne: na disku dochází místo (zbývá stáhnout $remainingBytes B)" }
+        markOutOfSpace(fileId)
+        return false
+    }
+
+    private suspend fun markOutOfSpace(fileId: Int) {
+        mutex.withLock {
+            requested.remove(fileId)
+            outOfSpace.add(fileId)
+        }
+        stateOf(fileId).value = FileState.Failed(UiText(Res.string.file_no_space))
+    }
+
+    /** Došlo místo během stahování: zastaví všechna, dokud TDLib má kam zapsat svůj deník. */
+    private fun stopAllForSpace() {
+        scope.launch {
+            val stopping = mutex.withLock { active.toList().also { active.clear() } }
+            if (stopping.isEmpty()) return@launch
+            logger.w { "Na disku dochází místo: zastavuji stahování $stopping" }
+            for (fileId in stopping) {
+                markOutOfSpace(fileId)
+                client.cancelDownloadFile(fileId = fileId, onlyIfPending = false)
+                    .toResult()
+                    .onFailure { failure -> logger.w { "cancelDownloadFile($fileId) selhalo: ${failure.message}" } }
+            }
+        }
+    }
+
     private suspend fun publish(file: File) {
         val local = file.local
+        val stopped = mutex.withLock {
+            if (local.isDownloadingActive && !local.isDownloadingCompleted) active.add(file.id) else active.remove(file.id)
+            if (local.isDownloadingCompleted) outOfSpace.remove(file.id)
+            file.id in outOfSpace
+        }
+        if (local.isDownloadingActive && gate?.runningOut() == true) stopAllForSpace()
 
         val state = when {
             // Cesta je vyplněná i u rozestavěného souboru, takže samotné `path.isNotEmpty()`
@@ -231,6 +308,9 @@ class TdlFileRepository(
                     totalSize = total,
                 )
             }
+
+            // Zastavené kvůli místu si hlášku nechá, i když TDLib hlásí „nestahuje se".
+            stopped -> FileState.Failed(UiText(Res.string.file_no_space))
 
             else -> FileState.Pending
         }

@@ -361,7 +361,8 @@ internal fun accountModule(slot: AccountSlot): Module = module {
     // Eagerně: v konstruktoru se přihlašuje k `fileUpdates` a průběh stahování chodí pro všechny
     // soubory. Při líné konstrukci by se ztratily updaty k souborům, jejichž stahování už běží.
     single<FileRepository>(createdAtStart = true) {
-        TdlFileRepository(holder = get(), scope = get(named(APP_SCOPE)))
+        // Hlídání místa jen tam, kde ho platforma dodá (televize, `DownloadSpace` v kontejneru účtu).
+        TdlFileRepository(holder = get(), scope = get(named(APP_SCOPE)), space = getOrNull())
     }
 
     // Eagerně ze stejného důvodu: nahrávání, které TDLib po startu obnoví (rozeslané zprávy

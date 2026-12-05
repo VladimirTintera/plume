@@ -82,7 +82,11 @@ fun VideoSourceLoader(playback: TvVideoPlayback, item: VideoItemState) {
         val streamable = !playedQuality.isOriginal || streamOriginalVideo(video.supportsStreaming, video.mimeType)
         fileState.collect { file ->
             if (file is FileState.Failed) {
+                // I uprostřed přehrávání: stahování zastavené kvůli místu (`DownloadSpaceGate`)
+                // by jinak dohrálo jen to, co je na disku, a zaseklo se bez vysvětlení.
+                item.failureMessage = file.message
                 item.failed = true
+                playback.player?.pause()
                 return@collect
             }
             item.loader.update(
