@@ -6,7 +6,7 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
 ## Ankety a kvízy
 
 Anketa se kreslí jako vlastní blok (`PollMessageItem`) nad doménovým `ChatPoll` (`ChatMessage.poll`,
-převod `MessagePoll.toChatPoll` v `MessageContent.kt`, pravidla a testy `ChatPollTest`): hlasování
+převod `MessagePoll.toChatPoll` v `PollMapping.kt`, pravidla a testy `ChatPollTest`): hlasování
 jednou odpovědí ťuknutím, víc odpověďmi přes „Hlasovat", výsledky s pruhy a procenty, u kvízu
 správná a vybraná špatná odpověď a vysvětlení. V nabídce „Zrušit hlas" a „Ukončit anketu",
 v zápatí „Kdo hlasoval" (`PollVotersSheet`, `getPollVoters` po stránkách, testy `PollVotersTest`).
@@ -237,7 +237,7 @@ Otázka i každá odpověď mohou nést přílohu (TDLib 15 `PollMedia`, doména
 ## Seznamy úkolů
 
 Seznam úkolů (`MessageChecklist`, doména `ChatChecklist`, převod `toChatChecklist`
-v `MessageContent.kt`) se kreslí jako vlastní blok `ChecklistMessageItem`: název, podtitul
+v `PollMapping.kt`) se kreslí jako vlastní blok `ChecklistMessageItem`: název, podtitul
 „Seznam úkolů · Hotovo 1 z 3" (u seznamu, kde odškrtávají i ostatní, „Skupinový seznam"),
 úkoly se zaškrtávátky a pod nimi „Přidat úkol". Akce jsou ve vlastní části ViewModelu
 `ConversationChecklists`, formulář je `ChecklistComposerRoute` (sponka → Seznam úkolů), pravidla

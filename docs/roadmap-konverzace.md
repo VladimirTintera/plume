@@ -236,7 +236,7 @@ konverzace"). Zbývá:
 
 Odkazy, tučné, kurzíva, podtržení, přeškrtnutí, kód a spoiler se vykreslují a odkaz se dá
 otevřít. Poučení je v `docs/poznatky/konverzace-zobrazeni.md`, „Vzhled konverzace". Kód: `MessageEntity.kt`,
-`captionBody()` v `MessageContent.kt`, `core/ui/RichText.kt`.
+`captionBody()` v `MessageBodyMapping.kt`, `core/ui/RichText.kt`.
 
 Co z toho zůstalo nedodělané:
 

@@ -1104,7 +1104,7 @@ obsahu bývá zlomek zpráv.
   prohlížeče.
 - **Titulek „null" posílá server doslova** (u `share.google/…` a podobných). `ifBlank` ho
   nechytil a stál v záložce Odkazy i v bublině; texty náhledu jdou proto přes `previewText`
-  (`MessageContent.kt`, testy `LinkPreviewTextTest`), který ho zahodí jako prázdný.
+  (`LinkPreviewMapping.kt`, testy `LinkPreviewTextTest`), který ho zahodí jako prázdný.
 - **Soubory, odkazy a hudba mají nad seznamem pole hledání** (`SharedTabFrame`, `searchShared`,
   pravidlo `offersSharedSearch`, přechody `SharedMediaTab`, testy `SharedMediaTabTest`). Hledá
   server: `searchChatMessages` s dotazem a TÍMŽ filtrem jako záložka — název souboru, titulek
