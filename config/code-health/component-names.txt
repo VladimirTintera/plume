@@ -14,7 +14,6 @@ client/shared:LanguageRow client/shared/src/commonMain/kotlin/eu/tintera/plume/f
 client/shared:Note client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PlacePicker.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt
 client/shared:ReactionRow client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatinsights/ChatInsightsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Reactions.kt
 client/shared:ResultRow client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/InChatSearchResults.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/PollMessageItem.kt
-client/shared:RowIcon client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt
 client/shared:ScopeHeader client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chatinsights/ChatInsightsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/places/ChatPlacesScreen.kt
 client/shared:Section client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/LinkPreviewOptionsSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stickers/StickerComposerScreen.kt
 client/shared:SelectionMark client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSelectionBars.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageFrame.kt

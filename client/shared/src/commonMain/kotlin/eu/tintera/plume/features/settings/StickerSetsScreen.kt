@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.GroupListPage
 import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.resources.edit_24dp
@@ -12,15 +13,12 @@ import eu.tintera.plume.core.ui.rememberAttachmentPicker
 import androidx.compose.foundation.clickable
 import eu.tintera.plume.resources.sticker_24dp
 import eu.tintera.plume.core.ui.GroupEmptyRow
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,7 +60,6 @@ import eu.tintera.plume.resources.emoji_count
 import eu.tintera.plume.resources.emoji_sets_empty
 import eu.tintera.plume.resources.emoji_sets_help
 import eu.tintera.plume.resources.emoji_sets_title
-import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.dragHandle
 import eu.tintera.plume.core.ui.draggedItem
@@ -189,25 +186,7 @@ fun StickerSetsScreen(
             return@Scaffold
         }
 
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            item(key = "help") {
-                Text(
-                    stringResource(if (kind == StickerSetKind.Emoji) Res.string.emoji_sets_help else Res.string.sticker_sets_help),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                )
-            }
+        GroupListPage(padding, help = stringResource(if (kind == StickerSetKind.Emoji) Res.string.emoji_sets_help else Res.string.sticker_sets_help), state = listState) {
             if (onCreateSticker != null && kind == StickerSetKind.Stickers) {
                 item(key = "create") {
                     GroupedColumn(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {

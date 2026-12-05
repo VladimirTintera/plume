@@ -63,10 +63,6 @@ Komponenty nad Material 3 pro `:client:shared`.
 - `chatContainerKey` — Klíč páru řádek seznamu ↔ obrazovka chatu, s účtem: ve společném seznamu víc účtů je tentýž chat dvakrát (chat s týmž člověkem, společná skupina), jako u [chatAvatarKey].
 - `rememberChatContainerSource` — **Plocha řádku roste PŘEMĚŘOVÁNÍM** (`RemeasureToBounds`), aby vyplnila celý kontejner. Neprolíná se (`None`): leží POD obrazovkou chatu, která se na ní objeví, takže kontejner není v žádné chvíli průhledný a seznam jím neprosvítá.
 
-### ChatFolderIcons.kt
-
-- `FolderIcon` — Ikona v tónovaném kolečku, jako u pozvánek; akce v akcentu, složka tlumeně.
-
 ### ChatPicker.kt
 
 - `ChatPicker` — Výběr chatu: hledání a seznam chatů v blocích zaoblených řádků.
@@ -203,6 +199,12 @@ Komponenty nad Material 3 pro `:client:shared`.
 ### FullScreenDialog.kt
 
 - `FullScreenDialog` — Dialog přes celé okno i pod systémové lišty, na tmavém pozadí (prohlížeč ukázek mini aplikace). Obsah si insety bere sám (`safeDrawing`). Společné `DialogProperties` to neumí: Android na to má `decorFitsSystemWindows`, iOS…
+
+### GroupListPage.kt
+
+- `CircleRowIcon` — Ikona v tónovaném kolečku na začátku řádku bloku (složky, pozvánky, proxy): akce nebo platná položka v akcentu, ostatní tlumeně.
+- `GroupAddRow` — Řádek bloku, který do něj přidává (Nová složka, Vytvořit odkaz, Přidat proxy, Přidat zkratku): plus v akcentovém kolečku a popisek v akcentu. Stojí jako první řádek bloku, [shape] je jeho tvar podle místa v bloku (`groupItemShape`).
+- `GroupListPage` — Stránka z bloků řádků pod lištou `Scaffold`u (proxy, textové zkratky, složky chatů, sady samolepek, pozvánky, žádosti o vstup): odsazení od okrajů a od lišty podle [padding], rozestup řádků bloku a nahoře případně vysvětlující věta [help].
 
 ### GroupedList.kt
 
@@ -447,6 +449,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `ExpandableSheetAction` — Řádek sheetu, který na místě rozbalí své varianty ([content]): doby ztlumení, časy odložení, seznam složek. Varianty patří k položce nad nimi, proto ne další sheet — nabídka pod prstem zůstane stejná. Šipka vpravo se při rozbalení otočí…
 - `SheetActionRow` — Řádek nabídky v bottom sheetu — akce nad chatem v seznamu i nad členem skupiny.
+
+### SheetEditorActions.kt
+
+- `SheetEditorActions` — Tlačítka pod editorem v sheetu (textová zkratka, štítek chatu): vlevo Smazat v chybové barvě, jen když se upravuje existující položka ([onDelete] není `null`; potvrzení si řeší volající), vpravo Zrušit a Uložit, které zašedne, dokud…
 
 ### SheetTitle.kt
 

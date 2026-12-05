@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -20,7 +18,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +38,7 @@ import eu.tintera.plume.core.chatlabels.ChatLabel
 import eu.tintera.plume.core.chatlabels.ChatLabels
 import eu.tintera.plume.core.chatlabels.MAX_LABEL_LENGTH
 import eu.tintera.plume.ui.tokens.ThemeColor
+import eu.tintera.plume.core.ui.SheetEditorActions
 import eu.tintera.plume.core.ui.ConfirmDialog
 import eu.tintera.plume.core.ui.FormTextField
 import eu.tintera.plume.core.ui.SheetTitle
@@ -50,7 +48,6 @@ import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import eu.tintera.plume.features.settings.ThemeColorPicker
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_24dp
-import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.resources.common_delete
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.edit_24dp
@@ -192,31 +189,14 @@ private fun LabelEditor(
         onSelect = { color = it },
         schemeOf = { chatColorScheme(isDark, it.seed) },
     )
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onDelete != null) {
-            TextButton(
-                onClick = { confirmDelete = true },
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(stringResource(Res.string.labels_delete))
-            }
-        }
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onCancel, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.common_cancel)) }
-            FilledTonalButton(
-                onClick = { onSave(name, color) },
-                enabled = name.isNotBlank(),
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.padding(start = 8.dp),
-            ) {
-                Text(stringResource(Res.string.labels_save))
-            }
-        }
-    }
+    SheetEditorActions(
+        saveLabel = stringResource(Res.string.labels_save),
+        saveEnabled = name.isNotBlank(),
+        onSave = { onSave(name, color) },
+        onCancel = onCancel,
+        deleteLabel = stringResource(Res.string.labels_delete),
+        onDelete = onDelete?.let { { confirmDelete = true } },
+    )
     if (confirmDelete && label != null && onDelete != null) {
         ConfirmDialog(
             title = stringResource(Res.string.labels_delete_title, label.name),

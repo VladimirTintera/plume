@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.GroupAddRow
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.groupRow
@@ -74,7 +75,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import eu.tintera.plume.core.telegram.CHAT_FOLDER_TITLE_MAX
 import eu.tintera.plume.core.telegram.ChatFolderProblem
 import eu.tintera.plume.core.telegram.ChatSummary
-import eu.tintera.plume.core.ui.FolderIcon
+import eu.tintera.plume.core.ui.CircleRowIcon
 import eu.tintera.plume.core.ui.folderIcon
 import eu.tintera.plume.core.ui.CHAT_FOLDER_ICONS
 import eu.tintera.plume.core.ui.Avatar
@@ -88,7 +89,6 @@ import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.ui.components.isSavedMessages
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.resources.archive_24dp
 import eu.tintera.plume.resources.campaign_24dp
 import eu.tintera.plume.resources.chat_folder_add_chats
@@ -419,20 +419,13 @@ private fun FolderBlock(
 ) {
     val count = 1 + toggles.size + chatIds.size
     Column(verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING)) {
-        ListItem(
-            leadingContent = { FolderIcon(Res.drawable.add_24dp, accent = true) },
-            colors = ListItemDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.groupRow,
-                headlineColor = MaterialTheme.colorScheme.primary,
-            ),
-            modifier = Modifier.clip(groupItemShape(0, count)).clickable(onClick = onAdd),
-        ) { Text(stringResource(addLabel)) }
+        GroupAddRow(text = stringResource(addLabel), shape = groupItemShape(0, count), onClick = onAdd)
         toggles.forEachIndexed { index, toggle ->
             SwitchListItem(
                 checked = toggle.checked,
                 onCheckedChange = toggle.onChange,
                 headlineContent = { Text(stringResource(toggle.label)) },
-                leadingContent = { FolderIcon(toggle.icon, accent = false) },
+                leadingContent = { CircleRowIcon(toggle.icon, accent = false) },
                 modifier = Modifier.groupRowBackground(groupItemShape(index + 1, count)),
             )
         }
@@ -483,7 +476,7 @@ private fun FolderLinks(
                 if (busy) {
                     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(32.dp)) }
                 } else {
-                    FolderIcon(Res.drawable.link_24dp, accent = canCreate)
+                    CircleRowIcon(Res.drawable.link_24dp, accent = canCreate)
                 }
             },
             colors = ListItemDefaults.colors(
@@ -497,7 +490,7 @@ private fun FolderLinks(
                 supportingContent = {
                     Text(pluralStringResource(Res.plurals.chat_folder_share_chats, link.chatIds.size, link.chatIds.size))
                 },
-                leadingContent = { FolderIcon(Res.drawable.link_24dp, accent = false) },
+                leadingContent = { CircleRowIcon(Res.drawable.link_24dp, accent = false) },
                 trailingContent = {
                     IconButton(onClick = { onShare(link) }, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(Res.drawable.share_24dp), contentDescription = stringResource(Res.string.chat_folder_share_share))
@@ -570,7 +563,7 @@ private fun FolderIconSheet(
             SheetTitle(stringResource(Res.string.chat_folder_icon), modifier = Modifier.padding(start = 8.dp))
             ListItem(
                 supportingContent = { Text(stringResource(Res.string.chat_folder_icon_auto_help)) },
-                leadingContent = { FolderIcon(folderIcon(defaultIconName), accent = selected == null) },
+                leadingContent = { CircleRowIcon(folderIcon(defaultIconName), accent = selected == null) },
                 trailingContent = if (selected == null) {
                     { Icon(painterResource(Res.drawable.check_24dp), contentDescription = null) }
                 } else {
@@ -680,7 +673,7 @@ private fun FolderLinkSheet(
             SheetTitle(stringResource(Res.string.chat_folder_link_title), modifier = Modifier.padding(start = 8.dp, bottom = 8.dp))
             Surface(shape = ShapeDefaults.Large, color = MaterialTheme.colorScheme.groupRow) {
                 ListItem(
-                    leadingContent = { FolderIcon(Res.drawable.link_24dp, accent = false) },
+                    leadingContent = { CircleRowIcon(Res.drawable.link_24dp, accent = false) },
                     trailingContent = {
                         Row {
                             IconButton(onClick = onCopy, shapes = IconButtonDefaults.shapes()) {

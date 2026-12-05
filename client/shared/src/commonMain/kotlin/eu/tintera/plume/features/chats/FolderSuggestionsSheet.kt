@@ -31,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.RecommendedChatFolder
-import eu.tintera.plume.core.ui.FolderIcon
+import eu.tintera.plume.core.ui.CircleRowIcon
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.GROUP_SPACING
 import eu.tintera.plume.core.ui.folderIcon
@@ -103,7 +103,7 @@ internal fun FolderSuggestionsSheet(
             state.recommended.forEachIndexed { index, folder ->
                 ListItem(
                     supportingContent = { Text(folder.description) },
-                    leadingContent = { FolderIcon(folderIcon(folder.iconName), accent = false) },
+                    leadingContent = { CircleRowIcon(folderIcon(folder.iconName), accent = false) },
                     trailingContent = {
                         if (state.adding == folder.draft.title) {
                             LoadingIndicator(Modifier.size(40.dp))
@@ -123,12 +123,12 @@ internal fun FolderSuggestionsSheet(
                 Spacer(Modifier.height(GROUP_SPACING - GROUP_ITEM_SPACING * 2))
             }
             ListItem(
-                leadingContent = { FolderIcon(Res.drawable.add_24dp, accent = true) },
+                leadingContent = { CircleRowIcon(Res.drawable.add_24dp, accent = true) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.groupRow),
                 modifier = Modifier.clip(groupItemShape(0, 2)).clickable(onClick = onCreate),
             ) { Text(stringResource(Res.string.chat_folders_create)) }
             ListItem(
-                leadingContent = { FolderIcon(Res.drawable.tune_24dp, accent = false) },
+                leadingContent = { CircleRowIcon(Res.drawable.tune_24dp, accent = false) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.groupRow),
                 modifier = Modifier.clip(groupItemShape(1, 2)).clickable(onClick = onManage),
             ) { Text(stringResource(Res.string.chat_folders_manage)) }
