@@ -45,7 +45,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt 1805
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt 1426
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 1649
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt 1836
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileViewModel.kt 1402
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt 741
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatViewModel.kt 871

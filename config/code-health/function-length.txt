@@ -80,8 +80,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/ZoomableMediaPage.kt ZoomableMediaPage 227
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActions.kt ChatActions 237
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt ChatProfileScreen 347
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt ProfileInfo 223
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt TabContent 136
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt EditChatScreen 399
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditContactSheet.kt EditContactSheet 101
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EmojiPhotoSheet.kt EmojiPhotoSheet 139
@@ -89,6 +87,8 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLink
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/JoinRequestsScreen.kt JoinRequestsScreen 102
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/MediaFastScroller.kt MediaFastScroller 102
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/MemberActionsSheet.kt MemberActionsSheet 111
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ProfileInfo.kt ProfileInfo 223
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ProfileTabs.kt TabContent 136
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt ProxyEditorSheet 195
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt ProxySettingsScreen 109
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/saved/SavedTopicsScreen.kt SavedTopicsScreen 125

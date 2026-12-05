@@ -1920,7 +1920,9 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   z `MessageContent.kt`~~ taky (`MessageMediaMapping`, `MediaFileMapping`, `PollMapping`…); `ConversationRepository`
   samo zůstává 1 330 řádků — rozhraní se dál dělí jen rozpadem na menší rozhraní. Z funkcí (`function-length.txt`)
   napřed `MessageInput` a `VideoPage` (780), `appAccountModule` (640),
-  `ConversationBottomBar` (600).
+  `ConversationBottomBar` (600). ~~`ChatProfileScreen`~~ je rozdělený na soubory podle částí
+  (záložky, hlavička, informace); zbývá zkrátit `ProfileInfo` (223) a `TabContent` (136), výjimky
+  se s nimi přestěhovaly do `ProfileInfo.kt` a `ProfileTabs.kt`.
 
 ---
 
