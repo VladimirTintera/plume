@@ -53,7 +53,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPr
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/SettingsSectionScreen.kt 240
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NetworkUsageScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NetworkUsageScreen.kt 220
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OwnProfileMusic.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryAlbumsSheet.kt 262
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/LiveStoryWatch.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/videochat/VideoChatWatch.kt 318
 client/shared/src/iosMain/kotlin/eu/tintera/plume/core/camera/VideoNoteCamera.ios.kt client/shared/src/iosMain/kotlin/eu/tintera/plume/core/ui/ProfileVideo.ios.kt 200
 client/shared/src/iosMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.ios.kt client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.jvm.kt 248
 client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/audio/FfmpegAudioDecoder.kt client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/video/FfmpegVideoDecoder.kt 286

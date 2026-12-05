@@ -2,8 +2,8 @@ package eu.tintera.plume.features.stories
 
 import eu.tintera.plume.core.stories.StoryKey
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.core.calls.GroupCallStreamHost
 import eu.tintera.plume.core.calls.CallConnection
-import eu.tintera.plume.core.calls.LiveStreamHost
 import eu.tintera.plume.core.calls.LiveStreamMedia
 import eu.tintera.plume.core.telegram.LiveCall
 import eu.tintera.plume.core.telegram.LiveMessage
@@ -11,7 +11,6 @@ import eu.tintera.plume.core.telegram.LiveMessageEvent
 import eu.tintera.plume.core.telegram.LiveStoryCall
 import eu.tintera.plume.core.telegram.LiveStoryRepository
 import eu.tintera.plume.core.telegram.LiveStreamer
-import eu.tintera.plume.core.telegram.LiveVideoQuality
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -150,37 +149,25 @@ class LiveStoryWatch(
         }
     }
 
-    private inner class Host(private val call: LiveStoryCall) : LiveStreamHost {
-        private val id = call.groupCallId
+    private inner class Host(private val call: LiveStoryCall) : GroupCallStreamHost(call.groupCallId, repository) {
+        override val isWatching: Boolean get() = watching == call
 
-        override suspend fun join(payload: String, audioSourceId: Int): String? {
-            val response = repository.join(id, payload, audioSourceId).getOrNull()
-            if (response != null) {
-                if (watching == call) joined = true
-                return response
-            }
-            // Vysílání mezitím skončilo (server pak odpoví `GROUPCALL_FORBIDDEN`): to není
-            // nezdar připojení, ale konec — a prohlížeč má říct to druhé.
-            val info = repository.call(id).getOrNull()
-            if (watching == call && (info == null || !info.isActive)) ended()
-            return null
+        override fun onJoinAccepted() {
+            joined = true
         }
 
-        override suspend fun timestamp(): Long = repository.streamTimestamp(id).getOrDefault(0L)
-
-        override suspend fun segment(timeMs: Long, channelId: Int, quality: LiveVideoQuality?): ByteArray? =
-            repository.segment(id, timeMs, channelId, quality).getOrNull()
+        override fun onCallEnded() = ended()
 
         override fun onJoined() {
             // RTMP vysílá server, ne účastník: knihovna si stream obstará sama.
             if (call.isRtmp) return
             scope.launch {
-                repository.streamer(id).onSuccess { streamer -> streamer?.let(::addVideo) }
+                repository.streamer(groupCallId).onSuccess { streamer -> streamer?.let(::addVideo) }
             }
         }
 
         override fun onConnection(state: CallConnection) {
-            logger.i { "Živý příběh $id: $state" }
+            logger.i { "Živý příběh $groupCallId: $state" }
             _state.update { current ->
                 when {
                     current == null || watching != call || current.phase == LivePhase.Ended -> current

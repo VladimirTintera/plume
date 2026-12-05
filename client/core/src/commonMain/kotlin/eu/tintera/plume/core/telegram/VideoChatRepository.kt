@@ -7,13 +7,12 @@ import kotlinx.coroutines.flow.Flow
  * hovor jako u živého příběhu ([LiveStoryRepository]) a tentýž přenos (ntgcalls), jen se
  * připojuje jinou funkcí a má účastníky, kteří mluví a posílají obraz každý zvlášť.
  */
-interface VideoChatRepository {
-    /** Připojí se ztlumený a bez kamery; vrací odpověď serveru pro knihovnu. */
-    suspend fun join(groupCallId: Int, payload: String, audioSourceId: Int): Result<String>
-
+interface VideoChatRepository : GroupCallStream {
     suspend fun leave(groupCallId: Int)
 
     suspend fun call(groupCallId: Int): Result<VideoChatCall>
+
+    override suspend fun isActive(groupCallId: Int): Boolean = call(groupCallId).getOrNull()?.isActive == true
 
     /** Změny hovoru (počet účastníků, konec) pro všechny hovory; filtruje volající. */
     val callUpdates: Flow<VideoChatCall>
@@ -23,12 +22,6 @@ interface VideoChatRepository {
 
     /** Účastníci přicházejí a mění se jen updaty, pro všechny hovory; filtruje volající. */
     val participantUpdates: Flow<VideoChatParticipantUpdate>
-
-    /** Kde stream právě končí (unixové milisekundy); 0, dokud žádný není. */
-    suspend fun streamTimestamp(groupCallId: Int): Result<Long>
-
-    /** Segment streamu od [timeMs]: kanál 0 je zvuk, ostatní obraz účastníků. */
-    suspend fun segment(groupCallId: Int, timeMs: Long, channelId: Int, quality: LiveVideoQuality?): Result<ByteArray>
 
     /**
      * Ztlumí, nebo odtlumí účastníka [participantId] pro všechny. Sebe odtlumit smí jen ten,
