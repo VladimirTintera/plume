@@ -130,36 +130,27 @@ import eu.tintera.plume.core.ui.SwitchListItem
 import eu.tintera.plume.core.ui.TitledGroup
 
 /** Název řádku a detailu. */
-internal val PrivacySetting.title: StringResource
-    get() = when (this) {
-        PrivacySetting.LastSeen -> Res.string.privacy_last_seen
-        PrivacySetting.PhoneNumber -> Res.string.privacy_phone
-        PrivacySetting.FindByPhone -> Res.string.privacy_find_by_phone
-        PrivacySetting.ProfilePhoto -> Res.string.privacy_profile_photo
-        PrivacySetting.Bio -> Res.string.privacy_bio
-        PrivacySetting.Birthdate -> Res.string.privacy_birthdate
-        PrivacySetting.ProfileAudio -> Res.string.privacy_profile_audio
-        PrivacySetting.ForwardLink -> Res.string.privacy_forward_link
-        PrivacySetting.Calls -> Res.string.privacy_calls
-        PrivacySetting.PeerToPeer -> Res.string.privacy_peer_to_peer
-        PrivacySetting.ChatInvites -> Res.string.privacy_chat_invites
-        PrivacySetting.VoiceMessages -> Res.string.privacy_voice_messages
-    }
+internal val PrivacySetting.title: StringResource get() = look.title
 
-private val PrivacySetting.icon: DrawableResource
+private val PrivacySetting.icon: DrawableResource get() = look.icon
+
+/** Název a ikona volby v jedné tabulce (volba je v `core`, prostředky nezná). */
+private class SettingLook(val title: StringResource, val icon: DrawableResource)
+
+private val PrivacySetting.look: SettingLook
     get() = when (this) {
-        PrivacySetting.LastSeen -> Res.drawable.schedule_24dp
-        PrivacySetting.PhoneNumber -> Res.drawable.smartphone_24dp
-        PrivacySetting.FindByPhone -> Res.drawable.person_search_24dp
-        PrivacySetting.ProfilePhoto -> Res.drawable.add_photo_alternate_24dp
-        PrivacySetting.Bio -> Res.drawable.info_24dp
-        PrivacySetting.Birthdate -> Res.drawable.cake_24dp
-        PrivacySetting.ProfileAudio -> Res.drawable.music_note_24dp
-        PrivacySetting.ForwardLink -> Res.drawable.forward_24dp
-        PrivacySetting.Calls -> Res.drawable.call_24dp
-        PrivacySetting.PeerToPeer -> Res.drawable.lan_24dp
-        PrivacySetting.ChatInvites -> Res.drawable.group_24dp
-        PrivacySetting.VoiceMessages -> Res.drawable.mic_24dp
+        PrivacySetting.LastSeen -> SettingLook(Res.string.privacy_last_seen, Res.drawable.schedule_24dp)
+        PrivacySetting.PhoneNumber -> SettingLook(Res.string.privacy_phone, Res.drawable.smartphone_24dp)
+        PrivacySetting.FindByPhone -> SettingLook(Res.string.privacy_find_by_phone, Res.drawable.person_search_24dp)
+        PrivacySetting.ProfilePhoto -> SettingLook(Res.string.privacy_profile_photo, Res.drawable.add_photo_alternate_24dp)
+        PrivacySetting.Bio -> SettingLook(Res.string.privacy_bio, Res.drawable.info_24dp)
+        PrivacySetting.Birthdate -> SettingLook(Res.string.privacy_birthdate, Res.drawable.cake_24dp)
+        PrivacySetting.ProfileAudio -> SettingLook(Res.string.privacy_profile_audio, Res.drawable.music_note_24dp)
+        PrivacySetting.ForwardLink -> SettingLook(Res.string.privacy_forward_link, Res.drawable.forward_24dp)
+        PrivacySetting.Calls -> SettingLook(Res.string.privacy_calls, Res.drawable.call_24dp)
+        PrivacySetting.PeerToPeer -> SettingLook(Res.string.privacy_peer_to_peer, Res.drawable.lan_24dp)
+        PrivacySetting.ChatInvites -> SettingLook(Res.string.privacy_chat_invites, Res.drawable.group_24dp)
+        PrivacySetting.VoiceMessages -> SettingLook(Res.string.privacy_voice_messages, Res.drawable.mic_24dp)
     }
 
 /** Věta pod volbou v detailu — jen tam, kde má volba následek, který z názvu není vidět. */
