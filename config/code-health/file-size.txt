@@ -1,7 +1,6 @@
 # Soubory větší než 600 řádků a jejich nejvyšší povolená velikost (verifyFileSize).
 # Čísla smějí jen klesat; po zmenšení souboru je sníží ./gradlew updateCodeHealth.
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ConversationRepository.kt 1330
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/MessageContent.kt 1699
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlCallRepository.kt 791
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt 2687
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 5060

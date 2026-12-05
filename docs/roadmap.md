@@ -1913,7 +1913,8 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
 - **Rozdělit největší soubory**: `TdlConversationRepository` (5 000 řádků), `TdlChatRepository`,
   `ConversationViewModel`, `MessageFrame`. ~~Doménové typy z rozhraní `ConversationRepository`,
   `ChatRepository` a `ProfileRepository`~~ jsou v souborech podle tématu (`ChatMessage`,
-  `MessageMedia`, `BotKeyboards`, `ChatSummaries`, `ChatProfile`…); `ConversationRepository`
+  `MessageMedia`, `BotKeyboards`, `ChatSummaries`, `ChatProfile`…), ~~převody
+  z `MessageContent.kt`~~ taky (`MessageMediaMapping`, `MediaFileMapping`, `PollMapping`…); `ConversationRepository`
   samo zůstává 1 330 řádků — rozhraní se dál dělí jen rozpadem na menší rozhraní. Z funkcí (`function-length.txt`)
   napřed `MessageInput` a `VideoPage` (780), `appAccountModule` (640),
   `ConversationBottomBar` (600).

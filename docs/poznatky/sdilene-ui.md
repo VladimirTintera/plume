@@ -53,7 +53,7 @@ běhu dohledávaly. Jsou to **uzavřené (sealed) typy a `when` bez `else`**, ve
    `Animation`, `Document`, `Audio`, `VoiceNote`, `VideoNote`, `Sticker`, `AnimatedEmoji`, `Dice`,
    `Location`, `Contact`, `Call`, `PaidMedia`, `Product`, `Giveaway`, `Gift`, `Story`,
    `Attachment`); `PaidPreview` a `DiceStake` jsou jen vnořené třídy, ne podtypy. Převod z TDLib
-   (`MessageContent.kt`) je `when` nad typy TDLib, neznámý obsah spadne do `else` s naším popisem.
+   (`messageMedia` v `MessageMediaMapping.kt`) je `when` nad typy TDLib, neznámý obsah spadne do `else` s naším popisem.
 2. **Rozhodnutí (`ui-model`)**: `messageKind()` vrátí sealed `MessageKind` (fáze 7b) — JEDINÉ
    místo, kde se rozhoduje, jaký blok ze zprávy vznikne. Vedle něj sdílená pravidla nad ním:
    `messageCardParts` (fáze 8), `messageMeta` (7c), `conversationPlacements` (7a),

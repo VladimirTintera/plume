@@ -1459,7 +1459,7 @@ Pod textem se zprávou s odkazem se kreslí náhled: web, titulek, popis a obrá
   obrázku, který k němu server přiložil — žádné připojení k cizí stránce z aplikace.
 - **Obrázek jen z druhů, které nesou fotku**: článek, fotka, obal videa, náhled vloženého
   přehrávače, a u odkazu na Telegram profilovka chatu (kanál, skupina, člověk, bot, boost) nebo
-  obrázek mini aplikace (`previewPhoto` v `MessageContent.kt`). **GIF, soubor a album** berou
+  obrázek mini aplikace (`previewPhoto` v `LinkPreviewMapping.kt`). **GIF, soubor a album** berou
   rastrový náhled, který k nim server posílá (`Thumbnail.toPreviewPhoto`: jen JPEG, WebP a PNG —
   GIF a MPEG4 náhled Coil v kartě nekreslí), album první snímek a jeho text místo chybějícího
   popisu; video bez obalu náhled videa. GIF v náhledu stojí, animace by běžela v každé zprávě
