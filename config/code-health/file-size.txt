@@ -28,7 +28,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Conve
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationListEffects.kt 603
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationScreen.kt 794
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationState.kt 1131
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationViewModel.kt 2553
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationViewModel.kt 2428
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/DraftRewrite.kt 996
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/EmojiPicker.kt 650
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageContext.kt 1332

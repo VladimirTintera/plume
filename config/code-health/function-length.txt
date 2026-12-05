@@ -51,7 +51,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Conve
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMenu.kt ConversationMenuContent 175
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationScreen.kt ConversationScreen 406
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationTopBar.kt ConversationHeaderRow 223
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationViewModel.kt observeUpdates 185
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationViewModel.kt onAction 123
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/DraftRewrite.kt DraftRewriteSheet 198
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/EmojiPicker.kt EmojiPanel 168
