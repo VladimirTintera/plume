@@ -152,8 +152,6 @@ class ScamWarnings(
     }
 }
 
-private val WORD = Regex("[\\p{L}\\p{N}]+")
-
 private val LINK = Regex("https?://|www\\.|t\\.me/", RegexOption.IGNORE_CASE)
 
 /** Začátky slov typických pro podvody, česky (bez diakritiky) a anglicky. */
