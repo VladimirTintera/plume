@@ -98,6 +98,17 @@ class AutoStorageCleaner(
     }
 
     /**
+     * Uvolní místo pro stahování, které se jinak nevejde ([AndroidDownloadSpace]): smaže všechna
+     * média starší než [FREE_UP_IMMUNITY_SECONDS] bez ohledu na strop (výchozí výběr TDLib, tedy
+     * bez samolepek, avatarů a náhledů). Tvrdší než úklid při nedostatku místa, protože se volá,
+     * až když se soubor, na který uživatel čeká, opravdu nevejde.
+     */
+    suspend fun freeUpNow(): Result<Long> = mutex.withLock {
+        repository.cleanUp(olderThanSeconds = 0, maxBytes = 0, immunitySeconds = FREE_UP_IMMUNITY_SECONDS)
+            .onSuccess { freed -> logger.i { "Uvolnění místa pro stahování ($prefsName) smazalo $freed B" } }
+    }
+
+    /**
      * Vyčistí stažené soubory hned (Nastavení hodinek a televize) — výchozí výběr jako v dialogu
      * telefonu: média ano, samolepky a avatary ne; v chatu [chatId], nebo všude. Vrací uvolněné
      * bajty.
@@ -122,5 +133,8 @@ class AutoStorageCleaner(
          * menší zlo než plné úložiště, na kterém nejde stáhnout nic.
          */
         const val LOW_SPACE_IMMUNITY_SECONDS = 10 * 60
+
+        /** Při uvolňování místa pro stahování zůstane jen to, co se stáhlo v poslední minutě. */
+        const val FREE_UP_IMMUNITY_SECONDS = 60
     }
 }

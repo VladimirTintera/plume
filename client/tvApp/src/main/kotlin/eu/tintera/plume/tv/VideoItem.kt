@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.media3.exoplayer.ExoPlayer
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.FileState
+import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.video.VideoSource
 import eu.tintera.plume.video.ExoVideoSink
 import eu.tintera.plume.video.VideoLoadController
@@ -90,6 +91,9 @@ class VideoItemState(
 
     /** Video nejde přehrát (ani celý soubor po neúspěšném streamu). */
     var failed by mutableStateOf(false)
+
+    /** Proč video nejde přehrát, když to víme (dochází místo); `null` = obecná hláška. */
+    var failureMessage by mutableStateOf<UiText?>(null)
 
     val loaded: Boolean get() = loader.loaded
     val switching: Boolean get() = loader.swapping

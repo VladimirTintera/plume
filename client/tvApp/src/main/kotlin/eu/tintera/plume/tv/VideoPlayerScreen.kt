@@ -37,6 +37,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
 import eu.tintera.plume.core.telegram.FileState
+import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.error_24dp
 import eu.tintera.plume.resources.media_video_playback_failed
@@ -186,7 +187,14 @@ private fun VideoItemState.progress(): Float = if (durationMs > 0) (positionMs.t
 private fun PlayerStatusLayer(playback: TvVideoPlayback, item: VideoItemState) {
     val buffering = playback.playbackState == Player.STATE_BUFFERING || playback.playbackState == Player.STATE_IDLE
     when {
-        item.failed -> MessageScreen(stringResource(Res.string.media_video_playback_failed), Res.drawable.error_24dp, error = true)
+        // Neprůhledné pozadí: chyba přijde i uprostřed přehrávání (došlo místo) a text přes
+        // poslední snímek videa nešel přečíst.
+        item.failed -> MessageScreen(
+            item.failureMessage?.resolve() ?: stringResource(Res.string.media_video_playback_failed),
+            Res.drawable.error_24dp,
+            modifier = Modifier.background(Color.Black),
+            error = true,
+        )
         // Čeká se na celý soubor (stream se nerozběhl): kolik je staženo, ať to není nekonečné kolečko.
         item.loader.waitingForWholeFile && item.loader.streamFailedKey == item.quality?.playing?.fileId -> {
             val state by item.fileState.collectAsState()
