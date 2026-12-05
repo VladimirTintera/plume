@@ -31,23 +31,11 @@ import eu.tintera.plume.core.audio.VoicePlayback
 import eu.tintera.plume.core.audio.VoicePlayer
 import eu.tintera.plume.core.audio.MusicQueue
 import eu.tintera.plume.core.audio.QueueTrack
-import eu.tintera.plume.resources.profile_action_failed
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
-import eu.tintera.plume.core.telegram.AdminRights
 import eu.tintera.plume.core.telegram.ChatProfile
 import eu.tintera.plume.core.telegram.MemberDetail
-import eu.tintera.plume.core.telegram.OwnershipTransferCheck
-import eu.tintera.plume.resources.error_transfer_needs_password
-import eu.tintera.plume.resources.error_transfer_too_fresh
-import eu.tintera.plume.resources.error_transfer_too_fresh_wait
-import eu.tintera.plume.resources.member_banned
-import eu.tintera.plume.resources.member_dismissed
-import eu.tintera.plume.resources.member_load_failed
-import eu.tintera.plume.resources.member_rights_saved
-import eu.tintera.plume.resources.member_unrestricted
-import eu.tintera.plume.resources.member_transferred
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.telegram.Presence
@@ -57,7 +45,6 @@ import eu.tintera.plume.core.telegram.MemberPage
 import eu.tintera.plume.core.telegram.ProfileRepository
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.core.ui.waitUiText
 import eu.tintera.plume.core.ui.UrlOpener
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.profile_failed
@@ -137,7 +124,6 @@ class ChatProfileViewModel(
         .map { list -> list.filter { it.chatId == chatId } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-
     private val logger = Logger.withTag("Profile")
 
     /** Běžící stahování podle `fileId`; druhé ťuknutí ho zruší. */
@@ -157,6 +143,41 @@ class ChatProfileViewModel(
     // otevřený příště z hlavičky už „Přidat do kontaktů" jako hlavní akci nemá (je v ⋮).
     private val _state = MutableStateFlow(ChatProfileState(offerContact = contactOffers?.consume(chatId) == true))
     val state: StateFlow<ChatProfileState> = _state.asStateFlow()
+
+    /** Akce nad členem — viz [ProfileMemberActions]. */
+    private val memberActions: ProfileMemberActions = ProfileMemberActions(
+        chatId = chatId,
+        state = _state,
+        scope = viewModelScope,
+        profiles = profiles,
+        chats = chats,
+        reloadMembers = { reloadMembers() },
+        reloadProfile = { reloadProfile() },
+        logger = logger,
+    )
+    fun openMember(userId: Long) = memberActions.openMember(userId)
+    fun openMemberActions(userId: Long) = memberActions.openMemberActions(userId)
+    fun closeMemberActions() = memberActions.closeMemberActions()
+    fun openMemberRights(admin: Boolean) = memberActions.openMemberRights(admin)
+    fun consumeOpenMemberRights() = memberActions.consumeOpenMemberRights()
+    fun dismissAdmin() = memberActions.dismissAdmin()
+    fun unrestrictMember() = memberActions.unrestrictMember()
+    fun confirmBan() = memberActions.confirmBan()
+    fun cancelBan() = memberActions.cancelBan()
+    fun banMember(duration: Duration?) = memberActions.banMember(duration)
+    fun editMemberTag() = memberActions.editMemberTag()
+    fun cancelMemberTag() = memberActions.cancelMemberTag()
+    fun setMemberTag(tag: String) = memberActions.setMemberTag(tag)
+    fun startOwnershipTransfer() = memberActions.startOwnershipTransfer()
+    fun cancelOwnershipTransfer() = memberActions.cancelOwnershipTransfer()
+    fun transferOwnership(password: String) = memberActions.transferOwnership(password)
+
+    /** Příběhy a dárky v profilu — viz [ProfileShowcase]. */
+    private val showcase: ProfileShowcase = ProfileShowcase(chatId, _state, viewModelScope, profiles, stories, logger)
+    fun loadMoreStories() = showcase.loadMoreStories()
+    fun selectStoryAlbum(albumId: Int?) = showcase.selectStoryAlbum(albumId)
+    fun loadMoreGifts() = showcase.loadMoreGifts()
+    fun selectGiftCollection(collectionId: Int?) = showcase.selectGiftCollection(collectionId)
 
     init {
         viewModelScope.launch {
@@ -733,142 +754,6 @@ class ChatProfileViewModel(
         }
     }
 
-    /**
-     * Další stránka příběhů v profilu (první, když ještě žádná není) — všech, nebo vybraného
-     * alba ([ProfileStories.albumId]). Selhání se nehlásí — záložka se jen neukáže, jako
-     * u dárků. Konec je, když stránka nepřinese nic nového nebo je načteno všechno.
-     */
-    fun loadMoreStories() {
-        val repository = stories ?: return
-        val current = _state.value.profileStories
-        if (current?.loading == true || (current != null && !current.hasMore)) return
-        val albumId = current?.albumId
-        _state.update { it.copy(profileStories = (it.profileStories ?: ProfileStories()).copy(loading = true)) }
-        viewModelScope.launch {
-            val page = if (albumId == null) {
-                repository.profileStories(chatId, fromStoryId = current?.items?.lastOrNull()?.storyId ?: 0)
-            } else {
-                repository.albumStories(chatId, albumId, offset = current.items.size)
-            }
-            page
-                .onSuccess { loaded ->
-                    _state.update { state ->
-                        val stories = state.profileStories ?: ProfileStories()
-                        // Odpověď na album, které už uživatel přepnul, se zahodí.
-                        if (stories.albumId != albumId) return@update state
-                        val items = (stories.items + loaded.stories).distinctBy { it.storyId }
-                        state.copy(
-                            profileStories = stories.copy(
-                                items = items,
-                                total = loaded.totalCount,
-                                pinnedIds = stories.pinnedIds + loaded.pinnedIds,
-                                hasMore = items.size > stories.items.size && items.size < loaded.totalCount,
-                                loading = false,
-                                // Záložka se ukáže podle VŠECH příběhů; prázdné album ji neschová.
-                                available = stories.available || items.isNotEmpty(),
-                            ),
-                        )
-                    }
-                    if (albumId == null && current == null) loadStoryAlbums()
-                }
-                .onFailure { failure ->
-                    logger.w(failure) { "Příběhy v profilu se nepodařilo načíst." }
-                    _state.update { it.copy(profileStories = it.profileStories?.copy(loading = false, hasMore = false)) }
-                }
-        }
-    }
-
-    /** Alba autora — čipy nad mřížkou. Selhání nevadí, mřížka zůstane bez nich. */
-    private fun loadStoryAlbums() {
-        val repository = stories ?: return
-        viewModelScope.launch {
-            repository.albums(chatId)
-                .onSuccess { albums ->
-                    _state.update { state ->
-                        val stories = state.profileStories ?: ProfileStories()
-                        state.copy(profileStories = stories.copy(albums = albums, available = stories.available || albums.isNotEmpty()))
-                    }
-                }
-                .onFailure { logger.w(it) { "Alba příběhů se nepodařilo načíst." } }
-        }
-    }
-
-    /** Přepne mřížku na album [albumId], nebo (`null`) na všechny příběhy v profilu. */
-    fun selectStoryAlbum(albumId: Int?) {
-        val current = _state.value.profileStories ?: return
-        if (current.albumId == albumId) return
-        _state.update {
-            it.copy(
-                profileStories = current.copy(
-                    albumId = albumId,
-                    items = emptyList(),
-                    total = 0,
-                    pinnedIds = emptySet(),
-                    hasMore = true,
-                    loading = false,
-                ),
-            )
-        }
-        loadMoreStories()
-    }
-
-    /**
-     * Další stránka dárků (první, když ještě žádná není). Selhání se nehlásí — záložka se jen
-     * neukáže nebo neprodlouží, jako u společných skupin.
-     */
-    fun loadMoreGifts() {
-        val current = _state.value.gifts
-        if (current?.loading == true || (current != null && current.nextOffset == null)) return
-        val collectionId = current?.collectionId
-        _state.update { it.copy(gifts = (it.gifts ?: ProfileGifts()).copy(loading = true)) }
-        viewModelScope.launch {
-            profiles.receivedGifts(chatId, current?.nextOffset.orEmpty(), collectionId ?: 0)
-                .onSuccess { page ->
-                    _state.update { state ->
-                        val gifts = state.gifts ?: ProfileGifts()
-                        // Odpověď ke sbírce, kterou uživatel mezitím přepnul, se zahodí.
-                        if (gifts.collectionId != collectionId) return@update state
-                        state.copy(
-                            gifts = gifts.copy(
-                                items = (gifts.items + page.gifts).distinctBy { it.key },
-                                total = page.total,
-                                nextOffset = page.nextOffset,
-                                loading = false,
-                            ),
-                        )
-                    }
-                    if (current == null) loadGiftCollections()
-                }
-                .onFailure { failure ->
-                    logger.w(failure) { "Dárky v profilu se nepodařilo načíst." }
-                    _state.update { it.copy(gifts = it.gifts?.copy(loading = false, nextOffset = null)) }
-                }
-        }
-    }
-
-    /** Sbírky dárků — čipy nad mřížkou, jako alba příběhů. Selhání nevadí, mřížka zůstane bez nich. */
-    private fun loadGiftCollections() {
-        viewModelScope.launch {
-            profiles.giftCollections(chatId)
-                .onSuccess { collections ->
-                    _state.update { state ->
-                        state.copy(gifts = (state.gifts ?: ProfileGifts()).copy(collections = collections.filter { it.giftCount > 0 }))
-                    }
-                }
-                .onFailure { logger.w(it) { "Sbírky dárků se nepodařilo načíst." } }
-        }
-    }
-
-    /** Přepne mřížku na sbírku [collectionId], nebo (`null`) na všechny dárky v profilu. */
-    fun selectGiftCollection(collectionId: Int?) {
-        val current = _state.value.gifts ?: return
-        if (current.collectionId == collectionId) return
-        _state.update {
-            it.copy(gifts = current.copy(collectionId = collectionId, items = emptyList(), total = 0, nextOffset = "", loading = false))
-        }
-        loadMoreGifts()
-    }
-
     /** Adresa firmy v mapách: podle souřadnic, a když je firma nezadala, hledáním adresy. */
     fun openBusinessAddress() {
         val business = _state.value.profile?.business ?: return
@@ -925,171 +810,6 @@ class ChatProfileViewModel(
         val bots = profile.kind == ProfileKind.Bot
         viewModelScope.launch { profiles.similarOpened(if (bots) profile.userId ?: chatId else chatId, openedId, bots) }
         if (bots) openMember(openedId) else openRelatedChat(openedId)
-    }
-
-    fun openMember(userId: Long) {
-        viewModelScope.launch {
-            chats.privateChat(userId)
-                .onSuccess { target -> _state.update { it.copy(openChat = target) } }
-                .onFailure { failure -> _state.update { it.copy(error = failure.reported(Res.string.profile_failed)) } }
-        }
-    }
-
-    // --- Správa členů ---
-
-    /**
-     * Dlouhý stisk na členovi. Člen se načítá až teď: `getChatMember` je dotaz na server
-     * a ptát se na každého ze seznamu dopředu by znamenalo dvě stě dotazů za otevření profilu.
-     *
-     * Nabídka se otevře, jen když má co ukázat ([MemberActions.any]) — běžnému členovi by se
-     * jinak otevřel prázdný sheet a vypadalo by to jako chyba.
-     */
-    fun openMemberActions(userId: Long) {
-        viewModelScope.launch {
-            profiles.member(chatId, userId)
-                .onSuccess { member -> if (member.actions.any) _state.update { it.copy(memberSheet = member) } }
-                .onFailure { failure ->
-                    _state.update { it.copy(error = failure.reported(Res.string.member_load_failed)) }
-                }
-        }
-    }
-
-    fun closeMemberActions() = _state.update { it.copy(memberSheet = null) }
-
-    /** Nabídka se zavře a obrazovka otevře práva správce, nebo omezení — podle [admin]. */
-    fun openMemberRights(admin: Boolean) {
-        val member = _state.value.memberSheet ?: return
-        _state.update {
-            it.copy(memberSheet = null, openMemberRights = MemberRightsTarget(member.userId, admin))
-        }
-    }
-
-    fun consumeOpenMemberRights() = _state.update { it.copy(openMemberRights = null) }
-
-    /** Sesazení je uložení prázdných práv — vlastní volání na to TDLib nemá. */
-    fun dismissAdmin() {
-        val member = _state.value.memberSheet ?: return
-        _state.update { it.copy(memberSheet = null) }
-        runMemberAction(UiText(Res.string.member_dismissed, member.name)) {
-            profiles.setAdminRights(chatId, member.userId, AdminRights())
-        }
-    }
-
-    fun unrestrictMember() {
-        val member = _state.value.memberSheet ?: return
-        _state.update { it.copy(memberSheet = null) }
-        runMemberAction(UiText(Res.string.member_unrestricted)) {
-            profiles.unrestrictMember(chatId, member.userId)
-        }
-    }
-
-    fun confirmBan() {
-        val member = _state.value.memberSheet ?: return
-        _state.update { it.copy(memberSheet = null, memberBan = member) }
-    }
-
-    fun cancelBan() = _state.update { it.copy(memberBan = null) }
-
-    /** Vyhození; [duration] `null` = navždy. */
-    fun banMember(duration: Duration?) {
-        val member = _state.value.memberBan ?: return
-        _state.update { it.copy(memberBan = null) }
-        runMemberAction(UiText(Res.string.member_banned, member.name)) {
-            profiles.banMember(chatId, member.userId, duration)
-        }
-    }
-
-    fun editMemberTag() {
-        val member = _state.value.memberSheet ?: return
-        _state.update { it.copy(memberSheet = null, memberTag = member) }
-    }
-
-    fun cancelMemberTag() = _state.update { it.copy(memberTag = null) }
-
-    fun setMemberTag(tag: String) {
-        val member = _state.value.memberTag ?: return
-        _state.update { it.copy(memberTag = null) }
-        runMemberAction(UiText(Res.string.member_rights_saved)) {
-            profiles.setMemberTag(chatId, member.userId, tag.trim())
-        }
-    }
-
-    /**
-     * Jestli převod vůbec jde, se ptáme PŘED otevřením dialogu: bez dvoufázového ověření
-     * (nebo s čerstvě nastaveným heslem) to Telegram nedovolí a uživatel by psal heslo zbytečně.
-     */
-    fun startOwnershipTransfer() {
-        val member = _state.value.memberSheet ?: return
-        _state.update { it.copy(memberSheet = null) }
-        viewModelScope.launch {
-            profiles.canTransferOwnership()
-                .onSuccess { check ->
-                    when (check) {
-                        OwnershipTransferCheck.Ready -> _state.update { it.copy(memberTransfer = member) }
-                        OwnershipTransferCheck.PasswordNeeded ->
-                            _state.update { it.copy(error = UiText(Res.string.error_transfer_needs_password)) }
-                        // Kdy to půjde, říká server; bez toho by uživatel zkoušel naslepo.
-                        is OwnershipTransferCheck.TooFresh -> _state.update {
-                            it.copy(
-                                error = if (check.retryAfter > 0) {
-                                    UiText(Res.string.error_transfer_too_fresh_wait, waitUiText(check.retryAfter))
-                                } else {
-                                    UiText(Res.string.error_transfer_too_fresh)
-                                },
-                            )
-                        }
-                    }
-                }
-                .onFailure { failure ->
-                    _state.update { it.copy(error = failure.reported(Res.string.profile_action_failed)) }
-                }
-        }
-    }
-
-    fun cancelOwnershipTransfer() = _state.update { it.copy(memberTransfer = null) }
-
-    /** Heslo jde rovnou do repository a nikde se nedrží — ani ve stavu, ani v logu. */
-    fun transferOwnership(password: String) {
-        val member = _state.value.memberTransfer ?: return
-        _state.update { it.copy(transferBusy = true) }
-        viewModelScope.launch {
-            profiles.transferOwnership(chatId, member.userId, password)
-                .onSuccess {
-                    _state.update {
-                        it.copy(
-                            memberTransfer = null,
-                            transferBusy = false,
-                            error = UiText(Res.string.member_transferred, member.name),
-                        )
-                    }
-                    // Vlastníkem je teď někdo jiný, takže se změnila i naše vlastní práva.
-                    reloadProfile()
-                }
-                .onFailure { failure ->
-                    // Dialog zůstane otevřený: chybné heslo se opravuje na místě.
-                    _state.update {
-                        it.copy(transferBusy = false, error = failure.reported(Res.string.profile_action_failed))
-                    }
-                }
-        }
-    }
-
-    /**
-     * Akce nad členem: po úspěchu se seznam členů ČTE ZNOVU, nepřepisuje se lokálně. Co změna
-     * postavení udělala (a jestli server vůbec poslechl), ví jen server — stejně jako u relací
-     * v Nastavení → Zařízení.
-     */
-    private fun runMemberAction(success: UiText, action: suspend () -> Result<Unit>) {
-        viewModelScope.launch {
-            action()
-                .onSuccess {
-                    _state.update { it.copy(error = success) }
-                    reloadMembers()
-                }
-                .onFailure { failure ->
-                    _state.update { it.copy(error = failure.reported(Res.string.profile_action_failed)) }
-                }
-        }
     }
 
     /**
