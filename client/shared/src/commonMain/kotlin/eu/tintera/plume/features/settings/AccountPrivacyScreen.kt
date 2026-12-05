@@ -2,17 +2,14 @@ package eu.tintera.plume.features.settings
 
 import eu.tintera.plume.core.ui.ExpandArrow
 import eu.tintera.plume.core.ui.SnackbarMessage
-import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.highlightAnchor
 import androidx.compose.foundation.layout.Box
 import eu.tintera.plume.core.ui.ChoiceMenu
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -20,7 +17,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -210,46 +206,36 @@ fun AccountPrivacyScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val scrollBehavior = settingsScrollBehavior()
-    Scaffold(
-        modifier = modifier.settingsScroll(scrollBehavior),
-        topBar = {
-            SettingsTopBar(title = stringResource(Res.string.settings_account_privacy), onBack = onBack, scrollBehavior = scrollBehavior)
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .settingsContentPadding(padding)
-                .verticalScroll(rememberRestoringScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = settingsContentBottom(padding, 8.dp)),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            TitledGroup(Res.string.privacy_section_seen) {
-                for (setting in SEEN) {
-                    if (!privacyRowShown(setting, state.choices)) continue
-                    PrivacyRow(setting, state, onOpen)
-                    // Čas přečtení patří k „naposledy viděn" — je to tatáž otázka „kdo ví, kdy jsem tu byl".
-                    if (setting == PrivacySetting.LastSeen) ReadDateRow(state, viewModel::setShowReadDate)
-                }
+    SettingsPage(
+        title = stringResource(Res.string.settings_account_privacy),
+        onBack = onBack,
+        modifier = modifier,
+        bottomSpace = 8.dp,
+    ) {
+        TitledGroup(Res.string.privacy_section_seen) {
+            for (setting in SEEN) {
+                if (!privacyRowShown(setting, state.choices)) continue
+                PrivacyRow(setting, state, onOpen)
+                // Čas přečtení patří k „naposledy viděn" — je to tatáž otázka „kdo ví, kdy jsem tu byl".
+                if (setting == PrivacySetting.LastSeen) ReadDateRow(state, viewModel::setShowReadDate)
             }
-            TitledGroup(Res.string.privacy_section_allowed) {
-                for (setting in ALLOWED) PrivacyRow(setting, state, onOpen)
-            }
-            // Jako v oficiálních klientech na konci soukromí: samosmazání po neaktivitě
-            // a smazání hned, obojí o témž.
-            TitledGroup(Res.string.privacy_section_delete) {
-                AccountTtlRow(state, onSelect = viewModel::setAccountTtl)
-                ListItem(
-                    colors = ListItemDefaults.colors(
-                        containerColor = Color.Transparent,
-                        headlineColor = MaterialTheme.colorScheme.error,
-                        leadingIconColor = MaterialTheme.colorScheme.error,
-                    ),
-                    leadingContent = { Icon(painterResource(Res.drawable.delete_24dp), contentDescription = null) },
-                    modifier = Modifier.clickable(onClick = onDeleteAccount),
-                ) { Text(stringResource(Res.string.privacy_delete_now)) }
-            }
+        }
+        TitledGroup(Res.string.privacy_section_allowed) {
+            for (setting in ALLOWED) PrivacyRow(setting, state, onOpen)
+        }
+        // Jako v oficiálních klientech na konci soukromí: samosmazání po neaktivitě
+        // a smazání hned, obojí o témž.
+        TitledGroup(Res.string.privacy_section_delete) {
+            AccountTtlRow(state, onSelect = viewModel::setAccountTtl)
+            ListItem(
+                colors = ListItemDefaults.colors(
+                    containerColor = Color.Transparent,
+                    headlineColor = MaterialTheme.colorScheme.error,
+                    leadingIconColor = MaterialTheme.colorScheme.error,
+                ),
+                leadingContent = { Icon(painterResource(Res.drawable.delete_24dp), contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onDeleteAccount),
+            ) { Text(stringResource(Res.string.privacy_delete_now)) }
         }
     }
 }
@@ -409,69 +395,59 @@ fun PrivacySettingScreen(
     }
 
     val setting = state.setting
-    val scrollBehavior = settingsScrollBehavior()
-    Scaffold(
-        modifier = modifier.settingsScroll(scrollBehavior),
+    SettingsPage(
+        title = stringResource(setting.title),
+        onBack = onBack,
+        modifier = modifier,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            SettingsTopBar(title = stringResource(setting.title), onBack = onBack, scrollBehavior = scrollBehavior)
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .settingsContentPadding(padding)
-                .verticalScroll(rememberRestoringScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = settingsContentBottom(padding, 8.dp)),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            val choice = state.choice
-            if (choice == null) {
-                if (state.loadFailed) {
-                    Text(
-                        stringResource(Res.string.privacy_load_failed),
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+        bottomSpace = 8.dp,
+    ) {
+        val choice = state.choice
+        if (choice == null) {
+            if (state.loadFailed) {
+                Text(
+                    stringResource(Res.string.privacy_load_failed),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+            return@SettingsPage
+        }
+        if (!state.editable) Note(Res.string.privacy_voice_messages_premium)
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TitledGroup(Res.string.privacy_choice_title) {
+                for (base in setting.bases) {
+                    BaseRow(base, selected = choice.base == base, enabled = state.editable) { viewModel.chooseBase(base) }
+                }
+            }
+            setting.explanation?.let { Note(it) }
+        }
+
+        if (setting.exceptions) {
+            val deleted = stringResource(Res.string.settings_blocked_deleted)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (choice.alwaysApplies) {
+                    ExceptionGroup(
+                        title = Res.string.privacy_always,
+                        members = membersOf(choice.alwaysUsers, choice.alwaysChats, state),
+                        deleted = deleted,
+                        editable = state.editable,
+                        onAdd = { viewModel.openPicker(always = true) },
+                        onRemove = { viewModel.removeException(always = true, member = it) },
                     )
                 }
-                return@Column
-            }
-            if (!state.editable) Note(Res.string.privacy_voice_messages_premium)
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TitledGroup(Res.string.privacy_choice_title) {
-                    for (base in setting.bases) {
-                        BaseRow(base, selected = choice.base == base, enabled = state.editable) { viewModel.chooseBase(base) }
-                    }
+                if (choice.neverApplies) {
+                    ExceptionGroup(
+                        title = Res.string.privacy_never,
+                        members = membersOf(choice.neverUsers, choice.neverChats, state),
+                        deleted = deleted,
+                        editable = state.editable,
+                        onAdd = { viewModel.openPicker(always = false) },
+                        onRemove = { viewModel.removeException(always = false, member = it) },
+                    )
                 }
-                setting.explanation?.let { Note(it) }
-            }
-
-            if (setting.exceptions) {
-                val deleted = stringResource(Res.string.settings_blocked_deleted)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (choice.alwaysApplies) {
-                        ExceptionGroup(
-                            title = Res.string.privacy_always,
-                            members = membersOf(choice.alwaysUsers, choice.alwaysChats, state),
-                            deleted = deleted,
-                            editable = state.editable,
-                            onAdd = { viewModel.openPicker(always = true) },
-                            onRemove = { viewModel.removeException(always = true, member = it) },
-                        )
-                    }
-                    if (choice.neverApplies) {
-                        ExceptionGroup(
-                            title = Res.string.privacy_never,
-                            members = membersOf(choice.neverUsers, choice.neverChats, state),
-                            deleted = deleted,
-                            editable = state.editable,
-                            onAdd = { viewModel.openPicker(always = false) },
-                            onRemove = { viewModel.removeException(always = false, member = it) },
-                        )
-                    }
-                    Note(Res.string.privacy_exceptions_explanation)
-                }
+                Note(Res.string.privacy_exceptions_explanation)
             }
         }
     }

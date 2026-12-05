@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.GifItem
 import eu.tintera.plume.core.ui.RemoteImage
@@ -98,21 +99,7 @@ private fun LargeGif(gif: GifItem) {
             .aspectRatio(ratio)
             .clip(RoundedCornerShape(GIF_PREVIEW_CORNER)),
     ) {
-        animation.thumbnailFileId?.let { thumbnail ->
-            RemoteImage(
-                fileId = thumbnail,
-                contentDescription = stringResource(Res.string.content_gif),
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        if (path != null) {
-            val player = rememberVideoPlayer()
-            LaunchedEffect(player, path) {
-                player.load(path, loop = true, muted = true)
-                player.play()
-            }
-            VideoSurface(player, Modifier.coverAspect(animation.width, animation.height))
-        }
+        LoopingGif(animation, path)
     }
 }
 
@@ -126,3 +113,26 @@ private const val MIN_RATIO = 0.75f
 
 /** Nejširší GIF, který se ještě ukáže celý. */
 private const val MAX_RATIO = 2.5f
+
+/**
+ * GIF ve smyčce bez zvuku přes celou plochu (buňka mřížky, velký náhled), oříznutý do jejího
+ * poměru. Náhled drží místo, dokud GIF nedorazí ([path] `null`); server ho ale nemusí dát vůbec.
+ */
+@Composable
+internal fun LoopingGif(animation: MessageMedia.Animation, path: String?) {
+    animation.thumbnailFileId?.let { thumbnail ->
+        RemoteImage(
+            fileId = thumbnail,
+            contentDescription = stringResource(Res.string.content_gif),
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+    if (path != null) {
+        val player = rememberVideoPlayer()
+        LaunchedEffect(player, path) {
+            player.load(path, loop = true, muted = true)
+            player.play()
+        }
+        VideoSurface(player, Modifier.coverAspect(animation.width, animation.height))
+    }
+}

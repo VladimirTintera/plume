@@ -13,10 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -28,7 +26,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -152,7 +149,6 @@ fun SettingsScreen(
     // ťuklo v Nastavení účtu, o kterém si uživatel myslel, že je ten druhý.
     val accountName = viewModel.account.collectAsStateWithLifecycle().value?.displayName
         ?.takeIf { accounts.size > 1 && it.isNotBlank() }
-    val scrollBehavior = settingsScrollBehavior()
     val aiAvailable by viewModel.aiAvailable.collectAsStateWithLifecycle()
     val sections = SettingsSection.entries.filter { section ->
         when (section) {
@@ -186,103 +182,95 @@ fun SettingsScreen(
         )
     }
 
-    Scaffold(
-        modifier = modifier.settingsScroll(scrollBehavior),
-        topBar = {
-            SettingsTopBar(title = stringResource(Res.string.settings_title), onBack = onBack, scrollBehavior = scrollBehavior)
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .settingsContentPadding(padding)
-                .verticalScroll(LocalSettingsListScroll.current ?: rememberRestoringScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = settingsContentBottom(padding, 8.dp)),
-            verticalArrangement = Arrangement.spacedBy(BLOCK_SPACING),
+    SettingsPage(
+        title = stringResource(Res.string.settings_title),
+        onBack = onBack,
+        modifier = modifier,
+        scrollState = LocalSettingsListScroll.current ?: rememberRestoringScrollState(),
+        bottomSpace = 8.dp,
+    ) {
+        // Řízená: text drží `query` tady, aby ho šlo vymazat zvenku ([searchResetKey]).
+        ControlledSearchPill(
+            query = query,
+            onQueryChange = { query = it },
+            placeholder = stringResource(Res.string.settings_search),
+            clearDescription = stringResource(Res.string.chats_search_clear),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        // S dotazem jsou výsledky MÍSTO obsahu seznamu — výběr sekce pod nimi by se míjel
+        // s tím, co uživatel hledá.
+        if (query.isNotBlank()) {
+            // Klávesnice z hledání by zakryla řádek, na který se sekce doscrolluje.
+            val focusManager = LocalFocusManager.current
+            val keyboard = LocalSoftwareKeyboardController.current
+            SettingsSearchResults(
+                results = results,
+                onOpen = { screens, highlight ->
+                    focusManager.clearFocus()
+                    keyboard?.hide()
+                    onOpenSearchResult(screens, highlight)
+                },
+            )
+            return@SettingsPage
+        }
+
+        // Karta a účty pod ní jsou jeden blok („čí Nastavení to jsou").
+        val multipleAccounts = accounts.size > 1
+        Column(verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING)) {
+            AccountCard(
+                viewModel = viewModel,
+                selected = accountSelected,
+                onClick = onEditProfile,
+                onMyQrCode = onMyQrCode,
+                last = !multipleAccounts,
+            )
+            if (multipleAccounts) AccountRows(accounts = accounts, selected = currentSlot, onSelect = onSelectAccount)
+        }
+
+        // Sekce jsou jeden blok se společným zaoblením, stejný jazyk jako seznam chatů.
+        Column(verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING)) {
+            sections.forEachIndexed { index, section ->
+                SettingsListRow(
+                    icon = section.icon,
+                    title = stringResource(section.title),
+                    summary = stringResource(section.summary),
+                    first = index == 0,
+                    last = index == sections.lastIndex,
+                    selected = section == selectedSection,
+                    onClick = { onSectionClick(section) },
+                )
+            }
+        }
+
+        LanguageRow()
+
+        HelpGroup(
+            onOpenChat = onOpenChat,
+            whatsNewSelected = selectedSection == SettingsSection.WhatsNew,
+            onOpenWhatsNew = { onSectionClick(SettingsSection.WhatsNew) },
+            aboutSelected = selectedSection == SettingsSection.About,
+            onOpenAbout = { onSectionClick(SettingsSection.About) },
+        )
+
+        // Destruktivní akce dostane error roli a potvrzení s konkrétním následkem.
+        MediumButton(
+            onClick = { confirmLogOut = true },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ),
         ) {
-            // Řízená: text drží `query` tady, aby ho šlo vymazat zvenku ([searchResetKey]).
-            ControlledSearchPill(
-                query = query,
-                onQueryChange = { query = it },
-                placeholder = stringResource(Res.string.settings_search),
-                clearDescription = stringResource(Res.string.chats_search_clear),
-                modifier = Modifier.fillMaxWidth(),
+            Text(
+                if (accountName != null) {
+                    stringResource(Res.string.settings_sign_out_account, accountName)
+                } else {
+                    stringResource(Res.string.settings_sign_out)
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-
-            // S dotazem jsou výsledky MÍSTO obsahu seznamu — výběr sekce pod nimi by se míjel
-            // s tím, co uživatel hledá.
-            if (query.isNotBlank()) {
-                // Klávesnice z hledání by zakryla řádek, na který se sekce doscrolluje.
-                val focusManager = LocalFocusManager.current
-                val keyboard = LocalSoftwareKeyboardController.current
-                SettingsSearchResults(
-                    results = results,
-                    onOpen = { screens, highlight ->
-                        focusManager.clearFocus()
-                        keyboard?.hide()
-                        onOpenSearchResult(screens, highlight)
-                    },
-                )
-                return@Column
-            }
-
-            // Karta a účty pod ní jsou jeden blok („čí Nastavení to jsou").
-            val multipleAccounts = accounts.size > 1
-            Column(verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING)) {
-                AccountCard(
-                    viewModel = viewModel,
-                    selected = accountSelected,
-                    onClick = onEditProfile,
-                    onMyQrCode = onMyQrCode,
-                    last = !multipleAccounts,
-                )
-                if (multipleAccounts) AccountRows(accounts = accounts, selected = currentSlot, onSelect = onSelectAccount)
-            }
-
-            // Sekce jsou jeden blok se společným zaoblením, stejný jazyk jako seznam chatů.
-            Column(verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING)) {
-                sections.forEachIndexed { index, section ->
-                    SettingsListRow(
-                        icon = section.icon,
-                        title = stringResource(section.title),
-                        summary = stringResource(section.summary),
-                        first = index == 0,
-                        last = index == sections.lastIndex,
-                        selected = section == selectedSection,
-                        onClick = { onSectionClick(section) },
-                    )
-                }
-            }
-
-            LanguageRow()
-
-            HelpGroup(
-                onOpenChat = onOpenChat,
-                whatsNewSelected = selectedSection == SettingsSection.WhatsNew,
-                onOpenWhatsNew = { onSectionClick(SettingsSection.WhatsNew) },
-                aboutSelected = selectedSection == SettingsSection.About,
-                onOpenAbout = { onSectionClick(SettingsSection.About) },
-            )
-
-            // Destruktivní akce dostane error roli a potvrzení s konkrétním následkem.
-            MediumButton(
-                onClick = { confirmLogOut = true },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ),
-            ) {
-                Text(
-                    if (accountName != null) {
-                        stringResource(Res.string.settings_sign_out_account, accountName)
-                    } else {
-                        stringResource(Res.string.settings_sign_out)
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
     }
 }
