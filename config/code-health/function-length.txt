@@ -39,8 +39,8 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearc
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityScreen.kt CommunityScreen 166
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/AttachmentModeSheet.kt AttachmentModeSheet 162
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/AudioContent.kt AudioContent 101
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/CalendarDays.kt DayCell 119
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChatCalendarPane.kt ChatCalendarContent 163
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChatCalendarPane.kt DayCell 119
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChecklistComposer.kt ChecklistComposerScreen 103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ClearHistorySheet.kt ClearHistorySheet 108
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ComposerStartSlot.kt ComposerStartSlot 107
