@@ -832,12 +832,29 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   v `tdlib-files` všech účtů), nejdéle neměněná napřed, dokud nezbude 1 GB nebo co mazat.
   Samolepky, avatary a databáze zůstávají. TDLib chybějící soubor pozná až při použití
   (`getFile` hlásí nestažený) a stáhne ho znovu.
-- **Ruční vyčištění: záložka Nastavení** (ozubené kolečko na konci záložek, `StoragePane`):
-  kolik zabírají stažená média (`usage`, pomalé — „Počítám soubory…"), volné místo v televizi
-  a tlačítko „Vyčistit N" bez potvrzení (soubory zůstávají na serveru, jako na hodinkách).
-  Maže výběr telefonu (`DEFAULT_CLEAR_CATEGORIES`, bez samolepek a avatarů), a proto tlačítko
-  ukazuje jejich součet, ne celé zabrané místo. Jde přes `AutoStorageCleaner.clearNow`, ne
-  rovnou přes repository — automatický úklid může zrovna běžet.
+- **Ruční vyčištění a přehled: záložka Nastavení** (ozubené kolečko na konci záložek,
+  `StoragePane` a `StorageBreakdown`). Vlevo souhrn: stažené soubory, volné místo v televizi,
+  věta o automatickém úklidu a „Vyčistit N" (média bez samolepek a avatarů, tedy jejich součet,
+  ne celé zabrané místo). Vpravo tentýž rozpis jako na telefonu: druhy s pruhem podílu,
+  databáze zpráv a chaty od největšího s tím, co v nich zabírá nejvíc.
+  - **Data a mazání jsou společné s telefonem** (`StorageOverview` v `core/storage`), jména,
+    ikony druhů a ikona v tónovaném kruhu taky (`StorageCategories.kt` v `:client:ui-components`).
+    Řádky a rozložení jsou po platformách: tv-material `ListItem` s fokusem, telefon M3
+    `ListItem`; pruh podílu na televizi kreslí `ShareBar` barvou obsahu řádku (tv-material
+    pruh nemá a M3 `LinearProgressIndicator` by na světlém zaostřeném řádku nebyl vidět).
+  - **Každý řádek rozpisu bere fokus**, i databáze a „Ostatní chaty", které nic nesmažou: seznam
+    na televizi roluje jen fokusem a nezaostřitelný řádek by šipkami nešel odkrýt.
+  - **OK na druhu nebo chatu otevře potvrzení s velikostí** (`ClearStorageDialog`), fokus napřed
+    na Zrušit — OK, které dialog otevřelo, nemá rovnou mazat. Druh se maže všude (i samolepky
+    a „Ostatní", když o ně někdo výslovně stojí), chat jen jeho média. „Ostatní chaty a soubory"
+    smazat nejde (`optimizeStorage` s chatem 0 maže soubory MIMO chaty, `nastaveni.md`).
+  - **Mazání jde přes `AutoStorageCleaner.clearNow(categories, chatId)`**, ne rovnou přes
+    repository — automatický úklid může zrovna běžet a souběžné `optimizeStorage` TDLib ruší.
+  - **Zmizí-li zaostřený řádek** (vyčištěný druh), fokus po šipce přejde na další řádek seznamu.
+- **Rozpis ověřen 5. 12. 2026 na `Plume_TV_Play`**: druhy s pruhy (i na zaostřeném řádku),
+  databáze, chaty s avatary; „Smazat stažené Videa" a „Vyčistit soubory z chatu Notifikator"
+  s fokusem na Zrušit, vyčištění chatu (5,7 MB, přehled se přepočítal, fokus zůstal na řádku),
+  vyčištění druhu „Ostatní" (zaostřený řádek zmizel, šipka dolů zaostřila databázi).
 - **Ověřeno 5. 12. 2026 na `Plume_TV_Play`** (testovací účet, `/data` plněné `dd` do
   `/data/local/tmp`): záložka Nastavení s čísly, „Vyčistit 5,8 MB" smazalo stažené video
   („Uvolněno 5,8 MB", `videos` prázdné); s 500 MB volného místa spuštění videa vyvolalo úklid

@@ -5322,6 +5322,8 @@
     <string name="tv_compose_button">Napsat zprávu</string>
     <string name="tv_compose_comment">Napsat komentář</string>
     <string name="tv_compose_title">Nová zpráva</string>
+    <string name="tv_storage_clear_category_title">Smazat stažené „%1$s“?</string>
+    <string name="tv_storage_database_summary">Chaty a historie zpráv. Mazáním mezipaměti se nezmenší.</string>
     <string name="tv_storage_downloaded">Stažená média a soubory: %1$s</string>
     <string name="tv_storage_free">Volné místo v televizi: %1$s</string>
     <string name="tv_storage_auto">Plume je maže i samo: co jste 3 dny neotevřeli a co přeroste 1 GB, a když televizi dochází místo, i dřív.</string>

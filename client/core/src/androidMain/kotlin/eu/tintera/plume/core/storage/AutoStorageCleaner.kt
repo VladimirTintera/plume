@@ -5,6 +5,7 @@ import android.os.StatFs
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.telegram.AuthStage
 import eu.tintera.plume.core.telegram.DEFAULT_CLEAR_CATEGORIES
+import eu.tintera.plume.core.telegram.StorageCategory
 import eu.tintera.plume.core.telegram.StorageRepository
 import eu.tintera.plume.core.telegram.TelegramSession
 import kotlinx.coroutines.CoroutineScope
@@ -97,10 +98,12 @@ class AutoStorageCleaner(
     }
 
     /**
-     * Vyčistí stažená média hned (tlačítko v Nastavení hodinek) — stejný výběr jako výchozí
-     * v dialogu telefonu: média ano, samolepky a avatary ne. Vrací uvolněné bajty.
+     * Vyčistí stažené soubory hned (Nastavení hodinek a televize) — výchozí výběr jako v dialogu
+     * telefonu: média ano, samolepky a avatary ne; v chatu [chatId], nebo všude. Vrací uvolněné
+     * bajty.
      */
-    suspend fun clearNow(): Result<Long> = mutex.withLock { repository.clear(DEFAULT_CLEAR_CATEGORIES) }
+    suspend fun clearNow(categories: Set<StorageCategory> = DEFAULT_CLEAR_CATEGORIES, chatId: Long? = null): Result<Long> =
+        mutex.withLock { repository.clear(categories, chatId) }
 
     private fun prefs() = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 

@@ -70,6 +70,9 @@ import eu.tintera.plume.resources.network_usage_wifi
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
+import eu.tintera.plume.ui.components.CategoryIcon
+import eu.tintera.plume.ui.components.icon
+import eu.tintera.plume.ui.components.label
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.ui.TitledGroup
 
