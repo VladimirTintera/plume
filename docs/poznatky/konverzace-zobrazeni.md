@@ -260,7 +260,11 @@ a postup přestavby: [docs/architektura-konverzace.md](../architektura-konverzac
   **`MessageFrame` je rozdělený**: tvář (`SenderAvatarSlot`), karty pod zprávou
   (`BelowMessageCards`), značky na volné straně (`SideMarks` — každá posune ty za sebou, dřív si
   posun počítala každá sama) a patička (`MessageFooter`). Nová část rámu = nová funkce, ne další
-  blok uvnitř `MessageFrame`.
+  blok uvnitř `MessageFrame`. Soubory v `items/`: rám a jeho části v `MessageFrame.kt`,
+  `MessageBodyScope` (co obsah zprávy ví o rámu) v `MessageBodyScope.kt`, plocha zprávy
+  s reakcemi a kopie pro nabídku (`MessageBox`, `MenuCopy`) v `MessageBox.kt`, bublina a její
+  hlavička (jméno, přeposláno, přes bota) v `BubbleParts.kt`, text, příloha a album
+  v `BubbleContent.kt`.
 - **Servisní oznámení přerušuje blok z OBOU stran** (`continues`). Dřív se hlídala jen novější
   zpráva, takže bublina pod oznámením měla stažené nároží, jako by na něj navazovala. Našel to
   až test nad builderem — v kompozici to nikdo neověřoval.
@@ -1607,7 +1611,7 @@ stáhne a předá systému.
 
 ## Přeposlaná zpráva
 
-Nad obsahem přeposlané zprávy stojí „Přeposláno od …" s šipkou (`ForwardLabel` v `MessageFrame.kt`,
+Nad obsahem přeposlané zprávy stojí „Přeposláno od …" s šipkou (`ForwardLabel` v `BubbleParts.kt`,
 doména `ChatMessage.forwardOrigin` / `ForwardOrigin`). Ťuknutí vede ke zdroji: příspěvek kanálu
 otevře kanál se skokem na původní zprávu (`ChatTarget(chatId, messageId)`), uživatel soukromý chat.
 
