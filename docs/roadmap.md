@@ -1910,8 +1910,11 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   média, šestkrát: galerie, sdílená média, přílohy před odesláním), `ReactionGlyph` (reakce jako
   znak, sedmkrát), `PlaceRow` a `LiveBadge` přejmenované. Zbývá 23 jmen; u každého rozhodnout
   totéž (sloučit, nebo přejmenovat).
-- **Rozdělit největší soubory**: `TdlConversationRepository` (5 000 řádků), `ConversationRepository`
-  (3 400, z větší části doménové typy), `TdlChatRepository`, `ConversationViewModel`, `MessageFrame`. Z funkcí (`function-length.txt`)
+- **Rozdělit největší soubory**: `TdlConversationRepository` (5 000 řádků), `TdlChatRepository`,
+  `ConversationViewModel`, `MessageFrame`. ~~Doménové typy z rozhraní `ConversationRepository`,
+  `ChatRepository` a `ProfileRepository`~~ jsou v souborech podle tématu (`ChatMessage`,
+  `MessageMedia`, `BotKeyboards`, `ChatSummaries`, `ChatProfile`…); `ConversationRepository`
+  samo zůstává 1 330 řádků — rozhraní se dál dělí jen rozpadem na menší rozhraní. Z funkcí (`function-length.txt`)
   napřed `MessageInput` a `VideoPage` (780), `appAccountModule` (640),
   `ConversationBottomBar` (600).
 
