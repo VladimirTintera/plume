@@ -73,13 +73,11 @@ import eu.tintera.plume.resources.media_lock_controls
 import eu.tintera.plume.resources.media_rotate_screen
 import eu.tintera.plume.resources.media_unlock_controls
 import eu.tintera.plume.resources.screen_rotation_24dp
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.foundation.layout.width
 import eu.tintera.plume.core.ui.ScreenBrightness
 import eu.tintera.plume.core.ui.rememberScreenBrightness
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
-import org.jetbrains.compose.resources.DrawableResource
 import eu.tintera.plume.resources.media_volume
 import eu.tintera.plume.core.ui.MediaVolume
 import eu.tintera.plume.core.ui.rememberMediaVolume
@@ -1003,56 +1001,25 @@ internal fun VideoPage(
         chrome = {
             Box(Modifier.fillMaxSize()) {
                 // Podržení: dokud prst leží, hraje se rychleji — a je to vidět.
-                AnimatedVisibility(
-                    visible = boosting,
-                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                    exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .windowInsetsPadding(statusBarArea().union(WindowInsets.displayCutout).only(WindowInsetsSides.Top))
-                        .padding(top = 24.dp),
-                ) {
+                TopHint(visible = boosting) {
                     VideoHintPill(text = stringResource(Res.string.media_speed_boost))
                 }
 
                 // Jas tahem: kolik teď je, u horního okraje jako zrychlení podržením.
-                AnimatedVisibility(
-                    visible = brightnessShown && brightness != null,
-                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                    exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .windowInsetsPadding(statusBarArea().union(WindowInsets.displayCutout).only(WindowInsetsSides.Top))
-                        .padding(top = 24.dp),
-                ) {
-                    // Úroveň drží i během mizení, kdy už jas může být vrácený.
-                    var lastLevel by remember { mutableFloatStateOf(0f) }
-                    brightness?.let { lastLevel = it.level }
-                    LevelPill(
-                        icon = Res.drawable.light_mode_24dp,
-                        description = stringResource(Res.string.media_brightness),
-                        level = { lastLevel },
-                    )
-                }
+                LevelHint(
+                    visible = brightnessShown,
+                    level = brightness?.level,
+                    icon = { Res.drawable.light_mode_24dp },
+                    description = stringResource(Res.string.media_brightness),
+                )
 
                 // Hlasitost tahem: na stejném místě jako jas, oba naráz nejdou.
-                AnimatedVisibility(
-                    visible = volumeShown && volume != null,
-                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                    exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .windowInsetsPadding(statusBarArea().union(WindowInsets.displayCutout).only(WindowInsetsSides.Top))
-                        .padding(top = 24.dp),
-                ) {
-                    var lastLevel by remember { mutableFloatStateOf(0f) }
-                    volume?.let { lastLevel = it.level }
-                    LevelPill(
-                        icon = if (lastLevel > 0f) Res.drawable.volume_up_24dp else Res.drawable.volume_off_24dp,
-                        description = stringResource(Res.string.media_volume),
-                        level = { lastLevel },
-                    )
-                }
+                LevelHint(
+                    visible = volumeShown,
+                    level = volume?.level,
+                    icon = { level -> if (level > 0f) Res.drawable.volume_up_24dp else Res.drawable.volume_off_24dp },
+                    description = stringResource(Res.string.media_volume),
+                )
 
                 // Posuvník leží u spodního okraje stránky s přechodem do tmava — na světlém záběru
                 // by bílý posuvník jinak zmizel.
@@ -1635,50 +1602,6 @@ private fun BoxScope.VideoTopControls(
     }
 }
 
-/**
- * Jas při tahu: ikona slunce a úroveň, bílé na tmavé pilulce jako [VideoHintPill]. Úroveň je
- * tentýž indikátor jako posuvník videa ([VideoSeekTrack]: tloušťka, mezera, zakončení), jen
- * rovný — vlna tam znamená „hraje", jas se nehýbe. Dřív tu byl tenký hladký pruh z jiné rodiny.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun LevelPill(icon: DrawableResource, description: String, level: () -> Float) {
-    Row(
-        Modifier
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f), CircleCornerShape)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(
-            painterResource(icon),
-            contentDescription = description,
-            tint = Color.White,
-            modifier = Modifier.size(20.dp),
-        )
-        LinearWavyProgressIndicator(
-            progress = level,
-            color = Color.White,
-            trackColor = TRACK_COLOR,
-            amplitude = { 0f },
-            modifier = Modifier.width(BRIGHTNESS_BAR_WIDTH),
-        )
-    }
-}
-
-/** Krátká hláška přes video (skok, zrychlení): bílý text na tmavé pilulce. */
-@Composable
-private fun VideoHintPill(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge.tabularNumbers(),
-        color = Color.White,
-        modifier = Modifier
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f), CircleCornerShape)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    )
-}
-
 private val CircleCornerShape = androidx.compose.foundation.shape.CircleShape
 
 private const val POSITION_TICK_MS = 200L
@@ -1694,7 +1617,6 @@ private const val BOOST_RATE = 2f
 
 /** Jakou část výšky stránky projede prst od tmy po plný jas. */
 private const val BRIGHTNESS_DRAG_SPAN = 0.6f
-private val BRIGHTNESS_BAR_WIDTH = 96.dp
 
 /** Šířka náhledu snímku nad posuvníkem; výška podle dlaždice. */
 private val STORYBOARD_THUMB_WIDTH = 160.dp

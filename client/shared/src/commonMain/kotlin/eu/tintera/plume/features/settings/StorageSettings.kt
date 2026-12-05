@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.SectionLoadFailed
+import eu.tintera.plume.core.ui.SectionLoading
 import eu.tintera.plume.core.ui.highlightAnchor
 import eu.tintera.plume.core.ui.DialogCheckRow
 import eu.tintera.plume.resources.delete_sweep_24dp
@@ -24,15 +26,12 @@ import eu.tintera.plume.core.telegram.localizedLanguageName
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -43,7 +42,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -75,7 +73,6 @@ import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.auto_awesome_24dp
 import eu.tintera.plume.resources.common_delete
-import eu.tintera.plume.resources.common_try_again
 import eu.tintera.plume.resources.database_24dp
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.description_24dp
@@ -171,18 +168,9 @@ fun StorageSettings(viewModel: StorageViewModel, snackbarHostState: SnackbarHost
 
     val usage = state.usage
     when {
-        usage == null && state.loadFailed -> Column(
-            Modifier.fillMaxWidth().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(stringResource(Res.string.storage_error_load), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = viewModel::refresh, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.common_try_again)) }
-        }
+        usage == null && state.loadFailed -> SectionLoadFailed(stringResource(Res.string.storage_error_load), onRetry = viewModel::refresh)
 
-        usage == null && state.databaseBytes == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-            LoadingIndicator()
-        }
+        usage == null && state.databaseBytes == null -> SectionLoading()
 
         else -> {
             TitledGroup(Res.string.storage_used) {
