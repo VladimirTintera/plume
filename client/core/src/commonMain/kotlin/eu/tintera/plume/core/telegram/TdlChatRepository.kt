@@ -1949,10 +1949,9 @@ class TdlChatRepository(
         client.openSponsoredChat(sponsoredChatUniqueId = uniqueId).toResult().map { }
 
     override suspend fun reportSponsoredChat(uniqueId: Long, optionId: ReportOptionId?): Result<ReportStep> =
-        client.reportSponsoredChat(sponsoredChatUniqueId = uniqueId, optionId = optionId?.bytes ?: ByteArray(0))
+        client.reportSponsoredChat(sponsoredChatUniqueId = uniqueId, optionId = optionId.tdlBytes)
             .toResult()
-            .onFailure { logger.w(it) { "Nahlášení sponzorovaného chatu $uniqueId selhalo." } }
-            .map { it.toReportStep() }
+            .toReportStep { logger.w(it) { "Nahlášení sponzorovaného chatu $uniqueId selhalo." } }
 
     override suspend fun recommendedChannels(): Result<List<ChatSummary>> =
         client.getRecommendedChats().toResult().map { chats ->

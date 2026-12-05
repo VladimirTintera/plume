@@ -30,3 +30,13 @@ internal fun ReportSponsoredResult.toReportStep(): ReportStep =
         // Reklama je stará nebo zmizela; nahlásit už nejde, ale ani ji ukazovat.
         is ReportSponsoredResultFailed -> ReportStep.Ended(UiText(Res.string.sponsored_report_gone), done = true)
     }
+
+/** Volba z předchozího kroku průvodce pro TDLib; prázdná = první krok (TDLib nabídne volby). */
+internal val ReportOptionId?.tdlBytes: ByteArray get() = this?.bytes ?: ByteArray(0)
+
+/**
+ * Odpověď na nahlášení reklamy (v kanálu, ve videu, sponzorovaný chat) jako krok průvodce;
+ * nezdar dostane [logFailure] (věta pro log zůstává u volajícího, na řádku s `logger`).
+ */
+internal fun Result<ReportSponsoredResult>.toReportStep(logFailure: (Throwable) -> Unit): Result<ReportStep> =
+    onFailure(logFailure).map { it.toReportStep() }

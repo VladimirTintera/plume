@@ -1883,7 +1883,8 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   obecná verze by potřebovala pět parametrů a jen by složitost přestěhovala (nejpodobnější dvojice
   `CommunityViewModel` / `DevicesViewModel` zůstává v `clones.txt` vědomě; stejně tak úprava fotky
   `applyPhotoMarkup` v konverzaci a ve sdílení a odeslání v `ChecklistComposer` / `PollComposer` — stavy
-  s jinými poli, sdílet by šly jen callbacky). Ořez fotky už sdílí
+  s jinými poli, sdílet by šly jen callbacky; zobrazení, kliknutí a nahlášení reklamy v `TdlChatRepository`
+  a `TdlConversationRepository` — tři jednořádková volání různých funkcí TDLib). Ořez fotky už sdílí
   `photoCrop`, ve ViewModelech je jen přeposlání. `CallRequests`, `ChannelLimitRequests`,
   `BotStartRequests` a `ShareRequests` mají jiný tvar (víc proudů, mapa) a zůstaly.
 - **Kopie bloků**: ~~oprávnění skupiny~~ (`GroupPermissionSwitches`), ~~`ChecklistComposer`
