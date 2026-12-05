@@ -1,14 +1,10 @@
 package eu.tintera.plume.features.profile
 
 import eu.tintera.plume.core.ui.LoadMoreAtEnd
-import eu.tintera.plume.resources.profile_story_albums_all
 import eu.tintera.plume.resources.profile_story_album_empty
 import eu.tintera.plume.core.ui.GroupEmptyRow
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -144,26 +140,8 @@ private fun StoryTile(story: MessageMedia.Story, pinned: Boolean, onClick: () ->
 
 @Composable
 private fun AlbumChips(stories: ProfileStories, onSelectAlbum: (Int?) -> Unit) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-    ) {
-        item(key = "all") {
-            FilterChip(
-                selected = stories.albumId == null,
-                onClick = { onSelectAlbum(null) },
-                label = { Text(stringResource(Res.string.profile_story_albums_all)) },
-                shapes = FilterChipDefaults.shapes(),
-            )
-        }
-        items(stories.albums, key = { it.id }) { album ->
-            FilterChip(
-                selected = stories.albumId == album.id,
-                onClick = { onSelectAlbum(album.id) },
-                label = { Text(album.name, maxLines = 1) },
-                shapes = FilterChipDefaults.shapes(),
-            )
-        }
+    AllOrOneChips(stories.albums, selected = stories.albumId, id = { it.id }, onSelect = onSelectAlbum) { album ->
+        Text(album.name, maxLines = 1)
     }
 }
 
