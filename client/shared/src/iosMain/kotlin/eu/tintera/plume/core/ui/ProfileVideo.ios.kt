@@ -16,8 +16,6 @@ import platform.AVFoundation.AVFileTypeMPEG4
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVMutableComposition
 import platform.AVFoundation.AVMutableVideoComposition
-import platform.AVFoundation.AVMutableVideoCompositionInstruction
-import platform.AVFoundation.AVMutableVideoCompositionLayerInstruction
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.addMutableTrackWithMediaType
 import platform.AVFoundation.duration
@@ -123,15 +121,7 @@ class IosProfileVideo : ProfileVideo {
             CGAffineTransformMakeTranslation(-originX - left, -originY - top),
         )
         transform = CGAffineTransformConcat(transform, CGAffineTransformMakeScale(edge / side, edge / side))
-        val layer = AVMutableVideoCompositionLayerInstruction.videoCompositionLayerInstructionWithAssetTrack(video)
-        layer.setTransform(transform, atTime = start)
-        val instruction = AVMutableVideoCompositionInstruction()
-        instruction.setTimeRange(CMTimeRangeMake(start, composition.duration))
-        instruction.setLayerInstructions(listOf(layer))
-        val videoComposition = AVMutableVideoComposition()
-        videoComposition.setRenderSize(CGSizeMake(edge, edge))
-        videoComposition.setFrameDuration(CMTimeMake(value = 1, timescale = FRAME_RATE))
-        videoComposition.setInstructions(listOf(instruction))
+        val videoComposition = squareVideoComposition(video, transform, edge = edge, duration = composition.duration)
 
         val target = path.substringBeforeLast('/') + "/profile.mp4"
         val session = AVAssetExportSession(asset = composition, presetName = AVAssetExportPresetMediumQuality)
@@ -149,9 +139,5 @@ class IosProfileVideo : ProfileVideo {
         }
         check(completed) { "Video se nepodařilo převést." }
         return target
-    }
-
-    private companion object {
-        const val FRAME_RATE = 30
     }
 }
