@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.direct
 
+import eu.tintera.plume.core.ui.TopicListBody
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.MenuAction
@@ -12,21 +13,12 @@ import eu.tintera.plume.core.ui.UnreadBadge
 import eu.tintera.plume.features.conversation.ProfilePaneButton
 import eu.tintera.plume.core.ui.ConfirmDialog
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -46,8 +38,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.DirectTopic
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
-import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.resolve
@@ -120,37 +110,21 @@ fun DirectTopicsScreen(
         // Spodek si bere seznam (`contentPadding`): vlákna jedou pod navigační lištu.
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
-        val bottom = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues()
-        val topics = state.topics
-        when {
-            topics == null -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                LoadingIndicator()
-            }
-            topics.isEmpty() -> IntroEmptyState(
-                icon = Res.drawable.mail_24dp,
-                title = stringResource(Res.string.direct_topics_empty_title),
-                text = state.error?.resolve() ?: stringResource(Res.string.direct_topics_empty),
-                modifier = Modifier.padding(padding),
-            )
-            else -> LazyColumn(
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = padding.calculateTopPadding() + 8.dp,
-                    bottom = bottom.calculateBottomPadding() + 16.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                itemsIndexed(topics, key = { _, topic -> topic.id }) { index, topic ->
-                    DirectTopicRow(
-                        topic = topic,
-                        shape = groupItemShape(index, topics.size),
-                        onClick = { onOpenTopic(topic.id) },
-                        onLongClick = { actionsFor = topic },
-                        modifier = Modifier.animateItem(),
-                    )
-                }
+        TopicListBody(
+            padding = padding,
+            topics = state.topics,
+            emptyIcon = Res.drawable.mail_24dp,
+            emptyTitle = stringResource(Res.string.direct_topics_empty_title),
+            emptyText = state.error?.resolve() ?: stringResource(Res.string.direct_topics_empty),
+        ) { topics ->
+            itemsIndexed(topics, key = { _, topic -> topic.id }) { index, topic ->
+                DirectTopicRow(
+                    topic = topic,
+                    shape = groupItemShape(index, topics.size),
+                    onClick = { onOpenTopic(topic.id) },
+                    onLongClick = { actionsFor = topic },
+                    modifier = Modifier.animateItem(),
+                )
             }
         }
     }
