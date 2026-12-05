@@ -141,28 +141,23 @@ class ChatActionsViewModel(
         }
     }
 
-    /** Potvrzený ořez: podle toho, k čemu se otevřel, návrh fotky, nebo vlastní fotka kontaktu. */
-    fun confirmCrop(region: CropRegion) =
-        if (cropForPersonalPhoto) setPersonalPhoto(region) else suggestCroppedPhoto(region)
-
-    private fun setPersonalPhoto(region: CropRegion) {
+    /**
+     * Potvrzený ořez: podle toho, k čemu se otevřel, vlastní fotka kontaktu, nebo návrh fotky —
+     * ten mu přijde jako zpráva s fotkou a „Nastavit".
+     */
+    fun confirmCrop(region: CropRegion) {
         val crop = photoCrop ?: return
         val userId = _state.value.profile?.userId ?: return
+        val personal = cropForPersonalPhoto
         viewModelScope.launch {
-            crop.cropAnd(region) { profiles.setPersonalPhoto(userId, it.file).getOrThrow() }
-                .onSuccess { _state.update { it.copy(message = UiText(Res.string.contact_photo_set)) } }
-                .onFailure { failure -> _state.update { it.copy(message = failure.reported(Res.string.contact_photo_failed)) } }
-        }
-    }
-
-    /** Ořízne a pošle návrh; přijde mu jako zpráva s fotkou a „Nastavit". */
-    private fun suggestCroppedPhoto(region: CropRegion) {
-        val crop = photoCrop ?: return
-        val userId = _state.value.profile?.userId ?: return
-        viewModelScope.launch {
-            crop.cropAnd(region) { profiles.suggestPhoto(userId, it.file).getOrThrow() }
-                .onSuccess { _state.update { it.copy(message = UiText(Res.string.photo_suggest_sent)) } }
-                .onFailure { failure -> _state.update { it.copy(message = failure.reported(Res.string.photo_suggest_failed)) } }
+            crop.cropAnd(region) {
+                if (personal) profiles.setPersonalPhoto(userId, it.file).getOrThrow() else profiles.suggestPhoto(userId, it.file).getOrThrow()
+            }
+                .onSuccess { _state.update { it.copy(message = UiText(if (personal) Res.string.contact_photo_set else Res.string.photo_suggest_sent)) } }
+                .onFailure { failure ->
+                    val fallback = if (personal) Res.string.contact_photo_failed else Res.string.photo_suggest_failed
+                    _state.update { it.copy(message = failure.reported(fallback)) }
+                }
         }
     }
 
