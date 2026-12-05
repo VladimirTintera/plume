@@ -79,9 +79,11 @@ aplikace pamatuje o uživateli; data z Telegramu drží TDLib.
   link Kotlin/Native) a u testů, které zapisují „odpal a zapomeň" hned po vzniku nastavení —
   ne náhodně, ale pokaždé u toho, jehož zápis se trefil do okna. Opraveno v DataStore 1.3.0
   (čtení bez zámku bere verzi z keše), stabilní zatím není.
-- **Proto `DataStoreAppSettings` odebírá `data` JEDNOU a každý zápis čeká na jeho načtení**
-  (`preferences`, `edit`). Po prvním načtení odběr sleduje keš DataStore, kde souboj není; hodnoty
-  se z jednoho odběru odvozují v paměti. Až bude DataStore 1.3 stabilní, obchvat jde pryč —
+- **Proto se `data` odebírá JEDNOU a každý zápis čeká na jeho načtení** (`PreferencesStore`:
+  `preferences`, `edit`). `DataStoreAppSettings` i jeho části (`StoredSettings`: uložené seznamy,
+  AI v zařízení, velikosti zobrazení, přehrávání, volby účtu) jedou nad jedním `PreferencesStore`;
+  nová část nastavení si vlastní odběr souboru nezakládá. Po prvním načtení odběr sleduje keš
+  DataStore, kde souboj není; hodnoty se z jednoho odběru odvozují v paměti. Až bude DataStore 1.3 stabilní, obchvat jde pryč —
   ale jeden odběr místo pěti má smysl i tak.
 - **Ověřilo se to měřením, ne úvahou.** Zápis doběhl za desítky milisekund a `StateFlow` ho
   neviděl ani za 20 s; teprve DALŠÍ zápis starou hodnotu přepsal. Reprodukce: všechna jádra
@@ -1163,7 +1165,7 @@ vyšlo, je níž.
   Dál vědomě ne: barvy z tapety, kotvy panelů, zámek aplikace, modely AI, úložiště, automatické
   stahování (to má Telegram vlastní, viz níž).
 - **Volby se nesahají jednotlivě**: `AppSettings.syncedPreferences` / `applySyncedPreferences`
-  čtou a zapisují vybrané klíče DataStore obecně (`SYNCED_KEYS` v `DataStoreAppSettings`, podle
+  čtou a zapisují vybrané klíče DataStore obecně (`SYNCED_KEYS` v `SettingsKeys.kt`, podle
   typu). Seznam skupin (`SYNCED_PREFERENCE_GROUPS`) a seznam klíčů jsou dva, test
   `everyGroupedPreferenceIsStoredBySettings` hlídá, že se nerozešly. Nová volba ke
   synchronizaci = řádek v obou.
