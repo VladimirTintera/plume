@@ -18,12 +18,8 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Conve
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationRecorder.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationRecorder.kt 216
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPicker.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPreviewDialog.kt 200
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt 200
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesSettings.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StorageSettings.kt 214
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/AccountChoiceSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/QuickReactionSettings.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt 200
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 216
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt 228
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/SettingsSectionScreen.kt 240
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NetworkUsageScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NetworkUsageScreen.kt 220
 client/shared/src/iosMain/kotlin/eu/tintera/plume/core/camera/VideoNoteCamera.ios.kt client/shared/src/iosMain/kotlin/eu/tintera/plume/core/ui/ProfileVideo.ios.kt 200
 client/shared/src/iosMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.ios.kt client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.jvm.kt 248

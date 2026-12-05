@@ -246,26 +246,26 @@ private val TrafficKind.label: StringResource
     get() = when (this) {
         TrafficKind.Messages -> Res.string.network_usage_messages
         TrafficKind.Calls -> Res.string.network_usage_calls
-        TrafficKind.Photos -> StorageCategory.Photos.label
-        TrafficKind.Videos -> StorageCategory.Videos.label
-        TrafficKind.VoiceMessages -> StorageCategory.VoiceMessages.label
-        TrafficKind.Music -> StorageCategory.Music.label
-        TrafficKind.Files -> StorageCategory.Files.label
-        TrafficKind.Gifs -> StorageCategory.Gifs.label
-        TrafficKind.Stickers -> StorageCategory.Stickers.label
-        TrafficKind.Other -> StorageCategory.Other.label
+        else -> storageCategory!!.label
     }
 
 private val TrafficKind.icon: DrawableResource
     get() = when (this) {
         TrafficKind.Messages -> Res.drawable.chat_bubble_24dp
         TrafficKind.Calls -> Res.drawable.call_24dp
-        TrafficKind.Photos -> StorageCategory.Photos.icon
-        TrafficKind.Videos -> StorageCategory.Videos.icon
-        TrafficKind.VoiceMessages -> StorageCategory.VoiceMessages.icon
-        TrafficKind.Music -> StorageCategory.Music.icon
-        TrafficKind.Files -> StorageCategory.Files.icon
-        TrafficKind.Gifs -> StorageCategory.Gifs.icon
-        TrafficKind.Stickers -> StorageCategory.Stickers.icon
-        TrafficKind.Other -> StorageCategory.Other.icon
+        else -> storageCategory!!.icon
+    }
+
+/** Kategorie úložiště téhož druhu — popisek i ikonu bere provoz od ní; zprávy a hovory žádnou nemají. */
+private val TrafficKind.storageCategory: StorageCategory?
+    get() = when (this) {
+        TrafficKind.Messages, TrafficKind.Calls -> null
+        TrafficKind.Photos -> StorageCategory.Photos
+        TrafficKind.Videos -> StorageCategory.Videos
+        TrafficKind.VoiceMessages -> StorageCategory.VoiceMessages
+        TrafficKind.Music -> StorageCategory.Music
+        TrafficKind.Files -> StorageCategory.Files
+        TrafficKind.Gifs -> StorageCategory.Gifs
+        TrafficKind.Stickers -> StorageCategory.Stickers
+        TrafficKind.Other -> StorageCategory.Other
     }

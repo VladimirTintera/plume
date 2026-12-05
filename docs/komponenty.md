@@ -433,6 +433,11 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `SecretChatLock` — Zámek před jménem tajného chatu — v seznamu i v hlavičce. Protějšek s tajným chatem má obvykle i obyčejný chat se stejným jménem a fotkou; bez zámku by je nešlo rozeznat.
 
+### SectionLoading.kt
+
+- `SectionLoadFailed` — Obsah sekce Nastavení (Zařízení, Úložiště) se nenačetl: [text] a „Zkusit znovu" ([onRetry]). Sekce zůstává na místě, chyba je jen v jejím těle — proto blok, ne prázdný stav obrazovky.
+- `SectionLoading` — Obsah sekce Nastavení se načítá ([SectionLoadFailed], když se to nepovede).
+
 ### SecureScreen.kt
 
 - `SecureScreen` — Zakáže snímky a nahrávání obrazovky, dokud je [enabled] a obrazovka složená — pro zapnutý zámek aplikace a mizející média v prohlížeči. Žádosti se počítají: zákaz zmizí, až odejde poslední, kdo o něj žádal (zavřený prohlížeč ho zámku…

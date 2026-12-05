@@ -1119,15 +1119,7 @@ private val ProfileTab.key: String
 /** Ikona vybrané záložky; vyplněná varianta tam, kde ji Material Symbols má. */
 private fun ProfileTab.icon(): DrawableResource = when (this) {
     ProfileTab.Members -> Res.drawable.group_filled_24dp
-    is ProfileTab.Shared -> when (kind) {
-        SharedMediaKind.Media -> Res.drawable.perm_media_filled_24dp
-        SharedMediaKind.Files -> Res.drawable.description_filled_24dp
-        SharedMediaKind.Music -> Res.drawable.music_note_24dp
-        SharedMediaKind.Links -> Res.drawable.link_24dp
-        SharedMediaKind.Gifs -> Res.drawable.gif_box_24dp
-        SharedMediaKind.VideoNotes -> Res.drawable.videocam_24dp
-        SharedMediaKind.Voice -> Res.drawable.mic_24dp
-    }
+    is ProfileTab.Shared -> kind.tab.icon
     ProfileTab.CommonGroups -> Res.drawable.group_filled_24dp
     is ProfileTab.Similar -> if (bots) Res.drawable.smart_toy_24dp else Res.drawable.campaign_24dp
     ProfileTab.Gifts -> Res.drawable.redeem_24dp
@@ -1146,20 +1138,26 @@ private const val SELECTED_TAB_WEIGHT = 1.4f
 
 private fun ProfileTab.label(): StringResource = when (this) {
     ProfileTab.Members -> Res.string.profile_tab_members
-    is ProfileTab.Shared -> when (kind) {
-        SharedMediaKind.Media -> Res.string.profile_tab_media
-        SharedMediaKind.Files -> Res.string.profile_tab_files
-        SharedMediaKind.Music -> Res.string.profile_tab_music
-        SharedMediaKind.Links -> Res.string.profile_tab_links
-        SharedMediaKind.Gifs -> Res.string.profile_tab_gifs
-        SharedMediaKind.VideoNotes -> Res.string.profile_tab_video_notes
-        SharedMediaKind.Voice -> Res.string.profile_tab_voice
-    }
+    is ProfileTab.Shared -> kind.tab.label
     ProfileTab.CommonGroups -> Res.string.profile_tab_common_groups
     is ProfileTab.Similar -> Res.string.profile_tab_similar_channels
     ProfileTab.Gifts -> Res.string.profile_tab_gifts
     ProfileTab.Stories -> Res.string.profile_tab_stories
 }
+
+/** Ikona (vyplněná, kde ji Material Symbols má) a popisek záložky sdílených médií v jedné tabulce. */
+private class SharedTab(val icon: DrawableResource, val label: StringResource)
+
+private val SharedMediaKind.tab: SharedTab
+    get() = when (this) {
+        SharedMediaKind.Media -> SharedTab(Res.drawable.perm_media_filled_24dp, Res.string.profile_tab_media)
+        SharedMediaKind.Files -> SharedTab(Res.drawable.description_filled_24dp, Res.string.profile_tab_files)
+        SharedMediaKind.Music -> SharedTab(Res.drawable.music_note_24dp, Res.string.profile_tab_music)
+        SharedMediaKind.Links -> SharedTab(Res.drawable.link_24dp, Res.string.profile_tab_links)
+        SharedMediaKind.Gifs -> SharedTab(Res.drawable.gif_box_24dp, Res.string.profile_tab_gifs)
+        SharedMediaKind.VideoNotes -> SharedTab(Res.drawable.videocam_24dp, Res.string.profile_tab_video_notes)
+        SharedMediaKind.Voice -> SharedTab(Res.drawable.mic_24dp, Res.string.profile_tab_voice)
+    }
 
 @Composable
 private fun ProfileHeader(

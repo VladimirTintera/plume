@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.devices
 
+import eu.tintera.plume.core.ui.SectionLoadFailed
+import eu.tintera.plume.core.ui.SectionLoading
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.foundation.layout.Row
@@ -29,12 +31,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,7 +58,6 @@ import eu.tintera.plume.core.ui.asRelativeTime
 import eu.tintera.plume.core.ui.asTimeOfDay
 import eu.tintera.plume.core.ui.rememberQrScanner
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.common_try_again
 import eu.tintera.plume.resources.computer_24dp
 import eu.tintera.plume.resources.devices_24dp
 import eu.tintera.plume.resources.devices_accept
@@ -182,18 +181,9 @@ fun DevicesSettings(viewModel: DevicesViewModel, snackbarHostState: SnackbarHost
 
     val devices = state.devices
     when {
-        devices == null && state.loadFailed -> Column(
-            Modifier.fillMaxWidth().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(stringResource(Res.string.devices_error_load), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = viewModel::refresh, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.common_try_again)) }
-        }
+        devices == null && state.loadFailed -> SectionLoadFailed(stringResource(Res.string.devices_error_load), onRetry = viewModel::refresh)
 
-        devices == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-            LoadingIndicator()
-        }
+        devices == null -> SectionLoading()
 
         else -> {
             devices.current?.let { current ->
