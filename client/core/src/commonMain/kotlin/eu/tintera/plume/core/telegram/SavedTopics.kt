@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import eu.tintera.plume.core.ui.movedByKey
+import eu.tintera.plume.core.ui.pinnedOrderToSend
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -81,20 +83,8 @@ fun Collection<SavedTopic>.shownSavedTopics(): List<SavedTopic> =
 /** Připnutá témata v pořadí seznamu. Přeskládat má smysl až od dvou. */
 fun List<SavedTopic>.pinnedSavedTopics(): List<SavedTopic> = filter { it.isPinned }
 
-/** Seznam s tématem [fromId] na místě tématu [toId]; neznámé id nechá seznam, jak je. */
-fun List<SavedTopic>.movedSavedTopic(fromId: Long, toId: Long): List<SavedTopic> {
-    val from = indexOfFirst { it.id == fromId }
-    val to = indexOfFirst { it.id == toId }
-    if (from < 0 || to < 0 || from == to) return this
-    return toMutableList().apply { add(to, removeAt(from)) }
-}
+/** Seznam s tématem [fromId] na místě tématu [toId] ([movedByKey]). */
+fun List<SavedTopic>.movedSavedTopic(fromId: Long, toId: Long): List<SavedTopic> = movedByKey(fromId, toId) { it.id }
 
-/**
- * Pořadí k odeslání: skládané pořadí srovnané s tím, co je připnuté TEĎ ([current]). Mezitím
- * mohl jiné zařízení něco odepnout (vypadne) nebo připnout (zůstane připnuté a jde nahoru),
- * jako u připnutých chatů — TDLib by jinak téma chybějící v seznamu odepnul.
- */
-fun savedPinnedOrderToSave(reordered: List<Long>, current: List<Long>): List<Long> {
-    val kept = reordered.filter { it in current }
-    return current.filterNot { it in kept } + kept
-}
+/** Pořadí připnutých témat k odeslání, srovnané s tím, co je připnuté teď ([pinnedOrderToSend]). */
+fun savedPinnedOrderToSave(reordered: List<Long>, current: List<Long>): List<Long> = pinnedOrderToSend(reordered, current)
