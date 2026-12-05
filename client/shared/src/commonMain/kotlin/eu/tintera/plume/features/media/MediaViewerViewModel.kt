@@ -1,9 +1,5 @@
 package eu.tintera.plume.features.media
 
-import eu.tintera.plume.core.ai.imageDescriptionPrompt
-import eu.tintera.plume.core.ai.variantsFor
-import eu.tintera.plume.core.ai.variantFor
-import eu.tintera.plume.core.ai.AiTask
 import eu.tintera.plume.core.ocr.RecognizedText
 import eu.tintera.plume.core.ocr.TextRecognizer
 import eu.tintera.plume.core.ui.TextClipboard
@@ -28,12 +24,8 @@ import eu.tintera.plume.core.navigation.NO_STORY
 import eu.tintera.plume.core.telegram.NO_ARTICLE_MEDIA
 import eu.tintera.plume.core.telegram.NO_POLL_MEDIA
 import eu.tintera.ai.core.OnDeviceAi
-import eu.tintera.ai.core.OnDeviceAiException
-import eu.tintera.plume.core.ai.emptyOutputMessage
-import eu.tintera.ai.core.isReportable
 import eu.tintera.plume.core.ai.userMessage
 import eu.tintera.plume.core.settings.AppSettings
-import eu.tintera.plume.core.telegram.platformLanguageCode
 import eu.tintera.plume.core.telegram.POLL_EXPLANATION_MEDIA
 import eu.tintera.plume.core.telegram.POLL_QUESTION_MEDIA
 import eu.tintera.plume.core.telegram.PollAttachment
@@ -48,24 +40,13 @@ import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.features.conversation.PendingDelete
 import eu.tintera.plume.ui.model.toggled
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.sticker_prepare_failed
 import eu.tintera.plume.core.stickers.StickerMaker
-import eu.tintera.plume.resources.media_attached_stickers_failed
-import eu.tintera.plume.resources.media_attached_stickers_none
 import eu.tintera.plume.core.telegram.StickerSetSummary
 import eu.tintera.plume.core.telegram.StickerRepository
-import eu.tintera.plume.resources.media_profile_photo_report_failed
-import eu.tintera.plume.resources.media_profile_photo_reported
 import eu.tintera.plume.core.telegram.PhotoReportReason
 import eu.tintera.plume.resources.conversation_delete_failed
 import eu.tintera.plume.resources.conversation_reaction_failed
-import eu.tintera.plume.resources.media_describe_failed
 import eu.tintera.plume.resources.media_photo_load_failed
-import eu.tintera.plume.resources.media_text_copied
-import eu.tintera.plume.resources.media_text_failed
-import eu.tintera.plume.resources.media_text_none
-import eu.tintera.plume.resources.media_profile_photo_failed
-import eu.tintera.plume.resources.media_profile_photo_set
 import eu.tintera.plume.resources.media_profile_photos_none
 import eu.tintera.plume.resources.media_save_denied
 import eu.tintera.plume.resources.media_save_failed
@@ -80,12 +61,10 @@ import eu.tintera.plume.resources.media_copy_failed
 import eu.tintera.plume.resources.media_unsupported
 import eu.tintera.plume.resources.story_unavailable
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -220,11 +199,57 @@ class MediaViewerViewModel(
 
     private val notMessages: Boolean get() = isPollMedia || isArticleMedia || profilePhotos || isStory || sponsored
 
-    /** Běžící popis fotky ([describePhoto]); zavření panelu nebo odlistování ho zruší. */
-    private var describeJob: Job? = null
+    /** Text z fotky a její popis modelem — viz [ViewerPhotoReading]. */
+    private val photoReading: ViewerPhotoReading = ViewerPhotoReading(
+        chatId = chatId,
+        fromMessages = !notMessages,
+        state = _state,
+        scope = viewModelScope,
+        downloads = downloads,
+        textRecognizer = textRecognizer,
+        clipboard = clipboard,
+        onDeviceAi = onDeviceAi,
+        settings = settings,
+        photoDescriptions = photoDescriptions,
+        logger = logger,
+    )
+    fun recognizeText(messageId: Long) = photoReading.recognizeText(messageId)
+    fun closeRecognizedText() = photoReading.closeRecognizedText()
+    fun toggleTextLine(index: Int) = photoReading.toggleTextLine(index)
+    fun clearTextSelection() = photoReading.clearTextSelection()
+    fun copyRecognizedText() = photoReading.copyRecognizedText()
+    fun describePhoto(messageId: Long) = photoReading.describePhoto(messageId)
+    fun closePhotoDescription() = photoReading.closePhotoDescription()
+    fun copyPhotoDescription() = photoReading.copyPhotoDescription()
+
+    /** Samolepka z fotky a samolepky nalepené na médiu — viz [ViewerStickers]. */
+    private val stickerPart: ViewerStickers = ViewerStickers(_state, viewModelScope, downloads, stickers, logger)
+    fun makeSticker(messageId: Long) = stickerPart.makeSticker(messageId)
+    fun stickerSourceHandled() = stickerPart.stickerSourceHandled()
+    fun hasAttachedStickers(item: ViewerItem): Boolean = stickerPart.hasAttachedStickers(item)
+    fun showAttachedStickers(messageId: Long) = stickerPart.showAttachedStickers(messageId)
+    fun openStickerSet(setId: Long) = stickerPart.openStickerSet(setId)
+    fun dismissAttachedStickers() = stickerPart.dismissAttachedStickers()
+
+    /** Hlavní, nahlášení a smazání profilové fotky — viz [ViewerProfilePhotos]. */
+    private val profilePhotoPart: ViewerProfilePhotos = ViewerProfilePhotos(
+        chatId = chatId,
+        state = _state,
+        scope = viewModelScope,
+        profileRepository = profileRepository,
+        reloadPhotos = { loadProfilePhotos() },
+        logger = logger,
+    )
+    fun setMainProfilePhoto(photoId: Long) = profilePhotoPart.setMainProfilePhoto(photoId)
+    fun requestReportProfilePhoto(photoId: Long) = profilePhotoPart.requestReportProfilePhoto(photoId)
+    fun dismissReportProfilePhoto() = profilePhotoPart.dismissReportProfilePhoto()
+    fun reportProfilePhoto(reason: PhotoReportReason, text: String) = profilePhotoPart.reportProfilePhoto(reason, text)
+    fun requestDeleteProfilePhoto(photoId: Long) = profilePhotoPart.requestDeleteProfilePhoto(photoId)
+    fun dismissDeleteProfilePhoto() = profilePhotoPart.dismissDeleteProfilePhoto()
+    fun confirmDeleteProfilePhoto() = profilePhotoPart.confirmDeleteProfilePhoto()
 
     init {
-        watchPhotoDescription()
+        photoReading.watchPhotoDescription()
         viewModelScope.launch {
             when {
                 profilePhotos -> loadProfilePhotos()
@@ -833,154 +858,6 @@ class MediaViewerViewModel(
 
     val canMakeSticker: Boolean get() = stickerMaker != null
 
-    /** Fotku stáhne a předá tvorbě samolepky ([MediaViewerState.stickerSource]). */
-    fun makeSticker(messageId: Long) {
-        val photo = _state.value.items.firstOrNull { it.messageId == messageId }?.media as? MessageMedia.Photo ?: return
-        viewModelScope.launch {
-            val file = prepare(messageId, MediaTask.Sticker, failure = Res.string.sticker_prepare_failed) ?: return@launch
-            finish(messageId, null)
-            _state.update { it.copy(stickerSource = StickerSource(file.path, photo.width, photo.height)) }
-        }
-    }
-
-    fun stickerSourceHandled() = _state.update { it.copy(stickerSource = null) }
-
-    /**
-     * Text z fotky [messageId]: rozpozná ho v ostré verzi a zvýrazní na fotce
-     * ([MediaViewerState.recognizedText]). Druhé ťuknutí zvýraznění schová.
-     *
-     * Ostrá verze proto, že ve zmenšenině z bubliny drobné písmo nepřečte ani model. Stahování
-     * točí na místě tlačítka jako u uložení ([MediaTask.Text]).
-     */
-    fun recognizeText(messageId: Long) {
-        val recognizer = textRecognizer ?: return
-        if (_state.value.recognizedText?.messageId == messageId) {
-            closeRecognizedText()
-            return
-        }
-        viewModelScope.launch {
-            val file = prepare(messageId, MediaTask.Text, failure = Res.string.media_text_failed) ?: return@launch
-            val text = recognizer.recognize(file.path)
-            when {
-                text == null -> finish(messageId, Res.string.media_text_failed)
-                text.isEmpty -> finish(messageId, Res.string.media_text_none)
-                else -> {
-                    finish(messageId, null)
-                    // Oba panely leží na témže místě dole; nový nahradí starý.
-                    closePhotoDescription()
-                    _state.update { it.copy(recognizedText = PhotoText(messageId, text)) }
-                }
-            }
-        }
-    }
-
-    fun closeRecognizedText() {
-        _state.update { it.copy(recognizedText = null) }
-    }
-
-    /** Vybere řádek [index] rozpoznaného textu, nebo výběr zruší, když už vybraný byl. */
-    fun toggleTextLine(index: Int) {
-        _state.update { state ->
-            val photoText = state.recognizedText ?: return@update state
-            val selected = if (index in photoText.selected) photoText.selected - index else photoText.selected + index
-            state.copy(recognizedText = photoText.copy(selected = selected))
-        }
-    }
-
-    fun clearTextSelection() {
-        _state.update { state -> state.copy(recognizedText = state.recognizedText?.copy(selected = emptySet())) }
-    }
-
-    /** Vybrané řádky, nebo celý rozpoznaný text, do schránky; potvrzení snackbarem, kde ho nedá systém. */
-    fun copyRecognizedText() {
-        val text = _state.value.recognizedText?.shownText ?: return
-        val clipboard = clipboard ?: return
-        viewModelScope.launch { clipboard.copy(text) }
-        if (!clipboard.confirmsCopy) _state.update { it.copy(notice = UiText(Res.string.media_text_copied)) }
-    }
-
-    /**
-     * Nabízet popis fotky? Jen se zapnutou AI v zařízení a modelem, který obraz bere (dnes Gemma 4,
-     * `OnDeviceAi.canDescribeImage`). Sleduje se, protože model se může dostahovat, zatímco je
-     * prohlížeč otevřený.
-     */
-    private fun watchPhotoDescription() {
-        val ai = onDeviceAi ?: return
-        val settings = settings ?: return
-        viewModelScope.launch {
-            combine(settings.onDeviceAiEnabled, ai.variantsFor(AiTask.PhotoDescription, settings)) { enabled, variant ->
-                enabled && runCatching { ai.canDescribeImage(variant) }.getOrDefault(false)
-            }.collect { can -> _state.update { it.copy(canDescribePhoto = can) } }
-        }
-    }
-
-    /**
-     * Popis fotky [messageId] modelem v telefonu ([MediaViewerState.photoDescription]) — pro
-     * toho, kdo fotku nevidí, nebo kdo chce vědět, co na ní je. Druhé ťuknutí panel zavře.
-     *
-     * Ostrá verze jako u textu z fotky; stahování točí na místě ⋮ ([MediaTask.Describe]), psaní
-     * modelu už ukazuje panel. Fotka telefon neopouští.
-     */
-    fun describePhoto(messageId: Long) {
-        val ai = onDeviceAi ?: return
-        val settings = settings ?: return
-        if (_state.value.photoDescription?.messageId == messageId) {
-            closePhotoDescription()
-            return
-        }
-        describeJob?.cancel()
-        // Fotka zprávy, ne profilovka, příběh ani médium ankety či článku — jen ta má id zprávy.
-        val ofMessage = !notMessages
-        // Jednou popsaná fotka se ukáže hned: model by psal tentýž popis znovu a pálil baterii.
-        photoDescriptions?.takeIf { ofMessage }?.get(chatId, messageId)?.let { stored ->
-            closeRecognizedText()
-            _state.update { it.copy(photoDescription = PhotoDescription(messageId, text = stored, done = true)) }
-            return
-        }
-        describeJob = viewModelScope.launch {
-            val file = prepare(messageId, MediaTask.Describe, failure = Res.string.media_describe_failed) ?: return@launch
-            finish(messageId, null)
-            closeRecognizedText()
-            _state.update { it.copy(photoDescription = PhotoDescription(messageId)) }
-            try {
-                var text = ""
-                ai.describeImage(ai.variantFor(AiTask.PhotoDescription, settings), file.path, imageDescriptionPrompt(platformLanguageCode)).collect { generated ->
-                    text = generated.text
-                    updateDescription(messageId) { it.copy(text = text) }
-                }
-                updateDescription(messageId) {
-                    if (text.isBlank()) it.copy(error = emptyOutputMessage) else it.copy(text = text.trim(), done = true)
-                }
-                if (text.isNotBlank() && ofMessage) photoDescriptions?.set(chatId, messageId, text.trim())
-            } catch (e: OnDeviceAiException) {
-                if (e.isReportable) logger.e(e) { "Popis fotky se nepovedl" } else logger.w(e) { "Popis fotky se nepovedl" }
-                updateDescription(messageId) { it.copy(error = e.userMessage()) }
-            }
-        }
-    }
-
-    private inline fun updateDescription(messageId: Long, crossinline change: (PhotoDescription) -> PhotoDescription) {
-        _state.update { state ->
-            val description = state.photoDescription?.takeIf { it.messageId == messageId } ?: return@update state
-            state.copy(photoDescription = change(description))
-        }
-    }
-
-    fun closePhotoDescription() {
-        describeJob?.cancel()
-        describeJob = null
-        // Zrušené stahování po sobě tlačítko uklidí samo (`ViewerDownloads.prepare`).
-        _state.update { it.copy(photoDescription = null) }
-    }
-
-    /** Hotový popis do schránky; potvrzení snackbarem, kde ho nedá systém. */
-    fun copyPhotoDescription() {
-        val text = _state.value.photoDescription?.takeIf { it.done }?.text ?: return
-        val clipboard = clipboard ?: return
-        viewModelScope.launch { clipboard.copy(text) }
-        if (!clipboard.confirmsCopy) _state.update { it.copy(notice = UiText(Res.string.media_text_copied)) }
-    }
-
     private fun finish(messageId: Long, notice: StringResource?) = downloads.finish(messageId, notice?.let { UiText(it) })
 
     /** Systém zápis do galerie nepovolil. Bez hlášky by ťuknutí vypadalo, že nic neudělalo. */
@@ -1116,119 +993,8 @@ class MediaViewerViewModel(
         }
     }
 
-    /**
-     * Starší vlastní profilovka bude zase hlavní. Bez potvrzení — jde to vrátit stejnou cestou.
-     * Seznam se pak čte znovu: server fotku přesune na začátek historie.
-     */
-    fun setMainProfilePhoto(photoId: Long) {
-        if (!_state.value.ownProfilePhotos) return
-        viewModelScope.launch {
-            profileRepository.setMainProfilePhoto(photoId)
-                .onSuccess {
-                    loadProfilePhotos()
-                    // Fotka nastavená znovu dostane NOVÉ id a je teď aktuální, tedy poslední.
-                    _state.update {
-                        it.copy(notice = UiText(Res.string.media_profile_photo_set), focusMessageId = it.items.lastOrNull()?.messageId)
-                    }
-                }
-                .onFailure { failure ->
-                    _state.update { it.copy(notice = failure.reported(Res.string.media_profile_photo_failed)) }
-                }
-        }
-    }
-
     fun focusShown() {
         _state.update { it.copy(focusMessageId = null) }
-    }
-
-    /** „Nahlásit fotku" v ⋮: napřed výběr důvodu. */
-    fun requestReportProfilePhoto(photoId: Long) {
-        if (photoId in _state.value.reportablePhotos) _state.update { it.copy(reportingPhoto = photoId) }
-    }
-
-    fun dismissReportProfilePhoto() {
-        _state.update { it.copy(reportingPhoto = null) }
-    }
-
-    /** Nabídnout „Samolepky na fotce" u stránky [item]: jen fotka nebo video, které je mají. */
-    fun hasAttachedStickers(item: ViewerItem): Boolean = stickers != null && when (val media = item.media) {
-        is MessageMedia.Photo -> media.hasStickers
-        is MessageMedia.Video -> media.hasStickers
-        else -> false
-    }
-
-    /**
-     * Sady samolepek nalepených na médium zprávy [messageId] (`getAttachedStickerSets`). Jediná
-     * sada se otevře rovnou, víc se nabídne seznamem.
-     */
-    fun showAttachedStickers(messageId: Long) {
-        val repository = stickers ?: return
-        val media = _state.value.items.firstOrNull { it.messageId == messageId }?.media ?: return
-        val fileId = when (media) {
-            is MessageMedia.Photo -> media.fullFileId
-            is MessageMedia.Video -> media.fileId
-            else -> return
-        }
-        viewModelScope.launch {
-            repository.attachedStickerSets(fileId)
-                .onSuccess { sets ->
-                    _state.update {
-                        when (sets.size) {
-                            0 -> it.copy(notice = UiText(Res.string.media_attached_stickers_none))
-                            1 -> it.copy(openStickerSetId = sets.single().id)
-                            else -> it.copy(attachedStickerSets = sets)
-                        }
-                    }
-                }
-                .onFailure { failure ->
-                    logger.w(failure) { "Sady samolepek na fotce ($fileId) se nepodařilo načíst." }
-                    _state.update { it.copy(notice = failure.userMessage(Res.string.media_attached_stickers_failed)) }
-                }
-        }
-    }
-
-    fun openStickerSet(setId: Long) = _state.update { it.copy(attachedStickerSets = null, openStickerSetId = setId) }
-
-    fun dismissAttachedStickers() = _state.update { it.copy(attachedStickerSets = null, openStickerSetId = null) }
-
-    fun reportProfilePhoto(reason: PhotoReportReason, text: String) {
-        val photoId = _state.value.reportingPhoto ?: return
-        val fileId = _state.value.reportablePhotos[photoId] ?: return
-        _state.update { it.copy(reportingPhoto = null) }
-        viewModelScope.launch {
-            profileRepository.reportPhoto(chatId, fileId, reason, text.trim())
-                .onSuccess { _state.update { it.copy(notice = UiText(Res.string.media_profile_photo_reported)) } }
-                .onFailure { failure ->
-                    _state.update { it.copy(notice = failure.reported(Res.string.media_profile_photo_report_failed)) }
-                }
-        }
-    }
-
-    fun requestDeleteProfilePhoto(photoId: Long) {
-        if (_state.value.ownProfilePhotos) _state.update { it.copy(pendingProfilePhotoDelete = photoId) }
-    }
-
-    fun dismissDeleteProfilePhoto() {
-        _state.update { it.copy(pendingProfilePhotoDelete = null) }
-    }
-
-    /** Smaže vlastní profilovku; po poslední se prohlížeč zavře, jinak se seznam čte znovu. */
-    fun confirmDeleteProfilePhoto() {
-        val photoId = _state.value.pendingProfilePhotoDelete ?: return
-        _state.update { it.copy(pendingProfilePhotoDelete = null) }
-        viewModelScope.launch {
-            profileRepository.deleteProfilePhoto(photoId)
-                .onSuccess {
-                    if (_state.value.items.size <= 1) {
-                        _state.update { it.copy(closed = true) }
-                    } else {
-                        loadProfilePhotos()
-                    }
-                }
-                .onFailure { failure ->
-                    _state.update { it.copy(notice = failure.reported(Res.string.media_profile_photo_failed)) }
-                }
-        }
     }
 
     private companion object {

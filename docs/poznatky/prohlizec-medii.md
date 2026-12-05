@@ -42,6 +42,12 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
 Ťuknutí na fotku nebo video v bublině je otevře přes celou obrazovku: u fotky štípnutí a dvojité
 ťuknutí přibližují, video se přehrává; tah dolů zavírá.
 
+- **`MediaViewerViewModel` drží načítání a stránkování, ucelené skupiny akcí jsou části**
+  (`features/media`, ViewModel na ně deleguje jednořádkovými funkcemi jako u konverzace):
+  `ViewerDownloads` (stažení před akcí), `ViewerVideoAds` (reklamy ve videu),
+  `ViewerPhotoReading` (text z fotky a popis fotky), `ViewerStickers` (samolepka z fotky,
+  samolepky na médiu) a `ViewerProfilePhotos` (hlavní, nahlášení a smazání profilovky). Pole
+  částí, které se volají z `init`, musí stát před ním.
 - **Vlastní routa `MediaRoute`, ne overlay v konverzaci.** Ven se tím chodí zpět včetně predictive
   back, přežije to otočení i zabití procesu a nepotřebuje to `BackHandler`, který by predictive
   back zabil. Serializer routy registruje vygenerovaný kód z `@ShellEntry`.
