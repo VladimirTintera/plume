@@ -42,7 +42,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/direct/DirectTopic
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/AccountChoiceSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/QuickReactionSettings.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt 200
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerViewModel.kt 240
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/PhotoDescriptionPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/PhotoText.kt 326
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 216
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/AddMembersScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/BlockedSettings.kt 240
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/AddMembersViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/BlockSenderViewModel.kt 250

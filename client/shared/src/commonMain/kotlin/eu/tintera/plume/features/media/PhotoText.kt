@@ -1,31 +1,19 @@
 package eu.tintera.plume.features.media
 
-import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,9 +44,6 @@ import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.ocr.RecognizedLine
 import eu.tintera.plume.core.ui.toggle
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.close_24dp
-import eu.tintera.plume.resources.common_close
-import eu.tintera.plume.resources.content_copy_24dp
 import eu.tintera.plume.resources.media_text_clear_selection
 import eu.tintera.plume.resources.media_text_copy
 import eu.tintera.plume.resources.media_text_copy_selection
@@ -66,7 +51,6 @@ import eu.tintera.plume.resources.media_text_hint
 import eu.tintera.plume.resources.media_text_title
 import kotlin.math.hypot
 import kotlin.math.roundToInt
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -211,61 +195,31 @@ internal fun PhotoTextPanel(
     modifier: Modifier = Modifier,
 ) {
     val hasSelection = text.selected.isNotEmpty()
-    Surface(
-        modifier = modifier
-            .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .widthIn(max = PANEL_MAX_WIDTH)
-            .fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(Res.string.media_text_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
-                    Icon(painterResource(Res.drawable.close_24dp), contentDescription = stringResource(Res.string.common_close))
+    PhotoPanel(stringResource(Res.string.media_text_title), onClose, modifier) {
+        // Že jde vybírat na fotce, by jinak nikdo nezjistil; s jediným řádkem není co vybírat.
+        if (!hasSelection && text.text.lines.size > 1) {
+            Text(
+                stringResource(Res.string.media_text_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 12.dp, bottom = 8.dp),
+            )
+        }
+        PhotoPanelText(text.shownText)
+        Spacer(Modifier.padding(top = 12.dp))
+        Row(
+            Modifier.fillMaxWidth().padding(end = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        ) {
+            if (hasSelection) {
+                TextButton(onClick = onClearSelection, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.media_text_clear_selection))
                 }
             }
-            // Že jde vybírat na fotce, by jinak nikdo nezjistil; s jediným řádkem není co vybírat.
-            if (!hasSelection && text.text.lines.size > 1) {
-                Text(
-                    stringResource(Res.string.media_text_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(end = 12.dp, bottom = 8.dp),
-                )
-            }
-            SelectionContainer {
-                Text(
-                    text.shownText,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier
-                        .padding(end = 12.dp)
-                        .heightIn(max = TEXT_MAX_HEIGHT)
-                        .verticalScroll(rememberRestoringScrollState()),
-                )
-            }
-            Spacer(Modifier.padding(top = 12.dp))
-            Row(
-                Modifier.fillMaxWidth().padding(end = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            ) {
-                if (hasSelection) {
-                    TextButton(onClick = onClearSelection, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.media_text_clear_selection))
-                    }
-                }
-                FilledTonalButton(onClick = onCopy, shapes = ButtonDefaults.shapes()) {
-                    Icon(painterResource(Res.drawable.content_copy_24dp), contentDescription = null)
-                    Spacer(Modifier.padding(start = 8.dp))
-                    Text(stringResource(if (hasSelection) Res.string.media_text_copy_selection else Res.string.media_text_copy))
-                }
-            }
+            PhotoPanelCopyButton(
+                stringResource(if (hasSelection) Res.string.media_text_copy_selection else Res.string.media_text_copy),
+                onCopy,
+            )
         }
     }
 }
@@ -279,7 +233,3 @@ private val SELECTED_STROKE = 2.5.dp
 
 /** O kolik vedle řádku se ťuknutí ještě počítá jako na něj. */
 private val HIT_SLOP = 12.dp
-
-/** Nad tuhle výšku se text v panelu posouvá; fotka nad ním musí zůstat vidět. */
-private val TEXT_MAX_HEIGHT = 180.dp
-private val PANEL_MAX_WIDTH = 560.dp
