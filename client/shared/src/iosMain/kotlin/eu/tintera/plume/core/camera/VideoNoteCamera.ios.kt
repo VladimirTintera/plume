@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.camera
 
+import eu.tintera.plume.core.ui.squareVideoComposition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -46,9 +47,6 @@ import platform.AVFoundation.AVMutableComposition
 import platform.AVFoundation.AVMutableVideoComposition
 import platform.AVFoundation.addMutableTrackWithMediaType
 import platform.AVFoundation.insertTimeRange
-import platform.AVFoundation.setPreferredTransform
-import platform.AVFoundation.AVMutableVideoCompositionInstruction
-import platform.AVFoundation.AVMutableVideoCompositionLayerInstruction
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.authorizationStatusForMediaType
 import platform.AVFoundation.defaultDeviceWithDeviceType
@@ -63,7 +61,6 @@ import platform.CoreGraphics.CGAffineTransformMakeScale
 import platform.CoreGraphics.CGAffineTransformMakeTranslation
 import platform.CoreGraphics.CGRectApplyAffineTransform
 import platform.CoreGraphics.CGRectMake
-import platform.CoreGraphics.CGSizeMake
 import platform.CoreMedia.CMTimeAdd
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMake
@@ -317,16 +314,7 @@ private suspend fun exportSquare(source: String): String? {
     )
     transform = CGAffineTransformConcat(transform, CGAffineTransformMakeScale(scale, scale))
 
-    val layer = AVMutableVideoCompositionLayerInstruction.videoCompositionLayerInstructionWithAssetTrack(track)
-    val start = CMTimeMake(value = 0, timescale = 1)
-    layer.setTransform(transform, atTime = start)
-    val instruction = AVMutableVideoCompositionInstruction()
-    instruction.setTimeRange(CMTimeRangeMake(start, asset.duration))
-    instruction.setLayerInstructions(listOf(layer))
-    val composition = AVMutableVideoComposition()
-    composition.setRenderSize(CGSizeMake(output, output))
-    composition.setFrameDuration(CMTimeMake(value = 1, timescale = FRAME_RATE))
-    composition.setInstructions(listOf(instruction))
+    val composition = squareVideoComposition(track, transform, edge = output, duration = asset.duration)
 
     val target = source.substringBeforeLast('.') + ".mp4"
     val session = AVAssetExportSession(asset = asset, presetName = AVAssetExportPresetHighestQuality) ?: return null
@@ -422,6 +410,5 @@ private class CirclePreviewView(session: AVCaptureSession) : UIView(frame = CGRe
 
 private const val PORTRAIT_ANGLE = 90.0
 
-private const val FRAME_RATE = 30
 
 private const val FINISH_TIMEOUT_MS = 10_000L

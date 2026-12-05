@@ -31,8 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -84,7 +82,6 @@ import eu.tintera.plume.core.ui.INTRO_SHAPE_SIZE
 import eu.tintera.plume.core.ui.IntroShape
 import eu.tintera.plume.core.ui.QrCode
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.ui.waitUiText
@@ -143,7 +140,6 @@ import eu.tintera.plume.resources.auth_headline_qr
 import eu.tintera.plume.resources.auth_headline_ready
 import eu.tintera.plume.resources.auth_headline_registration
 import eu.tintera.plume.resources.auth_input_code
-import eu.tintera.plume.resources.auth_input_password
 import eu.tintera.plume.resources.auth_qr_content_description
 import eu.tintera.plume.resources.auth_sign_in_with_qr
 import eu.tintera.plume.resources.auth_support_code_app
@@ -834,9 +830,7 @@ private fun QrForm(
          * ani `requestQrCodeAuthentication`, takže kdo nemá čím kód naskenovat, musel by aplikaci
          * odinstalovat. Uvnitř to znamená zavřít klienta a začít znovu — proto to chvíli trvá.
          */
-        TextButton(onClick = onUsePhoneNumber, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-            Text(stringResource(Res.string.auth_use_phone_number))
-        }
+        SecondaryAction(Res.string.auth_use_phone_number, busy = busy, onClick = onUsePhoneNumber)
     }
 }
 
@@ -934,13 +928,9 @@ private fun CodeForm(
             // TDLib QR pustí i z čekání na kód. Druhé zařízení je potřeba tak jako tak, a QR
             // je z něj rychlejší než opisovat kód ze zprávy.
             if (appOnly) {
-                TextButton(onClick = onQrLogin, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.auth_sign_in_with_qr))
-                }
+                SecondaryAction(Res.string.auth_sign_in_with_qr, busy = busy, onClick = onQrLogin)
             }
-            TextButton(onClick = onChangeNumber, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.auth_change_number))
-            }
+            SecondaryAction(Res.string.auth_change_number, busy = busy, onClick = onChangeNumber)
         }
     }
 }
@@ -977,13 +967,9 @@ private fun EmailAddressForm(
         ContinueButton(enabled = value.isNotBlank(), busy = busy, onClick = onSubmit)
         SecondaryActions {
             if (onBackToCode != null) {
-                TextButton(onClick = onBackToCode, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.auth_email_back_to_code))
-                }
+                SecondaryAction(Res.string.auth_email_back_to_code, busy = busy, onClick = onBackToCode)
             }
-            TextButton(onClick = onChangeNumber, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.auth_change_number))
-            }
+            SecondaryAction(Res.string.auth_change_number, busy = busy, onClick = onChangeNumber)
         }
     }
 }
@@ -1059,27 +1045,17 @@ private fun EmailCodeForm(
 
         SecondaryActions {
             when (stage.reset) {
-                is EmailReset.Available -> TextButton(onClick = onReset, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.auth_email_reset))
-                }
+                is EmailReset.Available -> SecondaryAction(Res.string.auth_email_reset, busy = busy, onClick = onReset)
                 is EmailReset.Pending -> if (resetIn == 0) {
-                    TextButton(onClick = onFinishReset, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.auth_email_reset_finish))
-                    }
+                    SecondaryAction(Res.string.auth_email_reset_finish, busy = busy, onClick = onFinishReset)
                 }
                 null -> Unit
             }
             if (stage.isSetup) {
-                TextButton(onClick = onResend, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.auth_recovery_resend))
-                }
-                TextButton(onClick = onChangeEmail, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.auth_email_change))
-                }
+                SecondaryAction(Res.string.auth_recovery_resend, busy = busy, onClick = onResend)
+                SecondaryAction(Res.string.auth_email_change, busy = busy, onClick = onChangeEmail)
             }
-            TextButton(onClick = onChangeNumber, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.auth_change_number))
-            }
+            SecondaryAction(Res.string.auth_change_number, busy = busy, onClick = onChangeNumber)
         }
     }
 }
@@ -1130,12 +1106,8 @@ private fun PasswordForm(
          * u části účtů nekreslilo, by nechalo uživatele hledat cestu, která není.
          */
         SecondaryActions {
-            TextButton(onClick = onForgot, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.auth_forgot_password))
-            }
-            TextButton(onClick = onChangeNumber, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.auth_change_number))
-            }
+            SecondaryAction(Res.string.auth_forgot_password, busy = busy, onClick = onForgot)
+            SecondaryAction(Res.string.auth_change_number, busy = busy, onClick = onChangeNumber)
         }
     }
 }
@@ -1171,12 +1143,8 @@ private fun RecoveryCodeForm(
         FormError(error)
         ContinueButton(enabled = value.isNotBlank(), busy = busy, onClick = onSubmit)
         SecondaryActions {
-            TextButton(onClick = onResend, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.auth_recovery_resend))
-            }
-            TextButton(onClick = onBack, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.auth_back_to_password))
-            }
+            SecondaryAction(Res.string.auth_recovery_resend, busy = busy, onClick = onResend)
+            SecondaryAction(Res.string.auth_back_to_password, busy = busy, onClick = onBack)
         }
     }
 }
@@ -1243,6 +1211,12 @@ private fun RecoveryUnavailableDialog(onDismiss: () -> Unit) {
 }
 
 /** Vedlejší cesty pod tlačítkem „dál" — na střed a zalomené, v češtině se dvě vedle sebe nevejdou vždycky. */
+/** Vedlejší akce kroku pod Pokračovat (jiné číslo, zapomenuté heslo, poslat znovu…); během čekání zamčená. */
+@Composable
+private fun SecondaryAction(label: StringResource, busy: Boolean, onClick: () -> Unit) {
+    TextButton(onClick = onClick, enabled = !busy, shapes = ButtonDefaults.shapes()) { Text(stringResource(label)) }
+}
+
 @Composable
 private fun SecondaryActions(content: @Composable () -> Unit) {
     FlowRow(
@@ -1279,9 +1253,7 @@ private fun PhoneForm(
         ContinueButton(enabled = phone.isComplete, busy = busy, onClick = onSubmit)
 
         Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onQrLogin, enabled = !busy, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(Res.string.auth_sign_in_with_qr))
-            }
+            SecondaryAction(Res.string.auth_sign_in_with_qr, busy = busy, onClick = onQrLogin)
         }
     }
 }

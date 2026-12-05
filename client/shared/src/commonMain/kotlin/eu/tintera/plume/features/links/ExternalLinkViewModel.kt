@@ -222,13 +222,12 @@ class ExternalLinkViewModel(
                     }
                 }
                 .onFailure { failure ->
-                    if (failure.isChannelLimit()) {
-                        _state.update { it.copy(invite = null) }
-                        channelLimit.request()
-                        return@onFailure
-                    }
-                    val message = failure.reported(Res.string.conversation_join_failed)
-                    _state.update { it.copy(invite = it.invite?.copy(joining = false), message = message) }
+                    joinFailed(
+                        failure,
+                        fallback = Res.string.conversation_join_failed,
+                        close = { it.copy(invite = null) },
+                        retry = { it.copy(invite = it.invite?.copy(joining = false)) },
+                    )
                 }
         }
     }
@@ -270,18 +269,37 @@ class ExternalLinkViewModel(
                     _state.update { it.copy(folderInvite = null, message = UiText(done, invite.preview.title)) }
                 }
                 .onFailure { failure ->
-                    if (failure.isChannelLimit()) {
-                        _state.update { it.copy(folderInvite = null) }
-                        channelLimit.request()
-                        return@onFailure
-                    }
-                    val message = failure.reported(Res.string.folder_invite_failed)
-                    _state.update { it.copy(folderInvite = it.folderInvite?.copy(adding = false), message = message) }
+                    joinFailed(
+                        failure,
+                        fallback = Res.string.folder_invite_failed,
+                        close = { it.copy(folderInvite = null) },
+                        retry = { it.copy(folderInvite = it.folderInvite?.copy(adding = false)) },
+                    )
                 }
         }
     }
 
     fun dismissFolderInvite() = _state.update { it.copy(folderInvite = null) }
+
+    /**
+     * Vstup přes pozvánku nebo sdílenou složku se nepovedl. Narazil-li na limit skupin
+     * a kanálů, sheet se zavře ([close]) a nabídne se uvolnit místo; jinak zůstane otevřený
+     * k dalšímu pokusu ([retry]) a hláška řekne proč ([fallback], když chyba nic lepšího nenese).
+     */
+    private fun joinFailed(
+        failure: Throwable,
+        fallback: StringResource,
+        close: (ExternalLinkState) -> ExternalLinkState,
+        retry: (ExternalLinkState) -> ExternalLinkState,
+    ) {
+        if (failure.isChannelLimit()) {
+            _state.update(close)
+            channelLimit.request()
+            return
+        }
+        val message = failure.reported(fallback)
+        _state.update { retry(it).copy(message = message) }
+    }
 
     fun dismissStickerSet() = _state.update { it.copy(stickerSet = null) }
 

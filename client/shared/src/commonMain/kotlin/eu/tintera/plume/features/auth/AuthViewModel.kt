@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.auth
 
+import org.jetbrains.compose.resources.StringResource
 import co.touchlab.kermit.Logger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -267,16 +268,27 @@ class AuthViewModel(
     fun resendCode() {
         val current = stage.value as? AuthStage.WaitCode ?: return
         if (current.next == null || _resendIn.value > 0 || _busy.value) return
+        restartStep(
+            failed = Res.string.auth_error_resend,
+            logFailure = { logger.w(it) { "Kód se nepodařilo poslat jinou cestou." } },
+        ) { session.resendCode() }
+    }
+
+    /**
+     * Akce, po které přijde nový kód (jinou cestou, znovu na e-mail, po resetu e-mailu): rozepsaný
+     * kód se zahodí, protože nový bude jiný; nezdar dostane [logFailure] a uživatel [failed].
+     */
+    private fun restartStep(failed: StringResource, logFailure: (Throwable) -> Unit, action: suspend () -> Result<*>) {
         viewModelScope.launch {
             _busy.value = true
-            session.resendCode()
+            action()
                 .onSuccess {
                     input = ""
                     _error.value = null
                 }
                 .onFailure { failure ->
-                    logger.w(failure) { "Kód se nepodařilo poslat jinou cestou." }
-                    _error.value = failure.userMessage(Res.string.auth_error_resend)
+                    logFailure(failure)
+                    _error.value = failure.userMessage(failed)
                 }
             _busy.value = false
         }
@@ -295,19 +307,10 @@ class AuthViewModel(
     fun resendEmailCode() {
         val current = stage.value as? AuthStage.WaitEmailCode ?: return
         if (!current.isSetup || _busy.value) return
-        viewModelScope.launch {
-            _busy.value = true
-            session.resendEmailCode()
-                .onSuccess {
-                    input = ""
-                    _error.value = null
-                }
-                .onFailure { failure ->
-                    logger.w(failure) { "Kód na e-mail se nepodařilo poslat znovu." }
-                    _error.value = failure.userMessage(Res.string.auth_error_email)
-                }
-            _busy.value = false
-        }
+        restartStep(
+            failed = Res.string.auth_error_email,
+            logFailure = { logger.w(it) { "Kód na e-mail se nepodařilo poslat znovu." } },
+        ) { session.resendEmailCode() }
     }
 
     /**
@@ -318,19 +321,10 @@ class AuthViewModel(
     fun resetEmail() {
         val current = stage.value as? AuthStage.WaitEmailCode ?: return
         if (current.reset == null || _emailResetIn.value > 0 || _busy.value) return
-        viewModelScope.launch {
-            _busy.value = true
-            session.resetEmailAddress()
-                .onSuccess {
-                    input = ""
-                    _error.value = null
-                }
-                .onFailure { failure ->
-                    logger.w(failure) { "Přihlašovací e-mail se nepodařilo resetovat." }
-                    _error.value = failure.userMessage(Res.string.auth_error_email_reset)
-                }
-            _busy.value = false
-        }
+        restartStep(
+            failed = Res.string.auth_error_email_reset,
+            logFailure = { logger.w(it) { "Přihlašovací e-mail se nepodařilo resetovat." } },
+        ) { session.resetEmailAddress() }
     }
 
     /**
