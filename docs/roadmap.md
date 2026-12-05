@@ -1913,7 +1913,8 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
 - **Rozdělit největší soubory**: `TdlConversationRepository` (4 100 řádků; ~~ankety, moderování,
   reklamy, import a boti~~ jsou vlastní rozhraní s implementací přes delegaci `by`, další skupiny
   metod můžou jít stejně), `TdlChatRepository` (2 200; ~~pruh nad chatem, historie hledání, odkazy
-  a akce v seznamu~~ stejně),
+  a akce v seznamu~~ stejně), `TdlProfileRepository` (1 100; ~~hudba v profilu, nastavení skupiny,
+  správa členů a profilové fotky~~ stejně),
   `ConversationViewModel`, `MessageFrame`. ~~Doménové typy z rozhraní `ConversationRepository`,
   `ChatRepository` a `ProfileRepository`~~ jsou v souborech podle tématu (`ChatMessage`,
   `MessageMedia`, `BotKeyboards`, `ChatSummaries`, `ChatProfile`…), ~~převody
