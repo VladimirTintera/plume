@@ -1,20 +1,9 @@
 package eu.tintera.plume.features.conversation
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -22,20 +11,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.GifItem
 import eu.tintera.plume.core.ui.RemoteImage
@@ -48,7 +30,6 @@ import eu.tintera.plume.resources.bookmark_filled_24dp
 import eu.tintera.plume.resources.content_gif
 import eu.tintera.plume.resources.gifs_remove_saved
 import eu.tintera.plume.resources.gifs_save
-import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,60 +59,25 @@ internal fun GifPreviewDialog(
     onToggleSaved: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    // Odchod se nejdřív dohraje, teprve pak dialog zmizí — zmizení bez animace vypadá jako pád.
-    val shown = remember { MutableTransitionState(false).apply { targetState = true } }
-    val close = { shown.targetState = false }
-    val dismiss by rememberUpdatedState(onDismiss)
-    LaunchedEffect(shown) {
-        snapshotFlow { !shown.targetState && !shown.currentState && shown.isIdle }.first { it }
-        dismiss()
-    }
-
-    Dialog(
-        onDismissRequest = close,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    HeldPreviewDialog(
+        startScale = GIF_PREVIEW_START_SCALE,
+        onDismiss = onDismiss,
+        media = { LargeGif(gif) },
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(interactionSource = null, indication = null, onClick = close),
+        // Poslat zavírá i sheet, náhled se proto neanimuje — odjede s ním.
+        Button(onClick = onPick, shapes = ButtonDefaults.shapes()) { Text(pickLabel) }
+        // Uložení náhled nezavírá, jako hvězdička u samolepky: stav potvrdí update.
+        if (onToggleSaved != null) FilledTonalIconToggleButton(
+            checked = saved,
+            onCheckedChange = { onToggleSaved() },
+            shapes = IconButtonDefaults.toggleableShapes(),
         ) {
-            AnimatedVisibility(
-                visibleState = shown,
-                enter = scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), initialScale = GIF_PREVIEW_START_SCALE) +
-                    fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-                exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec(), targetScale = GIF_PREVIEW_START_SCALE) +
-                    fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
-                    modifier = Modifier.padding(24.dp),
-                ) {
-                    LargeGif(gif)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // Poslat zavírá i sheet, náhled se proto neanimuje — odjede s ním.
-                        Button(onClick = onPick, shapes = ButtonDefaults.shapes()) { Text(pickLabel) }
-                        // Uložení náhled nezavírá, jako hvězdička u samolepky: stav potvrdí update.
-                        if (onToggleSaved != null) FilledTonalIconToggleButton(
-                            checked = saved,
-                            onCheckedChange = { onToggleSaved() },
-                            shapes = IconButtonDefaults.toggleableShapes(),
-                        ) {
-                            Icon(
-                                painterResource(if (saved) Res.drawable.bookmark_filled_24dp else Res.drawable.bookmark_24dp),
-                                contentDescription = stringResource(if (saved) Res.string.gifs_remove_saved else Res.string.gifs_save),
-                            )
-                        }
-                        sendMenu?.let { offer -> SendOptionsIconButton(offer, onPickWith) }
-                    }
-                }
-            }
+            Icon(
+                painterResource(if (saved) Res.drawable.bookmark_filled_24dp else Res.drawable.bookmark_24dp),
+                contentDescription = stringResource(if (saved) Res.string.gifs_remove_saved else Res.string.gifs_save),
+            )
         }
+        sendMenu?.let { offer -> SendOptionsIconButton(offer, onPickWith) }
     }
 }
 
