@@ -1,12 +1,6 @@
 package eu.tintera.plume.features.conversation
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
@@ -17,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.hashtagText
 import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.core.ui.MenuAction
@@ -48,21 +41,8 @@ internal fun HashtagSuggestionsPanel(
     /** Mléčné sklo nad seznamem zpráv (viz [FloatingSuggestion]). */
     glass: Modifier = Modifier,
 ) {
-    // Při odjezdu se kreslí poslední seznam, ne prázdno; ve stavu, viz [MentionSuggestionsPanel].
-    val last = remember { mutableStateOf(hashtags) }
-    if (hashtags.isNotEmpty()) last.value = hashtags
-
-    FloatingSuggestion(
-        visible = visible && hashtags.isNotEmpty(),
-        shape = RoundedCornerShape(PANEL_CORNER),
-        glass = glass,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        LazyColumn(Modifier.heightIn(max = MAX_HEIGHT).padding(vertical = 4.dp)) {
-            items(last.value, key = { it }) { hashtag ->
-                HashtagRow(hashtag, onPick = { onPick(hashtag) }, onRemove = { onRemove(hashtag) })
-            }
-        }
+    SuggestionList(hashtags, visible, key = { it }, glass = glass) { hashtag ->
+        HashtagRow(hashtag, onPick = { onPick(hashtag) }, onRemove = { onRemove(hashtag) })
     }
 }
 
@@ -100,7 +80,3 @@ private fun HashtagRow(hashtag: String, onPick: () -> Unit, onRemove: () -> Unit
     }
 }
 
-/** Nejvýš tolik zabere seznam; zbytek se roluje. Stejně jako zmínky a příkazy. */
-private val MAX_HEIGHT = 280.dp
-
-private val PANEL_CORNER = 20.dp
