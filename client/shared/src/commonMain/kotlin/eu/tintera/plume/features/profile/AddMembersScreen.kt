@@ -1,6 +1,9 @@
 package eu.tintera.plume.features.profile
 
 import eu.tintera.plume.resources.shield_person_24dp
+import eu.tintera.plume.core.ui.contactsSection
+import eu.tintera.plume.core.ui.foundChatsSection
+import eu.tintera.plume.core.ui.peoplePickerEmpty
 import eu.tintera.plume.core.ui.ConfirmDialog
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -13,9 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.ui.ChatPicker
 import eu.tintera.plume.core.ui.PickerSearch
 import eu.tintera.plume.core.ui.PickerSelection
-import eu.tintera.plume.core.ui.PickerEmpty
 import eu.tintera.plume.core.ui.PickerError
-import eu.tintera.plume.core.ui.PickerSection
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_members_confirm_count
 import eu.tintera.plume.resources.add_members_bot_admin_confirm
@@ -28,13 +29,8 @@ import eu.tintera.plume.resources.add_members_refused_title
 import eu.tintera.plume.resources.add_members_search
 import eu.tintera.plume.resources.add_members_title
 import eu.tintera.plume.resources.add_subscribers_title
-import eu.tintera.plume.resources.chats_search_section_chats
 import eu.tintera.plume.resources.common_close
-import eu.tintera.plume.resources.new_chat_contacts
-import eu.tintera.plume.resources.new_chat_empty
-import eu.tintera.plume.resources.person_24dp
 import eu.tintera.plume.resources.person_add_24dp
-import eu.tintera.plume.resources.search_off_24dp
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -50,7 +46,6 @@ fun AddMembersScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val blankQuery = state.query.isBlank()
     ChatPicker(
         title = stringResource(if (state.isChannel) Res.string.add_subscribers_title else Res.string.add_members_title),
         search = PickerSearch(
@@ -59,10 +54,7 @@ fun AddMembersScreen(
             placeholder = stringResource(Res.string.add_members_search),
         ),
         loading = state.loading && state.contacts.isEmpty(),
-        sections = listOf(
-            PickerSection(key = "contacts", chats = state.contacts, title = stringResource(Res.string.new_chat_contacts)),
-            PickerSection(key = "others", chats = state.others, title = stringResource(Res.string.chats_search_section_chats)),
-        ),
+        sections = listOf(contactsSection(state.contacts), foundChatsSection(state.others)),
         enabled = !state.adding,
         onPick = viewModel::toggle,
         selection = PickerSelection(
@@ -73,10 +65,7 @@ fun AddMembersScreen(
         ),
         showPresence = true,
         onBack = onBack,
-        empty = PickerEmpty(
-            icon = if (blankQuery) Res.drawable.person_24dp else Res.drawable.search_off_24dp,
-            title = if (blankQuery) stringResource(Res.string.new_chat_empty) else null,
-        ),
+        empty = peoplePickerEmpty(state.query),
         error = state.error?.let { PickerError(it, viewModel::consumeError) },
         modifier = modifier,
     )

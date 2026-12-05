@@ -314,6 +314,12 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `OverflowMenuButton` — Tlačítko ⋮ s nabídkou ([ExpressiveMenu]) — v horní liště, v řádku (sada samolepek, proxy), v pruhu nad konverzací. Stav otevření drží samo a nabídka se po výběru položky zavře sama, takže položky v [groups] nic zavírat nemusí. Dřív bylo ve…
 
+### PeoplePicker.kt
+
+- `contactsSection` — Oddíl „Kontakty" ve výběru lidí (nová konverzace, přidání členů, blokování).
+- `foundChatsSection` — Oddíl „Chaty" s nalezenými chaty, které nejsou mezi kontakty.
+- `peoplePickerEmpty` — Prázdný výběr lidí: bez dotazu „nemáš kontakty" ([text] je rada, jak někoho najít), s dotazem jen „nic nenalezeno" — dvě různé situace a rada dává smysl jen u té první.
+
 ### PhoneField.kt
 
 - `PhoneField` — Země a číslo jako **jeden blok**, ne dvě nesouvisející pole: předvolba bez země nic neznamená a naopak. Stejný jazyk jako skupiny v Nastavení — nadpis a obsah drží pohromadě.
