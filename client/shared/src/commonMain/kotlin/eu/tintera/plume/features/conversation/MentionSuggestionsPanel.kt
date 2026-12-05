@@ -1,21 +1,10 @@
 package eu.tintera.plume.features.conversation
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.MentionCandidate
@@ -38,45 +27,25 @@ internal fun MentionSuggestionsPanel(
     /** Mléčné sklo nad seznamem zpráv (viz [FloatingSuggestion]). */
     glass: Modifier = Modifier,
 ) {
-    // Při odjezdu se kreslí poslední seznam, ne prázdno (stejně jako pruh připnutých).
-    // Stav, ne obyčejné pole: zápis do pole kompozici nevyvolá a obsah uvnitř
-    // `AnimatedVisibility` by zůstal u první sady (po „hear" → „heart" dál 👂 🙉).
-    val last = remember { mutableStateOf(candidates) }
-    if (candidates.isNotEmpty()) last.value = candidates
-
-    FloatingSuggestion(
-        visible = visible && candidates.isNotEmpty(),
-        shape = RoundedCornerShape(PANEL_CORNER),
-        glass = glass,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-            LazyColumn(Modifier.heightIn(max = MAX_HEIGHT).padding(vertical = 4.dp)) {
-                items(last.value, key = { it.userId }) { candidate ->
-                    ListItem(
-                        colors = FloatingSuggestionColors.listItem(),
-                        leadingContent = {
-                            Avatar(
-                                chatId = candidate.userId,
-                                title = candidate.name,
-                                avatarFileId = candidate.avatarFileId,
-                                size = AVATAR_SIZE,
-                            )
-                        },
-                        supportingContent = candidate.username?.let {
-                            { Text(usernameMention(it), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        },
-                        modifier = Modifier.clickable { onPick(candidate) },
-                    ) {
-                        Text(candidate.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
+    SuggestionList(candidates, visible, key = { it.userId }, glass = glass) { candidate ->
+        ListItem(
+            colors = FloatingSuggestionColors.listItem(),
+            leadingContent = {
+                Avatar(
+                    chatId = candidate.userId,
+                    title = candidate.name,
+                    avatarFileId = candidate.avatarFileId,
+                    size = AVATAR_SIZE,
+                )
+            },
+            supportingContent = candidate.username?.let {
+                { Text(usernameMention(it), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            },
+            modifier = Modifier.clickable { onPick(candidate) },
+        ) {
+            Text(candidate.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
-/** Nejvýš tolik zabere seznam; zbytek se roluje. Stejně jako napovídání příkazů. */
-private val MAX_HEIGHT = 280.dp
-
 private val AVATAR_SIZE = 40.dp
-
-private val PANEL_CORNER = 20.dp

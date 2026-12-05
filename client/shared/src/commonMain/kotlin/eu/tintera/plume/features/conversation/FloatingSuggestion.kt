@@ -7,6 +7,14 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +76,44 @@ internal fun FloatingSuggestion(
         }
     }
 }
+
+/**
+ * Seznam napovídání v [FloatingSuggestion] (příkazy bota, zmínky, hashtagy, textové zkratky):
+ * ukáže se, když je [visible] a [items] nejsou prázdné; nejvýš [SUGGESTION_LIST_MAX_HEIGHT]
+ * (zhruba čtyři příkazy s popisem), zbytek se roluje — bot může mít desítky příkazů a s otevřenou
+ * klávesnicí by z konverzace nezbylo nic.
+ *
+ * Při odjezdu kreslí poslední neprázdný seznam, ne prázdno (stejně jako pruh připnutých). Drží
+ * ho ve stavu, ne v obyčejném poli: zápis do pole kompozici nevyvolá a obsah uvnitř
+ * `AnimatedVisibility` by zůstal u první sady — po „/n" → „/ne" dál celý seznam.
+ */
+@Composable
+internal fun <T> SuggestionList(
+    items: List<T>,
+    visible: Boolean,
+    key: (T) -> Any,
+    glass: Modifier,
+    row: @Composable LazyItemScope.(T) -> Unit,
+) {
+    val last = remember { mutableStateOf(items) }
+    if (items.isNotEmpty()) last.value = items
+
+    FloatingSuggestion(
+        visible = visible && items.isNotEmpty(),
+        shape = RoundedCornerShape(SUGGESTION_PANEL_CORNER),
+        glass = glass,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        LazyColumn(Modifier.heightIn(max = SUGGESTION_LIST_MAX_HEIGHT).padding(vertical = 4.dp)) {
+            items(last.value, key = key) { item -> row(item) }
+        }
+    }
+}
+
+/** Nejvýš tolik zabere [SuggestionList]; zbytek se roluje. */
+private val SUGGESTION_LIST_MAX_HEIGHT = 280.dp
+
+private val SUGGESTION_PANEL_CORNER = 20.dp
 
 /**
  * Nahlásí nulovou výšku a obsah posadí NAD své místo — spodní hranou na něj.
