@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.conversation
 
+import org.jetbrains.compose.resources.StringResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.RowScope
 import eu.tintera.plume.resources.voice_preview_use_transcript
 import eu.tintera.plume.resources.voice_preview_transcribe
 import eu.tintera.plume.resources.transcript_pending
@@ -219,36 +222,15 @@ fun VoicePreviewBar(
     val continuable = onContinue != null && voice != null && preview.canContinue
     val transcribable = onTranscribe != null && voice != null &&
         (preview.transcript == null || preview.transcript is VoicePreviewTranscript.Failed)
-    val accent = accentOn(
-        background = MaterialTheme.colorScheme.tertiaryContainer,
-        accent = MaterialTheme.colorScheme.tertiary,
-        fallback = MaterialTheme.colorScheme.onTertiaryContainer,
-    )
-    Row(
-        // Mikrofon na konci si nese vlastní odsazení, jako ■ v pruhu nahrávání.
-        modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = if (continuable) 4.dp else 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onDiscard, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.delete_24dp), contentDescription = stringResource(Res.string.conversation_discard_recording))
-        }
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            when {
-                voice == null || current?.loading == true ->
-                    LoadingIndicator(color = accent, modifier = Modifier.size(32.dp))
-                else -> IconButton(onClick = onToggle, shapes = IconButtonDefaults.shapes()) {
-                    Icon(
-                        painterResource(if (current?.playing == true) Res.drawable.pause_24dp else Res.drawable.play_arrow_24dp),
-                        contentDescription = stringResource(
-                            if (current?.playing == true) Res.string.media_pause else Res.string.conversation_play_voice,
-                        ),
-                        tint = accent,
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.width(4.dp))
-
+    PreviewBarRow(
+        continuable = continuable,
+        loading = voice == null || current?.loading == true,
+        playing = current?.playing == true,
+        playLabel = Res.string.conversation_play_voice,
+        onDiscard = onDiscard,
+        onToggle = onToggle,
+        modifier = modifier,
+    ) { accent ->
         var dragFraction by remember { mutableStateOf<Float?>(null) }
         val active = current != null && !current.loading
         val progressLabel = stringResource(Res.string.conversation_voice_progress)
@@ -318,34 +300,15 @@ internal fun VideoNotePreviewBar(
 ) {
     val note = preview.note
     val continuable = onContinue != null && note != null && preview.canContinue
-    val accent = accentOn(
-        background = MaterialTheme.colorScheme.tertiaryContainer,
-        accent = MaterialTheme.colorScheme.tertiary,
-        fallback = MaterialTheme.colorScheme.onTertiaryContainer,
-    )
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = if (continuable) 4.dp else 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onDiscard, shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(Res.drawable.delete_24dp), contentDescription = stringResource(Res.string.conversation_discard_recording))
-        }
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            if (note == null) {
-                LoadingIndicator(color = accent, modifier = Modifier.size(32.dp))
-            } else {
-                IconButton(onClick = playback::toggle, shapes = IconButtonDefaults.shapes()) {
-                    Icon(
-                        painterResource(if (playback.sounding) Res.drawable.pause_24dp else Res.drawable.play_arrow_24dp),
-                        contentDescription = stringResource(
-                            if (playback.sounding) Res.string.media_pause else Res.string.conversation_play_video_note,
-                        ),
-                        tint = accent,
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.width(4.dp))
+    PreviewBarRow(
+        continuable = continuable,
+        loading = note == null,
+        playing = playback.sounding,
+        playLabel = Res.string.conversation_play_video_note,
+        onDiscard = onDiscard,
+        onToggle = playback::toggle,
+        modifier = modifier,
+    ) { accent ->
         Text(
             stringResource(Res.string.content_video_note),
             style = MaterialTheme.typography.bodyLarge,
@@ -368,6 +331,53 @@ internal fun VideoNotePreviewBar(
                 )
             }
         }
+    }
+}
+
+/**
+ * Pruh náhledu zastavené nahrávky (hlasovka, kolečko) ve výšce a barvách pruhu nahrávání: koš,
+ * přehrát / zastavit (do přípravy [loading] čekání), za nimi [content] s akcentem čitelným na
+ * `tertiaryContainer`. Tlačítko „nahrávat dál" na konci ([continuable]) si nese vlastní
+ * odsazení, jako ■ v pruhu nahrávání.
+ */
+@Composable
+private fun PreviewBarRow(
+    continuable: Boolean,
+    loading: Boolean,
+    playing: Boolean,
+    playLabel: StringResource,
+    onDiscard: () -> Unit,
+    onToggle: () -> Unit,
+    modifier: Modifier,
+    content: @Composable RowScope.(accent: Color) -> Unit,
+) {
+    val accent = accentOn(
+        background = MaterialTheme.colorScheme.tertiaryContainer,
+        accent = MaterialTheme.colorScheme.tertiary,
+        fallback = MaterialTheme.colorScheme.onTertiaryContainer,
+    )
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = if (continuable) 4.dp else 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onDiscard, shapes = IconButtonDefaults.shapes()) {
+            Icon(painterResource(Res.drawable.delete_24dp), contentDescription = stringResource(Res.string.conversation_discard_recording))
+        }
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            if (loading) {
+                LoadingIndicator(color = accent, modifier = Modifier.size(32.dp))
+            } else {
+                IconButton(onClick = onToggle, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        painterResource(if (playing) Res.drawable.pause_24dp else Res.drawable.play_arrow_24dp),
+                        contentDescription = stringResource(if (playing) Res.string.media_pause else playLabel),
+                        tint = accent,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(4.dp))
+        content(accent)
     }
 }
 

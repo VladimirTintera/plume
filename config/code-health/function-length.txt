@@ -34,7 +34,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchBa
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchBar.kt SearchResults 255
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchScreen.kt ChatSearchScreen 250
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CollapsedChatList.kt CollapsedChatList 124
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt CreateChatScreen 143
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt CreateChatScreen 128
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/DraftsSheet.kt DraftsSheet 120
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearchFilters.kt MessageSearchFilters 120
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityScreen.kt CommunityScreen 166
@@ -85,7 +85,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatAction
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt ChatProfileScreen 347
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt ProfileInfo 223
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt TabContent 136
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt EditChatScreen 408
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt EditChatScreen 399
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditContactSheet.kt EditContactSheet 101
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EmojiPhotoSheet.kt EmojiPhotoSheet 139
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt InviteLinksScreen 187
@@ -100,7 +100,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChangePho
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolderEditScreen.kt ChatFolderEditScreen 207
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolderEditScreen.kt FolderLinkSheet 111
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFoldersScreen.kt ChatFoldersScreen 152
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/EditProfileScreen.kt EditProfileScreen 179
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/EditProfileScreen.kt EditProfileScreen 170
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/HelpGroup.kt HelpGroup 133
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/MyQrCodeSheet.kt MyQrCodeSheet 172
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NotificationSettings.kt NotificationSettings 135
@@ -119,7 +119,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScr
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt StoryContent 118
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt StoryHeader 169
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryAlbumsSheet.kt StoryAlbumsSheet 109
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryComposerScreen.kt StoryComposerScreen 241
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryComposerScreen.kt StoryComposerScreen 231
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryReplyBar.kt StoryReplyBar 113
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppBridge.kt parseWebAppEvent 134
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppScreen.kt WebAppScreen 251

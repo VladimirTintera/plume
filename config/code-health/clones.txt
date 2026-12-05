@@ -7,7 +7,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ContextClickable.kt
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthViewModel.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AddBotToGroup.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forward/ReplyElsewhereScreen.kt 212
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/NewContactScreen.kt 260
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/NewChatScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/AddMembersScreen.kt 242
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesViewModel.kt 392
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/BotCommandsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/HashtagSuggestionsPanel.kt 202
@@ -26,7 +25,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/GifPi
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/HashtagSuggestionsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MentionSuggestionsPanel.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/HashtagSuggestionsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ShortcutSuggestionsPanel.kt 202
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MentionSuggestionsPanel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ShortcutSuggestionsPanel.kt 244
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/RecordingBar.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/RecordingBar.kt 256
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt 200
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesSettings.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StorageSettings.kt 214
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/AccountChoiceSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/QuickReactionSettings.kt 202

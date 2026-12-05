@@ -1,8 +1,8 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.ui.FormColumn
 import eu.tintera.plume.core.ui.EditablePhoto
 import eu.tintera.plume.core.ui.SnackbarMessage
-import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ui.highlightAnchor
 import eu.tintera.plume.features.profile.MainTabRow
 import eu.tintera.plume.features.profile.EmojiPhotoSheet
@@ -28,17 +28,13 @@ import eu.tintera.plume.resources.profile_photos_open
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -171,16 +167,7 @@ fun EditProfileScreen(
                 return@Scaffold
             }
 
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .imePadding()
-                    .verticalScroll(rememberRestoringScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            FormColumn(padding, horizontalAlignment = Alignment.CenterHorizontally) {
                 EditablePhoto(
                     busy = viewModel.photoBusy,
                     avatarSize = AVATAR_SIZE,

@@ -196,6 +196,11 @@ Komponenty nad Material 3 pro `:client:shared`.
 - `TitledGroup` — **Blok řádků s nadpisem** ([GroupTitle] nad [GroupedColumn]).
 - `Modifier.groupRowBackground` — Podklad a ořez řádku bloku tam, kde ho nekreslí [GroupedColumn]: lazy seznam formuláře, ve kterém rozestupy dává seznam a tvar podle pozice volající ([groupItemShape]).
 
+### FormScreen.kt
+
+- `FormColumn` — Obsah formuláře pod lištou `Scaffold`u ([padding]): posouvá se, uhne klávesnici, pole jsou od sebe 16 dp. Fotka nahoře se zarovnává na střed ([horizontalAlignment]).
+- `FormTopBar` — Lišta formuláře, který něco zakládá nebo posílá (nová skupina nebo kanál, nový kontakt, příběh): [title], šipka zpět a hlavní akce [saveLabel]. Během akce ([busy]) je šipka zamčená a místo tlačítka je indikátor čekání.
+
 ### FullScreenDialog.kt
 
 - `FullScreenDialog` — Dialog přes celé okno i pod systémové lišty, na tmavém pozadí (prohlížeč ukázek mini aplikace). Obsah si insety bere sám (`safeDrawing`). Společné `DialogProperties` to neumí: Android na to má `decorFitsSystemWindows`, iOS…

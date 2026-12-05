@@ -1,8 +1,8 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.FormTopBar
+import eu.tintera.plume.core.ui.FormColumn
 import eu.tintera.plume.core.ui.SnackbarMessage
-import eu.tintera.plume.core.ui.BackButton
-import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -12,7 +12,6 @@ import eu.tintera.plume.features.profile.EmojiPhotoPreview
 import eu.tintera.plume.features.profile.EmojiPhotoSheet
 import eu.tintera.plume.resources.mood_24dp
 import eu.tintera.plume.resources.emoji_photo_open
-import eu.tintera.plume.core.ui.SaveActionButton
 import eu.tintera.plume.core.ui.FormTextField
 import androidx.compose.material3.ButtonDefaults
 import eu.tintera.plume.resources.add_members_refused_invite
@@ -27,11 +26,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
@@ -42,7 +39,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,8 +86,6 @@ import eu.tintera.plume.resources.photo_camera_24dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
-import eu.tintera.plume.core.adaptive.WindowControlsSpace
 
 /**
  * Druhý krok založení skupiny (první je výběr členů) a jediný krok založení kanálu: fotka,
@@ -156,32 +150,17 @@ fun CreateChatScreen(
             modifier = modifier,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
-                TopAppBar(
-                    title = { Text(stringResource(if (channel) Res.string.new_chat_new_channel else Res.string.new_chat_new_group)) },
-                    navigationIcon = {
-                        WindowControlsSpace {
-                            BackButton(onClick = onBack, enabled = !viewModel.creating)
-                        }
-                    },
-                    actions = {
-                        SaveActionButton(onClick = viewModel::create, enabled = viewModel.canCreate, busy = viewModel.creating) {
-                            Text(stringResource(Res.string.create_chat_create))
-                        }
-                        WindowControlsEndSpace()
-                    },
+                FormTopBar(
+                    title = stringResource(if (channel) Res.string.new_chat_new_channel else Res.string.new_chat_new_group),
+                    onBack = onBack,
+                    saveLabel = stringResource(Res.string.create_chat_create),
+                    canSave = viewModel.canCreate,
+                    busy = viewModel.creating,
+                    onSave = viewModel::create,
                 )
             },
         ) { padding ->
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .imePadding()
-                    .verticalScroll(rememberRestoringScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            FormColumn(padding, horizontalAlignment = Alignment.CenterHorizontally) {
                 PhotoSlot(
                     path = viewModel.photo?.preview,
                     emoji = viewModel.emojiPhoto,
