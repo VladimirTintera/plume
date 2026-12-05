@@ -1,23 +1,19 @@
 package eu.tintera.plume.features.settings
 
-import eu.tintera.plume.core.ui.ReorderSheetMaxHeight
-import eu.tintera.plume.core.ui.reorderItems
+import eu.tintera.plume.core.ui.ReorderSheetList
 import eu.tintera.plume.core.ui.ReorderSheetHeader
 import eu.tintera.plume.core.ui.rememberLocalReorder
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LoadingIndicator
@@ -32,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.profileAudioMoves
 import eu.tintera.plume.core.telegram.userMessage
-import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.rememberAttachmentPicker
 import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.resources.drag_indicator_24dp
@@ -304,20 +299,8 @@ private fun ProfileMusicReorderSheet(
                 title = stringResource(Res.string.profile_music_reorder_title),
                 onDone = { onDone(reorder.order.map { it.fileId }) },
             )
-            LazyColumn(
-                state = reorder.listState,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-                modifier = Modifier.fillMaxWidth().heightIn(max = ReorderSheetMaxHeight),
-            ) {
-                reorderItems(
-                    items = reorder.order,
-                    key = { it.fileId },
-                    dragState = reorder.drag,
-                    onMove = reorder::move,
-                    title = { it.title.ifBlank { it.fileName } },
-                    animate = false,
-                ) { Icon(painterResource(Res.drawable.music_note_24dp), contentDescription = null) }
+            ReorderSheetList(reorder, title = { it.title.ifBlank { it.fileName } }) {
+                Icon(painterResource(Res.drawable.music_note_24dp), contentDescription = null)
             }
         }
     }

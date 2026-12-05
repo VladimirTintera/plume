@@ -1,7 +1,6 @@
 package eu.tintera.plume.features.stories
 
-import eu.tintera.plume.core.ui.ReorderSheetMaxHeight
-import eu.tintera.plume.core.ui.reorderItems
+import eu.tintera.plume.core.ui.ReorderSheetList
 import eu.tintera.plume.core.ui.ReorderSheetHeader
 import eu.tintera.plume.core.ui.rememberLocalReorder
 import eu.tintera.plume.core.ui.BackButton
@@ -21,11 +20,6 @@ import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.resources.story_albums_reorder
 import eu.tintera.plume.resources.folder_24dp
 import eu.tintera.plume.resources.drag_indicator_24dp
-import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Arrangement
 import eu.tintera.plume.core.ui.resolve
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -271,21 +265,7 @@ private fun AlbumReorder(albums: List<StoryAlbum>, onDone: (List<Int>) -> Unit) 
             title = stringResource(Res.string.story_albums_reorder),
             onDone = { onDone(reorder.order.map { it.id }) },
         )
-        LazyColumn(
-            state = reorder.listState,
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-            modifier = Modifier.fillMaxWidth().heightIn(max = ReorderSheetMaxHeight),
-        ) {
-            reorderItems(
-                items = reorder.order,
-                key = { it.id },
-                dragState = reorder.drag,
-                onMove = reorder::move,
-                title = { it.name },
-                animate = false,
-            ) { Icon(painterResource(Res.drawable.folder_24dp), contentDescription = null) }
-        }
+        ReorderSheetList(reorder, title = { it.name }) { Icon(painterResource(Res.drawable.folder_24dp), contentDescription = null) }
     }
 }
 
@@ -310,20 +290,8 @@ private fun AlbumStoriesReorder(
         when {
             stories == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
             stories.isEmpty() -> GroupEmptyRow(stringResource(Res.string.profile_story_album_empty), Modifier.padding(16.dp))
-            else -> LazyColumn(
-                state = reorder.listState,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-                modifier = Modifier.fillMaxWidth().heightIn(max = ReorderSheetMaxHeight),
-            ) {
-                reorderItems(
-                    items = reorder.order,
-                    key = { it.storyId },
-                    dragState = reorder.drag,
-                    onMove = reorder::move,
-                    title = { it.caption.ifBlank { it.postedAt.asRelativeTime() } },
-                    animate = false,
-                ) { story -> StoryThumbnail(story) }
+            else -> ReorderSheetList(reorder, title = { it.caption.ifBlank { it.postedAt.asRelativeTime() } }) { story ->
+                StoryThumbnail(story)
             }
         }
     }
