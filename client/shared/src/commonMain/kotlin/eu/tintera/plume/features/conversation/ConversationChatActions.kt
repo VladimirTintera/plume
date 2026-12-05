@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import org.jetbrains.compose.resources.StringResource
 import eu.tintera.plume.core.telegram.BusinessBotBar
 import eu.tintera.plume.resources.business_bot_failed
 import co.touchlab.kermit.Logger
@@ -252,39 +253,42 @@ internal class ConversationChatActions(
     }
 
     /** Pruh proti spamu: přidat protějšek do kontaktů. Pruh pak zmizí sám (update od serveru). */
-    fun addSpamBarContact() {
-        scope.launch {
-            chatRepository.addToContacts(chatId)
-                .onSuccess { state.update { it.copy(notice = UiText(Res.string.spam_bar_contact_added)) } }
-                .onFailure { failure ->
-                    logger.w(failure) { "Přidání do kontaktů z chatu $chatId selhalo." }
-                    state.update { it.copy(error = failure.userMessage(Res.string.spam_bar_failed)) }
-                }
-        }
-    }
+    fun addSpamBarContact() = barAction(
+        done = Res.string.spam_bar_contact_added,
+        logFailure = { logger.w(it) { "Přidání do kontaktů z chatu $chatId selhalo." } },
+    ) { chatRepository.addToContacts(chatId) }
 
     /** „Vrátit mezi chaty" z pruhu u chatu, který server archivoval sám. */
-    fun unarchiveFromSpamBar() {
-        scope.launch {
-            chatRepository.unarchiveFromSpamBar(chatId)
-                .onSuccess {
-                    state.update { it.copy(notice = UiText(Res.string.chats_unarchived)) }
-                    _unarchived.value = true
-                }
-                .onFailure { failure ->
-                    logger.w(failure) { "Vrácení chatu $chatId z archivu selhalo." }
-                    state.update { it.copy(error = failure.userMessage(Res.string.spam_bar_failed)) }
-                }
-        }
-    }
+    fun unarchiveFromSpamBar() = barAction(
+        done = Res.string.chats_unarchived,
+        logFailure = { logger.w(it) { "Vrácení chatu $chatId z archivu selhalo." } },
+        onDone = { _unarchived.value = true },
+    ) { chatRepository.unarchiveFromSpamBar(chatId) }
 
     /** Nasdílí vlastní číslo protějšku (pruh [SharePhoneBar], po potvrzení dialogem). */
-    fun sharePhoneNumber() {
+    fun sharePhoneNumber() = barAction(
+        done = Res.string.chat_bar_phone_shared,
+        logFailure = { logger.w(it) { "Nasdílení čísla v chatu $chatId selhalo." } },
+    ) { chatRepository.sharePhoneNumber(chatId) }
+
+    /**
+     * Akce z pruhu nad konverzací (kontakt, archiv, číslo): po úspěchu hláška [done] a [onDone],
+     * nezdar dostane [logFailure] a uživatel obecnou hlášku pruhu.
+     */
+    private fun barAction(
+        done: StringResource,
+        logFailure: (Throwable) -> Unit,
+        onDone: () -> Unit = {},
+        action: suspend () -> Result<*>,
+    ) {
         scope.launch {
-            chatRepository.sharePhoneNumber(chatId)
-                .onSuccess { state.update { it.copy(notice = UiText(Res.string.chat_bar_phone_shared)) } }
+            action()
+                .onSuccess {
+                    state.update { it.copy(notice = UiText(done)) }
+                    onDone()
+                }
                 .onFailure { failure ->
-                    logger.w(failure) { "Nasdílení čísla v chatu $chatId selhalo." }
+                    logFailure(failure)
                     state.update { it.copy(error = failure.userMessage(Res.string.spam_bar_failed)) }
                 }
         }
