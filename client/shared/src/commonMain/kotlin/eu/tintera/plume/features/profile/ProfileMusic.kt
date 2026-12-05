@@ -1,16 +1,11 @@
 package eu.tintera.plume.features.profile
 
 import eu.tintera.plume.core.accounts.LocalAccount
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -29,10 +24,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,16 +33,11 @@ import eu.tintera.plume.core.audio.VoiceKey
 import eu.tintera.plume.core.audio.VoicePlayback
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
-import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.groupItemShape
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.close_24dp
-import eu.tintera.plume.resources.music_note_24dp
-import eu.tintera.plume.resources.pause_24dp
-import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.resources.profile_music
 import eu.tintera.plume.resources.profile_music_remove
 import eu.tintera.plume.resources.profile_music_show_all
@@ -119,47 +107,14 @@ private fun ProfileAudioRow(
     onRemove: (() -> Unit)?,
 ) {
     val playing = playback?.playing == true
-    val time = when {
-        playback != null && playback.durationMs > 0 ->
-            "${formatDuration((playback.positionMs / 1000).toInt())} / ${formatDuration((playback.durationMs / 1000).toInt())}"
-        audio.durationSeconds > 0 -> formatDuration(audio.durationSeconds)
-        else -> null
-    }
+    val time = trackTime(audio, playback)
     val meta = listOfNotNull(audio.performer?.ifBlank { null }, time).joinToString(" · ")
     val actionLabel = stringResource(if (playing) Res.string.profile_shared_music_pause else Res.string.profile_shared_music_play)
     ListItem(
         supportingContent = meta.takeIf { it.isNotEmpty() }?.let {
             { Text(it, style = LocalTextStyle.current.tabularNumbers(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         },
-        leadingContent = {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(COVER_SIZE)
-                    .clip(RoundedCornerShape(COVER_CORNER))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                audio.coverFileId?.let { cover ->
-                    RemoteImage(fileId = cover, modifier = Modifier.fillMaxSize())
-                    // Tlačítko musí být vidět i na světlém obalu.
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = COVER_SCRIM_ALPHA)))
-                }
-                when {
-                    playback?.loading == true && !playing -> CircularWavyProgressIndicator(Modifier.size(24.dp))
-                    else -> Icon(
-                        painterResource(
-                            when {
-                                playing -> Res.drawable.pause_24dp
-                                playback != null || audio.coverFileId != null -> Res.drawable.play_arrow_24dp
-                                else -> Res.drawable.music_note_24dp
-                            },
-                        ),
-                        contentDescription = null,
-                        tint = if (audio.coverFileId != null) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-            }
-        },
+        leadingContent = { TrackCover(audio, playback) },
         trailingContent = onRemove?.let { remove ->
             {
                 IconButton(onClick = remove, shapes = IconButtonDefaults.shapes()) {
@@ -175,6 +130,3 @@ private fun ProfileAudioRow(
 /** Kolik skladeb profil ukáže, než se rozbalí. */
 private const val COLLAPSED_ROWS = 3
 
-private val COVER_SIZE = 44.dp
-private val COVER_CORNER = 8.dp
-private const val COVER_SCRIM_ALPHA = 0.35f

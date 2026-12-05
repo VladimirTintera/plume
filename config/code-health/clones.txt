@@ -52,8 +52,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/Discussion
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/EditProfileViewModel.kt 294
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt 210
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ProfileGifts.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ProfileStories.kt 288
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ProfileMusic.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/SharedMediaTabs.kt 336
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/SharedMediaTabs.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/SharedMediaTabs.kt 340
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFoldersScreen.kt 254
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/proxy/ProxySettingsScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/TextShortcutsScreen.kt 268
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/AccountPrivacyScreen.kt 272

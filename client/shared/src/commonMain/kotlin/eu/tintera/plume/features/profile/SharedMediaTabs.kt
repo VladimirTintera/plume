@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalTextStyle
 import eu.tintera.plume.resources.profile_shared_music_play
 import eu.tintera.plume.resources.profile_shared_music_pause
-import eu.tintera.plume.resources.music_note_24dp
 import eu.tintera.plume.resources.pause_24dp
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.ui.model.formatDuration
@@ -497,6 +496,35 @@ internal fun RelatedChatsList(
     }
 }
 
+/**
+ * Seznam záložky sdílených médií (soubory, hudba, hlasovky, odkazy): řádky v bloku pod sebou,
+ * dočítání u konce a čekání dole. [select] vybere ze zprávy, co řádek kreslí (zpráva bez toho
+ * se přeskočí), [row] dostane modifikátor s animací umístění a tvarem bloku.
+ */
+@Composable
+private fun <T : Any> SharedMessageRows(
+    messages: List<ChatMessage>,
+    loading: Boolean,
+    contentPadding: PaddingValues,
+    onLoadMore: () -> Unit,
+    modifier: Modifier,
+    select: (ChatMessage) -> T?,
+    row: @Composable (message: ChatMessage, content: T, modifier: Modifier) -> Unit,
+) {
+    LazyColumn(
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
+            LoadMoreAtEnd(index, messages.size, onLoadMore)
+            val content = select(message) ?: return@itemsIndexed
+            row(message, content, Modifier.animateItem().clip(groupItemShape(index, messages.size)))
+        }
+        if (loading) item { TabLoading() }
+    }
+}
+
 @Composable
 internal fun SharedFilesList(
     messages: List<ChatMessage>,
@@ -507,23 +535,14 @@ internal fun SharedFilesList(
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
-            LoadMoreAtEnd(index, messages.size, onLoadMore)
-            val document = message.media as? MessageMedia.Document ?: return@itemsIndexed
-            FileRow(
-                message = message,
-                document = document,
-                progress = downloads[document.fileId],
-                onOpen = { onOpen(message.id) },
-                modifier = Modifier.animateItem().clip(groupItemShape(index, messages.size)),
-            )
-        }
-        if (loading) item { TabLoading() }
+    SharedMessageRows(messages, loading, contentPadding, onLoadMore, modifier, select = { it.media as? MessageMedia.Document }) { message, document, rowModifier ->
+        FileRow(
+            message = message,
+            document = document,
+            progress = downloads[document.fileId],
+            onOpen = { onOpen(message.id) },
+            modifier = rowModifier,
+        )
     }
 }
 
@@ -543,24 +562,15 @@ internal fun SharedMusicList(
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
-            LoadMoreAtEnd(index, messages.size, onLoadMore)
-            val audio = message.media as? MessageMedia.Audio ?: return@itemsIndexed
-            val current = playback?.takeIf { it.key == VoiceKey(LocalAccount.current.slot, chatId, message.id) }
-            MusicRow(
-                message = message,
-                audio = audio,
-                playback = current,
-                onToggle = { onToggle(message.id) },
-                modifier = Modifier.animateItem().clip(groupItemShape(index, messages.size)),
-            )
-        }
-        if (loading) item { TabLoading() }
+    SharedMessageRows(messages, loading, contentPadding, onLoadMore, modifier, select = { it.media as? MessageMedia.Audio }) { message, audio, rowModifier ->
+        val current = playback?.takeIf { it.key == VoiceKey(LocalAccount.current.slot, chatId, message.id) }
+        MusicRow(
+            message = message,
+            audio = audio,
+            playback = current,
+            onToggle = { onToggle(message.id) },
+            modifier = rowModifier,
+        )
     }
 }
 
@@ -579,23 +589,14 @@ internal fun SharedVoiceList(
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
-            LoadMoreAtEnd(index, messages.size, onLoadMore)
-            val voice = message.media as? MessageMedia.VoiceNote ?: return@itemsIndexed
-            VoiceRow(
-                message = message,
-                voice = voice,
-                playback = playback?.takeIf { it.key == VoiceKey(LocalAccount.current.slot, chatId, message.id) },
-                onToggle = { onToggle(message.id) },
-                modifier = Modifier.animateItem().clip(groupItemShape(index, messages.size)),
-            )
-        }
-        if (loading) item { TabLoading() }
+    SharedMessageRows(messages, loading, contentPadding, onLoadMore, modifier, select = { it.media as? MessageMedia.VoiceNote }) { message, voice, rowModifier ->
+        VoiceRow(
+            message = message,
+            voice = voice,
+            playback = playback?.takeIf { it.key == VoiceKey(LocalAccount.current.slot, chatId, message.id) },
+            onToggle = { onToggle(message.id) },
+            modifier = rowModifier,
+        )
     }
 }
 
@@ -653,13 +654,7 @@ private fun MusicRow(
     modifier: Modifier = Modifier,
 ) {
     val playing = playback?.playing == true
-    val time = when {
-        playback != null && playback.durationMs > 0 ->
-            "${formatDuration((playback.positionMs / 1000).toInt())} / ${formatDuration((playback.durationMs / 1000).toInt())}"
-        // Délku server znát nemusí (Bot API ji u souboru bez metadat pošle jako nulu).
-        audio.durationSeconds > 0 -> formatDuration(audio.durationSeconds)
-        else -> null
-    }
+    val time = trackTime(audio, playback)
     val meta = listOfNotNull(audio.performer?.ifBlank { null }, time, message.timestamp.asDayLabel())
         .joinToString(" · ")
     val actionLabel = stringResource(if (playing) Res.string.profile_shared_music_pause else Res.string.profile_shared_music_play)
@@ -667,35 +662,7 @@ private fun MusicRow(
         supportingContent = {
             Text(meta, style = LocalTextStyle.current.tabularNumbers(), maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
-        leadingContent = {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(FILE_ICON_SIZE)
-                    .clip(RoundedCornerShape(FILE_ICON_CORNER))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                audio.coverFileId?.let { cover ->
-                    RemoteImage(fileId = cover, modifier = Modifier.fillMaxSize())
-                    // Tlačítko musí být vidět i na světlém obalu.
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = COVER_SCRIM_ALPHA)))
-                }
-                when {
-                    playback?.loading == true && !playing -> CircularWavyProgressIndicator(Modifier.size(24.dp))
-                    else -> Icon(
-                        painterResource(
-                            when {
-                                playing -> Res.drawable.pause_24dp
-                                playback != null || audio.coverFileId != null -> Res.drawable.play_arrow_24dp
-                                else -> Res.drawable.music_note_24dp
-                            },
-                        ),
-                        contentDescription = null,
-                        tint = if (audio.coverFileId != null) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-            }
-        },
+        leadingContent = { TrackCover(audio, playback) },
         colors = rowColors(),
         modifier = modifier.clickable(onClickLabel = actionLabel, onClick = onToggle),
     ) {
@@ -754,22 +721,13 @@ internal fun SharedLinksList(
     onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
-        modifier = modifier.fillMaxSize(),
-    ) {
-        itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
-            LoadMoreAtEnd(index, messages.size, onLoadMore)
-            val url = message.sharedUrl() ?: return@itemsIndexed
-            SharedLinkRow(
-                message = message,
-                url = url,
-                onOpen = { onOpen(url) },
-                modifier = Modifier.animateItem().clip(groupItemShape(index, messages.size)),
-            )
-        }
-        if (loading) item { TabLoading() }
+    SharedMessageRows(messages, loading, contentPadding, onLoadMore, modifier, select = { it.sharedUrl() }) { message, url, rowModifier ->
+        SharedLinkRow(
+            message = message,
+            url = url,
+            onOpen = { onOpen(url) },
+            modifier = rowModifier,
+        )
     }
 }
 
@@ -1146,7 +1104,6 @@ private val FILE_ICON_SIZE = 44.dp
 private val FILE_ICON_CORNER = 8.dp
 
 /** Ztmavení obalu pod tlačítkem přehrání. */
-private const val COVER_SCRIM_ALPHA = 0.35f
 private val MEMBER_AVATAR_SIZE = 40.dp
 private const val MEMBERS_LOADING_KEY = "members-loading"
 private val ROLE_ICON_SIZE = 14.dp
