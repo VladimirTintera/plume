@@ -4,7 +4,7 @@ client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlSearchHistor
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ContextClickable.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ContextClickable.kt 256
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AddBotToGroup.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forward/ReplyElsewhereScreen.kt 212
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesViewModel.kt 392
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChecklistComposer.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt 320
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ChecklistComposer.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposerViewModel.kt 320
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationAttachments.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatViewModel.kt 358
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationLinks.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/links/ExternalLinkViewModel.kt 252
 client/shared/src/iosMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.ios.kt client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/ui/EmbeddedMediaPicker.jvm.kt 248
