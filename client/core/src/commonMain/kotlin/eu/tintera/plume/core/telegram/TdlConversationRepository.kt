@@ -1779,7 +1779,6 @@ class TdlConversationRepository(
         formats: List<FormatSpan>,
     ): Result<List<ChatMessage>> {
         require(attachments.isNotEmpty()) { "Není co poslat." }
-        val isGroup = isGroup(chatId)
         // Entity popisku se dohledávají jako u textu — jinak by odkaz v popisku odešel jako mrtvý text.
         val formattedCaption = caption.takeIf { it.isNotBlank() }
             ?.let { FormattedText(text = it, entities = detectEntities(it, mentions, formats)) }
@@ -1787,28 +1786,7 @@ class TdlConversationRepository(
             attachment.toInputContent(caption = formattedCaption.takeIf { index == 0 })
         }
 
-        if (contents.size == 1) {
-            return client.sendMessage(
-                chatId = chatId,
-                topicId = topic,
-                replyTo = replyInput(chatId, replyToMessageId, quote),
-                options = options.toTdl(),
-                replyMarkup = null,
-                inputMessageContent = contents.single(),
-            )
-                .toResult()
-                .map { listOf(it.toChatMessage(isGroup)) }
-        }
-
-        return client.sendMessageAlbum(
-            chatId = chatId,
-            topicId = topic,
-            replyTo = replyInput(chatId, replyToMessageId, quote),
-            options = options.toTdl(),
-            inputMessageContents = contents.toTypedArray(),
-        )
-            .toResult()
-            .map { sent -> sent.messages.filterNotNull().map { it.toChatMessage(isGroup) } }
+        return sendContents(chatId, contents, replyToMessageId, quote, options)
     }
 
     override suspend fun recentFiles(query: String): Result<List<RecentFile>> =
@@ -1835,7 +1813,6 @@ class TdlConversationRepository(
         options: SendOptions,
     ): Result<List<ChatMessage>> {
         require(fileIds.isNotEmpty()) { "Není co poslat." }
-        val isGroup = isGroup(chatId)
         val contents = fileIds.map { id ->
             InputMessageDocument(
                 // Soubor zůstane souborem, jako při prvním odeslání (`disableContentTypeDetection`).
@@ -1843,11 +1820,27 @@ class TdlConversationRepository(
                 caption = null,
             )
         }
+        return sendContents(chatId, contents, replyToMessageId, quote, options)
+    }
+
+    /**
+     * Obsahy jako jedna zpráva, nebo víc najednou jako album (`sendMessageAlbum`); vrací odeslané
+     * zprávy (s dočasnými id, potvrzení přijde updatem).
+     */
+    private suspend fun sendContents(
+        chatId: Long,
+        contents: List<InputMessageContent>,
+        replyToMessageId: Long?,
+        quote: ReplyQuote?,
+        options: SendOptions,
+    ): Result<List<ChatMessage>> {
+        val isGroup = isGroup(chatId)
+        val replyTo = replyInput(chatId, replyToMessageId, quote)
         if (contents.size == 1) {
             return client.sendMessage(
                 chatId = chatId,
                 topicId = topic,
-                replyTo = replyInput(chatId, replyToMessageId, quote),
+                replyTo = replyTo,
                 options = options.toTdl(),
                 replyMarkup = null,
                 inputMessageContent = contents.single(),
@@ -1856,7 +1849,7 @@ class TdlConversationRepository(
         return client.sendMessageAlbum(
             chatId = chatId,
             topicId = topic,
-            replyTo = replyInput(chatId, replyToMessageId, quote),
+            replyTo = replyTo,
             options = options.toTdl(),
             inputMessageContents = contents.toTypedArray(),
         ).toResult().map { sent -> sent.messages.filterNotNull().map { it.toChatMessage(isGroup) } }
@@ -3295,10 +3288,9 @@ class TdlConversationRepository(
         client.clickVideoMessageAdvertisement(advertisementUniqueId = uniqueId).toResult().map { }
 
     override suspend fun reportVideoAd(uniqueId: Long, optionId: ReportOptionId?): Result<ReportStep> =
-        client.reportVideoMessageAdvertisement(advertisementUniqueId = uniqueId, optionId = optionId?.bytes ?: ByteArray(0))
+        client.reportVideoMessageAdvertisement(advertisementUniqueId = uniqueId, optionId = optionId.tdlBytes)
             .toResult()
-            .onFailure { logger.w(it) { "Nahlášení reklamy ve videu $uniqueId selhalo." } }
-            .map { it.toReportStep() }
+            .toReportStep { logger.w(it) { "Nahlášení reklamy ve videu $uniqueId selhalo." } }
 
     override suspend fun reportSponsoredClick(
         chatId: Long,
@@ -3344,10 +3336,9 @@ class TdlConversationRepository(
             }
 
     override suspend fun reportSponsored(chatId: Long, messageId: Long, optionId: ReportOptionId?): Result<ReportStep> =
-        client.reportChatSponsoredMessage(chatId = chatId, messageId = messageId, optionId = optionId?.bytes ?: ByteArray(0))
+        client.reportChatSponsoredMessage(chatId = chatId, messageId = messageId, optionId = optionId.tdlBytes)
             .toResult()
-            .onFailure { logger.w(it) { "Nahlášení sponzorované zprávy $messageId selhalo." } }
-            .map { it.toReportStep() }
+            .toReportStep { logger.w(it) { "Nahlášení sponzorované zprávy $messageId selhalo." } }
 
     override fun stoppedPendingMessages(chatId: Long): Flow<Long> =
         holder.updates { stopMessageDraftUpdates }
