@@ -90,6 +90,18 @@ instanci a volá je přes jednořádkové pomocníky se stejnými jmény (`toCha
 `resolveSender`…), takže kód nad nimi se nezměnil. Nová větev převodu patří do převodu, nový
 dotaz s keší do keší.
 
+Skupiny, které potřebují téma konverzace nebo převod, jsou samostatné třídy, na které repository
+přeposílá jedním řádkem na metodu (`by` nejde — delegát v hlavičce třídy vidí jen parametry
+konstruktoru, ne `converter` ani `readTopic`): **`TdlChatMedia`** (`ChatMediaQueries`: média,
+kalendář, počty po dnech, statistika, místa), **`TdlPinnedMessages`** (`PinActions`)
+a **`TdlMessageReactions`** (`ReactionActions`: reakce, nepřečtené značky a zmínky, informace
+o zprávě). Téma dostanou v konstruktoru, co zná jen repository (`history`, `forumTopic`), jako
+funkci.
+
+- **`caches` a `converter` jsou v těle třídy NAHOŘE, před částmi, které je berou.** Vlastnosti
+  se inicializují v pořadí deklarace a část založená výš by dostala `null` — překladač to
+  nepozná, spadlo by to až za běhu při otevření chatu.
+
 - **Veřejné API pro obrazovku je pořád ViewModel.** Části jsou `internal` a ViewModel na ně
   deleguje jednořádkovými funkcemi; obrazovka o nich neví. Nová logika patří do části, ne do
   ViewModelu; nová část = nový soubor, pole ve ViewModelu a delegace.

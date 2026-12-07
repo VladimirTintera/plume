@@ -9,7 +9,6 @@ import dev.g000sha256.tdl.dto.UpdateChatPermissions
 import dev.g000sha256.tdl.dto.UpdateSupergroup
 import dev.g000sha256.tdl.dto.UpdateBasicGroup
 import dev.g000sha256.tdl.dto.UpdateForumTopicInfo
-import dev.g000sha256.tdl.dto.UpdateMessageIsPinned
 import dev.g000sha256.tdl.dto.UpdateChatMessageAutoDeleteTime
 import dev.g000sha256.tdl.dto.UpdateChatMessageSender
 import dev.g000sha256.tdl.dto.UpdateChatHasScheduledMessages
@@ -24,12 +23,10 @@ import dev.g000sha256.tdl.dto.MessageSuggestProfilePhoto
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.MessageLiveLocation
-import dev.g000sha256.tdl.dto.UnreadReaction
 import dev.g000sha256.tdl.dto.InputMessageReplyTo
 import dev.g000sha256.tdl.dto.MessageRichMessage
 import dev.g000sha256.tdl.dto.RichMessage
 import dev.g000sha256.tdl.dto.MessageContent
-import dev.g000sha256.tdl.dto.MessagePoll
 import dev.g000sha256.tdl.dto.InputMessageChecklist
 import dev.g000sha256.tdl.dto.MessageContact
 import dev.g000sha256.tdl.dto.ChatTypeSecret
@@ -46,12 +43,7 @@ import dev.g000sha256.tdl.dto.Location
 import dev.g000sha256.tdl.dto.Venue
 import dev.g000sha256.tdl.dto.InputPollOption
 import dev.g000sha256.tdl.dto.InputMessagePoll
-import dev.g000sha256.tdl.dto.MessagePhoto
-import dev.g000sha256.tdl.dto.MessageVideo
-import dev.g000sha256.tdl.dto.MessageAnimation
 import dev.g000sha256.tdl.dto.MessageDocument
-import dev.g000sha256.tdl.dto.MessageAudio
-import dev.g000sha256.tdl.dto.MessageVoiceNote
 import dev.g000sha256.tdl.dto.InputMessageContact
 import dev.g000sha256.tdl.dto.Contact
 import dev.g000sha256.tdl.dto.LoginUrlInfoRequestConfirmation
@@ -103,12 +95,6 @@ import dev.g000sha256.tdl.dto.InputVideo
 import dev.g000sha256.tdl.dto.InputVideoNote
 import dev.g000sha256.tdl.dto.InputVoiceNote
 import dev.g000sha256.tdl.dto.Message
-import dev.g000sha256.tdl.dto.MessageInteractionInfo
-import dev.g000sha256.tdl.dto.MessageReadDateMyPrivacyRestricted
-import dev.g000sha256.tdl.dto.MessageReadDateRead
-import dev.g000sha256.tdl.dto.MessageReadDateTooOld
-import dev.g000sha256.tdl.dto.MessageReadDateUnread
-import dev.g000sha256.tdl.dto.MessageReadDateUserPrivacyRestricted
 import dev.g000sha256.tdl.dto.MessageTopicThread
 import dev.g000sha256.tdl.dto.MessageTopic
 import dev.g000sha256.tdl.dto.MessageTopicForum
@@ -126,25 +112,7 @@ import dev.g000sha256.tdl.dto.MessageSenderUser
 import dev.g000sha256.tdl.dto.MessageSourceChatHistory
 import dev.g000sha256.tdl.dto.MessageSourceMessageThreadHistory
 import dev.g000sha256.tdl.dto.MessageThreadInfo
-import dev.g000sha256.tdl.dto.MessageText
-import dev.g000sha256.tdl.dto.MessageDice
-import dev.g000sha256.tdl.dto.MessageAnimatedEmoji
-import dev.g000sha256.tdl.dto.MessageVenue
-import dev.g000sha256.tdl.dto.MessageLocation
-import dev.g000sha256.tdl.dto.MessageVideoNote
-import dev.g000sha256.tdl.dto.MessageSticker
-import dev.g000sha256.tdl.dto.SearchMessagesFilter
 import dev.g000sha256.tdl.dto.SearchMessagesFilterAudio
-import dev.g000sha256.tdl.dto.SearchMessagesFilterDocument
-import dev.g000sha256.tdl.dto.SearchMessagesFilterPhotoAndVideo
-import dev.g000sha256.tdl.dto.SearchMessagesFilterUrl
-import dev.g000sha256.tdl.dto.SearchMessagesFilterVoiceNote
-import dev.g000sha256.tdl.dto.SearchMessagesFilterVideoNote
-import dev.g000sha256.tdl.dto.SearchMessagesFilterAnimation
-import dev.g000sha256.tdl.dto.SearchMessagesFilterPinned
-import dev.g000sha256.tdl.dto.SearchMessagesFilterUnreadMention
-import dev.g000sha256.tdl.dto.SearchMessagesFilterUnreadPollVote
-import dev.g000sha256.tdl.dto.SearchMessagesFilterUnreadReaction
 import dev.g000sha256.tdl.dto.Story
 import dev.g000sha256.tdl.dto.TextEntity
 import dev.g000sha256.tdl.TdlThrowable
@@ -207,6 +175,17 @@ class TdlConversationRepository(
     private val readTopic: MessageTopic? =
         topic ?: savedTopicId?.let { MessageTopicSavedMessages(savedMessagesTopicId = it) }
 
+    /*
+     * Keše a převod MUSÍ být deklarované před částmi, které je berou (`media`, `pinned`,
+     * `reactions`): vlastnosti se inicializují v pořadí deklarace a část výš by dostala `null`.
+     */
+
+    /** Keše odesílatelů, vlastního id, botů, efektů a příběhů — viz [TdlMessageCaches]. */
+    private val caches = TdlMessageCaches(holder)
+
+    /** Převod zpráv z TDLib (a dočtené celé články) — viz [TdlMessageConverter]. */
+    private val converter = TdlMessageConverter(holder, caches)
+
     /**
      * Skok na datum: `getChatMessageByDate` vrací POSLEDNÍ zprávu před okamžikem, ne první po
      * něm. Cíl je proto zpráva hned za ní (historie o jednu novější). Když před okamžikem nic
@@ -245,11 +224,23 @@ class TdlConversationRepository(
         target
     }.onFailure { logger.w(it) { "Zprávu podle data se nepodařilo najít." } }
 
-    /**
-     * Historie po stránkách ([HISTORY_PAGE]) ke starším; počítá se jen id a čas, převod tisíců
-     * zpráv na [ChatMessage] by byl práce zbytečně. Téma Uložených zpráv a vlákno přímých zpráv
-     * mají vlastní historii bez volby „jen lokálně" — tam jde vždycky o server.
-     */
+    /** Média, kalendář, počty po dnech, statistika a místa v chatu — viz [TdlChatMedia]. */
+    private val media = TdlChatMedia(holder, converter, caches, forumTopicId, savedTopicId, directTopicId, readTopic) { chatId, from, limit ->
+        history(chatId = chatId, fromMessageId = from, limit = limit)
+    }
+    override suspend fun visualMedia(chatId: Long, messageId: Long, older: Int, newer: Int): Result<List<ChatMessage>> = media.visualMedia(chatId, messageId, older, newer)
+    override suspend fun visualMediaPosition(chatId: Long, messageId: Long): Result<PhotoPosition?> = media.visualMediaPosition(chatId, messageId)
+    override suspend fun sharedMedia(
+        chatId: Long,
+        kind: SharedMediaKind,
+        fromMessageId: Long,
+        query: String,
+        offset: Int,
+    ): Result<SharedMediaPage> = media.sharedMedia(chatId, kind, fromMessageId, query, offset)
+    override suspend fun sharedMediaPositions(chatId: Long, kind: SharedMediaKind): Result<SharedMediaPositions> = media.sharedMediaPositions(chatId, kind)
+    override suspend fun galleryMedia(offset: String): Result<GalleryPage> = media.galleryMedia(offset)
+    override suspend fun sharedMediaCounts(chatId: Long): Result<SharedMediaCounts> = media.sharedMediaCounts(chatId)
+    override suspend fun mediaCalendar(chatId: Long, fromMessageId: Long, kind: SharedMediaKind): Result<MediaCalendarPage> = media.mediaCalendar(chatId, fromMessageId, kind)
     override suspend fun messageCountsByDay(
         chatId: Long,
         fromMessageId: Long,
@@ -257,133 +248,19 @@ class TdlConversationRepository(
         maxMessages: Int,
         zone: TimeZone,
         includeFrom: Boolean,
-    ): Result<HistoryCounts> = runCatching {
-        var from = fromMessageId
-        // Zpráva, od které se navazuje, je spočtená z předchozího úseku.
-        val seen = HashSet<Long>().apply { if (fromMessageId != 0L && !includeFrom) add(fromMessageId) }
-        val timestamps = mutableListOf<Int>()
-        var oldest: Pair<Long, Int>? = null
-        var newest: Int? = null
-        // Jestli stránka od [fromMessageId] obsahuje i ji samotnou, TDLib neslibuje; přečte se zvlášť.
-        if (includeFrom && fromMessageId != 0L) {
-            val first = client.getMessage(chatId = chatId, messageId = fromMessageId).toResult().getOrThrow()
-            seen += first.id
-            timestamps += first.date
-            oldest = first.id to first.date
-            newest = first.date
-        }
-        var idle = 0
-        var reachedEnd = false
-        while (timestamps.size < maxMessages) {
-            val page: List<Pair<Long, Int>> = if (savedTopicId != null || directTopicId != null) {
-                history(chatId = chatId, fromMessageId = from, limit = HISTORY_PAGE).getOrThrow().map { it.id to it.timestamp }
-            } else {
-                client.getChatHistory(chatId = chatId, fromMessageId = from, offset = 0, limit = HISTORY_PAGE, onlyLocal = onlyLocal)
-                    .toResult().getOrThrow().messages.filterNotNull().map { it.id to it.date }
-            }
-            // Stránka začíná zprávou [from] (nebo za ní) a TDLib smí vrátit méně, než se chtělo
-            // — co už bylo, se nepočítá znovu. Lokální databáze řekne „nic" hned a napořád; ze
-            // serveru se prázdná stránka zkusí ještě jednou, než se vezme jako začátek chatu.
-            val fresh = page.filter { seen.add(it.first) }
-            if (fresh.isEmpty()) {
-                if (onlyLocal || ++idle >= EMPTY_PAGE_ATTEMPTS) {
-                    reachedEnd = true
-                    break
-                }
-                continue
-            }
-            idle = 0
-            timestamps += fresh.map { it.second }
-            if (newest == null) newest = fresh.maxBy { it.first }.second
-            val last = fresh.minBy { it.first }
-            oldest = last
-            from = last.first
-        }
-        HistoryCounts(
-            days = countMessagesByDay(timestamps, zone),
-            oldestMessageId = oldest?.first,
-            oldestTimestamp = oldest?.second,
-            newestTimestamp = newest,
-            reachedEnd = reachedEnd,
-        )
-    }.onFailure { logger.w(it) { "Zprávy po dnech se nepodařilo spočítat." } }
-
-    /**
-     * Týž průchod jako [messageCountsByDay], jen s otiskem zprávy místo času. Jen celý chat —
-     * téma Uložených zpráv a vlákno přímých zpráv statistiku nemají.
-     */
+    ): Result<HistoryCounts> = media.messageCountsByDay(chatId, fromMessageId, onlyLocal, maxMessages, zone, includeFrom)
     override suspend fun messageStats(
         chatId: Long,
         fromMessageId: Long,
         onlyLocal: Boolean,
         maxMessages: Int,
-    ): Result<MessageStatsPage> = runCatching {
-        check(savedTopicId == null && directTopicId == null) { "Statistika jen pro celý chat" }
-        val saved = chatId == myId()
-        val walk = walkHistory(chatId, fromMessageId, onlyLocal, maxMessages) { it.toMessageStat(saved) }
-        MessageStatsPage(messages = walk.items, oldestMessageId = walk.oldestMessageId, reachedEnd = walk.reachedEnd)
-    }.onFailure { logger.w(it) { "Zprávy pro statistiku se nepodařilo projít." } }
-
-    /**
-     * Polohy a místa v chatu: týž průchod historií jako statistika, jen se převedou zprávy
-     * s polohou ([MessageLocation], [MessageVenue], i živá). TDLib na polohy filtr hledání nemá.
-     */
+    ): Result<MessageStatsPage> = media.messageStats(chatId, fromMessageId, onlyLocal, maxMessages)
     override suspend fun chatLocations(
         chatId: Long,
         fromMessageId: Long,
         onlyLocal: Boolean,
         maxMessages: Int,
-    ): Result<ChatLocationsPage> = runCatching {
-        check(savedTopicId == null && directTopicId == null) { "Polohy jen pro celý chat" }
-        val group = isGroup(chatId)
-        val walk = walkHistory(chatId, fromMessageId, onlyLocal, maxMessages) { message ->
-            if (message.content is MessageLocation || message.content is MessageVenue) message.toChatMessage(group) else null
-        }
-        ChatLocationsPage(messages = walk.items, oldestMessageId = walk.oldestMessageId, reachedEnd = walk.reachedEnd)
-    }.onFailure { logger.w(it) { "Polohy v chatu se nepodařilo projít." } }
-
-    /** Co z průchodu historií vzešlo: převedené zprávy, kde se skončilo a jestli je to konec. */
-    private class HistoryWalk<T>(val items: List<T>, val oldestMessageId: Long?, val reachedEnd: Boolean)
-
-    /**
-     * Historie od [fromMessageId] (bez ní) ke starším po stránkách, nejvýš [maxMessages] zpráv;
-     * [map] vybere a převede, co se má vrátit. Jako u počtů po dnech: co už bylo, se nepočítá
-     * znovu; prázdná stránka ze serveru se zkusí ještě jednou, než se vezme jako začátek chatu.
-     */
-    private suspend fun <T : Any> walkHistory(
-        chatId: Long,
-        fromMessageId: Long,
-        onlyLocal: Boolean,
-        maxMessages: Int,
-        map: suspend (Message) -> T?,
-    ): HistoryWalk<T> {
-        var from = fromMessageId
-        val seen = HashSet<Long>().apply { if (fromMessageId != 0L) add(fromMessageId) }
-        val items = mutableListOf<T>()
-        var oldest: Long? = null
-        var walked = 0
-        var idle = 0
-        var reachedEnd = false
-        while (walked < maxMessages) {
-            val page = client.getChatHistory(chatId = chatId, fromMessageId = from, offset = 0, limit = HISTORY_PAGE, onlyLocal = onlyLocal)
-                .toResult().getOrThrow().messages.filterNotNull()
-            val fresh = page.filter { seen.add(it.id) }
-            if (fresh.isEmpty()) {
-                if (onlyLocal || ++idle >= EMPTY_PAGE_ATTEMPTS) {
-                    reachedEnd = true
-                    break
-                }
-                continue
-            }
-            idle = 0
-            walked += fresh.size
-            fresh.forEach { message -> map(message)?.let(items::add) }
-            val last = fresh.minBy { it.id }
-            oldest = last.id
-            from = last.id
-        }
-        return HistoryWalk(items, oldest, reachedEnd)
-    }
+    ): Result<ChatLocationsPage> = media.chatLocations(chatId, fromMessageId, onlyLocal, maxMessages)
 
     override fun inForumTopic(topicId: Int): ConversationRepository =
         TdlConversationRepository(holder = holder, forumTopicId = topicId, savedTopics = savedTopics, directTopics = directTopics)
@@ -429,12 +306,6 @@ class TdlConversationRepository(
 
     private val client: TdlClient get() = holder.client
 
-    /** Keše odesílatelů, vlastního id, botů, efektů a příběhů — viz [TdlMessageCaches]. */
-    private val caches = TdlMessageCaches(holder)
-
-    /** Převod zpráv z TDLib (a dočtené celé články) — viz [TdlMessageConverter]. */
-    private val converter = TdlMessageConverter(holder, caches)
-
     private suspend fun Message.toChatMessage(isGroup: Boolean): ChatMessage = converter.chatMessage(this, isGroup)
 
     private suspend fun isGroup(chatId: Long): Boolean = converter.isGroup(chatId)
@@ -444,12 +315,6 @@ class TdlConversationRepository(
     private suspend fun resolveSender(senderId: Long): SenderInfo? = caches.resolveSender(senderId)
 
     private suspend fun Message.cachedFullArticle(): RichMessage? = converter.cachedFullArticle(this)
-
-    private suspend fun MessageInteractionInfo?.toPostStats(): PostStats? = converter.postStats(this)
-
-    private suspend fun MessageInteractionInfo?.toReactions(): List<MessageReaction> = converter.reactions(this)
-
-    private suspend fun Array<UnreadReaction>.toNewReactions(): List<NewReaction> = converter.newReactions(this)
 
     override suspend fun story(posterChatId: Long, storyId: Int): MessageMedia.Story = caches.story(posterChatId, storyId)
 
@@ -687,213 +552,25 @@ class TdlConversationRepository(
             .filter { it.isSuccess && it.getOrNull()?.schedule == null }
             .map { it.getOrThrow() }
 
-    override fun interactionUpdates(chatId: Long): Flow<MessageInteractions> =
-        holder.updates { messageInteractionInfoUpdates }
-            .filter { it.chatId == chatId }
-            .map { update ->
-                MessageInteractions(
-                    messageId = update.messageId,
-                    reactions = update.interactionInfo.toReactions(),
-                    postStats = update.interactionInfo.toPostStats(),
-                )
-            }
-
-    /**
-     * Každá změna přečte počty znovu z chatu (`getChat` je lokální). Počty chodí čtyřmi updaty —
-     * dva nesou jen počet, dva zprávu i počet — a skládat je by znamenalo držet stav, který TDLib
-     * drží sám. Odběr stojí před prvním čtením (`holder.changes`).
-     */
-    override fun unreadMarks(chatId: Long): Flow<UnreadMarks> =
-        flow {
-            val topicChanged = forumTopicChanged(chatId, forumTopicId)
-            emitAll(holder.changes { it.unreadCounter()?.first == chatId || topicChanged(it) })
-        }
-            .mapNotNull {
-                if (forumTopicId != null) {
-                    return@mapNotNull forumTopic(chatId)?.let { topic ->
-                        UnreadMarks(
-                            mentions = topic.unreadMentionCount,
-                            reactions = topic.unreadReactionCount,
-                            pollVotes = topic.unreadPollVoteCount,
-                        )
-                    }
-                }
-                client.getChat(chatId = chatId).toResult().getOrNull()?.let { chat ->
-                    UnreadMarks(
-                        mentions = chat.unreadMentionCount,
-                        reactions = chat.unreadReactionCount,
-                        pollVotes = chat.unreadPollVoteCount,
-                    )
-                }
-            }
-            .distinctUntilChanged()
-
-    override fun unreadMarkChanges(chatId: Long): Flow<UnreadMarkChange> =
-        merge(
-            holder.updates { messageUnreadReactionsUpdates }
-                .filter { it.chatId == chatId }
-                .map {
-                    UnreadMarkChange(
-                        messageId = it.messageId,
-                        kind = UnreadMarkKind.Reaction,
-                        hasUnread = it.unreadReactions.isNotEmpty(),
-                        reactions = it.unreadReactions.toNewReactions(),
-                    )
-                },
-            holder.updates { messageContainsUnreadPollVotesUpdates }
-                .filter { it.chatId == chatId }
-                .map { UnreadMarkChange(it.messageId, UnreadMarkKind.PollVote, hasUnread = it.containsUnreadPollVotes) },
-        )
-
-    override suspend fun oldestUnreadMark(chatId: Long, kind: UnreadMarkKind): Result<Long?> =
-        client.searchChatMessages(
-            chatId = chatId,
-            topicId = readTopic,
-            query = "",
-            senderId = null,
-            fromMessageId = 0L,
-            offset = 0,
-            // Stovka pokryje každý běžný případ; kdyby jich bylo víc, skočí se na nejstarší z nich
-            // a po jejím přečtení na další.
-            limit = UNREAD_MARKS_PAGE,
-            filter = when (kind) {
-                UnreadMarkKind.Mention -> SearchMessagesFilterUnreadMention()
-                UnreadMarkKind.Reaction -> SearchMessagesFilterUnreadReaction()
-                UnreadMarkKind.PollVote -> SearchMessagesFilterUnreadPollVote()
-            },
-        )
-            .toResult()
-            .map { found -> oldestOf(found.messages.filterNotNull().map { it.id }) }
-
-    override suspend fun unreadMentions(chatId: Long, limit: Int): Result<List<ChatMessage>> {
-        val isGroup = isGroup(chatId)
-        return client.searchChatMessages(
-            chatId = chatId,
-            topicId = readTopic,
-            query = "",
-            senderId = null,
-            fromMessageId = 0L,
-            offset = 0,
-            limit = limit,
-            filter = SearchMessagesFilterUnreadMention(),
-        )
-            .toResult()
-            .map { found -> found.messages.filterNotNull().map { it.toChatMessage(isGroup) } }
-    }
-
-    override suspend fun readAllMarks(chatId: Long, kind: UnreadMarkKind): Result<Unit> =
-        if (directTopicId != null && kind == UnreadMarkKind.Reaction) {
-            client.readAllDirectMessagesChatTopicReactions(chatId = chatId, topicId = directTopicId).toResult().map { }
-        } else if (forumTopicId != null) {
-            when (kind) {
-                UnreadMarkKind.Mention -> client.readAllForumTopicMentions(chatId = chatId, forumTopicId = forumTopicId)
-                UnreadMarkKind.Reaction -> client.readAllForumTopicReactions(chatId = chatId, forumTopicId = forumTopicId)
-                UnreadMarkKind.PollVote -> client.readAllForumTopicPollVotes(chatId = chatId, forumTopicId = forumTopicId)
-            }
-                .toResult()
-                .map { }
-        } else when (kind) {
-            UnreadMarkKind.Mention -> client.readAllChatMentions(chatId = chatId)
-            UnreadMarkKind.Reaction -> client.readAllChatReactions(chatId = chatId)
-            UnreadMarkKind.PollVote -> client.readAllChatPollVotes(chatId = chatId)
-        }
-            .toResult()
-            .map { }
-
+    /** Reakce, nepřečtené značky, zmínky a informace o zprávě — viz [TdlMessageReactions]. */
+    private val reactions = TdlMessageReactions(holder, converter, caches, forumTopicId, savedTopicId, directTopicId, topic, readTopic) { forumTopic(it) }
+    override fun interactionUpdates(chatId: Long): Flow<MessageInteractions> = reactions.interactionUpdates(chatId)
+    override fun unreadMarks(chatId: Long): Flow<UnreadMarks> = reactions.unreadMarks(chatId)
+    override fun unreadMarkChanges(chatId: Long): Flow<UnreadMarkChange> = reactions.unreadMarkChanges(chatId)
+    override suspend fun oldestUnreadMark(chatId: Long, kind: UnreadMarkKind): Result<Long?> = reactions.oldestUnreadMark(chatId, kind)
+    override suspend fun readAllMarks(chatId: Long, kind: UnreadMarkKind): Result<Unit> = reactions.readAllMarks(chatId, kind)
+    override suspend fun unreadMentions(chatId: Long, limit: Int): Result<List<ChatMessage>> = reactions.unreadMentions(chatId, limit)
     override suspend fun setReaction(
         chatId: Long,
         messageId: Long,
         emoji: String,
         add: Boolean,
-    ): Result<Unit> {
-        val type = emoji.toReactionType()
-
-        return if (add) {
-            client.addMessageReaction(
-                chatId = chatId,
-                messageId = messageId,
-                reactionType = type,
-                // `isBig` je ta velká animace přes celou obrazovku. Držíme ji na false —
-                // patří k vědomému gestu, ne ke každému ťuknutí na čip.
-                isBig = false,
-                // Ať se emoji propíše do „naposledy použité" a nabízí se příště nahoře.
-                updateRecentReactions = true,
-            )
-        } else {
-            client.removeMessageReaction(chatId = chatId, messageId = messageId, reactionType = type)
-        }
-            .toResult()
-            .map { }
-    }
-
-    override suspend fun availableReactions(chatId: Long, messageId: Long): Result<ReactionChoices> =
-        client.getMessageAvailableReactions(
-            chatId = chatId,
-            messageId = messageId,
-            // Počet na řádek; TDLib podle toho krátí `topReactions`.
-            rowSize = REACTION_ROW_SIZE,
-        )
-            .toResult()
-            .map { available ->
-                // Reakce vlastním emoji může chtít Premium (`needsPremium`) — bez něj by
-                // ťuknutí skončilo chybou, takže se takové nenabízí. Ptá se jen tehdy, když
-                // nějaká taková v nabídce je; `getMe` je lokální.
-                val all = (available.topReactions + available.recentReactions + available.popularReactions)
-                    .filterNotNull()
-                val isPremium = all.none { it.needsPremium } ||
-                    client.getMe().toResult().getOrNull()?.isPremium == true
-
-                // Pořadí schválně: nejdřív doporučené, pak nedávno použité, pak populární.
-                // Duplicity se odstraní, ale první výskyt si drží pozici.
-                ReactionChoices(
-                    emoji = all.filter { isPremium || !it.needsPremium }
-                        .mapNotNull { it.type.toReactionKey() }
-                        .distinct(),
-                    /*
-                     * Které reakce jsou nedávné, TDLib NEŘEKNE (`ReactionManager::
-                     * get_sorted_available_reactions`): bez Premium nedávné při řazení nepoužije
-                     * vůbec a všechno dá do `topReactions`; s Premium za nedávné rovnou připojí
-                     * všechny ostatní a `popularReactions` nechá prázdné. Neprázdné „nedávné"
-                     * vedle prázdných „populárních" je tedy jediný spolehlivý znak, že seznam
-                     * nedávných existuje a řazení ovlivňuje.
-                     */
-                    hasRecent = available.recentReactions.isNotEmpty() && available.popularReactions.isEmpty(),
-                )
-            }
-
-    override suspend fun clearRecentReactions(): Result<Unit> =
-        client.clearRecentReactions().toResult().map { }
-
-    /**
-     * Příznaky, co se s konkrétní zprávou smí.
-     *
-     * `MessageProperties` je samostatný dotaz — TDLib je do `Message` nedává, protože se mění
-     * v čase (editovat jde jen chvíli po odeslání). Proto se ptáme až při otevření nabídky.
-     *
-     * Ze čtyřiceti příznaků se bere jen to, co nabídka opravdu umí; zbytek (přeposlání, editace,
-     * připnutí, statistiky) přibude s položkami, které je použijí.
-     */
-    override suspend fun messageActions(chatId: Long, messageId: Long): Result<MessageActions> =
-        client.getMessageProperties(chatId = chatId, messageId = messageId)
-            .toResult()
-            .map { properties ->
-                MessageActions(
-                    canReply = properties.canBeReplied,
-                    // `canBeSaved` je ochrana obsahu v kanálu — když je false, nesmí se z něj
-                    // nic vynášet, tedy ani text do schránky.
-                    canCopy = properties.canBeSaved,
-                    canDeleteForSelf = properties.canBeDeletedOnlyForSelf,
-                    canDeleteForAll = properties.canBeDeletedForAllUsers,
-                    canEdit = properties.canBeEdited,
-                    // V tématu Uložených zpráv se nepřipíná, viz [pinnedMessages].
-                    canPin = properties.canBePinned && savedTopicId == null,
-                    canForward = properties.canBeForwarded,
-                    canSave = properties.canBeSaved,
-                    canReport = properties.canReportChat,
-                    canEditMedia = properties.canEditMedia,
-                    canReplyElsewhere = properties.canBeRepliedInAnotherChat,
-                )
-            }
+    ): Result<Unit> = reactions.setReaction(chatId, messageId, emoji, add)
+    override suspend fun availableReactions(chatId: Long, messageId: Long): Result<ReactionChoices> = reactions.availableReactions(chatId, messageId)
+    override suspend fun clearRecentReactions(): Result<Unit> = reactions.clearRecentReactions()
+    override suspend fun reactionDetails(chatId: Long, messageId: Long, reaction: String?): Result<List<ReactionDetail>> = reactions.reactionDetails(chatId, messageId, reaction)
+    override suspend fun messageInfo(chatId: Long, messageId: Long): Result<MessageInfo> = reactions.messageInfo(chatId, messageId)
+    override suspend fun messageActions(chatId: Long, messageId: Long): Result<MessageActions> = reactions.messageActions(chatId, messageId)
 
     /**
      * `quote` jde `null`: jinou citaci chce server jen u `needAnotherReplyQuote`, a taková zpráva
@@ -926,13 +603,6 @@ class TdlConversationRepository(
             .toResult()
             .map { }
 
-    /**
-     * Připnuté zprávy přes vyhledávání s filtrem, ne `getChatPinnedMessage` — to vrací jen nejnovější.
-     *
-     * Vyhledávání stránkuje po stovce; víc než [MAX_PINNED_PAGES] stránek připnutých zpráv v chatu
-     * nebývá a dál se nečte. Právo odepínat se zjistí z první zprávy (`canBePinned`): v chatu je
-     * jedno pro všechny zprávy, takže dotaz na každou by byl zbytečný.
-     */
     override suspend fun searchInChat(
         chatId: Long,
         query: String,
@@ -1033,50 +703,18 @@ class TdlConversationRepository(
         }
     }
 
-    override suspend fun pinnedMessages(chatId: Long): Result<PinnedMessages> {
-        /*
-         * V tématu Uložených zpráv pruh připnutých NENÍ. Připnuté v Uložených patří celému chatu:
-         * server u hledání připnutých téma (`saved_peer_id`) ignoruje a TDLib výsledek nefiltruje,
-         * takže zpráva připnutá v Mých poznámkách vyskočila v pruhu každého tématu. Oficiální
-         * Android klient v tématu Uložených pruh nekreslí ani připnout nedovolí (`ChatActivity`,
-         * `chatMode == MODE_SAVED`). Připnuté jsou vidět v Uložených jako celku.
-         */
-        if (savedTopicId != null) return Result.success(PinnedMessages(messages = emptyList(), canUnpin = false))
-        val isGroup = isGroup(chatId)
-        val found = mutableListOf<Message>()
-        var from = 0L
-        var pages = 0
-
-        do {
-            val page = client.searchChatMessages(
-                chatId = chatId,
-                topicId = readTopic,
-                query = "",
-                senderId = null,
-                fromMessageId = from,
-                offset = 0,
-                limit = PINNED_PAGE_SIZE,
-                filter = SearchMessagesFilterPinned(),
-            ).toResult().getOrElse { return Result.failure(it) }
-
-            found += page.messages.filterNotNull()
-            from = page.nextFromMessageId
-            pages++
-            // Nula = dál už nic není.
-        } while (from != 0L && pages < MAX_PINNED_PAGES)
-
-        val canUnpin = found.firstOrNull()
-            ?.let { client.getMessageProperties(chatId = chatId, messageId = it.id).toResult().getOrNull() }
-            ?.canBePinned == true
-
-        return Result.success(
-            PinnedMessages(
-                // Vyhledávání vrací od nejnovější; pro jistotu se to neodvozuje z pořadí stránek.
-                messages = found.distinctBy { it.id }.sortedByDescending { it.id }.map { it.toChatMessage(isGroup) },
-                canUnpin = canUnpin,
-            ),
-        )
-    }
+    /** Připnuté zprávy — viz [TdlPinnedMessages]. */
+    private val pinned = TdlPinnedMessages(holder, converter, forumTopicId, savedTopicId, directTopicId, readTopic)
+    override suspend fun pinnedMessages(chatId: Long): Result<PinnedMessages> = pinned.pinnedMessages(chatId)
+    override suspend fun unpin(chatId: Long, messageId: Long): Result<Unit> = pinned.unpin(chatId, messageId)
+    override suspend fun unpinAll(chatId: Long): Result<Unit> = pinned.unpinAll(chatId)
+    override suspend fun pin(
+        chatId: Long,
+        messageId: Long,
+        notify: Boolean,
+        onlyForSelf: Boolean,
+    ): Result<Unit> = pinned.pin(chatId, messageId, notify, onlyForSelf)
+    override fun pinnedMessageChanges(chatId: Long): Flow<Unit> = pinned.pinnedMessageChanges(chatId)
 
     override suspend fun forward(
         fromChatId: Long,
@@ -1129,227 +767,6 @@ class TdlConversationRepository(
                 },
             )
         }
-
-    override suspend fun unpin(chatId: Long, messageId: Long): Result<Unit> =
-        client.unpinChatMessage(chatId = chatId, messageId = messageId).toResult().map { }
-
-    override suspend fun unpinAll(chatId: Long): Result<Unit> {
-        // V tématu Uložených zpráv se sem nedojde: pruh připnutých tam není (viz [pinnedMessages]).
-        val result = when {
-            forumTopicId != null -> client.unpinAllForumTopicMessages(chatId = chatId, forumTopicId = forumTopicId)
-            directTopicId != null -> client.unpinAllDirectMessagesChatTopicMessages(chatId = chatId, topicId = directTopicId)
-            else -> client.unpinAllChatMessages(chatId = chatId)
-        }
-        return result.toResult().map { }
-    }
-
-    override suspend fun pin(
-        chatId: Long,
-        messageId: Long,
-        notify: Boolean,
-        onlyForSelf: Boolean,
-    ): Result<Unit> =
-        client.pinChatMessage(
-            chatId = chatId,
-            messageId = messageId,
-            disableNotification = !notify,
-            onlyForSelf = onlyForSelf,
-        ).toResult().map { }
-
-    override fun pinnedMessageChanges(chatId: Long): Flow<Unit> =
-        holder.changes { it is UpdateMessageIsPinned && it.chatId == chatId }
-
-    /**
-     * Fotky a videa přes vyhledávání s filtrem, ne procházením historie — fotek bývá v chatu zlomek
-     * zpráv a `getChatHistory` by kvůli pár snímkům tahal stovky textů.
-     *
-     * Jedno volání vrátí obě strany: záporný `offset` přidá novější zprávy, `limit` zbytek
-     * starších. Zpráva [messageId] je ve výsledku sama, takže `limit` je o jednu větší.
-     */
-    override suspend fun visualMedia(chatId: Long, messageId: Long, older: Int, newer: Int): Result<List<ChatMessage>> {
-        val isGroup = isGroup(chatId)
-        return client.searchChatMessages(
-            chatId = chatId,
-            topicId = null,
-            query = "",
-            senderId = null,
-            fromMessageId = messageId,
-            offset = -newer,
-            limit = older + newer + 1,
-            filter = SearchMessagesFilterPhotoAndVideo(),
-        )
-            .toResult()
-            .map { found ->
-                found.messages
-                    .filterNotNull()
-                    .map { it.toChatMessage(isGroup) }
-                    .filter { message ->
-                        val photo = message.media as? MessageMedia.Photo
-                        val video = message.media as? MessageMedia.Video
-                        (photo != null || video != null) &&
-                            message.selfDestructType == null &&
-                            photo?.isSecret != true &&
-                            video?.isSecret != true
-                    }
-                    .sortedBy { it.id }
-            }
-    }
-
-    /** TDLib počítá od nejnovější; prohlížeč řadí od nejstarší, takže se to obrací. */
-    override suspend fun visualMediaPosition(chatId: Long, messageId: Long): Result<PhotoPosition?> {
-        val filter = SearchMessagesFilterPhotoAndVideo()
-        val fromNewest = client.getChatMessagePosition(chatId = chatId, filter = filter, messageId = messageId)
-            .toResult()
-            .getOrElse { return Result.failure(it) }
-            .count
-        val total = client.getChatMessageCount(chatId = chatId, filter = filter, returnLocal = false)
-            .toResult()
-            .getOrElse { return Result.failure(it) }
-            .count
-        val number = total - fromNewest + 1
-        return Result.success(PhotoPosition(number, total).takeIf { fromNewest > 0 && number in 1..total })
-    }
-
-    /**
-     * Sdílený obsah profilu: hledání s filtrem, ne procházení historie — fotek, souborů
-     * a odkazů bývá zlomek zpráv a `getChatHistory` by kvůli nim tahal stovky textů.
-     *
-     * Mizející a tajná média se vyřazují stejně jako v prohlížeči: obsah, který má zmizet po
-     * zhlédnutí, do trvalého přehledu nepatří.
-     */
-    override suspend fun sharedMedia(
-        chatId: Long,
-        kind: SharedMediaKind,
-        fromMessageId: Long,
-        query: String,
-        offset: Int,
-    ): Result<SharedMediaPage> {
-        val isGroup = isGroup(chatId)
-        return client.searchChatMessages(
-            chatId = chatId,
-            topicId = null,
-            query = query,
-            senderId = null,
-            fromMessageId = fromMessageId,
-            offset = offset,
-            // Limit musí být větší než -offset, jinak by TDLib nevrátil nic staršího.
-            limit = maxOf(SHARED_MEDIA_PAGE, 1 - offset),
-            filter = kind.toFilter(),
-        )
-            .toResult()
-            .map { found ->
-                val messages = found.messages
-                    .filterNotNull()
-                    .map { it.toChatMessage(isGroup) }
-                    // Článek s fotkami a videi patří do Médií taky — TDLib ho hledáním vrací
-                    // a mřížka ho rozbalí na dlaždice (`sharedMediaTiles`).
-                    .filter { kind != SharedMediaKind.Media || it.isLastingVisualMedia || it.hasArticleVisualMedia }
-                    // Mizející kolečko a hlasovka po přehrání zmizí, do trvalého přehledu nepatří.
-                    .filter { (kind != SharedMediaKind.VideoNotes && kind != SharedMediaKind.Voice) || it.selfDestructType == null }
-                // Konec se pozná JEN podle toho, že server nevrátil nic. Počet po filtrování
-                // na to nestačí: stránka samých mizejících fotek vyjde prázdná uprostřed chatu.
-                SharedMediaPage(
-                    messages = messages,
-                    reachedEnd = found.messages.isEmpty(),
-                    nextFromMessageId = found.messages.lastOrNull()?.id ?: 0,
-                )
-            }
-    }
-
-    override suspend fun galleryMedia(offset: String): Result<GalleryPage> =
-        client.searchMessages(
-            chatList = null,
-            query = "",
-            offset = offset,
-            limit = GALLERY_PAGE,
-            filter = SearchMessagesFilterPhotoAndVideo(),
-            chatTypeFilter = null,
-            minDate = 0,
-            maxDate = 0,
-        )
-            .toResult()
-            .map { found ->
-                GalleryPage(
-                    // Jméno odesílatele galerie nepotřebuje, proto bez dotazu, jestli je chat skupina.
-                    items = found.messages.filterNotNull()
-                        .map { GalleryItem(it.chatId, it.toChatMessage(isGroup = false)) }
-                        .filter { it.message.isLastingVisualMedia },
-                    // TDLib vrací prázdný offset na konci.
-                    nextOffset = found.nextOffset.takeIf { it.isNotEmpty() },
-                )
-            }
-            .onFailure { logger.w(it) { "Galerii se nepodařilo načíst." } }
-
-    override suspend fun sharedMediaPositions(chatId: Long, kind: SharedMediaKind): Result<SharedMediaPositions> =
-        client.getChatSparseMessagePositions(
-            chatId = chatId,
-            filter = kind.toFilter(),
-            // Od nejnovější zprávy; pozice jsou počítané od ní.
-            fromMessageId = 0,
-            limit = SPARSE_POSITIONS_LIMIT,
-            savedMessagesTopicId = 0,
-        )
-            .toResult()
-            .map { found ->
-                SharedMediaPositions(
-                    totalCount = found.totalCount,
-                    positions = found.positions
-                        .map { MediaPosition(position = it.position, messageId = it.messageId, timestamp = it.date) }
-                        .sortedBy { it.position },
-                )
-            }
-
-    override suspend fun mediaCalendar(chatId: Long, fromMessageId: Long, kind: SharedMediaKind): Result<MediaCalendarPage> {
-        val isGroup = isGroup(chatId)
-        return client.getChatMessageCalendar(
-            chatId = chatId,
-            // Téma Uložených zpráv a vlákno přímých zpráv TDLib umí; téma skupiny ne („forum
-            // topics aren't supported"), tam se kalendář nenabízí.
-            topicId = readTopic.takeIf { forumTopicId == null },
-            filter = kind.toFilter(),
-            fromMessageId = fromMessageId,
-        )
-            .toResult()
-            .map { calendar ->
-                val days = calendar.days.toList()
-                MediaCalendarPage(
-                    days = days.map { MediaCalendarDay(count = it.totalCount, message = it.message.toChatMessage(isGroup)) },
-                    // Dny jdou od nejnovějšího a každý nese svou PRVNÍ zprávu, takže nejstarší
-                    // zpráva stránky je u posledního dne — od ní se pokračuje k starším.
-                    nextFromMessageId = days.lastOrNull()?.message?.id ?: 0,
-                    reachedEnd = days.isEmpty(),
-                )
-            }
-    }
-
-    /**
-     * Počty se ptají naráz, ne jeden po druhém — jsou to tři nezávislé dotazy na server a profil
-     * podle nich teprve vykreslí řádky. Druh, na který server neodpoví, má nulu: řádek se
-     * neukáže, ale ostatní se tím nezahodí.
-     */
-    override suspend fun sharedMediaCounts(chatId: Long): Result<SharedMediaCounts> = runCatching {
-        coroutineScope {
-            val counts = SharedMediaKind.entries
-                .map { kind -> async { kind to countOf(chatId, kind) } }
-                .awaitAll()
-                .toMap()
-            SharedMediaCounts(
-                media = counts.getValue(SharedMediaKind.Media),
-                files = counts.getValue(SharedMediaKind.Files),
-                links = counts.getValue(SharedMediaKind.Links),
-                music = counts.getValue(SharedMediaKind.Music),
-                gifs = counts.getValue(SharedMediaKind.Gifs),
-                videoNotes = counts.getValue(SharedMediaKind.VideoNotes),
-                voice = counts.getValue(SharedMediaKind.Voice),
-            )
-        }
-    }
-
-    private suspend fun countOf(chatId: Long, kind: SharedMediaKind): Int =
-        client.getChatMessageCount(chatId = chatId, filter = kind.toFilter(), returnLocal = false)
-            .toResult()
-            .map { it.count }
-            .getOrDefault(0)
 
     /**
      * Hledáním s filtrem, jako [visualMedia]: jedno volání vrátí skladbu, novější (záporný
@@ -3107,123 +2524,6 @@ class TdlConversationRepository(
         }
     }.onFailure { logger.w(it) { "Přihlášení z tlačítka ve zprávě $messageId nejde zjistit." } }
 
-    override suspend fun messageInfo(chatId: Long, messageId: Long): Result<MessageInfo> = coroutineScope {
-        // Zpráva kvůli časům a příznaky kvůli právům — dva nezávislé dotazy, takže současně.
-        val messageAsync = async { client.getMessage(chatId = chatId, messageId = messageId).toResult() }
-        val propertiesAsync = async {
-            client.getMessageProperties(chatId = chatId, messageId = messageId).toResult().getOrNull()
-        }
-
-        val message = messageAsync.await().getOrElse { return@coroutineScope Result.failure(it) }
-        val properties = propertiesAsync.await()
-
-        /*
-         * Tři doplňky, každý za vlastním právem, a zase současně.
-         *
-         * Selhání jednoho ostatní nezahodí — server řekne ne u kdečeho (chráněný obsah, staré
-         * zprávy) a prázdný řádek je lepší než prázdný sheet.
-         */
-        val linkAsync = async {
-            if (properties?.canGetLink != true) {
-                null
-            } else {
-                client
-                    .getMessageLink(
-                        chatId = chatId,
-                        messageId = messageId,
-                        mediaTimestamp = 0,
-                        checklistTaskId = 0,
-                        pollOptionId = "",
-                        forAlbum = false,
-                        inMessageThread = false,
-                    )
-                    .toResult()
-                    .getOrNull()
-                    ?.link
-            }
-        }
-        val viewersAsync = async {
-            if (properties?.canGetViewers != true) {
-                emptyList()
-            } else {
-                client
-                    .getMessageViewers(chatId = chatId, messageId = messageId)
-                    .toResult()
-                    .getOrNull()
-                    ?.viewers
-                    ?.mapNotNull { viewer ->
-                        val sender = resolveSender(viewer.userId) ?: return@mapNotNull null
-                        MessageViewer(sender = sender, viewedAt = viewer.viewDate)
-                    }
-                    .orEmpty()
-            }
-        }
-        val authorAsync = async {
-            if (properties?.canGetAuthor != true) {
-                null
-            } else {
-                client.getMessageAuthor(chatId = chatId, messageId = messageId).toResult().getOrNull()
-                    ?.let { user -> resolveSender(user.id) }
-            }
-        }
-        val readAsync = async {
-            if (properties?.canGetReadDate != true) {
-                MessageReadState.Unavailable
-            } else {
-                client
-                    .getMessageReadDate(chatId = chatId, messageId = messageId)
-                    .toResult()
-                    .map { date ->
-                        when (date) {
-                            is MessageReadDateRead -> MessageReadState.Read(date.readDate)
-                            is MessageReadDateUnread -> MessageReadState.Unread
-                            is MessageReadDateTooOld -> MessageReadState.TooOld
-                            is MessageReadDateUserPrivacyRestricted -> MessageReadState.HiddenByOther
-                            is MessageReadDateMyPrivacyRestricted -> MessageReadState.HiddenByMe
-                        }
-                    }
-                    .getOrElse { MessageReadState.Unavailable }
-            }
-        }
-
-        Result.success(
-            MessageInfo(
-                sentAt = message.date,
-                editedAt = message.editDate.takeIf { it > 0 },
-                readState = readAsync.await(),
-                viewers = viewersAsync.await(),
-                link = linkAsync.await(),
-                author = authorAsync.await(),
-                canGetStatistics = properties?.canGetStatistics == true,
-            ),
-        )
-    }
-
-    override suspend fun reactionDetails(chatId: Long, messageId: Long, reaction: String?): Result<List<ReactionDetail>> {
-        val added = client
-            .getMessageAddedReactions(
-                chatId = chatId,
-                messageId = messageId,
-                // Filtruje SERVER: detail je jedna stránka, takže filtr nad ní by u příspěvku
-                // s tisíci reakcemi ukázal jen zlomek těch s vybraným emoji. Bez filtru všechny
-                // reakce pohromadě, od nejnovější.
-                reactionType = reaction?.toReactionType(),
-                offset = "",
-                limit = REACTION_DETAIL_LIMIT,
-            )
-            .toResult()
-            .getOrElse { return Result.failure(it) }
-
-        val details = added.reactions.mapNotNull { reaction ->
-            val emoji = reaction.type.toReactionKey() ?: return@mapNotNull null
-            val sender = resolveSender(reaction.senderId.plainId()) ?: return@mapNotNull null
-
-            ReactionDetail(sender = sender, emoji = emoji, isOwn = reaction.isOutgoing)
-        }
-
-        return Result.success(details)
-    }
-
     override suspend fun sender(senderId: Long): Result<SenderInfo> =
         resolveSender(senderId)?.let { Result.success(it) }
             ?: Result.failure(IllegalStateException("Odesílatel $senderId není známý"))
@@ -3314,11 +2614,6 @@ class TdlConversationRepository(
 }
 
 /** Kolik emoji nabídnout na řádek ve výběru reakcí. */
-private const val REACTION_ROW_SIZE = 8
-
-/** Připnutých zpráv na jeden dotaz. Víc TDLib nedovolí. */
-private const val PINNED_PAGE_SIZE = 100
-
 /**
  * Jak dlouho se smí ukazovat rozepsaná odpověď bota, když TDLib volbu nevydá. Hodnotu dává
  * server; tohle je jen pojistka, ať rozepsaný text nevisí napořád.
@@ -3342,56 +2637,15 @@ private const val REPLIES_BOT_CHAT_OPTION = "replies_bot_chat_id"
 /** Strop shod v tajném chatu — TDLib víc než sto najednou nevydá a pokračování se nečte. */
 private const val SECRET_SEARCH_LIMIT = 100
 
-/** Kolik nepřečtených zmínek nebo reakcí se načte, než se z nich vybere nejstarší. */
-private const val UNREAD_MARKS_PAGE = 100
-
 /** Kolik členů vrátí jedno hledání pro filtr podle odesílatele; víc se na obrazovku nevejde. */
 private const val MEMBER_SEARCH_LIMIT = 50
 
 /** Kolik členů napovídá zmínka. Víc se do panelu nad polem stejně nevejde, dotaz se zpřesní psaním. */
 private const val MENTION_LIMIT = 20
 
-/** Strop stránek připnutých zpráv. Pět set připnutých v jednom chatu je víc než dost. */
-private const val MAX_PINNED_PAGES = 5
-
-/** Zpráv na stránku sdíleného obsahu. Mřížka jich na obrazovku vezme pár desítek. */
-/** Kolik řídkých pozic chtít; víc server nevydá (`getChatSparseMessagePositions`: 50–2000). */
-private const val SPARSE_POSITIONS_LIMIT = 2000
-
-private const val SHARED_MEDIA_PAGE = 50
 
 /** Kolik hlasujících se načte naráz; víc TDLib nevydá (strop je 50). */
 private const val POLL_VOTERS_PAGE = 50
-
-/** Filtr `searchChatMessages` pro druh sdíleného obsahu. */
-private fun SharedMediaKind.toFilter(): SearchMessagesFilter = when (this) {
-    SharedMediaKind.Media -> SearchMessagesFilterPhotoAndVideo()
-    SharedMediaKind.Files -> SearchMessagesFilterDocument()
-    SharedMediaKind.Music -> SearchMessagesFilterAudio()
-    SharedMediaKind.Links -> SearchMessagesFilterUrl()
-    SharedMediaKind.Gifs -> SearchMessagesFilterAnimation()
-    SharedMediaKind.VideoNotes -> SearchMessagesFilterVideoNote()
-    SharedMediaKind.Voice -> SearchMessagesFilterVoiceNote()
-}
-
-/**
- * Fotka nebo video, které v chatu zůstávají.
- *
- * Mizející a tajná se vyřazují: přehled sdílených médií je trvalý seznam a obsah, který má po
- * zhlédnutí zmizet, do něj nepatří — stejně jako se nedostane do listování v prohlížeči.
- */
-private val ChatMessage.hasArticleVisualMedia: Boolean
-    get() = article?.media.orEmpty().any { it.media is MessageMedia.Photo || it.media is MessageMedia.Video }
-
-private val ChatMessage.isLastingVisualMedia: Boolean
-    get() {
-        val photo = media as? MessageMedia.Photo
-        val video = media as? MessageMedia.Video
-        return (photo != null || video != null) &&
-            selfDestructType == null &&
-            photo?.isSecret != true &&
-            video?.isSecret != true
-    }
 
 /** `getLinkPreview` na text, ke kterému server náhled nemá. */
 /** Kolik dříve použitých hashtagů se napoví; víc se nad polem stejně nevejde. */
@@ -3411,51 +2665,8 @@ internal fun firstMessageAfter(before: Long?, newer: List<Long>): Long? =
 private const val NEWER_WINDOW = 5
 private const val NEWER_ATTEMPTS = 3
 
-/** Stránka historie při počítání zpráv po dnech (víc TDLib v jednom dotazu nevydá). */
-private const val HISTORY_PAGE = 100
-
-/** Stránka galerie přes všechny chaty (TDLib bere nejvýš 100). */
-private const val GALLERY_PAGE = 60
-
-/** Kolikrát prázdná stránka ze serveru, než se vezme jako začátek chatu. */
-private const val EMPTY_PAGE_ATTEMPTS = 2
-
 /** Id první zprávy na serveru (`ServerMessageId(1) << 20`) — od něj se čte historie od začátku. */
 private const val FIRST_SERVER_MESSAGE_ID = 1L shl 20
 
 /** Strop komentáře k odmítnutí (`declineSuggestedPost`). */
 private const val DECLINE_COMMENT_MAX = 128
-
-/**
- * Otisk zprávy pro statistiku chatu; servisní oznámení `null`. [savedMessages]: v Uložených
- * zprávách je všechno vlastní, i přeposlané (jako v [ChatMessage.isOutgoing]).
- */
-private fun Message.toMessageStat(savedMessages: Boolean): MessageStat? {
-    val content = content
-    if (content.serviceText(isChannelPost) != null) return null
-    val (kind, text) = when (content) {
-        is MessageText -> MessageStatKind.Text to content.text.text
-        is MessagePhoto -> MessageStatKind.Photo to content.caption.text
-        is MessageVideo -> MessageStatKind.Video to content.caption.text
-        is MessageAnimation -> MessageStatKind.Gif to content.caption.text
-        is MessageDocument -> MessageStatKind.File to content.caption.text
-        is MessageAudio -> MessageStatKind.Music to content.caption.text
-        is MessageVoiceNote -> MessageStatKind.Voice to content.caption.text
-        is MessageVideoNote -> MessageStatKind.VideoNote to ""
-        is MessageSticker, is MessageAnimatedEmoji, is MessageDice -> MessageStatKind.Sticker to ""
-        is MessagePoll -> MessageStatKind.Poll to ""
-        is MessageLocation, is MessageVenue -> MessageStatKind.Location to ""
-        else -> MessageStatKind.Other to ""
-    }
-    return MessageStat(
-        id = id,
-        timestamp = date,
-        senderId = senderId.plainId(),
-        isOutgoing = isOutgoing || savedMessages,
-        kind = kind,
-        characters = text.length,
-        reactions = interactionInfo?.reactions?.reactions?.filterNotNull().orEmpty().mapNotNull { reaction ->
-            reaction.type.toReactionKey()?.let { ReactionCount(it, reaction.totalCount) }
-        },
-    )
-}
