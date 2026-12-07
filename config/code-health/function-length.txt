@@ -112,10 +112,10 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatS
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stickers/OwnedStickerSetScreen.kt OwnedStickerSetScreen 227
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stickers/StickerComposerScreen.kt StickerForm 129
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt StoriesScreen 281
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt StoryContent 118
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt StoryHeader 169
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryAlbumsSheet.kt StoryAlbumsSheet 103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryComposerScreen.kt StoryComposerScreen 231
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryContent.kt StoryContent 118
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryHeader.kt StoryHeader 169
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryReplyBar.kt StoryReplyBar 113
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppBridge.kt parseWebAppEvent 134
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppScreen.kt WebAppScreen 251

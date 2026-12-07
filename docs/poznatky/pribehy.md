@@ -16,7 +16,11 @@ Skladba:
 | Lem po tvaru avataru s dílky | `StoryRing.kt` v `:client:ui-components` (`Modifier.storyRing`, `storyRingState`; i televize) |
 | Pořadí autorů a pohyb mezi příběhy (čisté funkce, testy `StoryCursorTest`) | `core/stories/StoryCursor.kt` v `:client:core` (sdílí ho televize, viz „Příběhy" v `android-tv.md`) |
 | ViewModel prohlížeče | `features/stories/StoriesViewModel.kt` |
-| Prohlížeč | `features/stories/StoriesScreen.kt`, routa `StoriesRoute` |
+| Prohlížeč (pager autorů, sheety, zavření tahem) | `features/stories/StoriesScreen.kt`, routa `StoriesRoute` |
+| Stránka autora a karta příběhu (ťuknutí, podržení, lišta) | `features/stories/StoryPage.kt` |
+| Obsah příběhu a jeho průběh, popisek | `features/stories/StoryContent.kt` |
+| Hlavička (dílky průběhu, autor, zvuk, nabídka ⋮) | `features/stories/StoryHeader.kt` |
+| Skupiny parametrů (přehrávání, pohyb, akce lišty, nabídka) | `features/stories/StoryControls.kt` |
 | Hudba příběhu (přehrávání, štítek) | `features/stories/StoryMusic.kt` |
 | Hudba k vlastnímu příběhu (výběr, úsek, sheet) | `features/stories/StoryMusicEditor.kt`, ořez `StoryVideo.clipAudio` |
 | Hromádka v pilulce | `features/stories/StoryStack.kt` |
@@ -26,7 +30,7 @@ Skladba:
 | Příběhy v profilu (mřížka) | `features/profile/ProfileStories.kt`, záložka `ProfileTab.Stories`, stav `ProfileStories` v `ChatProfileViewModel` |
 | Seznam diváků | `features/stories/StoryViewersSheet.kt`, stav `StoryViewersState` ve `StoriesViewModel` |
 | Video 720 × 1280 H.265 | `core/ui/StoryVideo.kt` + `AndroidStoryVideo` (Media3 Transformer), `IosStoryVideo` (AVFoundation), desktop `UnsupportedStoryVideo` |
-| Správa vlastního příběhu (popisek, viditelnost, profil, připnutí) | `StoriesViewModel` (`setOnProfile`, `setPinned`, `setAudience`, `editCaption`), `features/stories/StoryManageSheets.kt`, `OwnStoryMenu` ve `StoriesScreen.kt` |
+| Správa vlastního příběhu (popisek, viditelnost, profil, připnutí) | `StoriesViewModel` (`setOnProfile`, `setPinned`, `setAudience`, `editCaption`), `features/stories/StoryManageSheets.kt`, `OwnStoryMenu` ve `StoryControls.kt` |
 | Moje příběhy (v profilu, archiv) | `features/stories/MyStoriesScreen.kt`, routa `MyStoriesRoute`, mřížka `ProfileStoriesGrid` |
 
 ## Odkud se ví, kdo má příběh
@@ -408,7 +412,7 @@ Lišta pod cizím příběhem (`StoryReplyBar`): pole „Odpovědět…", „+" 
 ## Poslat dál a odkaz
 
 Nabídka ⋮ v prohlížeči má nahoře „Poslat dál", „Kopírovat odkaz" a „Sdílet odkaz"
-(`StoryShare` ve `StoriesScreen.kt`), u cizího i vlastního příběhu.
+(`StoryShare` ve `StoryControls.kt`), u cizího i vlastního příběhu.
 
 - **Poslat dál jde jen u `Story.canBeForwarded`** (`MessageMedia.Story.canBeForwarded`). Chráněný
   příběh (autor zakázal přeposílání a snímky) nemá žádnou z těch tří položek: ani odkaz, protože
