@@ -526,7 +526,7 @@ Kontaktní odkaz (`t.me/contact/<token>`, i naskenovaný z „Můj QR kód" druh
 „Přidat do kontaktů" (`AddContactButton`). Kvůli tomu si lidé kód ukazují — dřív se otevřel chat
 a přidat šlo jen z ⋮ profilu, nebo z pruhu nad chatem, a ten server posílá jen někdy.
 
-- **Kdy profil a kdy chat, rozhoduje `contactOffer`** (`TdlChatRepository`, testy
+- **Kdy profil a kdy chat, rozhoduje `contactOffer`** (`TdlLinkResolver`, testy
   `ContactOfferTest`): profil jen u člověka mimo kontakty. **Kontakt dostane chat jako dřív**:
   přidávat není co a kdo si vyměnil kód s někým, koho už má, chce psát. Vlastní odkaz vede do
   Uložených zpráv (ty profil nemají), bot do kontaktů nepatří. Odkaz `t.me/jméno` a `t.me/+420…`

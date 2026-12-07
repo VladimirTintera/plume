@@ -21,6 +21,19 @@ Obrazovka je rozdělená do souborů v `features/chats`, nová logika patří do
 Dřív to byl jeden soubor o 2 457 řádcích (funkce `ChatListScreen` sama ~680 řádků). Rozdělilo se
 dřív, než narazí na limit registrů jako kdysi `ConversationScreen` (viz CLAUDE.md, „Gotchas").
 
+**Repository seznamu (`TdlChatRepository` v `:client:core`) drží stav seznamu a odběry updatů**;
+dotazy, které stav seznamu nepotřebují, jsou v samostatných třídách, na které repository jen
+přeposílá (jeden řádek na metodu). Chaty jim skládá `summariesFor` repository, předané jako funkce —
+jen ono zná keš a zamčené chaty:
+
+- `TdlChatSearch.kt` — hledání chatů a zpráv (i veřejných příspěvků), nedávné fotky, sponzorované
+  chaty, doporučené kanály a nejčastější chaty.
+- `TdlLinkResolver.kt` — rozbor odkazů (`resolveLink`): co odkaz otevře, sekce Nastavení
+  z `tg://settings`, nabídka kontaktu (`contactOffer`).
+- `TdlPublicChats.kt` — limit veřejných odkazů, vlastní veřejné chaty a uvolnění odkazu,
+  neaktivní skupiny, skupiny pro diskusi kanálu.
+- `TdlCallHistory.kt` — historie hovorů a její mazání.
+
 ## Seznam chatů
 
 Položky nejsou samostatné karty, ale **skupiny se společným zaoblením** — vzor, kterým M3
