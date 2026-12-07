@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateChatPendingJoinRequests
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.toResult
 import dev.g000sha256.tdl.dto.ChatInviteLink
@@ -7,9 +8,7 @@ import dev.g000sha256.tdl.dto.ChatInviteLinkMember
 import dev.g000sha256.tdl.dto.UserTypeBot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 
 /**
  * Pozvánky a žádosti o vstup nad TDLib.
@@ -135,11 +134,10 @@ class TdlInviteLinkRepository(
     }
 
     override fun pendingJoinRequests(chatId: Long): Flow<PendingJoinRequests> =
-        holder.updates { chatPendingJoinRequestsUpdates }
-            .filter { it.chatId == chatId }
-            .map { it.pendingJoinRequests }
-            // Odběr stojí před prvním čtením, aby se změna mezi nimi neztratila.
-            .onStart { emit(client.getChat(chatId = chatId).toResult().getOrNull()?.pendingJoinRequests) }
+        // Odběr stojí před prvním čtením, aby se změna mezi nimi neztratila; update se jen
+        // promítne do chatu, čte se znovu (lokálně).
+        holder.changes { it is UpdateChatPendingJoinRequests && it.chatId == chatId }
+            .map { client.getChat(chatId = chatId).toResult().getOrNull()?.pendingJoinRequests }
             .distinctUntilChanged()
             .map { info ->
                 PendingJoinRequests(

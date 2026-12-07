@@ -212,7 +212,7 @@ class TdlNotificationRepository(
         }
 
         // Zamčený chat: notifikace bez jména, textu, fotek i akcí — jen „Nová zpráva".
-        if (isLocked) {
+        suspend fun emitLocked() {
             val title = getString(Res.string.locked_chat_notification_title)
             val text = getString(Res.string.locked_chat_notification_text)
             val notifications = added.mapNotNull { notification ->
@@ -236,11 +236,9 @@ class TdlNotificationRepository(
                 )
             }
             if (notifications.isNotEmpty()) emitTracked(NotificationUpdate.Added(notifications))
-            return
         }
+        if (isLocked) return emitLocked()
 
-        // Chat se načte JEDNOU — je z něj potřeba název i fotka, a dvě volání kvůli jedné
-        // notifikaci by byla zbytečná.
         val chat = client.getChat(update.chatId).toResult().getOrNull()
         // Uložené zprávy (připomínka naplánovaná v nich) nesou jméno vlastního účtu; notifikace
         // i zkratka konverzace je mají ukázat pod vlastním názvem a se záložkou, jako aplikace.
@@ -308,6 +306,8 @@ class TdlNotificationRepository(
             )
         }
 
+        // Zamčení během skládání (fotky čekají až sekundy) jde jiným proudem; presenter by ji už nesmazal.
+        if (update.chatId in lockedIds.value.orEmpty()) return emitLocked()
         if (notifications.isNotEmpty()) emitTracked(NotificationUpdate.Added(notifications))
     }
 

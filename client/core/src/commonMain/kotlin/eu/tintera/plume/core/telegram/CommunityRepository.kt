@@ -21,7 +21,10 @@ interface CommunityRepository {
     /** Plné údaje: chaty komunity, počty a ztlumení. */
     suspend fun details(communityId: Long): Result<CommunityDetails>
 
-    /** Ozve se, když se změní komunita nebo její plné údaje — pak se [details] načtou znovu. */
+    /**
+     * Ozve se, když se změní komunita nebo její plné údaje — pak se [details] načtou znovu.
+     * Poprvé hned, jak odběr stojí: na to se čte poprvé, ať se změna mezi tím neztratí.
+     */
     fun detailsChanges(communityId: Long): Flow<Unit>
 
     /** Založí komunitu s jedním chatem (vlastní supergroupa nebo kanál); vrací id komunity. */

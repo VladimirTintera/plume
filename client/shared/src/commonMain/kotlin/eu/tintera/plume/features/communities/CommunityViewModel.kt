@@ -69,10 +69,10 @@ class CommunityViewModel(
         viewModelScope.launch {
             repository.community(communityId).collect { info -> _state.update { it.copy(info = info) } }
         }
+        // První čtení na první signál: odběr změn už stojí.
         viewModelScope.launch {
             repository.detailsChanges(communityId).collect { load() }
         }
-        viewModelScope.launch { load() }
     }
 
     fun retry() {
@@ -80,8 +80,14 @@ class CommunityViewModel(
         viewModelScope.launch { load() }
     }
 
+    /** Pořadí čtení: zapíše jen poslední započaté (čte se po akci, po updatu i na začátku souběžně). */
+    private var loadSeq = 0
+
     private suspend fun load() {
-        repository.details(communityId)
+        val seq = ++loadSeq
+        val result = repository.details(communityId)
+        if (seq != loadSeq) return
+        result
             .onSuccess { details -> _state.update { it.copy(details = details, loadFailed = false) } }
             .onFailure { failure ->
                 logger.w(failure) { "Plné údaje komunity $communityId se nepodařilo načíst." }

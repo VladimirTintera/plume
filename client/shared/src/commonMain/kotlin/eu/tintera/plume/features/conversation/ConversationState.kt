@@ -772,6 +772,8 @@ data class ConversationState(
      * jiné — bublina by problikla. Ostatní zprávy tu nejsou a klíčem je jim rovnou id.
      */
     val itemKeys: Map<Long, Long> = emptyMap(),
+    /** Smazané zprávy; pozdě zpracovaný update ani stránka historie je nevrátí ([mergedWith]). */
+    val deletedIds: Set<Long> = emptySet(),
     val loading: Boolean = false,
     val reachedStart: Boolean = false,
     /**
@@ -899,7 +901,7 @@ data class ConversationState(
      */
     fun withMessage(message: ChatMessage): ConversationState = when {
         message.id in itemKeys.values -> this
-        reachedEnd -> copy(messages = merge(messages, listOf(message)))
+        reachedEnd -> copy(messages = mergedNew(message))
         /*
          * Okno je v minulosti (viz [reachedEnd]). Cizí nová zpráva by za oknem udělala díru,
          * takže se jen zahodí — dorazí se stránkováním k novějším. Vlastní ODESÍLANÁ zpráva ale
@@ -921,7 +923,7 @@ data class ConversationState(
      * oknem by jinak zůstala díra. O obou koncích se neví nic, zjistí se stránkováním.
      */
     fun withWindow(page: List<ChatMessage>): ConversationState =
-        copy(messages = merge(emptyList(), page), reachedStart = false, reachedEnd = false, window = window + 1)
+        copy(messages = mergedWith(page, base = emptyList()), reachedStart = false, reachedEnd = false, window = window + 1)
 
     /**
      * Stránka novějších zpráv nad [newestId]. Jen když okno mezitím nikdo nevyměnil (skok jinam,
@@ -931,13 +933,13 @@ data class ConversationState(
     fun withNewerPage(newestId: Long, page: List<ChatMessage>): ConversationState {
         if (reachedEnd || messages.firstOrNull()?.id != newestId) return this
         val newer = page.filter { it.id > newestId }
-        return copy(messages = merge(messages, newer), reachedEnd = newer.isEmpty())
+        return copy(messages = mergedWith(newer), reachedEnd = newer.isEmpty())
     }
 
     /** Stránka starších zpráv pod [oldestId]; stejná pojistka jako [withNewerPage]. */
     fun withOlderPage(oldestId: Long, page: List<ChatMessage>): ConversationState {
         if ((messages.lastOrNull()?.id ?: 0L) != oldestId) return this
-        return copy(messages = merge(messages, page), reachedStart = page.isEmpty())
+        return copy(messages = mergedWith(page), reachedStart = page.isEmpty())
     }
 
     /**
@@ -949,7 +951,7 @@ data class ConversationState(
      * uprostřed letu ze vstupního pole, jehož cíl by zmizel.
      */
     fun withSentMessage(oldId: Long, message: ChatMessage): ConversationState = copy(
-        messages = merge(messages.filterNot { it.id == oldId }, listOf(message)),
+        messages = mergedWith(listOf(message), base = messages.filterNot { it.id == oldId }),
         itemKeys = itemKeys - oldId + (message.id to (itemKeys[oldId] ?: oldId)),
     )
 }
@@ -1067,22 +1069,6 @@ fun ConversationState.galleryPath(path: String): String = photoEdits.galleryPath
 
 /** Požadavek na hovor ze zprávy o hovoru; každý je nová instance, i dva stejné po sobě. */
 class CallRequest(val video: Boolean)
-
-/**
- * Sloučí novou dávku do stávajícího seznamu.
- *
- * Deduplikuje podle id (překryv stránek i editace přijdou jako tatáž zpráva) a udrží řazení
- * od nejnovější. Novější verze téže zprávy přebíjí starší.
- */
-internal fun merge(current: List<ChatMessage>, incoming: List<ChatMessage>): List<ChatMessage> {
-    if (incoming.isEmpty()) return current
-
-    val byId = LinkedHashMap<Long, ChatMessage>(current.size + incoming.size)
-    current.forEach { byId[it.id] = it }
-    incoming.forEach { byId[it.id] = it }
-
-    return byId.values.sortedByDescending { it.id }
-}
 
 /**
  * Kolik emoji se vejde do rychlého řádku.

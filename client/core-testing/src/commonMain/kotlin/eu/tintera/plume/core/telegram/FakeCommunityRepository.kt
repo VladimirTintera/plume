@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +31,8 @@ class FakeCommunityRepository(
         return details
     }
 
-    override fun detailsChanges(communityId: Long): Flow<Unit> = changes.map { }
+    // Jako skutečná: první signál hned po přihlášení.
+    override fun detailsChanges(communityId: Long): Flow<Unit> = changes.map { }.onStart { emit(Unit) }
 
     override suspend fun create(name: String, chatId: Long): Result<Long> {
         calls += "create $name $chatId"

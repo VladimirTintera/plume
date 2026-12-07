@@ -1,5 +1,8 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateWebProxyCarrierClosed
+import dev.g000sha256.tdl.dto.UpdateWebProxyCarrierData
+import dev.g000sha256.tdl.dto.UpdateWebProxyCarrierOpened
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.dto.WebProxyCarrierErrorLoadFailed
 import dev.g000sha256.tdl.dto.WebProxyCarrierErrorPaused
@@ -140,31 +143,32 @@ class TdlWebProxyCarriers(
     private val outgoing = Channel<Outgoing>(Channel.UNLIMITED)
 
     init {
+        // Otevření, data a zavření jedním proudem v pořadí od TDLib: ze tří odběrů mohla data
+        // předběhnout otevření (ztracený rámec) a zavření otevření (WebView, které nikdo nezavře).
         scope.launch(confined) {
-            holder.updates { webProxyCarrierOpenedUpdates }.collect { update ->
-                val carrier = update.carrier
-                open(
-                    WebProxyCarrierSpec(
-                        id = carrier.id,
-                        url = carrier.url,
-                        origin = carrier.origin,
-                        pathPrefix = carrier.pathPrefix,
-                        bridgeObjectName = carrier.bridgeObjectName,
-                        isTemporary = carrier.isTemporary,
-                    ),
-                )
-            }
-        }
-        scope.launch(confined) {
-            holder.updates { webProxyCarrierDataUpdates }.collect { update ->
-                carriers[update.carrierId]?.handle?.deliver(update.data)
-            }
-        }
-        scope.launch(confined) {
-            holder.updates { webProxyCarrierClosedUpdates }.collect { update ->
-                val open = carriers.remove(update.carrierId) ?: return@collect
-                logger.i { "Nosič ${update.carrierId} zavřen TDLib." }
-                open.handle.close(graceful = open.spoke)
+            holder.updates { allUpdates }.collect { update ->
+                when (update) {
+                    is UpdateWebProxyCarrierOpened -> {
+                        val carrier = update.carrier
+                        open(
+                            WebProxyCarrierSpec(
+                                id = carrier.id,
+                                url = carrier.url,
+                                origin = carrier.origin,
+                                pathPrefix = carrier.pathPrefix,
+                                bridgeObjectName = carrier.bridgeObjectName,
+                                isTemporary = carrier.isTemporary,
+                            ),
+                        )
+                    }
+                    is UpdateWebProxyCarrierData -> carriers[update.carrierId]?.handle?.deliver(update.data)
+                    is UpdateWebProxyCarrierClosed -> {
+                        val open = carriers.remove(update.carrierId) ?: return@collect
+                        logger.i { "Nosič ${update.carrierId} zavřen TDLib." }
+                        open.handle.close(graceful = open.spoke)
+                    }
+                    else -> Unit
+                }
             }
         }
         // Nový klient (odhlášení) staré nosiče nezná; jejich WebView nemají komu sloužit.

@@ -60,6 +60,24 @@ class LiveConversation(
     var lastReadOutboxId by mutableStateOf<Long?>(null)
         private set
 
+    /**
+     * Smazané zprávy. Smazání, nová zpráva, potvrzení odeslání i stránka historie běží každé
+     * zvlášť a pořadí mezi nimi neplatí: co doběhlo až po smazání, vrátilo smazanou zprávu do
+     * seznamu (i smazání před první stránkou, kdy ještě nebylo z čeho mazat). Id se po smazání
+     * znovu nepoužije, takže stačí si ho pamatovat a nic s ním do seznamu nepustit ([kept]).
+     */
+    private var deletedIds = emptySet<Long>()
+
+    /**
+     * Úpravy zpráv, které v seznamu ještě nejsou. Nová zpráva a úprava jdou různými odběry; když
+     * úprava (čte zprávu znovu, je novější) doběhne první, nová zpráva by ji přepsala původním
+     * textem. Nová zpráva si ji odtud vezme. Drží se jen posledních pár.
+     */
+    private val earlyEdits = LinkedHashMap<Long, ChatMessage>()
+
+    private fun List<ChatMessage>.kept(): List<ChatMessage> =
+        if (deletedIds.isEmpty()) this else filterNot { it.id in deletedIds }
+
     private fun advanceReadOutbox(id: Long) {
         lastReadOutboxId = maxOf(lastReadOutboxId ?: id, id)
     }
@@ -73,17 +91,26 @@ class LiveConversation(
         scope.launch {
             conversations.newMessages(chatId).collect { message ->
                 if (!acceptsNew()) return@collect
-                upsert(message)
+                // `updateNewMessage` je u zprávy první update; co už v seznamu je, je novější.
+                if (messages?.any { it.id == message.id } != true) upsert(earlyEdits.remove(message.id) ?: message)
                 if (!message.isOutgoing) conversations.markRead(chatId, listOf(message.id))
             }
         }
         scope.launch {
             conversations.editedMessages(chatId).collect { edited ->
-                messages = messages?.map { if (it.id == edited.id) edited else it }
+                if (messages?.any { it.id == edited.id } == true) {
+                    messages = messages?.map { if (it.id == edited.id) edited else it }
+                } else {
+                    earlyEdits[edited.id] = edited
+                    if (earlyEdits.size > EARLY_EDITS) earlyEdits.remove(earlyEdits.keys.first())
+                }
             }
         }
         scope.launch {
-            conversations.deletedMessages(chatId).collect { ids -> messages = messages?.filterNot { it.id in ids } }
+            conversations.deletedMessages(chatId).collect { ids ->
+                deletedIds = deletedIds + ids
+                messages = messages?.kept()
+            }
         }
         scope.launch {
             conversations.interactionUpdates(chatId).collect { change ->
@@ -98,7 +125,7 @@ class LiveConversation(
                     is SentMessageUpdate.Failed -> update.oldMessageId to update.message
                 }
                 onConfirmed(oldId, message.id)
-                messages = (messages.orEmpty().filterNot { it.id == oldId || it.id == message.id } + message).sortedBy { it.id }
+                messages = (messages.orEmpty().filterNot { it.id == oldId || it.id == message.id } + message).kept().sortedBy { it.id }
             }
         }
         scope.launch { conversations.readOutboxUpdates(chatId).collect(::advanceReadOutbox) }
@@ -125,7 +152,7 @@ class LiveConversation(
     suspend fun loadLatest() {
         loadHistory()
             .onSuccess { loaded ->
-                messages = (loaded + messages.orEmpty()).distinctBy { it.id }.sortedBy { it.id }
+                messages = (loaded + messages.orEmpty()).distinctBy { it.id }.kept().sortedBy { it.id }
                 if (loaded.isNotEmpty()) conversations.markRead(chatId, loaded.map { it.id })
             }
             .onFailure {
@@ -149,7 +176,7 @@ class LiveConversation(
             loadHistory(fromMessageId = oldest)
                 .onSuccess { older ->
                     if (older.isEmpty()) historyEnd = true
-                    messages = (older + messages.orEmpty()).distinctBy { it.id }.sortedBy { it.id }
+                    messages = (older + messages.orEmpty()).distinctBy { it.id }.kept().sortedBy { it.id }
                 }
                 .onFailure { logger.w(it) { "Starší historie chatu $chatId se nenačetla." } }
         } finally {
@@ -163,7 +190,7 @@ class LiveConversation(
      */
     fun showWindow(window: List<ChatMessage>) {
         historyEnd = false
-        messages = window.distinctBy { it.id }.sortedBy { it.id }
+        messages = window.distinctBy { it.id }.kept().sortedBy { it.id }
     }
 
     /** Upraví načtené zprávy na místě (reakce hned po stisku, smazané, dočtené novější). */
@@ -173,7 +200,7 @@ class LiveConversation(
 
     /** Zpráva odeslaná odsud (dočasné id) nebo nově příchozí, na své místo podle id. */
     fun upsert(message: ChatMessage) {
-        messages = (messages.orEmpty().filterNot { it.id == message.id } + message).sortedBy { it.id }
+        messages = (messages.orEmpty().filterNot { it.id == message.id } + message).kept().sortedBy { it.id }
     }
 
     /** Citovaná zpráva [id]: z načtené historie, nebo dočtená. */
@@ -206,3 +233,6 @@ class LiveConversation(
         loaded
     }
 }
+
+/** Kolik úprav zpráv, které ještě nedorazily, si [LiveConversation] pamatuje. */
+private const val EARLY_EDITS = 32

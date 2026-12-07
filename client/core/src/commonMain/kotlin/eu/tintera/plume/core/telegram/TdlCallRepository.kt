@@ -414,7 +414,7 @@ class TdlCallRepository(
     override fun reportFailure(userId: Long, video: Boolean, reason: UiText) {
         val current = _active.value
         if (current != null && current.userId == userId && current.phase !in ENDED) {
-            _active.value = current.copy(failure = reason)
+            _active.update { it?.takeIf { c -> c.id == current.id }?.copy(failure = reason) ?: it }
             return
         }
         showFailed(userId, video, reason)
@@ -460,8 +460,8 @@ class TdlCallRepository(
         when (val state = call.state) {
             // `Pending` chodí víckrát (vytvořen, doručen) — stav téhož hovoru se nezakládá znovu,
             // jen se z něj převezme, jestli už hovor došel protějšku (`isReceived` = tam zvoní).
-            is CallStatePending -> _active.value = current?.takeIf { it.id == call.id }?.copy(received = state.isReceived)
-                ?: ActiveCall(
+            is CallStatePending -> _active.update { cur ->
+                cur?.takeIf { it.id == call.id }?.copy(received = state.isReceived) ?: ActiveCall(
                     id = call.id,
                     userId = call.userId,
                     isOutgoing = call.isOutgoing,
@@ -473,6 +473,7 @@ class TdlCallRepository(
                 ).let { new ->
                     lastOutputs?.takeIf { call.isOutgoing }?.let { (available, output) -> new.copy(outputs = available, output = output) } ?: new
                 }
+            }
             is CallStateExchangingKeys -> _active.update { it?.copy(phase = CallPhase.Connecting) }
             is CallStateReady -> {
                 _active.update { it?.copy(phase = it.phase.takeIf { p -> p == CallPhase.Active } ?: CallPhase.Connecting, emojis = state.emojis.toList()) }
@@ -506,9 +507,8 @@ class TdlCallRepository(
                 if (!endedCalls.add(call.id)) return
                 logger.w { "Hovor skončil chybou: ${state.error.code} ${state.error.message}" }
                 val reason = errorText(state.error.message, Res.string.call_bar_failed)
-                val known = _active.value?.takeIf { it.id == call.id }
-                if (known != null) {
-                    _active.value = known.copy(phase = CallPhase.Failed, failure = reason)
+                if (_active.value?.id == call.id) {
+                    _active.update { it?.takeIf { c -> c.id == call.id }?.copy(phase = CallPhase.Failed, failure = reason) ?: it }
                 } else if (call.isOutgoing) {
                     // Chyba hned po `createCall` (soukromí, omezení počtu hovorů) chodí dřív než
                     // `Pending` — bez tohohle by se obrazovka hovoru vůbec neotevřela a vytočení

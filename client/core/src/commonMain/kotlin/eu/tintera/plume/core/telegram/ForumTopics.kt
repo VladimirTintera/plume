@@ -92,14 +92,19 @@ interface ForumRepository {
     /** Stránka témat od nejnovějšího; [offset] `null` = první. */
     suspend fun topics(chatId: Long, offset: ForumTopicsOffset? = null): Result<ForumTopicsPage>
 
-    /** Jedno téma, aktuálně — po každé změně z [topicChanges]. */
-    suspend fun topic(chatId: Long, topicId: Int): Result<ForumTopic>
+    /**
+     * Jedno téma, aktuálně — po každé změně z [topicChanges]. `null` = téma je SMAZANÉ (server
+     * vrátí `forumTopicDeleted`, TDLib odpoví 404); jiná chyba (síť, práva) o smazání nic neříká.
+     */
+    suspend fun topic(chatId: Long, topicId: Int): Result<ForumTopic?>
 
     /**
      * Id témat, která se změnila: nová zpráva, přečtení, přejmenování, uzavření, připnutí.
      * Nese jen id — co se změnilo, se přečte znovu ([topic]), jako u připnutých zpráv.
+     * **První hodnota je `null`: odběr stojí** a teprve teď se má číst první stránka
+     * ([topics]) — změna mezi stránkou a odběrem by se jinak ztratila.
      */
-    fun topicChanges(chatId: Long): Flow<Int>
+    fun topicChanges(chatId: Long): Flow<Int?>
 
     /** Témata, jejichž název obsahuje [query] — hledá server, jen první stránka. */
     suspend fun search(chatId: Long, query: String): Result<List<ForumTopic>>

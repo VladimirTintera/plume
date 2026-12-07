@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.coroutines.LatestJob
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.telegram.CollectibleInfo
 import eu.tintera.plume.core.telegram.CollectibleItem
@@ -181,22 +182,6 @@ class ChatProfileViewModel(
 
     init {
         viewModelScope.launch {
-            profiles.profile(chatId)
-                .onSuccess { profile ->
-                    _state.update { it.copy(profile = profile, loading = false) }
-                    syncProfileAudios(profile)
-                    if (profile.canListMembers) loadMembers(query = "")
-                    if (profile.kind == ProfileKind.User) observePresence()
-                    loadRelatedChats(profile)
-                    if (profile.giftCount > 0) loadMoreGifts()
-                    // Uložené zprávy profil s příběhy nemají; vlastní příběhy jsou v prohlížeči.
-                    if (profile.kind != ProfileKind.SavedMessages) loadMoreStories()
-                }
-                .onFailure { failure ->
-                    _state.update { it.copy(loading = false, error = failure.reported(Res.string.profile_failed)) }
-                }
-        }
-        viewModelScope.launch {
             chats.muted(chatId).collect { muted -> _state.update { it.copy(muted = muted) } }
         }
         stories?.let { repository ->
@@ -221,9 +206,10 @@ class ChatProfileViewModel(
              * profil se čte znovu (lokálně). Dřív se četl jen při otevření a po návratu z úpravy,
              * takže změna odjinud zůstala stará, dokud se profil neotevřel znovu. Členy to
              * nečte: o ty se stará `memberUpdates`. `conflate`, protože změna jména a fotky
-             * přijdou těsně po sobě.
+             * přijdou těsně po sobě. První signál = úvodní načtení ([loadProfile]), odběr už stojí.
              */
-            profiles.profileUpdates(chatId).conflate().collect { refreshProfile() }
+            var loaded = false
+            profiles.profileUpdates(chatId).conflate().collect { if (loaded) refreshProfile() else loadProfile().also { loaded = true } }
         }
         viewModelScope.launch {
             notificationSettings.chatSettings(chatId).collect { prefs -> _state.update { it.copy(notifications = prefs) } }
@@ -841,11 +827,25 @@ class ChatProfileViewModel(
         reloadProfile()
     }
 
-    private fun reloadProfile() {
-        viewModelScope.launch {
-            refreshProfile()
-            reloadMembers()
-        }
+    private val profileReload = LatestJob(viewModelScope)
+    private fun reloadProfile() = profileReload.launch { refreshProfile().also { reloadMembers() } }
+
+    /** Úvodní načtení i se vším, co z profilu plyne (členové, příběhy, dárky…). */
+    private suspend fun loadProfile() {
+        profiles.profile(chatId)
+            .onSuccess { profile ->
+                _state.update { it.copy(profile = profile, loading = false) }
+                syncProfileAudios(profile)
+                if (profile.canListMembers) loadMembers(query = "")
+                if (profile.kind == ProfileKind.User) observePresence()
+                loadRelatedChats(profile)
+                if (profile.giftCount > 0) loadMoreGifts()
+                // Uložené zprávy profil s příběhy nemají; vlastní příběhy jsou v prohlížeči.
+                if (profile.kind != ProfileKind.SavedMessages) loadMoreStories()
+            }
+            .onFailure { failure ->
+                _state.update { it.copy(loading = false, error = failure.reported(Res.string.profile_failed)) }
+            }
     }
 
     /** Jen profil, bez členů. Selhání se nehlásí — na obrazovce zůstane, co tam bylo. */

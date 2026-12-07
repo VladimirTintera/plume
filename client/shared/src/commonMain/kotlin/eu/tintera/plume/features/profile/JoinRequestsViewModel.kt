@@ -65,8 +65,14 @@ class JoinRequestsViewModel(
         viewModelScope.launch { load() }
     }
 
+    /** Pořadí čtení: zapíše jen poslední započaté (dotaz jde na server, odpovědi se předbíhají). */
+    private var loadSeq = 0
+
     private suspend fun load() {
-        repository.joinRequests(chatId)
+        val seq = ++loadSeq
+        val result = repository.joinRequests(chatId)
+        if (seq != loadSeq) return
+        result
             .onSuccess {
                 requests = it
                 loadFailed = false

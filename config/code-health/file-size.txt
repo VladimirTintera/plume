@@ -2,11 +2,11 @@
 # Čísla smějí jen klesat; po zmenšení souboru je sníží ./gradlew updateCodeHealth.
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ConversationRepository.kt 1114
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlCallRepository.kt 791
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt 2217
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 4110
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlProfileRepository.kt 1125
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStickerRepository.kt 752
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStoryRepository.kt 614
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt 2156
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 4098
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlProfileRepository.kt 1101
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStickerRepository.kt 740
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStoryRepository.kt 613
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlTelegramSession.kt 773
 client/shared/src/androidMain/kotlin/eu/tintera/plume/core/notifications/NotificationPresenter.android.kt 1141
 client/shared/src/androidMain/kotlin/eu/tintera/plume/core/ui/AttachmentPicker.android.kt 717
@@ -24,7 +24,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Conve
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationDialogs.kt 798
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationListEffects.kt 603
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationScreen.kt 794
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationState.kt 1131
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationState.kt 1117
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationViewModel.kt 2428
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/DraftRewrite.kt 996
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/EmojiPicker.kt 650

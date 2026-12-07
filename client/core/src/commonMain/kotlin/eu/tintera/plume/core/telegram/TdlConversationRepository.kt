@@ -1,5 +1,18 @@
 package eu.tintera.plume.core.telegram
 
+import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.withIndex
+import dev.g000sha256.tdl.dto.UpdateUser
+import dev.g000sha256.tdl.dto.UpdateUserFullInfo
+import dev.g000sha256.tdl.dto.UpdateSecretChat
+import dev.g000sha256.tdl.dto.UpdateChatPermissions
+import dev.g000sha256.tdl.dto.UpdateSupergroup
+import dev.g000sha256.tdl.dto.UpdateBasicGroup
+import dev.g000sha256.tdl.dto.UpdateForumTopicInfo
+import dev.g000sha256.tdl.dto.UpdateMessageIsPinned
+import dev.g000sha256.tdl.dto.UpdateChatMessageAutoDeleteTime
+import dev.g000sha256.tdl.dto.UpdateChatMessageSender
+import dev.g000sha256.tdl.dto.UpdateChatHasScheduledMessages
 import dev.g000sha256.tdl.dto.UpdateSpeechRecognitionInFile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineStart
@@ -170,7 +183,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
@@ -717,19 +729,13 @@ class TdlConversationRepository(
     /**
      * Každá změna přečte počty znovu z chatu (`getChat` je lokální). Počty chodí čtyřmi updaty —
      * dva nesou jen počet, dva zprávu i počet — a skládat je by znamenalo držet stav, který TDLib
-     * drží sám. Odběr stojí před prvním čtením.
+     * drží sám. Odběr stojí před prvním čtením (`holder.changes`).
      */
     override fun unreadMarks(chatId: Long): Flow<UnreadMarks> =
-        merge(
-            holder.updates { chatUnreadMentionCountUpdates }.filter { it.chatId == chatId }.map { },
-            holder.updates { messageMentionReadUpdates }.filter { it.chatId == chatId }.map { },
-            holder.updates { chatUnreadReactionCountUpdates }.filter { it.chatId == chatId }.map { },
-            holder.updates { messageUnreadReactionsUpdates }.filter { it.chatId == chatId }.map { },
-            holder.updates { chatUnreadPollVoteCountUpdates }.filter { it.chatId == chatId }.map { },
-            holder.updates { messageContainsUnreadPollVotesUpdates }.filter { it.chatId == chatId }.map { },
-            holder.forumTopicChanges(chatId, forumTopicId),
-        )
-            .onStart { emit(Unit) }
+        flow {
+            val topicChanged = forumTopicChanged(chatId, forumTopicId)
+            emitAll(holder.changes { it.unreadCounter()?.first == chatId || topicChanged(it) })
+        }
             .mapNotNull {
                 if (forumTopicId != null) {
                     return@mapNotNull forumTopic(chatId)?.let { topic ->
@@ -1179,9 +1185,7 @@ class TdlConversationRepository(
         ).toResult().map { }
 
     override fun pinnedMessageChanges(chatId: Long): Flow<Unit> =
-        holder.updates { messageIsPinnedUpdates }
-            .filter { it.chatId == chatId }
-            .map { }
+        holder.changes { it is UpdateMessageIsPinned && it.chatId == chatId }
 
     /**
      * Fotky a videa přes vyhledávání s filtrem, ne procházením historie — fotek bývá v chatu zlomek
@@ -2343,23 +2347,15 @@ class TdlConversationRepository(
     }
 
     override fun autoDeleteTime(chatId: Long): Flow<Int> =
-        holder.updates { chatMessageAutoDeleteTimeUpdates }
-            .filter { it.chatId == chatId }
-            .map { it.messageAutoDeleteTime }
-            // Odběr stojí dřív než první čtení, aby se změna mezi nimi neztratila.
-            .onStart {
-                client.getChat(chatId = chatId).toResult().getOrNull()?.let { emit(it.messageAutoDeleteTime) }
-            }
+        // Odběr stojí dřív než první čtení, aby se změna mezi nimi neztratila; čte se z chatu (lokálně).
+        holder.changes { it is UpdateChatMessageAutoDeleteTime && it.chatId == chatId }
+            .mapNotNull { client.getChat(chatId = chatId).toResult().getOrNull()?.messageAutoDeleteTime }
             .distinctUntilChanged()
 
     override fun messageSender(chatId: Long): Flow<Long?> =
-        holder.updates { chatMessageSenderUpdates }
-            .filter { it.chatId == chatId }
-            .map { it.messageSenderId?.plainId() }
-            // Odběr stojí dřív než první čtení, aby se změna mezi nimi neztratila.
-            .onStart {
-                client.getChat(chatId = chatId).toResult().getOrNull()?.let { emit(it.messageSenderId?.plainId()) }
-            }
+        // Odběr stojí dřív než první čtení, aby se změna mezi nimi neztratila; čte se z chatu (lokálně).
+        holder.changes { it is UpdateChatMessageSender && it.chatId == chatId }
+            .transform { client.getChat(chatId = chatId).toResult().getOrNull()?.let { chat -> emit(chat.messageSenderId?.plainId()) } }
             .distinctUntilChanged()
 
     override suspend fun availableMessageSenders(chatId: Long): Result<List<MessageSenderOption>> = runCatching {
@@ -2399,13 +2395,9 @@ class TdlConversationRepository(
 
     override fun hasScheduledMessages(chatId: Long): Flow<Boolean> =
         // Naplánované zprávy patří celé skupině; v tématu by se míchaly cizí (jako ve vlákně).
-        if (forumTopicId != null) flowOf(false) else holder.updates { chatHasScheduledMessagesUpdates }
-            .filter { it.chatId == chatId }
-            .map { it.hasScheduledMessages }
-            // Odběr stojí dřív než první čtení, aby se změna mezi nimi neztratila.
-            .onStart {
-                client.getChat(chatId = chatId).toResult().getOrNull()?.let { emit(it.hasScheduledMessages) }
-            }
+        // Odběr stojí dřív než první čtení, aby se změna mezi nimi neztratila; čte se z chatu (lokálně).
+        if (forumTopicId != null) flowOf(false) else holder.changes { it is UpdateChatHasScheduledMessages && it.chatId == chatId }
+            .mapNotNull { client.getChat(chatId = chatId).toResult().getOrNull()?.hasScheduledMessages }
             .distinctUntilChanged()
 
     override suspend fun scheduledMessages(chatId: Long): Result<List<ChatMessage>> {
@@ -2810,15 +2802,13 @@ class TdlConversationRepository(
         // nese `User.restrictsNewChats` a placené zprávy `UserFullInfo`.
         (type as? ChatTypePrivate)?.let { private ->
             emitAll(
-                merge(
-                    holder.updates { userUpdates }.filter { it.user.id == private.userId }.map { },
-                    holder.updates { userFullInfoUpdates }.filter { it.userId == private.userId }.map { },
-                )
+                holder.changes {
+                    (it is UpdateUser && it.user.id == private.userId) || (it is UpdateUserFullInfo && it.userId == private.userId)
+                }
                     // Napoprvé se server zeptá, další čtení stačí lokální — update už stav donesl.
-                    .map { false }
-                    .onStart { emit(true) }
-                    .mapNotNull { remote ->
-                        client.getChat(chatId).toResult().getOrNull()?.let { chatAccess(it, onlyLocal = !remote) }
+                    .withIndex()
+                    .mapNotNull { (index, _) ->
+                        client.getChat(chatId).toResult().getOrNull()?.let { chatAccess(it, onlyLocal = index > 0) }
                     }
                     .distinctUntilChanged(),
             )
@@ -2829,17 +2819,15 @@ class TdlConversationRepository(
         val secretChatId = (type as? ChatTypeSecret)?.secretChatId
         if (supergroupId == null && basicGroupId == null && secretChatId == null) return@flow
         emitAll(
-            merge(
+            holder.changes {
                 // Tajný chat: protějšek se připojil, nebo chat ukončil.
-                holder.updates { secretChatUpdates }.filter { it.secretChat.id == secretChatId }.map { },
-                holder.updates { chatPermissionsUpdates }.filter { it.chatId == chatId }.map { },
-                holder.updates { supergroupUpdates }.filter { it.supergroup.id == supergroupId }.map { },
-                holder.updates { basicGroupUpdates }.filter { it.basicGroup.id == basicGroupId }.map { },
-                // Uzavření a otevření tématu.
-                holder.updates { forumTopicInfoUpdates }
-                    .filter { it.info.chatId == chatId && it.info.forumTopicId == forumTopicId }
-                    .map { },
-            )
+                (it is UpdateSecretChat && it.secretChat.id == secretChatId) ||
+                    (it is UpdateChatPermissions && it.chatId == chatId) ||
+                    (it is UpdateSupergroup && it.supergroup.id == supergroupId) ||
+                    (it is UpdateBasicGroup && it.basicGroup.id == basicGroupId) ||
+                    // Uzavření a otevření tématu.
+                    (it is UpdateForumTopicInfo && it.info.chatId == chatId && it.info.forumTopicId == forumTopicId)
+            }
                 // Update skupiny chodí i kvůli počtu členů; čte se znovu a pustí dál jen změna.
                 .mapNotNull { client.getChat(chatId).toResult().getOrNull()?.let { chatAccess(it, forumTopic(chatId)) } }
                 .distinctUntilChanged(),

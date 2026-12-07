@@ -71,6 +71,49 @@ class LiveConversationTest {
     }
 
     @Test
+    fun messageDeletedBeforeFirstPageStaysDeleted() = runTest {
+        val repo = FakeConversations(listOf(testMessage(1), testMessage(2)))
+        val live = LiveConversation(CHAT, repo, pageSize = 10, logTag = "Test")
+        live.subscribe(backgroundScope)
+        runCurrent()
+        // Smazání doběhlo dřív než stránka historie, která zprávu ještě nese.
+        repo.deleted.emit(listOf(2L))
+        runCurrent()
+        live.loadLatest()
+        assertEquals(listOf(1L), live.messages?.map { it.id })
+    }
+
+    @Test
+    fun lateNewMessageDoesNotResurrectDeletedOne() = runTest {
+        val repo = FakeConversations(listOf(testMessage(1)))
+        val live = LiveConversation(CHAT, repo, pageSize = 10, logTag = "Test")
+        live.subscribe(backgroundScope)
+        live.loadLatest()
+        runCurrent()
+        // Odběry nových a smazaných zpráv běží zvlášť; smazání se zpracovalo napřed.
+        repo.deleted.emit(listOf(2L))
+        runCurrent()
+        repo.incoming.emit(testMessage(2))
+        runCurrent()
+        assertEquals(listOf(1L), live.messages?.map { it.id })
+    }
+
+    @Test
+    fun editBeforeItsNewMessageIsKept() = runTest {
+        val repo = FakeConversations(listOf(testMessage(1)))
+        val live = LiveConversation(CHAT, repo, pageSize = 10, logTag = "Test")
+        live.subscribe(backgroundScope)
+        live.loadLatest()
+        runCurrent()
+        // Úprava a nová zpráva jdou různými odběry; úprava se zpracovala první.
+        repo.edited.emit(testMessage(2).copy(text = "upraveno"))
+        runCurrent()
+        repo.incoming.emit(testMessage(2))
+        runCurrent()
+        assertEquals("upraveno", live.messages?.first { it.id == 2L }?.text)
+    }
+
+    @Test
     fun fetchesQuotedMessagesMissingFromHistory() = runTest {
         val repo = FakeConversations(listOf(testMessage(5).copy(replyToMessageId = 2), testMessage(6).copy(replyToMessageId = 5)))
         val live = LiveConversation(CHAT, repo, pageSize = 10, logTag = "Test")
@@ -90,6 +133,8 @@ class LiveConversationTest {
         private val all = history.sortedByDescending { it.id }
         val incoming = MutableSharedFlow<ChatMessage>()
         val sent = MutableSharedFlow<SentMessageUpdate>()
+        val deleted = MutableSharedFlow<List<Long>>()
+        val edited = MutableSharedFlow<ChatMessage>()
         val read = mutableListOf<Long>()
         val fetched = mutableListOf<Long>()
         var historyCalls = 0
@@ -100,8 +145,8 @@ class LiveConversationTest {
             return Result.success(all.filter { fromMessageId == 0L || it.id < fromMessageId }.take(limit))
         }
         override fun newMessages(chatId: Long): Flow<ChatMessage> = incoming
-        override fun editedMessages(chatId: Long): Flow<ChatMessage> = emptyFlow()
-        override fun deletedMessages(chatId: Long): Flow<List<Long>> = emptyFlow()
+        override fun editedMessages(chatId: Long): Flow<ChatMessage> = edited
+        override fun deletedMessages(chatId: Long): Flow<List<Long>> = deleted
         override fun interactionUpdates(chatId: Long): Flow<MessageInteractions> = emptyFlow()
         override fun sentMessageUpdates(chatId: Long): Flow<SentMessageUpdate> = sent
         override fun readOutboxUpdates(chatId: Long): Flow<Long> = emptyFlow()

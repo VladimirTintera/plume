@@ -1870,7 +1870,7 @@ class ConversationViewModel(
             repository.editedMessages(chatId).collect { message ->
                 _state.update {
                     it.copy(
-                        messages = merge(it.messages, listOf(message)),
+                        messages = it.mergedWith(listOf(message)),
                         // Upravená připnutá zpráva se musí přepsat i v pruhu, jinak by ukazoval starý text.
                         pinned = it.pinned.map { pinned -> if (pinned.id == message.id) message else pinned },
                         // Každý posun živé polohy je úprava zprávy — i v docku, i když zpráva
@@ -2080,6 +2080,7 @@ class ConversationViewModel(
                 _state.update { state ->
                     state.copy(
                         messages = state.messages.filterNot { it.id in removed },
+                        deletedIds = state.deletedIds + removed,
                         itemKeys = state.itemKeys - removed,
                         liveLocations = state.liveLocations.filterNot { it.id in removed },
                     )
@@ -2090,7 +2091,6 @@ class ConversationViewModel(
                 if (_state.value.editing?.id in removed) composer.cancelEdit()
             }
         }
-    
     }
 
     /** Hláška z platformy (výběr souboru selhal) do snackbaru. */

@@ -142,30 +142,29 @@ class TdlStoryRepository(
         }
         // Autora známe z dřívějška, nebo si ho dočteme. Chat musí TDLib znát (update o něm
         // chodí dřív než o jeho příbězích), takže `getChat` odpoví z lokální databáze.
-        val known = _active.value[stories.chatId]
-        val chat = if (known == null) client.getChat(chatId = stories.chatId).toResult().getOrNull() else null
-        if (known == null && chat == null) {
-            logger.w { "Autor příběhů ${stories.chatId} není známý" }
-            return
+        val chat = if (stories.chatId !in _active.value) client.getChat(chatId = stories.chatId).toResult().getOrNull() else null
+        // Autor z AKTUÁLNÍ hodnoty: jméno a fotku mohly během `getChat` přepsat jejich updaty níž.
+        _active.update { all ->
+            val known = all[stories.chatId]
+            if (known == null && chat == null) return@update all.also { logger.w { "Autor příběhů ${stories.chatId} není známý" } }
+            all + (stories.chatId to ActiveStories(
+                chatId = stories.chatId,
+                title = known?.title ?: chat!!.title,
+                avatarFileId = if (known != null) known.avatarFileId else chat!!.photo?.small?.id,
+                kind = known?.kind ?: chat!!.type.chatKind(),
+                list = when (stories.list) {
+                    is StoryListMain -> StoryListKind.Main
+                    is StoryListArchive -> StoryListKind.Archive
+                    null -> null
+                },
+                order = stories.order,
+                maxReadStoryId = stories.maxReadStoryId,
+                stories = stories.stories.map {
+                    StoryRef(id = it.storyId, date = it.date, isLive = it.isLive, isForCloseFriends = it.isForCloseFriends)
+                },
+                canBeArchived = stories.canBeArchived,
+            ))
         }
-        val entry = ActiveStories(
-            chatId = stories.chatId,
-            title = chat?.title ?: known!!.title,
-            avatarFileId = if (chat != null) chat.photo?.small?.id else known!!.avatarFileId,
-            kind = chat?.type?.chatKind() ?: known!!.kind,
-            list = when (stories.list) {
-                is StoryListMain -> StoryListKind.Main
-                is StoryListArchive -> StoryListKind.Archive
-                null -> null
-            },
-            order = stories.order,
-            maxReadStoryId = stories.maxReadStoryId,
-            stories = stories.stories.map {
-                StoryRef(id = it.storyId, date = it.date, isLive = it.isLive, isForCloseFriends = it.isForCloseFriends)
-            },
-            canBeArchived = stories.canBeArchived,
-        )
-        _active.update { it + (stories.chatId to entry) }
     }
 
     override suspend fun story(posterChatId: Long, storyId: Int): MessageMedia.Story {

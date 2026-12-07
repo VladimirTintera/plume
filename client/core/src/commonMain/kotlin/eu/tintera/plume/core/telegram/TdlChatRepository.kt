@@ -1,5 +1,10 @@
 package eu.tintera.plume.core.telegram
 
+import kotlinx.coroutines.flow.mapNotNull
+import dev.g000sha256.tdl.dto.UpdateSupergroupFullInfo
+import dev.g000sha256.tdl.dto.UpdateSupergroup
+import dev.g000sha256.tdl.dto.UpdateBasicGroup
+import dev.g000sha256.tdl.dto.UpdateChatVideoChat
 import dev.g000sha256.tdl.dto.InternalLinkTypeTonWalletTransfer
 import dev.g000sha256.tdl.dto.InternalLinkTypeTonConnect
 import dev.g000sha256.tdl.dto.InternalLinkTypeUnknownDeepLink
@@ -87,9 +92,6 @@ import dev.g000sha256.tdl.dto.ChatFolderInfo
 import dev.g000sha256.tdl.dto.ChatListMain
 import dev.g000sha256.tdl.dto.ChatNotificationSettings
 import dev.g000sha256.tdl.dto.ChatPosition
-import dev.g000sha256.tdl.dto.ChatSource
-import dev.g000sha256.tdl.dto.ChatSourceMtprotoProxy
-import dev.g000sha256.tdl.dto.ChatSourcePublicServiceAnnouncement
 import dev.g000sha256.tdl.dto.ChatType
 import dev.g000sha256.tdl.dto.ChatTypeBasicGroup
 import dev.g000sha256.tdl.dto.ChatTypePrivate
@@ -157,7 +159,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import dev.g000sha256.tdl.dto.GroupCall
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -219,6 +220,12 @@ class TdlChatRepository(
 
     /** Pozice chatu ve složkách. Chat mimo všechny složky tu nemá záznam. */
     private val positions = mutableMapOf<Long, Map<ChatFolder, FolderPosition>>()
+
+    /**
+     * Složky, o kterých už u chatu víme (přidání i odebrání), ať je snímek nepřepíše — viz
+     * [fillingFrom]. Pod [mutex] jako [positions].
+     */
+    private val seenFolders = mutableMapOf<Long, Set<ChatFolder>>()
 
     /**
      * Zamčené chaty ([locked]). Mimo [ChatFolder.Locked] se nikde neukazují: [publish] je vynechá
@@ -465,14 +472,15 @@ class TdlChatRepository(
             holder.updates { newChatUpdates }.collect { update -> upsert(update.chat) }
         }
 
-        // Změna pozice v konkrétní složce. Tohle je hlavní zdroj přeskládání seznamu.
+        // Pozice ve složkách: hlavní zdroj přeskládání seznamu. Jeden odběr pro všechny updaty,
+        // které je nesou, ať platí pořadí od TDLib — viz [positionChange].
         scope.launch {
-            holder.updates { chatPositionUpdates }.collect { update ->
-                applyPosition(update.chatId, update.position)
+            holder.updates { allUpdates }.collect { update ->
+                update.positionChange()?.let { applyPositionChange(it) }
             }
         }
 
-        // Nová poslední zpráva. Nese s sebou i nové pozice, takže se aktualizuje obojí najednou.
+        // Nová poslední zpráva. Pozice, které nese, zapisuje odběr pozic výš.
         scope.launch {
             holder.updates { chatLastMessageUpdates }.collect { update ->
                 // Náhled se čte z prostředků (`suspend`), takže se připraví před `edit` —
@@ -483,7 +491,6 @@ class TdlChatRepository(
                 // a `fullSummary` jméno doplní sám.
                 val kind = mutex.withLock { known[update.chatId]?.kind }
                 val extras = update.lastMessage.listExtras(kind, named = named != null)
-                setPositions(update.chatId, update.positions)
                 edit(update.chatId, fetchUnknown = true) { current ->
                     current.copy(
                         lastMessagePreview = preview,
@@ -524,13 +531,9 @@ class TdlChatRepository(
             }
         }
 
-        /*
-         * Koncept. Stejně jako poslední zpráva nese nové pozice — chat s čerstvým konceptem
-         * se v seznamu posune nahoru a jinudy se to nedozvíme.
-         */
+        // Koncept. Jeho pozice (chat s čerstvým konceptem jde nahoru) zapisuje odběr pozic.
         scope.launch {
             holder.updates { chatDraftMessageUpdates }.collect { update ->
-                setPositions(update.chatId, update.positions)
                 edit(update.chatId) { current -> current.copy(draft = update.draftMessage?.toChatDraft()) }
             }
         }
@@ -541,26 +544,14 @@ class TdlChatRepository(
             }
         }
 
-        // Zmínky a reakce: dva updaty nesou jen počet, dva i zprávu, o kterou jde.
+        // Zmínky, reakce a hlasy v anketách: každý počet nesou dva updaty (jen počet, nebo
+        // i zpráva, o kterou jde). Oba píšou totéž pole, proto jeden odběr v pořadí od TDLib —
+        // ze dvou souběžných by starší počet mohl přepsat novější.
         scope.launch {
-            merge(
-                holder.updates { chatUnreadMentionCountUpdates }.map { it.chatId to it.unreadMentionCount },
-                holder.updates { messageMentionReadUpdates }.map { it.chatId to it.unreadMentionCount },
-            ).collect { (chatId, count) -> edit(chatId) { it.copy(unreadMentionCount = count) } }
-        }
-
-        scope.launch {
-            merge(
-                holder.updates { chatUnreadReactionCountUpdates }.map { it.chatId to it.unreadReactionCount },
-                holder.updates { messageUnreadReactionsUpdates }.map { it.chatId to it.unreadReactionCount },
-            ).collect { (chatId, count) -> edit(chatId) { it.copy(unreadReactionCount = count) } }
-        }
-
-        scope.launch {
-            merge(
-                holder.updates { chatUnreadPollVoteCountUpdates }.map { it.chatId to it.unreadPollVoteCount },
-                holder.updates { messageContainsUnreadPollVotesUpdates }.map { it.chatId to it.unreadPollVoteCount },
-            ).collect { (chatId, count) -> edit(chatId) { it.copy(unreadPollVoteCount = count) } }
+            holder.updates { allUpdates }.collect { update ->
+                val (chatId, counter) = update.unreadCounter() ?: return@collect
+                edit(chatId) { counter.applyTo(it) }
+            }
         }
 
         scope.launch {
@@ -672,7 +663,10 @@ class TdlChatRepository(
                     ?: return@collect
                 if (chat.lastMessage != null) return@collect
                 val preview = update.secretChat.state.preview()
-                edit(chat.id) { it.copy(lastMessagePreview = preview, lastMessagePreviewEntities = emptyList()) }
+                // Zpráva mohla dorazit, zatímco se chat dočítal; její náhled má přednost.
+                edit(chat.id) {
+                    if (it.lastMessageId != null) it else it.copy(lastMessagePreview = preview, lastMessagePreviewEntities = emptyList())
+                }
             }
         }
 
@@ -714,14 +708,6 @@ class TdlChatRepository(
         // chaty odhlášeného účtu. Úklid až po výměně klienta je poslední slovo.
         scope.launch {
             holder.replaced.collect { clear() }
-        }
-
-        // Odebrání ze složky — chat sice dál existuje, ale v téhle složce nemá co dělat.
-        scope.launch {
-            holder.updates { chatRemovedFromListUpdates }.collect { update ->
-                val folder = update.chatList.folder() ?: return@collect
-                changePositions(update.chatId) { it - folder }
-            }
         }
 
         /*
@@ -814,20 +800,17 @@ class TdlChatRepository(
      */
     override fun groupMembers(chatId: Long): Flow<GroupMembers?> = flow {
         val counts: Flow<GroupMembers?> = when (val type = client.getChat(chatId).toResult().getOrNull()?.type) {
-            is ChatTypeSupergroup -> merge(
-                holder.updates { supergroupFullInfoUpdates }.filter { it.supergroupId == type.supergroupId }.map { },
-                holder.updates { supergroupUpdates }.filter { it.supergroup.id == type.supergroupId }.map { },
-            )
-                .onStart { emit(Unit) }
+            is ChatTypeSupergroup -> holder.changes {
+                (it is UpdateSupergroupFullInfo && it.supergroupId == type.supergroupId) ||
+                    (it is UpdateSupergroup && it.supergroup.id == type.supergroupId)
+            }
                 .map {
                     val count = client.getSupergroupFullInfo(supergroupId = type.supergroupId).toResult().getOrNull()?.memberCount
                         ?: client.getSupergroup(supergroupId = type.supergroupId).toResult().getOrNull()?.memberCount
                     count?.takeIf { it > 0 }?.let { GroupMembers(it, online = 0, isChannel = type.isChannel) }
                 }
-            is ChatTypeBasicGroup -> holder.updates { basicGroupUpdates }
-                .filter { it.basicGroup.id == type.basicGroupId }
-                .map { it.basicGroup.memberCount }
-                .onStart { client.getBasicGroup(basicGroupId = type.basicGroupId).toResult().getOrNull()?.let { emit(it.memberCount) } }
+            is ChatTypeBasicGroup -> holder.changes { it is UpdateBasicGroup && it.basicGroup.id == type.basicGroupId }
+                .mapNotNull { client.getBasicGroup(basicGroupId = type.basicGroupId).toResult().getOrNull()?.memberCount }
                 .map { count -> count.takeIf { it > 0 }?.let { GroupMembers(it, online = 0, isChannel = false) } }
             else -> return@flow
         }
@@ -1337,10 +1320,8 @@ class TdlChatRepository(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun videoChat(chatId: Long): Flow<VideoChatInfo?> =
-        holder.updates { chatVideoChatUpdates }
-            .filter { it.chatId == chatId }
-            .map { it.videoChat.groupCallId }
-            .onStart { emit(client.getChat(chatId = chatId).toResult().getOrNull()?.videoChat?.groupCallId ?: 0) }
+        holder.changes { it is UpdateChatVideoChat && it.chatId == chatId }
+            .map { client.getChat(chatId = chatId).toResult().getOrNull()?.videoChat?.groupCallId ?: 0 }
             .distinctUntilChanged()
             .flatMapLatest { callId -> if (callId == 0) flowOf(null) else groupCall(chatId, callId) }
             .distinctUntilChanged()
@@ -1662,11 +1643,15 @@ class TdlChatRepository(
                 }
             }
         }
-        val summaries = chats.map { it.fullSummary().withPresence() }
+        // Snímek jen DOPLNÍ, co ještě neznáme: známé chaty drží živé updaty a snímek čtený
+        // přes desítky dotazů by je vrátil o kus zpátky (smazaný chat zpět do seznamu, přečtený
+        // zase nepřečtený). Proto se plná položka počítá jen u neznámých — viz [fillingFrom].
+        val unknown = mutex.withLock { chats.filter { it.id !in known } }
+        val summaries = unknown.map { it.fullSummary().withPresence() }
 
         mutex.withLock {
-            summaries.forEach { known[it.id] = it.keepingLiveState(known[it.id]) }
-            chats.forEach { positions[it.id] = it.positions.toFolderPositions() }
+            summaries.forEach { known.getOrPut(it.id) { it } }
+            chats.forEach { fillPositions(it.id, it.positions) }
             synced += folder
         }
 
@@ -1677,60 +1662,42 @@ class TdlChatRepository(
     private suspend fun upsert(chat: Chat) {
         val summary = chat.fullSummary()
         mutex.withLock {
-            val fresh = chat.positions.toFolderPositions()
-            // Pozice NOVÉHO chatu, které už přišly vlastním updatem, mají přednost: updaty chodí
-            // v různých korutinách a `fullSummary` se dočítá, takže `UpdateChatPosition`
-            // poslaný až po `UpdateNewChat` bývá zpracovaný dřív — a přepsat ho pozicemi
-            // z objektu chatu by chat ze seznamu vymazalo (tak mizela skupina hned po převodu).
-            // U známého chatu je objekt čerstvě přečtený a platí celý.
-            positions[chat.id] = if (summary.id in known) fresh else fresh + positions[chat.id].orEmpty()
-            known[summary.id] = summary.keepingLiveState(known[summary.id])
+            // Objekt chatu je snímek, updaty k chatu chodí v jiných korutinách a `fullSummary`
+            // se dočítá — co z nich už doběhlo, je novější. Známý chat se proto nepřepisuje
+            // a pozice se jen doplní (tak mizela skupina hned po převodu na supergroupu).
+            known.getOrPut(summary.id) { summary }
+            fillPositions(chat.id, chat.positions)
         }
         publish()
     }
 
-    private suspend fun applyPosition(chatId: Long, position: ChatPosition) {
-        val folder = position.list.folder() ?: return
-        changePositions(chatId) { current ->
-            if (position.order == 0L) current - folder else current + (folder to position.toFolderPosition())
-        }
-    }
-
-    /**
-     * Pozice z updatu, který nese i něco jiného (poslední zpráva, koncept). Mění se jen složky,
-     * které update jmenuje; nula znamená odchod ze složky jako u [applyPosition].
-     */
-    private suspend fun setPositions(chatId: Long, update: Array<ChatPosition>) {
-        val changes = update.mapNotNull { position -> position.list.folder()?.let { it to position } }
-        if (changes.isEmpty()) return
-        changePositions(chatId) { current ->
-            changes.fold(current) { acc, (folder, position) ->
-                if (position.order == 0L) acc - folder else acc + (folder to position.toFolderPosition())
-            }
-        }
-    }
-
-    private suspend fun changePositions(
-        chatId: Long,
-        transform: (Map<ChatFolder, FolderPosition>) -> Map<ChatFolder, FolderPosition>,
-    ) {
+    /** Pozice z updatu; složky, kterých se týká, už snímek nepřepíše. */
+    private suspend fun applyPositionChange(change: PositionChange) {
+        val folders = change.positions.mapNotNull { it.list.folder() }
+        if (folders.isEmpty()) return
         mutex.withLock {
-            val updated = transform(positions[chatId].orEmpty())
-            if (updated.isEmpty()) positions.remove(chatId) else positions[chatId] = updated
+            seenFolders[change.chatId] = seenFolders[change.chatId].orEmpty() + folders
+            storePositions(change.chatId, positions[change.chatId].orEmpty().applying(change.positions))
         }
         publish()
+    }
+
+    /** Pozice ze snímku chatu (`getChat`, `UpdateNewChat`) doplní jen neznámé složky. Pod [mutex]. */
+    private fun fillPositions(chatId: Long, snapshot: Array<ChatPosition>) {
+        val fresh = snapshot.toFolderPositions()
+        val seen = seenFolders[chatId].orEmpty()
+        storePositions(chatId, positions[chatId].orEmpty().fillingFrom(fresh, seen))
+        seenFolders[chatId] = seen + fresh.keys
+    }
+
+    /** Pod [mutex]. */
+    private fun storePositions(chatId: Long, updated: Map<ChatFolder, FolderPosition>) {
+        if (updated.isEmpty()) positions.remove(chatId) else positions[chatId] = updated
     }
 
     /** Počet chatů ve složce. Volat pod [mutex]. */
     private fun countIn(folder: ChatFolder): Int = positions.values.count { folder in it }
 
-    /**
-     * Dostupnost a činnost přežijí přepsání chatu.
-     *
-     * `Chat` od TDLib je nenese — chodí samostatnými updaty. Kdyby se položka přepsala rovnou,
-     * každá nová zpráva (`UpdateNewChat` při dotažení další stránky, seed z databáze) by zhasla
-     * zelenou tečku i „píše…", protože obojí by se vrátilo na `null`.
-     */
     /** Položka i s tím, co `Chat` nenese a dočítá se lokálně: ověření a to, jestli je to fórum. */
     /** Pod jménem prázdného tajného chatu jeho stav; jiný chat `null`. Lokální dotaz. */
     private suspend fun secretChatPreview(type: ChatType): UiText? {
@@ -1782,13 +1749,6 @@ class TdlChatRepository(
 
     private suspend fun Message.namedMemberPreview(): UiText? = namedServicePreview(client) { myUserId }
 
-    private fun ChatSummary.keepingLiveState(previous: ChatSummary?): ChatSummary =
-        if (previous == null) this else copy(
-            presence = presence ?: previous.presence,
-            activity = activity ?: previous.activity,
-            verification = verification ?: previous.verification,
-        )
-
     /**
      * Upraví existující záznam. Když chat ještě neznáme, update se **zahodí** — bez `UpdateNewChat`
      * nemáme titulek ani zbytek, a vyrábět poloprázdný řádek by v seznamu problikávalo.
@@ -1821,6 +1781,7 @@ class TdlChatRepository(
         mutex.withLock {
             known.clear()
             positions.clear()
+            seenFolders.clear()
             secretPeers.clear()
             exhausted.clear()
             synced.clear()
@@ -2033,8 +1994,6 @@ internal fun DraftMessage.toChatDraft(): ChatDraft? {
     )
 }
 
-/** Pozice chatu v jedné složce. */
-private data class FolderPosition(val order: Long, val isPinned: Boolean, val sponsor: ChatSponsor? = null)
 
 /**
  * Koho v chatu jde zablokovat, nebo `null`, když nikoho.
@@ -2083,21 +2042,6 @@ internal fun ChatJoinResult.toJoinResult(): JoinResult = when (this) {
 internal fun Long.toMessageSender(): MessageSender =
     if (this > 0) MessageSenderUser(userId = this) else MessageSenderChat(chatId = this)
 
-private fun ChatPosition.toFolderPosition() =
-    FolderPosition(order = order, isPinned = isPinned, sponsor = source?.toSponsor())
-
-/** `when` bez `else`: nový zdroj v novější TDLib rozbije překlad, ne tiše řádek. */
-private fun ChatSource.toSponsor(): ChatSponsor = when (this) {
-    is ChatSourceMtprotoProxy -> ChatSponsor.Proxy
-    is ChatSourcePublicServiceAnnouncement -> ChatSponsor.Announcement(type = type, text = text)
-}
-
-private fun ChatList?.folder(): ChatFolder? = when (this) {
-    is ChatListMain -> ChatFolder.Main
-    is ChatListArchive -> ChatFolder.Archive
-    is ChatListFolder -> ChatFolder.Custom(chatFolderId)
-    else -> null
-}
 
 /** Seznam TDLib pro složku; zamčené chaty TDLib nezná (`null`). */
 internal fun ChatFolder.toChatList(): ChatList? = when (this) {
@@ -2119,11 +2063,6 @@ private fun ChatFolderInfo.toTab(): ChatFolderTab {
     )
 }
 
-private fun Array<ChatPosition>.toFolderPositions(): Map<ChatFolder, FolderPosition> =
-    mapNotNull { position ->
-        val folder = position.list.folder() ?: return@mapNotNull null
-        if (position.order == 0L) null else folder to position.toFolderPosition()
-    }.toMap()
 
 /**
  * Ztlumení se pozná z `muteFor`, ne z nějakého příznaku.

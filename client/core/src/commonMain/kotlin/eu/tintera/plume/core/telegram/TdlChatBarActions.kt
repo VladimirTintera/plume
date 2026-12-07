@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateChatActionBar
+import dev.g000sha256.tdl.dto.UpdateChatBusinessBotManageBar
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.Chat
@@ -16,9 +18,7 @@ import dev.g000sha256.tdl.dto.MessageSenderChat
 import dev.g000sha256.tdl.dto.MessageSenderUser
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import dev.g000sha256.tdl.dto.ChatActionBarReportAddBlock
 import dev.g000sha256.tdl.dto.ChatActionBarAddContact
@@ -33,14 +33,11 @@ internal class TdlChatBarActions(private val holder: TelegramClientHolder) : Cha
     private val logger = Logger.withTag("Chats")
 
     /**
-     * Odběr stojí před prvním čtením (`onStart`), aby se změna mezi nimi neztratila. Update nese
-     * pruh sám, ale čte se znovu celý chat: kdo jde zablokovat, se pozná z typu chatu.
+     * Odběr stojí před prvním čtením (`holder.changes`), aby se změna mezi nimi neztratila. Update
+     * nese pruh sám, ale čte se znovu celý chat: kdo jde zablokovat, se pozná z typu chatu.
      */
     override fun chatBar(chatId: Long): Flow<ChatBar?> =
-        holder.updates { chatActionBarUpdates }
-            .filter { it.chatId == chatId }
-            .map { }
-            .onStart { emit(Unit) }
+        holder.changes { it is UpdateChatActionBar && it.chatId == chatId }
             .map { client.getChat(chatId = chatId).toResult().getOrNull()?.chatBar() }
             .distinctUntilChanged()
 
@@ -79,12 +76,10 @@ internal class TdlChatBarActions(private val holder: TelegramClientHolder) : Cha
     override suspend fun removeContact(userId: Long): Result<Unit> =
         client.removeContacts(userIds = longArrayOf(userId)).toResult().map { }
 
-    /** Jako [chatBar]: odběr před prvním čtením, update se jen promítne do celého pruhu. */
+    /** Jako [chatBar]: odběr před prvním čtením, pruh se po updatu čte z chatu znovu. */
     override fun businessBotBar(chatId: Long): Flow<BusinessBotBar?> =
-        holder.updates { chatBusinessBotManageBarUpdates }
-            .filter { it.chatId == chatId }
-            .map { it.businessBotManageBar }
-            .onStart { emit(client.getChat(chatId = chatId).toResult().getOrNull()?.businessBotManageBar) }
+        holder.changes { it is UpdateChatBusinessBotManageBar && it.chatId == chatId }
+            .map { client.getChat(chatId = chatId).toResult().getOrNull()?.businessBotManageBar }
             .map { bar ->
                 bar?.let {
                     BusinessBotBar(

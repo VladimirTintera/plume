@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateChatWelcomeMessages
+import kotlinx.coroutines.flow.transform
 import dev.g000sha256.tdl.dto.StoryContentPhoto
 import dev.g000sha256.tdl.dto.StoryContentVideo
 import co.touchlab.kermit.Logger
@@ -21,9 +23,6 @@ import dev.g000sha256.tdl.dto.ChatAvailableReactions
 import dev.g000sha256.tdl.dto.ChatMemberStatusMember
 import dev.g000sha256.tdl.dto.ChatMemberStatusRestricted
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.filter
@@ -955,58 +954,35 @@ class TdlProfileRepository(
      * [memberUpdates], tady by bylo podruhé.
      */
     override fun profileUpdates(chatId: Long): Flow<Unit> = flow {
-        val chat = client.getChat(chatId = chatId).toResult().getOrNull() ?: return@flow
+        // Bez chatu aspoň první signál: na něj se profil čte poprvé (a ohlásí chybu).
+        val chat = client.getChat(chatId = chatId).toResult().getOrNull() ?: return@flow emit(Unit)
         val type = chat.type
         val userId = when (type) {
             is ChatTypePrivate -> type.userId
             is ChatTypeSecret -> type.userId
             else -> null
         }
-        val sources = buildList {
-            add(holder.updates { chatTitleUpdates }.filter { it.chatId == chatId }.map { })
-            add(holder.updates { chatPhotoUpdates }.filter { it.chatId == chatId }.map { })
-            add(holder.updates { chatEmojiStatusUpdates }.filter { it.chatId == chatId }.map { })
-            add(holder.updates { chatMessageAutoDeleteTimeUpdates }.filter { it.chatId == chatId }.map { })
-            if (userId != null) {
-                add(holder.updates { userUpdates }.filter { it.user.id == userId }.map { })
-                add(holder.updates { userFullInfoUpdates }.filter { it.userId == userId }.map { })
-                // Zablokování, i z jiného zařízení. `UserFullInfo.blockList` se tím změní, ale
-                // jestli TDLib pošle i `updateUserFullInfo`, dokumentace neslibuje.
-                add(holder.updates { chatBlockListUpdates }.filter { it.chatId == userId || it.chatId == chatId }.map { })
-            }
-            if (type is ChatTypeSecret) {
-                add(holder.updates { secretChatUpdates }.filter { it.secretChat.id == type.secretChatId }.map { })
-            }
-            if (type is ChatTypeBasicGroup) {
-                add(holder.updates { basicGroupUpdates }.filter { it.basicGroup.id == type.basicGroupId }.map { })
-            }
-            if (type is ChatTypeSupergroup) {
-                add(holder.updates { supergroupUpdates }.filter { it.supergroup.id == type.supergroupId }.map { })
-            }
-        }
-        emitAll(sources.merge())
+        emitAll(holder.changes { it.changesProfile(chatId, type, userId) })
     }
 
-    override fun welcomeMessages(chatId: Long): Flow<List<WelcomeMessage>> = channelFlow {
-        // Seznam přichází updatem: odběr musí běžet dřív, než se o načtení řekne, jinak by první
-        // dávka odešla do prázdna (`onStart` by čekal na odpověď a sběr by ještě nezačal).
-        launch(start = CoroutineStart.UNDISPATCHED) {
-            holder.updates { chatWelcomeMessagesUpdates }
-                .filter { it.chatId == chatId }
-                .collect { update ->
-                    send(
-                        update.messages.filterNotNull().map { message ->
-                            WelcomeMessage(
-                                id = message.id,
-                                text = message.content.quotableText()?.text.orEmpty(),
-                                description = message.content.previewTextOrNull(isOutgoing = true, isChannelPost = false),
-                            )
-                        },
+    override fun welcomeMessages(chatId: Long): Flow<List<WelcomeMessage>> =
+        // Seznam přichází updatem: o načtení se smí říct až ve chvíli, kdy odběr stojí (`null`),
+        // jinak by první dávka odešla do prázdna.
+        holder.updatesFromSubscription { it is UpdateChatWelcomeMessages && it.chatId == chatId }.transform { update ->
+            if (update !is UpdateChatWelcomeMessages) {
+                client.loadChatWelcomeMessages(chatId = chatId).toResult().getOrThrow()
+                return@transform
+            }
+            emit(
+                update.messages.filterNotNull().map { message ->
+                    WelcomeMessage(
+                        id = message.id,
+                        text = message.content.quotableText()?.text.orEmpty(),
+                        description = message.content.previewTextOrNull(isOutgoing = true, isChannelPost = false),
                     )
-                }
+                },
+            )
         }
-        client.loadChatWelcomeMessages(chatId = chatId).toResult().onFailure { close(it) }
-    }
 
     override suspend fun addWelcomeMessage(chatId: Long, text: String): Result<Unit> =
         client.addChatWelcomeMessage(

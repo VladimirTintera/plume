@@ -1172,6 +1172,90 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
   U soukromého chatu se volá `deleteChatHistory(removeFromChatList = true, revoke = false)`, tedy
   smazání jen u nás, u skupiny a kanálu `leaveChat`. Jsou to dvě různé věci, takže má každá
   vlastní popisek i vlastní text potvrzení; jeden společný by lhal.
+- **Smazaný chat zmizí jen tehdy, když se pozice čtou v pořadí od TDLib.** `deleteChatHistory`
+  s odebráním ze seznamu pošle NEJDŘÍV `UpdateChatLastMessage` bez zprávy, ale se starou
+  nenulovou pozicí (`update_dialog_pos` nechá neprázdnému chatu dosavadní `order`), a teprve pak
+  `UpdateChatPosition` s nulou (TDLib `clear_dialog_message_list`). Dokud měl každý update vlastní
+  odběr, zapsal se starý `order` až PO nule — náhled poslední zprávy se před zápisem pozic dočítal
+  (u prázdné zprávy `getChat`) — a smazaný chat v seznamu visel až do restartu. Nahlásil to
+  uživatel po „Nahlásit, zablokovat a smazat" u spamu, ale týká se každého smazání. Pozice ze
+  všech updatů, které je nesou (poslední zpráva, koncept, pozice, odebrání ze složky), proto
+  zapisuje JEDEN odběr `allUpdates` (`positionChange` v `ChatPositions.kt`, testy
+  `ChatPositionsTest`). Nová vlastnost updatu s pozicemi patří tam, ne do vlastního odběru.
+  **Na zařízení ověřené není** — mazat skutečný chat na testovacím účtu kvůli tomu nejde a souběh
+  závisí na načasování; pořadí updatů je ověřené ve zdroji TDLib.
+- **Snímek chatu známý stav jen DOPLNÍ, nepřepíše** (`fillingFrom`, `seenFolders`). Seed
+  z lokální databáze (`syncFromLocalDatabase`, běží při startu, otevření archivu nebo složky
+  a při každém dotažení další stránky) čte `getChat` u VŠECH chatů do limitu a u každého několik
+  dotazů navíc; dřív pak všechno zapsal naráz. Co updaty mezitím změnily, vrátil o kus zpátky:
+  smazaný chat do seznamu, přečtený zpátky mezi nepřečtené, starý náhled. Teď platí jedno
+  pravidlo: **známý chat a složku, které se už týkal update, mění jen updaty**; snímek (seed,
+  `UpdateNewChat`, dočtení neznámého chatu) dodá jen chaty a složky, o kterých se nic neví —
+  tedy ty, jejichž updaty proletěly před začátkem odběru. Plná položka (`fullSummary`) se
+  počítá jen u neznámých chatů, takže dotažení stránky už nedělá desítky dotazů nad známými.
+  Daň: jméno odesílatele v náhledu skupiny se po přejmenování člověka obnoví až další zprávou
+  (dřív náhodou při dotažení stránky).
+- **Totéž platí pro každý stav, do kterého píšou DVA druhy updatů.** Počty nepřečtených zmínek,
+  reakcí a hlasů nesou vždy dva updaty (jen počet / změna u zprávy) a byly spojené `merge`, který
+  pořadí mezi zdroji nedrží — jdou proto jedním odběrem `allUpdates` (`unreadCounter`
+  v `UnreadCounters.kt`). Stav tajného chatu pod jménem nepřepíše náhled zprávy, která dorazila,
+  zatímco se chat dočítal. **Ověřené jako neškodné:** `lastMessageId` píše i potvrzení odeslání,
+  ale TDLib po něm pošle nový `UpdateChatLastMessage` (`on_send_message_success`), který stav
+  srovná. Stav s jedním zapisovatelem smí mít vlastní odběr — jeden odběr na všechno by pomalý
+  update (náhled, jméno odesílatele) nechal zdržet všechny ostatní.
+- **Kde update jen ohlásí změnu a stav se dočte znovu, na pořadí nezáleží** — každé čtení vrátí
+  aktuální stav, pokud čtení běží za sebou. Tak jsou postavená témata (`topicChanges` → `refresh`)
+  a značky v konverzaci (`unreadMarks`). Past je i tam snímek: stránka témat přepisovala čerstvější
+  obecné téma z `refresh` svou starší verzí, teď drží živou (`ForumTopicsViewModel.loadMore`). Téma
+  smazané, zatímco se stránka načítala, by se se stránkou vrátilo — seznam si proto pamatuje
+  smazaná témata (`deletedTopics`) a stránku i výsledky hledání o ně krátí. Smazané pozná podle
+  `topic()` = `null`: server pošle `forumTopicDeleted`, TDLib z prázdné odpovědi udělá 404
+  (`ForumTopicManager::on_get_forum_topic`, `Td::send_result`). Jiná chyba (síť, práva) téma
+  dřív taky odebrala jako smazané; teď zůstane, jak bylo.
+  Konverzace: viz „Smazaná zpráva se do seznamu nesmí vrátit" v `konverzace-zobrazeni.md`.
+- **Totéž v ostatních repository** (prošlo se všech, kde se odebírají updaty):
+  - `TdlFileRepository`: snímek z `getFile` (odběr, `peek`, kontrola dokončení) přepsal novější
+    update a hotový soubor zůstal „stahuje se 99 %" (další update už nepřijde). Snímek se zapíše
+    jen bez updatu téhož souboru mezi dotazem a odpovědí (`publishSnapshot`, počet updatů pod
+    `publishLock`).
+  - `TdlTransferMonitor`: osm odběrů přes `merge` → jeden `allUpdates`; rozestahované soubory
+    ze seznamu po startu jen doplní soubory bez updatu (`Event.Restored`, `liveFiles`), jinak
+    snímek vrátil hotový soubor mezi stahované a služba v popředí běžela do restartu.
+  - Notifikace (`TdlNotificationRepository.groupUpdate`): zamčení chatu během skládání
+    notifikace (fotky čekají až sekundy) jde jiným proudem — plná notifikace by přišla až po
+    `ChatLocked` a zůstala na liště i s textem. Zamčení se ověří znovu těsně před odesláním.
+    U hovoru ne (jméno volajícího, kratší čekání).
+  - Chat vysílání příběhu (`TdlLiveStoryRepository.messageEvents`), nosiče `WebProxy`: `merge`
+    → jeden `allUpdates`. Příběhy (`TdlStoryRepository.apply`) a hovor (`TdlCallRepository`)
+    skládaly nový stav z kopie přečtené předem — teď uvnitř `update`. Sledování videochatu
+    a vysílání po čtení `call` nespustí přehrávání, když mezitím updatem skončilo.
+    `QuickReaction` vrací volbu po chybě jen přes `compareAndSet`.
+  - Čtení znovu „pro každý update vlastní `launch`" (profil chatu, blokovaní, stahování) jde
+    přes `LatestJob` (`core/coroutines`): platí poslední čtení, starší se zruší.
+  - Souběžná čtení, kde musí ten, kdo čte, počkat na výsledek (žádosti o vstup po vyřízení,
+    komunita po akci), hlídá pořadové číslo čtení (`loadSeq`): zapíše jen poslední započaté.
+    Komunita čte poprvé až na první signál `detailsChanges` (odběr stojí). Úprava chatu obnovuje
+    počty omezených až po úvodním čtení (`initialLoad.join()`) — dřív se dřívější odpověď
+    zahodila (ještě nebyl `original`) a úvodní čtení pak zapsalo starší počty. Koncepty témat
+    (`TopicDrafts.scan`) přepíšou jen témata, kterých se update mezitím nedotkl (`touched`).
+  - Profil chatu a nabídka nad chatem čtou profil poprvé až na první signál `profileUpdates`
+    (`holder.changes`, predikát `changesProfile`): profil dělá úvodní načtení (`loadProfile`)
+    v témže odběru, takže se další obnovy řadí za něj.
+- **Odběr před prvním čtením: `holder.changes` / `holder.updatesFromSubscription`**
+  (`UpdateSignals.kt`, test `UpdateSignalsTest`), nikdy `onStart { emit(Unit) }` nad
+  `holder.updates`. `onStart` pošle `Unit` dolů a čtení v `map` doběhne celé dřív, než se
+  `onStart` vrátí — teprve pak se flow k updatům přihlásí; změna během prvního čtení se ztratila
+  a obrazovka ukazovala starý stav do další změny (test to předvádí). Ani
+  `launch(start = UNDISPATCHED) { holder.updates { … }.collect }` nestačí: `holder.updates` se
+  přihlašuje až v korutině `flatMapLatest`. Pomocník odebírá `allUpdates` přímo v `UNDISPATCHED`
+  korutině; `allUpdates` wrapperu je `SharedFlow` jen s filtry nad sebou, takže si místo
+  odběratele zabere ještě před prvním uspáním (ověřeno `javap` nad `TdlRepository.createUpdates`,
+  při bumpu wrapperu znovu). Teprve pak odejde první signál a s ním dotaz: co TDLib pošle potom,
+  přijde updatem, co poslal dřív, už dotaz přečte. Převedeno všech ~25 míst (pruhy nad chatem,
+  připnuté, značky nepřečteného, přístup a práva psát, nastavení notifikací, samolepky, GIFy,
+  žádosti o vstup, videochat, počet členů, klávesnice bota, účet, zvuky, soukromí, uvítací
+  zprávy, témata — `topicChanges` posílá první `null` a seznam témat na něj čte první stránku).
+  Kde update nese stav sám, čte se teď znovu z chatu (lokálně), ať je jedna cesta.
 - **Nevratná akce má potvrzení a pojmenovává následek**, ne „opravdu?". `ChatActionsState` proto
   drží `target` (sheet) a `pendingDelete` (dialog) zvlášť — mezi zavřením nabídky a potvrzením
   nesmí zůstat viset obojí.

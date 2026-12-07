@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateCommunity
+import dev.g000sha256.tdl.dto.UpdateCommunityFullInfo
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.ChatNotificationSettings
@@ -21,7 +23,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -132,10 +133,10 @@ class TdlCommunityRepository(
             )
         }
 
-    override fun detailsChanges(communityId: Long): Flow<Unit> = merge(
-        holder.updates { communityUpdates }.filter { it.community.id == communityId }.map { },
-        holder.updates { communityFullInfoUpdates }.filter { it.communityId == communityId }.map { },
-    )
+    override fun detailsChanges(communityId: Long): Flow<Unit> = holder.changes {
+        (it is UpdateCommunity && it.community.id == communityId) ||
+            (it is UpdateCommunityFullInfo && it.communityId == communityId)
+    }
 
     override suspend fun create(name: String, chatId: Long): Result<Long> =
         client.createCommunity(name = name, chatId = chatId, isChatHidden = false).toResult().map { it.id }

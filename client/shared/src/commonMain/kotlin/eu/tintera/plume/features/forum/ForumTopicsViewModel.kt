@@ -39,7 +39,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.transformLatest
 import org.jetbrains.compose.resources.StringResource
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -156,16 +155,21 @@ class ForumTopicsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val pageLock = Mutex()
+
+    /**
+     * Témata, o kterých TDLib řekl, že jsou smazaná ([ForumRepository.topic] `null`). Stránka je
+     * snímek z doby dotazu: téma smazané, zatímco se načítala, by s ní do seznamu vrátila.
+     */
+    private val deletedTopics = mutableSetOf<Int>()
     private val query = MutableStateFlow("")
     private var notificationsJob: Job? = null
 
     init {
         viewModelScope.launch { conversations.chatInfo(chatId).onSuccess { info -> _state.update { it.copy(info = info) } } }
-        // Odběr stojí dřív než první stránka, aby se změna mezi nimi neztratila.
-        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            forums.topicChanges(chatId).collect { topicId -> refresh(topicId) }
+        // První stránka až na `null` — to odběr změn stojí a změna mezi nimi se neztratí.
+        viewModelScope.launch {
+            forums.topicChanges(chatId).collect { topicId -> if (topicId == null) loadMore() else refresh(topicId) }
         }
-        viewModelScope.launch { loadMore() }
         viewModelScope.launch { forums.rightsUpdates(chatId).collect { rights -> _state.update { it.copy(rights = rights) } } }
         // Hledá server; rozepsaný dotaz další znak zahodí, takže pomalá odpověď na „ko"
         // nepřepíše výsledky pro „kotlin" (stejně jako hledání chatů).
@@ -177,7 +181,7 @@ class ForumTopicsViewModel(
                     delay(SEARCH_DELAY_MS)
                     emit(forums.search(chatId, text.trim()).getOrNull() ?: emptyList())
                 }
-            }.collect { results -> _state.update { it.copy(searchResults = results) } }
+            }.collect { results -> _state.update { it.copy(searchResults = results?.filterNot { topic -> topic.id in deletedTopics }) } }
         }
     }
 
@@ -197,11 +201,15 @@ class ForumTopicsViewModel(
                             it.copy(
                                 // Pořadí připnutých dává jen první stránka; další už připnutá nemají.
                                 pinnedOrder = if (current.next == null) page.pinnedOrder else it.pinnedOrder,
-                                topics = it.topics.withPage(page.topics, if (current.next == null) page.pinnedOrder else it.pinnedOrder),
+                                topics = it.topics.withPage(
+                                    page.topics.filterNot { topic -> topic.id in deletedTopics },
+                                    if (current.next == null) page.pinnedOrder else it.pinnedOrder,
+                                ),
                                 next = page.next,
                                 loading = false,
                                 error = null,
-                                general = page.general ?: it.general,
+                                // Obecné téma mohl mezitím přepsat čerstvější update (`refresh`); stránka je starší snímek.
+                                general = it.general ?: page.general,
                             )
                         }
                     }
@@ -447,6 +455,16 @@ class ForumTopicsViewModel(
     private suspend fun refresh(topicId: Int) {
         forums.topic(chatId, topicId)
             .onSuccess { topic ->
+                if (topic == null) {
+                    deletedTopics += topicId
+                    _state.update { state ->
+                        state.copy(
+                            topics = state.topics.withoutTopic(topicId),
+                            searchResults = state.searchResults?.withoutTopic(topicId),
+                        )
+                    }
+                    return@onSuccess
+                }
                 _state.update {
                     it.copy(
                         topics = it.topics.withTopic(topic, it.pinnedOrder),
@@ -455,8 +473,8 @@ class ForumTopicsViewModel(
                     )
                 }
             }
-            // Téma, které se dočíst nedá, bylo smazané.
-            .onFailure { _state.update { it.copy(topics = it.topics.withoutTopic(topicId)) } }
+            // Jiná chyba (síť, práva) o smazání nic neříká — téma zůstane, jak bylo, dřív zmizelo.
+            .onFailure { logger.w(it) { "Téma $topicId chatu $chatId nejde dočíst." } }
     }
 }
 

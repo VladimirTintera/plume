@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateChatReplyMarkup
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.UserTypeBot
@@ -11,11 +12,7 @@ import dev.g000sha256.tdl.dto.ChatTypePrivate
 import dev.g000sha256.tdl.dto.FormattedText
 import dev.g000sha256.tdl.dto.InternalLinkTypeWebApp
 import dev.g000sha256.tdl.toResult
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import eu.tintera.plume.core.location.GeoPoint
 
@@ -24,23 +21,13 @@ internal class TdlBotActions(private val holder: TelegramClientHolder) : BotActi
     private val client: TdlClient get() = holder.client
     private val logger = Logger.withTag("Conversation")
 
-    override fun replyMarkup(chatId: Long): Flow<ChatReplyMarkup?> = flow {
-        val updates = holder.updates { chatReplyMarkupUpdates }
-            .filter { it.chatId == chatId }
-            .map { it.replyMarkupMessage?.toChatReplyMarkup() }
-        // Odběr napřed, pak první čtení — změna mezi nimi by se jinak ztratila.
-        emitAll(
-            updates.onStart {
-                val chat = client.getChat(chatId = chatId).toResult().getOrNull()
-                val messageId = chat?.replyMarkupMessageId?.takeIf { it != 0L }
-                emit(
-                    messageId?.let {
-                        client.getMessage(chatId = chatId, messageId = it).toResult().getOrNull()?.toChatReplyMarkup()
-                    },
-                )
-            },
-        )
-    }
+    /** Odběr napřed, pak první čtení (`holder.changes`) — změna mezi nimi by se jinak ztratila. */
+    override fun replyMarkup(chatId: Long): Flow<ChatReplyMarkup?> =
+        holder.changes { it is UpdateChatReplyMarkup && it.chatId == chatId }.map {
+            val chat = client.getChat(chatId = chatId).toResult().getOrNull()
+            val messageId = chat?.replyMarkupMessageId?.takeIf { it != 0L }
+            messageId?.let { client.getMessage(chatId = chatId, messageId = it).toResult().getOrNull()?.toChatReplyMarkup() }
+        }
 
     override suspend fun dismissReplyMarkup(chatId: Long, messageId: Long): Result<Unit> =
         client.deleteChatReplyMarkup(chatId = chatId, messageId = messageId).toResult().map { }
