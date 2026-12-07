@@ -16,9 +16,10 @@ import kotlinx.coroutines.flow.emptyFlow
  * **Ucelené skupiny metod jsou vlastní rozhraní** a volající to nepozná, dědí je tohle rozhraní.
  * Skupiny bez stavu konverzace (téma, keš odesílatelů, převod zprávy přes `toChatMessage`)
  * `TdlConversationRepository` deleguje přes `by` na samostatné třídy ([PollActions],
- * [ModerationActions], [SponsoredContentActions], [ChatImportActions], [BotActions]); ostatní
- * ([ReactionActions], [PinActions], [ChatMediaQueries], [MessageSendingActions],
- * [ContentInteractions], [InputSuggestions]) jsou jen rozdělená deklarace a implementuje je sám.
+ * [ModerationActions], [SponsoredContentActions], [ChatImportActions], [BotActions]). Skupiny, které
+ * potřebují téma konverzace nebo převod zpráv ([ReactionActions], [PinActions], [ChatMediaQueries]),
+ * implementují samostatné třídy, na které repository přeposílá po metodách; zbylé
+ * ([MessageSendingActions], [ContentInteractions], [InputSuggestions]) implementuje sám.
  */
 interface ConversationRepository :
     PollActions,
