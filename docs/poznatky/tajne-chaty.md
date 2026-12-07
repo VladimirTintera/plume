@@ -15,10 +15,10 @@ a ukončit je (konverzace tajného chatu → ⋮ → „Ukončit tajný chat").
   Kód, který bral id soukromého chatu jako id protějšku, u tajného chatu mlčel: dostupnost
   v hlavičce (`presenceUpdates`) se proto bere z `ChatTypeSecret.userId`.
 - **Seznam chatů si vede protějšky tajných chatů** (`secretPeers` v `TdlChatRepository`, plní
-  se ve `fullSummary`). Dostupnost a ověření chodí updatem na UŽIVATELE (`userStatusUpdates`,
+  se ve snímku chatu `snapshot`). Dostupnost a ověření chodí updatem na UŽIVATELE (`userStatusUpdates`,
   `userUpdates`) a dřív se zapisovaly jen do `edit(userId)` — tedy do obyčejného chatu, tečka
   u tajného nesvítila nikdy. Teď jdou do všech chatů téhož člověka (`chatsOfUser`).
-  **Mutex kolem mapy není reentrantní** (kotlinx): `fullSummary` se nesmí volat pod
+  **Mutex kolem mapy není reentrantní** (kotlinx): `snapshot` se nesmí volat pod
   `mutex.withLock`, jinak zamrzne celý seznam.
 - **Barva avataru se u tajného chatu bere z protějšku** (`avatarColorId` v `ChatSummary`
   i `ChatInfo`). Barva bez fotky je hash id a tajný chat má id vlastní — každý tajný chat

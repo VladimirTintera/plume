@@ -2,7 +2,7 @@
 # Čísla smějí jen klesat; po zmenšení souboru je sníží ./gradlew updateCodeHealth.
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ConversationRepository.kt 1114
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlCallRepository.kt 791
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt 2156
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt 1965
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 4098
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlProfileRepository.kt 1101
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStickerRepository.kt 740

@@ -1035,17 +1035,14 @@ obrazovku.
 - **Updaty samy nestačí — po `loadChats` se musí přečíst stav z lokální DB** (`getChats` +
   `getChat`). Updaty chodí jen na ZMĚNY; bez tohohle seedu je seznam závislý na načasování odběru.
 - **Updaty k jednomu chatu chodí v RŮZNÝCH korutinách a pořadí mezi nimi neplatí.** Každý
-  odběr (`newChatUpdates`, `chatPositionUpdates`, `chatLastMessageUpdates`…) je vlastní `launch`,
-  a `upsert` si před zápisem ještě dočítá ověření a fórum. `UpdateChatPosition` poslaný TDLib až
-  po `UpdateNewChat` tak doběhl dřív, `upsert` ho přepsal prázdnými pozicemi z objektu chatu
-  a skupina čerstvě převedená na supergroupu v seznamu chyběla až do restartu; poslední zpráva
-  k ještě neznámému chatu se zahodila (`edit`). Proto u NOVÉHO chatu `upsert` pozice z updatů
-  slévá a nová poslední zpráva si neznámý chat dočte (`edit(fetchUnknown = true)`).
-  **Stav, do kterého píšou dva druhy updatů, jde jedním odběrem `allUpdates`** (pozice ve
-  složkách `positionChange`, počty zmínek a reakcí `unreadCounter`) a **snímek chatu (`getChat`,
-  seed) známý stav jen doplní, nepřepíše**; „přečti a hlídej změny" jde přes `holder.changes`, ne
-  `onStart { emit(Unit) }` — jinak smazaný chat zůstával v seznamu (viz
-  „Akce nad chatem“ v `docs/poznatky/seznam-chatu.md`).
+  odběr je vlastní `launch` a před zápisem se často dočítá (náhled zprávy, ověření), takže
+  pozdější update doběhne dřív než ten před ním. Seznam chatů proto drží stav **po vlastnostech,
+  každou s jediným zapisovatelem** (`ChatStores`): co nesou dva updaty, píše jeden odběr
+  `allUpdates` v pořadí od TDLib (pozice `positionChange`, počty zmínek `unreadCounter`, poslední
+  zpráva s potvrzením odeslání), a **snímek chatu (`UpdateNewChat`, `getChat`, seed) jen doplní
+  vlastnost, ke které update ještě nepřišel**. Update chatu, který snímek ještě nezapsal, se
+  uloží, ne zahodí. „Přečti a hlídej změny" jde přes `holder.changes`, ne `onStart { emit(Unit) }`
+  (viz „Akce nad chatem“ v `docs/poznatky/seznam-chatu.md`).
 - **Nová obrazovka = funkce s `@ShellEntry`, ne `entry<…>` v `AppShell`** (`docs/poznatky/navigace.md`,
   „Obrazovky přes @ShellEntry"). Serializer routy registruje vygenerovaný kód a `@Serializable`
   routa bez obrazovky neprojde překladem — ruční seznam v `NavSavedStateConfiguration`, na který

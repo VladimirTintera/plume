@@ -834,12 +834,14 @@ Náhled poslední zprávy říká, kdo ji napsal („Jana: …", „Vy: …"), u
   updatem (`UpdateChatReadOutbox`), a dvojitá fajfka je „id poslední zprávy ≤ přečteno". Kanál
   ukazuje jen hodiny a vykřičník — čtenářů je víc a „přečteno" tam nic neříká. U konceptu stav
   není: čas v řádku pak patří konceptu.
-- **Potvrzení odeslání se odebírá zvlášť** (`messageSendSucceededUpdates` / `…Failed`): zpráva
-  dostane nové id a stav, ale poslední zprávou chatu zůstává, takže na `UpdateChatLastMessage` se
-  spoléhat nedá (témata to mají stejně). Mění se jen položka, jejíž poslední zpráva je ta odeslaná.
-- **Jméno se dohledává před zápisem**, ne v `edit` — ten běží pod zámkem a dotaz na klienta tam
-  nepatří. U chatu, který repository ještě nezná, se jméno nedohledává; `edit(fetchUnknown)` si chat
-  dočte celý a `fullSummary` ho doplní.
+- **Potvrzení odeslání se čte spolu s poslední zprávou** (`UpdateMessageSendSucceeded` / `…Failed`
+  ve stejném odběru `allUpdates` jako `UpdateChatLastMessage`, obojí píše `ChatStores.lastMessage`):
+  zpráva dostane nové id a stav, ale poslední zprávou chatu zůstává, takže na `UpdateChatLastMessage`
+  se spoléhat nedá (témata to mají stejně). Mění se jen položka, jejíž poslední zpráva je ta
+  odeslaná (`LastMessage.sent`).
+- **Jméno se dohledává před zápisem** (`toLastMessage`), ne při skládání seznamu — to běží pod
+  zámkem a při každé změně. Druh chatu (jméno jen ve skupině) se u chatu, který snímek ještě
+  nezapsal, dočte lokálním `getChat` (`kindOf`).
 - **Obrázek je inline obsah textu, ne prvek vedle něj** — stojí za jménem a zkracuje se s textem.
   Bere se nejmenší varianta fotky, jejíž KRATŠÍ strana zaplní čtvereček (`listThumbnailSize`):
   oříznutí na čtverec bere kratší stranu a varianta `s` má u fotky 16 : 9 jen 56 px.
@@ -1184,25 +1186,62 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
   `ChatPositionsTest`). Nová vlastnost updatu s pozicemi patří tam, ne do vlastního odběru.
   **Na zařízení ověřené není** — mazat skutečný chat na testovacím účtu kvůli tomu nejde a souběh
   závisí na načasování; pořadí updatů je ověřené ve zdroji TDLib.
-- **Snímek chatu známý stav jen DOPLNÍ, nepřepíše** (`fillingFrom`, `seenFolders`). Seed
-  z lokální databáze (`syncFromLocalDatabase`, běží při startu, otevření archivu nebo složky
-  a při každém dotažení další stránky) čte `getChat` u VŠECH chatů do limitu a u každého několik
-  dotazů navíc; dřív pak všechno zapsal naráz. Co updaty mezitím změnily, vrátil o kus zpátky:
-  smazaný chat do seznamu, přečtený zpátky mezi nepřečtené, starý náhled. Teď platí jedno
-  pravidlo: **známý chat a složku, které se už týkal update, mění jen updaty**; snímek (seed,
-  `UpdateNewChat`, dočtení neznámého chatu) dodá jen chaty a složky, o kterých se nic neví —
-  tedy ty, jejichž updaty proletěly před začátkem odběru. Plná položka (`fullSummary`) se
-  počítá jen u neznámých chatů, takže dotažení stránky už nedělá desítky dotazů nad známými.
-  Daň: jméno odesílatele v náhledu skupiny se po přejmenování člověka obnoví až další zprávou
-  (dřív náhodou při dotažení stránky).
-- **Totéž platí pro každý stav, do kterého píšou DVA druhy updatů.** Počty nepřečtených zmínek,
-  reakcí a hlasů nesou vždy dva updaty (jen počet / změna u zprávy) a byly spojené `merge`, který
-  pořadí mezi zdroji nedrží — jdou proto jedním odběrem `allUpdates` (`unreadCounter`
-  v `UnreadCounters.kt`). Stav tajného chatu pod jménem nepřepíše náhled zprávy, která dorazila,
-  zatímco se chat dočítal. **Ověřené jako neškodné:** `lastMessageId` píše i potvrzení odeslání,
-  ale TDLib po něm pošle nový `UpdateChatLastMessage` (`on_send_message_success`), který stav
-  srovná. Stav s jedním zapisovatelem smí mít vlastní odběr — jeden odběr na všechno by pomalý
-  update (náhled, jméno odesílatele) nechal zdržet všechny ostatní.
+- **Stav seznamu je rozložený po vlastnostech a každá má JEDNOHO zapisovatele** (`ChatStores`,
+  testy `ChatStoresTest`). Dřív byla jedna mapa `chatId → ChatSummary` a do ní psalo přes dvacet
+  odběrů updatů a tři cesty se snímkem chatu (`UpdateNewChat`, dočtení neznámého chatu, seed
+  z lokální databáze), každý celou položku. Pořadí mezi nimi neplatí — každý odběr je vlastní
+  korutina a před zápisem se dočítá — a lepilo se to několika pravidly naráz: společný odběr
+  pro pozice a počty, „snímek jen doplní neznámý chat", odložené úpravy neznámých chatů. Teď:
+  - **Úložiště na vlastnost, zapisuje ho jeden druh updatu.** Titulek `UpdateChatTitle`, ztlumení
+    `UpdateChatNotificationSettings`, nepřečtené `UpdateChatReadInbox`, koncept, fotka,
+    dostupnost…; celá tabulka „update → úložiště" je na jednom místě (`collectChatState`
+    v `TdlChatRepository`, `storeUpdates`). TDLib updaty posílá v pořadí a jeden odběr je
+    zpracuje za sebou, takže poslední zpracovaný je aktuální stav; dvě vlastnosti, které píšou
+    různé updaty, se nepotkají. Vlastní odběr na druh updatu, ne jeden na všechno: pomalý update
+    (náhled zprávy se dočítá) by jinak zdržel všechny ostatní.
+  - **Co nesou dva updaty, píše jeden odběr `allUpdates`**: pozice (poslední zpráva, koncept,
+    pozice, odebrání ze složky — `positionChange`, viz bod výš), počty zmínek, reakcí a hlasů
+    (dva updaty na každý: jen počet / změna u zprávy, `unreadCounter` v `UnreadCounters.kt`;
+    dokud byly spojené `merge`, mohl starší počet přepsat novější), poslední zpráva a potvrzení
+    jejího odeslání. Ověření a fórum píšou `UpdateUser` i `UpdateSupergroup`, ale každý jiné
+    chaty (soukromý chat má id uživatele, supergroupa vlastní), takže jeden zapisovatel na chat
+    platí i tam. Zhasnutí „píše…" po tichu smaže jen tu činnost, kterou odběr zapsal. Stav
+    tajného chatu má úložiště vlastní a pod jménem se ukáže, jen když chat nemá zprávu —
+    nepřepíše tedy náhled zprávy, která dorazila, zatímco se chat dočítal.
+  - **Snímek doplní jen vlastnost, ke které update ještě nepřišel** (`ChatStores.fill`, u pozic
+    po složkách `fillingFrom`). Seed čte `getChat` u desítek chatů a u každého několik dotazů navíc;
+    co updaty mezitím změnily, vracel o kus zpátky: smazaný chat do seznamu, přečtený mezi
+    nepřečtené, starý náhled. Vlastnost, ke které update nepřišel, je ve snímku aktuální —
+    změna by přišla updatem. Plný snímek se počítá jen u chatů, které ještě žádný nezapsal, takže
+    dotažení stránky nedělá desítky dotazů nad známými. Daň: jméno odesílatele v náhledu skupiny
+    se po přejmenování člověka obnoví až další zprávou.
+  - **Update chatu, který snímek ještě nezapsal, se uloží, ne zahodí.** Řádek se skládá až se
+    snímkem (bez `ChatIdentity` není co ukázat místo jména), ale hodnoty už čekají v úložištích
+    a snímek je nepřepíše. Tím odpadla past, která po #367 vylezla hned po vydání: při startu
+    přijde `UpdateNewChat` často ještě bez poslední zprávy a `UpdateChatLastMessage` hned za ním;
+    když ten doběhl dřív, než se chat zapsal, zahodil se a většina chatů zůstala bez náhledu
+    a času. Odložené úpravy neznámých chatů ani dočtení neznámého chatu kvůli poslední zprávě
+    (`edit(fetchUnknown)`) už potřeba nejsou. Záznamy pro id, ke kterým chat nikdy nebude
+    (dostupnost uživatele bez chatu), zůstávají do odhlášení — drobné hodnoty a jen pro
+    uživatele, o kterých TDLib ví.
+  - **Snímek nese i dostupnost protějšku** (`withPresence`), i ten z `UpdateNewChat`. Dřív ji
+    počítal jen seed, takže chat zapsaný z `UpdateNewChat` byl bez tečky až do první změny stavu.
+- **Seznam složky se skládá jen ze změněných chatů** (`ChatListModel`, testy `ChatListModelTest`).
+  Úložiště si poznamenají chat, kterému se hodnota opravdu změnila; vydání složí znovu jen ty,
+  a složka se přeřadí, jen když se v ní některý řádek změnil. Nezměněné řádky zůstávají TOUTÉŽ
+  instancí, takže porovnání seznamů (`StateFlow`, `LazyColumn`) se u nich zastaví na `===`.
+  Dřív se po KAŽDÉM updatu (i „píše…") kopírovala každá položka do každé složky a všechno se
+  řadilo znovu. Naměřeno na JVM (vydání po změně jednoho chatu, hlavní seznam a archiv, zahřátý
+  JIT): 300 chatů 22 → 9 µs, 1000 chatů 66 → 27 µs, 3000 chatů 191 → 72 µs; změna jen pozice
+  31 µs u 3000. Zbytek je kopie mapy všech chatů (`all` pro koncepty, „píše…", ztlumení), ta se
+  dělá, jen když se změnil obsah některého řádku. Řadí se z dosavadního pořadí, ne z hashovací
+  mapy: skoro seřazený seznam projde TimSort lineárně. **Při skládání se na nic nečeká**:
+  náhled, jméno odesílatele a obrázek jsou v úložišti poslední zprávy hotové (`LastMessage`,
+  `toLastMessage` před zápisem).
+- **Vydání seznamu je celé pod zámkem, i zápis do toků.** Dřív se seznam složil pod zámkem
+  a do toků zapsal až za ním — dvě souběžná vydání se tak mohla přehodit a starší seznam přepsal
+  novější až do další změny. Souběžná vydání se tím i slučují: první zpracuje všechny změny, které
+  do té doby přišly, ta za ním vydají tytéž instance.
 - **Kde update jen ohlásí změnu a stav se dočte znovu, na pořadí nezáleží** — každé čtení vrátí
   aktuální stav, pokud čtení běží za sebou. Tak jsou postavená témata (`topicChanges` → `refresh`)
   a značky v konverzaci (`unreadMarks`). Past je i tam snímek: stránka témat přepisovala čerstvější

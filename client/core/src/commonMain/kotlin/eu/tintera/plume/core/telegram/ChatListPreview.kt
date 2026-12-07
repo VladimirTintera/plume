@@ -12,29 +12,74 @@ import dev.g000sha256.tdl.dto.MessageVideo
 import dev.g000sha256.tdl.dto.MessageVideoNote
 import dev.g000sha256.tdl.dto.PhotoSize
 import dev.g000sha256.tdl.toResult
+import eu.tintera.plume.core.ui.UiText
 
 /**
- * Co k náhledu poslední zprávy patří kromě textu (viz pole [ChatSummary] stejného jména).
- * Připravuje se PŘED zápisem do seznamu: jméno se dohledává dotazem a zápis běží pod zámkem.
+ * Poslední zpráva chatu tak, jak ji ukazuje řádek seznamu (pole [ChatSummary] začínající
+ * `lastMessage`). Úložiště [ChatStores.lastMessage] drží HOTOVÝ náhled: text z prostředků,
+ * jméno odesílatele a obrázek se dohledávají dotazy ([toLastMessage]) před zápisem, ne při
+ * skládání seznamu — to běží pod zámkem a při každé změně.
  */
-internal class LastMessageExtras(
+internal data class LastMessage(
+    val preview: UiText?,
+    val entities: List<MessageEntity>,
+    val timestamp: Int?,
+    val id: Long?,
+    val outgoing: Boolean,
     val sender: String?,
+    /** `false` u oznámení se jménem ve větě, viz [ChatSummary.lastMessageShowsSender]. */
     val showsSender: Boolean,
     val sendState: SendState?,
     val thumbnail: ChatPreviewThumbnail?,
 ) {
+    /**
+     * Po potvrzení (nebo selhání) odeslání: zpráva dostane nové id a jiný stav, poslední zprávou
+     * ale zůstává, takže `UpdateChatLastMessage` nemusí přijít hned. Mění se jen tehdy, když je
+     * poslední zprávou ta odesílaná — starší potvrzení náhled nepřepíše.
+     */
+    fun sent(oldMessageId: Long, newId: Long, state: SendState): LastMessage =
+        if (id != oldMessageId) this else copy(id = newId, sendState = state)
+
     companion object {
         /** Prázdný chat. */
-        val None = LastMessageExtras(sender = null, showsSender = true, sendState = null, thumbnail = null)
+        val None = LastMessage(
+            preview = null,
+            entities = emptyList(),
+            timestamp = null,
+            id = null,
+            outgoing = false,
+            sender = null,
+            showsSender = true,
+            sendState = null,
+            thumbnail = null,
+        )
     }
 }
 
-internal fun ChatSummary.withExtras(extras: LastMessageExtras): ChatSummary = copy(
-    lastMessageSender = extras.sender,
-    lastMessageShowsSender = extras.showsSender,
-    lastMessageSendState = extras.sendState,
-    lastMessageThumbnail = extras.thumbnail,
-)
+/**
+ * Náhled zprávy pro řádek seznamu. [kind] `null` = druh chatu neznámý, jméno odesílatele se
+ * nedohledává. Oznámení o členech se jmény („Pixel 5 opustil(a) skupinu") má předponu „Jana:"
+ * vypnutou — jméno je ve větě.
+ */
+internal suspend fun Message?.toLastMessage(client: TdlClient, kind: ChatKind?, myUserId: suspend () -> Long?): LastMessage {
+    val message = this ?: return LastMessage.None
+    val named = message.namedServicePreview(client, myUserId)
+    return LastMessage(
+        preview = named ?: message.previewText(),
+        entities = message.previewEntities(),
+        timestamp = message.date,
+        id = message.id,
+        outgoing = message.isOutgoing,
+        sender = if (kind == ChatKind.Group && !message.isOutgoing && named == null) {
+            client.previewSenderName(message.senderId, message.chatId)
+        } else {
+            null
+        },
+        showsSender = named == null,
+        sendState = if (message.isOutgoing) message.sendingState.toSendState() else null,
+        thumbnail = message.listThumbnail(hidden = client.hidesSensitive(message)),
+    )
+}
 
 /**
  * Obrázek k náhledu poslední zprávy v seznamu chatů, nebo `null`, když není co ukázat.
