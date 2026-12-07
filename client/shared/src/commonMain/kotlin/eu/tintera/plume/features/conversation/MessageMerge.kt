@@ -19,6 +19,16 @@ internal fun merge(current: List<ChatMessage>, incoming: List<ChatMessage>): Lis
 }
 
 /**
+ * Nová zpráva (`newMessages`) do seznamu — jen když tam ještě není. `updateNewMessage` je u zprávy
+ * PRVNÍ update (TDLib ho pošle jednou, při přidání do chatu; odeslaná dostane nové id), takže
+ * cokoli s tímtéž id už v seznamu je novější: úprava, která se přečetla dřív, než se nová zpráva
+ * zpracovala (odběry nemají pořadí), nebo stránka historie. Dřív nová zpráva úpravu přepsala
+ * původním textem a ten zůstal do další úpravy.
+ */
+internal fun ConversationState.mergedNew(message: ChatMessage): List<ChatMessage> =
+    if (messages.any { it.id == message.id }) messages else mergedWith(listOf(message))
+
+/**
  * [merge] do [base] (výchozí jsou načtené zprávy) bez zpráv, které mezitím zmizely
  * ([ConversationState.deletedIds]). **Každý zápis do seznamu zpráv jde tudy.**
  *

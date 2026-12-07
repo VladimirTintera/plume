@@ -68,6 +68,13 @@ class LiveConversation(
      */
     private var deletedIds = emptySet<Long>()
 
+    /**
+     * Úpravy zpráv, které v seznamu ještě nejsou. Nová zpráva a úprava jdou různými odběry; když
+     * úprava (čte zprávu znovu, je novější) doběhne první, nová zpráva by ji přepsala původním
+     * textem. Nová zpráva si ji odtud vezme. Drží se jen posledních pár.
+     */
+    private val earlyEdits = LinkedHashMap<Long, ChatMessage>()
+
     private fun List<ChatMessage>.kept(): List<ChatMessage> =
         if (deletedIds.isEmpty()) this else filterNot { it.id in deletedIds }
 
@@ -84,13 +91,19 @@ class LiveConversation(
         scope.launch {
             conversations.newMessages(chatId).collect { message ->
                 if (!acceptsNew()) return@collect
-                upsert(message)
+                // `updateNewMessage` je u zprávy první update; co už v seznamu je, je novější.
+                if (messages?.any { it.id == message.id } != true) upsert(earlyEdits.remove(message.id) ?: message)
                 if (!message.isOutgoing) conversations.markRead(chatId, listOf(message.id))
             }
         }
         scope.launch {
             conversations.editedMessages(chatId).collect { edited ->
-                messages = messages?.map { if (it.id == edited.id) edited else it }
+                if (messages?.any { it.id == edited.id } == true) {
+                    messages = messages?.map { if (it.id == edited.id) edited else it }
+                } else {
+                    earlyEdits[edited.id] = edited
+                    if (earlyEdits.size > EARLY_EDITS) earlyEdits.remove(earlyEdits.keys.first())
+                }
             }
         }
         scope.launch {
@@ -220,3 +233,6 @@ class LiveConversation(
         loaded
     }
 }
+
+/** Kolik úprav zpráv, které ještě nedorazily, si [LiveConversation] pamatuje. */
+private const val EARLY_EDITS = 32

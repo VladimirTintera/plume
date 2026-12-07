@@ -901,7 +901,7 @@ data class ConversationState(
      */
     fun withMessage(message: ChatMessage): ConversationState = when {
         message.id in itemKeys.values -> this
-        reachedEnd -> copy(messages = mergedWith(listOf(message)))
+        reachedEnd -> copy(messages = mergedNew(message))
         /*
          * Okno je v minulosti (viz [reachedEnd]). Cizí nová zpráva by za oknem udělala díru,
          * takže se jen zahodí — dorazí se stránkováním k novějším. Vlastní ODESÍLANÁ zpráva ale

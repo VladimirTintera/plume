@@ -303,10 +303,15 @@ obrazovky, ne na aplikaci.
   nepoužije, takže se smazaná id pamatují a **každý zápis do seznamu jde přes `mergedWith`**,
   i nový. Testy `ConversationStateTest`, `LiveConversationTest`. Stejná past jako u smazaného chatu,
   viz „Akce nad chatem" v `seznam-chatu.md`.
-  - **Zbývá, vědomě:** úprava zpracovaná dřív než nová zpráva, ke které patří, se přepíše
-    původní verzí (`withMessage` slučuje a vyhrává novější zápis). Úprava si zprávu před zápisem
-    dočítá, takže doběhne skoro vždy později; oprava by chtěla všechny odběry zpráv sloučit do
-    jednoho v pořadí od TDLib, a to je přestavba `ConversationViewModel`.
+  - **Nová zpráva nepřepíše, co už v seznamu je** (`mergedNew`; v `LiveConversation` totéž plus
+    `earlyEdits`). `updateNewMessage` je u zprávy PRVNÍ update — TDLib ho pošle jednou, při
+    přidání do chatu (`on_get_message`, `need_update`), odeslaná a znovu odeslaná zpráva dostane
+    nové id. Cokoli s tímtéž id už v seznamu je tedy novější: úprava, která se zpracovala dřív
+    (odběry nemají pořadí), nebo stránka historie. Dřív nová zpráva úpravu přepsala původním
+    textem a ten zůstal do další úpravy. Na televizi a hodinkách úprava mění jen zprávy v seznamu,
+    takže úprava zprávy, která ještě nedorazila, počká v `earlyEdits` (posledních 32) a nová
+    zpráva si ji vezme. Sloučit odběry zpráv do jednoho proudu by šlo taky, ale znamenalo by to
+    přestavět `ConversationViewModel` i `LiveConversation` kvůli pravidlu, které tohle pokryje.
 
 ## Médium bez bubliny
 

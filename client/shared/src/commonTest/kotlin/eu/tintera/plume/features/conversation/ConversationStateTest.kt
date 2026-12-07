@@ -100,10 +100,12 @@ class ConversationStateTest {
 
     @Test
     fun potvrzenaZpravaSeAktualizujeBezeZmenyKlice() {
-        val state = ConversationState()
+        val sent = ConversationState()
             .withMessage(pending)
             .withSentMessage(oldId = tempId, message = confirmed)
-            .withMessage(confirmed.copy(text = "upraveno"))
+        // Úprava jde jako v aplikaci přes `mergedWith` (`editedMessages`), ne přes `withMessage`:
+        // ta bere jen nové zprávy a existující nepřepisuje.
+        val state = sent.copy(messages = sent.mergedWith(listOf(confirmed.copy(text = "upraveno"))))
 
         assertEquals(1, state.messages.size)
         assertEquals("upraveno", state.messages.single().text)
@@ -185,5 +187,16 @@ class ConversationStateTest {
         assertEquals(listOf(10L), deleted.copy(messages = deleted.mergedWith(listOf(at(11)))).messages.map { it.id })
         assertEquals(listOf(10L), deleted.withOlderPage(oldestId = 10, page = listOf(at(11))).messages.map { it.id })
         assertEquals(listOf(10L), deleted.withWindow(listOf(at(10), at(11))).messages.map { it.id })
+    }
+
+    /** Úprava (čte zprávu znovu) se zpracovala dřív než nová zpráva, ke které patří. */
+    @Test
+    fun pozdniNovaZpravaNeprepiseUpravu() {
+        val live = ConversationState().withWindow(listOf(at(10))).copy(reachedEnd = true)
+        val edited = at(11).copy(text = "upraveno", isEdited = true)
+        val afterEdit = live.copy(messages = live.mergedWith(listOf(edited)))
+
+        val afterNew = afterEdit.withMessage(at(11))
+        assertEquals("upraveno", afterNew.messages.first { it.id == 11L }.text)
     }
 }
