@@ -321,6 +321,10 @@ obrazovky, ne na aplikaci.
   že to uživatel opravdu viděl.
 - **`UpdateDeleteMessages.isPermanent == false`** znamená jen uvolnění z cache, ne smazání pro
   uživatele — takovou zprávu z obrazovky odstranit nesmíme.
+- **Smazaná zpráva mizí rychleji, než k ní dojedou sousedé** (`fadeOutSpec` v
+  `conversationItemMotion`, `StiffnessMedium` proti `StiffnessMediumLow` posunu). Se stejnou
+  pružinou pro obojí starší bublina na konci přejela přes mazanou, dokud ještě byla vidět
+  (záznam emulátoru).
 - **Smazaná zpráva se do seznamu nesmí vrátit, ať doběhne cokoli** (`ConversationState.deletedIds`,
   `mergedWith` v `MessageMerge.kt`; na televizi a hodinkách totéž v `LiveConversation`).
   Smazání, nová zpráva, úprava a potvrzení odeslání jsou čtyři samostatné odběry bez pořadí mezi
