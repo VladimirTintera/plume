@@ -1431,20 +1431,35 @@ jen s vlastními popisky a bez dvojitého odsazení — pod textem žádný pás
   a `MessageText`). Android výpustku na posledním řádku nad `maxLines` dělá ZÁMĚNOU znaku,
   i když se řádek vejde: „Radek20" se ukázal jako „Radek2…" a vypadal jako překlep.
   Pokračování ohlásí rozbalovač.
-- **Rozbalení se dorovná** (`bringIntoViewRequester`). Seznam je obrácený a drží spodní hranu,
-  takže zpráva roste NAHORU: rozbalovač zůstane na místě, nad ním se objeví konec zprávy a řádek,
-  u kterého čtení skončilo, odjede z obrazovky. Po rozbalení se proto požádá o místo ořezu (dva
-  řádky kolem); seznam dorolluje co nejméně, takže když je vidět, nestane se nic.
+- **Rozbalení drží horní okraj zprávy** (`heldUntilScrolled` v `items/LongText.kt`). Seznam je
+  obrácený a drží spodní hranu, takže zpráva roste NAHORU: v jednom snímku naskočil konec zprávy,
+  řádek, u kterého čtení skončilo, odjel z obrazovky a seznam ho pak doroloval zpátky — skok tam
+  a zpět. Teď zpráva po ťuknutí jeden snímek podrží dosavadní výšku (rozbalený text se změří,
+  ale ořízne) a po rozvržení požádá seznam o tutéž první viditelnou položku s odsazením
+  o přírůstek (`requestScrollToItem`). V dalším měření zpráva naroste a seznam posune obsah dolů
+  NARÁZ: nic, co bylo vidět, se nepohne, nové řádky přibudou pod místem ořezu a novější zprávy se
+  odsunou dolů. Tři slepé uličky, všechny ověřené nahrávkou nebo pádem:
+  - **`dispatchRawDelta` z `onPlaced` aplikaci shodí** („performMeasureAndLayout called during
+    measure layout") — přeměřuje seznam synchronně.
+  - **`dispatchRawDelta` po snímku seznam přeměří HNED**, ještě s podrženou zprávou (zápis stavu
+    z korutiny se pozorovatelům rozvržení ohlásí až s dalším snímkem; `Snapshot.sendApplyNotifications()`
+    to spraví) — seznam odjel o celý přírůstek ke starším zprávám.
+  - **I v jednom měření s narůstáním `dispatchRawDelta` nestačí**: animátor položek (`animateItem`)
+    vezme posun sousedů z narůstání jako přesun a přehraje ho — starší zprávy sjely shora přes
+    rozbalenou. `requestScrollToItem` je skok a animátor u něj vynuluje (`itemAnimator.reset()`
+    v `snapToItemIndexInternal`, zdroj Compose 1.13).
+  - **Podržená výška se čte až v rozvržení**, ne při složení, a ořez platí jen po dobu podržení
+    (text kreslí pruhy citací přes svůj okraj). Mimo seznam (kopie v nabídce nad zprávou,
+    `LocalConversationList` je `null`) se rozbalí rovnou.
+  - **Pak se ještě požádá o zobrazení místa ořezu** (`bringIntoViewRequester`, dva řádky kolem),
+    kdyby za ním řádky ležely pod vstupním polem; když jsou vidět, nestane se nic.
   - **O horní `contentPadding` seznamu výš** (`LocalConversationTopInset` z `ConversationContent`):
     seznam zarovná obdélník k SVÉ hraně, a ta leží pod lištou a pruhem připnutých. Bez toho
     skončily řádky u ořezu právě pod nimi.
 - **Nesbaluje se článek** (má „Číst celý článek") **a zpráva s nálezem hledání** — nález by mohl
   ležet ve schované části a skok na něj by ho neukázal.
-- **Rozbalení skáče**: zpráva naroste nahoru v jednom snímku (konec zprávy naskočí, řádek, kde
-  se četlo, odjede nahoru) a teprve pak ho seznam plynule dorolluje zpátky. Plynulé by bylo
-  držet horní okraj zprávy ve stejném snímku (`dispatchRawDelta` jako `keepWidgetTop`) —
-  nezkoušené. Dojíždění se sousedy (`followNeighbours`) se rozbalení vědomě vyhýbá, viz
-  „Nová zpráva pružně naskočí".
+- **Držení horního okraje ověřeno zpomalenou nahrávkou** (zprávy od Notifikátora): zpráva dole
+  v seznamu, opakované rozbalení po „Sbalit" a zpráva uprostřed seznamu.
 - **Ověřeno na emulátoru** v testovací skupině: zpráva o 30 a o 60 řádcích sbalená na 20
   s „Číst dál", rozbalení té krátké bez posunu, té dlouhé s místem ořezu pod pruhem připnutých,
   „Sbalit" na konci zprávu vrátí. Kratší zpráva (18 řádků) se nesbalí. Sbalení podpisu u fotky,
