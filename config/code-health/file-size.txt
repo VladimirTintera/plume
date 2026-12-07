@@ -17,7 +17,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatsViewMod
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationBottomBar.kt 837
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationComposer.kt 805
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationDialogs.kt 798
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationListEffects.kt 603
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationListEffects.kt 602
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationScreen.kt 794
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationViewModel.kt 2428
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/DraftRewrite.kt 996

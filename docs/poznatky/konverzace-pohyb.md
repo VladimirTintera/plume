@@ -193,10 +193,19 @@ se ukáže i bez nových zpráv, jakmile je uživatel o kus výš.
 
 - **Načtená zpráva = okamžitý skok, jinak okno kolem ní** (`loadAround`, viz „Okno v historii").
   Skočit jde libovolně hluboko — citace na zprávu starou roky i výsledek hledání.
-- **Na citaci a mezi výsledky hledání se DOJÍŽDÍ** (`animateToAnchor`, `slowSpatialSpec`),
-  skok na první nepřečtenou a návrat dolů zůstávají okamžité. Okamžitý skok neukázal, kterým
-  směrem a jak daleko zpráva je. Položka mimo obrazovku nemá změřenou polohu: dojede se na odhad
-  z průměrné výšky viditelných položek a pak se doladí podle skutečného layoutu.
+- **Na citaci a mezi výsledky hledání se DOJÍŽDÍ** (`animateToAnchor`), skok na první
+  nepřečtenou a návrat dolů zůstávají okamžité. Okamžitý skok neukázal, kterým směrem a jak
+  daleko zpráva je.
+  - **Jede se JEDNÍM pohybem s cílem opravovaným po každém snímku** (`chase` v
+    `ConversationScrolling.kt`). Položka mimo obrazovku nemá změřenou polohu, takže se míří na
+    odhad z průměrné výšky viditelných položek; jakmile se rozvrhne, na skutečnou polohu.
+    Pružina (`AnimationState`, `sequentialAnimation = true`) si při změně cíle nese rychlost.
+    Dřív se dojelo na odhad, zastavilo a dorovnalo druhou animací — a když cíl po odhadu pořád
+    nebyl vidět, skočilo se (`scrollToAnchor`): seznam na půl cesty stál a pak cukl.
+  - **Pružina BEZ odskoku** (`StiffnessLow`). S jemným bouncem `slowSpatialSpec` a nesenou
+    rychlostí seznam přejel citovanou zprávu o ~600 px a vracel se (záznam po snímcích).
+  - **Okraj seznamu jízdu ukončí**: `scrollBy` spotřebuje míň, než se chtělo (zpráva u začátku
+    historie nemůže až na střed).
 - **Ke vzdálené nebo nenačtené zprávě se PŘEJEDE** (`JumpTransition`): seznam odjede směrem
   k ní a zprůhlední, neviditelně se přesune (u nenačtené mezitím doběhne `loadAround`), nalezená
   zpráva se objeví rovnou na místě a zvýrazněná a sousedé k ní sjedou shora i zdola (vzdálenější
@@ -823,7 +832,7 @@ u spodní hrany (`loadNewer`, `offset = -PAGE_SIZE`), dokud stránka nepřinese 
   skrytý `AnimatedVisibility` je pořád potomek a rozestup by kruh nafoukl.
 - **Ukáže se až o pár položek výš** (`SCROLL_DOWN_THRESHOLD_ITEMS`), ne při prvním pixelu —
   u spodní hrany by blikalo pod prstem.
-- **Dolů se jede `animateScrollBy` o spočítanou vzdálenost, ne `animateScrollToItem(0)`**
+- **Dolů se jede rolováním (`chase`, viz skok na citaci), ne `animateScrollToItem(0)`**
   (`animateScrollToBottom`). Ten o pár zpráv nad spodkem skončil poskočením: seznam dojel dolů,
   zastavil, a pak všechny bubliny kromě nejnovější v jednom snímku vyskočily o ~330 px nahoru
   a sjely zpátky (`animateItem`). Přichází to z jeho závěrečného `snapToItem` — na pozici, kde
@@ -831,8 +840,11 @@ u spodní hrany (`loadNewer`, `offset = -PAGE_SIZE`), dokud stránka nepřinese 
   `SharedTransitionLayout`; poslední krok mechanismu ověřený není. Z dálky se to neukazovalo.
   - **Výšky položek pod obrazovkou** si seznam nepamatuje, i když přes ně uživatel právě
     vyroloval. Pamatuje si je `rememberMeasuredSizes` (klíč → výška z `visibleItemsInfo`);
-    vzdálenost = jejich součet + `mainAxisItemSpacing` + `firstVisibleItemScrollOffset`.
-    Neznámá výška nebo víc než `MAX_ANIMATED_JUMP_ITEMS` položek → původní `animateScrollToItem`.
+    vzdálenost = jejich součet + `mainAxisItemSpacing` od nejspodnější viditelné; neznámá výška
+    se odhadne průměrem. Vzdálenost se přepočítává po každém snímku: dřív se jelo o pevně
+    spočítanou a co se mezitím změnilo (dotažený náhled, nová zpráva), dorovnal druhý pohyb,
+    nebo skok, když nejnovější zpráva nebyla vidět — „dolů“ zastavilo kousek nad koncem
+    a cuklo. Víc než `MAX_ANIMATED_JUMP_ITEMS` položek → původní `animateScrollToItem`.
   - **Pružina BEZ odskoku.** Za spodní hranou seznam nepokračuje: překmit by se o ni zarazil
     a pružina by se pak vracela nahoru.
   - **Ověřeno záznamem obrazovky rozloženým po snímcích** (`screenrecord`, posun mezi snímky
