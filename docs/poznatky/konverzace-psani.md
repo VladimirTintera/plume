@@ -1660,6 +1660,29 @@ a odpověď se dopíše tam, jako v oficiálním klientu. Nabízí se jen u `can
   Volba platí po celý let — plocha, která by se po navázání objevila nebo zmizela skokem, by
   bliknula taky. Emoji, které výběr nezná (novější než Unicode 15), plochu dostane a zbyde mu
   prolnutí výš.
+- **Obecně: plochy startu musí mít barvy cíle tam, kde se cíl prolíná.** Cíl se objevuje NAD
+  plochou startu, takže kde se barva liší, přebarví se za letu — a 150 ms přechodu z modré oko
+  čte jako probliknutí. Tak to bylo u **odpovědi**: cílová karta má nahoře tónovaný pás citace
+  (`QuotedBubble`, `insetColor`), start byl celý `primary` a pás se za letu přebarvoval z modré
+  přes fialovou do růžové (nahrávka emulátoru, snímek po snímku). Start proto u odpovědi kreslí
+  pás citace sám (`SendFlightPlate`, `MessageFlight.quote` z `flightQuote()`): tatáž barva
+  (`insetColorFor`), týž `QuotedMessage` a akcent (`replyQuoteAccent`) jako v kartě. Při letu se
+  pak prolíná jen obsah, plochy se kryjí.
+  - **Pás kreslí plocha přes celou animovanou šířku, ne obsah startu** — ten má velikost startu
+    (`skipToLookaheadSize`), kdežto pás cílové karty jde přes celou její šířku. Obě strany mají
+    obsah nahoře vlevo, takže se pásy za letu kryjí.
+  - **Citace startu přečnívá nad pole** (`textPartOnly`): rodiči se hlásí jen část s textem,
+    pole nevyroste a text startu sedí na místě textu v poli. **Místo po pruhu odpovědi se podrží**
+    (`FlightQuoteRoom`), dokud start neodletí: pruh zmizí ve snímku odeslání (`clearReply`), start
+    se v tom snímku kreslí ještě na místě uvnitř karty pole a karta ořezává — citace by se na
+    snímek uřízla a v dalším (už v překryvu letu) naskočila nad kartou.
+  - **Odpověď kořeni vlákna citaci nemá** (`ConversationItems`), start ji pak nekreslí taky.
+  - **Náhled odkazu má tentýž problém, opravený NENÍ**: karta s náhledem má tónovaný popis webu
+    (a obrázek), start je celý modrý. Náhled navíc často dorazí od serveru až po přistání.
+  - **Starší nesoulad, který modrá plocha schovávala**: start a cíl nemají za letu přesně tytéž
+    hranice (na `main` byl kolem cíle s citací vidět modrý rám, cíl ořízlý menším obdélníkem).
+    S plochou v barvách cíle ho skoro není vidět; jednou se na nahrávce ukázal jeden snímek na
+    konci letu (cíl ořízlý, plocha startu už mizí). Příčina ověřená není.
 - **Obě strany vykreslí naráz jen `sharedBounds`, a ten chce `AnimatedVisibilityScope`.** Položka
   `LazyColumn` ani obsah vstupního pole v něm nejsou, takže scope staví `FlightVisibilityScope` nad
   vlastním `Transition` (`sharedBounds` ze scope čte jen `transition`). Start jede `Visible` →

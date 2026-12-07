@@ -66,8 +66,6 @@ import eu.tintera.plume.resources.keyboard_arrow_down_24dp
 import eu.tintera.plume.resources.keyboard_arrow_up_24dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import eu.tintera.plume.core.ui.accentOn
-import eu.tintera.plume.core.ui.senderColor
 
 /**
  * Zpráva v bublině: text, soubor, hlasovka, popsaná příloha — a cokoli, co by jinak šlo na
@@ -496,18 +494,7 @@ internal fun MessageBodyScope.ReplyQuote(quote: ChatMessage, partnerName: String
                 ?.let { story -> { act(MessageAction.OpenStory(story.posterChatId, story.storyId)) } },
         onLongClick = ::requestMenu,
         quoteText = message.replyQuote,
-        // Citace někoho ze skupiny nese jeho barvu, jako jméno nad jeho zprávou; jinak akcent
-        // tónované plochy. Obojí projde kontrolou proti té ploše — ve zvýrazněné zprávě se
-        // `tertiary` s `tertiaryContainer` může potkat na téže světlosti (viz accentOn).
-        accent = accentOn(
-            background = insetColor,
-            accent = if (!quote.isOutgoing && quote.senderName != null) {
-                senderColor(quote.senderId)
-            } else {
-                MaterialTheme.colorScheme.tertiary
-            },
-            fallback = MaterialTheme.colorScheme.onTertiaryContainer,
-        ),
+        accent = replyQuoteAccent(quote, insetColor),
         contained = false,
     )
 }

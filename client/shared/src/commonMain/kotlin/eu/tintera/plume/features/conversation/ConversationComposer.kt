@@ -215,6 +215,7 @@ internal class ConversationComposer(
 
         val replyTo = state.value.replyingTo?.id
         val quote = state.value.replyQuote
+        val flightQuote = state.value.flightQuote()
         // Rozepsaná odpověď se zruší hned, ne až po potvrzení — jinak by při pomalé síti šlo
         // odeslat druhou zprávu se stejnou citací.
         clearReply()
@@ -232,9 +233,8 @@ internal class ConversationComposer(
             return
         }
 
-        // Text „vyletí" ze vstupního pole do bubliny. Musí se zapamatovat hned při odeslání,
-        // protože pole se vyprázdní dřív, než dorazí zpráva — a bez toho by nebylo co animovat.
-        val flight = MessageFlight(id = ++flightCounter, text = trimmed, itemKey = null, sourcePlate = !composed.looksLikeLargeEmoji(replyTo, state.value.threadRootId))
+        // Text „vyletí" ze vstupního pole do bubliny. Pamatuje se hned: pole se vyprázdní dřív, než dorazí zpráva.
+        val flight = MessageFlight(id = ++flightCounter, text = trimmed, itemKey = null, sourcePlate = !composed.looksLikeLargeEmoji(replyTo, state.value.threadRootId), quote = flightQuote)
         state.update { it.copy(flight = flight) }
 
         scope.launch {

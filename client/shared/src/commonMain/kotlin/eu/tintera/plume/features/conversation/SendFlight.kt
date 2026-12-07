@@ -50,7 +50,10 @@ import eu.tintera.plume.ui.model.messageKind
  *   dřív, než by plocha začala mizet, takže pod emoji dosedla barevná bublina a pak zmizela;
  * - **když už text vypadá jako velké emoji, plocha startu není vůbec** (`MessageFlight.sourcePlate`).
  *   Samotné prolnutí nestačilo: plocha se u pole ukázala naplno dřív, než se o cíli cokoli
- *   vědělo, a modré pozadí tak probliklo na začátku letu místo na konci.
+ *   vědělo, a modré pozadí tak probliklo na začátku letu místo na konci;
+ * - **u odpovědi kreslí plocha startu i pás citace** v barvě pásu cílové karty
+ *   (`SendFlightPlate`): cíl se objevuje nad plochou, a kde má plocha jinou barvu než cíl,
+ *   přebarví se za letu — pás citace probliknul modře.
  *
  * **Cíl se neškáluje** (`ScaleToBounds`, jako konverzace u otevření chatu): s ním byl na snímku
  * před dosednutím text o dva řádky níž a přečníval vpravo (nahrávka emulátoru). Přeměřovaný
@@ -212,6 +215,10 @@ private const val CONTAINER_FADE_MS = 75
  * z textu (`looksLikeLargeEmoji`), protože start se vykreslí dřív, než je [targetBare] známé —
  * s plochou u velkého emoji probliklo u pole modré pozadí, které emoji v konverzaci nemá.
  * Během letu se nemění: plocha, která by se objevila nebo zmizela skokem, by bliknula taky.
+ *
+ * [quote]: odpověď s citací. Cílová karta má nahoře tónovaný pás citace (`QuotedBubble`), takže
+ * ho start u pole kreslí taky (`SendFlightPlate`) — s celou plochou v barvě bubliny se pás
+ * za letu přebarvoval z modré a vypadalo to jako probliknutí.
  */
 data class MessageFlight(
     val id: Long,
@@ -220,6 +227,7 @@ data class MessageFlight(
     val launched: Boolean = false,
     val targetBare: Boolean = false,
     val sourcePlate: Boolean = true,
+    val quote: FlightQuote? = null,
 ) {
     /** Kreslí se ještě start u pole? Do startu ano, i když cíl už známe. */
     val sourceVisible: Boolean get() = itemKey == null || !launched
@@ -230,6 +238,22 @@ data class MessageFlight(
     /** Klíč sdíleného prvku. Musí být na obou stranách stejný, jinak se prvky nespárují. */
     val sharedKey: String get() = "message-flight-$id"
 }
+
+/**
+ * Citace, se kterou zpráva odletěla — tytéž údaje, ze kterých kreslí citaci cílová karta
+ * (`ReplyQuote` v bublině): citovaná zpráva, jméno chatu pro citaci bez jména odesílatele
+ * a citovaný úryvek.
+ */
+data class FlightQuote(val message: ChatMessage, val partnerName: String?, val text: String?)
+
+/**
+ * Citace pro let odpovědi, kterou se právě chystá odeslat [ConversationState] — `null`, když
+ * cílová karta citaci mít nebude. Pravidla jako u citace v seznamu (`ConversationItems`):
+ * odpověď kořeni vlákna citaci nemá, jméno je název chatu.
+ */
+internal fun ConversationState.flightQuote(): FlightQuote? = replyingTo
+    ?.takeIf { it.id != threadRootId }
+    ?.let { FlightQuote(message = it, partnerName = info?.title, text = replyQuote?.text) }
 
 /**
  * Naváže čekající let na právě příchozí zprávu, pokud je to ta odesílaná.
