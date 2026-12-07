@@ -47,7 +47,10 @@ import eu.tintera.plume.ui.model.messageKind
  *   a mezi plochou a cílem neprosvitne konverzace;
  * - **u cíle bez bubliny** (velká emoji, animované emoji, `MessageFlight.targetBare`) se plocha
  *   naopak prolne s cílem a zmizí současně s jeho objevením. Pružina letu dosedne kolem 200 ms,
- *   dřív, než by plocha začala mizet, takže pod emoji dosedla barevná bublina a pak zmizela.
+ *   dřív, než by plocha začala mizet, takže pod emoji dosedla barevná bublina a pak zmizela;
+ * - **když už text vypadá jako velké emoji, plocha startu není vůbec** (`MessageFlight.sourcePlate`).
+ *   Samotné prolnutí nestačilo: plocha se u pole ukázala naplno dřív, než se o cíli cokoli
+ *   vědělo, a modré pozadí tak probliklo na začátku letu místo na konci.
  *
  * **Cíl se neškáluje** (`ScaleToBounds`, jako konverzace u otevření chatu): s ním byl na snímku
  * před dosednutím text o dva řádky níž a přečníval vpravo (nahrávka emulátoru). Přeměřovaný
@@ -204,6 +207,11 @@ private const val CONTAINER_FADE_MS = 75
  *
  * [targetBare]: cíl se kreslí bez bubliny (velká emoji, animované emoji). Plocha startu pak
  * nesmí doletět do cíle — mizí současně s tím, jak se cíl objevuje (`SendFlight.kt`).
+ *
+ * [sourcePlate]: kreslí start u pole plochu bubliny? Rozhoduje se při odeslání odhadem
+ * z textu (`looksLikeLargeEmoji`), protože start se vykreslí dřív, než je [targetBare] známé —
+ * s plochou u velkého emoji probliklo u pole modré pozadí, které emoji v konverzaci nemá.
+ * Během letu se nemění: plocha, která by se objevila nebo zmizela skokem, by bliknula taky.
  */
 data class MessageFlight(
     val id: Long,
@@ -211,6 +219,7 @@ data class MessageFlight(
     val itemKey: Long?,
     val launched: Boolean = false,
     val targetBare: Boolean = false,
+    val sourcePlate: Boolean = true,
 ) {
     /** Kreslí se ještě start u pole? Do startu ano, i když cíl už známe. */
     val sourceVisible: Boolean get() = itemKey == null || !launched

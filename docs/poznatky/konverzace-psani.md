@@ -1649,6 +1649,17 @@ a odpověď se dopíše tam, jako v oficiálním klientu. Nabízí se jen u `can
   má, se rozhodne při navázání letu na zprávu (`landsOn`) přes `messageKind` — tentýž rozhodčí
   jako seznam, takže emoji s citací bublinu dostane a plocha doletí jako dřív. `emojiOnlyCount`
   má i rozepsaná zpráva (`toChatMessage` → `withEmojiCount`), rozhodnutí tedy padne včas.
+- **Jenže „včas" pro konec letu nestačilo na jeho začátek: velké emoji letí bez plochy už od pole**
+  (`MessageFlight.sourcePlate`, `looksLikeLargeEmoji`). Start se vykreslí ve snímku odeslání,
+  dřív, než TDLib vrátí rozepsanou zprávu, a plocha startu je do odletu naplno vidět (`snap()`
+  na `Visible`); u cíle bez bubliny pak ještě 75 ms drží a 150 ms mizí. Modrá bublina tak
+  u pole naskočila z ničeho (v poli emoji na ploše není) a za letu zmizela — uživatel to po
+  předchozí opravě hlásil dál jako „probliknutí modrého pozadí". Proto se při odeslání hádá
+  z textu: jen emoji z výběru (`EMOJI_GROUPS`, odstín pleti a U+FE0F se při porovnání
+  vynechávají), nejvýš `MAX_LARGE_EMOJI`, bez citace a bez formátování kromě vlastních emoji.
+  Volba platí po celý let — plocha, která by se po navázání objevila nebo zmizela skokem, by
+  bliknula taky. Emoji, které výběr nezná (novější než Unicode 15), plochu dostane a zbyde mu
+  prolnutí výš.
 - **Obě strany vykreslí naráz jen `sharedBounds`, a ten chce `AnimatedVisibilityScope`.** Položka
   `LazyColumn` ani obsah vstupního pole v něm nejsou, takže scope staví `FlightVisibilityScope` nad
   vlastním `Transition` (`sharedBounds` ze scope čte jen `transition`). Start jede `Visible` →

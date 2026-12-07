@@ -817,8 +817,8 @@ internal fun MessageInput(
                 // bubliny ve svém zalomení (viz `SendFlight.kt`).
                 val flightSource = rememberSendFlightSource(current)
                 Surface(
-                    // MUSÍ sedět s barvou cílové bubliny, jinak zpráva po cestě změní barvu.
-                    color = MaterialTheme.colorScheme.primary,
+                    // MUSÍ sedět s cílovou bublinou, jinak zpráva po cestě změní barvu; velké emoji ji nemá (`sourcePlate`).
+                    color = if (current.sourcePlate) MaterialTheme.colorScheme.primary else Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     // Odesílaná zpráva je vždycky nejnovější, takže pod ní nic nenavazuje
                     // a všechna nároží jsou zaoblená. Dřív tu bylo spodní stažené, protože takové

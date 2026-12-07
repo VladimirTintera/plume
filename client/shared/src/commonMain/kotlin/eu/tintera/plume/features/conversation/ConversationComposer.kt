@@ -234,7 +234,7 @@ internal class ConversationComposer(
 
         // Text „vyletí" ze vstupního pole do bubliny. Musí se zapamatovat hned při odeslání,
         // protože pole se vyprázdní dřív, než dorazí zpráva — a bez toho by nebylo co animovat.
-        val flight = MessageFlight(id = ++flightCounter, text = trimmed, itemKey = null)
+        val flight = MessageFlight(id = ++flightCounter, text = trimmed, itemKey = null, sourcePlate = !composed.looksLikeLargeEmoji(replyTo, state.value.threadRootId))
         state.update { it.copy(flight = flight) }
 
         scope.launch {
