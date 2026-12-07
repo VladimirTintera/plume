@@ -190,7 +190,6 @@ import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.strongestAccentOn
 import eu.tintera.plume.core.ui.tintedSurface
 import eu.tintera.plume.core.ui.label
-import eu.tintera.plume.features.conversation.items.BUBBLE_CORNER
 import eu.tintera.plume.features.conversation.items.QuotedMessage
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.auto_awesome_24dp
@@ -369,6 +368,8 @@ internal fun MessageInput(
     var formattingOpen by rememberSaveable { mutableStateOf(false) }
     val fieldFocus = remember { FocusRequester() }
     var fieldHeight by remember { mutableStateOf(0.dp) }
+    // Výška pruhu odpovědi: místo po něm drží start letu odeslané odpovědi (`FlightQuoteRoom`).
+    var replyHeight by remember { mutableStateOf(0.dp) }
     LaunchedEffect(typing) { if (!typing) formattingOpen = false }
     /*
      * Po „Odpovědět" a „Upravit" se rovnou píše: pole si vezme fokus a vysune klávesnici. Reaguje se jen na
@@ -497,7 +498,7 @@ internal fun MessageInput(
                   reply?.let { target ->
                     // Citace je horní pruh karty, barevně oddělený — stejně jako na kartě zprávy,
                     // ne subkartička v kartě.
-                    ComposerHeader {
+                    ComposerHeader(Modifier.onSizeChanged { replyHeight = with(density) { it.height.toDp() } }) {
                         QuotedMessage(
                             message = target.message,
                             partnerName = target.partnerName,
@@ -514,6 +515,7 @@ internal fun MessageInput(
                         }
                     }
                   }
+                  FlightQuoteRoom(flight, replyHeight)
                 }
                   /*
                    * Náhled odkazu je poslední pruh nad polem, nejblíž textu, ke kterému patří.
@@ -806,39 +808,8 @@ internal fun MessageInput(
                 )
             }
 
-            // Startovní strana letu: **už vypadá jako bublina**, ne jen jako text. Sdílí se celý
-            // kontejner, takže po cestě roste i pozadí — kdyby se sdílel jen text, doletěl by
-            // sám a bublina by pod ním na konci skokem naskočila.
-            //
-            // Kreslí se přes vyprázdněné pole, takže odeslání vypadá, jako by se napsaný text
-            // proměnil v bublinu a odletěl.
-            flight?.let { current ->
-                // Container transform: plocha letí a roste, text zmizí a v cíli se objeví text
-                // bubliny ve svém zalomení (viz `SendFlight.kt`).
-                val flightSource = rememberSendFlightSource(current)
-                Surface(
-                    // MUSÍ sedět s cílovou bublinou, jinak zpráva po cestě změní barvu; velké emoji ji nemá (`sourcePlate`).
-                    color = if (current.sourcePlate) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    // Odesílaná zpráva je vždycky nejnovější, takže pod ní nic nenavazuje
-                    // a všechna nároží jsou zaoblená. Dřív tu bylo spodní stažené, protože takové
-                    // bylo i v bublině; se seskupením podle obou sousedů to platit přestalo.
-                    shape = RoundedCornerShape(BUBBLE_CORNER),
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        // Start nahlásí, že se rozvrhl; teprve pak se ukáže cíl a let začne.
-                        .onGloballyPositioned { if (!current.launched) send.onFlightLaunched(current.id) }
-                        .then(flightSource.container),
-                ) {
-                    Text(
-                        text = current.text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = flightSource.content.padding(horizontal = 14.dp, vertical = 8.dp),
-                    )
-                }
-            }
+            // Startovní strana letu: už vypadá jako cílová zpráva (`SendFlightPlate`).
+            flight?.let { SendFlightPlate(it, onLaunched = send.onFlightLaunched, modifier = Modifier.align(Alignment.CenterEnd)) }
             }
             // Výchozí ticho v kanálu: přepínač, ne akce — stav nese tvar i ikona (přeškrtnutý zvon).
             if (editing == null && send.defaultSilent != null) {
@@ -1403,11 +1374,11 @@ private fun AttachmentsPreparing() {
  * stejně jako citace na kartě zprávy. Zaoblení nahoře nese karta, pruh je rovný.
  */
 @Composable
-private fun ComposerHeader(content: @Composable RowScope.() -> Unit) {
+private fun ComposerHeader(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             Modifier.padding(end = 4.dp),

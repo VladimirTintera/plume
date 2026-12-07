@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.features.conversation.flightContent
 import eu.tintera.plume.ui.model.showsSenderName
 import eu.tintera.plume.ui.components.originText
 import eu.tintera.plume.ui.model.MessageOrigin
@@ -40,6 +41,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.ui.accentOn
+import eu.tintera.plume.core.telegram.ChatMessage
+import eu.tintera.plume.core.ui.surfaceApart
 import eu.tintera.plume.core.ui.senderColor
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.forward_24dp
@@ -62,7 +65,8 @@ internal fun MessageBodyScope.PaddedColumn(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        Modifier.padding(start = MESSAGE_PADDING_H, end = MESSAGE_PADDING_H, top = MESSAGE_PADDING_V, bottom = contentBottom),
+        // Obsah bubliny se za letu odeslané zprávy prolíná, plocha pod ním ne (`flightContent`).
+        Modifier.flightContent().padding(start = MESSAGE_PADDING_H, end = MESSAGE_PADDING_H, top = MESSAGE_PADDING_V, bottom = contentBottom),
         horizontalAlignment = horizontalAlignment,
         content = content,
     )
@@ -78,6 +82,26 @@ internal fun bubbleColorFor(colors: ColorScheme, isOutgoing: Boolean, emphasized
     emphasized -> colors.tertiaryContainer
     else -> colors.surfaceContainerHigh
 }
+
+/**
+ * Tónovaná plocha uvnitř bubliny [bubble] — citace nad odpovědí, popis webu u náhledu odkazu.
+ * Kreslí z ní i start letu odeslané odpovědi u pole: musí mít přesně barvu pásu cílové karty,
+ * jinak se pás za letu přebarvuje (`SendFlightPlate`).
+ */
+internal fun insetColorFor(colors: ColorScheme, bubble: Color): Color =
+    surfaceApart(background = bubble, container = colors.tertiaryContainer, toward = colors.onTertiaryContainer)
+
+/**
+ * Akcent citace [quote] na pásu barvy [background]: citace někoho ze skupiny nese jeho barvu, jako
+ * jméno nad jeho zprávou, jinak akcent tónované plochy. Obojí projde kontrolou proti té ploše — ve
+ * zvýrazněné zprávě se `tertiary` s `tertiaryContainer` může potkat na téže světlosti (viz accentOn).
+ */
+@Composable
+internal fun replyQuoteAccent(quote: ChatMessage, background: Color): Color = accentOn(
+    background = background,
+    accent = if (!quote.isOutgoing && quote.senderName != null) senderColor(quote.senderId) else MaterialTheme.colorScheme.tertiary,
+    fallback = MaterialTheme.colorScheme.onTertiaryContainer,
+)
 
 /** Bublina: pozadí ve tvaru a barvě podle strany a sousedů, obsah odsazený. */
 @Composable

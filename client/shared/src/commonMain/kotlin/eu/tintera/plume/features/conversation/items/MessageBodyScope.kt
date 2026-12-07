@@ -185,11 +185,7 @@ internal fun rememberMessageBodyScope(
      * prolíná spolu s ní. Dřív skákala, protože visela rovnou na `frame.emphasized`.
      */
     val insetColor by animateColorAsState(
-        targetValue = surfaceApart(
-            background = targetBubble,
-            container = colors.tertiaryContainer,
-            toward = colors.onTertiaryContainer,
-        ),
+        targetValue = insetColorFor(colors, targetBubble),
         animationSpec = emphasisSpec,
         label = "inset-color",
     )

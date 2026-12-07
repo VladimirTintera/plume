@@ -1660,6 +1660,56 @@ a odpověď se dopíše tam, jako v oficiálním klientu. Nabízí se jen u `can
   Volba platí po celý let — plocha, která by se po navázání objevila nebo zmizela skokem, by
   bliknula taky. Emoji, které výběr nezná (novější než Unicode 15), plochu dostane a zbyde mu
   prolnutí výš.
+- **Plochy cíle jsou vidět hned, prolíná se jen jeho obsah; start leží NAD cílem a plochu kreslí
+  jen mimo něj.** Dřív ležel start (modrá plocha) pod cílem a cíl se nad ním prolínal celý — kde
+  měl cíl jinou barvu než modrou, přebarvoval se za letu z modré a oko to čte jako probliknutí.
+  Hlásil to uživatel u **odpovědi** (pás citace šel z modré přes fialovou do růžové) a týká se to
+  každé karty: **náhled odkazu** (obrázek a růžový popis webu se prolínaly přes modrou).
+  Napodobit každý druh karty na startu nejde (obrázek, jiné zalomení textu), proto opačně:
+  - **Cíl se neprolíná celý.** Bublina, pás citace, popis webu i obrázek jsou v překryvu vidět
+    od prvního snímku a odkrývá je rostoucí ořez letu ve skutečné barvě. Prolíná se jen obsah
+    uvnitř ploch: `Modifier.flightContent()` na kontejnerech s textem (`PaddedColumn`, citace
+    `ReplyQuote`, text a popis karty náhledu), průhlednost podává `MessageBox`
+    (`LocalFlightContentAlpha`, `rememberFlightContentAlpha`, tytéž časy jako dřív). Čas
+    a doručení stojí pod bublinou, ne v ní, takže nic jiného uvnitř není. Cíl bez bubliny
+    (velká emoji, `targetBare`) se dál prolíná celý.
+  - **Start je nad cílem (`SOURCE_Z` > `TARGET_Z`)** — jinak by jeho mizející text zmizel pod
+    plochami cíle skokem. Plochu kreslí jen tam, kde cíl NENÍ (`landingHole`): cíl hlásí svou
+    velikost ve finálním rozvržení (`FlightLanding` v `MessageFlight`, píše `onSizeChanged` za
+    `skipToLookaheadSize`) a obě strany leží v překryvu nahoře vlevo, takže díra sedí. Díra má
+    nároží bubliny; kde start přečnívá (text se v poli zalomil do víc řádků než v bublině),
+    plocha zůstává a na cíl navazuje bez děr v rozích. Seznam a vstupní pole nemají jiného
+    společného předka než stav, proto jede místo přistání s letem samotným.
+  - **`targetBare` je jen u druhů bez plochy.** Karta s náhledem odkazu se počítala mezi cíle
+    bez bubliny (`!= MessageKind.Bubble`), prolínala se celá i s obrázkem a plocha startu mizela
+    s ní.
+- **U odpovědi kreslí start i pás citace** (`SendFlightPlate`, `MessageFlight.quote`
+  z `flightQuote()`): stejnou barvou (`insetColorFor`), týmž `QuotedMessage` a akcentem
+  (`replyQuoteAccent`) jako karta. Start je u pole sám, než TDLib vrátí rozepsanou zprávu (na
+  emulátoru i deset snímků), a při navázání cíle by se jinak pás citace objevil skokem.
+  - **Pás kreslí plocha přes celou animovanou šířku, ne obsah startu** — ten má velikost startu
+    (`skipToLookaheadSize`), kdežto pás cílové karty jde přes celou její šířku.
+  - **Citace startu přečnívá nad pole** (`textPartOnly`): rodiči se hlásí jen část s textem,
+    pole nevyroste a text startu sedí na místě textu v poli. **Místo po pruhu odpovědi se podrží**
+    (`FlightQuoteRoom`), dokud start neodletí: pruh zmizí ve snímku odeslání (`clearReply`), start
+    se v tom snímku kreslí ještě na místě uvnitř karty pole a karta ořezává — citace by se na
+    snímek uřízla a v dalším (už v překryvu letu) naskočila nad kartou.
+  - **Odpověď kořeni vlákna citaci nemá** (`ConversationItems`), start ji pak nekreslí taky.
+- **Co zbývá:** zalomí-li se text v poli do víc řádků než v bublině, ukáže se při navázání cíle
+  pod prvním řádkem startu rovnou to, co je v cíli pod textem (u karty s velkým obrázkem kus
+  obrázku) — skutečný cíl, ne přebarvení, ale skokem. Náhled NAD textem (`showAboveText`) má
+  nahoře obrázek, ten se při navázání ukáže místo modré plochy taky skokem.
+- **Nová zpráva se kreslí nad sousedy, dokud k ní nedojedou** (`raisedOnArrival` v `arrival`,
+  `zIndex` na kořeni položky). Stojí hned na svém místě, starší zprávy nad ní se posouvají
+  nahoru pružinou `animateItem` a `LazyColumn` kreslí starší položky přes novější: po přistání
+  velké karty s náhledem odkazu přes ni dojíždějící předchozí zpráva na chvíli přejela celý
+  text nad obrázkem. Teď starší vyjede zpod nové. Platí pro let i pro příchozí zprávu
+  (`claimArrival`); pořadí se vrací po sekundě čekané animací (`animate`, ne `delay`), aby ho
+  zpomalené animace systému natáhly stejně jako pružinu sousedů. Ověřeno zpomalenou nahrávkou
+  (karta s odkazem za obyčejnou bublinou); příchozí zprávu nahrávka nepokrývá.
+- **Ověřuje se nahrávkou po snímcích** (`screenrecord`, `ffmpeg -fps_mode passthrough`, dlaždice
+  `tile=`), u velkých karet i zpomaleně (`settings put global animator_duration_scale 5`; po
+  testu zpátky na 1). Oko při plné rychlosti rozdíl jednoho snímku nepozná, uživatel ano.
 - **Obě strany vykreslí naráz jen `sharedBounds`, a ten chce `AnimatedVisibilityScope`.** Položka
   `LazyColumn` ani obsah vstupního pole v něm nejsou, takže scope staví `FlightVisibilityScope` nad
   vlastním `Transition` (`sharedBounds` ze scope čte jen `transition`). Start jede `Visible` →

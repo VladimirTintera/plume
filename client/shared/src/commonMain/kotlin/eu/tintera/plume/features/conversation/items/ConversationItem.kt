@@ -1,5 +1,14 @@
 package eu.tintera.plume.features.conversation.items
 
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.LinearEasing
 import eu.tintera.plume.core.telegram.ServiceOpen
 import eu.tintera.plume.ui.model.TIME_DIVIDER_GAP_SECONDS
 
@@ -322,6 +331,32 @@ internal fun Modifier.gathered(key: Any, scope: ConversationItemScope): Modifier
     translationY = scope.motion.gatherShift(key)
     alpha = scope.motion.gatherAlpha(key)
 }
+
+/**
+ * Nově příchozí zpráva se kreslí NAD sousedy, dokud k ní nedojedou. Stojí totiž hned na svém
+ * místě, kdežto starší zprávy nad ní se posouvají nahoru pružinou `animateItem` — a seznam
+ * kreslí starší položky přes novější, takže dojíždějící zpráva na chvíli překryla horní okraj
+ * nové (u vysoké karty s náhledem odkazu celý text nad obrázkem). Nad nimi starší zpráva
+ * vyjede zpod nové, jako ze štosu.
+ *
+ * [arriving] se čte jen při prvním složení (přílet je jednou); po [ARRIVAL_RAISE_MS] se pořadí
+ * vrátí — to už se nic nepřekrývá a výměna pořadí není vidět. Čeká se animací, ne `delay`,
+ * takže ji zpomalí i zpomalené animace systému, stejně jako pružinu sousedů.
+ */
+@Composable
+internal fun Modifier.raisedOnArrival(key: Any, arriving: Boolean): Modifier {
+    var raised by remember(key) { mutableStateOf(arriving) }
+    if (raised) {
+        LaunchedEffect(key) {
+            animate(0f, 1f, animationSpec = tween(ARRIVAL_RAISE_MS, easing = LinearEasing)) { _, _ -> }
+            raised = false
+        }
+    }
+    return if (raised) zIndex(1f) else this
+}
+
+/** Jak dlouho je nová zpráva nad sousedy — s rezervou déle, než dojede pružina `animateItem`. */
+private const val ARRIVAL_RAISE_MS = 1000
 
 /**
  * Předěl dne.
