@@ -18,8 +18,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineStart
 import kotlin.random.Random
 import dev.g000sha256.tdl.dto.MessageSuggestBirthdate
-import dev.g000sha256.tdl.dto.PhotoSize
-import dev.g000sha256.tdl.dto.ChatPhoto
 import dev.g000sha256.tdl.dto.InputChatPhotoStatic
 import dev.g000sha256.tdl.dto.InputChatPhotoAnimation
 import dev.g000sha256.tdl.dto.MessageSuggestProfilePhoto
@@ -32,17 +30,14 @@ import dev.g000sha256.tdl.dto.MessageRichMessage
 import dev.g000sha256.tdl.dto.RichMessage
 import dev.g000sha256.tdl.dto.MessageContent
 import dev.g000sha256.tdl.dto.MessagePoll
-import dev.g000sha256.tdl.dto.MessageChecklist
 import dev.g000sha256.tdl.dto.InputMessageChecklist
 import dev.g000sha256.tdl.dto.MessageContact
 import dev.g000sha256.tdl.dto.ChatTypeSecret
-import dev.g000sha256.tdl.dto.MessageChatHasProtectedContentDisableRequested
 import dev.g000sha256.tdl.dto.SecretChatStatePending
 import dev.g000sha256.tdl.dto.SecretChatStateClosed
 import dev.g000sha256.tdl.dto.UserTypeBot
 import dev.g000sha256.tdl.dto.UserTypeRegular
 import dev.g000sha256.tdl.dto.ImportedContact
-import dev.g000sha256.tdl.dto.Usernames
 import dev.g000sha256.tdl.dto.OptionValueInteger
 import dev.g000sha256.tdl.dto.InputPollTypeRegular
 import dev.g000sha256.tdl.dto.InputPollTypeQuiz
@@ -57,13 +52,10 @@ import dev.g000sha256.tdl.dto.MessageAnimation
 import dev.g000sha256.tdl.dto.MessageDocument
 import dev.g000sha256.tdl.dto.MessageAudio
 import dev.g000sha256.tdl.dto.MessageVoiceNote
-import dev.g000sha256.tdl.dto.MessageWidget
 import dev.g000sha256.tdl.dto.InputMessageContact
 import dev.g000sha256.tdl.dto.Contact
-import dev.g000sha256.tdl.dto.ReplyMarkupInlineKeyboard
 import dev.g000sha256.tdl.dto.LoginUrlInfoRequestConfirmation
 import dev.g000sha256.tdl.dto.LoginUrlInfoOpen
-import dev.g000sha256.tdl.dto.InlineKeyboardButtonTypeSwitchInline
 import dev.g000sha256.tdl.dto.ChatActionCancel
 import dev.g000sha256.tdl.dto.ChatActionTyping
 import dev.g000sha256.tdl.dto.ChatActionWatchingAnimations
@@ -112,29 +104,14 @@ import dev.g000sha256.tdl.dto.InputVideoNote
 import dev.g000sha256.tdl.dto.InputVoiceNote
 import dev.g000sha256.tdl.dto.Message
 import dev.g000sha256.tdl.dto.MessageInteractionInfo
-import dev.g000sha256.tdl.dto.MessageOrigin
-import dev.g000sha256.tdl.dto.MessageOriginChannel
-import dev.g000sha256.tdl.dto.MessageOriginChat
-import dev.g000sha256.tdl.dto.MessageOriginHiddenUser
-import dev.g000sha256.tdl.dto.MessageOriginUser
 import dev.g000sha256.tdl.dto.MessageReadDateMyPrivacyRestricted
 import dev.g000sha256.tdl.dto.MessageReadDateRead
 import dev.g000sha256.tdl.dto.MessageReadDateTooOld
 import dev.g000sha256.tdl.dto.MessageReadDateUnread
 import dev.g000sha256.tdl.dto.MessageReadDateUserPrivacyRestricted
-import dev.g000sha256.tdl.dto.MessageReplyTo
-import dev.g000sha256.tdl.dto.MessageReplyToMessage
-import dev.g000sha256.tdl.dto.MessageReplyToStory
-import dev.g000sha256.tdl.dto.MessageStory
 import dev.g000sha256.tdl.dto.MessageTopicThread
 import dev.g000sha256.tdl.dto.MessageTopic
 import dev.g000sha256.tdl.dto.MessageTopicForum
-import dev.g000sha256.tdl.dto.SuggestedPostPriceGram
-import dev.g000sha256.tdl.dto.SuggestedPostPriceStar
-import dev.g000sha256.tdl.dto.SuggestedPostStateDeclined
-import dev.g000sha256.tdl.dto.SuggestedPostStateApproved
-import dev.g000sha256.tdl.dto.SuggestedPostStatePending
-import dev.g000sha256.tdl.dto.SuggestedPostInfo
 import dev.g000sha256.tdl.dto.MessageTopicSavedMessages
 import dev.g000sha256.tdl.dto.MessageTopicDirectMessages
 import dev.g000sha256.tdl.dto.MessageSourceDirectMessagesChatTopicHistory
@@ -146,7 +123,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import dev.g000sha256.tdl.dto.MessageSenderChat
 import dev.g000sha256.tdl.dto.MessageSenderUser
-import dev.g000sha256.tdl.dto.MessageSendingStateFailed
 import dev.g000sha256.tdl.dto.MessageSourceChatHistory
 import dev.g000sha256.tdl.dto.MessageSourceMessageThreadHistory
 import dev.g000sha256.tdl.dto.MessageThreadInfo
@@ -157,7 +133,6 @@ import dev.g000sha256.tdl.dto.MessageVenue
 import dev.g000sha256.tdl.dto.MessageLocation
 import dev.g000sha256.tdl.dto.MessageVideoNote
 import dev.g000sha256.tdl.dto.MessageSticker
-import dev.g000sha256.tdl.dto.ReactionTypePaid
 import dev.g000sha256.tdl.dto.SearchMessagesFilter
 import dev.g000sha256.tdl.dto.SearchMessagesFilterAudio
 import dev.g000sha256.tdl.dto.SearchMessagesFilterDocument
@@ -178,8 +153,6 @@ import dev.g000sha256.tdl.dto.ChatMembersFilterMention
 import dev.g000sha256.tdl.dto.TextEntityTypeMentionName
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.awaitAll
@@ -191,9 +164,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlin.math.ceil
 
 /**
  * Konverzace nad TDLib.
@@ -459,31 +429,33 @@ class TdlConversationRepository(
 
     private val client: TdlClient get() = holder.client
 
-    /**
-     * Keš odesílatelů (jméno + avatar).
-     *
-     * Ve skupině pošle padesát zpráv deset lidí a u reakcí se tytéž osoby opakují napříč emoji;
-     * bez keše by to znamenalo desítky `getUser` volání jen kvůli hlavičkám bublin a avatarům.
-     */
-    private val senders = mutableMapOf<Long, SenderInfo>()
-    private val sendersMutex = Mutex()
+    /** Keše odesílatelů, vlastního id, botů, efektů a příběhů — viz [TdlMessageCaches]. */
+    private val caches = TdlMessageCaches(holder)
 
-    /**
-     * Klient, pro kterého keš [senders] platí. Po odhlášení a přihlášení jiného účtu může mít
-     * tentýž uživatel jiné jméno (kontakty jsou per účet) a profilovky jiná `fileId`.
-     */
-    private var sendersClient: TdlClient? = null
+    /** Převod zpráv z TDLib (a dočtené celé články) — viz [TdlMessageConverter]. */
+    private val converter = TdlMessageConverter(holder, caches)
 
-    /**
-     * Id vlastního účtu — a tím i id chatu Uložených zpráv (je to soukromý chat se sebou).
-     *
-     * Drží se stejně jako keš odesílatelů, tedy jen pro klienta, pro kterého platí: po odhlášení
-     * a přihlášení jiného účtu je id jiné. `getMe` je lokální dotaz, takže tohle šetří jen
-     * opakování, ne síť.
-     */
-    private var myId: Long? = null
-    private var myIdClient: TdlClient? = null
-    private val myIdMutex = Mutex()
+    private suspend fun Message.toChatMessage(isGroup: Boolean): ChatMessage = converter.chatMessage(this, isGroup)
+
+    private suspend fun isGroup(chatId: Long): Boolean = converter.isGroup(chatId)
+
+    private suspend fun myId(): Long? = caches.myId()
+
+    private suspend fun resolveSender(senderId: Long): SenderInfo? = caches.resolveSender(senderId)
+
+    private suspend fun Message.cachedFullArticle(): RichMessage? = converter.cachedFullArticle(this)
+
+    private suspend fun MessageInteractionInfo?.toPostStats(): PostStats? = converter.postStats(this)
+
+    private suspend fun MessageInteractionInfo?.toReactions(): List<MessageReaction> = converter.reactions(this)
+
+    private suspend fun Array<UnreadReaction>.toNewReactions(): List<NewReaction> = converter.newReactions(this)
+
+    override suspend fun story(posterChatId: Long, storyId: Int): MessageMedia.Story = caches.story(posterChatId, storyId)
+
+    override suspend fun fullArticle(chatId: Long, messageId: Long): Result<ChatMessage> = converter.fullArticle(chatId, messageId)
+
+    override suspend fun sendableEffects(ids: List<Long>): List<MessageEffect> = caches.sendableEffects(ids)
 
     override suspend fun history(
         chatId: Long,
@@ -1867,16 +1839,6 @@ class TdlConversationRepository(
             .toResult()
             .map { it.toChatMessage(isGroup(chatId)) }
 
-    /** Uživatel za sdíleným kontaktem: profilovka a jestli ho nabídnout k přidání do kontaktů. */
-    private suspend fun sharedContactUser(content: MessageContent): SharedContactUser? {
-        val userId = (content as? MessageContact)?.contact?.userId?.takeIf { it != 0L } ?: return null
-        val user = client.getUser(userId = userId).toResult().getOrNull() ?: return null
-        return SharedContactUser(
-            photoFileId = user.profilePhoto?.small?.id,
-            canBeAdded = !user.isContact && user.type is UserTypeRegular && userId != myId(),
-        )
-    }
-
     override suspend fun addSharedContact(chatId: Long, messageId: Long): Result<Long> = runCatching {
         val message = client.getMessage(chatId = chatId, messageId = messageId).toResult().getOrThrow()
         val contact = (message.content as? MessageContact)?.contact ?: error("Zpráva $messageId nenese kontakt.")
@@ -2944,310 +2906,6 @@ class TdlConversationRepository(
             ?.value?.toInt()?.takeIf { it > 0 }
             ?: DEFAULT_PENDING_MESSAGE_PERIOD_SECONDS
 
-    /**
-     * Má u zpráv smysl jméno a tvář odesílatele? Jen ve skupině — kanál je pro TDLib taky
-     * supergroup (`ChatInfo.isGroup`), jenže píše jediný autor, sám kanál, a jeho jméno nad
-     * každým příspěvkem jen opakovalo hlavičku. **Přímé zprávy kanálu taky ne**: jsou to
-     * supergroupy, ale baví se v nich dva — odběratel a kanál — jako v soukromém chatu.
-     *
-     * Volá se u každé stránky historie i nové zprávy, proto jen lokální `getChat`
-     * a `getSupergroup`, ne celé [chatInfo].
-     */
-    private suspend fun isGroup(chatId: Long): Boolean {
-        val chat = client.getChat(chatId = chatId).toResult().getOrNull() ?: return false
-        return when (val type = chat.type) {
-            is ChatTypeBasicGroup -> true
-            is ChatTypeSupergroup -> !type.isChannel &&
-                client.getSupergroup(supergroupId = type.supergroupId).toResult().getOrNull()?.isDirectMessagesGroup != true
-            else -> false
-        }
-    }
-
-    /**
-     * Zpráva pro konverzaci, i s mizejícím obsahem ([Ephemeral]).
-     *
-     * Obsah, který bot nahradil jen pro uživatele (`ephemeralContent`), se kreslí MÍSTO běžného
-     * — tak to TDLib předepisuje. Samostatná funkce nad [toChatMessageContent], ne větev v ní:
-     * ta je obří suspend funkce, kterou další větev se suspend voláním už jednou rozbila v ART
-     * (viz [externalReply]).
-     */
-    private suspend fun Message.toChatMessage(isGroup: Boolean): ChatMessage {
-        val overlay = ephemeralContent
-        val message = (if (overlay != null) withEphemeralContent(overlay) else this).toChatMessageContent(isGroup).withEmojiCount()
-        val receiver = receiverId?.plainId()
-        if (overlay == null && receiver == null) return message
-        return message.copy(ephemeral = ephemeralOf(receiver, replacesOriginal = overlay != null))
-    }
-
-    /**
-     * Doplní [ChatMessage.emojiOnlyCount]. TDLib se ptá jen u textu, který emoji být může
-     * ([mayBeOnlyEmoji]) — u běžné věty by dotaz za každou zprávu historie byl zbytečný.
-     * Samostatná funkce, ne pole v [toChatMessageContent] (obří suspend funkce, viz [externalReply]).
-     */
-    private suspend fun ChatMessage.withEmojiCount(): ChatMessage {
-        if (!mayBeOnlyEmoji(text, entities)) return this
-        val ranges = client.getTextEmojiRanges(text = text).toResult().getOrNull()?.ranges ?: return this
-        val count = emojiOnlyCount(text, ranges.map { it.offset to it.length })
-        return if (count > 0) copy(emojiOnlyCount = count) else this
-    }
-
-    /** Komu mizející zpráva patří: `receiverName` jen u cizího příjemce (vlastní příkaz botovi). */
-    private suspend fun ephemeralOf(receiver: Long?, replacesOriginal: Boolean): Ephemeral {
-        val other = receiver?.takeIf { it != myId() }
-        return Ephemeral(
-            receiverName = other?.let { resolveSender(it)?.title.orEmpty() },
-            replacesOriginal = replacesOriginal,
-        )
-    }
-
-    private suspend fun Message.toChatMessageContent(isGroup: Boolean): ChatMessage {
-        val senderId = senderId.plainId()
-        val hideSensitive = client.hidesSensitive(this)
-        // Text a jeho entity musí pocházet z jednoho rozhodnutí — rozsahy platí jen pro ten
-        // řetězec, ze kterého vznikly.
-        val body = captionBody(fullArticle = cachedFullArticle(), hideSensitive = hideSensitive)
-
-        /*
-         * V Uložených zprávách je odchozí VŠECHNO — je to chat sám se sebou, nikdo jiný do něj
-         * psát nemůže.
-         *
-         * TDLib u přeposlané zprávy hlásí `isOutgoing = false` (napsal ji někdo jiný), takže se
-         * kreslila jako příchozí: šedá bublina vlevo a bez odznaku doručení, zatímco vlastní
-         * fotky v témž chatu stály vpravo. Ostatní klienti mají v Uložených zprávách všechno
-         * na straně odesílatele a odkud zpráva pochází, říká značka „Přeposláno od …".
-         */
-        val outgoing = isOutgoing || chatId == myId()
-
-        // Jméno a tvář mají smysl jen ve skupině a jen u cizích zpráv — jinde je to šum. Obojí
-        // z jednoho dotazu (a z cache), ne ze dvou.
-        val sender = if (isGroup && !outgoing) resolveSender(senderId) else null
-        /*
-         * Zpráva z importu (export z WhatsAppu) má za odesílatele zástupný účet „Imported Message"
-         * se šedou tváří; kdo ji doopravdy napsal, nese jen `importInfo` jako holé jméno z exportu.
-         */
-        val importedFrom = importInfo?.senderName?.takeIf { sender != null && it.isNotBlank() }
-
-        return ChatMessage(
-            id = id,
-            isOutgoing = outgoing,
-            senderName = importedFrom ?: sender?.title,
-            senderAvatarFileId = sender?.avatarFileId?.takeIf { importedFrom == null },
-            senderVerification = sender?.verification?.takeIf { importedFrom == null },
-            senderId = senderId,
-            text = body.text,
-            entities = body.entities,
-            // Zpráva o členech se jmény („Pixel 5 opustil(a) skupinu"); bez jmen zůstane
-            // bezejmenná věta z `serviceText`.
-            // Totéž u úkolů v seznamu („Jana odškrtl(a) „Mléko"").
-            description = namedMemberServiceText(myUserId = { myId() }) { resolveSender(it)?.title }
-                ?: namedChecklistServiceText(
-                    myUserId = { myId() },
-                    nameOf = { resolveSender(it)?.title },
-                    taskTexts = { checklistMessageId -> client.checklistTaskTexts(chatId, checklistMessageId) },
-                )
-                // A u ostatních oznámení, která někdo udělal („Jana změnil(a) název…").
-                ?: namedActorServiceText(myUserId = { myId() }) { resolveSender(it)?.title }
-                // A u sdílení s botem („Sdílel(a) jsi s botem „Výlet"").
-                ?: content.namedSharedWithBotText { resolveSender(it)?.title }
-                // A u připnutí („Jana připnul(a) „Sraz v 8"").
-                ?: namedPinServiceText(
-                    myUserId = { myId() },
-                    nameOf = { resolveSender(it)?.title },
-                    pinnedText = { pinnedId -> client.localMessageText(chatId, pinnedId) },
-                )
-                ?: body.description,
-            media = messageMedia(
-                hideSensitive = hideSensitive,
-                // Uživatel sdíleného kontaktu: `getUser` je lokální, TDLib uživatele zná, když zná
-                // zprávu, která ho sdílí. Samostatná funkce, ne výraz tady — viz [externalReply].
-                contactUser = sharedContactUser(content),
-                // Kanály soutěže a výherci z keše odesílatelů — ostatní zprávy na ni nesáhnou.
-                senderName = { id -> resolveSender(id)?.title },
-                story = ::sharedStory,
-            ),
-            linkPreview = linkPreview(hideSensitive),
-            article = body.article,
-            linkPreviewOptions = (content as? MessageText)?.linkPreviewOptions?.toDomain(),
-            reactions = interactionInfo.toReactions(),
-            postStats = interactionInfo.toPostStats(),
-            hasUnreadReactions = unreadReactions.isNotEmpty(),
-            newReactions = unreadReactions.toNewReactions(),
-            hasUnreadPollVotes = containsUnreadPollVotes,
-            threadId = (topicId as? MessageTopicThread)?.messageThreadId,
-            schedule = schedulingState?.toSchedule(),
-            hasTimestampedMedia = hasTimestampedMedia,
-            sendState = if (outgoing) sendingState.toSendState() else null,
-            sendFailure = (sendingState as? MessageSendingStateFailed)?.toSendFailure(),
-            // Odpověď mimo tenhle chat nese `externalReply` — v načtené historii citovaná zpráva
-            // není, takže se na ni skákat nedá.
-            replyToMessageId = (replyTo as? MessageReplyToMessage)
-                ?.takeIf { it.chatId == chatId }
-                ?.messageId,
-            // Citace ČÁSTI zprávy. Automatickou citaci (`isManual == false`, server ji doplní
-            // u odpovědi na zprávu z jiného chatu) nekreslíme jinak než celou zprávu.
-            replyQuote = (replyTo as? MessageReplyToMessage)
-                ?.takeIf { it.chatId == chatId }
-                ?.quote
-                ?.takeIf { it.isManual }
-                ?.quoteText()
-                ?.takeIf { it.isNotEmpty() },
-            isService = content.serviceText(isChannelPost) != null,
-            upgradeLink = content.upgradeLink(),
-            serviceTargetMessageId = content.serviceTargetMessageId(),
-            serviceOpen = content.serviceOpenTarget(),
-            suggestedBirthdate = (content as? MessageSuggestBirthdate)?.takeIf { !outgoing }?.birthdate?.toDomain(),
-            suggestedPhoto = (content as? MessageSuggestProfilePhoto)?.photo?.previewSize()
-                ?.let { SuggestedPhoto(fileId = it.photo.id, canSet = !outgoing) },
-            protectionDisableRequest = !outgoing && (content as? MessageChatHasProtectedContentDisableRequested)?.isExpired == false,
-            timestamp = date,
-            isEdited = editDate > 0,
-            editDate = editDate,
-            canBeSaved = canBeSaved,
-            mediaAlbumId = mediaAlbumId,
-            selfDestructType = selfDestructType?.toSelfDestructType(),
-            // Zlomky vteřiny nahoru: „0 s" by u běžícího odpočtu znamenalo, že už vypršel.
-            selfDestructIn = selfDestructIn.takeIf { it > 0.0 }?.let { ceil(it).toInt() },
-            forwardOrigin = forwardInfo?.origin?.toForwardOrigin(),
-            autoDeleteAt = autoDeleteIn.takeIf { it > 0.0 }
-                ?.let { Clock.System.now().epochSeconds + ceil(it).toLong() },
-            viaBot = viaBotUserId.takeIf { it != 0L }?.let { botUsername(it) },
-            // Ve skupině patří podpis (anonymní správce) k JMÉNU jako štítek; mimo skupinu je to
-            // podpis příspěvku kanálu. Soukromý chat podpis nenese.
-            authorSignature = authorSignature.ifBlank { null }?.takeIf { !isGroup },
-            senderTag = (senderTag.ifBlank { null } ?: authorSignature.ifBlank { null })
-                ?.takeIf { sender != null },
-            senderBoostCount = senderBoostCount.takeIf { sender != null } ?: 0,
-            effect = effectId.takeIf { it != 0L }?.let { messageEffect(it) },
-            summaryLanguage = summaryLanguageCode.ifBlank { null },
-            suggestedPost = suggestedPostInfo?.toDomain(),
-            factCheck = factCheck?.let { check ->
-                val body = check.text.toBody()
-                FactCheck(body.text, body.entities, check.countryCode.ifBlank { null })
-                    .takeIf { it.text.isNotBlank() }
-            },
-            keyboard = (replyMarkup as? ReplyMarkupInlineKeyboard)?.let { markup ->
-                // Inline dotaz jde na bota, „přes" kterého zpráva přišla, jinak na odesílatele.
-                // Dohledává se, jen když klávesnice takové tlačítko má.
-                val switchesInline = markup.rows.any { row -> row.any { it?.type is InlineKeyboardButtonTypeSwitchInline } }
-                val inlineBot = if (!switchesInline) null else viaBotUserId.takeIf { it != 0L }
-                    // `senderId` je tu už číslo odesílatele (`plainId`): kladné = uživatel.
-                    ?: senderId.takeIf { it > 0 }
-                markup.toBotKeyboard(inlineBot?.let { botUsername(it) })
-            },
-            poll = (content as? MessagePoll)?.let { poll ->
-                poll.toChatPoll().let { chatPoll ->
-                    chatPoll.copy(
-                        recentVoters = poll.poll.recentVoterIds.take(MAX_RECENT_VOTERS)
-                            .mapNotNull { resolveSender(it.plainId()) },
-                        options = if (chatPoll.isClosed) chatPoll.options else chatPoll.options.map { answer ->
-                            answer.copy(canDelete = pollOptionDeletable(chatId, id, answer.id))
-                        },
-                    )
-                }
-            },
-            checklist = (content as? MessageChecklist)?.toChatChecklist()?.let { checklist ->
-                checklist.copy(
-                    tasks = checklist.tasks.map { task ->
-                        if (task.doneById == 0L) task else task.copy(doneBy = resolveSender(task.doneById))
-                    },
-                )
-            },
-            widget = (content as? MessageWidget)?.toChatWidget(),
-            externalReply = externalReply(replyTo, chatId),
-        ).let { message -> restrictionText?.let(message::restricted) ?: message }
-    }
-
-    /**
-     * Zástupná citace zprávy z jiného chatu, složená z toho, co TDLib pošle rovnou v odpovědi.
-     *
-     * Kdo psal, říká [MessageReplyToMessage.origin]; bez něj (server ho u zprávy ze stejného
-     * účtu vynechá) aspoň název chatu. Text je automatický úryvek, který server k odpovědi
-     * z jiného chatu doplní sám (`quote`, `isManual == false`), a bez něj popis obsahu —
-     * „Fotka" je lepší než prázdná citace.
-     */
-    private suspend fun MessageReplyToMessage.toExternalReply(): ExternalReply {
-        val origin = origin?.toForwardOrigin()
-        val sourceChat = chatId.takeIf { it != 0L }
-        val name = origin?.name ?: sourceChat?.let { resolveSender(it)?.title }
-        val text = quote?.quoteText()?.takeIf { it.isNotBlank() }
-        // Obsah z jiného chatu nese jen `origin`; příspěvek kanálu se pozná z něj.
-        val description = if (text == null) {
-            content?.previewTextOrNull(isOutgoing = false, isChannelPost = this.origin is MessageOriginChannel)
-        } else {
-            null
-        }
-        val quote = ChatMessage(
-            id = messageId,
-            isOutgoing = false,
-            senderName = name,
-            senderAvatarFileId = null,
-            // Podle odesílatele se ve skupině barví jméno citace; bez původu je to chat.
-            senderId = when (origin) {
-                is ForwardOrigin.User -> origin.userId
-                is ForwardOrigin.Chat -> origin.chatId
-                is ForwardOrigin.Hidden, null -> sourceChat ?: 0L
-            },
-            text = text.orEmpty(),
-            entities = emptyList(),
-            description = description,
-            media = content?.replyMedia(),
-            linkPreview = null,
-            reactions = emptyList(),
-            sendState = null,
-            replyToMessageId = null,
-            isService = false,
-            timestamp = originSendDate,
-            isEdited = false,
-        )
-        val target = sourceChat?.let {
-            ForwardOrigin.Chat(chatId = it, messageId = messageId.takeIf { id -> id != 0L }, name = name)
-        }
-        return ExternalReply(quote = quote, target = target)
-    }
-
-    /**
-     * Citace z jiného místa: zpráva z jiného chatu, nebo příběh. Odpověď na zprávu v tomtéž
-     * chatu se kreslí z načtené historie (`replyToMessageId`), sem nepatří.
-     *
-     * Samostatná funkce, ne `when` přímo v [toChatMessage]: ta je obří suspend funkce a další
-     * větev se suspend voláním v ní rozhodila typy registrů — ART ji odmítl při ověření
-     * (`VerifyError … copy-reference … type=Conflict`) a aplikace spadla hned při startu.
-     */
-    private suspend fun externalReply(replyTo: MessageReplyTo?, chatId: Long): ExternalReply? =
-        when (replyTo) {
-            is MessageReplyToMessage -> replyTo.takeIf { it.chatId != chatId }?.toExternalReply()
-            is MessageReplyToStory -> replyTo.toExternalReply()
-            null -> null
-        }
-
-    /**
-     * Odpověď na příběh (`MessageReplyToStory`) jako citace: „Příběh" s náhledem a jménem
-     * autora. Obsah dočte [sharedStory] (s keší), takže se v chatu plném odpovědí na tentýž
-     * příběh ptá jednou. Kam ťuknutí vede, rozhoduje konverzace podle [MessageMedia.Story] —
-     * ven do chatu autora ne: otevře se příběh sám.
-     */
-    private suspend fun MessageReplyToStory.toExternalReply(): ExternalReply {
-        val story = story(storyPosterChatId, storyId)
-        val quote = ChatMessage(
-            id = 0,
-            isOutgoing = false,
-            senderName = story.posterName,
-            senderAvatarFileId = null,
-            senderId = storyPosterChatId,
-            text = "",
-            entities = emptyList(),
-            media = story,
-            linkPreview = null,
-            reactions = emptyList(),
-            sendState = null,
-            replyToMessageId = null,
-            isService = false,
-            timestamp = story.postedAt,
-            isEdited = false,
-        )
-        return ExternalReply(quote = quote, target = null)
-    }
-
     override suspend fun sendKeyboardText(chatId: Long, text: String, replyToMessageId: Long?): Result<ChatMessage> {
         val replyTo = replyInput(chatId, replyToMessageId, quote = null)
         val content = InputMessageText(
@@ -3390,16 +3048,6 @@ class TdlConversationRepository(
         ).toResult().getOrThrow().toChatMessage(isGroup(chatId))
     }
 
-    /**
-     * Smí uživatel odpověď smazat? `getPollOptionProperties` je offline dotaz, takže se ptá
-     * u každé odpovědi otevřené ankety při převodu zprávy. Odpověď bez id (server ho ještě
-     * nepřidělil) smazat nejde.
-     */
-    private suspend fun pollOptionDeletable(chatId: Long, messageId: Long, optionId: String): Boolean =
-        optionId.isNotEmpty() &&
-            client.getPollOptionProperties(chatId = chatId, messageId = messageId, pollOptionId = optionId)
-                .toResult().getOrNull()?.canBeDeleted == true
-
     override suspend fun deleteGift(receivedGiftId: String): Result<Unit> =
         client.deleteGift(businessConnectionId = "", receivedGiftId = receivedGiftId).toResult().map { }
             .onFailure { logger.w(it) { "Dárek $receivedGiftId se nepodařilo smazat." } }
@@ -3458,205 +3106,6 @@ class TdlConversationRepository(
             )
         }
     }.onFailure { logger.w(it) { "Přihlášení z tlačítka ve zprávě $messageId nejde zjistit." } }
-
-    /**
-     * Původ přeposlané zprávy. Jméno jde z keše odesílatelů ([resolveSender]) — v kanálu, kam
-     * se přeposílá z pár zdrojů pořád dokola, je to jeden dotaz na zdroj, ne na zprávu.
-     *
-     * `when` je bez `else`: nový druh původu v novější TDLib rozbije překlad, místo aby se zpráva
-     * tiše přestala tvářit jako přeposlaná.
-     */
-    /**
-     * Veřejné jméno inline bota u zprávy „přes @bot". Lokální dotaz, ale v historii se tentýž
-     * bot opakuje u každé zprávy, takže se pamatuje — pro jednu instanci klienta, jako odesílatelé.
-     * Bot bez veřejného jména (nemělo by nastat) = `null`, a značka se neukáže.
-     */
-    private suspend fun botUsername(userId: Long): String? = botUsernamesMutex.withLock {
-        val current = client
-        val cache = botUsernames?.takeIf { it.first === current }?.second
-            ?: mutableMapOf<Long, String?>().also { botUsernames = current to it }
-        if (userId in cache) return@withLock cache[userId]
-        val username = current.getUser(userId = userId).toResult().getOrNull()
-            ?.usernames?.publicName()
-        cache[userId] = username
-        username
-    }
-
-    /** Jméno, pod kterým bot vystupuje: upravitelné, jinak první aktivní (sběratelské). */
-    private fun Usernames.publicName(): String? =
-        editableUsername.ifBlank { null } ?: activeUsernames.firstOrNull { !it.isNullOrBlank() }
-
-    override suspend fun story(posterChatId: Long, storyId: Int): MessageMedia.Story =
-        MessageStory(storyPosterChatId = posterChatId, storyId = storyId, viaMention = false)
-            .toMedia(sharedStory(posterChatId, storyId)) { id -> resolveSender(id)?.title }
-
-    override suspend fun fullArticle(chatId: Long, messageId: Long): Result<ChatMessage> {
-        val message = client.getMessage(chatId = chatId, messageId = messageId).toResult()
-            .getOrElse { return Result.failure(it) }
-        val content = message.content
-        if (content is MessageRichMessage && !content.message.isFull && message.cachedFullArticle() == null) {
-            val full = client.getFullRichMessage(chatId = chatId, messageId = messageId).toResult()
-                .getOrElse { return Result.failure(it) }
-            fullArticlesMutex.withLock { fullArticleCache()[message.articleKey()] = full }
-        }
-        return Result.success(message.toChatMessage(isGroup(chatId)))
-    }
-
-    /**
-     * Dočtený celý článek k téhle zprávě, nebo `null`. Klíčem je i čas úpravy — upravený článek
-     * je jiný a starý celý text by ho přebil.
-     */
-    private suspend fun Message.cachedFullArticle(): RichMessage? {
-        val content = content as? MessageRichMessage ?: return null
-        if (content.message.isFull) return null
-        return fullArticlesMutex.withLock { fullArticleCache()[articleKey()] }
-    }
-
-    private fun Message.articleKey() = ArticleKey(chatId, id, editDate)
-
-    /** Volá se pod [fullArticlesMutex]. Pro jednu instanci klienta, jako ostatní keše. */
-    private fun fullArticleCache(): MutableMap<ArticleKey, RichMessage> {
-        val current = client
-        return fullArticles?.takeIf { it.first === current }?.second
-            ?: mutableMapOf<ArticleKey, RichMessage>().also { fullArticles = current to it }
-    }
-
-    private data class ArticleKey(val chatId: Long, val messageId: Long, val editDate: Int)
-
-    /**
-     * Celé články dočtené přes `getFullRichMessage`. Dlouhý článek posílá TDLib useknutý
-     * (`RichMessage.isFull`); dočtený se pamatuje, aby se při každém novém převodu zprávy
-     * (přečtení, reakce, návrat do chatu) nevrátil začátek.
-     */
-    private var fullArticles: Pair<TdlClient, MutableMap<ArticleKey, RichMessage>>? = null
-    private val fullArticlesMutex = Mutex()
-
-    private var botUsernames: Pair<TdlClient, MutableMap<Long, String?>>? = null
-    private val botUsernamesMutex = Mutex()
-
-    /**
-     * Efekt zprávy podle id. Efektů je pár desítek a v chatu se opakují, takže se pamatují —
-     * pro jednu instanci klienta: `fileId` animace platí jen v databázi, ze které přišel.
-     * Efekt, který server nevydá (zrušený, nedostupný), je `null` a zpráva se ukáže bez něj.
-     */
-    private suspend fun messageEffect(effectId: Long): MessageEffect? = effectsMutex.withLock {
-        val current = client
-        val cache = effects?.takeIf { it.first === current }?.second
-            ?: mutableMapOf<Long, MessageEffect?>().also { effects = current to it }
-        if (effectId in cache) return@withLock cache[effectId]
-        val effect = current.getMessageEffect(effectId = effectId).toResult()
-            .onFailure { logger.w(it) { "Efekt zprávy $effectId se nepodařilo načíst" } }
-            .getOrNull()
-            ?.toMessageEffect()
-        cache[effectId] = effect
-        effect
-    }
-
-    override suspend fun sendableEffects(ids: List<Long>): List<MessageEffect> {
-        val all = ids.mapNotNull { messageEffect(it) }
-        // Na Premium se ptá, jen když je co odfiltrovat — a pokaždé znovu, předplatné se mění.
-        val isPremium = all.none { it.needsPremium } ||
-            client.getMe().toResult().getOrNull()?.isPremium == true
-        return all.filter { isPremium || !it.needsPremium }
-    }
-
-    private var effects: Pair<TdlClient, MutableMap<Long, MessageEffect?>>? = null
-    private val effectsMutex = Mutex()
-
-    /**
-     * Sdílený příběh pro kartu ve zprávě. Napřed lokálně (TDLib příběh ze zprávy obvykle zná),
-     * pak ze serveru. Pamatuje se pro instanci klienta jako efekt — zpráva se převádí znovu při
-     * každém přečtení a reakci, a dotaz na server kvůli tomu by byl zbytečný. **Pamatuje se
-     * i „není"**, ale jen když to řekl server (chyba 4xx — vypršelý příběh je 404, autor, který
-     * příběhy nikdy neměl, 400 `STORIES_NEVER_CREATED`): výpadek spojení příběh nezruší a příště
-     * se zkusí znovu.
-     *
-     * **Dotaz na server má strop** ([STORY_FETCH_TIMEOUT]). Převod zprávy je součást načítání
-     * historie a TDLib bez spojení na síť čeká — bez stropu by jeden sdílený příběh zdržel celou
-     * konverzaci. Nedočkaný příběh se ukáže jako nedostupný a s další úpravou zprávy se zkusí znovu.
-     */
-    private suspend fun sharedStory(posterChatId: Long, storyId: Int): Story? = storiesMutex.withLock {
-        val current = client
-        val cache = stories?.takeIf { it.first === current }?.second
-            ?: mutableMapOf<Pair<Long, Int>, Story?>().also { stories = current to it }
-        val key = posterChatId to storyId
-        if (key in cache) return@withLock cache[key]
-        current.getStory(storyPosterChatId = posterChatId, storyId = storyId, onlyLocal = true).toResult().getOrNull()
-            ?.let { return@withLock it.also { story -> cache[key] = story } }
-        val remote = withTimeoutOrNull(STORY_FETCH_TIMEOUT) {
-            current.getStory(storyPosterChatId = posterChatId, storyId = storyId, onlyLocal = false).toResult()
-        } ?: return@withLock null
-        remote
-            .onSuccess { cache[key] = it }
-            .onFailure { failure ->
-                if (failure is TdlThrowable && failure.code in CLIENT_ERRORS) {
-                    cache[key] = null
-                } else {
-                    logger.w(failure) { "Příběh $posterChatId/$storyId se nepodařilo načíst" }
-                }
-            }
-            .getOrNull()
-    }
-
-    private var stories: Pair<TdlClient, MutableMap<Pair<Long, Int>, Story?>>? = null
-    private val storiesMutex = Mutex()
-
-    private suspend fun MessageOrigin.toForwardOrigin(): ForwardOrigin = when (this) {
-        is MessageOriginUser -> ForwardOrigin.User(senderUserId, resolveSender(senderUserId)?.title)
-        is MessageOriginHiddenUser -> ForwardOrigin.Hidden(senderName.ifBlank { null })
-        is MessageOriginChat -> ForwardOrigin.Chat(
-            chatId = senderChatId,
-            messageId = null,
-            name = withSignature(resolveSender(senderChatId)?.title, authorSignature),
-        )
-        is MessageOriginChannel -> ForwardOrigin.Chat(
-            chatId = chatId,
-            messageId = messageId.takeIf { it != 0L },
-            name = withSignature(resolveSender(chatId)?.title, authorSignature),
-        )
-    }
-
-    /** „Kanál (Jana)" — podpis autora příspěvku, když ho kanál přikládá. */
-    private fun withSignature(title: String?, signature: String): String? = when {
-        title == null -> signature.ifBlank { null }
-        signature.isBlank() -> title
-        else -> "$title ($signature)"
-    }
-
-    /**
-     * Reakce z interaction info. Placená reakce (hvězdičky, `ReactionTypePaid`) se přeskočí —
-     * zahodit ji je lepší než u zprávy neukázat žádnou reakci.
-     */
-    /**
-     * Počty příspěvku. Zhlédnutí server počítá u příspěvků kanálu (i přeposlaných jinam),
-     * `replyInfo` má jen příspěvek kanálu s připojenou diskusí a zpráva v diskusní skupině.
-     */
-    private suspend fun MessageInteractionInfo?.toPostStats(): PostStats? {
-        this ?: return null
-        return PostStats(
-            views = viewCount,
-            forwards = forwardCount,
-            comments = replyInfo?.replyCount,
-            commenters = replyInfo?.recentReplierIds.orEmpty().take(MAX_RECENT_COMMENTERS)
-                .mapNotNull { resolveSender(it.plainId()) },
-        ).takeUnless { it.isEmpty }
-    }
-
-    private suspend fun MessageInteractionInfo?.toReactions(): List<MessageReaction> {
-        val raw = this?.reactions?.reactions?.filterNotNull().orEmpty()
-
-        return raw.mapNotNull { reaction ->
-            val emoji = reaction.type.toReactionKey() ?: return@mapNotNull null
-
-            // Odesílatelé se tady neřeší vůbec: čip nese jen emoji a počet. Kdo reagoval, se
-            // dozví až sheet s detailem (`reactionDetails`), a ten se ptá na vyžádání.
-            MessageReaction(
-                emoji = emoji,
-                count = reaction.totalCount,
-                isChosen = reaction.isChosen,
-            )
-        }
-    }
 
     override suspend fun messageInfo(chatId: Long, messageId: Long): Result<MessageInfo> = coroutineScope {
         // Zpráva kvůli časům a příznaky kvůli právům — dva nezávislé dotazy, takže současně.
@@ -3862,62 +3311,6 @@ class TdlConversationRepository(
                     .mapNotNull { resolveSender(it) }
             }
 
-    private suspend fun myId(): Long? = myIdMutex.withLock {
-        if (myIdClient !== client) {
-            myId = null
-            myIdClient = client
-        }
-        myId ?: client.getMe().toResult().getOrNull()?.id?.also { myId = it }
-    }
-
-    /**
-     * Nepřečtené reakce v doménové podobě, s odesílatelem z keše. Placená reakce klíč nemá
-     * (`toReactionKey`) a vypadne, stejně jako v čipech.
-     */
-    private suspend fun Array<UnreadReaction>.toNewReactions(): List<NewReaction> = mapNotNull { reaction ->
-        reaction.type.toReactionKey()?.let { key -> NewReaction(key, resolveSender(reaction.senderId.plainId())) }
-    }
-
-    private suspend fun resolveSender(senderId: Long): SenderInfo? {
-        if (senderId == 0L) return null
-
-        sendersMutex.withLock {
-            if (sendersClient !== client) {
-                senders.clear()
-                sendersClient = client
-            }
-            senders[senderId]
-        }?.let { return it }
-
-        val user = client.getUser(senderId).toResult().getOrNull()
-
-        val resolved = if (user != null) {
-            val name = listOf(user.firstName, user.lastName)
-                .filter { it.isNotBlank() }
-                .joinToString(" ")
-                .ifBlank { null }
-                ?: return null
-
-            SenderInfo(
-                id = senderId,
-                title = name,
-                avatarFileId = user.profilePhoto?.small?.id,
-                verification = user.verificationStatus.toVerification(),
-            )
-        } else {
-            // Odesílatel může být kanál (MessageSenderChat), ne uživatel — getUser pak selže.
-            val chat = client.getChat(senderId).toResult().getOrNull() ?: return null
-            SenderInfo(
-                id = senderId,
-                title = chat.title,
-                avatarFileId = chat.photo?.small?.id,
-                verification = client.verificationOf(chat),
-            )
-        }
-
-        sendersMutex.withLock { senders[senderId] = resolved }
-        return resolved
-    }
 }
 
 /** Kolik emoji nabídnout na řádek ve výběru reakcí. */
@@ -4006,12 +3399,6 @@ private const val HASHTAG_LIMIT = 20
 
 private const val NOT_FOUND = 404
 
-/** Odpovědi serveru, které říkají „takový příběh není" — na rozdíl od výpadku spojení. */
-private val CLIENT_ERRORS = 400..499
-
-/** Jak dlouho smí převod zprávy čekat na sdílený příběh ze serveru. */
-private val STORY_FETCH_TIMEOUT = 3.seconds
-
 /**
  * Cíl skoku na datum z poslední zprávy PŘED dnem ([before], `null` = žádná) a pár zpráv za ní
  * ([newer], v libovolném pořadí): nejstarší zpráva novější než [before]. `null`, když za ní nic
@@ -4035,29 +3422,6 @@ private const val EMPTY_PAGE_ATTEMPTS = 2
 
 /** Id první zprávy na serveru (`ServerMessageId(1) << 20`) — od něj se čte historie od začátku. */
 private const val FIRST_SERVER_MESSAGE_ID = 1L shl 20
-
-/**
- * Velikost navržené fotky na ukázku v konverzaci: nejmenší aspoň [SUGGESTED_PHOTO_PREVIEW_PX]
- * široká (ostrá i v kruhu 96 dp), jinak největší, kterou fotka má.
- */
-private fun ChatPhoto.previewSize(): PhotoSize? =
-    sizes.filter { it.width >= SUGGESTED_PHOTO_PREVIEW_PX }.minByOrNull { it.width } ?: sizes.maxByOrNull { it.width }
-
-private const val SUGGESTED_PHOTO_PREVIEW_PX = 320
-
-/** `when` bez `else`: nový stav návrhu v novější TDLib rozbije překlad, místo aby tiše čekal. */
-private fun SuggestedPostInfo.toDomain() = SuggestedPost(
-    state = when (state) {
-        is SuggestedPostStatePending -> SuggestedPostState.Pending
-        is SuggestedPostStateApproved -> SuggestedPostState.Approved
-        is SuggestedPostStateDeclined -> SuggestedPostState.Declined
-    },
-    stars = (price as? SuggestedPostPriceStar)?.starCount,
-    tonCents = (price as? SuggestedPostPriceGram)?.gramCentCount,
-    sendDate = sendDate,
-    canApprove = canBeApproved,
-    canDecline = canBeDeclined,
-)
 
 /** Strop komentáře k odmítnutí (`declineSuggestedPost`). */
 private const val DECLINE_COMMENT_MAX = 128

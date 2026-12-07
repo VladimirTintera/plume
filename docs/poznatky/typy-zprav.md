@@ -982,7 +982,7 @@ Příběh poslaný do chatu (`MessageStory`) je snímek se značkou „Příběh
 příběhů po sobě jsou v `pribehy.md`; tenhle prohlížeč ukazuje jen jeden příběh.
 
 - **Zpráva nese jen odkaz** (autor a id), obsah se dočítá `getStory` při převodu zprávy:
-  napřed lokálně, pak ze serveru (`TdlConversationRepository.sharedStory`). Pamatuje se pro
+  napřed lokálně, pak ze serveru (`TdlMessageCaches.sharedStory`). Pamatuje se pro
   instanci klienta jako efekt zprávy, i „není" — ale jen když to řekl server chybou 4xx:
   vypršelý příběh je 404, autor, který příběhy nikdy neměl, **400 `STORIES_NEVER_CREATED`**
   (ověřeno na kanálu @telegram). Výpadek spojení se nepamatuje.
@@ -1007,7 +1007,7 @@ příběhů po sobě jsou v `pribehy.md`; tenhle prohlížeč ukazuje jen jeden 
 
 Zpráva, která odpovídá na příběh (`MessageReplyToStory`), má nad sebou citaci jako odpověď
 z jiného chatu: náhled příběhu, jméno autora a „Příběh" (`ExternalReply` s `quote.media =
-MessageMedia.Story`, `toExternalReply` v `TdlConversationRepository`). Ťuknutí na ni a odkaz
+MessageMedia.Story`, `toExternalReply` v `TdlMessageConverter`). Ťuknutí na ni a odkaz
 `t.me/jméno/s/N` (`InternalLink.Story`) otevřou příběh v prohlížeči médií.
 
 - **Kreslí ji TÁŽ citace jako odpověď z jiného chatu** — `QuotedMessage` příběh uměl už kvůli

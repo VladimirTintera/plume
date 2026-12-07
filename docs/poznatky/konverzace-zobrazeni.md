@@ -78,6 +78,18 @@ Ostatní dělají části v `features/conversation/`:
 jako zhlédnuté). `ConversationParts.kt` nese to, co si části volají navzájem (`MediaSender`,
 `MessageJumper`, `Throwable.reported`).
 
+## Skladba repository
+
+`TdlConversationRepository` (`:client:core`) čte historii, hlídá updaty a posílá. Ucelené skupiny
+metod bez stavu konverzace deleguje přes `by` (`TdlPollActions`, `TdlModerationActions`…, viz
+KDoc `ConversationRepository`). **Převod zprávy z TDLib na `ChatMessage` je `TdlMessageConverter`**
+(`toChatMessage`, `toChatMessageContent`, citace z jiného chatu a z příběhu, přeposlání, reakce,
+dočtené celé články) a **keše per klient `TdlMessageCaches`** (odesílatelé přes `resolveSender`,
+vlastní id `myId`, jména inline botů, efekty, sdílené příběhy). Repository obojí drží jako jednu
+instanci a volá je přes jednořádkové pomocníky se stejnými jmény (`toChatMessage`, `isGroup`,
+`resolveSender`…), takže kód nad nimi se nezměnil. Nová větev převodu patří do převodu, nový
+dotaz s keší do keší.
+
 - **Veřejné API pro obrazovku je pořád ViewModel.** Části jsou `internal` a ViewModel na ně
   deleguje jednořádkovými funkcemi; obrazovka o nich neví. Nová logika patří do části, ne do
   ViewModelu; nová část = nový soubor, pole ve ViewModelu a delegace.
