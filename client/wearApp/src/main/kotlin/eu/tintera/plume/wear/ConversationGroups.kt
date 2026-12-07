@@ -1,0 +1,67 @@
+package eu.tintera.plume.wear
+
+import eu.tintera.plume.core.telegram.ChatKind
+import eu.tintera.plume.core.telegram.SpeechTranscript
+import eu.tintera.plume.core.telegram.BotButton
+import eu.tintera.plume.core.telegram.title
+import eu.tintera.plume.core.telegram.ChatMessage
+
+/** Hlavička konverzace: název a fotka chatu, jako v seznamu chatů. */
+internal data class ChatHeader(
+    val chatId: Long,
+    val title: String,
+    val avatarFileId: Int?,
+    /** Druh chatu — tvar avataru jako v seznamu chatů. */
+    val kind: ChatKind,
+    /** Uložené zprávy — místo fotky jejich ikona. */
+    val savedMessages: Boolean,
+)
+
+/** Pohyb v historii: dočítání starších zpráv a na kterou zprávu už seznam sjel. */
+internal data class HistoryScroll(
+    /** Dočítání starší historie právě běží. */
+    val loadingOlder: Boolean,
+    /** Seznam je u začátku — dočíst starší zprávy. */
+    val onNearTop: () -> Unit,
+    /** Nejnovější zpráva, na kterou už seznam sjel; `null` = ještě nikam (otevření konverzace). */
+    val scrolledToId: Long?,
+    val onScrolledTo: (Long?) -> Unit,
+)
+
+/** Hlasovky v konverzaci: přehrávač, přepisy z hodinek a co s nimi jde udělat. */
+internal data class VoiceNotes(
+    val playback: VoicePlayback,
+    /** Přepisy z hodinek (telefon, hodinky) podle id zprávy; přebíjí ten ze serveru ve zprávě. */
+    val transcripts: Map<Long, SpeechTranscript>,
+    /** Proč nevyšel nepovedený přepis v [transcripts]. */
+    val transcribeFailures: Map<Long, TranscribeFailure>,
+    val onPlay: (ChatMessage) -> Unit,
+    val onTranscribe: (messageId: Long) -> Unit,
+)
+
+/** Hlasovka jedné zprávy v bublině: hraje-li, její přepis a co s ní jde udělat. */
+internal data class VoiceNoteState(
+    val playing: Boolean,
+    val playback: VoicePlayback,
+    val transcript: SpeechTranscript?,
+    val transcribeFailure: TranscribeFailure?,
+    val onPlay: () -> Unit,
+    val onTranscribe: () -> Unit,
+)
+
+/** Čím na konverzaci odpovědět: text (tlačítko dole), hlasovka, samolepka a poloha. */
+internal data class ReplyActions(
+    val onReply: () -> Unit,
+    val onRecord: () -> Unit,
+    val onSticker: () -> Unit,
+    val onLocation: () -> Unit,
+)
+
+/** Tlačítka bota pod zprávami: které čeká na odpověď, co bot odpověděl a ťuknutí na ně. */
+internal data class BotKeyboardState(
+    /** Tlačítko, u kterého se čeká na odpověď (zpráva, řádek, sloupec) — naráz jen jedno. */
+    val pressing: Triple<Long, Int, Int>?,
+    /** Odpověď bota jako poznámka pod konverzací. */
+    val note: String?,
+    val onPress: (ChatMessage, row: Int, column: Int, BotButton) -> Unit,
+)
