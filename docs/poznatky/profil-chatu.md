@@ -19,6 +19,13 @@ a jméno, podtitul (dostupnost / počet členů / „Bot"), dlaždice Ztlumit a 
   a `UserFullInfo` člověka (jméno, uživatelské jméno, telefon, bio, blokování), `BasicGroup` /
   `Supergroup` (veřejný odkaz, počet členů) a stav tajného chatu. Plné info skupin hlídá
   `memberUpdates`. Zvlášť živé je ztlumení (`ChatRepository.muted`) a dostupnost (`presenceUpdates`).
+- **`ChatProfileViewModel` drží profil, členy a vazby na jiné chaty; ucelené skupiny akcí jsou
+  části** (`features/profile`, ViewModel na ně deleguje jednořádkovými funkcemi):
+  `ProfileMemberActions` (akce nad členem), `ProfileShowcase` (příběhy a dárky),
+  `ProfileSharedContent` (záložky sdíleného obsahu, skok, hledání, kalendář médií),
+  `ProfilePlayback` (hudba, hlasovky a soubory ze záložek, hudba v profilu) a
+  `ProfileNotifications` (ztlumení, notifikace chatu, automatické mazání). Typy stavu jsou
+  v `ChatProfileState.kt`.
 - **Profil se na update čte CELÝ, neskládá se z updatu.** Čtení je lokální a co se změnilo, nese
   celý objekt od TDLib; poskládat profil z jednotlivých updatů by znamenalo udržovat druhou kopii
   převodu. Dřív se profil četl jen při otevření a po návratu z úpravy (`refreshOnReturn`, zůstala
