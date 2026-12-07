@@ -250,6 +250,11 @@ konverzaci, ale **potvrzovací obrazovku** (`ShareToChatRoute`, `ShareToChatScre
 „Komu: …" s tváří chatu, snímek velký uprostřed, popisek a odeslání. Vzor je Google Zprávy
 sdílející z Fotek.
 
+Kód je ve `features/share/`: `ShareToChatScreen.kt` (obrazovka a její skladba), `ShareCarousel.kt`
+(hlavička „Komu: …", snímky v carouselu a jejich odchod), `ShareGalleryPanel.kt` (galerie pod
+popiskem), `ShareCaptionBar.kt` (popisek a odeslání), `SharePlaceholders.kt` (příprava souborů
+a odepřený přístup do galerie).
+
 - **Jen fotky a videa.** Soubory, text a odkaz dál otevřou konverzaci a čekají nad polem
   (`ShareIntake`): u odkazu není co ukazovat a pole na popisek by k němu byl krok navíc.
 - **Rozhoduje se z MIME typů, ne z připravených příloh** — příprava běží na pozadí a obrazovka
