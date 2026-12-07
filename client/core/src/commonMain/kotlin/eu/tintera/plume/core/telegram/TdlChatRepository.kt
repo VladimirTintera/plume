@@ -1,5 +1,8 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateMessageSendFailed
+import dev.g000sha256.tdl.dto.UpdateMessageSendSucceeded
+import dev.g000sha256.tdl.dto.UpdateChatLastMessage
 import kotlinx.coroutines.flow.mapNotNull
 import dev.g000sha256.tdl.dto.UpdateSupergroupFullInfo
 import dev.g000sha256.tdl.dto.UpdateSupergroup
@@ -184,7 +187,7 @@ import eu.tintera.plume.resources.chats_load_failed
  * `order == 0` znamená, že chat v dané složce **není** — musí ze seznamu zmizet.
  *
  * **Drží se VŠECHNY chaty, které TDLib ohlásí, i ty mimo složky.** Složka je jen pozice
- * ([positions]); archivace je změna pozice, ne jiný chat. Dokud se držely jen chaty hlavního
+ * ([ChatStores.positions]); archivace je změna pozice, ne jiný chat. Dokud se držely jen chaty hlavního
  * seznamu, zahazovaly se updaty všech ostatních — archivovaný chat neukázal v hlavičce
  * konverzace „píše…" a po vrácení z archivu přišel o dostupnost protějšku.
  */
@@ -205,32 +208,25 @@ class TdlChatRepository(
     private val client: TdlClient get() = holder.client
 
     /**
-     * Zdroj pravdy: všechny známé chaty podle chatId. [ChatSummary.order] a [ChatSummary.isPinned]
-     * tu nic neznamenají — pozice ve složkách je v [positions] a do položky se dosadí až při
-     * sestavení seznamu složky.
+     * Zdroj pravdy: stav chatů po vlastnostech, každá s jediným zapisovatelem (viz [ChatStores],
+     * kdo píše kterou, viz [collectChatState]). Drží se i chaty mimo složky. Pod [mutex].
      */
-    private val known = mutableMapOf<Long, ChatSummary>()
+    private val stores = ChatStores()
+
+    /** Seznamy složek složené ze [stores]; skládá jen změněné chaty. Pod [mutex]. */
+    private val model = ChatListModel(stores)
 
     /**
      * Protějšek každého známého tajného chatu (chat → uživatel). Tajný chat má vlastní id, takže
      * updaty uživatele (dostupnost, ověření), které se na soukromý chat mapují přímo id, by ho
-     * jinak minuly. Pod [mutex] jako [known].
+     * jinak minuly. Pod [mutex] jako [stores].
      */
     private val secretPeers = mutableMapOf<Long, Long>()
-
-    /** Pozice chatu ve složkách. Chat mimo všechny složky tu nemá záznam. */
-    private val positions = mutableMapOf<Long, Map<ChatFolder, FolderPosition>>()
-
-    /**
-     * Složky, o kterých už u chatu víme (přidání i odebrání), ať je snímek nepřepíše — viz
-     * [fillingFrom]. Pod [mutex] jako [positions].
-     */
-    private val seenFolders = mutableMapOf<Long, Set<ChatFolder>>()
 
     /**
      * Zamčené chaty ([locked]). Mimo [ChatFolder.Locked] se nikde neukazují: [publish] je vynechá
      * ze složek, [summariesFor] z hledání a výběrů a [publishUnread] je odečte z počtů
-     * nepřečtených, které posílá TDLib za celé složky. Pod [mutex] jako [known].
+     * nepřečtených, které posílá TDLib za celé složky. Pod [mutex] jako [stores].
      */
     private var hidden: Set<Long> = emptySet()
 
@@ -412,7 +408,7 @@ class TdlChatRepository(
                 val unknown = mutex.withLock {
                     hidden = ids
                     hiddenLoaded = true
-                    ids.filterNot { it in known }
+                    ids.filterNot { it in stores.identity }
                 }
                 hiddenIds.value = ids
                 if (unknown.isNotEmpty() && me.value != null) summariesFor(unknown.toLongArray(), includeLocked = true)
@@ -467,131 +463,7 @@ class TdlChatRepository(
             }
         }
 
-        // Nový chat. Pozice může být prázdná (chat je znám, ale v žádné složce) — pak se neukáže.
-        scope.launch {
-            holder.updates { newChatUpdates }.collect { update -> upsert(update.chat) }
-        }
-
-        // Pozice ve složkách: hlavní zdroj přeskládání seznamu. Jeden odběr pro všechny updaty,
-        // které je nesou, ať platí pořadí od TDLib — viz [positionChange].
-        scope.launch {
-            holder.updates { allUpdates }.collect { update ->
-                update.positionChange()?.let { applyPositionChange(it) }
-            }
-        }
-
-        // Nová poslední zpráva. Pozice, které nese, zapisuje odběr pozic výš.
-        scope.launch {
-            holder.updates { chatLastMessageUpdates }.collect { update ->
-                // Náhled se čte z prostředků (`suspend`), takže se připraví před `edit` —
-                // ten bere obyčejnou funkci, protože běží pod zámkem nad stavem seznamu.
-                val named = update.lastMessage?.namedMemberPreview()
-                val preview = named ?: update.lastMessage?.previewText() ?: secretChatPreview(update.chatId)
-                // Druh chatu kvůli jménu odesílatele. Neznámý chat si `edit` dočte celý
-                // a `fullSummary` jméno doplní sám.
-                val kind = mutex.withLock { known[update.chatId]?.kind }
-                val extras = update.lastMessage.listExtras(kind, named = named != null)
-                edit(update.chatId, fetchUnknown = true) { current ->
-                    current.copy(
-                        lastMessagePreview = preview,
-                        lastMessagePreviewEntities = update.lastMessage?.previewEntities().orEmpty(),
-                        lastMessageTimestamp = update.lastMessage?.date,
-                        lastMessageId = update.lastMessage?.id,
-                        lastMessageOutgoing = update.lastMessage?.isOutgoing == true,
-                    ).withExtras(extras)
-                }
-            }
-        }
-
-        /*
-         * Odeslaná zpráva dostane po potvrzení nové id a jiný stav (hodiny → fajfka, nebo
-         * vykřičník). Poslední zprávou chatu přitom zůstává, takže se na `UpdateChatLastMessage`
-         * spoléhat nedá; témata to řeší stejně (`TdlForumRepository`). Mění se jen položka, jejíž
-         * poslední zpráva je ta odesílaná — starší potvrzení náhled nepřepíše.
-         */
-        scope.launch {
-            merge(
-                holder.updates { messageSendSucceededUpdates }.map { it.oldMessageId to it.message },
-                holder.updates { messageSendFailedUpdates }.map { it.oldMessageId to it.message },
-            ).collect { (oldMessageId, message) ->
-                edit(message.chatId) { current ->
-                    if (current.lastMessageId != oldMessageId) {
-                        current
-                    } else {
-                        current.copy(lastMessageId = message.id, lastMessageSendState = message.sendingState.toSendState())
-                    }
-                }
-            }
-        }
-
-        // Protějšek přečetl vlastní zprávy — fajfka u poslední z nich zdvojí.
-        scope.launch {
-            holder.updates { chatReadOutboxUpdates }.collect { update ->
-                edit(update.chatId) { it.copy(lastReadOutboxMessageId = update.lastReadOutboxMessageId) }
-            }
-        }
-
-        // Koncept. Jeho pozice (chat s čerstvým konceptem jde nahoru) zapisuje odběr pozic.
-        scope.launch {
-            holder.updates { chatDraftMessageUpdates }.collect { update ->
-                edit(update.chatId) { current -> current.copy(draft = update.draftMessage?.toChatDraft()) }
-            }
-        }
-
-        scope.launch {
-            holder.updates { chatReadInboxUpdates }.collect { update ->
-                edit(update.chatId) { it.copy(unreadCount = update.unreadCount) }
-            }
-        }
-
-        // Zmínky, reakce a hlasy v anketách: každý počet nesou dva updaty (jen počet, nebo
-        // i zpráva, o kterou jde). Oba píšou totéž pole, proto jeden odběr v pořadí od TDLib —
-        // ze dvou souběžných by starší počet mohl přepsat novější.
-        scope.launch {
-            holder.updates { allUpdates }.collect { update ->
-                val (chatId, counter) = update.unreadCounter() ?: return@collect
-                edit(chatId) { counter.applyTo(it) }
-            }
-        }
-
-        scope.launch {
-            holder.updates { chatTitleUpdates }.collect { update ->
-                edit(update.chatId) { it.copy(title = update.title) }
-            }
-        }
-
-        // Nová (nebo smazaná) fotka skupiny i kontaktu. Bez odběru zůstala v seznamu stará fotka
-        // až do restartu: `avatarFileId` se bral jen z objektu chatu při prvním `upsert`.
-        scope.launch {
-            holder.updates { chatPhotoUpdates }.collect { update ->
-                edit(update.chatId) { it.copy(avatarFileId = update.photo?.small?.id) }
-            }
-        }
-
-        // Ztlumení a ruční nepřečtení se mění z nabídky akcí, ale potvrzení chodí updatem —
-        // stav se tedy nepřepisuje lokálně, čeká se na TDLib jako u všeho ostatního.
-        scope.launch {
-            holder.updates { chatNotificationSettingsUpdates }.collect { update ->
-                edit(update.chatId) { it.copy(isMuted = update.notificationSettings.isMuted()) }
-            }
-        }
-
-        scope.launch {
-            holder.updates { chatIsMarkedAsUnreadUpdates }.collect { update ->
-                edit(update.chatId) { it.copy(isMarkedAsUnread = update.isMarkedAsUnread) }
-            }
-        }
-
-        /*
-         * „Zobrazit jako zprávy / jako témata" u skupiny s tématy. Drží ji server, takže update
-         * přijde i po přepnutí na jiném zařízení — a taky když správce témata vypne nebo zapne
-         * (TDLib hodnotu skládá z volby a z toho, jestli je chat fórum).
-         */
-        scope.launch {
-            holder.updates { chatViewAsTopicsUpdates }.collect { update ->
-                edit(update.chatId) { it.copy(viewAsTopics = update.viewAsTopics) }
-            }
-        }
+        collectChatState()
 
         scope.launch {
             holder.updates { chatOnlineMemberCountUpdates }.collect { update ->
@@ -608,99 +480,6 @@ class TdlChatRepository(
                 }
                 logger.i { "Strážní bot rozhodl o vstupu ${update.queryId}: $decision" }
                 guardDecisions.emit(update.queryId to decision)
-            }
-        }
-
-        /*
-         * Dostupnost protějšku.
-         *
-         * V soukromém chatu je `chatId` shodné s `userId`, takže se update mapuje přímo na
-         * položku seznamu. U skupin se stav uživatelů hlásí taky, ale k ničemu tam není —
-         * `edit` prostě nenajde chat s takovým id a nic se nestane.
-         */
-        scope.launch {
-            holder.updates { userStatusUpdates }.collect { update ->
-                chatsOfUser(update.userId).forEach { chatId ->
-                    edit(chatId) { it.copy(presence = update.status.toPresence()) }
-                }
-            }
-        }
-
-        /*
-         * Ověření a štítek podvodu. Nese je uživatel a supergroupa, ne chat, takže se mapují na
-         * chat zvlášť: soukromý chat má id uživatele, supergroupa (skupina i kanál) id
-         * odvozené z jejího. U cizích uživatelů `edit` chat nenajde a nic se nestane.
-         */
-        scope.launch {
-            holder.updates { userUpdates }.collect { update ->
-                val verification = update.user.verificationStatus.toVerification()
-                chatsOfUser(update.user.id).forEach { chatId -> edit(chatId) { it.copy(verification = verification) } }
-                // Témata bota (BotFather) se zapínají za běhu; nese je typ uživatele, chat má jeho id.
-                val bot = update.user.type as? UserTypeBot ?: return@collect
-                edit(update.user.id) { it.copy(isForum = bot.hasTopics) }
-            }
-        }
-        scope.launch {
-            holder.updates { supergroupUpdates }.collect { update ->
-                edit(supergroupChatId(update.supergroup.id)) {
-                    it.copy(
-                        verification = update.supergroup.verificationStatus.toVerification(),
-                        isForum = update.supergroup.isForum,
-                        isDirectMessages = update.supergroup.isDirectMessagesGroup,
-                    )
-                }
-            }
-        }
-
-        /*
-         * Stav tajného chatu. Prázdný tajný chat nemá poslední zprávu, takže pod jménem stojí
-         * jeho stav — a ten se mění, když se protějšek připojí nebo chat ukončí. Chat s historií
-         * má náhled zprávy a stav nepotřebuje.
-         */
-        scope.launch {
-            holder.updates { secretChatUpdates }.collect { update ->
-                val chat = client.createSecretChat(secretChatId = update.secretChat.id).toResult().getOrNull()
-                    ?: return@collect
-                if (chat.lastMessage != null) return@collect
-                val preview = update.secretChat.state.preview()
-                // Zpráva mohla dorazit, zatímco se chat dočítal; její náhled má přednost.
-                edit(chat.id) {
-                    if (it.lastMessageId != null) it else it.copy(lastMessagePreview = preview, lastMessagePreviewEntities = emptyList())
-                }
-            }
-        }
-
-        // Emoji status za jménem. `Chat` ho nese sám, takže stačí jeden update na chat.
-        scope.launch {
-            holder.updates { chatEmojiStatusUpdates }.collect { update ->
-                edit(update.chatId) { it.copy(emojiStatus = update.emojiStatus.statusEmojiId()) }
-            }
-        }
-
-        /*
-         * „Píše…" a spol.
-         *
-         * Vlastní činnost se zahazuje — v seznamu by vypadalo divně, že chat hlásí psaní,
-         * když píšeme my. TDLib činnost ukončuje samostatným `ChatActionCancel`, ale spolehnout
-         * se na něj nestačí: kdyby se ztratil, zůstalo by „píše…" viset napořád. Proto se
-         * každá činnost sama zhasne, když ji TDLib do [ACTIVITY_TIMEOUT_MS] nezopakuje.
-         */
-        scope.launch {
-            holder.updates { chatActionUpdates }.collect { update ->
-                val fromMe = (update.senderId as? MessageSenderUser)?.userId == myUserId
-                val activity = if (fromMe) null else update.action.toActivity()
-
-                if (activity != null) {
-                    val sender = when (val id = update.senderId) {
-                        is MessageSenderUser -> id.userId
-                        is MessageSenderChat -> id.chatId
-                    }
-                    val topicId = (update.topicId as? MessageTopicForum)?.forumTopicId
-                    activitySenders.update { it + (update.chatId to ActivitySource(sender, topicId)) }
-                }
-                edit(update.chatId) { it.copy(activity = activity) }
-
-                if (activity != null) scheduleActivityExpiry(update.chatId, activity)
             }
         }
 
@@ -757,6 +536,165 @@ class TdlChatRepository(
     }
 
     /**
+     * Odběry, které píšou stav chatů do [stores]: tady je celá tabulka „update → úložiště"
+     * a každé úložiště má právě jeden řádek. Proč jeden zapisovatel, viz [ChatStores].
+     *
+     * Vlastní odběr na druh updatu, ne jeden na všechno: pomalý update (náhled zprávy se
+     * dočítá) by jinak zdržel všechny ostatní. Společný odběr mají jen updaty, které píšou
+     * TOTÉŽ — tam rozhoduje pořadí od TDLib.
+     */
+    private fun collectChatState() {
+        // Nový chat: snímek doplní, co o chatu ještě neřekly updaty.
+        scope.launch {
+            holder.updates { newChatUpdates }.collect { update -> upsert(update.chat) }
+        }
+
+        // Pozice ve složkách: jeden odběr pro všechny updaty, které je nesou — viz [positionChange].
+        scope.launch {
+            holder.updates { allUpdates }.collect { update ->
+                val change = update.positionChange() ?: return@collect
+                write { positions.apply(change) }
+            }
+        }
+
+        /*
+         * Poslední zpráva a potvrzení jejího odeslání. Odeslaná zpráva dostane po potvrzení nové
+         * id a jiný stav (hodiny → fajfka, nebo vykřičník), poslední zprávou ale zůstává, takže
+         * se na `UpdateChatLastMessage` spoléhat nedá (témata to řeší stejně, `TdlForumRepository`).
+         * Obojí píše [ChatStores.lastMessage], proto jeden odběr. Náhled se připraví před zápisem
+         * (text z prostředků, jméno odesílatele, obrázek) — zápis běží pod zámkem.
+         */
+        scope.launch {
+            holder.updates { allUpdates }.collect { update ->
+                when (update) {
+                    is UpdateChatLastMessage -> {
+                        val last = update.lastMessage.toLastMessage(client, kindOf(update.chatId)) { myUserId }
+                        write { lastMessage.set(update.chatId, last) }
+                    }
+                    is UpdateMessageSendSucceeded -> write { sent(update.oldMessageId, update.message) }
+                    is UpdateMessageSendFailed -> write { sent(update.oldMessageId, update.message) }
+                    else -> Unit
+                }
+            }
+        }
+
+        // Zmínky, reakce a hlasy v anketách: každý počet nesou dva updaty (jen počet, nebo
+        // i zpráva, o kterou jde). Oba píšou totéž, proto jeden odběr v pořadí od TDLib.
+        scope.launch {
+            holder.updates { allUpdates }.collect { update ->
+                val (chatId, counter) = update.unreadCounter() ?: return@collect
+                write { counter.storeIn(this, chatId) }
+            }
+        }
+
+        storeUpdates({ chatTitleUpdates }) { title.set(it.chatId, it.title) }
+        // Nová (nebo smazaná) fotka skupiny i kontaktu.
+        storeUpdates({ chatPhotoUpdates }) { avatar.set(it.chatId, it.photo?.small?.id) }
+        storeUpdates({ chatEmojiStatusUpdates }) { emojiStatus.set(it.chatId, it.emojiStatus.statusEmojiId()) }
+        // Protějšek přečetl vlastní zprávy — fajfka u poslední z nich zdvojí.
+        storeUpdates({ chatReadOutboxUpdates }) { readOutbox.set(it.chatId, it.lastReadOutboxMessageId) }
+        storeUpdates({ chatReadInboxUpdates }) { unread.set(it.chatId, it.unreadCount) }
+        storeUpdates({ chatDraftMessageUpdates }) { draft.set(it.chatId, it.draftMessage?.toChatDraft()) }
+        // Ztlumení a ruční nepřečtení se mění z nabídky akcí, ale potvrzení chodí updatem —
+        // stav se tedy nepřepisuje lokálně, čeká se na TDLib jako u všeho ostatního.
+        storeUpdates({ chatNotificationSettingsUpdates }) { muted.set(it.chatId, it.notificationSettings.isMuted()) }
+        storeUpdates({ chatIsMarkedAsUnreadUpdates }) { markedUnread.set(it.chatId, it.isMarkedAsUnread) }
+        // „Zobrazit jako zprávy / jako témata": drží ji server, update přijde i z jiného zařízení
+        // a když správce témata vypne nebo zapne (TDLib hodnotu skládá i z toho, jestli je chat fórum).
+        storeUpdates({ chatViewAsTopicsUpdates }) { viewAsTopics.set(it.chatId, it.viewAsTopics) }
+
+        // Dostupnost protějšku: soukromý chat má id uživatele, tajné chaty s ním jsou v [secretPeers].
+        // Update uživatele bez chatu se uloží taky — chat se může objevit později.
+        storeUpdates({ userStatusUpdates }) { update ->
+            chatsOfUser(update.userId).forEach { presence.set(it, update.status.toPresence()) }
+        }
+
+        /*
+         * Ověření a štítek podvodu nese uživatel a supergroupa, ne chat. Soukromý chat má id
+         * uživatele, supergroupa (skupina i kanál) id odvozené z jejího — dva odběry tak píšou
+         * různé chaty. Témata bota (BotFather) se zapínají za běhu a nese je typ uživatele.
+         */
+        storeUpdates({ userUpdates }) { update ->
+            val verified = update.user.verificationStatus.toVerification()
+            chatsOfUser(update.user.id).forEach { verification.set(it, verified) }
+            (update.user.type as? UserTypeBot)?.let { forum.set(update.user.id, it.hasTopics) }
+        }
+        storeUpdates({ supergroupUpdates }) { update ->
+            val chatId = supergroupChatId(update.supergroup.id)
+            verification.set(chatId, update.supergroup.verificationStatus.toVerification())
+            forum.set(chatId, update.supergroup.isForum)
+            directMessages.set(chatId, update.supergroup.isDirectMessagesGroup)
+        }
+
+        /*
+         * Stav tajného chatu. Prázdný tajný chat nemá poslední zprávu, takže pod jménem stojí
+         * jeho stav — a ten se mění, když se protějšek připojí nebo chat ukončí. Chat s historií
+         * má náhled zprávy a stav se neukazuje (skládá to [ChatStores.compose]).
+         */
+        scope.launch {
+            holder.updates { secretChatUpdates }.collect { update ->
+                val chat = client.createSecretChat(secretChatId = update.secretChat.id).toResult().getOrNull()
+                    ?: return@collect
+                val state = update.secretChat.state.preview()
+                write { secretState.set(chat.id, state) }
+            }
+        }
+
+        /*
+         * „Píše…" a spol.
+         *
+         * Vlastní činnost se zahazuje — v seznamu by vypadalo divně, že chat hlásí psaní,
+         * když píšeme my. TDLib činnost ukončuje samostatným `ChatActionCancel`, ale spolehnout
+         * se na něj nestačí: kdyby se ztratil, zůstalo by „píše…" viset napořád. Proto se
+         * každá činnost sama zhasne, když ji TDLib do [ACTIVITY_TIMEOUT_MS] nezopakuje.
+         */
+        scope.launch {
+            holder.updates { chatActionUpdates }.collect { update ->
+                val fromMe = (update.senderId as? MessageSenderUser)?.userId == myUserId
+                val activity = if (fromMe) null else update.action.toActivity()
+
+                if (activity != null) {
+                    val sender = when (val id = update.senderId) {
+                        is MessageSenderUser -> id.userId
+                        is MessageSenderChat -> id.chatId
+                    }
+                    val topicId = (update.topicId as? MessageTopicForum)?.forumTopicId
+                    activitySenders.update { it + (update.chatId to ActivitySource(sender, topicId)) }
+                }
+                write { this.activity.set(update.chatId, activity) }
+
+                if (activity != null) scheduleActivityExpiry(update.chatId, activity)
+            }
+        }
+    }
+
+    /** Odběr jednoho druhu updatu, který píše do [stores] bez dotazů na TDLib. */
+    private fun <U> storeUpdates(select: TdlClient.() -> Flow<U>, into: ChatStores.(U) -> Unit) {
+        scope.launch {
+            holder.updates(select).collect { update -> write { into(update) } }
+        }
+    }
+
+    /** Zápis do [stores] pod [mutex] a vydání toho, co se změnilo. */
+    private suspend fun write(change: ChatStores.() -> Unit) {
+        mutex.withLock { stores.change() }
+        publish()
+    }
+
+    /** Potvrzení (nebo selhání) odeslání zprávy — viz [LastMessage.sent]. */
+    private fun ChatStores.sent(oldMessageId: Long, message: Message) {
+        lastMessage.update(message.chatId) { it.sent(oldMessageId, message.id, message.sendingState.toSendState()) }
+    }
+
+    /**
+     * Druh chatu kvůli jménu odesílatele v náhledu. Chat, který ještě nezapsal snímek, se dočte
+     * (`getChat`, lokální) — jeho poslední zpráva přijde často dřív, než doběhne `UpdateNewChat`.
+     */
+    private suspend fun kindOf(chatId: Long): ChatKind? =
+        mutex.withLock { stores.identity[chatId]?.kind }
+            ?: client.getChat(chatId = chatId).toResult().getOrNull()?.type?.chatKind()
+
+    /**
      * Zhasnutí činnosti, pokud ji TDLib mezitím nezopakoval.
      *
      * Běží vždycky jen jedna úloha na chat: nová zpráva o psaní tu předchozí zruší, takže se
@@ -767,7 +705,7 @@ class TdlChatRepository(
 
         activityTimers[chatId] = scope.launch {
             delay(ACTIVITY_TIMEOUT_MS)
-            edit(chatId) { if (it.activity == activity) it.copy(activity = null) else it }
+            write { this.activity.update(chatId) { if (it == activity) null else it } }
         }
     }
 
@@ -1161,7 +1099,7 @@ class TdlChatRepository(
         guardDecisions.first { it.first == queryId }.second
 
     override suspend fun opensAsTopics(chatId: Long): Boolean =
-        mutex.withLock { known[chatId]?.opensAsTopics }
+        mutex.withLock { stores.compose(chatId)?.opensAsTopics }
             ?: client.getChat(chatId = chatId).toResult().getOrNull()?.let { client.opensAsTopics(it) }
             ?: false
 
@@ -1258,7 +1196,7 @@ class TdlChatRepository(
     }
 
     override suspend fun deleteOrLeave(chatId: Long): Result<Unit> {
-        val (summary, sponsor) = mutex.withLock { known[chatId] to positions[chatId]?.get(ChatFolder.Main)?.sponsor }
+        val (summary, sponsor) = mutex.withLock { stores.compose(chatId) to stores.positions[chatId]?.get(ChatFolder.Main)?.sponsor }
         summary ?: return Result.failure(IllegalStateException("Chat není známý."))
 
         // Oznámení od Telegramu se skrývá smazáním historie s odebráním ze seznamu; z kanálu se
@@ -1552,7 +1490,7 @@ class TdlChatRepository(
      */
     private suspend fun summariesFor(ids: LongArray, includeLocked: Boolean = false): List<ChatSummary> = ids.toList().mapNotNull { id ->
         if (!includeLocked && mutex.withLock { id in hidden }) return@mapNotNull null
-        val cached = mutex.withLock { known[id]?.let { it to positions[id] } }
+        val cached = mutex.withLock { stores.compose(id)?.let { it to stores.positions[id] } }
         if (cached != null) {
             val (chat, folders) = cached
             return@mapNotNull chat.inFolderOf(folders)
@@ -1560,7 +1498,7 @@ class TdlChatRepository(
         when (val chat = client.getChat(id)) {
             is TdlResult.Success -> {
                 upsert(chat.result)
-                val summary = mutex.withLock { known[id] } ?: chat.result.toSummary()
+                val summary = mutex.withLock { stores.compose(id) } ?: chat.result.toSummary()
                 summary.inFolderOf(chat.result.positions.toFolderPositions())
             }
             is TdlResult.Failure -> {
@@ -1594,7 +1532,7 @@ class TdlChatRepository(
                     logger.e { "loadChats($folder) selhalo: ${result.code} ${result.message}" }
                     // Když už nějaké chaty máme, chybu nedeklarujeme jako prázdný stav —
                     // uživatel by přišel o seznam kvůli selhání dotažení dalších.
-                    if (mutex.withLock { countIn(folder) } == 0) {
+                    if (mutex.withLock { stores.positions.count(folder) } == 0) {
                         listFor(folder).value = ChatListState.Failed(UiText(Res.string.chats_load_failed))
                         return
                     }
@@ -1618,7 +1556,7 @@ class TdlChatRepository(
     private suspend fun syncFromLocalDatabase(folder: ChatFolder) {
         val chatList = folder.toChatList() ?: return
         // Počítá se jen složka, ne všechny známé chaty — těch je (i mimo složky) víc.
-        val limit = mutex.withLock { countIn(folder) } + PAGE_SIZE
+        val limit = mutex.withLock { stores.positions.count(folder) } + PAGE_SIZE
 
         val chatIds = when (val result = client.getChats(chatList = chatList, limit = limit)) {
             is TdlResult.Failure -> {
@@ -1643,15 +1581,15 @@ class TdlChatRepository(
                 }
             }
         }
-        // Snímek jen DOPLNÍ, co ještě neznáme: známé chaty drží živé updaty a snímek čtený
-        // přes desítky dotazů by je vrátil o kus zpátky (smazaný chat zpět do seznamu, přečtený
-        // zase nepřečtený). Proto se plná položka počítá jen u neznámých — viz [fillingFrom].
-        val unknown = mutex.withLock { chats.filter { it.id !in known } }
-        val summaries = unknown.map { it.fullSummary().withPresence() }
+        // Snímek jen DOPLNÍ, o čem updaty ještě nic neřekly (viz [ChatStores]); plný snímek se
+        // proto počítá jen u chatů, které ještě žádný nezapsal — dotažení stránky tak nedělá
+        // desítky dotazů nad známými.
+        val unknown = mutex.withLock { chats.filter { it.id !in stores.identity } }
+        val snapshots = unknown.map { it.snapshot() }
 
         mutex.withLock {
-            summaries.forEach { known.getOrPut(it.id) { it } }
-            chats.forEach { fillPositions(it.id, it.positions) }
+            snapshots.forEach(stores::fill)
+            chats.forEach { stores.positions.fill(it.id, it.positions.toFolderPositions()) }
             synced += folder
         }
 
@@ -1659,129 +1597,50 @@ class TdlChatRepository(
         publish()
     }
 
+    /** Snímek chatu (`UpdateNewChat`, dočtení neznámého); viz [ChatStores.fill]. */
     private suspend fun upsert(chat: Chat) {
-        val summary = chat.fullSummary()
+        val snapshot = if (mutex.withLock { chat.id in stores.identity }) null else chat.snapshot()
         mutex.withLock {
-            // Objekt chatu je snímek, updaty k chatu chodí v jiných korutinách a `fullSummary`
-            // se dočítá — co z nich už doběhlo, je novější. Známý chat se proto nepřepisuje
-            // a pozice se jen doplní (tak mizela skupina hned po převodu na supergroupu).
-            known.getOrPut(summary.id) { summary }
-            fillPositions(chat.id, chat.positions)
+            snapshot?.let(stores::fill)
+            stores.positions.fill(chat.id, chat.positions.toFolderPositions())
         }
         publish()
     }
 
-    /** Pozice z updatu; složky, kterých se týká, už snímek nepřepíše. */
-    private suspend fun applyPositionChange(change: PositionChange) {
-        val folders = change.positions.mapNotNull { it.list.folder() }
-        if (folders.isEmpty()) return
-        mutex.withLock {
-            seenFolders[change.chatId] = seenFolders[change.chatId].orEmpty() + folders
-            storePositions(change.chatId, positions[change.chatId].orEmpty().applying(change.positions))
-        }
-        publish()
-    }
-
-    /** Pozice ze snímku chatu (`getChat`, `UpdateNewChat`) doplní jen neznámé složky. Pod [mutex]. */
-    private fun fillPositions(chatId: Long, snapshot: Array<ChatPosition>) {
-        val fresh = snapshot.toFolderPositions()
-        val seen = seenFolders[chatId].orEmpty()
-        storePositions(chatId, positions[chatId].orEmpty().fillingFrom(fresh, seen))
-        seenFolders[chatId] = seen + fresh.keys
-    }
-
-    /** Pod [mutex]. */
-    private fun storePositions(chatId: Long, updated: Map<ChatFolder, FolderPosition>) {
-        if (updated.isEmpty()) positions.remove(chatId) else positions[chatId] = updated
-    }
-
-    /** Počet chatů ve složce. Volat pod [mutex]. */
-    private fun countIn(folder: ChatFolder): Int = positions.values.count { folder in it }
-
-    /** Položka i s tím, co `Chat` nenese a dočítá se lokálně: ověření a to, jestli je to fórum. */
-    /** Pod jménem prázdného tajného chatu jeho stav; jiný chat `null`. Lokální dotaz. */
+    /** Stav tajného chatu (pod jménem, dokud chat nemá zprávu); jiný chat `null`. Lokální dotaz. */
     private suspend fun secretChatPreview(type: ChatType): UiText? {
         val secret = type as? ChatTypeSecret ?: return null
         return client.getSecretChat(secretChatId = secret.secretChatId).toResult().getOrNull()?.state?.preview()
     }
 
-    private suspend fun secretChatPreview(chatId: Long): UiText? =
-        client.getChat(chatId = chatId).toResult().getOrNull()?.type?.let { secretChatPreview(it) }
-
-    private suspend fun Chat.fullSummary(): ChatSummary = toSummary().let { summary ->
+    /**
+     * Snímek chatu do [stores]: položka i s tím, co `Chat` nenese a dočítá se lokálně (ověření,
+     * fórum, náhled poslední zprávy se jménem odesílatele, dostupnost protějšku, stav tajného chatu).
+     */
+    private suspend fun Chat.snapshot(): ChatSnapshot {
         // Protějšek tajného chatu si zapamatovat dřív, než se bude dohledávat dostupnost.
         (type as? ChatTypeSecret)?.let { secret -> mutex.withLock { secretPeers[id] = secret.userId } }
         val supergroup = (type as? ChatTypeSupergroup)
             ?.let { client.getSupergroup(supergroupId = it.supergroupId).toResult().getOrNull() }
-        val named = lastMessage?.namedMemberPreview()
         val bot = client.chatBot(this)
-        summary.copy(
+        val summary = toSummary().copy(
             verification = client.verificationOf(this),
             isForum = supergroup?.isForum == true || bot?.hasTopics == true,
             isDirectMessages = supergroup?.isDirectMessagesGroup == true,
-            lastMessagePreview = named
-                ?: summary.lastMessagePreview
-                ?: secretChatPreview(type),
-        ).withExtras(lastMessage.listExtras(summary.kind, named = named != null))
+        ).withLastMessage(lastMessage.toLastMessage(client, type.chatKind()) { myUserId })
+        return ChatSnapshot(summary.withPresence(), secretState = secretChatPreview(type))
     }
 
     /** Náhled poslední zprávy; zpráva o členech se jmény („Pixel 5 opustil(a) skupinu"). */
-    private suspend fun Message.listPreview(): UiText = namedMemberPreview() ?: previewText()
+    private suspend fun Message.listPreview(): UiText = namedServicePreview(client) { myUserId } ?: previewText()
 
-    /**
-     * Co k náhledu poslední zprávy patří kromě textu: kdo ji napsal, jak dopadlo odeslání
-     * a obrázek. [kind] `null` = chat ještě neznámý, jméno se nedohledává. [named] = náhled
-     * je oznámení se jménem ve větě, předponu „Jana:" by zdvojil.
-     */
-    private suspend fun Message?.listExtras(kind: ChatKind?, named: Boolean): LastMessageExtras {
-        val message = this ?: return LastMessageExtras.None
-        return LastMessageExtras(
-            sender = if (kind == ChatKind.Group && !message.isOutgoing && !named) {
-                client.previewSenderName(message.senderId, message.chatId)
-            } else {
-                null
-            },
-            showsSender = !named,
-            sendState = if (message.isOutgoing) message.sendingState.toSendState() else null,
-            thumbnail = message.listThumbnail(hidden = client.hidesSensitive(message)),
-        )
-    }
-
-    private suspend fun Message.namedMemberPreview(): UiText? = namedServicePreview(client) { myUserId }
-
-    /**
-     * Upraví existující záznam. Když chat ještě neznáme, update se **zahodí** — bez `UpdateNewChat`
-     * nemáme titulek ani zbytek, a vyrábět poloprázdný řádek by v seznamu problikávalo.
-     *
-     * [fetchUnknown]: neznámý chat se místo toho **dočte celý** (`getChat`, lokální). TDLib sice
-     * `UpdateNewChat` pošle dřív než změny k chatu, jenže updaty se tu zpracovávají v různých
-     * korutinách a [upsert] se před zápisem dočítá — poslední zpráva skupiny čerstvě převedené
-     * na supergroupu tak doběhla dřív, zahodila se a řádek neměl náhled až do restartu. Jen pro
-     * poslední zprávu: dostupnost chodí i k uživatelům bez chatu, a tam by se dotaz opakoval
-     * naprázdno s každou změnou.
-     */
-    /** Soukromý chat s uživatelem (id uživatele) a všechny jeho známé tajné chaty. */
-    private suspend fun chatsOfUser(userId: Long): List<Long> =
-        listOf(userId) + mutex.withLock { secretPeers.filterValues { it == userId }.keys.toList() }
-
-    private suspend fun edit(chatId: Long, fetchUnknown: Boolean = false, transform: (ChatSummary) -> ChatSummary) {
-        val found = mutex.withLock {
-            val current = known[chatId] ?: return@withLock false
-            known[chatId] = transform(current)
-            true
-        }
-        if (found) {
-            publish()
-        } else if (fetchUnknown) {
-            client.getChat(chatId = chatId).toResult().getOrNull()?.let { upsert(it) }
-        }
-    }
+    /** Soukromý chat s uživatelem (id uživatele) a všechny jeho známé tajné chaty. Pod [mutex]. */
+    private fun chatsOfUser(userId: Long): List<Long> = listOf(userId) + secretPeers.filterValues { it == userId }.keys
 
     private suspend fun clear() {
         mutex.withLock {
-            known.clear()
-            positions.clear()
-            seenFolders.clear()
+            stores.clear()
+            model.clear()
             secretPeers.clear()
             exhausted.clear()
             synced.clear()
@@ -1806,102 +1665,52 @@ class TdlChatRepository(
     }
 
     /**
-     * Sestaví seznam každé složky. Složka je hotová, jakmile se jednou přečetla z databáze, nebo
+     * Vydá seznam každé složky. Složka je hotová, jakmile se jednou přečetla z databáze, nebo
      * když v ní už něco je — prázdný archiv, na který se ještě nikdo nezeptal, se načítá, není
      * „prázdný".
+     *
+     * Celé pod [mutex], i nastavení toků: vydání dvou souběžných volání se tak nepřehodí (starší
+     * seznam po novějším). Souběžná volání se tím i slučují — první zpracuje všechny změny, které
+     * do té doby přišly, a ta za ním už jen vydají totéž (nezměněné seznamy jsou tytéž instance,
+     * `StateFlow` je pustí bez porovnávání). Skládá se jen to, co se změnilo ([ChatListModel]).
      */
-    private suspend fun publish() {
-        val folders = lists.value.keys
-        val (snapshot, byFolder, ready) = mutex.withLock {
-            val byFolder = folders.associateWith { folder ->
-                if (folder == ChatFolder.Locked) return@associateWith lockedList()
-                known.values
-                    .mapNotNull { chat ->
-                        if (chat.id in hidden) return@mapNotNull null
-                        val chatPositions = positions[chat.id]
-                        chatPositions?.get(folder)?.let { position ->
-                            chat.copy(
-                                order = position.order,
-                                isPinned = position.isPinned,
-                                folder = folder,
-                                isArchived = ChatFolder.Archive in chatPositions,
-                                sponsor = position.sponsor,
-                            )
-                        }
-                    }
-                    .sortedByDescending { it.order }
+    private suspend fun publish() = mutex.withLock {
+        model.refresh(hidden)
+        model.takeChats()?.let { all.value = it }
+        if (!hiddenLoaded) return@withLock
+        lists.value.forEach { (folder, list) ->
+            val chats = model.list(folder)
+            if (folder == ChatFolder.Locked || folder in synced || chats.isNotEmpty()) {
+                list.value = ChatListState.Ready(chats = chats, canLoadMore = folder != ChatFolder.Locked && folder !in exhausted)
             }
-            Triple(
-                known.toMap(),
-                byFolder,
-                folders.filter { it == ChatFolder.Locked || it in synced || byFolder.getValue(it).isNotEmpty() },
-            )
         }
-
-        all.value = snapshot
-        if (!mutex.withLock { hiddenLoaded }) return
-        ready.forEach { folder ->
-            listFor(folder).value = ChatListState.Ready(
-                chats = byFolder.getValue(folder),
-                canLoadMore = folder != ChatFolder.Locked && folder !in exhausted,
-            )
-        }
-        publishUnread()
+        publishUnreadLocked()
     }
 
-    /**
-     * Zamčené chaty pro [ChatFolder.Locked]: z hlavního seznamu podle jeho pořadí, pak
-     * z archivu. Chat mimo obě složky (opuštěný, smazaný) se neukazuje. Volá se pod [mutex].
-     */
-    private fun lockedList(): List<ChatSummary> = hidden.mapNotNull { id ->
-        val chat = known[id] ?: return@mapNotNull null
-        val chatPositions = positions[id].orEmpty()
-        val position = chatPositions[ChatFolder.Main] ?: chatPositions[ChatFolder.Archive] ?: return@mapNotNull null
-        chat.copy(
-            order = position.order,
-            isPinned = false,
-            folder = ChatFolder.Locked,
-            isArchived = ChatFolder.Archive in chatPositions,
-            sponsor = null,
-        )
-    }.sortedWith(compareBy<ChatSummary> { it.isArchived }.thenByDescending { it.order })
+    private suspend fun publishUnread() = mutex.withLock { publishUnreadLocked() }
 
     /**
      * Veřejné počty nepřečtených = počty od TDLib bez zamčených chatů. TDLib je posílá za celé
      * složky, takže se odečte, čím k nim zamčený chat přispívá: nepřečtený chat (i označený
      * jako nepřečtený), nepřečtený neztlumený a jeho neztlumené zprávy v hlavním seznamu.
+     * Pod [mutex], po [ChatListModel.refresh].
      */
-    private suspend fun publishUnread() {
-        val (main, archive, folders, messages) = mutex.withLock {
-            if (!hiddenLoaded) return
-            val unread = hidden.mapNotNull { id -> known[id]?.takeIf { it.hasUnread }?.let { it to positions[id].orEmpty() } }
-            fun minus(raw: ArchiveUnread, folder: ChatFolder): ArchiveUnread {
-                val inFolder = unread.filter { (_, folders) -> folder in folders }
-                return ArchiveUnread(
-                    chats = (raw.chats - inFolder.size).coerceAtLeast(0),
-                    unmutedChats = (raw.unmutedChats - inFolder.count { (chat, _) -> !chat.isMuted }).coerceAtLeast(0),
-                )
-            }
-            val hiddenMessages = unread.filter { (chat, folders) -> ChatFolder.Main in folders && !chat.isMuted }.sumOf { it.first.unreadCount }
-            UnreadSnapshot(
-                main = minus(rawMainUnread, ChatFolder.Main),
-                archive = minus(rawArchiveUnread, ChatFolder.Archive),
-                folders = rawFolderUnread.mapValues { (id, raw) -> minus(raw, ChatFolder.Custom(id)) },
-                messages = rawUnreadMessages?.let { (it - hiddenMessages).coerceAtLeast(0) },
+    private fun publishUnreadLocked() {
+        if (!hiddenLoaded) return
+        val unread = hidden.mapNotNull { id -> model.row(id)?.takeIf { it.hasUnread }?.let { it to stores.positions[id].orEmpty() } }
+        fun minus(raw: ArchiveUnread, folder: ChatFolder): ArchiveUnread {
+            val inFolder = unread.filter { (_, folders) -> folder in folders }
+            return ArchiveUnread(
+                chats = (raw.chats - inFolder.size).coerceAtLeast(0),
+                unmutedChats = (raw.unmutedChats - inFolder.count { (chat, _) -> !chat.isMuted }).coerceAtLeast(0),
             )
         }
-        _mainUnread.value = main
-        _archiveUnread.value = archive
-        _folderUnread.value = folders
-        _unreadMessages.value = messages
+        val hiddenMessages = unread.filter { (chat, folders) -> ChatFolder.Main in folders && !chat.isMuted }.sumOf { it.first.unreadCount }
+        _mainUnread.value = minus(rawMainUnread, ChatFolder.Main)
+        _archiveUnread.value = minus(rawArchiveUnread, ChatFolder.Archive)
+        _folderUnread.value = rawFolderUnread.mapValues { (id, raw) -> minus(raw, ChatFolder.Custom(id)) }
+        _unreadMessages.value = rawUnreadMessages?.let { (it - hiddenMessages).coerceAtLeast(0) }
     }
-
-    private data class UnreadSnapshot(
-        val main: ArchiveUnread,
-        val archive: ArchiveUnread,
-        val folders: Map<Int, ArchiveUnread>,
-        val messages: Int?,
-    )
 
     private companion object {
         const val PAGE_SIZE = 30
@@ -1963,7 +1772,7 @@ private suspend fun Chat.toSummary(): ChatSummary {
         lastMessageTimestamp = lastMessage?.date,
         lastMessageId = lastMessage?.id,
         lastMessageOutgoing = lastMessage?.isOutgoing == true,
-        // Jméno odesílatele a obrázek doplní `fullSummary` — potřebují dotaz na klienta.
+        // Jméno odesílatele a obrázek doplní `snapshot` — potřebují dotaz na klienta.
         lastMessageSendState = lastMessage?.takeIf { it.isOutgoing }?.let { it.sendingState.toSendState() },
         lastReadOutboxMessageId = lastReadOutboxMessageId,
         // Dostupnost `Chat` nenese — dorazí updatem. Do té doby je `null`, což UI kreslí

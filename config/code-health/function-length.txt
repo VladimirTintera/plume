@@ -2,7 +2,6 @@
 # Čísla smějí jen klesat; po rozdělení funkce je sníží ./gradlew updateCodeHealth.
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/di/CoreModule.kt accountModule 143
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ServiceMessages.kt serviceText 154
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt collectUpdates 215
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt resolveLink 120
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt toChatMessageContent 117
 client/desktopApp/src/main/kotlin/eu/tintera/plume/desktop/Main.kt main 111

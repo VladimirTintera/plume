@@ -10,18 +10,19 @@ import dev.g000sha256.tdl.dto.UpdateMessageUnreadReactions
 
 /** Počet nepřečtených zmínek, reakcí nebo hlasů v anketách, jak ho nese update. */
 internal sealed interface UnreadCounter {
-    fun applyTo(chat: ChatSummary): ChatSummary
+    /** Zapíše počet do jeho úložiště v [stores]. */
+    fun storeIn(stores: ChatStores, chatId: Long)
 
     data class Mentions(val count: Int) : UnreadCounter {
-        override fun applyTo(chat: ChatSummary) = chat.copy(unreadMentionCount = count)
+        override fun storeIn(stores: ChatStores, chatId: Long) = stores.mentions.set(chatId, count)
     }
 
     data class Reactions(val count: Int) : UnreadCounter {
-        override fun applyTo(chat: ChatSummary) = chat.copy(unreadReactionCount = count)
+        override fun storeIn(stores: ChatStores, chatId: Long) = stores.reactions.set(chatId, count)
     }
 
     data class PollVotes(val count: Int) : UnreadCounter {
-        override fun applyTo(chat: ChatSummary) = chat.copy(unreadPollVoteCount = count)
+        override fun storeIn(stores: ChatStores, chatId: Long) = stores.pollVotes.set(chatId, count)
     }
 }
 

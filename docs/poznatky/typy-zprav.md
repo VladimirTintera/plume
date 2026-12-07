@@ -691,7 +691,7 @@ jako ve skupině (`inForumTopic`).
   chatu rovnou vrátí úspěch bez volání TDLib, obrazovka se jen vymění. Příště se bot otevře
   zase podle sebe.
 - **`ChatSummary.isForum` znamená „chat má témata"**, i u bota (dočítá se lokálním `getUser`
-  v `fullSummary` a mění se s `UpdateUser`). Díky tomu bot projde i přehledem konceptů v tématech
+  ve snímku chatu `snapshot` a mění se s `UpdateUser`). Díky tomu bot projde i přehledem konceptů v tématech
   (`TopicDrafts` nad `forumChats`). Výběr chatu pro bota (`botShareCandidates`) se na `isForum`
   ptá jen u skupin, takže ho to nemate.
 - **Rozložení a práva se mění živě s `UpdateUser`** (`layoutUpdates`, `rightsUpdates`): témata
