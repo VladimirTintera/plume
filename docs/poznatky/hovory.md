@@ -127,7 +127,8 @@ Hovor, který přežije zavřenou aplikaci a zamčený telefon:
   a při běžícím hovoru.
 - **Reproduktor** od Androidu 12 přes `setCommunicationDevice` (vestavěný reproduktor /
   sluchátko), starší `isSpeakerphoneOn`.
-- **Obrazovka hovoru** (`CallOverlay`): nový hovor přes celou obrazovku, šipka nebo Zpět ji
+- **Obrazovka hovoru** (`CallOverlay`; obrazovka sama v `CallScreen.kt`, tlačítka výstupu zvuku
+  a zavěšení v `CallButtons.kt`, dýchající fotka protějšku v `CallAvatar.kt`): nový hovor přes celou obrazovku, šipka nebo Zpět ji
   zmenší do pruhu nahoře (Zpět hovor neukončí), ťuknutí na pruh ji zase rozbalí, stejně
   tak ťuknutí na notifikaci (`CallRequests.show`). Pozadí `surface`, ne
   `surfaceContainer` — nevybraný `FilledIconToggleButton` má plochu `surfaceContainer`
@@ -1238,7 +1239,7 @@ ztlumil správce, zvednutím ruky (viz „Mluvení a zvednutá ruka" níž). Kam
   režim zvuku.
 - **Konec videochatu za poslechu** (`updateGroupCall`, `isActive = false`) zastaví přenos
   a obrazovka řekne „Videochat skončil" (ověřeno: konec od správce, zvuk se uvolní).
-- **Výstup zvuku se vybírá jako v hovoru ve dvou** (`AudioOutputButton` z `CallOverlay`,
+- **Výstup zvuku se vybírá jako v hovoru ve dvou** (`AudioOutputButton` z `CallButtons.kt`,
   přepínač „Reproduktor", nebo se soupravou či sluchátky nabídka). Vede ho `CallAudioRouter`
   v `NtgLiveStreamMedia`, ne Telecom — videochat do Telecomu přihlášený není, a router v přenosu
   byl odjakživa, jen jeho hlášení končilo v prázdné lambdě. Výchozí výstup je reproduktor

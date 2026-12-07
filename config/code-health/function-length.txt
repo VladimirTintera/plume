@@ -19,7 +19,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/RichText.kt RichTex
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/VideoTrimBar.kt VideoTrimBar 115
 client/shared/src/commonMain/kotlin/eu/tintera/plume/di/AppModule.kt appAccountModule 638
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt AuthScreen 290
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/calls/CallOverlay.kt CallScreen 327
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/calls/CallScreen.kt CallScreen 327
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AccountMenu.kt AccountMenu 194
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ArchiveScreen.kt ArchiveScreen 156
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt ChatActionsSheet 218
@@ -54,7 +54,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Conve
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/DraftRewrite.kt DraftRewriteSheet 198
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/EmojiPicker.kt EmojiPanel 168
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageActionMenu.kt ActionMenu 141
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageInput.kt MessageInput 782
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageInput.kt MessageInput 765
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageMenu.kt MessageMenuLayer 339
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PhotoMarkupEditor.kt PhotoMarkupEditor 165
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt PollComposerScreen 302
