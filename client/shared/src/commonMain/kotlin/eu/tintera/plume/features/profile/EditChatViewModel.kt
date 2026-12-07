@@ -379,25 +379,25 @@ class EditChatViewModel(
         viewModelScope.launch {
             forums.layoutUpdates(chatId).collect { layout -> if (layout != null) forumLayout = layout }
         }
-        viewModelScope.launch {
-            repository.editableChat(chatId)
-                .onSuccess { chat ->
-                    original = chat
-                    title = chat.title
-                    description = chat.description
-                    permissions = chat.permissions
-                    settings = chat.settings
-                    isForum = chat.isForum
-                    linkedChat = chat.linkedChat
-                    stickerSet = chat.stickerSet
-                    username = chat.username
-                    isPublic = chat.username.isNotEmpty()
-                }
-                .onFailure { failure ->
-                    loadFailed = true
-                    notice = failure.reported(Res.string.edit_chat_load_failed)
-                }
-        }
+    }
+    private val initialLoad = viewModelScope.launch {
+        repository.editableChat(chatId)
+            .onSuccess { chat ->
+                original = chat
+                title = chat.title
+                description = chat.description
+                permissions = chat.permissions
+                settings = chat.settings
+                isForum = chat.isForum
+                linkedChat = chat.linkedChat
+                stickerSet = chat.stickerSet
+                username = chat.username
+                isPublic = chat.username.isNotEmpty()
+            }
+            .onFailure { failure ->
+                loadFailed = true
+                notice = failure.reported(Res.string.edit_chat_load_failed)
+            }
     }
 
     /*
@@ -413,10 +413,8 @@ class EditChatViewModel(
     private var composedOnce = false
 
     /**
-     * Návrat ze seznamu omezených nebo vyhozených: počty se čtou znovu. Update o změně člena
-     * na to nestačí — přijde dřív, než server nový stav vydá, a čtení v tu chvíli vrátilo
-     * ještě starý počet (ověřeno: po zrušení omezení zůstalo „1 člověk"). Poprvé nic, první
-     * načtení dělá `init`.
+     * Návrat ze seznamu omezených a vyhozených: počty znovu. Update o změně člena přijde dřív, než
+     * server nový stav vydá (po zrušení omezení zůstalo „1 člověk"). Poprvé nic — [initialLoad].
      */
     fun refreshOnReturn() {
         if (!composedOnce) {
@@ -426,7 +424,9 @@ class EditChatViewModel(
         viewModelScope.launch { refreshModeration() }
     }
 
+    /** Až po úvodním čtení: odpověď dřív by se zahodila (není `original`) a to by pak zapsalo starší počty. */
     private suspend fun refreshModeration() {
+        initialLoad.join()
         repository.editableChat(chatId).onSuccess { fresh -> original = original?.copy(moderation = fresh.moderation) }
     }
 

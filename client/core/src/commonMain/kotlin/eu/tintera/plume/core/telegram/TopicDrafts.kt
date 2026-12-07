@@ -69,6 +69,12 @@ class TdlTopicDrafts(
 
     private val entries = MutableStateFlow<Map<Key, Entry>>(emptyMap())
 
+    /**
+     * Kolikrát téma změnil update. Stránka z [scan] je snímek z doby dotazu: přepíše jen témata,
+     * kterých se update mezitím nedotkl — jinak vrátila smazaný koncept nebo starší text.
+     */
+    private val touched = MutableStateFlow<Map<Key, Int>>(emptyMap())
+
     /** Skupiny, jejichž témata už se prošla. Jen pod [mutex]. */
     private val scanned = mutableSetOf<Long>()
     private val mutex = Mutex()
@@ -77,16 +83,21 @@ class TdlTopicDrafts(
         scope.launch {
             holder.updates { forumTopicUpdates }.collect { update ->
                 val key = Key(update.chatId, update.forumTopicId)
+                touched.update { it + (key to (it[key] ?: 0) + 1) }
                 val draft = update.draftMessage?.toChatDraft()
                 if (draft == null) {
                     entries.update { it - key }
                     return@collect
                 }
-                val name = entries.value[key]?.name
-                    ?: client.getForumTopic(chatId = update.chatId, forumTopicId = update.forumTopicId).toResult()
-                        .getOrNull()?.info?.name
-                    ?: return@collect
-                entries.update { it + (key to Entry(name, draft)) }
+                val fetched = if (key in entries.value) null else {
+                    client.getForumTopic(chatId = update.chatId, forumTopicId = update.forumTopicId)
+                        .toResult().getOrNull()?.info?.name ?: return@collect
+                }
+                // Jméno z AKTUÁLNÍ hodnoty: přejmenování (odběr níž) mohlo doběhnout mezitím.
+                entries.update { current ->
+                    val name = current[key]?.name ?: fetched ?: return@update current
+                    current + (key to Entry(name, draft))
+                }
             }
         }
         scope.launch {
@@ -103,6 +114,7 @@ class TdlTopicDrafts(
             holder.replaced.collect {
                 mutex.withLock { scanned.clear() }
                 entries.value = emptyMap()
+                touched.value = emptyMap()
             }
         }
     }
@@ -121,6 +133,7 @@ class TdlTopicDrafts(
 
     private suspend fun scan(chatId: Long) {
         if (!mutex.withLock { scanned.add(chatId) }) return
+        val before = touched.value
         client.getForumTopics(
             chatId = chatId,
             query = "",
@@ -132,7 +145,7 @@ class TdlTopicDrafts(
             .onSuccess { page ->
                 val found = page.topics.filterNotNull().mapNotNull { topic ->
                     topic.draftMessage?.toChatDraft()?.let { Key(chatId, topic.info.forumTopicId) to Entry(topic.info.name, it) }
-                }
+                }.filter { (key, _) -> touched.value[key] == before[key] }
                 if (found.isNotEmpty()) entries.update { it + found }
             }
             .onFailure {

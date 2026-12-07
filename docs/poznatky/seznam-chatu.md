@@ -1229,8 +1229,14 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
     `QuickReaction` vrací volbu po chybě jen přes `compareAndSet`.
   - Čtení znovu „pro každý update vlastní `launch`" (profil chatu, blokovaní, stahování) jde
     přes `LatestJob` (`core/coroutines`): platí poslední čtení, starší se zruší.
-  - **Zbývá, vědomě (vzácné):** pořadí souběžných čtení v žádostech o vstup, komunitě a úpravě
-    chatu; koncept tématu (`TopicDrafts.scan`) může vrátit smazaný koncept.
+  - Souběžná čtení, kde musí ten, kdo čte, počkat na výsledek (žádosti o vstup po vyřízení,
+    komunita po akci), hlídá pořadové číslo čtení (`loadSeq`): zapíše jen poslední započaté.
+    Komunita čte poprvé až na první signál `detailsChanges` (odběr stojí). Úprava chatu obnovuje
+    počty omezených až po úvodním čtení (`initialLoad.join()`) — dřív se dřívější odpověď
+    zahodila (ještě nebyl `original`) a úvodní čtení pak zapsalo starší počty. Koncepty témat
+    (`TopicDrafts.scan`) přepíšou jen témata, kterých se update mezitím nedotkl (`touched`).
+  - **Zbývá, vědomě (vzácné):** `profileUpdates` a nabídka nad chatem (`ChatActionsViewModel`)
+    se k updatům přihlásí až po prvním čtení; oprava chce přestavět úvodní načtení profilu.
 - **Odběr před prvním čtením: `holder.changes` / `holder.updatesFromSubscription`**
   (`UpdateSignals.kt`, test `UpdateSignalsTest`), nikdy `onStart { emit(Unit) }` nad
   `holder.updates`. `onStart` pošle `Unit` dolů a čtení v `map` doběhne celé dřív, než se
