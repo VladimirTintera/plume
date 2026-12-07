@@ -1345,6 +1345,14 @@ má každý účet svoje.
 - **Příchozí hovor během hovoru v jiném účtu se odmítne**, ještě než se ukáže (`busyElsewhere`,
   `Accounts.inCallElsewhere`). V rámci jednoho účtu ohlásí obsazeno server sám; o hovoru jiného
   účtu ale neví, a `discardCall` důvod nastavit nedovolí — volající uvidí „odmítnuto".
+- **Hovor mezi dvěma účty přihlášenými v téže aplikaci se NEODMÍTÁ, jen přeskočí**
+  (`callFromHere`, `Accounts.callingFromHere`). Příchozí hovor volaného účtu je tu tentýž hovor
+  jako odchozí volajícího a odmítnutí z jednoho zařízení ho zruší všem zařízením volaného účtu.
+  Tak skončil každý hovor z Pixelu 5 (VT, …527) na Pixel 7 (…029), protože …029 byl na Pixelu 5
+  přihlášený taky (VT2): Pixel 7 zazvonil na desetinu sekundy a v deníku Pixelu 5 stálo
+  „Declined as busy" hned po „Ringing on the other side". Přeskočení platí jen pro hovor OD
+  vlastního účtu, který právě volá NÁM; jakýkoli jiný příchozí hovor během hovoru se odmítá dál.
+  Volaný účet tu nezazvoní (stejně by šlo o volání sobě), jeho ostatní zařízení ano.
 - **Notifikaci hovoru vydává TDLib vlastní cestou**, nezávisle na `CallRepository`: presenter ji
   při hovoru v jiném účtu zahodí (`callBusy`), jinak se na okamžik ukázala i s celoobrazovkovou
   výzvou.

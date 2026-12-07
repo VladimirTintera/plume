@@ -1,6 +1,6 @@
 # Funkce delší než 100 řádků kódu: soubor, jméno a nejvyšší povolená délka (verifyFunctionLength).
 # Čísla smějí jen klesat; po rozdělení funkce je sníží ./gradlew updateCodeHealth.
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/di/CoreModule.kt accountModule 143
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/di/CoreModule.kt accountModule 130
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ServiceMessages.kt serviceText 154
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt resolveLink 120
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt toChatMessageContent 117
@@ -54,7 +54,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Conve
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/DraftRewrite.kt DraftRewriteSheet 198
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/EmojiPicker.kt EmojiPanel 168
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageActionMenu.kt ActionMenu 141
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageInput.kt MessageInput 782
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageInput.kt MessageInput 765
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageMenu.kt MessageMenuLayer 339
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PhotoMarkupEditor.kt PhotoMarkupEditor 165
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt PollComposerScreen 302
