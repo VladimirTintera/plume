@@ -1172,6 +1172,18 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
   U soukromého chatu se volá `deleteChatHistory(removeFromChatList = true, revoke = false)`, tedy
   smazání jen u nás, u skupiny a kanálu `leaveChat`. Jsou to dvě různé věci, takže má každá
   vlastní popisek i vlastní text potvrzení; jeden společný by lhal.
+- **Smazaný chat zmizí jen tehdy, když se pozice čtou v pořadí od TDLib.** `deleteChatHistory`
+  s odebráním ze seznamu pošle NEJDŘÍV `UpdateChatLastMessage` bez zprávy, ale se starou
+  nenulovou pozicí (`update_dialog_pos` nechá neprázdnému chatu dosavadní `order`), a teprve pak
+  `UpdateChatPosition` s nulou (TDLib `clear_dialog_message_list`). Dokud měl každý update vlastní
+  odběr, zapsal se starý `order` až PO nule — náhled poslední zprávy se před zápisem pozic dočítal
+  (u prázdné zprávy `getChat`) — a smazaný chat v seznamu visel až do restartu. Nahlásil to
+  uživatel po „Nahlásit, zablokovat a smazat" u spamu, ale týká se každého smazání. Pozice ze
+  všech updatů, které je nesou (poslední zpráva, koncept, pozice, odebrání ze složky), proto
+  zapisuje JEDEN odběr `allUpdates` (`positionChange` v `ChatPositions.kt`, testy
+  `ChatPositionsTest`). Nová vlastnost updatu s pozicemi patří tam, ne do vlastního odběru.
+  **Na zařízení ověřené není** — mazat skutečný chat na testovacím účtu kvůli tomu nejde a souběh
+  závisí na načasování; pořadí updatů je ověřené ve zdroji TDLib.
 - **Nevratná akce má potvrzení a pojmenovává následek**, ne „opravdu?". `ChatActionsState` proto
   drží `target` (sheet) a `pendingDelete` (dialog) zvlášť — mezi zavřením nabídky a potvrzením
   nesmí zůstat viset obojí.

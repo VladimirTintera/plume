@@ -86,10 +86,6 @@ import dev.g000sha256.tdl.dto.ChatListFolder
 import dev.g000sha256.tdl.dto.ChatFolderInfo
 import dev.g000sha256.tdl.dto.ChatListMain
 import dev.g000sha256.tdl.dto.ChatNotificationSettings
-import dev.g000sha256.tdl.dto.ChatPosition
-import dev.g000sha256.tdl.dto.ChatSource
-import dev.g000sha256.tdl.dto.ChatSourceMtprotoProxy
-import dev.g000sha256.tdl.dto.ChatSourcePublicServiceAnnouncement
 import dev.g000sha256.tdl.dto.ChatType
 import dev.g000sha256.tdl.dto.ChatTypeBasicGroup
 import dev.g000sha256.tdl.dto.ChatTypePrivate
@@ -465,14 +461,15 @@ class TdlChatRepository(
             holder.updates { newChatUpdates }.collect { update -> upsert(update.chat) }
         }
 
-        // Změna pozice v konkrétní složce. Tohle je hlavní zdroj přeskládání seznamu.
+        // Pozice ve složkách: hlavní zdroj přeskládání seznamu. Jeden odběr pro všechny updaty,
+        // které je nesou, ať platí pořadí od TDLib — viz [positionChange].
         scope.launch {
-            holder.updates { chatPositionUpdates }.collect { update ->
-                applyPosition(update.chatId, update.position)
+            holder.updates { allUpdates }.collect { update ->
+                update.positionChange()?.let { changePositions(it.chatId) { current -> current.applying(it.positions) } }
             }
         }
 
-        // Nová poslední zpráva. Nese s sebou i nové pozice, takže se aktualizuje obojí najednou.
+        // Nová poslední zpráva. Pozice, které nese, zapisuje odběr pozic výš.
         scope.launch {
             holder.updates { chatLastMessageUpdates }.collect { update ->
                 // Náhled se čte z prostředků (`suspend`), takže se připraví před `edit` —
@@ -483,7 +480,6 @@ class TdlChatRepository(
                 // a `fullSummary` jméno doplní sám.
                 val kind = mutex.withLock { known[update.chatId]?.kind }
                 val extras = update.lastMessage.listExtras(kind, named = named != null)
-                setPositions(update.chatId, update.positions)
                 edit(update.chatId, fetchUnknown = true) { current ->
                     current.copy(
                         lastMessagePreview = preview,
@@ -524,13 +520,9 @@ class TdlChatRepository(
             }
         }
 
-        /*
-         * Koncept. Stejně jako poslední zpráva nese nové pozice — chat s čerstvým konceptem
-         * se v seznamu posune nahoru a jinudy se to nedozvíme.
-         */
+        // Koncept. Jeho pozice (chat s čerstvým konceptem jde nahoru) zapisuje odběr pozic.
         scope.launch {
             holder.updates { chatDraftMessageUpdates }.collect { update ->
-                setPositions(update.chatId, update.positions)
                 edit(update.chatId) { current -> current.copy(draft = update.draftMessage?.toChatDraft()) }
             }
         }
@@ -714,14 +706,6 @@ class TdlChatRepository(
         // chaty odhlášeného účtu. Úklid až po výměně klienta je poslední slovo.
         scope.launch {
             holder.replaced.collect { clear() }
-        }
-
-        // Odebrání ze složky — chat sice dál existuje, ale v téhle složce nemá co dělat.
-        scope.launch {
-            holder.updates { chatRemovedFromListUpdates }.collect { update ->
-                val folder = update.chatList.folder() ?: return@collect
-                changePositions(update.chatId) { it - folder }
-            }
         }
 
         /*
@@ -1689,27 +1673,6 @@ class TdlChatRepository(
         publish()
     }
 
-    private suspend fun applyPosition(chatId: Long, position: ChatPosition) {
-        val folder = position.list.folder() ?: return
-        changePositions(chatId) { current ->
-            if (position.order == 0L) current - folder else current + (folder to position.toFolderPosition())
-        }
-    }
-
-    /**
-     * Pozice z updatu, který nese i něco jiného (poslední zpráva, koncept). Mění se jen složky,
-     * které update jmenuje; nula znamená odchod ze složky jako u [applyPosition].
-     */
-    private suspend fun setPositions(chatId: Long, update: Array<ChatPosition>) {
-        val changes = update.mapNotNull { position -> position.list.folder()?.let { it to position } }
-        if (changes.isEmpty()) return
-        changePositions(chatId) { current ->
-            changes.fold(current) { acc, (folder, position) ->
-                if (position.order == 0L) acc - folder else acc + (folder to position.toFolderPosition())
-            }
-        }
-    }
-
     private suspend fun changePositions(
         chatId: Long,
         transform: (Map<ChatFolder, FolderPosition>) -> Map<ChatFolder, FolderPosition>,
@@ -2033,8 +1996,6 @@ internal fun DraftMessage.toChatDraft(): ChatDraft? {
     )
 }
 
-/** Pozice chatu v jedné složce. */
-private data class FolderPosition(val order: Long, val isPinned: Boolean, val sponsor: ChatSponsor? = null)
 
 /**
  * Koho v chatu jde zablokovat, nebo `null`, když nikoho.
@@ -2083,21 +2044,6 @@ internal fun ChatJoinResult.toJoinResult(): JoinResult = when (this) {
 internal fun Long.toMessageSender(): MessageSender =
     if (this > 0) MessageSenderUser(userId = this) else MessageSenderChat(chatId = this)
 
-private fun ChatPosition.toFolderPosition() =
-    FolderPosition(order = order, isPinned = isPinned, sponsor = source?.toSponsor())
-
-/** `when` bez `else`: nový zdroj v novější TDLib rozbije překlad, ne tiše řádek. */
-private fun ChatSource.toSponsor(): ChatSponsor = when (this) {
-    is ChatSourceMtprotoProxy -> ChatSponsor.Proxy
-    is ChatSourcePublicServiceAnnouncement -> ChatSponsor.Announcement(type = type, text = text)
-}
-
-private fun ChatList?.folder(): ChatFolder? = when (this) {
-    is ChatListMain -> ChatFolder.Main
-    is ChatListArchive -> ChatFolder.Archive
-    is ChatListFolder -> ChatFolder.Custom(chatFolderId)
-    else -> null
-}
 
 /** Seznam TDLib pro složku; zamčené chaty TDLib nezná (`null`). */
 internal fun ChatFolder.toChatList(): ChatList? = when (this) {
@@ -2119,11 +2065,6 @@ private fun ChatFolderInfo.toTab(): ChatFolderTab {
     )
 }
 
-private fun Array<ChatPosition>.toFolderPositions(): Map<ChatFolder, FolderPosition> =
-    mapNotNull { position ->
-        val folder = position.list.folder() ?: return@mapNotNull null
-        if (position.order == 0L) null else folder to position.toFolderPosition()
-    }.toMap()
 
 /**
  * Ztlumení se pozná z `muteFor`, ne z nějakého příznaku.
