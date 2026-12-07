@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.features.conversation.flightContent
 import eu.tintera.plume.ui.model.siteLabel
 import eu.tintera.plume.ui.model.hasOriginLabel
 import eu.tintera.plume.features.conversation.aspectRatio
@@ -169,7 +170,7 @@ internal data class LinkPreviewMessageItem(
         if (message.text.isBlank() && !message.isEdited && !forward && !name) return
         BubbleSurface(modifier = Modifier.fillMaxWidth()) {
             Column(
-                Modifier.padding(
+                Modifier.flightContent().padding(
                     start = MESSAGE_PADDING_H,
                     end = MESSAGE_PADDING_H,
                     top = MESSAGE_PADDING_V,
@@ -197,7 +198,7 @@ internal data class LinkPreviewMessageItem(
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(
+                modifier = Modifier.flightContent().padding(
                         start = MESSAGE_PADDING_H,
                         end = MESSAGE_PADDING_H,
                         top = MESSAGE_PADDING_V + 2.dp,

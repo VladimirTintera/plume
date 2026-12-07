@@ -19,12 +19,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.features.conversation.items.BUBBLE_CORNER
 import eu.tintera.plume.features.conversation.items.QuotedMessage
@@ -44,6 +51,9 @@ import eu.tintera.plume.features.conversation.items.replyQuoteAccent
  * - **odpověď má nahoře pás citace** v barvě pásu cílové karty (`insetColorFor`) s citací
  *   v tomtéž vzhledu (`QuotedMessage`, `replyQuoteAccent`). Dřív byla celá plocha modrá a pás
  *   citace v cíli se za letu přebarvoval z modré do tónované.
+ *
+ * **Start leží nad cílem** a plochu kreslí jen tam, kde cíl není (`landingHole`), takže pod
+ * cílem nic nepřebarvuje — ani u karet, které start nenapodobí (náhled odkazu s obrázkem).
  *
  * Pás kreslí plocha přes CELOU animovanou šířku, ne obsah: ten má velikost startu
  * (`skipToLookaheadSize`) a karta cíle má pás přes celou šířku. Obsah je u obou stran nahoře
@@ -75,8 +85,11 @@ internal fun SendFlightPlate(flight: MessageFlight, onLaunched: (Long) -> Unit, 
             .clip(RoundedCornerShape(BUBBLE_CORNER))
             .drawBehind {
                 if (!flight.sourcePlate) return@drawBehind
-                drawRect(bubble)
-                if (quote != null) drawRect(inset, size = Size(size.width, split[0].toFloat()))
+                // Kde už je cíl, plocha není: cíl leží pod startem a jeho plochy jsou vidět hned.
+                landingHole(flight.landing.size) {
+                    drawRect(bubble)
+                    if (quote != null) drawRect(inset, size = Size(size.width, split[0].toFloat()))
+                }
             },
     ) {
         Column(source.content) {
@@ -106,6 +119,21 @@ internal fun SendFlightPlate(flight: MessageFlight, onLaunched: (Long) -> Unit, 
             )
         }
     }
+}
+
+/**
+ * Kreslí [block] všude kromě místa, kde leží cíl letu: obdélníku [landing] nahoře vlevo
+ * (tam cíl v překryvu leží, viz `sendFlightTarget`) s nárožími bubliny. Mimo díru plocha
+ * pokrývá i nároží cíle, kde na něj navazuje — bez děr v rozích. Než se cíl rozvrhne, kreslí
+ * se všude.
+ */
+private fun DrawScope.landingHole(landing: IntSize, block: DrawScope.() -> Unit) {
+    if (landing == IntSize.Zero) return block()
+    val corner = CornerRadius(BUBBLE_CORNER.toPx())
+    val hole = Path().apply {
+        addRoundRect(RoundRect(0f, 0f, landing.width.toFloat(), landing.height.toFloat(), corner))
+    }
+    clipPath(hole, ClipOp.Difference, block)
 }
 
 /**

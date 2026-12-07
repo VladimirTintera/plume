@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.features.conversation.rememberFlightContentAlpha
+import eu.tintera.plume.features.conversation.LocalFlightContentAlpha
 import eu.tintera.plume.ui.model.label
 import eu.tintera.plume.core.adaptive.ContentWidth
 import androidx.compose.animation.core.animateDpAsState
@@ -129,8 +131,12 @@ internal fun MessageBox(
                 .then(afterClip),
         ) {
             // Bez bubliny se kreslí na plochu konverzace, takže výchozí barva popředí patří
-            // k NÍ. Bublina (`Bubble`) si ji přepíše svou.
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            // k NÍ. Bublina (`Bubble`) si ji přepíše svou. Za letu odeslané zprávy se obsah
+            // prolíná zvlášť od ploch (`flightContent`).
+            CompositionLocalProvider(
+                LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+                LocalFlightContentAlpha provides rememberFlightContentAlpha(frame.flight),
+            ) {
                 bodyScope.body()
             }
         }

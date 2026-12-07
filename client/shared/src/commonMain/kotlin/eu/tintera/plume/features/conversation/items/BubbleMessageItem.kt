@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.features.conversation.flightContent
 import eu.tintera.plume.ui.model.hasOriginLabel
 import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -495,6 +496,7 @@ internal fun MessageBodyScope.ReplyQuote(quote: ChatMessage, partnerName: String
         onLongClick = ::requestMenu,
         quoteText = message.replyQuote,
         accent = replyQuoteAccent(quote, insetColor),
+        modifier = Modifier.flightContent(),
         contained = false,
     )
 }

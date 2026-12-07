@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.features.conversation.flightContent
 import eu.tintera.plume.ui.model.showsSenderName
 import eu.tintera.plume.ui.components.originText
 import eu.tintera.plume.ui.model.MessageOrigin
@@ -64,7 +65,8 @@ internal fun MessageBodyScope.PaddedColumn(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        Modifier.padding(start = MESSAGE_PADDING_H, end = MESSAGE_PADDING_H, top = MESSAGE_PADDING_V, bottom = contentBottom),
+        // Obsah bubliny se za letu odeslané zprávy prolíná, plocha pod ním ne (`flightContent`).
+        Modifier.flightContent().padding(start = MESSAGE_PADDING_H, end = MESSAGE_PADDING_H, top = MESSAGE_PADDING_V, bottom = contentBottom),
         horizontalAlignment = horizontalAlignment,
         content = content,
     )
