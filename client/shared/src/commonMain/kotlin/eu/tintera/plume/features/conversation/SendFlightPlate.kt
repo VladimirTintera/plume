@@ -1,13 +1,7 @@
 package eu.tintera.plume.features.conversation
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -30,7 +24,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.features.conversation.items.BUBBLE_CORNER
@@ -60,7 +53,7 @@ import eu.tintera.plume.features.conversation.items.replyQuoteAccent
  * vlevo, takže se pásy za letu kryjí.
  *
  * Citace přečnívá nad pole (`textPartOnly`): pole se kvůli ní nezvětší a text startu sedí tam,
- * kde stál text v poli. Místo nad polem podrží [FlightQuoteRoom].
+ * kde stál text v poli. Místo nad polem podrží pruh odpovědi (`ComposerReplyBar`).
  */
 @Composable
 internal fun SendFlightPlate(flight: MessageFlight, onLaunched: (Long) -> Unit, modifier: Modifier = Modifier) {
@@ -145,23 +138,4 @@ private fun Modifier.textPartOnly(split: IntArray): Modifier = layout { measurab
     val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
     val above = split[0].coerceAtMost(placeable.height)
     layout(placeable.width, placeable.height - above) { placeable.place(0, -above) }
-}
-
-/**
- * Místo po pruhu odpovědi nad polem, dokud z něj start letu neodletí. Pruh zmizí ve snímku
- * odeslání (`clearReply`), ale start se v tom snímku kreslí ještě na místě, uvnitř karty pole,
- * a karta ořezává: bez podrženého místa by se citace startu na snímek uřízla a v dalším snímku
- * (už v překryvu letu) naskočila nad kartou. Pak se místo smrští s kartou.
- *
- * [height] je změřená výška pruhu odpovědi — citace startu je tentýž `QuotedMessage`.
- */
-@Composable
-internal fun ColumnScope.FlightQuoteRoom(flight: MessageFlight?, height: Dp) {
-    AnimatedVisibility(
-        visible = flight?.quote != null && flight.sourceVisible,
-        enter = EnterTransition.None,
-        exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()),
-    ) {
-        Spacer(Modifier.height(height))
-    }
 }
