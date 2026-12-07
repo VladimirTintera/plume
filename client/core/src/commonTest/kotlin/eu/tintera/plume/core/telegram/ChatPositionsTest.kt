@@ -50,6 +50,26 @@ class ChatPositionsTest {
     }
 
     @Test
+    fun snapshotDoesNotResurrectChatRemovedByUpdate() {
+        // Seed přečetl chat ještě v hlavním seznamu, mezitím ho update odebral.
+        val after = emptyMap<ChatFolder, FolderPosition>().fillingFrom(inMain, seen = setOf(ChatFolder.Main))
+        assertTrue(after.isEmpty())
+    }
+
+    @Test
+    fun snapshotDoesNotRollBackNewerOrder() {
+        val newer = mapOf<ChatFolder, FolderPosition>(ChatFolder.Main to FolderPosition(order = 300, isPinned = false))
+        assertEquals(newer, newer.fillingFrom(inMain, seen = setOf(ChatFolder.Main)))
+    }
+
+    @Test
+    fun snapshotFillsFoldersNoUpdateTouched() {
+        val archive = mapOf<ChatFolder, FolderPosition>(ChatFolder.Archive to FolderPosition(order = 7, isPinned = false))
+        val after = inMain.fillingFrom(archive, seen = setOf(ChatFolder.Main))
+        assertEquals(setOf<ChatFolder>(ChatFolder.Main, ChatFolder.Archive), after.keys)
+    }
+
+    @Test
     fun otherUpdatesCarryNoPositions() {
         assertNull(UpdateChatReadInbox(chatId = chatId, lastReadInboxMessageId = 1, unreadCount = 0).positionChange())
     }

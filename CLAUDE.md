@@ -1041,8 +1041,9 @@ obrazovku.
   a skupina čerstvě převedená na supergroupu v seznamu chyběla až do restartu; poslední zpráva
   k ještě neznámému chatu se zahodila (`edit`). Proto u NOVÉHO chatu `upsert` pozice z updatů
   slévá a nová poslední zpráva si neznámý chat dočte (`edit(fetchUnknown = true)`).
-  **Kde na pořadí záleží, jde všechno jedním odběrem `allUpdates`** — pozice ve složkách tak
-  zapisuje `positionChange` (`ChatPositions.kt`), jinak smazaný chat zůstával v seznamu (viz
+  **Stav, do kterého píšou dva druhy updatů, jde jedním odběrem `allUpdates`** (pozice ve
+  složkách `positionChange`, počty zmínek a reakcí `unreadCounter`) a **snímek chatu (`getChat`,
+  seed) známý stav jen doplní, nepřepíše** — jinak smazaný chat zůstával v seznamu (viz
   „Akce nad chatem“ v `docs/poznatky/seznam-chatu.md`).
 - **Nová obrazovka = funkce s `@ShellEntry`, ne `entry<…>` v `AppShell`** (`docs/poznatky/navigace.md`,
   „Obrazovky přes @ShellEntry"). Serializer routy registruje vygenerovaný kód a `@Serializable`

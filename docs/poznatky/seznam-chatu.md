@@ -1184,6 +1184,25 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
   `ChatPositionsTest`). Nová vlastnost updatu s pozicemi patří tam, ne do vlastního odběru.
   **Na zařízení ověřené není** — mazat skutečný chat na testovacím účtu kvůli tomu nejde a souběh
   závisí na načasování; pořadí updatů je ověřené ve zdroji TDLib.
+- **Snímek chatu známý stav jen DOPLNÍ, nepřepíše** (`fillingFrom`, `seenFolders`). Seed
+  z lokální databáze (`syncFromLocalDatabase`, běží při startu, otevření archivu nebo složky
+  a při každém dotažení další stránky) čte `getChat` u VŠECH chatů do limitu a u každého několik
+  dotazů navíc; dřív pak všechno zapsal naráz. Co updaty mezitím změnily, vrátil o kus zpátky:
+  smazaný chat do seznamu, přečtený zpátky mezi nepřečtené, starý náhled. Teď platí jedno
+  pravidlo: **známý chat a složku, které se už týkal update, mění jen updaty**; snímek (seed,
+  `UpdateNewChat`, dočtení neznámého chatu) dodá jen chaty a složky, o kterých se nic neví —
+  tedy ty, jejichž updaty proletěly před začátkem odběru. Plná položka (`fullSummary`) se
+  počítá jen u neznámých chatů, takže dotažení stránky už nedělá desítky dotazů nad známými.
+  Daň: jméno odesílatele v náhledu skupiny se po přejmenování člověka obnoví až další zprávou
+  (dřív náhodou při dotažení stránky).
+- **Totéž platí pro každý stav, do kterého píšou DVA druhy updatů.** Počty nepřečtených zmínek,
+  reakcí a hlasů nesou vždy dva updaty (jen počet / změna u zprávy) a byly spojené `merge`, který
+  pořadí mezi zdroji nedrží — jdou proto jedním odběrem `allUpdates` (`unreadCounter`
+  v `UnreadCounters.kt`). Stav tajného chatu pod jménem nepřepíše náhled zprávy, která dorazila,
+  zatímco se chat dočítal. **Ověřené jako neškodné:** `lastMessageId` píše i potvrzení odeslání,
+  ale TDLib po něm pošle nový `UpdateChatLastMessage` (`on_send_message_success`), který stav
+  srovná. Stav s jedním zapisovatelem smí mít vlastní odběr — jeden odběr na všechno by pomalý
+  update (náhled, jméno odesílatele) nechal zdržet všechny ostatní.
 - **Nevratná akce má potvrzení a pojmenovává následek**, ne „opravdu?". `ChatActionsState` proto
   drží `target` (sheet) a `pendingDelete` (dialog) zvlášť — mezi zavřením nabídky a potvrzením
   nesmí zůstat viset obojí.

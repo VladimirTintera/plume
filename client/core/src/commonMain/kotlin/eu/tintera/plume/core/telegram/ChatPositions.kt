@@ -50,6 +50,21 @@ internal fun Map<ChatFolder, FolderPosition>.applying(positions: List<ChatPositi
         if (position.order == 0L) acc - folder else acc + (folder to position.toFolderPosition())
     }
 
+/**
+ * Pozice ze SNÍMKU chatu (`getChat`, objekt v `UpdateNewChat`) doplní jen složky, o kterých ještě
+ * nic nevíme ([seen]: složky, kterých se týkal update nebo dřívější snímek, i odebrání).
+ *
+ * Snímek je starší, než vypadá: seed z lokální databáze čte desítky chatů a u každého dělá
+ * několik dotazů, `UpdateNewChat` je u chatu vůbec první update. Co mezitím přinesly updaty, je
+ * novější. Dokud snímek přepisoval všechno, vrátil smazaný chat do seznamu, kdykoli při
+ * smazání zrovna běželo dotažení další stránky. Snímek je tu jen pro chaty, jejichž updaty
+ * proletěly dřív, než je kdo odebíral.
+ */
+internal fun Map<ChatFolder, FolderPosition>.fillingFrom(
+    snapshot: Map<ChatFolder, FolderPosition>,
+    seen: Set<ChatFolder>,
+): Map<ChatFolder, FolderPosition> = this + snapshot.filterKeys { it !in seen }
+
 internal fun Array<ChatPosition>.toFolderPositions(): Map<ChatFolder, FolderPosition> =
     emptyMap<ChatFolder, FolderPosition>().applying(toList())
 
