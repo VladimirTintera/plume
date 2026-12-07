@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import androidx.compose.runtime.CompositionLocalProvider
 import eu.tintera.plume.core.ai.ScamKind
 import eu.tintera.plume.ui.model.label
 import eu.tintera.plume.ui.model.Delivery
@@ -183,17 +184,16 @@ internal interface MessageItem : ConversationItem {
 
     @Composable
     override fun LazyItemScope.Content(scope: ConversationItemScope) {
-        // Cíl letu se nezjevuje prolnutím: během letu se kreslí v překryvu sdílených prvků, kam
-        // průhlednost položky nedosáhne, a po přistání by skočil z plné viditelnosti do
-        // rozjetého prolnutí.
+        // Cíl letu se nezjevuje prolnutím: kreslí se v překryvu sdílených prvků, kam průhlednost
+        // položky nedosáhne, a po přistání by skočil z plné viditelnosti do rozjetého prolnutí.
+        val follow = rememberNeighbourFollow(frame.key)
         val modifier = conversationItemMotion(scope, fadeInSpec = if (frame.flight != null) null else spring(stiffness = Spring.StiffnessMediumLow))
-            .arrival(frame, scope).gathered(frame.key, scope)
+            .arrival(frame, scope, follow).gathered(frame.key, scope)
         val effect = frame.message.effect
         val effectPlayback = remember { EffectPlayback() }
-        // Efekt hraje sám jen jednou: u zprávy, která přišla po otevření, nebo u nepřečtené.
-        // Hranice nepřečtených dorazí až po prvních zprávách, proto se na ni čeká — a čte ji
-        // efekt, ne kompozice: čtená tady invalidovala obal KAŽDÉ viditelné zprávy s každou
-        // změnou stavu konverzace (viz `docs/poznatky/vykon.md`, „Výkon a paměť").
+        // Efekt hraje sám jen jednou: u zprávy, která přišla po otevření, nebo u nepřečtené. Hranice
+        // nepřečtených dorazí až po prvních zprávách, proto se na ni čeká — a čte ji efekt, ne kompozice:
+        // čtená tady invalidovala obal KAŽDÉ viditelné zprávy s každou změnou stavu (`docs/poznatky/vykon.md`).
         LaunchedEffect(frame.key, effect?.id) {
             if (effect?.animationFileId == null) return@LaunchedEffect
             snapshotFlow { scope.motion.unreadBoundary() }
@@ -204,7 +204,7 @@ internal interface MessageItem : ConversationItem {
         val anchor = remember(frame.message.isOutgoing) { if (frame.message.isOutgoing) null else RevealAnchor() }
         // Efekty, které zprávu přesahují, kreslí vrstva nad konverzací (`EffectLayer`), ne položka.
         RevealingTime(frame.message.timestamp, scope.motion.timeReveal, modifier, anchor = anchor) {
-            MessageFrame(frame, scope, maxWidthFraction, effectPlayback, anchor) { Body() }
+            CompositionLocalProvider(LocalNeighbourFollow provides follow) { MessageFrame(frame, scope, maxWidthFraction, effectPlayback, anchor) { Body() } }
         }
     }
 }

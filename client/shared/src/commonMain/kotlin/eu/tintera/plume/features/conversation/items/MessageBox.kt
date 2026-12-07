@@ -16,6 +16,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,12 +97,15 @@ internal fun MessageBox(
         label = "emphasis-wave",
     )
     val wavePhase = rememberWavePhase(running = waving)
+    val follow = LocalNeighbourFollow.current
     Box(modifier) {
         Box(
             Modifier
                 .padding(bottom = overhang.coerceAtLeast(0.dp))
                 .maxWidthFraction(maxWidthFraction)
                 .widthIn(max = ContentWidth.Bubble)
+                // Narůstání bubliny se dojíždí uvnitř jejího ořezu (`drawFollowingNeighbours` níž).
+                .onSizeChanged { follow?.bubbleMeasured(it) }
                 .then(beforeClip)
                 /*
                  * Vrstva ořezává tvarem BUBLINY, vlnky jsou jen ořez při kreslení.
@@ -121,11 +125,13 @@ internal fun MessageBox(
                 .drawWithContent {
                     val progress = wave.value
                     if (progress <= 0f) {
-                        drawContent()
+                        drawFollowingNeighbours(follow) { this@drawWithContent.drawContent() }
                     } else {
                         val outline = WavyShape(bodyScope.shape, progress = progress, phase = wavePhase.value)
                             .createOutline(size, layoutDirection, this)
-                        clipPath(Path().apply { addOutline(outline) }) { this@drawWithContent.drawContent() }
+                        clipPath(Path().apply { addOutline(outline) }) {
+                            drawFollowingNeighbours(follow) { this@drawWithContent.drawContent() }
+                        }
                     }
                 }
                 .then(afterClip),

@@ -678,6 +678,20 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
     Rozvržení se nemění: hlášení přečtení, sdílený prvek letu ani dotyk o posunu neví. Změna
     šířky (otočení, Fold) se nesleduje, tam se mění všechno naráz. Cíl letu se při příchodu
     neposouvá (pohnul by cílem sdíleného prvku), drží ho nad sousedy `raisedOnArrival`.
+  - **Narůstání bubliny se dojíždí uvnitř jejího ořezu, ne posunem celé položky**
+    (`NeighbourFollow.bubbleShift`, `drawFollowingNeighbours` v `MessageBox`): posouvá se jen obsah
+    bubliny, spodní hrana zůstává zaoblená a čip reakce, který visí přes ni, na místě. Dokud se
+    posouvala celá položka a ořezávala na své spodní hraně, zmizel u upravené (prodloužené)
+    zprávy na dobu posunu i čip reakce; bez ořezu u nejnovější zprávy zase celá bublina i s čipem
+    zajela pod vstupní pole. Celá položka se posouvá jen při příchodu a o narůstání MIMO bublinu
+    (dodatečná tlačítka bota); spodek se jí ořízne jen nad jinou položkou, nejnovější (index 0)
+    vyjede zpod vstupního pole.
+    - **Přírůstky se dělí až v `onPlaced` položky**, ne při měření: pořadí `onSizeChanged`
+      bubliny a položky v seznamu (lookahead sdílených prvků) zaručené není a posun rozdělený při
+      měření položky jel celý na položku.
+    - **Šířka bubliny se u přírůstku nehlídá** — roste s obsahem (delší upravený text, log
+      emulátoru: bublina 347 → 445 px). Změnu okna odfiltruje to, že se nezměnila data zprávy;
+      u položky šířka hlídaná zůstává.
   - **Jen narůstání ze změny ZPRÁVY**, ne z místního stavu obrazovky. „Číst dál" po rozbalení
     samo dorolluje k místu ořezu (`bringIntoViewRequester` v `LongText`) a odsunutý obsah se
     s tím rolováním sčítal: text nejdřív ujel dolů až na začátek zprávy a pak se vracel
@@ -689,7 +703,8 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
     v adrese, `?plume=<náhodné číslo>`): zpráva přijde jako bublina a náhled dorazí jako změna
     obsahu o chvíli později.
   - Ověřeno zpomalenou nahrávkou na emulátoru (zprávy od Notifikátora): krátká zpráva, karta
-    s velkým obrázkem i zpráva s dodatečným náhledem dojedou se sousedem bez překryvu; fotka
+    s velkým obrázkem i zpráva s dodatečným náhledem dojedou se sousedem bez překryvu; upravená
+    prodloužená zpráva s reakcí roste nahoru a čip zůstává dole; fotka
     přijde rozmazaná a ostrá se do téhož rámečku jen dokreslí (rozměry jsou známé předem, výška
     se nemění); „Číst dál" se chová jako dřív.
 - **Odesílaná zpráva je průhlednější** (0,65) a po potvrzení se usadí. Klíč položky se potvrzením
