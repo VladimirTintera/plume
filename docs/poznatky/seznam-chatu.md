@@ -1203,6 +1203,13 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
   ale TDLib po něm pošle nový `UpdateChatLastMessage` (`on_send_message_success`), který stav
   srovná. Stav s jedním zapisovatelem smí mít vlastní odběr — jeden odběr na všechno by pomalý
   update (náhled, jméno odesílatele) nechal zdržet všechny ostatní.
+- **Kde update jen ohlásí změnu a stav se dočte znovu, na pořadí nezáleží** — každé čtení vrátí
+  aktuální stav, pokud čtení běží za sebou. Tak jsou postavená témata (`topicChanges` → `refresh`)
+  a značky v konverzaci (`unreadMarks`). Past je i tam snímek: stránka témat přepisovala čerstvější
+  obecné téma z `refresh` svou starší verzí, teď drží živou (`ForumTopicsViewModel.loadMore`). Téma
+  smazané, zatímco se stránka načítala, se stránkou vrátí; pamatovat si smazaná témata nejde,
+  protože `refresh` za smazané považuje i téma, které se jen nepodařilo dočíst (chyba sítě).
+  Konverzace: viz „Smazaná zpráva se do seznamu nesmí vrátit" v `konverzace-zobrazeni.md`.
 - **Nevratná akce má potvrzení a pojmenovává následek**, ne „opravdu?". `ChatActionsState` proto
   drží `target` (sheet) a `pendingDelete` (dialog) zvlášť — mezi zavřením nabídky a potvrzením
   nesmí zůstat viset obojí.

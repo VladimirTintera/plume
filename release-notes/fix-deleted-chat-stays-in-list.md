@@ -1,3 +1,3 @@
 type: fix
-cs: Smazaný chat hned zmizí ze seznamu a přečtené chaty se v něm už nevrací mezi nepřečtené
-en: A deleted chat disappears from the list right away and read chats no longer show as unread again
+cs: Smazaný chat ani smazaná zpráva se už nevrací a přečtené chaty nezůstávají jako nepřečtené
+en: Deleted chats and messages no longer come back and read chats no longer show as unread again

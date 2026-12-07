@@ -201,7 +201,8 @@ class ForumTopicsViewModel(
                                 next = page.next,
                                 loading = false,
                                 error = null,
-                                general = page.general ?: it.general,
+                                // Obecné téma mohl mezitím přepsat čerstvější update (`refresh`); stránka je starší snímek.
+                                general = it.general ?: page.general,
                             )
                         }
                     }

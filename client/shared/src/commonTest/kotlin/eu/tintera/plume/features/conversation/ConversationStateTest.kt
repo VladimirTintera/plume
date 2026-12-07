@@ -170,4 +170,20 @@ class ConversationStateTest {
         assertEquals(listOf(12L, 11L, 10L, 9L, 8L), state.messages.map { it.id })
         assertTrue(window.withOlderPage(oldestId = 10, page = emptyList()).reachedStart)
     }
+
+    /**
+     * Smazání, nová zpráva, úprava a stránka historie jdou každé zvlášť. Co doběhlo až po
+     * smazání, nesmí smazanou zprávu vrátit (viz `mergedWith`).
+     */
+    @Test
+    fun smazanouZpravuNevratiPozdniUpdateAniStranka() {
+        val live = ConversationState().copy(reachedEnd = true).withWindow(listOf(at(10), at(11)))
+            .copy(reachedEnd = true)
+        val deleted = live.copy(messages = live.messages.filterNot { it.id == 11L }, deletedIds = setOf(11L))
+
+        assertEquals(listOf(10L), deleted.withMessage(at(11)).messages.map { it.id })
+        assertEquals(listOf(10L), deleted.copy(messages = deleted.mergedWith(listOf(at(11)))).messages.map { it.id })
+        assertEquals(listOf(10L), deleted.withOlderPage(oldestId = 10, page = listOf(at(11))).messages.map { it.id })
+        assertEquals(listOf(10L), deleted.withWindow(listOf(at(10), at(11))).messages.map { it.id })
+    }
 }
