@@ -71,8 +71,12 @@ Ostatní dělají části v `features/conversation/`:
 | `ConversationSponsored` | reklamy: načtení, zhlédnutí, kliknutí, odkaz z prohlížeče, nahlášení, metriky zobrazení |
 | `ConversationPendingReplies` | rozepsané odpovědi botů a jejich zastavení (viz „Streamované odpovědi botů" v `boti.md`) |
 
-`ConversationState.kt` nese stav a jeho typy, `ConversationParts.kt` to, co si části volají
-navzájem (`MediaSender`, `MessageJumper`, `Throwable.reported`).
+`ConversationState.kt` nese stav (a drobné typy skoku a psaní), jeho další typy leží vedle:
+`ConversationMenuState.kt` (nabídka nad zprávou, výběr víc zpráv, mazání a připnutí),
+`ConversationRequests.kt` (sheety a požadavky, které obrazovka vyřizuje), `ConversationInputState.kt`
+(napovídání a výplň pole, nápověda bota) a `ConversationViewedMessages.kt` (které zprávy se hlásí
+jako zhlédnuté). `ConversationParts.kt` nese to, co si části volají navzájem (`MediaSender`,
+`MessageJumper`, `Throwable.reported`).
 
 - **Veřejné API pro obrazovku je pořád ViewModel.** Části jsou `internal` a ViewModel na ně
   deleguje jednořádkovými funkcemi; obrazovka o nich neví. Nová logika patří do části, ne do

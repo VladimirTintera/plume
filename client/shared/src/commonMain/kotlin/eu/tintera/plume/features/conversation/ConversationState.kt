@@ -1,37 +1,16 @@
 package eu.tintera.plume.features.conversation
 
 import eu.tintera.plume.core.telegram.PendingBotMessage
-import eu.tintera.plume.core.telegram.TELEGRAM_SERVICE_NOTIFICATIONS_ID
 import eu.tintera.plume.core.telegram.MessageSenderChoice
 import eu.tintera.plume.core.telegram.MediaReplacement
-import eu.tintera.plume.core.telegram.SenderModeration
 import eu.tintera.plume.core.telegram.PendingChecklistMark
-import eu.tintera.plume.core.telegram.SpeechTranscript
-import eu.tintera.plume.core.currency.RateTable
-import eu.tintera.plume.core.bookmarks.MessageBookmarks
-import eu.tintera.plume.core.telegram.ChatSummary
-import eu.tintera.plume.core.telegram.RecentFile
 import eu.tintera.plume.core.telegram.ReplyQuote
-import eu.tintera.plume.core.telegram.FormatSpan
 import eu.tintera.plume.core.telegram.BotCommandItem
-import eu.tintera.plume.core.telegram.BotChatRequest
 import eu.tintera.plume.core.telegram.BotMenuApp
-import eu.tintera.plume.core.telegram.BotUsersRequest
 import eu.tintera.plume.core.telegram.UnreadMarks
 import eu.tintera.plume.core.telegram.ChatReplyMarkup
-import eu.tintera.plume.core.telegram.PollComposerMode
-import eu.tintera.plume.core.telegram.SwitchInlineTarget
-import eu.tintera.plume.core.telegram.LoginUrlPrompt
 import eu.tintera.plume.core.telegram.SenderInfo
-import eu.tintera.plume.core.telegram.GiveawayStatus
-import eu.tintera.plume.core.telegram.FolderInvitePreview
-import eu.tintera.plume.core.telegram.InvitePreview
-import eu.tintera.plume.core.telegram.AppScreen
 import eu.tintera.plume.core.telegram.InternalLink
-import eu.tintera.plume.core.telegram.LoginLinkKind
-import eu.tintera.plume.core.telegram.MessageBody
-import eu.tintera.plume.core.telegram.MentionCandidate
-import androidx.lifecycle.ViewModel
 import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.telegram.ChatActivity
 import eu.tintera.plume.core.telegram.ChatAppearance
@@ -40,51 +19,23 @@ import eu.tintera.plume.core.telegram.ContentAccess
 import eu.tintera.plume.core.navigation.BotStartRequests
 import eu.tintera.plume.core.telegram.BotIntro
 import eu.tintera.plume.core.telegram.BusinessIntro
-import eu.tintera.plume.core.telegram.OnDeviceFix
-import eu.tintera.plume.core.telegram.SpeechTrial
 import eu.tintera.plume.core.telegram.WriteAccess
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.LinkPreview
 import eu.tintera.plume.core.telegram.LinkPreviewOptions
 import eu.tintera.plume.core.telegram.SpamActions
-import eu.tintera.plume.core.telegram.MessageActions
-import eu.tintera.plume.core.telegram.MessageInfo
 import eu.tintera.plume.core.telegram.MessageMedia
-import eu.tintera.plume.core.telegram.MessageReaction
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.GroupMembers
 import eu.tintera.plume.core.telegram.Presence
-import eu.tintera.plume.core.telegram.ReactionModeration
-import eu.tintera.plume.core.telegram.ReactionDetail
 import eu.tintera.plume.core.telegram.SendState
 import eu.tintera.plume.core.telegram.SponsoredMessage
 import eu.tintera.plume.core.ui.PendingAttachments
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.features.conversation.items.MessageAction
-import eu.tintera.plume.features.conversation.items.MessageMenuAction
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import eu.tintera.plume.core.telegram.InlineQueryState
-
-/** Členové napovídaní ke zmínce, a ke kterému dotazu patří. */
-data class MentionSuggestions(val query: String, val candidates: List<MentionCandidate>)
-
-/** Dříve použité hashtagy (bez `#`) napovídané k rozepsanému `#…`, a ke kterému dotazu patří. */
-data class HashtagSuggestions(val query: String, val hashtags: List<String>)
-
-/**
- * Text, který má obrazovka vložit do vstupního pole.
- *
- * [onlyIfEmpty] u konceptu z TDLib: než dorazí, mohl uživatel začít psát a přepsat mu to by bylo
- * horší než o koncept přijít. Úprava zprávy a návrat z ní pole naopak přepisují vždycky.
- */
-data class InputFill(
-    val text: String,
-    val onlyIfEmpty: Boolean,
-    /** Ruční formátování [text] (koncept, upravovaná zpráva). */
-    val formats: List<FormatSpan> = emptyList(),
-)
 
 /** Kam na obrazovce má zpráva po skoku dosednout. */
 enum class ScrollAnchor {
@@ -111,334 +62,11 @@ data class ScrollTarget(
     val older: Boolean? = null,
 )
 
-/** Otevřený výběr člena: dotaz a nalezení členové. */
-data class MemberPicker(val query: String = "", val members: List<SenderInfo> = emptyList(), val loading: Boolean = true)
-
 /** Video k otevření v prohlížeči od [seconds] (čas v médiu). */
 data class MediaAt(val messageId: Long, val seconds: Int)
 
-/** Otevřený náhled pozvánky; [joining] = přidávání běží a tlačítko je neaktivní. */
-data class InviteSheetState(val link: String, val preview: InvitePreview, val joining: Boolean = false) : ConversationSheet
-
-/**
- * Náhled sdílené složky. Vybrané jsou zpočátku všechny chaty, ke kterým se dá připojit — tak to
- * dělají oficiální klienti; kdo nechce do některého, odškrtne ho.
- */
-data class FolderInviteSheetState(
-    val link: String,
-    val preview: FolderInvitePreview,
-    val selected: Set<Long> = preview.missingChats.mapTo(LinkedHashSet()) { it.id },
-    val adding: Boolean = false,
-) : ConversationSheet {
-    /**
-     * Novou složku jde přidat i bez připojení k chatům, když v některých už uživatel je (složka
-     * nebude prázdná). Do složky, kterou už má, se přidává jen to, co vybral.
-     */
-    val canAdd: Boolean
-        get() = selected.isNotEmpty() || (preview.folderId == 0 && preview.alreadyJoined > 0)
-}
-
 /** Skok na zprávu, která se teprve načítá; obrazovka mezitím odjíždí směrem k ní. */
 data class PendingJump(val messageId: Long, val older: Boolean)
-
-/**
- * Otevřené informace o zprávě.
- *
- * [info] je `null`, dokud se načítají — sheet se otevře hned s indikátorem, místo aby vyskočil
- * prázdný a obsah do něj naskákal. Kus dat je v [message], protože ho konverzace už má: text,
- * odesílatel i stav doručení se kvůli sheetu nemusí ptát serveru znovu.
- */
-data class MessageInfoSheet(
-    val message: ChatMessage,
-    val info: MessageInfo? = null,
-) : ConversationSheet
-
-/** Připomínka zprávy [messageId]; [suggestedAt] = termín ze zprávy (sekundy od epochy), `null` = žádný. */
-/** Co rozhoduje o přepisu záznamu — viz [ConversationViewModel.transcribeContext]. */
-data class TranscribeContext(
-    val isPremium: Boolean = false,
-    val trial: SpeechTrial? = null,
-    /** Umí přepis model v telefonu (zapnutá AI a připravený model se zvukem). */
-    val onDevice: Boolean = false,
-    /** Co by přepis v telefonu umožnilo, když [onDevice] není. */
-    val onDeviceFix: OnDeviceFix? = null,
-    /** Přepisy z telefonu (a opravené modelem Telegramu) v tomhle chatu podle id zprávy. */
-    val local: Map<Long, SpeechTranscript> = emptyMap(),
-    /**
-     * Jde hotový přepis opravit modelem Telegramu (`fixRecognizedTextWithAi`)? Ne v tajném chatu
-     * (TDLib to zakazuje) a ne bez úložiště, kam by oprava šla.
-     */
-    val canFix: Boolean = false,
-    /** Zprávy, jejichž přepis se právě opravuje. */
-    val fixing: Set<Long> = emptySet(),
-)
-
-/**
- * Otevřený sheet akcí u zprávy [messageId]; [findings] jsou spočítané v okamžiku ťuknutí.
- * [rates] jen když je mezi nimi cizí měna — kurz se stahuje až s otevřením sheetu.
- */
-data class ContextSheet(
-    val messageId: Long,
-    val findings: List<ContextFinding>,
-    val homeCurrency: String? = null,
-    val rates: RatesState? = null,
-)
-
-/** Kurzovní lístek pro převod měny v sheetu akcí. */
-sealed interface RatesState {
-    data object Loading : RatesState
-
-    data class Loaded(val table: RateTable) : RatesState
-
-    data object Failed : RatesState
-}
-
-/**
- * Nabízí zpráva akce ze svého textu? Ne systémová oznámení, mizející zprávy (ty nesmí ven, stejně
- * jako chráněný obsah), zprávy omezené serverem a zprávy služby Telegramu.
- */
-internal fun ChatMessage.offersContext(): Boolean =
-    !isService && !isRestricted && selfDestructType == null && text.isNotBlank() && senderId != TELEGRAM_SERVICE_NOTIFICATIONS_ID
-
-data class RemindRequest(
-    val messageId: Long,
-    val suggestedAt: Long?,
-    /** Termín hledá model v zařízení (pravidla nic nenašla); sheet ukáže „Hledám termín…". */
-    val suggesting: Boolean = false,
-    /** [suggestedAt] je odhad modelu, ne pravidel — sheet to řekne ikonou. */
-    val fromModel: Boolean = false,
-) : ConversationSheet
-
-/**
- * Otevřený překlad zprávy do jazyka [languageCode]. [body] je `null`, dokud překlad nedorazí;
- * [failed] = server ho nevydal.
- */
-data class TranslationSheet(
-    val message: ChatMessage,
-    val languageCode: String,
-    val body: MessageBody? = null,
-    /** Proč se to nepovedlo; `null`, dokud se čeká nebo když se to povedlo. */
-    val error: UiText? = null,
-    /** Shrnutí od serveru místo překladu — tentýž sheet, jiné volání a jiné texty. */
-    val summary: Boolean = false,
-    /**
-     * Jestli smí výsledek do schránky. Překlad se u chráněného obsahu nenabízí vůbec, shrnutí
-     * ano (dostupnost řídí server) — jen bez kopírování, chráněný obsah ven nesmí ani převyprávěný.
-     */
-    val canCopy: Boolean = true,
-    /** Překlad v telefonu, ne na serveru; `null` = telefon to neumí (přepínač se nekreslí). */
-    val onDevice: Boolean? = null,
-    /** Pro překlad v telefonu chybí jazykové balíčky; čeká se, až stažení uživatel potvrdí. */
-    val needsDownload: Boolean = false,
-    /** Stahují se jazykové balíčky (trvá to déle než překlad, sheet to říká). */
-    val downloading: Boolean = false,
-) : ConversationSheet
-
-/**
- * Otevřený detail reakcí: kdo a čím reagoval.
- *
- * Načítá se až při otevření — čip u zprávy nese jen emoji a počet, takže jména a profilovky
- * nikdo jiný nepotřebuje. [loading] drží sheet otevřený s indikátorem, místo aby vyskočil
- * prázdný a obsah do něj naskákal.
- */
-data class ReactionDetails(
-    val messageId: Long,
-    val loading: Boolean = true,
-    val items: List<ReactionDetail> = emptyList(),
-    /** Reakce zprávy s počty, jak byly při otevření — podle nich jsou tlačítka filtru. */
-    val counts: List<MessageReaction> = emptyList(),
-    /** Vybraný filtr (klíč reakce); `null` = všechny. */
-    val filter: String? = null,
-    /** Co smí správce s cizími reakcemi; zjišťuje se jednou při otevření. */
-    val moderation: ReactionModeration = ReactionModeration(),
-) : ConversationSheet
-
-/**
- * Otevřená nabídka nad zprávou.
- *
- * Jsou v ní dvě různé věci: **rychlé reakce** (pár emoji na jedno ťuknutí) a **akce** nad zprávou.
- * Proto se kreslí jako dva samostatné kusy, ne jako jeden seznam — reagovat a odpovědět nejsou
- * varianty téhož.
- *
- * Nese jen data, **žádné souřadnice**. Kde přesně bublina na obrazovce leží, ví layout, ne
- * ViewModel; ten by se tím navázal na rozvržení, které se mění s velikostí okna.
- */
-data class MessageMenu(
-    val messageId: Long,
-    /**
-     * Kdy zpráva přišla. Čas se jinak dá přečíst jen tahem doleva a to je gesto, ke kterému se
-     * čtečka obrazovky nedostane — v nabídce proto stojí jako první řádek.
-     */
-    val timestamp: Int,
-    /** Podle strany bubliny se nabídka zarovná, aby vyrůstala od zprávy, ne od kraje obrazovky. */
-    val isOutgoing: Boolean,
-    /** Nabídnutá emoji. Prázdné je běžný stav (Uložené zprávy), ne chyba. */
-    val emoji: List<String>,
-    /** Seznam nedávno použitých reakcí existuje a řadí se podle něj — výběr nabídne „Vymazat nedávné". */
-    val hasRecentReactions: Boolean = false,
-    /** Emoji, která uživatel u téhle zprávy už dal — v rychlém řádku se zvýrazní. */
-    val chosenEmoji: Set<String>,
-    /** Co server dovolí; načítá se až při otevření nabídky. */
-    val actions: MessageActions,
-    /**
-     * Kandidáti do nabídky od bloku — ten ví, co zpráva JE (holý text, samolepka, připnutá…).
-     * Nabídka z nich ukáže ty, které server dovolí ([MessageMenuAction.presentation]).
-     */
-    val items: List<MessageMenuAction>,
-    /**
-     * Je samolepka zprávy v oblíbených? `null`, když zpráva samolepka není — pak se položka
-     * nenabízí vůbec.
-     */
-    val favoriteSticker: Boolean?,
-    /**
-     * Je GIF zprávy mezi uloženými GIFy? `null`, když zpráva GIF není (nebo uložit nejde: tajný
-     * chat) — pak se položka nenabízí.
-     */
-    val savedGif: Boolean? = null,
-    /** Je zpráva v záložkách (`MessageBookmarks`)? `null` = záložky nejsou k dispozici, položka se nenabízí. */
-    val bookmarked: Boolean? = null,
-    /**
-     * Je zpráva ve vláknu odpovědí — sama na něco odpovídá, nebo na ni odpovídá některá načtená
-     * zpráva? Jen pak se nabízí „Zobrazit vlákno" (jinak by sheet ukázal jedinou zprávu).
-     * Odpovědi mimo načtené okno tím uniknou; nabídka kvůli nim historii neprochází.
-     */
-    val inReplyThread: Boolean = false,
-    /**
-     * Je skladba zprávy v hudbě vlastního profilu? `null`, když zpráva skladba není (nebo to
-     * zjistit nejde) — pak se položka nenabízí.
-     */
-    val profileAudio: Boolean? = null,
-    /**
-     * Zpráva pod prstem, když se liší od [messageId]: fotka uprostřed alba. Blok alba patří zprávě
-     * s popiskem (nebo nejstarší), takže bez tohohle odpověď citovala tu, ne fotku, na kterou
-     * uživatel podržel. Ostatní položky (reakce, přeposlání, smazání) jdou dál na celý blok.
-     */
-    val pressedMessageId: Long? = null,
-    /** Odpověď ankety pod prstem (její id), když jde smazat — viz `MessageMenuAction.DeletePollOption`. */
-    val pressedPollOptionId: String? = null,
-    /** Cizí zpráva v chatu Odpovědi — odesílatele jde zablokovat ([MessageMenuAction.BlockFromReplies]). */
-    val blockFromReplies: Boolean = false,
-    /**
-     * Úryvek vybraný myší přímo v bublině (desktop, `bubbleTextSelectable`). Nabídka s ním jedná
-     * jako s výběrem ve své kopii: „Kopírovat" vezme úryvek, „Odpovědět" je „Citovat".
-     */
-    val bubbleSelection: String? = null,
-    /**
-     * Text zprávy je už v jazyce překladu (rozpoznáno v zařízení, [alreadyInLanguage]) —
-     * „Přeložit" se nenabízí. Nerozpoznaný jazyk je `false`: položka navíc nevadí, chybějící ano.
-     */
-    val inTranslationLanguage: Boolean = false,
-    /** Umí telefon vysvětlit zprávu modelem (zapnutá AI, model zařízení podporuje)? */
-    val explainAvailable: Boolean = false,
-    /** Shrnout hlasovku: přepis je hotový a AI v zařízení je k dispozici jako u [explainAvailable]. */
-    val voiceSummaryAvailable: Boolean = false,
-    /** Co se v textu zprávy našlo pro akce (termín, účet, zásilka); prázdné = položka není. */
-    val contextFindings: List<ContextFinding> = emptyList(),
-    /** Zpráva (u alba všechny jeho neodeslané) neodešla a jde poslat znovu — „Poslat znovu". */
-    val resendable: Boolean = false,
-) {
-    /** Do rychlého řádku se vejde jen pár; zbytek je za „+". */
-    val quickEmoji: List<String> get() = emoji.take(MAX_QUICK_REACTIONS)
-
-    /** „+" má smysl jen tehdy, když za ním něco navíc je. */
-    val hasMoreEmoji: Boolean get() = emoji.size > MAX_QUICK_REACTIONS
-}
-
-/**
- * Zpráva čekající na potvrzení smazání.
- *
- * Drží se **zvlášť od [MessageMenu]**: mezi zavřením nabídky a potvrzením nesmí zůstat viset
- * obojí. Stejný důvod jako u `target`/`pendingDelete` v akcích nad chatem.
- */
-/** Nabídka nad systémovým oznámením; otevírá se jen s právem ho smazat. */
-data class NoticeMenu(
-    val messageId: Long,
-    val canDeleteForSelf: Boolean,
-    val canDeleteForAll: Boolean,
-)
-
-data class PendingDelete(
-    val messageId: Long,
-    /** Co se opravdu smaže: zpráva sama, u alba všechny jeho načtené zprávy. */
-    val messageIds: List<Long> = listOf(messageId),
-    val canDeleteForSelf: Boolean,
-    val canDeleteForAll: Boolean,
-    /**
-     * Kolik zpráv to je z pohledu uživatele — u alba jedna, z výběru tolik, kolik jich vybral.
-     * Není to `messageIds.size`: album je v bublině jedna věc, i když je to pět zpráv.
-     */
-    val count: Int = 1,
-    /**
-     * Správce maže cizí zprávy jednoho člena: co s ním smí udělat navíc (nahlásit spam, smazat
-     * všechno od něj, vyhodit). Dočítá se až po otevření dialogu; `null` = nic navíc.
-     */
-    val moderation: SenderModeration? = null,
-)
-
-/** Na co míří „Odpovědět" z nabídky: na fotku pod prstem, jinak na zprávu bloku. */
-internal val MessageMenu.replyTarget: Long get() = pressedMessageId ?: messageId
-
-/**
- * Režim výběru víc zpráv; `null` = vypnutý.
- *
- * Vybírají se **bloky seznamu** ([keys], u alba klíč celého alba), ne jednotlivé zprávy —
- * v konverzaci je album jedna věc a mazat nebo přeposílat půlku alba nedává smysl. Na id zpráv
- * se klíče rozbalí až při akci (`albumMemberIds`), stejně jako u nabídky nad jednou zprávou.
- *
- * Práva od serveru se načítají pro každý vybraný blok zvlášť ([rights]) — z nich se teprve
- * poskládá, co smí výběr JAKO CELEK. Dokud nedorazí všechna, akce se nenabízejí: tlačítko,
- * které se po ťuknutí zeptá serveru a pak zhasne, je horší než tlačítko, které chvíli není.
- */
-data class MessageSelection(
-    val keys: Set<Long> = emptySet(),
-    /** Práva vybraného bloku; klíč tu chybí, dokud odpověď nedorazí. */
-    val rights: Map<Long, MessageActions> = emptyMap(),
-    /** Vybrané bloky, ze kterých je co zkopírovat. Text zná konverzace, ne server. */
-    val withText: Set<Long> = emptySet(),
-) {
-    val count: Int get() = keys.size
-
-    /** Práva ještě nedorazila u všech vybraných. */
-    val loading: Boolean get() = keys.any { it !in rights }
-
-    private val ready: Boolean get() = keys.isNotEmpty() && !loading
-
-    /**
-     * Akce platí pro CELÝ výběr, takže se práva skládají přes `all`, ne `any`. Přeposlat půlku
-     * vybraného a o druhé mlčet by znamenalo, že uživatel neví, co odešlo.
-     */
-    val canForward: Boolean get() = ready && rights.values.all { it.canForward }
-
-    val canCopy: Boolean get() = ready && withText.isNotEmpty() && rights.values.all { it.canCopy }
-
-    val canDelete: Boolean get() = ready && rights.values.all { it.canDeleteForSelf || it.canDeleteForAll }
-
-    /** Nahlásit jde jen výběr, u kterého server nahlášení dovolí VŠEM zprávám (`canReportChat`). */
-    val canReport: Boolean get() = ready && rights.values.all { it.canReport }
-
-    /** Smazat i ostatním jde, jen když to jde u všech vybraných. */
-    val canDeleteForAll: Boolean get() = ready && rights.values.all { it.canDeleteForAll }
-
-    val canDeleteForSelf: Boolean get() = ready && rights.values.all { it.canDeleteForSelf }
-}
-
-/** Zpráva čekající na potvrzení připnutí. Zvlášť od [MessageMenu] ze stejného důvodu jako [PendingDelete]. */
-data class PendingPin(
-    val messageId: Long,
-    val scope: PinScope,
-)
-
-/** Komu se připnutí týká — podle toho dialog nabízí jinou volbu. */
-enum class PinScope {
-    /** Volba: připnout i protějšku. */
-    Private,
-
-    /** Volba: upozornit členy. */
-    Group,
-
-    /** Volba: upozornit odběratele. */
-    Channel,
-}
 
 /**
  * Činnost v chatu pro konverzaci. [sender] je `null` v soukromém chatu (tvář nese [ChatInfo])
@@ -454,49 +82,6 @@ data class PendingReply(val message: PendingBotMessage, val stopped: Boolean = f
     /** Svítí tlačítko Zastavit? */
     val canStop: Boolean get() = message.canStop && !stopped
 }
-
-/** Zprávy, jejichž zhlédnutí něco přečte — nepřečtená reakce nebo hlas v anketě. */
-internal fun ConversationState.unreadMarkedIds(): Set<Long> =
-    messages.filter { it.hasUnreadReactions || it.hasUnreadPollVotes }.mapTo(HashSet()) { it.id }
-
-/**
- * Které zprávy z viditelných položek ([visibleKeys] jsou KLÍČE, ne id) se hlásí jako zhlédnuté.
- *
- * Cizí zprávy vždycky; album celé, protože je v seznamu jednou položkou s klíčem nejstarší
- * zprávy a ostatní fotky by jinak zůstaly v počtu nepřečtených napořád. Vlastní zprávu tehdy,
- * když nese nepřečtené reakce nebo hlasy v anketě — přečte je právě zhlédnutí —, **když leží
- * nad hranicí nepřečtených** ([ConversationState.unreadBoundaryId]), **nebo když nese počty
- * příspěvku** ([ChatMessage.postStats]).
- *
- * Hranice je kvůli tématům: server v tématu počítá jako nepřečtené i VLASTNÍ zprávy nad
- * hranicí (servisní „přibyli členové" po přidání, zpráva poslaná z jiného zařízení). Cizí zpráva
- * nad hranicí žádná nebyla, takže se nehlásilo nic, hranice stála a odznak „2" u tématu zůstal
- * napořád, i když v něm uživatel četl a psal. Nahlášená vlastní zpráva hranici posune přes ni.
- *
- * Počty příspěvku (zhlédnutí, přeposlání, komentáře) TDLib obnovuje jen u zpráv, které mu
- * hlásíme jako zhlédnuté (`getMessagesViews` za `viewMessages`). Ve VLASTNÍM kanálu jsou
- * příspěvky odchozí, takže se nehlásily a počet zůstal, jak ho TDLib znal naposledy: po smazání
- * komentáře svítilo „2 komentáře" u příspěvku s jedním, zatímco oficiální klient ukazoval 1.
- */
-internal fun ConversationState.messagesToView(visibleKeys: Set<Long>): List<Long> {
-    val albums = messages
-        .filter { keyOf(it) in visibleKeys }
-        .map { it.mediaAlbumId }
-        .filter { it != 0L }
-        .toSet()
-    return messages
-        .filter {
-            (
-                !it.isOutgoing || it.hasUnreadReactions || it.hasUnreadPollVotes || it.postStats != null ||
-                    it.id > (unreadBoundaryId ?: Long.MAX_VALUE)
-                ) &&
-                (keyOf(it) in visibleKeys || it.mediaAlbumId in albums)
-        }
-        .map { it.id }
-}
-
-/** Odpověď na zprávu [messageId] z chatu [chatTitle] — pruh nad polem ho jmenuje místo tohoto chatu. */
-data class ReplyElsewhere(val messageId: Long, val chatTitle: String?)
 
 data class ConversationState(
     val info: ChatInfo? = null,
@@ -960,17 +545,6 @@ data class ConversationState(
 data class BotButtonRef(val messageId: Long, val row: Int, val column: Int)
 
 /**
- * Nápověda do prázdného pole, kterou si přeje bot; `null` = výchozí. U vynucené odpovědi jen
- * tehdy, když se opravdu odpovídá na tu zprávu — jinak by nápověda mluvila o něčem jiném.
- */
-val ConversationState.inputPlaceholder: String?
-    get() = when (val markup = replyMarkup) {
-        is ChatReplyMarkup.Keyboard -> markup.placeholder.ifEmpty { null }
-        is ChatReplyMarkup.ForceReply -> markup.placeholder.takeIf { it.isNotEmpty() && replyingTo?.id == markup.messageId }
-        null -> null
-    }
-
-/**
  * Spotřebovala odpověď odeslaná jinde ([sent], formulář ankety) tu rozepsanou tady? Jen když
  * se odpovídá pořád na tutéž zprávu — mezitím mohl uživatel začít odpovídat jinam.
  *
@@ -987,130 +561,3 @@ internal fun ConversationState.withContactAddable(userId: Long, addable: Boolean
             if (contact?.userId == userId) message.copy(media = contact.copy(canAddToContacts = addable)) else message
         },
     )
-
-internal fun ConversationState.replyConsumedBy(sent: ReplyRequest): Boolean =
-    replyingTo?.id == sent.messageId
-
-
-/** Výběr kontaktu ke sdílení; filtruje se lokálně podle jména, kontaktů bývají desítky. */
-/**
- * Nedávno odeslané soubory k novému odeslání. [selected] drží pořadí ťuknutí — tak odejde album.
- */
-data class RecentFilesSheet(
-    /** `null` = načítá se. */
-    val files: List<RecentFile>? = null,
-    val query: String = "",
-    val selected: List<Int> = emptyList(),
-    val error: UiText? = null,
-) : ConversationSheet {
-    /** Album unese nejvýš deset souborů; další se vybrat nedá. */
-    val canSelectMore: Boolean get() = selected.size < MAX_RECENT_FILES
-}
-
-/** Kolik souborů jde poslat najednou — album (`sendMessageAlbum`) víc neunese. */
-const val MAX_RECENT_FILES = 10
-
-data class ContactPicker(
-    val loading: Boolean = false,
-    val contacts: List<ChatSummary> = emptyList(),
-    val query: String = "",
-    /** Vlastní účet — řádek „Můj kontakt" nad kontakty; `null`, dokud se nenačte. */
-    val me: MessageMedia.Contact? = null,
-) : ConversationSheet {
-    /** Vlastní kontakt se nabízí jen bez dotazu: hledá se v kontaktech, ne v sobě. */
-    val showsMe: Boolean get() = me != null && query.isBlank()
-
-    val shown: List<ChatSummary>
-        get() = query.trim().let { q -> if (q.isEmpty()) contacts else contacts.filter { it.title.contains(q, ignoreCase = true) } }
-}
-
-/**
- * Mini aplikace, kterou chce konverzace otevřít. [launch] = přes `openWebApp` (tlačítko pod
- * zprávou, nabídka bota), jinak jen adresa (`getWebAppUrl`: vlastní klávesnice, tlačítko nad
- * výsledky inline bota). [keyboardButtonText] jen u vlastní klávesnice — s ním smí mini aplikace
- * poslat data. [main] = hlavní mini aplikace bota (`getMainWebApp`), [shortName] = pojmenovaná
- * z odkazu `t.me/bot/app`; [url] je u obou prázdná.
- */
-data class WebAppRequest(
-    val botUserId: Long,
-    val url: String,
-    val launch: Boolean,
-    val keyboardButtonText: String? = null,
-    val main: Boolean = false,
-    val startParameter: String = "",
-    /** Pojmenovaná mini aplikace z odkazu `t.me/bot/app` (`getWebAppLinkUrl`). */
-    val shortName: String = "",
-    /** Strážní bot schvalující vstup do chatu (`getGuardBotWebAppUrl`); jinak 0. */
-    val guardQueryId: Long = 0,
-)
-
-/** Výběr pro tlačítko bota „vyber lidi" ([users]) / „vyber chat" ([chat]) ve zprávě [messageId]. */
-data class BotShareRequest(val messageId: Long, val users: BotUsersRequest? = null, val chat: BotChatRequest? = null)
-
-/** Přihlášení na web z tlačítka bota, které čeká na potvrzení. */
-data class LoginRequest(val messageId: Long, val buttonId: Long, val prompt: LoginUrlPrompt.Confirm)
-
-/** Tlačítko bota s inline dotazem do chatu, který se teprve vybere ([SwitchInlineTarget.Chosen]). */
-data class SwitchInlinePick(val bot: String, val query: String, val target: SwitchInlineTarget.Chosen)
-
-/** Sheet se stavem účasti v soutěži ze zprávy [messageId]; [status] je `null`, dokud nedorazí. */
-data class GiveawaySheet(
-    val messageId: Long,
-    val status: GiveawayStatus? = null,
-    val failed: Boolean = false,
-    val codeCopied: Boolean = false,
-) : ConversationSheet
-
-/** Příběh, který se má otevřít v prohlížeči: kdo ho zveřejnil a jeho id. */
-data class StoryTarget(val posterChatId: Long, val storyId: Int)
-
-/** Cesta, pod kterou přílohu zná vestavěná galerie (viz [galleryPath] nad záznamy úprav). */
-fun ConversationState.galleryPath(path: String): String = photoEdits.galleryPath(path)
-
-/** Požadavek na hovor ze zprávy o hovoru; každý je nová instance, i dva stejné po sobě. */
-class CallRequest(val video: Boolean)
-
-/**
- * Kolik emoji se vejde do rychlého řádku.
- *
- * Šest jako v Google Messages — na jeden řádek se vejdou i na úzkém telefonu vedle tlačítka „+".
- */
-private const val MAX_QUICK_REACTIONS = 6
-
-/** Médium článku podle pořadí; jen z načtené zprávy — co je vidět, je načtené. */
-internal fun ConversationState.articleMedia(messageId: Long, index: Int): MessageMedia? =
-    messages.firstOrNull { it.id == messageId }?.article?.media?.firstOrNull { it.index == index }?.media
-
-/** Ze kterého výběru se bere nová příloha při úpravě: fotky a videa, soubory, nebo GIFy. */
-enum class ReplaceMedia { Visual, File, Gif }
-
-/**
- * Čím jde přílohu zprávy vyměnit. Fotka a video jen fotkou nebo videem (v albu server dovolí
- * právě tuhle záměnu), soubor a skladba souborem, GIF GIFem z výběru; ostatní (hlasovka,
- * kolečko, samolepka) se při úpravě nevyměňují. Rozhoduje i server ([canEditMedia] z `MessageProperties`): mizející zprávu
- * vyměnit nedovolí.
- */
-internal fun replaceableMedia(message: ChatMessage, canEditMedia: Boolean): ReplaceMedia? {
-    if (!canEditMedia) return null
-    return when (message.media) {
-        is MessageMedia.Photo, is MessageMedia.Video -> ReplaceMedia.Visual
-        is MessageMedia.Document, is MessageMedia.Audio -> ReplaceMedia.File
-        is MessageMedia.Animation -> ReplaceMedia.Gif
-        else -> null
-    }
-}
-
-/** Sedí nová příloha k tomu, co se vyměňuje? Fotku nelze vyměnit za soubor ani naopak. */
-internal fun ReplaceMedia.accepts(attachment: OutgoingAttachment): Boolean = when (this) {
-    ReplaceMedia.Visual -> attachment is OutgoingAttachment.Photo || attachment is OutgoingAttachment.Video
-    ReplaceMedia.File -> attachment is OutgoingAttachment.Document || attachment is OutgoingAttachment.Audio
-    // GIF se bere z výběru GIFů ([MediaReplacement.Gif]), ne jako soubor z telefonu.
-    ReplaceMedia.Gif -> false
-}
-
-/** Odpověď [optionId] ankety ve zprávě [messageId] čeká na potvrzení smazání; [text] ji v dialogu pojmenuje. */
-data class PendingPollOptionDelete(val messageId: Long, val optionId: String, val text: String)
-
-/** Odkaz [link] ze zprávy, na jehož web se dá přihlásit ([prompt] říká kam a co web dostane). */
-data class ExternalLogin(val link: String, val prompt: LoginUrlPrompt.Confirm)
-
