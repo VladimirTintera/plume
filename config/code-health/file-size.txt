@@ -46,7 +46,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/SharedMedi
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolderEditScreen.kt 765
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OnDeviceAiSettings.kt 1083
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatScreen.kt 1150
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesScreen.kt 1174
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesViewModel.kt 832
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppScreen.kt 632
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppViewModel.kt 778
