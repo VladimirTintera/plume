@@ -1,25 +1,11 @@
 package eu.tintera.plume.core.telegram
 
-import dev.g000sha256.tdl.dto.UpdateChatWelcomeMessages
-import kotlinx.coroutines.flow.transform
-import dev.g000sha256.tdl.dto.StoryContentPhoto
-import dev.g000sha256.tdl.dto.StoryContentVideo
-import co.touchlab.kermit.Logger
-import dev.g000sha256.tdl.dto.ChatBoostSourceGiftCode
-import dev.g000sha256.tdl.dto.CollectibleItemTypePhoneNumber
-import dev.g000sha256.tdl.dto.CollectibleItemTypeUsername
-import dev.g000sha256.tdl.dto.ChatBoostSourceGiveaway
-import dev.g000sha256.tdl.dto.ChatBoostSourcePremium
 import dev.g000sha256.tdl.dto.Chat
 import dev.g000sha256.tdl.dto.ChatAdministratorRights
 import dev.g000sha256.tdl.dto.ChatMember
 import dev.g000sha256.tdl.dto.ChatMemberStatus
 import dev.g000sha256.tdl.dto.SupergroupFullInfo
 import dev.g000sha256.tdl.dto.Supergroup
-import dev.g000sha256.tdl.dto.ReactionTypeEmoji
-import dev.g000sha256.tdl.dto.ChatAvailableReactionsSome
-import dev.g000sha256.tdl.dto.ChatAvailableReactionsAll
-import dev.g000sha256.tdl.dto.ChatAvailableReactions
 import dev.g000sha256.tdl.dto.ChatMemberStatusMember
 import dev.g000sha256.tdl.dto.ChatMemberStatusRestricted
 import kotlinx.coroutines.flow.Flow
@@ -34,10 +20,6 @@ import dev.g000sha256.tdl.dto.ChatPermissions
 import dev.g000sha256.tdl.dto.ChatMemberStatusBanned
 import dev.g000sha256.tdl.dto.ChatMemberStatusCreator
 import dev.g000sha256.tdl.dto.ChatMemberStatusLeft
-import dev.g000sha256.tdl.dto.ChatPhoto
-import dev.g000sha256.tdl.dto.MessageChatChangePhoto
-import dev.g000sha256.tdl.dto.SearchMessagesFilterChatPhoto
-import dev.g000sha256.tdl.dto.ChatEventMessageDeleted
 import dev.g000sha256.tdl.dto.ChatTypeBasicGroup
 import dev.g000sha256.tdl.dto.ChatTypePrivate
 import dev.g000sha256.tdl.dto.ChatTypeSecret
@@ -47,10 +29,7 @@ import dev.g000sha256.tdl.dto.FormattedText
 import dev.g000sha256.tdl.dto.UserFullInfo
 import dev.g000sha256.tdl.dto.ImportedContact
 import dev.g000sha256.tdl.dto.OptionValueInteger
-import dev.g000sha256.tdl.dto.InputMessageText
 import dev.g000sha256.tdl.dto.MessageSenderUser
-import dev.g000sha256.tdl.dto.MessageSenderChat
-import dev.g000sha256.tdl.dto.MessageSender
 import dev.g000sha256.tdl.dto.SupergroupMembersFilterAdministrators
 import dev.g000sha256.tdl.dto.SupergroupMembersFilterBanned
 import dev.g000sha256.tdl.dto.SupergroupMembersFilterRecent
@@ -75,7 +54,13 @@ class TdlProfileRepository(
     ProfileAudioActions by TdlProfileAudioActions(holder),
     GroupSettingsActions by TdlGroupSettingsActions(holder),
     MemberManagementActions by TdlMemberManagementActions(holder),
-    ProfilePhotoManagement by TdlProfilePhotoManagement(holder) {
+    ProfilePhotoManagement by TdlProfilePhotoManagement(holder),
+    RelatedChatsActions by TdlRelatedChatsActions(holder),
+    ProfileGiftsActions by TdlProfileGiftsActions(holder),
+    WelcomeMessageActions by TdlWelcomeMessageActions(holder),
+    ChatEditingQueries by TdlChatEditingQueries(holder),
+    ProfilePhotoHistory by TdlProfilePhotoHistory(holder),
+    ChatAdminActions by TdlChatAdminActions(holder) {
 
     private val client: TdlClient get() = holder.client
 
@@ -296,261 +281,6 @@ class TdlProfileRepository(
         )
     }
 
-    override suspend fun editableChat(chatId: Long): Result<EditableChat> = runCatching {
-        val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
-        val isChannel = (chat.type as? ChatTypeSupergroup)?.isChannel == true
-        val supergroup = (chat.type as? ChatTypeSupergroup)?.let {
-            client.getSupergroup(supergroupId = it.supergroupId).toResult().getOrNull()
-        }
-        val supergroupInfo = (chat.type as? ChatTypeSupergroup)?.let {
-            client.getSupergroupFullInfo(supergroupId = it.supergroupId).toResult().getOrNull()
-        }
-        val description = when (val type = chat.type) {
-            is ChatTypeBasicGroup ->
-                client.getBasicGroupFullInfo(basicGroupId = type.basicGroupId).toResult().getOrNull()?.description
-            is ChatTypeSupergroup -> supergroupInfo?.description
-            else -> null
-        }
-        val linkedChat = supergroupInfo?.linkedChatId?.takeIf { it != 0L }?.let { linkedId ->
-            client.getChat(chatId = linkedId).toResult().getOrNull()
-                ?.let { LinkedChat(chatId = it.id, title = it.title, photoFileId = it.photo?.small?.id) }
-        }
-        val stickerSet = supergroupInfo?.stickerSetId?.takeIf { it != 0L }?.let { setId ->
-            client.getStickerSet(setId = setId).toResult().getOrNull()?.let { set ->
-                StickerSetSummary(
-                    id = set.id,
-                    title = set.title,
-                    cover = set.stickers.filterNotNull().firstOrNull()?.toMedia(),
-                    size = set.stickers.size,
-                )
-            }
-        }
-        val isBasicGroup = chat.type is ChatTypeBasicGroup
-        // Převedená základní skupina (`isActive == false`) se hlásí jako opuštěná, takže `owner`
-        // u ní vyjde `false` — upravuje se už ta nová.
-        val own = client.ownMemberStatus(chat)
-        val owner = (supergroup != null || isBasicGroup) && (own as? OwnMemberStatus.Creator)?.isMember == true
-        val rights = chatEditRights(
-            isChannel = isChannel,
-            status = own,
-            membersCanChangeInfo = chat.permissions.canChangeInfo,
-        )
-        EditableChat(
-            chatId = chatId,
-            title = chat.title,
-            description = description.orEmpty(),
-            photoFileId = chat.photo?.big?.id,
-            photoThumbnailFileId = chat.photo?.small?.id,
-            isChannel = isChannel,
-            rights = rights,
-            permissions = chat.permissions.toGroupPermissions(),
-            isForum = supergroup?.isForum == true,
-            canToggleForum = owner && !isChannel && supergroup?.hasLinkedChat != true,
-            isBasicGroup = isBasicGroup,
-            username = supergroup?.usernames?.editableUsername.orEmpty(),
-            canChangeUsername = owner,
-            linkedChat = linkedChat,
-            canSetDiscussion = isChannel && rights.canChangeInfo,
-            stickerSet = stickerSet,
-            canSetStickerSet = !isChannel && supergroupInfo?.canSetStickerSet == true,
-            canDeleteForAll = chat.canBeDeletedForAllUsers,
-            canViewEventLog = supergroup != null && (own is OwnMemberStatus.Admin || (own as? OwnMemberStatus.Creator)?.isMember == true),
-            canGetStatistics = supergroupInfo?.canGetStatistics == true,
-            supergroupId = (chat.type as? ChatTypeSupergroup)?.supergroupId?.takeIf { !isChannel },
-            isOwner = owner,
-            isBroadcastGroup = supergroup?.isBroadcastGroup == true,
-            settings = chat.memberGroupKind()?.let { kind ->
-                groupSettings(chat, kind, own, supergroup, supergroupInfo, sponsoredBoosts = { sponsoredBoostLevels(chat.id) })
-            } ?: GroupSettings(),
-            moderation = (chat.type as? ChatTypeSupergroup)?.takeIf { own.canModerate() }?.let { type ->
-                MemberModeration(
-                    restrictedCount = if (isChannel) null else removedCount(type.supergroupId, MemberFilter.Restricted),
-                    bannedCount = removedCount(type.supergroupId, MemberFilter.Banned),
-                )
-            },
-        )
-    }
-
-    /**
-     * Kolik je omezených / vyhozených — `totalCount` téhož dotazu, jakým se čte seznam.
-     * **`SupergroupFullInfo.restrictedCount` / `bannedCount` NE**: TDLib ho drží v keši
-     * a po omezení člena ukazoval „Nikdo" ještě minutu, zatímco seznam už člověka měl.
-     */
-    private suspend fun removedCount(supergroupId: Long, filter: MemberFilter): Int =
-        client.getSupergroupMembers(
-            supergroupId = supergroupId,
-            filter = if (filter == MemberFilter.Banned) SupergroupMembersFilterBanned(query = "") else SupergroupMembersFilterRestricted(query = ""),
-            offset = 0,
-            limit = 1,
-        ).toResult().getOrNull()?.totalCount ?: 0
-
-    /**
-     * Současná úroveň kanálu a úroveň, od které jdou vypnout reklamy — dva dotazy, proto jen
-     * pro vlastníka kanálu ([groupSettings] je volá, až když se reklamy nabízejí). `null` =
-     * server neodpověděl; vypnutí se pak nenabídne.
-     */
-    private suspend fun sponsoredBoostLevels(chatId: Long): Pair<Int, Int>? {
-        val level = client.getChatBoostStatus(chatId = chatId).toResult().getOrNull()?.level ?: return null
-        val min = client.getChatBoostFeatures(isChannel = true).toResult().getOrNull()
-            ?.minSponsoredMessageDisableBoostLevel ?: return null
-        return level to min
-    }
-
-    /** Současné nastavení, zúžené na to, co [groupSettingsOffer] nabídne. */
-    private suspend fun groupSettings(
-        chat: Chat,
-        kind: MemberGroupKind,
-        own: OwnMemberStatus?,
-        supergroup: Supergroup?,
-        info: SupergroupFullInfo?,
-        sponsoredBoosts: suspend () -> Pair<Int, Int>?,
-    ): GroupSettings {
-        val offer = groupSettingsOffer(
-            kind = kind,
-            own = own,
-            isPublic = supergroup?.usernames?.activeUsernames?.any { it.isNotEmpty() } == true,
-            hasLinkedChat = supergroup?.hasLinkedChat == true,
-            joinToSendMessages = supergroup?.joinToSendMessages == true,
-            canHideMembers = info?.canHideMembers == true,
-            canToggleAntiSpam = info?.canToggleAggressiveAntiSpam == true,
-        )
-        fun value(toggle: GroupToggle): Boolean = when (toggle) {
-            GroupToggle.AllHistory -> info?.isAllHistoryAvailable == true
-            GroupToggle.JoinToSend -> supergroup?.joinToSendMessages == true
-            GroupToggle.JoinByRequest -> supergroup?.joinByRequest == true
-            GroupToggle.HiddenMembers -> info?.hasHiddenMembers == true
-            GroupToggle.AggressiveAntiSpam -> info?.hasAggressiveAntiSpamEnabled == true
-            GroupToggle.SignMessages -> supergroup?.signMessages == true
-            GroupToggle.ShowMessageSender -> supergroup?.showMessageSender == true
-            GroupToggle.DirectMessages -> supergroup?.hasDirectMessagesGroup == true
-            GroupToggle.ProtectedContent -> chat.hasProtectedContent
-        }
-        return GroupSettings(
-            slowModeDelay = info?.slowModeDelay?.takeIf { offer.slowMode },
-            toggles = offer.toggles.associateWith(::value),
-            reactions = chat.availableReactions.toChatReactions().takeIf { offer.reactions },
-            unrestrictBoostCount = info?.unrestrictBoostCount?.takeIf { offer.unrestrictBoosts },
-            sponsoredMessages = if (offer.sponsoredMessages && info != null) {
-                val levels = sponsoredBoosts()
-                SponsoredMessagesSetting(
-                    enabled = info.canHaveSponsoredMessages,
-                    level = levels?.first ?: 0,
-                    // Neznámá mez = vypnout nejde (úroveň 0 by ji jinak „splnila").
-                    minLevel = levels?.second ?: Int.MAX_VALUE,
-                )
-            } else null,
-            mainTab = MainTabSetting(info?.mainProfileTab?.toDomain()).takeIf { offer.mainTab && info != null },
-        )
-    }
-
-    private fun ChatAvailableReactions.toChatReactions(): ChatReactions = when (this) {
-        is ChatAvailableReactionsAll -> ChatReactions(all = true)
-        is ChatAvailableReactionsSome -> ChatReactions(
-            all = false,
-            emojis = reactions.mapNotNull { (it as? ReactionTypeEmoji)?.emoji },
-        )
-    }
-
-    override suspend fun eventLog(chatId: Long, fromEventId: Long, filter: ChatLogFilter): Result<ChatLogPage> = runCatching {
-        val events = client.getChatEventLog(
-            chatId = chatId,
-            query = filter.query.trim(),
-            fromEventId = fromEventId,
-            limit = CHAT_LOG_PAGE,
-            filters = filter.categories.toTdlFilters(),
-            userIds = filter.userIds.toLongArray(),
-        ).toResult().getOrThrow().events.filterNotNull()
-        // Jména se čtou jednou za stránku: jeden správce bývá autorem desítek událostí.
-        val senders = mutableMapOf<Long, SenderInfo>()
-        suspend fun sender(id: MessageSender): SenderInfo = when (id) {
-            is MessageSenderUser -> senders.getOrPut(id.userId) {
-                member(id.userId)?.first ?: SenderInfo(id = id.userId, title = "", avatarFileId = null)
-            }
-            is MessageSenderChat -> senders.getOrPut(id.chatId) {
-                client.getChat(chatId = id.chatId).toResult().getOrNull()
-                    ?.let { SenderInfo(id = it.id, title = it.title, avatarFileId = it.photo?.small?.id) }
-                    ?: SenderInfo(id = id.chatId, title = "", avatarFileId = null)
-            }
-        }
-        ChatLogPage(
-            events = events.map { event ->
-                val text = event.action.toEventText { sender(it).title }
-                ChatLogEvent(
-                    id = event.id,
-                    date = event.date,
-                    actor = sender(event.memberId),
-                    description = text.description,
-                    detail = text.detail,
-                    antiSpamMessageId = (event.action as? ChatEventMessageDeleted)
-                        ?.takeIf { it.canReportAntiSpamFalsePositive }
-                        ?.message?.id,
-                )
-            },
-            // Plná stránka = možná je další; pokračuje se od nejstarší vrácené (TDLib ji vynechá).
-            nextFromEventId = events.lastOrNull()?.id?.takeIf { events.size == CHAT_LOG_PAGE },
-        )
-    }
-
-    /** Obsah ukázky je tentýž `StoryContent` jako u příběhu; živé vysílání ukázka být nemůže. */
-    override suspend fun botMediaPreviews(botUserId: Long): Result<List<MessageMedia>> =
-        client.getBotMediaPreviews(botUserId = botUserId).toResult()
-            .map { found ->
-                found.previews.filterNotNull().mapNotNull { preview ->
-                    when (val content = preview.content) {
-                        is StoryContentPhoto -> content.photo.toMedia()
-                        is StoryContentVideo -> content.video.toMedia()
-                        else -> null
-                    }
-                }
-            }
-
-    override suspend fun collectibleInfo(item: CollectibleItem): Result<CollectibleInfo> =
-        client.getCollectibleItemInfo(
-            type = when (item) {
-                is CollectibleItem.Username -> CollectibleItemTypeUsername(username = item.username)
-                is CollectibleItem.Phone -> CollectibleItemTypePhoneNumber(phoneNumber = item.phone.removePrefix("+"))
-            },
-        ).toResult()
-            .map { info ->
-                CollectibleInfo(
-                    purchaseDate = info.purchaseDate,
-                    price = Price(amount = info.amount, currency = info.currency),
-                    cryptocurrency = info.cryptocurrency,
-                    cryptocurrencyAmount = info.cryptocurrencyAmount,
-                    url = info.url,
-                )
-            }
-            .onFailure { Logger.withTag("Profile").w(it) { "Údaje z Fragmentu ($item) se nepodařilo načíst." } }
-
-    override suspend fun reportAntiSpamFalsePositive(chatId: Long, messageId: Long): Result<Unit> = runCatching {
-        val type = client.getChat(chatId = chatId).toResult().getOrThrow().type as? ChatTypeSupergroup
-            ?: error("Chat $chatId není supergroup, antispam v něm není.")
-        client.reportSupergroupAntiSpamFalsePositive(supergroupId = type.supergroupId, messageId = messageId)
-            .toResult().getOrThrow()
-    }
-
-    override suspend fun administrators(chatId: Long): Result<List<SenderInfo>> = runCatching {
-        val type = client.getChat(chatId = chatId).toResult().getOrThrow().type as? ChatTypeSupergroup
-            ?: return@runCatching emptyList()
-        client.getSupergroupMembers(
-            supergroupId = type.supergroupId,
-            filter = SupergroupMembersFilterAdministrators(),
-            offset = 0,
-            limit = MAX_MEMBERS_REQUEST,
-        ).toResult().getOrThrow().members.filterNotNull()
-            // Vlastník napřed, pak ostatní správci v pořadí od serveru.
-            .sortedBy { if (it.status is ChatMemberStatusCreator) 0 else 1 }
-            .mapNotNull { member -> (member.memberId as? MessageSenderUser)?.userId?.let { member(it)?.first } }
-            .distinctBy { it.id }
-    }
-
-    /** Smí číst a rušit omezení a vyhození — stejné právo, jaké chce `banChatMember`. */
-    private fun OwnMemberStatus?.canModerate(): Boolean = when (this) {
-        is OwnMemberStatus.Creator -> isMember
-        is OwnMemberStatus.Admin -> canRestrictMembers
-        else -> false
-    }
-
     private fun ChatProfile.withAbout(body: MessageBody) = copy(about = body.text, aboutEntities = body.entities)
 
     /**
@@ -561,200 +291,6 @@ class TdlProfileRepository(
         if (text.isBlank()) return MessageBody.Empty
         val entities = client.getTextEntities(text = text).toResult().getOrNull()?.entities ?: emptyArray()
         return FormattedText(text = text, entities = entities).toBody()
-    }
-
-    override suspend fun profilePhotos(chatId: Long): Result<List<ProfilePhoto>> = runCatching {
-        // Kladné id bez chatu je uživatel, se kterým chat TDLib (zatím) nezná — třeba vlastní
-        // účet, kdyby se Uložené zprávy nezaložily. Soukromý chat má id uživatele.
-        val chat = client.getChat(chatId = chatId).toResult().getOrElse { failure ->
-            if (chatId > 0) null else throw failure
-        }
-        // Fotky uživatele drží pořadí od serveru: první je aktuální. Podle data řadit nejde —
-        // starší fotka nastavená znovu jako hlavní si nechává původní `addedDate`.
-        val photos = when (val type = chat?.type) {
-            null -> userPhotos(chatId)
-            is ChatTypePrivate -> userPhotos(type.userId)
-            is ChatTypeSecret -> userPhotos(type.userId)
-            is ChatTypeBasicGroup -> groupPhotos(
-                chatId = chatId,
-                current = client.getBasicGroupFullInfo(basicGroupId = type.basicGroupId).toResult().getOrNull()?.photo,
-            )
-            is ChatTypeSupergroup -> groupPhotos(
-                chatId = chatId,
-                current = client.getSupergroupFullInfo(supergroupId = type.supergroupId).toResult().getOrNull()?.photo,
-            )
-        }
-        // Aktuální fotka skupiny je zároveň v poslední zprávě o změně — jednou stačí.
-        photos.distinctBy { it.id }.mapNotNull { it.toProfilePhoto() }
-    }
-
-    override suspend fun isOwnAccount(chatId: Long): Boolean =
-        client.getMe().toResult().getOrNull()?.id == chatId
-
-    /** Fotky uživatele po stránkách, dokud je server má (strop [MAX_PROFILE_PHOTOS]). */
-    private suspend fun userPhotos(userId: Long): List<ChatPhoto> {
-        val found = mutableListOf<ChatPhoto>()
-        do {
-            val page = client.getUserProfilePhotos(userId = userId, offset = found.size, limit = PROFILE_PHOTOS_PAGE)
-                .toResult().getOrThrow()
-            val photos = page.photos.filterNotNull()
-            found += photos
-        } while (photos.isNotEmpty() && found.size < page.totalCount && found.size < MAX_PROFILE_PHOTOS)
-        return found
-    }
-
-    /**
-     * Fotky skupiny nebo kanálu: aktuální ([current], z plných údajů) a ty ze zpráv o změně
-     * fotky. Když hledání selže, zůstane aspoň aktuální — prohlížeč pak ukáže jen ji.
-     */
-    private suspend fun groupPhotos(chatId: Long, current: ChatPhoto?): List<ChatPhoto> {
-        val found = listOfNotNull(current).toMutableList()
-        var from = 0L
-        do {
-            val page = client.searchChatMessages(
-                chatId = chatId,
-                topicId = null,
-                query = "",
-                senderId = null,
-                fromMessageId = from,
-                offset = 0,
-                limit = PROFILE_PHOTOS_PAGE,
-                filter = SearchMessagesFilterChatPhoto(),
-            ).toResult().getOrNull() ?: break
-            val messages = page.messages.filterNotNull()
-            found += messages.mapNotNull { (it.content as? MessageChatChangePhoto)?.photo }
-            // Nula = dál už nic není. Prázdná stránka nebo stejné pokračování taky — jinak by se
-            // smyčka dotazů točila donekonečna.
-            val next = page.nextFromMessageId
-            if (messages.isEmpty() || next == from) break
-            from = next
-        } while (from != 0L && found.size < MAX_PROFILE_PHOTOS)
-        return found.sortedByDescending { it.addedDate }
-    }
-
-    /**
-     * Profilovka jako médium prohlížeče. Animovaná je video s fotkou jako náhledem — rozměry
-     * má čtvercové (`length`) a délku TDLib neposílá, přehrávač ji zjistí sám.
-     */
-    private fun ChatPhoto.toProfilePhoto(): ProfilePhoto? {
-        val still = photoMedia(sizes = sizes.filterNotNull(), minithumbnail = minithumbnail) ?: return null
-        val media = animation?.let { video ->
-            MessageMedia.Video(
-                fileId = video.file.id,
-                thumbnailFileId = still.fileId,
-                width = video.length,
-                height = video.length,
-                durationSeconds = 0,
-                minithumbnail = still.minithumbnail,
-            )
-        } ?: still
-        // Plná velikost: největší ze `sizes` — jen tu `reportChatPhoto` vezme.
-        val full = sizes.filterNotNull().maxByOrNull { it.width * it.height }?.photo?.id
-        return ProfilePhoto(id = id, addedDate = addedDate, media = media, reportFileId = full)
-    }
-
-    override suspend fun commonGroups(userId: Long): Result<List<RelatedChat>> = runCatching {
-        val found = client.getGroupsInCommon(userId = userId, offsetChatId = 0, limit = RELATED_CHATS_LIMIT)
-            .toResult().getOrThrow()
-        found.chatIds.toList().mapNotNull { relatedChat(it) }
-    }
-
-    /** Majitel dárků chatu: člověk u soukromého (i tajného) chatu, jinak chat sám. */
-    private suspend fun giftOwner(chatId: Long): MessageSender {
-        val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
-        return when (val type = chat.type) {
-            is ChatTypePrivate -> MessageSenderUser(userId = type.userId)
-            is ChatTypeSecret -> MessageSenderUser(userId = type.userId)
-            else -> MessageSenderChat(chatId = chatId)
-        }
-    }
-
-    override suspend fun giftCollections(chatId: Long): Result<List<GiftCollection>> = runCatching {
-        client.getGiftCollections(ownerId = giftOwner(chatId)).toResult().getOrThrow()
-            .collections.filterNotNull()
-            .map { GiftCollection(id = it.id, name = it.name, giftCount = it.giftCount) }
-    }
-
-    override suspend fun receivedGifts(chatId: Long, offset: String, collectionId: Int): Result<ProfileGiftsPage> = runCatching {
-        val found = client.getReceivedGifts(
-            businessConnectionId = "",
-            ownerId = giftOwner(chatId),
-            // 0 = všechny dárky v profilu, jinak jen dárky té sbírky.
-            collectionId = collectionId,
-            // Cizím TDLib vynutí jen vystavené; filtry druhů nic nevylučují.
-            excludeUnsaved = false,
-            excludeSaved = false,
-            excludeUnlimited = false,
-            excludeUpgradable = false,
-            excludeNonUpgradable = false,
-            excludeUpgraded = false,
-            excludeWithoutColors = false,
-            excludeHosted = false,
-            sortByPrice = false,
-            offset = offset,
-            limit = GIFTS_PAGE_SIZE,
-        ).toResult().getOrThrow()
-        ProfileGiftsPage(
-            gifts = found.gifts.filterNotNull().map { it.toProfileGift(::giftSenderName) },
-            total = found.totalCount,
-            nextOffset = found.nextOffset.takeIf { it.isNotEmpty() },
-        )
-    }
-
-    /** Jméno dárce: kladné id člověk, záporné chat. Lokální dotazy, TDLib je zná s dárkem. */
-    private suspend fun giftSenderName(id: Long): String? = if (id > 0) {
-        client.getUser(userId = id).toResult().getOrNull()
-            ?.let { listOf(it.firstName, it.lastName).filter { part -> part.isNotBlank() }.joinToString(" ") }
-    } else {
-        client.getChat(chatId = id).toResult().getOrNull()?.title
-    }
-
-    override suspend fun similarChannels(chatId: Long): Result<List<RelatedChat>> = runCatching {
-        val found = client.getChatSimilarChats(chatId = chatId).toResult().getOrThrow()
-        found.chatIds.toList().take(RELATED_CHATS_LIMIT).mapNotNull { relatedChat(it) }
-    }
-
-    override suspend fun similarBots(botUserId: Long): Result<List<RelatedChat>> = runCatching {
-        val found = client.getBotSimilarBots(botUserId = botUserId).toResult().getOrThrow()
-        found.userIds.toList().take(RELATED_CHATS_LIMIT).mapNotNull { id ->
-            val user = client.getUser(userId = id).toResult().getOrNull() ?: return@mapNotNull null
-            RelatedChat(
-                chatId = user.id,
-                title = listOf(user.firstName, user.lastName).filter { it.isNotBlank() }.joinToString(" "),
-                photoFileId = user.profilePhoto?.small?.id,
-                // Měsíční uživatelé; nula znamená „server nevydal", ne „nikdo".
-                memberCount = (user.type as? UserTypeBot)?.activeUserCount?.takeIf { it > 0 },
-                isChannel = false,
-                isBot = true,
-            )
-        }
-    }
-
-    override suspend fun similarOpened(sourceId: Long, openedId: Long, bots: Boolean) {
-        val result = if (bots) {
-            client.openBotSimilarBot(botUserId = sourceId, openedBotUserId = openedId)
-        } else {
-            client.openChatSimilarChat(chatId = sourceId, openedChatId = openedId)
-        }
-        result.toResult().onFailure { Logger.withTag("Profile").w(it) { "Otevření podobného $openedId u $sourceId TDLib nepřijal." } }
-    }
-
-    /** Chat do záložky: název, fotka a počet členů. Chat, který se načíst nedá, se vynechá. */
-    private suspend fun relatedChat(chatId: Long): RelatedChat? {
-        val chat = client.getChat(chatId = chatId).toResult().getOrNull() ?: return null
-        val count = when (val type = chat.type) {
-            is ChatTypeSupergroup -> client.getSupergroup(supergroupId = type.supergroupId).toResult().getOrNull()?.memberCount
-            is ChatTypeBasicGroup -> client.getBasicGroup(basicGroupId = type.basicGroupId).toResult().getOrNull()?.memberCount
-            else -> null
-        }
-        return RelatedChat(
-            chatId = chat.id,
-            title = chat.title,
-            photoFileId = chat.photo?.small?.id,
-            // Supergroup bez načtených údajů hlásí nulu; „0 členů" by lhalo.
-            memberCount = count?.takeIf { it > 0 },
-            isChannel = (chat.type as? ChatTypeSupergroup)?.isChannel == true,
-        )
     }
 
     override suspend fun members(
@@ -853,7 +389,7 @@ class TdlProfileRepository(
                 // Mezitím ho někdo vpustil zpátky nebo omezení zrušil.
                 else -> return@mapNotNull null
             }
-            member(userId)?.let { (sender, isBot) ->
+            client.memberInfo(userId)?.let { (sender, isBot) ->
                 ProfileMember(
                     sender = sender,
                     role = MemberRole.Member,
@@ -877,7 +413,7 @@ class TdlProfileRepository(
             is ChatMemberStatusLeft, is ChatMemberStatusBanned -> return@mapNotNull null
             else -> MemberRole.Member
         }
-        member(userId)?.let { (sender, isBot) ->
+        client.memberInfo(userId)?.let { (sender, isBot) ->
             ProfileMember(
                 sender = sender,
                 role = role,
@@ -885,16 +421,6 @@ class TdlProfileRepository(
                 isBot = isBot,
             )
         }
-    }
-
-    /** Člen a jestli je to bot — obojí z jednoho `getUser`. */
-    private suspend fun member(userId: Long): Pair<SenderInfo, Boolean>? {
-        val user = client.getUser(userId = userId).toResult().getOrNull() ?: return null
-        val name = listOf(user.firstName, user.lastName).filter { it.isNotBlank() }.joinToString(" ")
-        // Smazaný účet jméno nemá; v seznamu by byl prázdný řádek.
-        if (name.isBlank()) return null
-        return SenderInfo(id = userId, title = name, avatarFileId = user.profilePhoto?.small?.id) to
-            (user.type is UserTypeBot)
     }
 
     // --- Správa členů ---
@@ -905,7 +431,7 @@ class TdlProfileRepository(
             ?: error("Chat $chatId nemá členy, které by šlo spravovat.")
         val chatMember = client.getChatMember(chatId = chatId, memberId = MessageSenderUser(userId = userId))
             .toResult().getOrThrow()
-        val (sender, isBot) = member(userId) ?: error("Uživatele $userId se nepodařilo načíst.")
+        val (sender, isBot) = client.memberInfo(userId) ?: error("Uživatele $userId se nepodařilo načíst.")
         val status = chatMember.status
         val restricted = status as? ChatMemberStatusRestricted
         val isForum = (chat.type as? ChatTypeSupergroup)?.let { type ->
@@ -965,88 +491,12 @@ class TdlProfileRepository(
         emitAll(holder.changes { it.changesProfile(chatId, type, userId) })
     }
 
-    override fun welcomeMessages(chatId: Long): Flow<List<WelcomeMessage>> =
-        // Seznam přichází updatem: o načtení se smí říct až ve chvíli, kdy odběr stojí (`null`),
-        // jinak by první dávka odešla do prázdna.
-        holder.updatesFromSubscription { it is UpdateChatWelcomeMessages && it.chatId == chatId }.transform { update ->
-            if (update !is UpdateChatWelcomeMessages) {
-                client.loadChatWelcomeMessages(chatId = chatId).toResult().getOrThrow()
-                return@transform
-            }
-            emit(
-                update.messages.filterNotNull().map { message ->
-                    WelcomeMessage(
-                        id = message.id,
-                        text = message.content.quotableText()?.text.orEmpty(),
-                        description = message.content.previewTextOrNull(isOutgoing = true, isChannelPost = false),
-                    )
-                },
-            )
-        }
-
-    override suspend fun addWelcomeMessage(chatId: Long, text: String): Result<Unit> =
-        client.addChatWelcomeMessage(
-            chatId = chatId,
-            inputMessageContent = InputMessageText(
-                text = FormattedText(text = text, entities = emptyArray()),
-                linkPreviewOptions = null,
-                clearDraft = false,
-            ),
-        ).toResult().map { }
-
-    override suspend fun deleteWelcomeMessage(chatId: Long, id: Int): Result<Unit> =
-        client.deleteChatWelcomeMessage(chatId = chatId, welcomeMessageId = id).toResult().map { }
-
-    override suspend fun boostStatus(chatId: Long): Result<BoostStatus> =
-        client.getChatBoostStatus(chatId = chatId).toResult()
-            .map { status ->
-                BoostStatus(
-                    level = status.level,
-                    boostCount = status.boostCount,
-                    currentLevelBoosts = status.currentLevelBoostCount,
-                    nextLevelBoosts = status.nextLevelBoostCount,
-                    premiumMembers = status.premiumMemberCount,
-                    premiumPercentage = status.premiumMemberPercentage,
-                    boostUrl = status.boostUrl,
-                )
-            }
-
-    override suspend fun boosts(chatId: Long, offset: String): Result<ChatBoostsPage> =
-        client.getChatBoosts(chatId = chatId, onlyGiftCodes = false, offset = offset, limit = BOOSTS_PAGE)
-            .toResult()
-            .map { found ->
-                ChatBoostsPage(
-                    boosts = found.boosts.map { boost ->
-                        val (source, userId) = when (val s = boost.source) {
-                            is ChatBoostSourcePremium -> BoostSource.Premium to s.userId
-                            is ChatBoostSourceGiftCode -> BoostSource.GiftCode to s.userId
-                            is ChatBoostSourceGiveaway -> BoostSource.Giveaway to s.userId
-                        }
-                        ChatBoostEntry(
-                            id = boost.id,
-                            // 0 = soutěž, ve které se výherce nenašel.
-                            booster = userId.takeIf { it != 0L }?.let { member(it)?.first },
-                            count = boost.count,
-                            source = source,
-                            expiresAt = boost.expirationDate,
-                        )
-                    },
-                    nextOffset = found.nextOffset.ifEmpty { null },
-                )
-            }
-
     override fun memberUpdates(chatId: Long): Flow<Unit> = merge(
         holder.updates { chatMemberUpdates }.filter { it.chatId == chatId }.map { },
         holder.updates { supergroupFullInfoUpdates }.filter { supergroupChatId(it.supergroupId) == chatId }.map { },
         holder.updates { basicGroupFullInfoUpdates }.filter { -it.basicGroupId == chatId }.map { },
     )
 
-    /** Druh chatu z pohledu správy členů; `null` = soukromý chat, tam se nespravuje nic. */
-    private fun Chat.memberGroupKind(): MemberGroupKind? = when (val type = type) {
-        is ChatTypeBasicGroup -> MemberGroupKind.BasicGroup
-        is ChatTypeSupergroup -> if (type.isChannel) MemberGroupKind.Channel else MemberGroupKind.Supergroup
-        is ChatTypePrivate, is ChatTypeSecret -> null
-    }
 }
 
 /** Role z postavení člena; `when` bez `else`, takže nový stav v TDLib rozbije překlad. */
@@ -1072,7 +522,7 @@ private fun ChatAdministratorRights.toAdminRights() = AdminRights(
     manageTopics = canManageTopics,
 )
 
-private fun ChatPermissions.toGroupPermissions() = GroupPermissions(
+internal fun ChatPermissions.toGroupPermissions() = GroupPermissions(
     sendMessages = canSendBasicMessages,
     sendPhotos = canSendPhotos,
     sendVideos = canSendVideos,
@@ -1086,15 +536,3 @@ private fun ChatPermissions.toGroupPermissions() = GroupPermissions(
     pinMessages = canPinMessages,
     changeInfo = canChangeInfo,
 )
-
-/** Kolik profilových fotek se čte najednou (`getUserProfilePhotos` bere nejvýš 100). */
-private const val PROFILE_PHOTOS_PAGE = 100
-
-/** Strop historie profilovek; víc nikdo neprolistuje a každá stránka je dotaz na server. */
-private const val MAX_PROFILE_PHOTOS = 300
-
-/** Dárků na stránku — mřížka po třech je ukáže na pár posunutí. */
-private const val GIFTS_PAGE_SIZE = 30
-
-/** Boostů na stránku; víc jich server najednou nevydá (oficiální klienti berou 25–50). */
-private const val BOOSTS_PAGE = 50
