@@ -1703,10 +1703,11 @@ a odpověď se dopíše tam, jako v oficiálním klientu. Nabízí se jen u `can
   `zIndex` na kořeni položky). Stojí hned na svém místě, starší zprávy nad ní se posouvají
   nahoru pružinou `animateItem` a `LazyColumn` kreslí starší položky přes novější: po přistání
   velké karty s náhledem odkazu přes ni dojíždějící předchozí zpráva na chvíli přejela celý
-  text nad obrázkem. Teď starší vyjede zpod nové. Platí pro let i pro příchozí zprávu
-  (`claimArrival`); pořadí se vrací po sekundě čekané animací (`animate`, ne `delay`), aby ho
-  zpomalené animace systému natáhly stejně jako pružinu sousedů. Ověřeno zpomalenou nahrávkou
-  (karta s odkazem za obyčejnou bublinou); příchozí zprávu nahrávka nepokrývá.
+  text nad obrázkem. Teď starší vyjede zpod nové. Pořadí se vrací po sekundě čekané animací
+  (`animate`, ne `delay`), aby ho zpomalené animace systému natáhly stejně jako pružinu sousedů.
+  Ověřeno zpomalenou nahrávkou (karta s odkazem za obyčejnou bublinou). Příchozí zpráva tohle
+  nestačí — je zprvu průhledná a soused by přes ni prosvítal —, ta dojíždí se sousedy (viz
+  „Nová zpráva pružně naskočí" v `konverzace-zobrazeni.md`).
 - **Ověřuje se nahrávkou po snímcích** (`screenrecord`, `ffmpeg -fps_mode passthrough`, dlaždice
   `tile=`), u velkých karet i zpomaleně (`settings put global animator_duration_scale 5`; po
   testu zpátky na 1). Oko při plné rychlosti rozdíl jednoho snímku nepozná, uživatel ano.
