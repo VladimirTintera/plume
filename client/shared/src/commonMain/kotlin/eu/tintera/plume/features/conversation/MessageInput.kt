@@ -190,7 +190,6 @@ import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.strongestAccentOn
 import eu.tintera.plume.core.ui.tintedSurface
 import eu.tintera.plume.core.ui.label
-import eu.tintera.plume.features.conversation.items.QuotedMessage
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.auto_awesome_24dp
 import eu.tintera.plume.resources.conversation_send_effect
@@ -198,7 +197,6 @@ import eu.tintera.plume.resources.share_preparing
 import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.close_24dp
 import eu.tintera.plume.resources.conversation_cancel_edit
-import eu.tintera.plume.resources.conversation_cancel_reply
 import eu.tintera.plume.resources.clipboard_has_gif
 import eu.tintera.plume.resources.clipboard_has_image
 import eu.tintera.plume.resources.conversation_editing
@@ -368,8 +366,6 @@ internal fun MessageInput(
     var formattingOpen by rememberSaveable { mutableStateOf(false) }
     val fieldFocus = remember { FocusRequester() }
     var fieldHeight by remember { mutableStateOf(0.dp) }
-    // Výška pruhu odpovědi: místo po něm drží start letu odeslané odpovědi (`FlightQuoteRoom`).
-    var replyHeight by remember { mutableStateOf(0.dp) }
     LaunchedEffect(typing) { if (!typing) formattingOpen = false }
     /*
      * Po „Odpovědět" a „Upravit" se rovnou píše: pole si vezme fokus a vysune klávesnici. Reaguje se jen na
@@ -495,27 +491,7 @@ internal fun MessageInput(
                   if (attachments.captionSuggestion != CaptionSuggestion.Hidden && draft.text.isBlank()) {
                       CaptionSuggestionButton(working = attachments.captionSuggestion == CaptionSuggestion.Working, onClick = attachments.onSuggestCaption)
                   }
-                  reply?.let { target ->
-                    // Citace je horní pruh karty, barevně oddělený — stejně jako na kartě zprávy,
-                    // ne subkartička v kartě.
-                    ComposerHeader(Modifier.onSizeChanged { replyHeight = with(density) { it.height.toDp() } }) {
-                        QuotedMessage(
-                            message = target.message,
-                            partnerName = target.partnerName,
-                            accent = composerHeaderAccent(),
-                            contained = false,
-                            quoteText = target.quote,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(onClick = target.onCancel, shapes = IconButtonDefaults.shapes()) {
-                            Icon(
-                                painterResource(Res.drawable.close_24dp),
-                                contentDescription = stringResource(Res.string.conversation_cancel_reply),
-                            )
-                        }
-                    }
-                  }
-                  FlightQuoteRoom(flight, replyHeight)
+                  ComposerReplyBar(reply, flight)
                 }
                   /*
                    * Náhled odkazu je poslední pruh nad polem, nejblíž textu, ke kterému patří.
@@ -1374,7 +1350,7 @@ private fun AttachmentsPreparing() {
  * stejně jako citace na kartě zprávy. Zaoblení nahoře nese karta, pruh je rovný.
  */
 @Composable
-private fun ComposerHeader(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+internal fun ComposerHeader(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1396,7 +1372,7 @@ private fun ComposerHeader(modifier: Modifier = Modifier, content: @Composable R
  * u citace na kartě zprávy — viz [accentOn].
  */
 @Composable
-private fun composerHeaderAccent(): Color = accentOn(
+internal fun composerHeaderAccent(): Color = accentOn(
     background = MaterialTheme.colorScheme.tertiaryContainer,
     accent = MaterialTheme.colorScheme.tertiary,
     fallback = MaterialTheme.colorScheme.onTertiaryContainer,

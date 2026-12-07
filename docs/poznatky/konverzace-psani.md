@@ -1691,9 +1691,13 @@ a odpověď se dopíše tam, jako v oficiálním klientu. Nabízí se jen u `can
     (`skipToLookaheadSize`), kdežto pás cílové karty jde přes celou její šířku.
   - **Citace startu přečnívá nad pole** (`textPartOnly`): rodiči se hlásí jen část s textem,
     pole nevyroste a text startu sedí na místě textu v poli. **Místo po pruhu odpovědi se podrží**
-    (`FlightQuoteRoom`), dokud start neodletí: pruh zmizí ve snímku odeslání (`clearReply`), start
-    se v tom snímku kreslí ještě na místě uvnitř karty pole a karta ořezává — citace by se na
-    snímek uřízla a v dalším (už v překryvu letu) naskočila nad kartou.
+    (`ComposerReplyBar`, pruh průhledný), dokud start neodletí: odpověď zmizí ve snímku odeslání
+    (`clearReply`), start se v tom snímku kreslí ještě na místě uvnitř karty pole a karta ořezává —
+    citace by se na snímek uřízla a v dalším (už v překryvu letu) naskočila nad kartou.
+- **Pruh odpovědi nad polem vyjíždí a zasouvá se** (`ComposerReplyBar`, stejné přechody jako
+  náhled odkazu pod ním). Naskakoval v jednom snímku a seznam nad polem v dalším snímku poskočil
+  o jeho výšku — při tahu doprava na zprávě i po ✕. Při zasouvání už odpověď ve stavu není, dobíhá
+  se s poslední zobrazenou.
   - **Odpověď kořeni vlákna citaci nemá** (`ConversationItems`), start ji pak nekreslí taky.
 - **Co zbývá:** zalomí-li se text v poli do víc řádků než v bublině, ukáže se při navázání cíle
   pod prvním řádkem startu rovnou to, co je v cíli pod textem (u karty s velkým obrázkem kus
