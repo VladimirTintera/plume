@@ -1456,6 +1456,23 @@ jen s vlastními popisky a bez dvojitého odsazení — pod textem žádný pás
   - **O horní `contentPadding` seznamu výš** (`LocalConversationTopInset` z `ConversationContent`):
     seznam zarovná obdélník k SVÉ hraně, a ta leží pod lištou a pruhem připnutých. Bez toho
     skončily řádky u ořezu právě pod nimi.
+- **Sbalení se zmenšuje plynule** (`shrunkTo` v `items/LongText.kt`). Zpráva drží spodní hranu
+  (rozbalovač zůstane pod prstem, „Sbalit" se hned přepne na „Číst dál"), výška textové části
+  se animuje (`slowEffectsSpec`, bez překmitu — pod 20 řádků se nesmí podívat), text je zarovnaný
+  nahoru a jeho konec mizí za rozbalovačem. Na konci je vidět právě 20 řádků rozbaleného textu,
+  tedy totéž co ve sbalené zprávě, takže přepnutí `expanded = false` (ve stejném snímku jako
+  konec animace) není vidět. Dřív se zpráva sbalila v jednom snímku a místo konce byl hned
+  začátek.
+  - **Po dobu zmenšování je pozastavený posun sousedů pružinou** (`ItemMotion.pausePlacement`,
+    `conversationItemMotion` místo holého `animateItem` u zpráv, předělů a servisních
+    oznámení — u všeho, co může stát NAD zprávou). Zmenšování po snímcích by pružina
+    `animateItem` každý snímek dohánějila a nad zprávou by se otevírala mezera; bez pružiny jedou
+    sousedé přesně s rozvržením. Přepnutí `placementSpec` na `null` a zpět rekomponuje viditelné
+    položky — dvakrát za sbalení. „Píše…" a čekající odpověď stojí vždy úplně dole, ty ho
+    nepotřebují.
+  - Ověřeno zpomalenou nahrávkou na emulátoru: zpráva dole v seznamu (shora přijede začátek
+    zprávy a fotka nad ní) i uprostřed seznamu (rozbalovač a karta pod zprávou stojí); konec
+    animace bez poskočení.
 - **Nesbaluje se článek** (má „Číst celý článek") **a zpráva s nálezem hledání** — nález by mohl
   ležet ve schované části a skok na něj by ho neukázal.
 - **Držení horního okraje ověřeno zpomalenou nahrávkou** (zprávy od Notifikátora): zpráva dole

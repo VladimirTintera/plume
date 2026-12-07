@@ -5,6 +5,11 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.core.animate
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -48,10 +53,16 @@ internal val LocalConversationTopInset = compositionLocalOf { 0.dp }
  *   a drží spodní hranu: zpráva by narostla NAHORU, nad rozbalovačem by v jednom snímku naskočil
  *   KONEC zprávy a řádek, u kterého se čtení zastavilo, by odjel z obrazovky. Seznam ho pak
  *   doroloval zpátky — skok tam a zpět. Teď zpráva jeden snímek podrží dosavadní výšku (rozbalený
- *   text se změří, ale ořízne), seznamu se předá přírůstek (`dispatchRawDelta`, obsah dolů)
- *   a v dalším snímku ho seznam spotřebuje v TOMTÉŽ měření, ve kterém zpráva naroste: nic, co
- *   bylo vidět, se nepohne a nové řádky přibudou pod místem ořezu. Kde seznam není
- *   ([LocalConversationList], kopie v nabídce nad zprávou), rozbalí se rovnou.
+ *   text se změří, ale ořízne) a seznam dostane tutéž první viditelnou položku o přírůstek dál
+ *   (`requestScrollToItem`, obsah dolů); v dalším měření zpráva naroste a seznam se posune
+ *   NARÁZ: nic, co bylo vidět, se nepohne a nové řádky přibudou pod místem ořezu. Kde seznam
+ *   není ([LocalConversationList], kopie v nabídce nad zprávou), rozbalí se rovnou.
+ * - **Sbalení se zmenšuje plynule** ([shrunkTo]). Zpráva drží spodní hranu (rozbalovač zůstane
+ *   pod prstem), text je zarovnaný nahoru a jeho konec mizí za rozbalovačem; na konci je vidět
+ *   právě [COLLAPSED_TEXT_LINES] řádků, tedy totéž co ve sbalené zprávě, a přepnutí do sbalené
+ *   není vidět. Po dobu zmenšování je pozastavený posun sousedů pružinou
+ *   (`ItemMotion.pausePlacement`): zmenšování po snímcích by pružina dohánějila a nad zprávou by
+ *   se otevírala mezera. Dřív se zpráva sbalila v jednom snímku a místo konce byl hned začátek.
  * - **Pak se ještě požádá o zobrazení místa ořezu** (`bringIntoViewRequester`), aby byly vidět
  *   i řádky za ním; seznam dorolluje co nejméně, takže když jsou vidět, nestane se nic.
  * - **Nesbaluje se zpráva s nálezem hledání ani článek** ([collapsesLongText]).
@@ -69,6 +80,12 @@ internal fun MessageBodyScope.LongText(atTop: Boolean) {
     val list = LocalConversationList.current
     // Výška, kterou rozbalovaná zpráva drží, než seznam převezme přírůstek; -1 = nedrží.
     var held by remember(message.id) { mutableIntStateOf(-1) }
+    // Výška, na kterou se sbalovaná zpráva právě zmenšuje; -1 = nesbaluje se.
+    var shrinking by remember(message.id) { mutableIntStateOf(-1) }
+    var expandedHeight by remember(message.id) { mutableIntStateOf(0) }
+    val shrinkScope = rememberCoroutineScope()
+    val shrinkSpec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    val motion = items.motion
     LaunchedEffect(expanded) {
         if (!expanded || collapsedHeight == 0) return@LaunchedEffect
         // Až po přeměření: rozbalený text musí být v layoutu, jinak by se ukazovalo místo,
@@ -97,7 +114,10 @@ internal fun MessageBodyScope.LongText(atTop: Boolean) {
                 // měření spolu s narostlou zprávou a animátor u skoku vynuluje.
                 list?.let { it.requestScrollToItem(it.firstVisibleItemIndex, it.firstVisibleItemScrollOffset + grown) }
             }
-            .onSizeChanged { if (!expanded) collapsedHeight = it.height },
+            .shrunkTo { shrinking }
+            .onSizeChanged {
+                if (!expanded) collapsedHeight = it.height else if (shrinking < 0) expandedHeight = it.height
+            },
     ) {
         MessageText(
             linkColor = accent,
@@ -120,10 +140,29 @@ internal fun MessageBodyScope.LongText(atTop: Boolean) {
     }
     if (collapsible && overflowed) {
         QuoteExpander(
-            expanded = expanded,
+            expanded = expanded && shrinking < 0,
             onClick = {
-                if (!expanded && list != null && collapsedHeight > 0) held = collapsedHeight
-                expanded = !expanded
+                when {
+                    shrinking >= 0 -> Unit
+                    !expanded -> {
+                        if (list != null && collapsedHeight > 0) held = collapsedHeight
+                        expanded = true
+                    }
+                    list != null && collapsedHeight in 1 until expandedHeight -> shrinkScope.launch {
+                        motion.pausePlacement(true)
+                        try {
+                            animate(expandedHeight.toFloat(), collapsedHeight.toFloat(), animationSpec = shrinkSpec) { value, _ ->
+                                shrinking = value.roundToInt()
+                            }
+                        } finally {
+                            // Ve stejném snímku: sbalený text má právě výšku, na kterou se zmenšilo.
+                            expanded = false
+                            shrinking = -1
+                            motion.pausePlacement(false)
+                        }
+                    }
+                    else -> expanded = false
+                }
             },
             expandLabel = Res.string.conversation_read_more,
             collapseLabel = Res.string.conversation_read_less,
@@ -169,3 +208,18 @@ private fun Modifier.heldUntilScrolled(held: () -> Int, onRelease: (grown: Int) 
             layout(placeable.width, if (grown > 0) hold else placeable.height) { placeable.place(0, 0) }
         }
 }
+
+/**
+ * Dokud je [height] ≥ 0, hlásí rodiči tuhle výšku (nejvýš skutečnou) a obsah zarovnaný nahoru pod
+ * ní ořízne — zmenšování sbalované zprávy ([LongText]). Čte se až v rozvržení a kreslení, takže
+ * průběh animace nic nerekomponuje.
+ */
+private fun Modifier.shrunkTo(height: () -> Int): Modifier =
+    graphicsLayer { clip = height() >= 0 }
+        .layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            val shrunk = height()
+            layout(placeable.width, if (shrunk >= 0) shrunk.coerceAtMost(placeable.height) else placeable.height) {
+                placeable.place(0, 0)
+            }
+        }
