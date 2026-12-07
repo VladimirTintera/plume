@@ -17,6 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
+import eu.tintera.plume.core.telegram.ChatMessage
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.ui.unit.IntSize
@@ -43,7 +46,7 @@ internal fun Modifier.arrival(frame: MessageFrameData, scope: ConversationItemSc
         if (frame.flight == null && scope.motion.claimArrival(frame.key, frame.message.timestamp)) ARRIVAL_SCALE else 1f
     }
     val follow = raisedOnArrival(frame.key, arriving = frame.flight != null || start != 1f)
-        .followNeighbours(frame.key, fromZero = start != 1f)
+        .followNeighbours(frame.key, frame.message, fromZero = start != 1f)
     if (start == 1f) return follow
     val scale = remember(frame.key) { Animatable(start) }
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -72,12 +75,19 @@ internal fun Modifier.arrival(frame: MessageFrameData, scope: ConversationItemSc
  * zespodu. Příchod je narůstání z nuly ([fromZero]; výška s [MESSAGE_SPACING], o tolik se posunou
  * sousedé). Rozvržení se nemění — hlášení přečtení, sdílený prvek letu ani dotyk o posunu neví.
  *
+ * **Sleduje se jen narůstání ze změny ZPRÁVY** ([message] jiná než při minulém složení, ve
+ * stejném snímku — [NeighbourFollow.composed]): náhled
+ * nebo obsah od serveru, úprava. Narůstání z místního stavu obrazovky ne — „Číst dál" po
+ * rozbalení samo dorolluje k místu ořezu (`LongText`, `bringIntoViewRequester`) a odsunutý
+ * obsah se s tím rolováním sčítal: text nejdřív ujel dolů na začátek zprávy a pak se vracel
+ * (nahrávka emulátoru). Widget od bota drží svůj horní okraj sám (`keepWidgetTop`).
  * Narůstání při jiné šířce (otočení, rozložení Foldu) se nesleduje: tam se mění všechno naráz.
  */
 @Composable
-private fun Modifier.followNeighbours(key: Any, fromZero: Boolean): Modifier {
+private fun Modifier.followNeighbours(key: Any, message: ChatMessage, fromZero: Boolean): Modifier {
     val follow = remember(key) { NeighbourFollow(fromZero) }
     val coroutineScope = rememberCoroutineScope()
+    SideEffect { follow.composed(message, coroutineScope) }
     val spacing = with(LocalDensity.current) { MESSAGE_SPACING.roundToPx() }
     return onSizeChanged { follow.measured(it, spacing, coroutineScope) }
         .drawWithContent {
@@ -100,12 +110,30 @@ private class NeighbourFollow(private val fromZero: Boolean) {
         private set
     private var width = -1
     private var height = -1
+    private var message: ChatMessage? = null
     private var job: Job? = null
+
+    /** Změnila se zpráva v právě skládaném snímku? Platí do dalšího snímku, pak se smaže. */
+    private var dataChanged = false
+    private var dataJob: Job? = null
+
+    /** Po složení položky (`SideEffect`, ještě před rozvržením téhož snímku). */
+    fun composed(current: ChatMessage, scope: CoroutineScope) {
+        val previous = message
+        message = current
+        if (previous == null || previous == current) return
+        dataChanged = true
+        dataJob?.cancel()
+        dataJob = scope.launch {
+            withFrameNanos { }
+            dataChanged = false
+        }
+    }
 
     fun measured(size: IntSize, spacing: Int, scope: CoroutineScope) {
         val grown = when {
             width < 0 -> if (fromZero) size.height + spacing else 0
-            size.width == width -> size.height - height
+            size.width == width && dataChanged -> size.height - height
             else -> 0
         }
         width = size.width

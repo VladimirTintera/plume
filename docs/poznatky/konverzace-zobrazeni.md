@@ -674,11 +674,20 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
     Rozvržení se nemění: hlášení přečtení, sdílený prvek letu ani dotyk o posunu neví. Změna
     šířky (otočení, Fold) se nesleduje, tam se mění všechno naráz. Cíl letu se při příchodu
     neposouvá (pohnul by cílem sdíleného prvku), drží ho nad sousedy `raisedOnArrival`.
+  - **Jen narůstání ze změny ZPRÁVY**, ne z místního stavu obrazovky. „Číst dál" po rozbalení
+    samo dorolluje k místu ořezu (`bringIntoViewRequester` v `LongText`) a odsunutý obsah se
+    s tím rolováním sčítal: text nejdřív ujel dolů až na začátek zprávy a pak se vracel
+    (nahrávka). Příznak „zpráva se změnila" nastaví `SideEffect` po složení a smaže ho další
+    snímek (`withFrameNanos`); porovnávat zprávu až při změně velikosti nestačí — kdyby se
+    mezitím změnila beze změny výšky (přečtení, počty), vzalo by se pozdější rozbalení za změnu
+    dat. Widget od bota drží svůj horní okraj sám (`keepWidgetTop`).
   - **Dodatečný náhled jde vyvolat odkazem, který server nemá v mezipaměti** (náhodný parametr
     v adrese, `?plume=<náhodné číslo>`): zpráva přijde jako bublina a náhled dorazí jako změna
     obsahu o chvíli později.
   - Ověřeno zpomalenou nahrávkou na emulátoru (zprávy od Notifikátora): krátká zpráva, karta
-    s velkým obrázkem i zpráva s dodatečným náhledem dojedou se sousedem bez překryvu.
+    s velkým obrázkem i zpráva s dodatečným náhledem dojedou se sousedem bez překryvu; fotka
+    přijde rozmazaná a ostrá se do téhož rámečku jen dokreslí (rozměry jsou známé předem, výška
+    se nemění); „Číst dál" se chová jako dřív.
 - **Odesílaná zpráva je průhlednější** (0,65) a po potvrzení se usadí. Klíč položky se potvrzením
   nemění, takže přechod dobíhá na téže bublině.
   - **Ale až když odesílání trvá přes vteřinu, a nikdy během letu z pole** (`sendingAlpha`
@@ -1427,6 +1436,11 @@ jen s vlastními popisky a bez dvojitého odsazení — pod textem žádný pás
     skončily řádky u ořezu právě pod nimi.
 - **Nesbaluje se článek** (má „Číst celý článek") **a zpráva s nálezem hledání** — nález by mohl
   ležet ve schované části a skok na něj by ho neukázal.
+- **Rozbalení skáče**: zpráva naroste nahoru v jednom snímku (konec zprávy naskočí, řádek, kde
+  se četlo, odjede nahoru) a teprve pak ho seznam plynule dorolluje zpátky. Plynulé by bylo
+  držet horní okraj zprávy ve stejném snímku (`dispatchRawDelta` jako `keepWidgetTop`) —
+  nezkoušené. Dojíždění se sousedy (`followNeighbours`) se rozbalení vědomě vyhýbá, viz
+  „Nová zpráva pružně naskočí".
 - **Ověřeno na emulátoru** v testovací skupině: zpráva o 30 a o 60 řádcích sbalená na 20
   s „Číst dál", rozbalení té krátké bez posunu, té dlouhé s místem ořezu pod pruhem připnutých,
   „Sbalit" na konci zprávu vrátí. Kratší zpráva (18 řádků) se nesbalí. Sbalení podpisu u fotky,
