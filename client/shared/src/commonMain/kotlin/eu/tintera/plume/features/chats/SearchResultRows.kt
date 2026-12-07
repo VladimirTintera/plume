@@ -1,8 +1,11 @@
 package eu.tintera.plume.features.chats
 
-import eu.tintera.plume.core.ui.OverflowMenuButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import eu.tintera.plume.core.ui.ChatRowAvatar
+import eu.tintera.plume.core.ui.ChatNameRow
+import eu.tintera.plume.core.ui.ChatTime
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import org.koin.compose.koinInject
 import eu.tintera.plume.core.accounts.rememberShownAccount
 import eu.tintera.plume.core.accounts.Accounts
@@ -22,8 +25,6 @@ import androidx.compose.material3.IconButtonDefaults
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.sender_you
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.graphics.Shape
-import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.core.ui.highlightRanges
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -31,15 +32,10 @@ import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.FoundMessage
 import eu.tintera.plume.core.ui.appendWithCustomEmoji
 import eu.tintera.plume.core.ui.customEmojiInlineContent
-import eu.tintera.plume.core.ui.asRelativeTime
-import eu.tintera.plume.core.ui.tabularNumbers
 import androidx.compose.ui.draw.clip
-import eu.tintera.plume.ui.components.chatTitle
-import eu.tintera.plume.ui.components.isSavedMessages
 import eu.tintera.plume.resources.chats_search_archived
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -60,7 +56,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.core.ui.SecretChatLock
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.close_24dp
 import eu.tintera.plume.core.ui.label
@@ -117,14 +112,7 @@ internal fun LocalResultRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            timestamp?.let {
-                Text(
-                    it.asRelativeTime(),
-                    style = MaterialTheme.typography.labelMedium.tabularNumbers(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
+            timestamp?.let { ChatTime(it, Modifier.padding(start = 8.dp)) }
         }
     }
 }
@@ -174,56 +162,59 @@ internal fun MessageResultRow(
             )
         },
         leadingContent = {
-            ResultAvatar(found.chat.slot) {
-                Avatar(
-                    chatId = found.chat.avatarColorId,
-                    title = found.chat.title,
-                    avatarFileId = found.chat.avatarFileId,
-                    size = 40.dp,
-                    isSavedMessages = isSavedMessages(found.chat.id),
-                    shape = found.chat.kind.avatarShape(),
-                )
-            }
+            ResultAvatar(found.chat.slot) { ChatRowAvatar(found.chat, size = 40.dp) }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier.clickable(onClick = onClick),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (found.chat.isSecret) SecretChatLock(modifier = Modifier.padding(end = 6.dp))
-            Text(
-                chatTitle(found.chat.id, found.chat.title),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                found.date.asRelativeTime(),
-                style = MaterialTheme.typography.labelMedium.tabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp),
-            )
+            ChatNameRow(found.chat, modifier = Modifier.weight(1f))
+            ChatTime(found.date, Modifier.padding(start = 8.dp))
         }
     }
     }
 }
 
+/**
+ * Nalezený chat (i historie hledání a doporučené kanály): avatar, jméno ([ChatNameRow], i se
+ * štítkem podvodu) a u archivovaného podtitul. Uložené zprávy, které `ChatSummary` nemají,
+ * jdou přes [ChatResultRow] se sloty.
+ */
 @Composable
 internal fun ChatResultRow(
-    chatId: Long,
-    title: String,
-    avatarFileId: Int?,
+    chat: ChatSummary,
     archived: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    avatarShape: Shape = CircleShape,
-    avatarColorId: Long = chatId,
-    /** Tajný chat — zámek před jménem, jinak by splynul s obyčejným chatem téhož člověka. */
-    secret: Boolean = false,
     /** Řádek historie hledání: křížek ho z historie odebere. `null` = křížek není. */
     onRemove: (() -> Unit)? = null,
     /** Účet chatu při hledání přes víc účtů; `null` = účet obrazovky. */
     slot: AccountSlot? = null,
     /** Spojený výsledek (`ChatSearchState.resultAccounts`): všechny jeho účty, [slot] první. */
+    accounts: List<AccountSlot>? = null,
+) {
+    ChatResultRow(
+        avatar = { ChatRowAvatar(chat, size = 40.dp) },
+        name = { ChatNameRow(chat) },
+        archived = archived,
+        onClick = onClick,
+        modifier = modifier,
+        onRemove = onRemove,
+        slot = slot,
+        accounts = accounts,
+    )
+}
+
+@Composable
+internal fun ChatResultRow(
+    avatar: @Composable () -> Unit,
+    /** Jméno; až v kontejneru účtu výsledku, Uložené zprávy jiného účtu se poznají jen tady. */
+    name: @Composable () -> Unit,
+    archived: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onRemove: (() -> Unit)? = null,
+    slot: AccountSlot? = null,
     accounts: List<AccountSlot>? = null,
 ) {
     ResultAccountScope(slot) {
@@ -235,11 +226,7 @@ internal fun ChatResultRow(
         } else {
             null
         },
-        leadingContent = {
-            ResultAvatar(slot, accounts) {
-                Avatar(chatId = avatarColorId, title = title, avatarFileId = avatarFileId, size = 40.dp, isSavedMessages = isSavedMessages(chatId), shape = avatarShape)
-            }
-        },
+        leadingContent = { ResultAvatar(slot, accounts) { avatar() } },
         trailingContent = onRemove?.let { remove ->
             {
                 IconButton(onClick = remove, shapes = IconButtonDefaults.shapes()) {
@@ -249,13 +236,7 @@ internal fun ChatResultRow(
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier.clickable(onClick = onClick),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (secret) SecretChatLock()
-            // Až v kontejneru účtu výsledku: Uložené zprávy jiného účtu se poznají jen tady.
-            Text(chatTitle(chatId, title), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
+    ) { name() }
     }
 }
 
@@ -337,18 +318,12 @@ internal fun SponsoredResultRow(
             null
         },
         leadingContent = {
-            Avatar(
-                chatId = ad.chat.avatarColorId,
-                title = ad.chat.title,
-                avatarFileId = ad.chat.avatarFileId,
-                size = 40.dp,
-                shape = ad.chat.kind.avatarShape(),
-            )
+            ChatRowAvatar(ad.chat, size = 40.dp)
         },
         trailingContent = { SponsoredResultMenu(onReport) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier.clickable(onClick = onClick),
-    ) { Text(ad.chat.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    ) { ChatNameRow(ad.chat) }
 }
 
 @Composable

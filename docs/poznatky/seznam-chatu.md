@@ -1166,6 +1166,30 @@ v archivu i ve složkách — všechny jsou `ChatListContent`.
   ověřené není (zapisuje nastavení upozornění chatu účtu), jde ale stejnou cestou jako
   „Ztlumit" z lišty výběru. **iOS jen přeložené.**
 
+### Části řádku chatu
+
+Avatar, jméno a čas chatu skládají seznam chatů (`ChatRow`), výběr cíle (`PickerRow`
+v `ChatPicker`) i výsledky hledání (`ChatResultRow`, `MessageResultRow`, sponzorovaný chat)
+z jedněch částí v `core/ui/ChatRowParts.kt`. Řádky samy zůstávají různé — seznam je blok
+s desítkami značek, výběr blok se zaškrtávátkem, hledání `ListItem` — sdílí se to, co má
+vypadat všude stejně.
+
+- **`ChatNameRow`**: zámek tajného chatu, obálka přímých zpráv, název (Uložené zprávy pod
+  svým jménem), štítek ověření či podvodu a emoji status; za ně slot (štítky chatu v seznamu).
+  Akcent se ověřuje proti ploše řádku (`background`, `accentOn`). **Dřív výběr cíle a hledání
+  štítek podvodu NEUKAZOVALY**: falešný kanál vypadal jako pravý právě tam, kam se přeposílá
+  nebo kde se hledá. Zámek tajného chatu je teď všude v akcentu jako v seznamu.
+- **`ChatRowAvatar`**: tvar podle druhu, barva z `avatarColorId` (tajný chat bere barvu
+  protějšku), záložka Uložených zpráv. Historie hledání dřív brala barvu z id chatu.
+- **`ChatTime`**: `asRelativeTime` tabulkovými číslicemi; barvu volí volající (nepřečtený
+  chat v seznamu akcentem).
+- Uložené zprávy nemají `ChatSummary`, takže výběr i hledání berou avatar a jméno sloty
+  (`PickerRow(avatar, name, …)`, `ChatResultRow(avatar, name, …)`).
+- **Ověřeno na emulátoru**: seznam chatů po startu načisto, hledání („no", výsledky chatů
+  i zpráv s časem) a výběr kontaktu u nové zprávy. Vzhled porovnaný jen strukturou výpisu
+  (`screencap` je na emulátoru bílý); štítek podvodu ve výsledcích na skutečném podvodném chatu
+  ověřený není.
+
 ### Akce nad chatem
 
 Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečtené, smazat/opustit.

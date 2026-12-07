@@ -1,13 +1,16 @@
 package eu.tintera.plume.features.chats
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import eu.tintera.plume.core.ui.ChatRowAvatar
+import eu.tintera.plume.core.ui.ChatNameRow
+import eu.tintera.plume.core.ui.ChatTime
 import eu.tintera.plume.core.accounts.AccountBadges
 import eu.tintera.plume.core.accounts.BadgeAccount
 import androidx.compose.runtime.Immutable
 import androidx.compose.material3.ripple
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import eu.tintera.plume.core.ui.UnreadBadgeRow
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import eu.tintera.plume.core.ui.LocalChatPreviewLines
 import eu.tintera.plume.core.ui.animatedGroupItemShape
 import eu.tintera.plume.ui.tokens.ThemeColor
@@ -41,17 +44,10 @@ import eu.tintera.plume.core.ui.SwipeThresholdBadge
 import androidx.compose.runtime.derivedStateOf
 import eu.tintera.plume.core.ui.SwipeDirection
 import eu.tintera.plume.core.ui.detectHorizontalSwipe
-import androidx.compose.material3.LocalContentColor
-import eu.tintera.plume.core.ui.SecretChatLock
-import eu.tintera.plume.core.ui.DirectMessagesMark
-import eu.tintera.plume.core.ui.VerificationBadge
-import eu.tintera.plume.core.ui.EmojiStatusBadge
 import eu.tintera.plume.core.ui.appendWithCustomEmoji
 import eu.tintera.plume.core.ui.customEmojiInlineContent
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.threshold
-import eu.tintera.plume.ui.components.isSavedMessages
-import eu.tintera.plume.ui.components.chatTitle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -108,7 +104,6 @@ import eu.tintera.plume.ui.components.StoryRingState
 import eu.tintera.plume.ui.components.storyRing
 import eu.tintera.plume.resources.stories_open
 import eu.tintera.plume.core.ui.accentOn
-import eu.tintera.plume.core.ui.asRelativeTime
 import eu.tintera.plume.core.ui.chatAvatarKey
 import eu.tintera.plume.core.ui.rememberChatContainerSource
 import eu.tintera.plume.core.ui.chatTitleKey
@@ -116,7 +111,6 @@ import eu.tintera.plume.core.ui.label
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.sharedNavElement
 import eu.tintera.plume.core.ui.sharedNavText
-import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.core.chatlabels.ChatLabel
 import eu.tintera.plume.features.chatlabels.LabelChip
@@ -563,14 +557,9 @@ internal fun ChatRow(
                         },
                     ),
             ) {
-                Avatar(
-                    chatId = chat.avatarColorId,
-                    title = chat.title,
-                    avatarFileId = chat.avatarFileId,
+                ChatRowAvatar(
+                    chat = chat,
                     size = CHAT_ROW_AVATAR_SIZE,
-                    isSavedMessages = isSavedMessages(chat.id),
-                    // Druh chatu tvarem: člověk kruh, skupina sušenka, kanál čtverec.
-                    shape = avatarShape,
                     // Ve sbaleném sloupci je avatar sám a přeletí tam (`collapseFlight`).
                     modifier = Modifier.collapseFlight(collapseAvatarKey(chat.id)).sharedNavElement(chatAvatarKey(chat.id)),
                 )
@@ -621,33 +610,16 @@ internal fun ChatRow(
                         )
                     }
                     // Jméno a štítek ověření vyplní zbytek řádku, takže čas sedí na konci.
-                    // Jméno uvnitř má váhu BEZ vyplnění: dlouhé se zkrátí a štítek za ním
-                    // zůstane vidět, krátké nechá štítek hned za sebou.
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    // `bodyLarge` místo `titleMedium`: stejná velikost, ale běžný řez. Polotučné
+                    // jméno u KAŽDÉHO chatu znamená, že nevyčnívá žádný — tučností se proto
+                    // odlišuje jen nepřečtený, jako v Google Messages.
+                    ChatNameRow(
+                        chat = chat,
+                        background = containerColor,
+                        fontWeight = if (showUnread) FontWeight.SemiBold else null,
+                        titleModifier = Modifier.sharedNavText(chatTitleKey(chat.id)),
                         modifier = Modifier.weight(1f),
                     ) {
-                        val badgeAccent = accentOn(
-                            background = containerColor,
-                            accent = MaterialTheme.colorScheme.primary,
-                            fallback = LocalContentColor.current,
-                        )
-                        if (chat.isSecret) SecretChatLock(tint = badgeAccent)
-                        if (chat.isDirectMessages) DirectMessagesMark(tint = badgeAccent)
-                        Text(
-                            text = chatTitle(chat.id, chat.title),
-                            // `bodyLarge` místo `titleMedium`: stejná velikost, ale běžný řez.
-                            // Polotučné jméno u KAŽDÉHO chatu znamená, že nevyčnívá žádný —
-                            // tučností se proto odlišuje jen nepřečtený, jako v Google Messages.
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (showUnread) FontWeight.SemiBold else null,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false).sharedNavText(chatTitleKey(chat.id)),
-                        )
-                        chat.verification?.let { VerificationBadge(verification = it, accent = badgeAccent) }
-                        chat.emojiStatus?.let { EmojiStatusBadge(it, accent = badgeAccent) }
                         // Štítky za jménem: nejvýš dva a „+N", ať jméno nevytlačí úplně.
                         marks.labels.take(MAX_ROW_LABELS).forEach { LabelChip(it, Modifier.widthIn(max = LABEL_CHIP_MAX)) }
                         if (marks.labels.size > MAX_ROW_LABELS) {
@@ -704,11 +676,8 @@ internal fun ChatRow(
                             }
                         }
                         listOfNotNull(chat.lastMessageTimestamp, chat.draft?.timestamp).maxOrNull()?.let { timestamp ->
-                            Text(
-                                text = timestamp.asRelativeTime(),
-                                // Časy stojí pod sebou u pravého okraje — stejně široké číslice
-                                // je drží v zákrytu.
-                                style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                            ChatTime(
+                                timestamp = timestamp,
                                 // U nepřečteného chatu je čas akcentem, stejně jako odznak pod ním —
                                 // oči jdou po pravém sloupci a hledají, kde se něco stalo.
                                 // Ztlumený chat ne: počet tam je, ale nevolá (viz `UnreadBadgeRow`).
@@ -717,7 +686,6 @@ internal fun ChatRow(
                                 } else {
                                     secondaryColor
                                 },
-                                maxLines = 1,
                             )
                         }
                     }
