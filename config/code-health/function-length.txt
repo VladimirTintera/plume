@@ -101,8 +101,8 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/HelpGroup
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/MyQrCodeSheet.kt MyQrCodeSheet 172
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NotificationSettings.kt NotificationSettings 135
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/NotificationSoundSheet.kt NotificationSoundSheet 111
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OnDeviceAiSettings.kt ModelStatus 102
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OnDeviceAiSettings.kt OnDeviceAiSettings 145
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/OnDeviceModelControls.kt ModelStatus 102
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/SettingsScreen.kt SettingsScreen 124
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StickerSetsScreen.kt StickerSetsScreen 156
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StorageSettings.kt StorageSettings 204
