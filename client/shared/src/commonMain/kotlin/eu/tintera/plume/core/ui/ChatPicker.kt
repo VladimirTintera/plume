@@ -2,7 +2,6 @@ package eu.tintera.plume.core.ui
 
 import androidx.compose.runtime.Immutable
 import eu.tintera.plume.ui.components.isSavedMessages
-import eu.tintera.plume.ui.components.avatarShape
 import androidx.compose.material3.IconButtonDefaults
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.animation.AnimatedVisibility
@@ -30,7 +29,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -368,13 +366,17 @@ fun ChatPicker(
                      */
                     item(key = savedMessagesChatId) {
                         PickerRow(
-                            avatar = PickerAvatar(
-                                colorId = savedMessagesChatId,
-                                fileId = null,
-                                shape = CircleShape,
-                                isSavedMessages = true,
-                            ),
-                            title = savedTitle,
+                            avatar = { backdrop ->
+                                Avatar(
+                                    chatId = savedMessagesChatId,
+                                    title = savedTitle,
+                                    avatarFileId = null,
+                                    size = AVATAR_SIZE,
+                                    isSavedMessages = true,
+                                    backdrop = backdrop,
+                                )
+                            },
+                            name = { background -> ChatNameRow(chatId = savedMessagesChatId, title = savedTitle, background = background) },
                             subtitle = null,
                             checked = selection?.selected?.contains(savedMessagesChatId),
                             enabled = enabled,
@@ -402,14 +404,9 @@ fun ChatPicker(
                     itemsIndexed(section.chats, key = { _, chat -> "${section.key}-${chat.id}" }) { index, chat ->
                         val isSelected = selection?.selected?.contains(chat.id) == true
                         PickerRow(
-                            avatar = PickerAvatar(
-                                colorId = chat.avatarColorId,
-                                fileId = chat.avatarFileId,
-                                shape = chat.kind.avatarShape(),
-                                isSavedMessages = false,
-                            ),
-                            title = chat.title,
-                            secret = chat.isSecret,
+                            avatar = { backdrop -> ChatRowAvatar(chat, size = AVATAR_SIZE, backdrop = backdrop) },
+                            // I se štítkem podvodu: falešný kanál nemá vypadat jako pravý právě tam, kde se vybírá cíl.
+                            name = { background -> ChatNameRow(chat, background = background) },
                             subtitle = if (showPresence) chat.presence else null,
                             checked = selection?.selected?.contains(chat.id),
                             enabled = enabled,
@@ -448,13 +445,6 @@ fun ChatPicker(
 }
 
 /** Avatar řádku výběru: barva a fotka chatu, tvar podle druhu chatu, záložka Uložených zpráv. */
-private data class PickerAvatar(
-    val colorId: Long,
-    val fileId: Int?,
-    val shape: Shape,
-    val isSavedMessages: Boolean,
-)
-
 /** Barvy řádku výběru: plocha, popředí a ztlumené popředí podtitulu. */
 private data class PickerRowColors(
     val container: Color,
@@ -479,10 +469,10 @@ private data class PickerRowColors(
  */
 @Composable
 private fun PickerRow(
-    avatar: PickerAvatar,
-    title: String,
-    /** Tajný chat — zámek před jménem, jinak by splynul s obyčejným chatem téhož člověka. */
-    secret: Boolean = false,
+    /** Avatar; dostane plochu řádku (záložka Uložených zpráv se podle ní barví). */
+    avatar: @Composable (backdrop: Color) -> Unit,
+    /** Jméno (`ChatNameRow`); dostane plochu řádku, proti které se ověří akcent. */
+    name: @Composable (background: Color) -> Unit,
     /** Dostupnost protějšku pod jménem; `null` = řádek je jen jméno. */
     subtitle: Presence?,
     /** `null` = vybírá se jeden cíl a ťuknutí ho rovnou použije, takže políčko nemá co ukázat. */
@@ -506,27 +496,11 @@ private fun PickerRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Avatar(
-                chatId = avatar.colorId,
-                title = title,
-                avatarFileId = avatar.fileId,
-                size = AVATAR_SIZE,
-                shape = avatar.shape,
-                isSavedMessages = avatar.isSavedMessages,
-                // Záložka Uložených zpráv je `primary`; na tónované kartě by s ní splynula,
-                // takže `Avatar` musí vědět, na čem leží.
-                backdrop = colors.container,
-            )
+            // Záložka Uložených zpráv je `primary`; na tónované kartě by s ní splynula,
+            // takže `Avatar` musí vědět, na čem leží.
+            avatar(colors.container)
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (secret) SecretChatLock()
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                name(colors.container)
                 subtitle?.let { presence ->
                     Text(
                         text = presence.describe(),

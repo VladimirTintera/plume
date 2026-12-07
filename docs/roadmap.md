@@ -1856,11 +1856,10 @@ Kontroly `plume.code-health` (CLAUDE.md, „Velikost souborů a sdílený kód")
 zastavily růst; dnešní stav leží v `config/code-health/` a má jen ubývat. Rozbor z 2. 12. 2026
 našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew updateCodeHealth`):
 
-- **Jeden řádek seznamu.** ~~Odznak nepřečtených~~ je sjednocený (`core/ui/UnreadBadge.kt`),
-  ~~řádky vláken~~ taky (`TopicListRow`, `TopicListTitle`, `TopicMenuSheet`: témata skupiny,
-  Uložených zpráv a přímé zprávy; `docs/poznatky/typy-zprav.md`, „Témata ve skupinách").
-  Zbývají řádky chatu: `ChatRow`, `PickerRow` a výsledky v `ChatSearchBar` si avatar, název
-  a čas dál skládají každý sám.
+- ~~**Jeden řádek seznamu.**~~ Odznak nepřečtených (`core/ui/UnreadBadge.kt`), řádky vláken
+  (`TopicListRow`, `TopicListTitle`, `TopicMenuSheet`) a řádky chatu: `ChatRow`, `PickerRow`
+  i výsledky hledání skládají avatar, jméno a čas z `core/ui/ChatRowParts.kt` (`ChatRowAvatar`,
+  `ChatNameRow`, `ChatTime`; viz „Části řádku chatu" v `docs/poznatky/seznam-chatu.md`).
 - ~~**Tlačítko zpět v horní liště**~~ je `BackButton` v `core/ui` (28 kopií). Zbývá kostra
   seznamu vláken (načítání, prázdný stav, `LazyColumn` s odsazením) a potvrzení smazání vlákna —
   zbytek kopie mezi `DirectTopicsScreen` a `SavedTopicsScreen` v `clones.txt`. ~~Režim

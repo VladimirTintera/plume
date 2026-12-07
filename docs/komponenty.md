@@ -67,6 +67,12 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `ChatPicker` — Výběr chatu: hledání a seznam chatů v blocích zaoblených řádků.
 
+### ChatRowParts.kt
+
+- `ChatNameRow` — Jméno chatu v řádku: zámek tajného chatu, obálka přímých zpráv kanálu, název (Uložené zprávy pod svým jménem), štítek ověření či podvodu a emoji status. Totéž v seznamu chatů, ve výběru cíle i ve výsledcích hledání — dřív si to každý…
+- `ChatRowAvatar` — Avatar chatu v řádku (seznam chatů, výběr cíle, výsledky hledání): fotka, iniciály na barvě z id, tvar podle druhu chatu (člověk kruh, skupina sušenka, kanál čtverec) a záložka Uložených zpráv. Dřív si ho každý seznam skládal sám a výsledky…
+- `ChatTime` — Čas u řádku chatu nebo výsledku (`asRelativeTime`: dnes hodina, letos den, jinak datum). Časy stojí pod sebou u pravého okraje, proto tabulkové číslice — drží je v zákrytu.
+
 ### ChatTypeSection.kt
 
 - `ChatTypeSection` — Soukromý, nebo veřejný chat, při založení (`CreateChatScreen`) i v úpravě (`EditChatScreen`) — spojená přepínací tlačítka jako filtry hledání, pod nimi věta, co volba znamená, a u veřejného pole s odkazem. Jméno se kontroluje stejně jako…

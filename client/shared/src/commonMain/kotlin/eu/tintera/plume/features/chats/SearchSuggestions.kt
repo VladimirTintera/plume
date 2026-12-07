@@ -89,13 +89,10 @@ internal fun Suggestions(
             }
             itemsIndexed(search.recent, key = { _, chat -> "recent-${chat.id}" }) { index, chat ->
                 ChatResultRow(
-                    chatId = chat.id,
-                    title = chatTitle(chat.id, chat.title),
-                    avatarFileId = chat.avatarFileId,
+                    chat = chat,
                     archived = chat.isArchived,
                     onClick = { onPick(chat.id) },
                     modifier = Modifier.animateItem().groupedItem(index, search.recent.size, MaterialTheme.colorScheme.groupRow),
-                    avatarShape = chat.kind.avatarShape(),
                     onRemove = { actions.onRemoveRecent(chat.id) },
                 )
             }
@@ -132,14 +129,10 @@ internal fun Suggestions(
             val shown = if (recommendedExpanded) search.recommended else search.recommended.take(COLLAPSED_ROWS)
             itemsIndexed(shown, key = { _, chat -> "recommended-${chat.id}" }) { index, chat ->
                 ChatResultRow(
-                    chatId = chat.id,
-                    title = chat.title,
-                    avatarFileId = chat.avatarFileId,
+                    chat = chat,
                     archived = false,
                     onClick = { onPick(chat.id) },
                     modifier = Modifier.animateItem().groupedItem(index, shown.size, MaterialTheme.colorScheme.groupRow),
-                    avatarShape = chat.kind.avatarShape(),
-                    avatarColorId = chat.avatarColorId,
                 )
             }
         }

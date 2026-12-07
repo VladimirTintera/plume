@@ -1,8 +1,12 @@
 package eu.tintera.plume.features.chats
 
-import eu.tintera.plume.core.ui.GroupTitle
+import androidx.compose.foundation.lazy.LazyListScope
+import org.jetbrains.compose.resources.StringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import eu.tintera.plume.core.ui.ChatNameRow
+import eu.tintera.plume.core.ui.Avatar
+import eu.tintera.plume.core.ui.GroupTitle
 import androidx.compose.foundation.interaction.DragInteraction
 import eu.tintera.plume.resources.sponsored_sponsored
 import eu.tintera.plume.core.telegram.SearchContent
@@ -15,7 +19,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import androidx.compose.material3.ButtonDefaults
-import eu.tintera.plume.ui.components.avatarShape
 import androidx.compose.runtime.SideEffect
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.resources.chats_search_empty_hint
@@ -257,9 +260,8 @@ internal fun SearchResults(
             savedMessagesChatId?.takeIf { showSaved }?.let { savedId ->
                 item(key = savedId) {
                     ChatResultRow(
-                        chatId = savedId,
-                        title = savedTitle,
-                        avatarFileId = null,
+                        avatar = { Avatar(chatId = savedId, title = savedTitle, avatarFileId = null, size = 40.dp, isSavedMessages = true) },
+                        name = { ChatNameRow(chatId = savedId, title = savedTitle) },
                         archived = false,
                         onClick = { onPickLatest(savedId, null) },
                         modifier = Modifier.animateItem().groupedItem(0, chatRows, rowColor),
@@ -269,18 +271,13 @@ internal fun SearchResults(
             // Klíč i s účtem: při hledání přes víc účtů je společná skupina mezi výsledky dvakrát.
             itemsIndexed(shownChats, key = { _, chat -> resultKey(chat) }) { index, chat ->
                 ChatResultRow(
-                    chatId = chat.id,
-                    title = chat.title,
-                    avatarFileId = chat.avatarFileId,
+                    chat = chat,
                     archived = chat.isArchived,
                     onClick = { onPickLatest(chat.id, chat.slot) },
                     slot = chat.slot,
                     accounts = chat.slot?.let { search.resultAccounts[it to chat.id] },
                     // Serverové výsledky přibývají za lokálními — plynule, ne skokem.
                     modifier = Modifier.animateItem().groupedItem(index + savedRows, chatRows, rowColor),
-                    avatarShape = chat.kind.avatarShape(),
-                    avatarColorId = chat.avatarColorId,
-                    secret = chat.isSecret,
                 )
             }
 
@@ -304,35 +301,22 @@ internal fun SearchResults(
             }
 
             if (global.isNotEmpty()) {
-                item(key = "global-header") {
-                    SearchSectionTitle(stringResource(Res.string.chats_search_section_global)) {
-                        ExpandToggle(global.size, globalExpanded) { globalExpanded = it }
-                    }
-                }
-                val shownGlobal = if (globalExpanded) global else global.take(COLLAPSED_ROWS)
+                expandableHeader("global-header", Res.string.chats_search_section_global, global.size, globalExpanded) { globalExpanded = it }
+                val shownGlobal = global.shown(globalExpanded)
                 itemsIndexed(shownGlobal, key = { _, chat -> "global-${resultKey(chat)}" }) { index, chat ->
                     ChatResultRow(
-                        chatId = chat.id,
-                        title = chat.title,
-                        avatarFileId = chat.avatarFileId,
+                        chat = chat,
                         archived = false,
                         onClick = { onPickLatest(chat.id, chat.slot) },
                         slot = chat.slot,
                         modifier = Modifier.animateItem().groupedItem(index, shownGlobal.size, rowColor),
-                        avatarShape = chat.kind.avatarShape(),
-                        avatarColorId = chat.avatarColorId,
-                        secret = chat.isSecret,
                     )
                 }
             }
 
             if (foundBookmarks.isNotEmpty()) {
-                item(key = "bookmarks-header") {
-                    SearchSectionTitle(stringResource(Res.string.profile_bookmarks)) {
-                        ExpandToggle(foundBookmarks.size, bookmarksExpanded) { bookmarksExpanded = it }
-                    }
-                }
-                val shownBookmarks = if (bookmarksExpanded || messages.isEmpty()) foundBookmarks else foundBookmarks.take(COLLAPSED_ROWS)
+                expandableHeader("bookmarks-header", Res.string.profile_bookmarks, foundBookmarks.size, bookmarksExpanded) { bookmarksExpanded = it }
+                val shownBookmarks = foundBookmarks.shown(bookmarksExpanded || messages.isEmpty())
                 itemsIndexed(shownBookmarks, key = { _, bookmark -> "bookmark-${bookmark.chatId}-${bookmark.messageId}" }) { index, bookmark ->
                     val title = localSources.chatTitles[bookmark.chatId]
                     LocalResultRow(
@@ -351,12 +335,8 @@ internal fun SearchResults(
             }
 
             if (foundPhotos.isNotEmpty()) {
-                item(key = "photos-header") {
-                    SearchSectionTitle(stringResource(Res.string.chats_search_section_photos)) {
-                        ExpandToggle(foundPhotos.size, photosExpanded) { photosExpanded = it }
-                    }
-                }
-                val shownPhotos = if (photosExpanded || messages.isEmpty()) foundPhotos else foundPhotos.take(COLLAPSED_ROWS)
+                expandableHeader("photos-header", Res.string.chats_search_section_photos, foundPhotos.size, photosExpanded) { photosExpanded = it }
+                val shownPhotos = foundPhotos.shown(photosExpanded || messages.isEmpty())
                 itemsIndexed(shownPhotos, key = { _, photo -> "photo-${photo.chatId}-${photo.messageId}" }) { index, photo ->
                     LocalResultRow(
                         title = localSources.chatTitles[photo.chatId].orEmpty(),
@@ -400,6 +380,14 @@ internal fun SearchResults(
         }
     }
 }
+
+/** Nadpis sbalitelné sekce výsledků s „Zobrazit vše" / „Zobrazit méně" ([ExpandToggle]). */
+private fun LazyListScope.expandableHeader(key: String, title: StringResource, count: Int, expanded: Boolean, onChange: (Boolean) -> Unit) {
+    item(key = key) { SearchSectionTitle(stringResource(title)) { ExpandToggle(count, expanded, onChange) } }
+}
+
+/** Celá sekce, nebo sbalená na [COLLAPSED_ROWS]. */
+private fun <T> List<T>.shown(expanded: Boolean): List<T> = if (expanded) this else take(COLLAPSED_ROWS)
 
 /** „Zobrazit vše" / „Zobrazit méně" v nadpisu sekce — jen když se sekce do sbalené podoby nevejde. */
 @Composable
