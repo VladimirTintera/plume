@@ -1,3 +1,3 @@
 type: fix
-cs: Odeslaná odpověď a zpráva s náhledem odkazu už při letu neproblikávají modrou
-en: Sent replies and link previews no longer flash blue as they fly into the chat
+cs: Odeslaná odpověď a odkaz už při letu neproblikávají a nová zpráva se nepřekryje předchozí
+en: Sent replies and links no longer flash in flight, and a new message stays above older ones

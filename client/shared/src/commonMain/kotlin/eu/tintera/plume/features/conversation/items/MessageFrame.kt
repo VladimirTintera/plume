@@ -883,21 +883,21 @@ internal fun Modifier.maxWidthFraction(fraction: Float): Modifier =
 /**
  * Pružný příchod nové zprávy: naskočí z menšího měřítka od strany odesílatele, s jemným
  * přeskokem (spatial spec). Jen u zpráv, které přišly, když byla konverzace otevřená, a jen
- * jednou — položka se při scrollu skládá znovu a pružit by nemělo co.
- *
- * Zpráva s letem ze vstupního pole má vlastní animaci, ta se nepřebíjí.
+ * jednou — položka se při scrollu skládá znovu a pružit by nemělo co. Zpráva s letem ze
+ * vstupního pole má vlastní animaci, ta se nepřebíjí. Obě se kreslí nad sousedy, dokud k nim nedojedou.
  */
 @Composable
 private fun Modifier.arrival(frame: MessageFrameData, scope: ConversationItemScope): Modifier {
     val start = remember(frame.key) {
         if (frame.flight == null && scope.motion.claimArrival(frame.key, frame.message.timestamp)) ARRIVAL_SCALE else 1f
     }
-    if (start == 1f) return this
+    val raised = raisedOnArrival(frame.key, arriving = frame.flight != null || start != 1f)
+    if (start == 1f) return raised
     val scale = remember(frame.key) { Animatable(start) }
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     LaunchedEffect(frame.key) { scale.animateTo(1f, spec) }
     val outgoing = frame.message.isOutgoing
-    return graphicsLayer {
+    return raised.graphicsLayer {
         scaleX = scale.value
         scaleY = scale.value
         transformOrigin = TransformOrigin(if (outgoing) 1f else 0f, 1f)
