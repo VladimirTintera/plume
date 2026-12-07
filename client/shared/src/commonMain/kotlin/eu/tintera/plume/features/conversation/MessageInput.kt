@@ -1,6 +1,5 @@
 package eu.tintera.plume.features.conversation
 
-import androidx.compose.runtime.Immutable
 import eu.tintera.plume.resources.caption_suggesting
 import eu.tintera.plume.resources.caption_suggest
 import androidx.compose.foundation.layout.width
@@ -12,16 +11,6 @@ import androidx.compose.material3.TextButton
 import eu.tintera.plume.resources.campaign_24dp
 import androidx.compose.material3.ShapeDefaults
 import eu.tintera.plume.resources.suggested_post_send
-import eu.tintera.plume.resources.conversation_edit_new_gif
-import eu.tintera.plume.core.telegram.MediaReplacement
-import eu.tintera.plume.resources.conversation_edit_new_file
-import eu.tintera.plume.resources.conversation_edit_new_audio
-import eu.tintera.plume.resources.conversation_edit_new_video
-import eu.tintera.plume.resources.conversation_edit_new_photo
-import eu.tintera.plume.resources.conversation_edit_replace_media
-import eu.tintera.plume.resources.conversation_edit_keep_media
-import eu.tintera.plume.resources.attach_file_24dp
-import eu.tintera.plume.resources.undo_24dp
 import eu.tintera.plume.resources.edit_note_24dp
 import eu.tintera.plume.resources.conversation_send_rewrite
 import eu.tintera.plume.core.ui.isFromHardwareKeyboard
@@ -184,7 +173,6 @@ import eu.tintera.plume.resources.link_preview_remove
 import eu.tintera.plume.resources.link_preview_options
 import eu.tintera.plume.resources.tune_24dp
 import eu.tintera.plume.resources.link_24dp
-import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.strongestAccentOn
@@ -196,11 +184,8 @@ import eu.tintera.plume.resources.conversation_send_effect
 import eu.tintera.plume.resources.share_preparing
 import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.close_24dp
-import eu.tintera.plume.resources.conversation_cancel_edit
 import eu.tintera.plume.resources.clipboard_has_gif
 import eu.tintera.plume.resources.clipboard_has_image
-import eu.tintera.plume.resources.conversation_editing
-import eu.tintera.plume.resources.conversation_editing_caption
 import eu.tintera.plume.resources.conversation_open_gifs
 import eu.tintera.plume.resources.gif_box_24dp
 import eu.tintera.plume.resources.conversation_input_caption
@@ -212,7 +197,6 @@ import eu.tintera.plume.resources.conversation_record_voice
 import eu.tintera.plume.resources.conversation_save_edit
 import eu.tintera.plume.resources.conversation_send
 import eu.tintera.plume.resources.conversation_send_voice
-import eu.tintera.plume.resources.edit_24dp
 import eu.tintera.plume.resources.mic_24dp
 import eu.tintera.plume.resources.mood_24dp
 import eu.tintera.plume.resources.send_24dp
@@ -465,9 +449,8 @@ internal fun MessageInput(
             ) {
               Column {
                 // Úprava má přednost před citací: odpověď se při ní neruší, jen se na chvíli schová.
-                if (editing != null) {
-                    EditingHeader(message = editing.message, onCancel = editing.onCancel, media = editing.media)
-                } else {
+                ComposerEditBar(editing)
+                if (editing == null) {
                   AnimatedVisibility(
                       // Známý počet ukážou zástupné dlaždice v pásu; řádek zbývá na vykreslovanou úpravu fotky.
                       visible = attachments.preparing && attachments.pending.isEmpty,
@@ -491,8 +474,8 @@ internal fun MessageInput(
                   if (attachments.captionSuggestion != CaptionSuggestion.Hidden && draft.text.isBlank()) {
                       CaptionSuggestionButton(working = attachments.captionSuggestion == CaptionSuggestion.Working, onClick = attachments.onSuggestCaption)
                   }
-                  ComposerReplyBar(reply, flight)
                 }
+                ComposerReplyBar(reply.takeIf { editing == null }, flight)
                   /*
                    * Náhled odkazu je poslední pruh nad polem, nejblíž textu, ke kterému patří.
                    * Mizí a objevuje se se svým místem — naskočí po pauze v psaní a skok by pole
@@ -1452,100 +1435,6 @@ private fun LinkPreviewHeader(
 
 /** Obrázek v pruhu náhledu odkazu — vejde se do výšky dvou řádků textu. */
 private val LINK_HEADER_THUMBNAIL = 36.dp
-
-/**
- * Hlavička karty při úpravě zprávy.
- *
- * Vypadá jako citace (ikona, popisek, původní text), protože plní stejnou roli: říká, k čemu
- * se vztahuje to, co se píše. Původní text zůstává vidět, i když ho uživatel v poli přepíše.
- *
- * **Popisek přílohy to musí říct**: fotka v konverzaci zůstane, ať se v poli píše cokoli, takže
- * bez toho by nebylo poznat, že se upravuje popisek, a ne zpráva. U přílohy bez popisku se
- * původní text nekreslí vůbec — prázdný řádek by vypadal jako chyba vykreslení.
- */
-@Composable
-private fun EditingHeader(message: ChatMessage, onCancel: () -> Unit, media: EditMediaControls?) = ComposerHeader {
-    val accent = composerHeaderAccent()
-    val caption = message.editKind() == ComposerEdit.Caption
-    val replacement = media?.replacement
-    Column(Modifier.weight(1f).padding(start = 14.dp, top = 8.dp, bottom = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painterResource(Res.drawable.edit_24dp),
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.padding(end = 4.dp).size(16.dp),
-            )
-            Text(
-                text = stringResource(
-                    if (caption) Res.string.conversation_editing_caption else Res.string.conversation_editing,
-                ),
-                style = MaterialTheme.typography.labelLarge,
-                color = accent,
-            )
-        }
-        // Nová příloha má přednost před původním popiskem: ten je v poli a tohle je to, co se
-        // při uložení stane navíc — bez řádku by výměna nebyla vidět nikde.
-        if (replacement != null) {
-            Text(
-                text = replacement.replacementLabel(),
-                style = MaterialTheme.typography.bodySmall,
-                color = accent,
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis,
-            )
-        } else if (message.text.isNotBlank()) {
-            Text(
-                text = message.text,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-    if (media != null) {
-        if (replacement != null) {
-            IconButton(onClick = media.onKeep, shapes = IconButtonDefaults.shapes()) {
-                Icon(painterResource(Res.drawable.undo_24dp), contentDescription = stringResource(Res.string.conversation_edit_keep_media))
-            }
-        } else {
-            IconButton(onClick = media.onReplace, shapes = IconButtonDefaults.shapes()) {
-                Icon(painterResource(Res.drawable.attach_file_24dp), contentDescription = stringResource(Res.string.conversation_edit_replace_media))
-            }
-        }
-    }
-    IconButton(onClick = onCancel, shapes = IconButtonDefaults.shapes()) {
-        Icon(painterResource(Res.drawable.close_24dp), contentDescription = stringResource(Res.string.conversation_cancel_edit))
-    }
-}
-
-/**
- * Výměna přílohy při úpravě: [replacement] je vybraná nová příloha (`null` = zatím žádná),
- * [onReplace] otevře výběr, [onKeep] výměnu zahodí. Jeden objekt místo tří parametrů pole.
- */
-@Immutable
-data class EditMediaControls(
-    val replacement: MediaReplacement?,
-    val onReplace: () -> Unit,
-    val onKeep: () -> Unit,
-)
-
-/** Řádek v hlavičce úpravy: čím se příloha nahradí. Rod podle druhu, proto pět vět. */
-@Composable
-private fun MediaReplacement.replacementLabel(): String = when (this) {
-    is MediaReplacement.Gif -> stringResource(Res.string.conversation_edit_new_gif)
-    is MediaReplacement.File -> when (val attachment = attachment) {
-        is OutgoingAttachment.Photo -> stringResource(Res.string.conversation_edit_new_photo)
-        is OutgoingAttachment.Video -> stringResource(Res.string.conversation_edit_new_video)
-        is OutgoingAttachment.Audio -> stringResource(
-            Res.string.conversation_edit_new_audio,
-            attachment.title?.let { listOfNotNull(it, attachment.performer).joinToString(" – ") }
-                ?: attachment.path.substringAfterLast('/'),
-        )
-        is OutgoingAttachment.Document ->
-            stringResource(Res.string.conversation_edit_new_file, attachment.path.substringAfterLast('/'))
-    }
-}
 
 /**
  * „Navrhnout popisek" pod fotkou čekající na odeslání. Během psaní modelu místo ikony indikátor
