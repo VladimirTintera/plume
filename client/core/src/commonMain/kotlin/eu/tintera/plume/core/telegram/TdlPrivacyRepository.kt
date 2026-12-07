@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateUserPrivacySettingRules
+import kotlinx.coroutines.flow.map
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.ChatTypeBasicGroup
@@ -37,11 +39,8 @@ import dev.g000sha256.tdl.dto.UserPrivacySettingShowProfileAudio
 import dev.g000sha256.tdl.dto.UserPrivacySettingShowProfilePhoto
 import dev.g000sha256.tdl.dto.UserPrivacySettingShowStatus
 import dev.g000sha256.tdl.toResult
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.launch
 
 class TdlPrivacyRepository(private val holder: TelegramClientHolder) : PrivacyRepository {
 
@@ -49,19 +48,16 @@ class TdlPrivacyRepository(private val holder: TelegramClientHolder) : PrivacyRe
 
     private val logger = Logger.withTag("Privacy")
 
-    override fun rules(setting: PrivacySetting): Flow<Result<List<PrivacyRule>>> = channelFlow {
-        // Odběr napřed, teprve pak čtení: změna mezi nimi by se jinak ztratila.
-        launch(start = CoroutineStart.UNDISPATCHED) {
-            holder.updates { userPrivacySettingRulesUpdates }
-                .filter { it.setting.toDomain() == setting }
-                .collect { send(Result.success(it.rules.toDomain())) }
-        }
-        val read = client.getUserPrivacySettingRules(setting = setting.toTdl())
-            .toResult()
-            .map { it.toDomain() }
-            .onFailure { logger.w(it) { "Soukromí $setting se nepodařilo přečíst." } }
-        send(read)
-    }
+    /** Odběr napřed, teprve pak čtení; v jednom proudu, takže pozdní čtení nepřepíše novější update. */
+    override fun rules(setting: PrivacySetting): Flow<Result<List<PrivacyRule>>> =
+        holder.updatesFromSubscription { it is UpdateUserPrivacySettingRules && it.setting.toDomain() == setting }
+            .map { update ->
+                if (update is UpdateUserPrivacySettingRules) return@map Result.success(update.rules.toDomain())
+                client.getUserPrivacySettingRules(setting = setting.toTdl())
+                    .toResult()
+                    .map { it.toDomain() }
+                    .onFailure { logger.w(it) { "Soukromí $setting se nepodařilo přečíst." } }
+            }
 
     override suspend fun setRules(setting: PrivacySetting, rules: List<PrivacyRule>): Result<Unit> =
         client.setUserPrivacySettingRules(

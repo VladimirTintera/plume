@@ -1229,11 +1229,23 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
     `QuickReaction` vrací volbu po chybě jen přes `compareAndSet`.
   - Čtení znovu „pro každý update vlastní `launch`" (profil chatu, blokovaní, stahování) jde
     přes `LatestJob` (`core/coroutines`): platí poslední čtení, starší se zruší.
-  - **Zbývá, vědomě (vzácné):** vzor `onStart { emit(Unit) }` nepřihlásí odběr před první čtení
-    (viz `konverzace-pohyb.md`, pruh připnutých); `holder.updates` se navíc přihlašuje až
-    v korutině `flatMapLatest`, takže ani `UNDISPATCHED` přihlášení předem nezaručí. Pořadí
-    souběžných čtení zůstává v žádostech o vstup, pravidlech soukromí, zvucích notifikací,
-    komunitě a úpravě chatu; koncept tématu (`TopicDrafts.scan`) může vrátit smazaný koncept.
+  - **Zbývá, vědomě (vzácné):** pořadí souběžných čtení v žádostech o vstup, komunitě a úpravě
+    chatu; koncept tématu (`TopicDrafts.scan`) může vrátit smazaný koncept.
+- **Odběr před prvním čtením: `holder.changes` / `holder.updatesFromSubscription`**
+  (`UpdateSignals.kt`, test `UpdateSignalsTest`), nikdy `onStart { emit(Unit) }` nad
+  `holder.updates`. `onStart` pošle `Unit` dolů a čtení v `map` doběhne celé dřív, než se
+  `onStart` vrátí — teprve pak se flow k updatům přihlásí; změna během prvního čtení se ztratila
+  a obrazovka ukazovala starý stav do další změny (test to předvádí). Ani
+  `launch(start = UNDISPATCHED) { holder.updates { … }.collect }` nestačí: `holder.updates` se
+  přihlašuje až v korutině `flatMapLatest`. Pomocník odebírá `allUpdates` přímo v `UNDISPATCHED`
+  korutině; `allUpdates` wrapperu je `SharedFlow` jen s filtry nad sebou, takže si místo
+  odběratele zabere ještě před prvním uspáním (ověřeno `javap` nad `TdlRepository.createUpdates`,
+  při bumpu wrapperu znovu). Teprve pak odejde první signál a s ním dotaz: co TDLib pošle potom,
+  přijde updatem, co poslal dřív, už dotaz přečte. Převedeno všech ~25 míst (pruhy nad chatem,
+  připnuté, značky nepřečteného, přístup a práva psát, nastavení notifikací, samolepky, GIFy,
+  žádosti o vstup, videochat, počet členů, klávesnice bota, účet, zvuky, soukromí, uvítací
+  zprávy, témata — `topicChanges` posílá první `null` a seznam témat na něj čte první stránku).
+  Kde update nese stav sám, čte se teď znovu z chatu (lokálně), ať je jedna cesta.
 - **Nevratná akce má potvrzení a pojmenovává následek**, ne „opravdu?". `ChatActionsState` proto
   drží `target` (sheet) a `pendingDelete` (dialog) zvlášť — mezi zavřením nabídky a potvrzením
   nesmí zůstat viset obojí.

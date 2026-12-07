@@ -2,7 +2,6 @@ package eu.tintera.plume.core.telegram
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 
@@ -118,7 +117,8 @@ class ThreadConversationRepository(
     override suspend fun pinnedMessages(chatId: Long): Result<PinnedMessages> =
         Result.success(PinnedMessages(messages = emptyList(), canUnpin = false))
 
-    override fun pinnedMessageChanges(chatId: Long): Flow<Unit> = emptyFlow()
+    // Jen první čtení (viz [ConversationRepository.pinnedMessageChanges]); změny vlákno nehlídá.
+    override fun pinnedMessageChanges(chatId: Long): Flow<Unit> = flowOf(Unit)
 
     override suspend fun sponsoredMessages(chatId: Long): Result<List<SponsoredMessage>> = Result.success(emptyList())
 

@@ -10,7 +10,6 @@ import eu.tintera.plume.resources.conversation_unpin_failed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,12 +30,12 @@ internal class ConversationPinned(
      *
      * Na změnu se seznam **čte znovu**, ne odvozuje z updatu: update nese jen jednu zprávu a „odepnout
      * vše" jich pošle celou dávku. `conflate` z dávky udělá jedno čtení — dokud jedno běží, další
-     * signály se slijí do jednoho. Odběr stojí před prvním čtením, aby se mezi nimi nic neztratilo.
+     * signály se slijí do jednoho. První signál přijde, až odběr stojí (`pinnedMessageChanges`),
+     * aby se mezi ním a prvním čtením nic neztratilo.
      */
     fun observe() {
         scope.launch {
             repository.pinnedMessageChanges(chatId)
-                .onStart { emit(Unit) }
                 .conflate()
                 .collect { refresh() }
         }

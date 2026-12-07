@@ -1,14 +1,12 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.Update
+import dev.g000sha256.tdl.dto.UpdateForumTopic
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.Chat
 import dev.g000sha256.tdl.dto.DirectMessagesChatTopic
 import dev.g000sha256.tdl.dto.ForumTopic as TdlForumTopic
 import dev.g000sha256.tdl.toResult
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 
 /**
  * Hranice přečtení a počet nepřečtených v tématu.
@@ -85,8 +83,9 @@ internal fun unreadSince(newestFirst: List<TopicHistoryEntry>, chatReadUpTo: Lon
 }
 
 /**
- * `UpdateForumTopic` jednoho tématu, jen když se od posledního LIŠÍ (viz [changedPerTopic]);
- * mimo téma (`null`) nic.
+ * Pro `TelegramClientHolder.changes`: `UpdateForumTopic` jednoho tématu, jen když se od
+ * posledního LIŠÍ (jako [changedPerTopic]); mimo téma (`null`) nic. Pamatuje si poslední
+ * update, takže se zakládá pro každý odběr znovu (uvnitř `flow { }`).
  *
  * Kdo na update téma čte znovu (`getForumTopic`), bez filtru roztočí smyčku: `getForumTopic`
  * se ptá serveru a TDLib po odpovědi pošle `UpdateForumTopic` i beze změny. V otevřeném tématu
@@ -94,11 +93,13 @@ internal fun unreadSince(newestFirst: List<TopicHistoryEntry>, chatReadUpTo: Lon
  * odeslaná před smazáním konceptu ho v TDLib vrátila zpátky („Koncept:" v řádku tématu po
  * odeslání zprávy).
  */
-internal fun TelegramClientHolder.forumTopicChanges(chatId: Long, topicId: Int?): Flow<Unit> =
-    if (topicId == null) emptyFlow() else updates { forumTopicUpdates }
-        .filter { it.chatId == chatId && it.forumTopicId == topicId }
-        .changedPerTopic { it.forumTopicId }
-        .map { }
+internal fun forumTopicChanged(chatId: Long, topicId: Int?): (Update) -> Boolean {
+    var last: UpdateForumTopic? = null
+    return { update ->
+        topicId != null && update is UpdateForumTopic && update.chatId == chatId && update.forumTopicId == topicId &&
+            (update != last).also { last = update }
+    }
+}
 
 /** Kolik zpráv tématu se nejvýš projde při dopočtu; víc nepřečtených seznam stejně nerozliší. */
 private const val UNREAD_SCAN_LIMIT = 100

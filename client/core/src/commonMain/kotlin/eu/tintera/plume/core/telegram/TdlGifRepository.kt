@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateSavedAnimations
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.Animation
@@ -9,7 +10,6 @@ import dev.g000sha256.tdl.dto.ThumbnailFormatMpeg4
 import dev.g000sha256.tdl.toResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 
 /**
  * [GifRepository] nad TDLib.
@@ -28,9 +28,7 @@ class TdlGifRepository(
     private val bot = InlineBot(holder, option = "animation_search_bot_username", fallback = DEFAULT_GIF_BOT)
 
     override fun savedGifs(): Flow<List<GifItem>> =
-        holder.updates { savedAnimationsUpdates }
-            .map { }
-            .onStart { emit(Unit) }
+        holder.changes { it is UpdateSavedAnimations }
             .map {
                 client.getSavedAnimations()
                     .toResult()

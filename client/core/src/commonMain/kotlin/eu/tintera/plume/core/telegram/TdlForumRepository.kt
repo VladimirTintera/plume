@@ -1,5 +1,11 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.Update
+import dev.g000sha256.tdl.dto.UpdateChatReadInbox
+import dev.g000sha256.tdl.dto.UpdateForumTopic
+import dev.g000sha256.tdl.dto.UpdateForumTopicInfo
+import dev.g000sha256.tdl.dto.UpdateMessageSendSucceeded
+import dev.g000sha256.tdl.dto.UpdateNewMessage
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.toResult
 import dev.g000sha256.tdl.dto.Chat
@@ -26,7 +32,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.transform
 
 /**
  * Témata přes `getForumTopics` a `getForumTopic`.
@@ -198,25 +203,26 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
      * téma LIŠÍ. `getForumTopic` se ptá serveru a TDLib po odpovědi pošle `UpdateForumTopic`
      * i beze změny; seznam na něj téma čte znovu — a bez tohohle filtru se čtení a update
      * honily dokola (po otevření skupiny zhruba 40 s, stovky dotazů na server).
+     *
+     * Jedním proudem přes `holder.updatesFromSubscription`: první `null` říká, že odběr stojí.
      */
-    override fun topicChanges(chatId: Long): Flow<Int> = merge(
-        holder.updates { forumTopicUpdates }.filter { it.chatId == chatId }
-            .changedPerTopic { it.forumTopicId }
-            .map { it.forumTopicId },
-        holder.updates { forumTopicInfoUpdates }.filter { it.info.chatId == chatId }
-            .changedPerTopic { it.info.forumTopicId }
-            .map { it.info.forumTopicId },
-        holder.updates { newMessageUpdates }
-            .filter { it.message.chatId == chatId && it.message.schedulingState == null }
-            .mapNotNull { (it.message.topicId as? MessageTopicForum)?.forumTopicId },
-        // Vlastní zpráva dostane po potvrzení nové id; poslední zpráva tématu se tím mění taky.
-        holder.updates { messageSendSucceededUpdates }
-            .filter { it.message.chatId == chatId }
-            .mapNotNull { (it.message.topicId as? MessageTopicForum)?.forumTopicId },
-        holder.updates { chatReadInboxUpdates }
-            .filter { it.chatId == chatId }
-            .transform { estimatedTopics.value.forEach { if (it.chatId == chatId) emit(it.topicId) } },
-    )
+    override fun topicChanges(chatId: Long): Flow<Int?> = flow {
+        val lastTopic = HashMap<Int, UpdateForumTopic>()
+        val lastInfo = HashMap<Int, UpdateForumTopicInfo>()
+        holder.updatesFromSubscription { it.topicChangeIn(chatId) }.collect { update ->
+            when (update) {
+                null -> emit(null)
+                is UpdateForumTopic -> if (lastTopic.put(update.forumTopicId, update) != update) emit(update.forumTopicId)
+                is UpdateForumTopicInfo ->
+                    if (lastInfo.put(update.info.forumTopicId, update) != update) emit(update.info.forumTopicId)
+                is UpdateNewMessage -> (update.message.topicId as? MessageTopicForum)?.let { emit(it.forumTopicId) }
+                // Vlastní zpráva dostane po potvrzení nové id; poslední zpráva tématu se tím mění taky.
+                is UpdateMessageSendSucceeded -> (update.message.topicId as? MessageTopicForum)?.let { emit(it.forumTopicId) }
+                is UpdateChatReadInbox -> estimatedTopics.value.forEach { if (it.chatId == chatId) emit(it.topicId) }
+                else -> Unit
+            }
+        }
+    }
 
     /**
      * Témata stránky souběžně: nečtené téma si počet dočítá ([topicReadState]) a jedno po druhém
@@ -269,6 +275,16 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
         )
     }
 
+}
+
+/** Update, který může změnit téma chatu [chatId] (viz [TdlForumRepository.topicChanges]). */
+private fun Update.topicChangeIn(chatId: Long): Boolean = when (this) {
+    is UpdateForumTopic -> this.chatId == chatId
+    is UpdateForumTopicInfo -> info.chatId == chatId
+    is UpdateNewMessage -> message.chatId == chatId && message.schedulingState == null
+    is UpdateMessageSendSucceeded -> message.chatId == chatId
+    is UpdateChatReadInbox -> this.chatId == chatId
+    else -> false
 }
 
 /**

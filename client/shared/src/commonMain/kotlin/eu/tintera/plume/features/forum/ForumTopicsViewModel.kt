@@ -39,7 +39,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.transformLatest
 import org.jetbrains.compose.resources.StringResource
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -161,11 +160,10 @@ class ForumTopicsViewModel(
 
     init {
         viewModelScope.launch { conversations.chatInfo(chatId).onSuccess { info -> _state.update { it.copy(info = info) } } }
-        // Odběr stojí dřív než první stránka, aby se změna mezi nimi neztratila.
-        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            forums.topicChanges(chatId).collect { topicId -> refresh(topicId) }
+        // První stránka až na `null` — to odběr změn stojí a změna mezi nimi se neztratí.
+        viewModelScope.launch {
+            forums.topicChanges(chatId).collect { topicId -> if (topicId == null) loadMore() else refresh(topicId) }
         }
-        viewModelScope.launch { loadMore() }
         viewModelScope.launch { forums.rightsUpdates(chatId).collect { rights -> _state.update { it.copy(rights = rights) } } }
         // Hledá server; rozepsaný dotaz další znak zahodí, takže pomalá odpověď na „ko"
         // nepřepíše výsledky pro „kotlin" (stejně jako hledání chatů).

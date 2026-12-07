@@ -1,13 +1,12 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateSavedNotificationSounds
+import kotlinx.coroutines.flow.map
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.dto.InputFileLocal
 import dev.g000sha256.tdl.dto.OptionValueInteger
 import dev.g000sha256.tdl.toResult
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 import dev.g000sha256.tdl.dto.NotificationSound as TdlNotificationSound
@@ -20,12 +19,8 @@ class TdlNotificationSoundRepository(private val holder: TelegramClientHolder) :
      * Update se nepřekládá, jen spouští nové čtení — a podle dokumentace nemusí přijít, dokud se
      * na tóny nikdo nezeptal, proto odběr a hned čtení.
      */
-    override val tones: Flow<List<NotificationTone>> = channelFlow {
-        launch(start = CoroutineStart.UNDISPATCHED) {
-            holder.updates { savedNotificationSoundsUpdates }.collect { send(load()) }
-        }
-        send(load())
-    }
+    override val tones: Flow<List<NotificationTone>> =
+        holder.changes { it is UpdateSavedNotificationSounds }.map { load() }
 
     private suspend fun load(): List<NotificationTone> =
         holder.client.getSavedNotificationSounds().toResult()

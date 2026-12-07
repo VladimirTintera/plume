@@ -160,11 +160,9 @@ za ikonou seznamu v sheetu (`PinnedMessagesSheet`), s odepínáním.
 - **Na změnu se seznam ČTE ZNOVU**, neodvozuje se z updatu. `UpdateMessageIsPinned` nese jednu
   zprávu a „odepnout vše" jich pošle dávku; `conflate` z ní udělá jedno čtení. Totéž po smazání
   připnuté zprávy. Úprava připnuté zprávy se do pruhu propisuje z `editedMessages`.
-- **`onStart { emit(Unit) }` odběr PŘED první čtení NEPOSTAVÍ**, i když se to tu dřív tvrdilo.
-  `onStart` pošle `Unit` dolů a čtení v `map` doběhne celé dřív, než se `onStart` vrátí a flow
-  se teprve přihlásí k updatům. Změna během prvního čtení (jeden lokální dotaz) se tedy ztratí
-  a pruh ji ukáže až s další změnou. Týká se to všech míst s tímhle vzorem (`unreadMarks`,
-  `chatBar`, nastavení notifikací); přehled v „Akce nad chatem" v `seznam-chatu.md`.
+- **Odběr stojí PŘED prvním čtením díky `holder.changes`**: `pinnedMessageChanges` pošle první
+  signál, až je přihlášený, a na něj se čte poprvé. Dřív to tu tvrdilo `onStart { emit(Unit) }`
+  a neplatilo to — viz „Odběr před prvním čtením" v `seznam-chatu.md`.
 - **Pruh plave nad seznamem, není v `topBar`.** Seznam se odsazuje o jeho změřenou výšku (dole
   o padding `bottomBar`) — jinak by při odjezdu pruhu obsah na konci animace poskočil.
   O stejnou výšku se posouvá i plovoucí datum.

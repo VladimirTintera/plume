@@ -1,5 +1,9 @@
 package eu.tintera.plume.core.telegram
 
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.emitAll
+import dev.g000sha256.tdl.dto.UpdateChatNotificationSettings
+import dev.g000sha256.tdl.dto.UpdateScopeNotificationSettings
 import dev.g000sha256.tdl.dto.Chat
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
@@ -12,10 +16,7 @@ import dev.g000sha256.tdl.dto.OptionValueBoolean
 import dev.g000sha256.tdl.dto.ScopeNotificationSettings
 import dev.g000sha256.tdl.toResult
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.onStart
 import kotlin.time.Clock
 import kotlin.time.Duration
 
@@ -29,14 +30,12 @@ class TdlNotificationSettingsRepository(
     private val client: TdlClient get() = holder.client
 
     /**
-     * Update se nepřekládá, jen spouští nové čtení — a odběr stojí PŘED prvním čtením, aby se
-     * změna mezi nimi neztratila. Změna z jiného zařízení i vlastní zápis přijdou touž cestou.
+     * Update se nepřekládá, jen spouští nové čtení — a odběr stojí PŘED prvním čtením
+     * (`holder.changes`), aby se změna mezi nimi neztratila. Změna z jiného zařízení i vlastní
+     * zápis přijdou touž cestou.
      */
     override fun scopeSettings(scope: NotificationScope): Flow<ScopeSettings?> =
-        holder.updates { scopeNotificationSettingsUpdates }
-            .filter { it.scope.toDomain() == scope }
-            .map { }
-            .onStart { emit(Unit) }
+        holder.changes { it is UpdateScopeNotificationSettings && it.scope.toDomain() == scope }
             .map {
                 client.getScopeNotificationSettings(scope = scope.toTdl())
                     .toResult()
@@ -140,11 +139,7 @@ class TdlNotificationSettingsRepository(
      * s ním mění. Odběr stojí před prvním čtením, stejně jako u rozsahu samotného.
      */
     override fun chatSettings(chatId: Long): Flow<ChatNotificationPrefs?> =
-        merge(
-            holder.updates { chatNotificationSettingsUpdates }.filter { it.chatId == chatId }.map { },
-            holder.updates { scopeNotificationSettingsUpdates }.map { },
-        )
-            .onStart { emit(Unit) }
+        holder.changes { (it is UpdateChatNotificationSettings && it.chatId == chatId) || it is UpdateScopeNotificationSettings }
             .map { readChatSettings(chatId) }
 
     private suspend fun readChatSettings(chatId: Long): ChatNotificationPrefs? {
@@ -188,15 +183,16 @@ class TdlNotificationSettingsRepository(
      * Téma se mění se sebou, se skupinou i s výchozím nastavením skupin — každá z těch vrstev
      * může rozhodnout o volbě, kterou téma nemá vlastní ([notificationPrefs]).
      */
-    override fun topicSettings(chatId: Long, topicId: Int): Flow<ChatNotificationPrefs?> =
-        merge(
-            // Jen změna: `readTopicSettings` čte téma a to samo vyvolá update (viz [forumTopicChanges]).
-            holder.forumTopicChanges(chatId, topicId),
-            holder.updates { chatNotificationSettingsUpdates }.filter { it.chatId == chatId }.map { },
-            holder.updates { scopeNotificationSettingsUpdates }.map { },
+    override fun topicSettings(chatId: Long, topicId: Int): Flow<ChatNotificationPrefs?> = flow {
+        // Jen změna tématu: `readTopicSettings` čte téma a to samo vyvolá update (viz [forumTopicChanged]).
+        val topicChanged = forumTopicChanged(chatId, topicId)
+        emitAll(
+            holder.changes {
+                topicChanged(it) || (it is UpdateChatNotificationSettings && it.chatId == chatId) ||
+                    it is UpdateScopeNotificationSettings
+            }.map { readTopicSettings(chatId, topicId) },
         )
-            .onStart { emit(Unit) }
-            .map { readTopicSettings(chatId, topicId) }
+    }
 
     private suspend fun readTopicSettings(chatId: Long, topicId: Int): ChatNotificationPrefs? {
         val topic = client.getForumTopic(chatId = chatId, forumTopicId = topicId).toResult()

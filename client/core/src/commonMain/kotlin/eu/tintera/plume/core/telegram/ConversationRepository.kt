@@ -422,7 +422,7 @@ interface ConversationRepository :
      * Ohlásí, že se v chatu něco připnulo nebo odepnulo.
      *
      * Nenese novou připnutou zprávu, jen signál — odepnutí nejnovější znamená, že nejnovější je
-     * teď jiná, a tu zná jen TDLib. Volající si seznam znovu přečte přes [pinnedMessages].
+     * teď jiná, a tu zná jen TDLib. Čte se přes [pinnedMessages], poprvé na první signál (odběr stojí).
      */
     fun pinnedMessageChanges(chatId: Long): Flow<Unit>
 

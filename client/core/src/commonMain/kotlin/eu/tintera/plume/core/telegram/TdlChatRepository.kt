@@ -1,5 +1,10 @@
 package eu.tintera.plume.core.telegram
 
+import kotlinx.coroutines.flow.mapNotNull
+import dev.g000sha256.tdl.dto.UpdateSupergroupFullInfo
+import dev.g000sha256.tdl.dto.UpdateSupergroup
+import dev.g000sha256.tdl.dto.UpdateBasicGroup
+import dev.g000sha256.tdl.dto.UpdateChatVideoChat
 import dev.g000sha256.tdl.dto.InternalLinkTypeTonWalletTransfer
 import dev.g000sha256.tdl.dto.InternalLinkTypeTonConnect
 import dev.g000sha256.tdl.dto.InternalLinkTypeUnknownDeepLink
@@ -154,7 +159,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import dev.g000sha256.tdl.dto.GroupCall
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -796,20 +800,17 @@ class TdlChatRepository(
      */
     override fun groupMembers(chatId: Long): Flow<GroupMembers?> = flow {
         val counts: Flow<GroupMembers?> = when (val type = client.getChat(chatId).toResult().getOrNull()?.type) {
-            is ChatTypeSupergroup -> merge(
-                holder.updates { supergroupFullInfoUpdates }.filter { it.supergroupId == type.supergroupId }.map { },
-                holder.updates { supergroupUpdates }.filter { it.supergroup.id == type.supergroupId }.map { },
-            )
-                .onStart { emit(Unit) }
+            is ChatTypeSupergroup -> holder.changes {
+                (it is UpdateSupergroupFullInfo && it.supergroupId == type.supergroupId) ||
+                    (it is UpdateSupergroup && it.supergroup.id == type.supergroupId)
+            }
                 .map {
                     val count = client.getSupergroupFullInfo(supergroupId = type.supergroupId).toResult().getOrNull()?.memberCount
                         ?: client.getSupergroup(supergroupId = type.supergroupId).toResult().getOrNull()?.memberCount
                     count?.takeIf { it > 0 }?.let { GroupMembers(it, online = 0, isChannel = type.isChannel) }
                 }
-            is ChatTypeBasicGroup -> holder.updates { basicGroupUpdates }
-                .filter { it.basicGroup.id == type.basicGroupId }
-                .map { it.basicGroup.memberCount }
-                .onStart { client.getBasicGroup(basicGroupId = type.basicGroupId).toResult().getOrNull()?.let { emit(it.memberCount) } }
+            is ChatTypeBasicGroup -> holder.changes { it is UpdateBasicGroup && it.basicGroup.id == type.basicGroupId }
+                .mapNotNull { client.getBasicGroup(basicGroupId = type.basicGroupId).toResult().getOrNull()?.memberCount }
                 .map { count -> count.takeIf { it > 0 }?.let { GroupMembers(it, online = 0, isChannel = false) } }
             else -> return@flow
         }
@@ -1319,10 +1320,8 @@ class TdlChatRepository(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun videoChat(chatId: Long): Flow<VideoChatInfo?> =
-        holder.updates { chatVideoChatUpdates }
-            .filter { it.chatId == chatId }
-            .map { it.videoChat.groupCallId }
-            .onStart { emit(client.getChat(chatId = chatId).toResult().getOrNull()?.videoChat?.groupCallId ?: 0) }
+        holder.changes { it is UpdateChatVideoChat && it.chatId == chatId }
+            .map { client.getChat(chatId = chatId).toResult().getOrNull()?.videoChat?.groupCallId ?: 0 }
             .distinctUntilChanged()
             .flatMapLatest { callId -> if (callId == 0) flowOf(null) else groupCall(chatId, callId) }
             .distinctUntilChanged()

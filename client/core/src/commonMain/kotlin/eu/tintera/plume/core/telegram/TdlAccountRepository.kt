@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateUser
+import kotlinx.coroutines.flow.flow
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.dto.ResendCodeReasonUserRequest
 import dev.g000sha256.tdl.dto.PhoneNumberCodeTypeChange
@@ -14,10 +16,7 @@ import dev.g000sha256.tdl.dto.CheckChatUsernameResultUsernamePurchasable
 import dev.g000sha256.tdl.dto.OptionValueInteger
 import dev.g000sha256.tdl.dto.User
 import dev.g000sha256.tdl.toResult
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.launch
 
 /** Vlastní účet nad TDLib. */
 class TdlAccountRepository(
@@ -30,21 +29,23 @@ class TdlAccountRepository(
 
     /**
      * `UpdateUser` chodí pro každého uživatele, kterého TDLib zná, a nese ho celého — z něj se
-     * bere jen vlastní účet. Odběr stojí PŘED prvním čtením (`UNDISPATCHED`), aby se změna mezi
-     * nimi neztratila.
+     * bere jen vlastní účet. Odběr stojí PŘED prvním čtením (`holder.updatesFromSubscription`),
+     * aby se změna mezi nimi neztratila.
      */
-    override val account: Flow<AccountInfo?> = channelFlow {
+    override val account: Flow<AccountInfo?> = flow {
         var myId: Long? = null
-        launch(start = CoroutineStart.UNDISPATCHED) {
-            holder.updates { userUpdates }.collect { update ->
-                if (update.user.id == myId) send(update.user.toAccountInfo())
+        holder.updatesFromSubscription { it is UpdateUser }.collect { update ->
+            when {
+                update == null -> {
+                    val me = client.getMe().toResult()
+                        .onFailure { logger.w(it) { "Účet se nepodařilo přečíst." } }
+                        .getOrNull()
+                    myId = me?.id
+                    emit(me?.toAccountInfo())
+                }
+                (update as UpdateUser).user.id == myId -> emit(update.user.toAccountInfo())
             }
         }
-        val me = client.getMe().toResult()
-            .onFailure { logger.w(it) { "Účet se nepodařilo přečíst." } }
-            .getOrNull()
-        myId = me?.id
-        send(me?.toAccountInfo())
     }
 
     override suspend fun editableProfile(): Result<EditableProfile> {

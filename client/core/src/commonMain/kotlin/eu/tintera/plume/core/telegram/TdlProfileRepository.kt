@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.UpdateChatWelcomeMessages
+import kotlinx.coroutines.flow.transform
 import dev.g000sha256.tdl.dto.StoryContentPhoto
 import dev.g000sha256.tdl.dto.StoryContentVideo
 import co.touchlab.kermit.Logger
@@ -21,9 +23,6 @@ import dev.g000sha256.tdl.dto.ChatAvailableReactions
 import dev.g000sha256.tdl.dto.ChatMemberStatusMember
 import dev.g000sha256.tdl.dto.ChatMemberStatusRestricted
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.filter
@@ -987,26 +986,24 @@ class TdlProfileRepository(
         emitAll(sources.merge())
     }
 
-    override fun welcomeMessages(chatId: Long): Flow<List<WelcomeMessage>> = channelFlow {
-        // Seznam přichází updatem: odběr musí běžet dřív, než se o načtení řekne, jinak by první
-        // dávka odešla do prázdna (`onStart` by čekal na odpověď a sběr by ještě nezačal).
-        launch(start = CoroutineStart.UNDISPATCHED) {
-            holder.updates { chatWelcomeMessagesUpdates }
-                .filter { it.chatId == chatId }
-                .collect { update ->
-                    send(
-                        update.messages.filterNotNull().map { message ->
-                            WelcomeMessage(
-                                id = message.id,
-                                text = message.content.quotableText()?.text.orEmpty(),
-                                description = message.content.previewTextOrNull(isOutgoing = true, isChannelPost = false),
-                            )
-                        },
+    override fun welcomeMessages(chatId: Long): Flow<List<WelcomeMessage>> =
+        // Seznam přichází updatem: o načtení se smí říct až ve chvíli, kdy odběr stojí (`null`),
+        // jinak by první dávka odešla do prázdna.
+        holder.updatesFromSubscription { it is UpdateChatWelcomeMessages && it.chatId == chatId }.transform { update ->
+            if (update !is UpdateChatWelcomeMessages) {
+                client.loadChatWelcomeMessages(chatId = chatId).toResult().getOrThrow()
+                return@transform
+            }
+            emit(
+                update.messages.filterNotNull().map { message ->
+                    WelcomeMessage(
+                        id = message.id,
+                        text = message.content.quotableText()?.text.orEmpty(),
+                        description = message.content.previewTextOrNull(isOutgoing = true, isChannelPost = false),
                     )
-                }
+                },
+            )
         }
-        client.loadChatWelcomeMessages(chatId = chatId).toResult().onFailure { close(it) }
-    }
 
     override suspend fun addWelcomeMessage(chatId: Long, text: String): Result<Unit> =
         client.addChatWelcomeMessage(

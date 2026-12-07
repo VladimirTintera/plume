@@ -17,6 +17,12 @@ import dev.g000sha256.tdl.dto.CheckStickerSetNameResultOk
 import dev.g000sha256.tdl.dto.StickerFullTypeCustomEmoji
 import dev.g000sha256.tdl.dto.StickerFullTypeRegular
 import dev.g000sha256.tdl.dto.StickerSet
+import dev.g000sha256.tdl.dto.Update
+import dev.g000sha256.tdl.dto.UpdateFavoriteStickers
+import dev.g000sha256.tdl.dto.UpdateInstalledStickerSets
+import dev.g000sha256.tdl.dto.UpdateRecentStickers
+import dev.g000sha256.tdl.dto.UpdateStickerSet
+import dev.g000sha256.tdl.dto.UpdateTrendingStickerSets
 import dev.g000sha256.tdl.dto.StickerType
 import dev.g000sha256.tdl.dto.StickerTypeCustomEmoji
 import dev.g000sha256.tdl.dto.StickerTypeRegular
@@ -26,14 +32,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.onStart
 
 /**
  * [StickerRepository] nad TDLib.
  *
  * Každý seznam se na update **čte znovu**, neodvozuje se z něj: updaty nesou jen id (sad, souborů),
- * ne samolepky samotné. Odběr stojí před prvním čtením (`onStart`), aby se mezi nimi nic neztratilo.
+ * ne samolepky samotné. Odběr stojí před prvním čtením (`holder.changes`), aby se mezi nimi nic neztratilo.
  * Klient se nikde nezachytává — po odhlášení je jiný, viz `TelegramClientHolder`.
  */
 /**
@@ -63,15 +67,12 @@ class TdlStickerRepository(
     private val client: TdlClient get() = holder.client
 
     override fun installedSets(kind: StickerSetKind): Flow<List<StickerSetSummary>> =
-        merge(
-            holder.updates { installedStickerSetsUpdates }
-                // Každý druh má vlastní seznam (masky, samolepky, emoji); bere se jen ten jeden.
-                .filter { it.stickerType.kind() == kind }
-                .map { },
-            // Přejmenovaná nainstalovaná sada nebo nová obálka; seznam nainstalovaných se tím nemění.
-            installedSetChanges { it.stickerType.kind() == kind },
-        )
-            .onStart { emit(Unit) }
+        holder.changes {
+            // Každý druh má vlastní seznam (masky, samolepky, emoji); bere se jen ten jeden.
+            (it is UpdateInstalledStickerSets && it.stickerType.kind() == kind) ||
+                // Přejmenovaná nainstalovaná sada nebo nová obálka; seznam nainstalovaných se tím nemění.
+                it.isInstalledSetChange { set -> set.stickerType.kind() == kind }
+        }
             .map {
                 client.getInstalledStickerSets(stickerType = kind.toTdl())
                     .toResult()
@@ -85,11 +86,8 @@ class TdlStickerRepository(
             }
 
     override fun recentStickers(): Flow<List<StickerItem>> =
-        holder.updates { recentStickersUpdates }
-            // „Připojené" jsou samolepky přidané k fotkám, ne odeslané samostatně.
-            .filter { !it.isAttached }
-            .map { }
-            .onStart { emit(Unit) }
+        // „Připojené" jsou samolepky přidané k fotkám, ne odeslané samostatně.
+        holder.changes { it is UpdateRecentStickers && !it.isAttached }
             .map {
                 client.getRecentStickers(isAttached = false)
                     .toResult()
@@ -101,9 +99,7 @@ class TdlStickerRepository(
             }
 
     override fun favoriteStickers(): Flow<List<StickerItem>> =
-        holder.updates { favoriteStickersUpdates }
-            .map { }
-            .onStart { emit(Unit) }
+        holder.changes { it is UpdateFavoriteStickers }
             .map {
                 client.getFavoriteStickers()
                     .toResult()
@@ -115,14 +111,13 @@ class TdlStickerRepository(
             }
 
     override fun stickerSetDetail(setId: Long): Flow<StickerSetDetail?> =
-        merge(
+        holder.changes {
             // Přidání i odebrání sady mění seznam nainstalovaných, ne sadu samu.
             // Bez filtru druhu: detail ukazuje i sady vlastních emoji.
-            holder.updates { installedStickerSetsUpdates }.map { },
-            // Změna obsahu nebo názvu sady (autor přidal samolepku) — `UpdateStickerSet`.
-            holder.updates { stickerSetUpdates }.filter { it.stickerSet.id == setId }.map { },
-        )
-            .onStart { emit(Unit) }
+            it is UpdateInstalledStickerSets ||
+                // Změna obsahu nebo názvu sady (autor přidal samolepku) — `UpdateStickerSet`.
+                (it is UpdateStickerSet && it.stickerSet.id == setId)
+        }
             .map {
                 client.getStickerSet(setId = setId)
                     .toResult()
@@ -158,18 +153,15 @@ class TdlStickerRepository(
      * Změna nainstalované sady daného druhu (`UpdateStickerSet`). Chodí i u sad, které uživatel
      * nemá (otevřený detail, právě odebraná) — ty seznam nainstalovaných nemění.
      */
-    private fun installedSetChanges(kind: (StickerSet) -> Boolean): Flow<Unit> =
-        holder.updates { stickerSetUpdates }
-            .filter { it.stickerSet.isInstalled && !it.stickerSet.isArchived && kind(it.stickerSet) }
-            .map { }
+    private fun Update.isInstalledSetChange(kind: (StickerSet) -> Boolean): Boolean =
+        this is UpdateStickerSet && stickerSet.isInstalled && !stickerSet.isArchived && kind(stickerSet)
 
     override fun trendingSets(): Flow<List<StickerSetSample>> =
-        merge(
-            holder.updates { trendingStickerSetsUpdates }.filter { it.stickerType is StickerTypeRegular }.map { },
-            // Přidání sady z trendů mění jen seznam nainstalovaných; trendy samy update nepošlou.
-            holder.updates { installedStickerSetsUpdates }.filter { it.stickerType is StickerTypeRegular }.map { },
-        )
-            .onStart { emit(Unit) }
+        holder.changes {
+            (it is UpdateTrendingStickerSets && it.stickerType is StickerTypeRegular) ||
+                // Přidání sady z trendů mění jen seznam nainstalovaných; trendy samy update nepošlou.
+                (it is UpdateInstalledStickerSets && it.stickerType is StickerTypeRegular)
+        }
             .map {
                 client.getTrendingStickerSets(stickerType = StickerTypeRegular(), offset = 0, limit = TRENDING_LIMIT)
                     .toResult()
@@ -281,13 +273,10 @@ class TdlStickerRepository(
     }
 
     override fun customEmojiSets(): Flow<List<CustomEmojiSet>> =
-        merge(
-            holder.updates { installedStickerSetsUpdates }
-                .filter { it.stickerType is StickerTypeCustomEmoji }
-                .map { },
-            installedSetChanges { it.stickerType is StickerTypeCustomEmoji },
-        )
-            .onStart { emit(Unit) }
+        holder.changes {
+            (it is UpdateInstalledStickerSets && it.stickerType is StickerTypeCustomEmoji) ||
+                it.isInstalledSetChange { set -> set.stickerType is StickerTypeCustomEmoji }
+        }
             .map {
                 client.getInstalledStickerSets(stickerType = StickerTypeCustomEmoji())
                     .toResult()
@@ -343,11 +332,10 @@ class TdlStickerRepository(
             .distinctBy { it.id }
 
     override fun trendingCustomEmojiSets(): Flow<List<CustomEmojiSetSample>> =
-        merge(
-            holder.updates { trendingStickerSetsUpdates }.filter { it.stickerType is StickerTypeCustomEmoji }.map { },
-            holder.updates { installedStickerSetsUpdates }.filter { it.stickerType is StickerTypeCustomEmoji }.map { },
-        )
-            .onStart { emit(Unit) }
+        holder.changes {
+            (it is UpdateTrendingStickerSets && it.stickerType is StickerTypeCustomEmoji) ||
+                (it is UpdateInstalledStickerSets && it.stickerType is StickerTypeCustomEmoji)
+        }
             .map {
                 client.getTrendingStickerSets(stickerType = StickerTypeCustomEmoji(), offset = 0, limit = TRENDING_LIMIT)
                     .toResult()
