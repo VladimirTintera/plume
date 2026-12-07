@@ -659,17 +659,26 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
   `MessageArrival.kt`). Jen jednou a jen když přišla po otevření konverzace (`claimArrival`
   s tolerancí pár sekund na hodiny serveru) — položka se při scrollu skládá znovu a pružit
   nemá co. Let ze vstupního pole se nepřebíjí.
-  - **A dojede na místo spolu se sousedy**: vyjede zpod pole o svou výšku (s `MESSAGE_SPACING`)
-    toutéž pružinou, jakou `animateItem` posouvá starší zprávy nahoru (výchozí `placementSpec`,
-    MediumLow bez přeskoku — proto NE z `MotionScheme`). Dokud stála na místě a jen se prolínala,
-    projížděla přes ni starší zpráva a předěl dne a přes průhlednou novou zprávu prosvítaly;
-    u příchozí karty s náhledem odkazu to byla na nahrávce dvojexpozice přes celou kartu.
-    Posun je jen ve vrstvě (`translationY`), rozvržení ani hlášení přečtení nemění. Cíl letu
-    se neposouvá (pohnul by cílem sdíleného prvku), drží ho nad sousedy `raisedOnArrival`.
-  - Ověřeno zpomalenou nahrávkou na emulátoru (zprávy od Notifikátora): krátká zpráva i karta
-    s velkým obrázkem vyjedou se sousedem bez překryvu. Jednou z několika pokusů se karta
-    objevila naráz bez jakékoli animace a seznam poskočil — nejspíš náhled dorazil až dodatečně
-    (změna obsahu, ne nová zpráva); neověřené. **Čip reakce při změně počtu povyskočí**, ne při prvním složení.
+  - **A dojede na místo spolu se sousedy — i když naroste** (`followNeighbours` v
+    `MessageArrival.kt`). Seznam zprávu rozvrhne v nové výšce hned, kdežto starší zprávy nad ní
+    se posouvají o přírůstek pružinou `animateItem`. Dokud zpráva stála, projížděly jejím horním
+    okrajem: příchozí zpráva se prolínala a přes ni prosvítala předchozí (u karty s náhledem
+    odkazu dvojexpozice přes celou kartu), a když **náhled odkazu dorazil od serveru až
+    dodatečně**, zpráva skočila z bubliny na kartu a dojíždějící předchozí zpráva přes ni přejela
+    — přes ještě průhlednou plochu nenačteného obrázku i prosvítala. Teď se obsah při narůstání
+    jen při kreslení odsune dolů o přírůstek, ořízne na horní hraně a jede nahoru toutéž pružinou
+    jako sousedé (výchozí `placementSpec`, MediumLow bez přeskoku — proto NE z `MotionScheme`):
+    horní okraj drží zákryt se sousedem a nový kus se odkryje zespodu. Příchod je narůstání
+    z nuly (s `MESSAGE_SPACING`). Přírůstek se přičte hned ve snímku změny (`onSizeChanged`,
+    stav čte jen kreslení), animace naváže od dalšího — stejně jako `animateItem` u sousedů.
+    Rozvržení se nemění: hlášení přečtení, sdílený prvek letu ani dotyk o posunu neví. Změna
+    šířky (otočení, Fold) se nesleduje, tam se mění všechno naráz. Cíl letu se při příchodu
+    neposouvá (pohnul by cílem sdíleného prvku), drží ho nad sousedy `raisedOnArrival`.
+  - **Dodatečný náhled jde vyvolat odkazem, který server nemá v mezipaměti** (náhodný parametr
+    v adrese, `?plume=<náhodné číslo>`): zpráva přijde jako bublina a náhled dorazí jako změna
+    obsahu o chvíli později.
+  - Ověřeno zpomalenou nahrávkou na emulátoru (zprávy od Notifikátora): krátká zpráva, karta
+    s velkým obrázkem i zpráva s dodatečným náhledem dojedou se sousedem bez překryvu.
 - **Odesílaná zpráva je průhlednější** (0,65) a po potvrzení se usadí. Klíč položky se potvrzením
   nemění, takže přechod dobíhá na téže bublině.
   - **Ale až když odesílání trvá přes vteřinu, a nikdy během letu z pole** (`sendingAlpha`

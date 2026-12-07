@@ -17,39 +17,39 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineScope
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.Stable
 import kotlinx.coroutines.launch
 
 /**
  * Pružný příchod nové zprávy: naskočí z menšího měřítka od strany odesílatele, s jemným
- * přeskokem (spatial spec), a **dojede na své místo spolu se sousedy**. Jen u zpráv, které
- * přišly, když byla konverzace otevřená, a jen jednou — položka se při scrollu skládá znovu
- * a pružit by nemělo co. Zpráva s letem ze vstupního pole má vlastní animaci, ta se nepřebíjí.
- *
- * **Dojezd se sousedy.** Nová zpráva stojí v seznamu hned na svém místě, kdežto starší zprávy
- * nad ní se posouvají nahoru o její výšku pružinou `animateItem`. Dokud stála a jen se prolínala,
- * projížděla přes ni starší zpráva (a předěl dne) a přes průhlednou novou zprávu prosvítala —
- * u vysoké karty s náhledem odkazu jako dvojexpozice. Teď vyjede zpod pole o tutéž vzdálenost
- * ([MESSAGE_SPACING] navíc) toutéž pružinou ([NeighbourPlacement]), takže se se sousedem nepotká.
- * Pružina NENÍ z `MotionScheme`: musí přesně kopírovat výchozí `placementSpec` `animateItem`.
+ * přeskokem (spatial spec), a **dojede na své místo spolu se sousedy** ([followNeighbours]).
+ * Naskočení jen u zpráv, které přišly, když byla konverzace otevřená, a jen jednou — položka se
+ * při scrollu skládá znovu a pružit by nemělo co. Zpráva s letem ze vstupního pole má vlastní
+ * animaci, ta se nepřebíjí.
  */
 @Composable
 internal fun Modifier.arrival(frame: MessageFrameData, scope: ConversationItemScope): Modifier {
     val start = remember(frame.key) {
         if (frame.flight == null && scope.motion.claimArrival(frame.key, frame.message.timestamp)) ARRIVAL_SCALE else 1f
     }
-    val raised = raisedOnArrival(frame.key, arriving = frame.flight != null || start != 1f)
-    if (start == 1f) return raised
+    val follow = raisedOnArrival(frame.key, arriving = frame.flight != null || start != 1f)
+        .followNeighbours(frame.key, fromZero = start != 1f)
+    if (start == 1f) return follow
     val scale = remember(frame.key) { Animatable(start) }
-    // Kolik z výšky zprávy (s mezerou) ještě zbývá dojet: 1 = celá pod svým místem.
-    val rise = remember(frame.key) { Animatable(1f) }
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    LaunchedEffect(frame.key) {
-        launch { rise.animateTo(0f, NeighbourPlacement) }
-        scale.animateTo(1f, spec)
-    }
+    LaunchedEffect(frame.key) { scale.animateTo(1f, spec) }
     val outgoing = frame.message.isOutgoing
-    return raised.graphicsLayer {
-        translationY = (size.height + MESSAGE_SPACING.toPx()) * rise.value
+    return follow.graphicsLayer {
         scaleX = scale.value
         scaleY = scale.value
         transformOrigin = TransformOrigin(if (outgoing) 1f else 0f, 1f)
@@ -57,10 +57,76 @@ internal fun Modifier.arrival(frame: MessageFrameData, scope: ConversationItemSc
 }
 
 /**
- * Výchozí `placementSpec` `animateItem` (stiffness MediumLow, bez přeskoku) — po něm se
- * posouvají sousedé nové zprávy. Práh viditelnosti malý: jde o podíl výšky, ne o pixely.
+ * Zpráva, která NAROSTLA nebo právě přišla, dojíždí na místo spolu se sousedy nad sebou.
+ *
+ * Seznam ji rozvrhne v nové výšce hned, kdežto starší zprávy nad ní se posouvají nahoru o přírůstek
+ * pružinou `animateItem`. Dokud zpráva stála, projížděly jejím horním okrajem: příchozí zpráva
+ * se prolínala a přes ni prosvítala předchozí (u karty s náhledem odkazu dvojexpozice přes celou
+ * kartu), a zpráva, které náhled odkazu dorazil od serveru až dodatečně, skočila z bubliny na
+ * kartu a dojíždějící předchozí zpráva přes ni na chvíli přejela — přes ještě průhlednou plochu
+ * nenačteného obrázku i prosvítala.
+ *
+ * Teď se obsah při narůstání **jen při kreslení** odsune dolů o přírůstek a ořízne na horní hraně
+ * ([NeighbourFollow.shift]), a ta pak jede nahoru toutéž pružinou jako sousedé
+ * ([NeighbourPlacement]): horní okraj zprávy drží zákryt se sousedem a nový kus se odkryje
+ * zespodu. Příchod je narůstání z nuly ([fromZero]; výška s [MESSAGE_SPACING], o tolik se posunou
+ * sousedé). Rozvržení se nemění — hlášení přečtení, sdílený prvek letu ani dotyk o posunu neví.
+ *
+ * Narůstání při jiné šířce (otočení, rozložení Foldu) se nesleduje: tam se mění všechno naráz.
  */
-private val NeighbourPlacement = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.001f)
+@Composable
+private fun Modifier.followNeighbours(key: Any, fromZero: Boolean): Modifier {
+    val follow = remember(key) { NeighbourFollow(fromZero) }
+    val coroutineScope = rememberCoroutineScope()
+    val spacing = with(LocalDensity.current) { MESSAGE_SPACING.roundToPx() }
+    return onSizeChanged { follow.measured(it, spacing, coroutineScope) }
+        .drawWithContent {
+            val shift = follow.shift
+            if (shift <= 0f) {
+                drawContent()
+            } else {
+                // Do stran se neořezává: čas odkrytý tahem leží vedle zprávy.
+                clipRect(left = -size.width, top = shift, right = size.width * 2, bottom = size.height) {
+                    translate(top = shift) { this@drawWithContent.drawContent() }
+                }
+            }
+        }
+}
+
+/** Kolik pixelů obsahu ještě zbývá dojet ([shift]); píše [measured] ve snímku, kdy zpráva narostla. */
+@Stable
+private class NeighbourFollow(private val fromZero: Boolean) {
+    var shift by mutableFloatStateOf(0f)
+        private set
+    private var width = -1
+    private var height = -1
+    private var job: Job? = null
+
+    fun measured(size: IntSize, spacing: Int, scope: CoroutineScope) {
+        val grown = when {
+            width < 0 -> if (fromZero) size.height + spacing else 0
+            size.width == width -> size.height - height
+            else -> 0
+        }
+        width = size.width
+        height = size.height
+        if (grown <= 0) return
+        // Jako `animateItem` u sousedů: k rozjeté animaci se přírůstek přičte a jede se znovu
+        // k nule. Přičítá se hned (ve stejném snímku, kdy sousedé dostanou nový posun), animace
+        // naváže od dalšího.
+        shift += grown
+        job?.cancel()
+        job = scope.launch {
+            animate(shift, 0f, animationSpec = NeighbourPlacement) { value, _ -> shift = value }
+        }
+    }
+}
+
+/**
+ * Výchozí `placementSpec` `animateItem` (stiffness MediumLow, bez přeskoku) — po něm se
+ * posouvají sousedé. NENÍ z `MotionScheme`: musí ho přesně kopírovat. Práh v pixelech.
+ */
+private val NeighbourPlacement = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 0.5f)
 
 /** Z jakého měřítka nová zpráva naskočí. */
 private const val ARRIVAL_SCALE = 0.85f
