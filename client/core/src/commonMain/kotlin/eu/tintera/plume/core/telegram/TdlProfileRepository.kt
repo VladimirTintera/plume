@@ -954,36 +954,15 @@ class TdlProfileRepository(
      * [memberUpdates], tady by bylo podruhé.
      */
     override fun profileUpdates(chatId: Long): Flow<Unit> = flow {
-        val chat = client.getChat(chatId = chatId).toResult().getOrNull() ?: return@flow
+        // Bez chatu aspoň první signál: na něj se profil čte poprvé (a ohlásí chybu).
+        val chat = client.getChat(chatId = chatId).toResult().getOrNull() ?: return@flow emit(Unit)
         val type = chat.type
         val userId = when (type) {
             is ChatTypePrivate -> type.userId
             is ChatTypeSecret -> type.userId
             else -> null
         }
-        val sources = buildList {
-            add(holder.updates { chatTitleUpdates }.filter { it.chatId == chatId }.map { })
-            add(holder.updates { chatPhotoUpdates }.filter { it.chatId == chatId }.map { })
-            add(holder.updates { chatEmojiStatusUpdates }.filter { it.chatId == chatId }.map { })
-            add(holder.updates { chatMessageAutoDeleteTimeUpdates }.filter { it.chatId == chatId }.map { })
-            if (userId != null) {
-                add(holder.updates { userUpdates }.filter { it.user.id == userId }.map { })
-                add(holder.updates { userFullInfoUpdates }.filter { it.userId == userId }.map { })
-                // Zablokování, i z jiného zařízení. `UserFullInfo.blockList` se tím změní, ale
-                // jestli TDLib pošle i `updateUserFullInfo`, dokumentace neslibuje.
-                add(holder.updates { chatBlockListUpdates }.filter { it.chatId == userId || it.chatId == chatId }.map { })
-            }
-            if (type is ChatTypeSecret) {
-                add(holder.updates { secretChatUpdates }.filter { it.secretChat.id == type.secretChatId }.map { })
-            }
-            if (type is ChatTypeBasicGroup) {
-                add(holder.updates { basicGroupUpdates }.filter { it.basicGroup.id == type.basicGroupId }.map { })
-            }
-            if (type is ChatTypeSupergroup) {
-                add(holder.updates { supergroupUpdates }.filter { it.supergroup.id == type.supergroupId }.map { })
-            }
-        }
-        emitAll(sources.merge())
+        emitAll(holder.changes { it.changesProfile(chatId, type, userId) })
     }
 
     override fun welcomeMessages(chatId: Long): Flow<List<WelcomeMessage>> =

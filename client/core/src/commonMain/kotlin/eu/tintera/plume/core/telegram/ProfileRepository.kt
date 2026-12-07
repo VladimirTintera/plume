@@ -196,6 +196,8 @@ interface ProfileRepository :
      * uživatelské jméno, telefon a bio člověka, blokování, veřejný odkaz a počet členů skupiny,
      * stav tajného chatu. Profil se na to čte znovu, celý — stejná úvaha jako u [memberUpdates]:
      * co se změnilo, ví celý objekt od TDLib, ne jednotlivý update. Čtení je lokální.
+     * **První signál přijde, jakmile odběr stojí** — na něj se profil čte poprvé, ať se změna
+     * mezi prvním čtením a odběrem neztratí.
      */
     fun profileUpdates(chatId: Long): Flow<Unit>
 

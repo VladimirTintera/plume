@@ -73,8 +73,8 @@ class ChatActionsViewModel(
 
     init {
         viewModelScope.launch {
-            refreshProfile()
-            // Přejmenování, kontakt, blokování i odjinud: nabídka musí říkat, co platí teď.
+            // Přejmenování, kontakt, blokování i odjinud: nabídka musí říkat, co platí teď. Poprvé
+            // se čte na první signál — odběr už stojí a změna během čtení se neztratí.
             profiles.profileUpdates(chatId).conflate().collect { refreshProfile() }
         }
     }

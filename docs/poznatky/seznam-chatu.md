@@ -1235,8 +1235,9 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
     počty omezených až po úvodním čtení (`initialLoad.join()`) — dřív se dřívější odpověď
     zahodila (ještě nebyl `original`) a úvodní čtení pak zapsalo starší počty. Koncepty témat
     (`TopicDrafts.scan`) přepíšou jen témata, kterých se update mezitím nedotkl (`touched`).
-  - **Zbývá, vědomě (vzácné):** `profileUpdates` a nabídka nad chatem (`ChatActionsViewModel`)
-    se k updatům přihlásí až po prvním čtení; oprava chce přestavět úvodní načtení profilu.
+  - Profil chatu a nabídka nad chatem čtou profil poprvé až na první signál `profileUpdates`
+    (`holder.changes`, predikát `changesProfile`): profil dělá úvodní načtení (`loadProfile`)
+    v témže odběru, takže se další obnovy řadí za něj.
 - **Odběr před prvním čtením: `holder.changes` / `holder.updatesFromSubscription`**
   (`UpdateSignals.kt`, test `UpdateSignalsTest`), nikdy `onStart { emit(Unit) }` nad
   `holder.updates`. `onStart` pošle `Unit` dolů a čtení v `map` doběhne celé dřív, než se
