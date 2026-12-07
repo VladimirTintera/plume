@@ -2,7 +2,6 @@ package eu.tintera.plume.core.telegram
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.datetime.TimeZone
 
 /**
  * Přístup k obsahu jedné konverzace.
@@ -14,18 +13,25 @@ import kotlinx.datetime.TimeZone
  * Protějšek je [ChatRepository], který je naopak stavový: seznam chatů je jeden pro celou
  * aplikaci a musí žít i když na něj nikdo nekouká.
  *
- * **Ucelené skupiny metod jsou vlastní rozhraní** ([PollActions], [ModerationActions],
- * [SponsoredContentActions], [ChatImportActions], [BotActions]) a `TdlConversationRepository`
- * je deleguje přes `by` na samostatné třídy. Volající to nepozná, dědí je tohle rozhraní.
- * Patří tam skupina, která nepotřebuje stav konverzace (téma, keš odesílatelů, převod zprávy
- * přes `toChatMessage`); co ho potřebuje, zůstává tady.
+ * **Ucelené skupiny metod jsou vlastní rozhraní** a volající to nepozná, dědí je tohle rozhraní.
+ * Skupiny bez stavu konverzace (téma, keš odesílatelů, převod zprávy přes `toChatMessage`)
+ * `TdlConversationRepository` deleguje přes `by` na samostatné třídy ([PollActions],
+ * [ModerationActions], [SponsoredContentActions], [ChatImportActions], [BotActions]); ostatní
+ * ([ReactionActions], [PinActions], [ChatMediaQueries], [MessageSendingActions],
+ * [ContentInteractions], [InputSuggestions]) jsou jen rozdělená deklarace a implementuje je sám.
  */
 interface ConversationRepository :
     PollActions,
     ModerationActions,
     SponsoredContentActions,
     ChatImportActions,
-    BotActions {
+    BotActions,
+    ReactionActions,
+    PinActions,
+    ChatMediaQueries,
+    MessageSendingActions,
+    ContentInteractions,
+    InputSuggestions {
 
     /**
      * První zpráva od okamžiku [epochSeconds] (začátek vybraného dne) — cíl skoku na datum.
@@ -160,33 +166,6 @@ interface ConversationRepository :
     suspend fun showOriginalContent(chatId: Long, messageId: Long): Result<Unit> =
         Result.failure(UnsupportedOperationException())
 
-    /**
-     * Text z tlačítka vlastní klávesnice jako zpráva. **Rozepsaný koncept nemaže** — na rozdíl od
-     * [send] (`clearDraft`): ťuknutí na tlačítko není odeslání toho, co je v poli.
-     */
-    suspend fun sendKeyboardText(chatId: Long, text: String, replyToMessageId: Long?): Result<ChatMessage>
-
-    /**
-     * Odešle anketu nebo kvíz. V kanálu je anketa vždycky anonymní — neanonymní server do
-     * kanálu nepustí.
-     */
-    suspend fun sendPoll(
-        chatId: Long,
-        poll: PollDraft,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-        options: SendOptions = SendOptions(),
-    ): Result<ChatMessage>
-
-    /** Odešle seznam úkolů. Jen s Premium a ne do kanálu ani tajného chatu (viz [ContentAccess.checklists]). */
-    suspend fun sendChecklist(
-        chatId: Long,
-        checklist: ChecklistDraft,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-        options: SendOptions = SendOptions(),
-    ): Result<ChatMessage>
-
     /** Kdo hlasoval pro odpověď s [answerIndex] (v původním pořadí). */
     suspend fun pollVoters(chatId: Long, messageId: Long, answerIndex: Int, offset: Int): Result<PollVotersPage>
 
@@ -198,133 +177,6 @@ interface ConversationRepository :
      * se napřed zeptat. Chyba = tlačítko se bere jako obyčejný odkaz (tak to chce TDLib).
      */
     suspend fun loginUrlInfo(chatId: Long, messageId: Long, buttonId: Long): Result<LoginUrlPrompt>
-
-    /**
-     * Id zpráv, jejichž obsah někdo otevřel — u hlasovky „poslechnuto". Chodí i pro naše
-     * odchozí, když si je pustí protějšek.
-     */
-    fun contentOpenedUpdates(chatId: Long): Flow<Long>
-
-    /** Nahlásí, že uživatel obsah zprávy otevřel (pustil hlasovku). */
-    suspend fun openContent(chatId: Long, messageId: Long): Result<Unit>
-
-    /**
-     * Ťuknutí na animované emoji (`clickAnimatedEmojiMessage`). V soukromém chatu ho TDLib pošle
-     * protějšku, který uvidí tentýž efekt ([emojiInteractions]), a vrátí velkou animaci, která se
-     * přehraje kolem emoji: `fileId` `.tgs`, nebo `null`, když emoji vlastní efekt nemá (404)
-     * a stačí odezva emoji samotného.
-     */
-    suspend fun clickAnimatedEmoji(chatId: Long, messageId: Long): Result<Int?>
-
-    /**
-     * Protějšek ťukl na animované emoji (`updateAnimatedEmojiMessageClicked`). Přehrát se má, jen
-     * když je zpráva vidět, a pak to nahlásit [sendWatchingAnimation].
-     */
-    fun emojiInteractions(chatId: Long): Flow<EmojiInteraction>
-
-    /** Protějšek uvidí „sleduje animaci" (`chatActionWatchingAnimations`) — jeho efekt jsme viděli. */
-    suspend fun sendWatchingAnimation(chatId: Long, emoji: String): Result<Unit>
-
-    /**
-     * Požádá server o přepis hlasovky nebo kolečka. Výsledek nevrací — přijde úpravou obsahu
-     * zprávy ([editedMessages]): napřed [SpeechTranscript.Pending], pak text nebo chyba.
-     * Selhání tady znamená, že server přepis vůbec nepřijal (Premium, zpráva to neumí).
-     */
-    suspend fun recognizeSpeech(chatId: Long, messageId: Long): Result<Unit>
-
-    /**
-     * Přepíše zvukový soubor [path], který zpráva ještě není (`recognizeSpeechInFile`, TDLib
-     * 1.8.70) — náhled vlastní hlasovky před odesláním. Soubor musí být Ogg/Opus do
-     * [SPEECH_FILE_MAX_BYTES]; Premium a zkušební přepisy platí jako u [recognizeSpeech].
-     * Rozpracovaný text chodí do [onPartial], hotový vrátí volání. Ne v tajném chatu.
-     */
-    suspend fun recognizeSpeechInFile(path: String, onPartial: (String) -> Unit = {}): Result<String> =
-        Result.failure(UnsupportedOperationException())
-
-    /**
-     * Nejpravděpodobnější jazyky řeči v hlasovkách chatu [chatId] (`getSpeechRecognitionLanguages`,
-     * TDLib 1.8.70): 1–3 IETF tagy („cs-CZ"), od nejpravděpodobnějšího. Pro přepis v telefonu,
-     * který jinak předpokládá jazyk aplikace.
-     */
-    suspend fun speechLanguages(chatId: Long): Result<List<String>> = Result.failure(UnsupportedOperationException())
-
-    /** Reakce a počty příspěvku, které se u zprávy změnily. Klíč je `messageId`. */
-    fun interactionUpdates(chatId: Long): Flow<MessageInteractions>
-
-    /**
-     * Počty nepřečtených zmínek a reakcí v chatu, živě. Na tlačítka „@" a „❤" nad tlačítkem dolů.
-     */
-    fun unreadMarks(chatId: Long): Flow<UnreadMarks>
-
-    /**
-     * Změny příznaku nepřečtených reakcí a hlasů u zpráv ([ChatMessage.hasUnreadReactions],
-     * [ChatMessage.hasUnreadPollVotes]).
-     */
-    fun unreadMarkChanges(chatId: Long): Flow<UnreadMarkChange>
-
-    /**
-     * Nejstarší nepřečtená zmínka nebo zpráva s nepřečtenou reakcí; `null`, když žádná není.
-     * Skáče se od nejstarší, jako u nepřečtených zpráv: přečtení skokem ji odebere a další
-     * ťuknutí vede na následující.
-     */
-    suspend fun oldestUnreadMark(chatId: Long, kind: UnreadMarkKind): Result<Long?>
-
-    /** Označí všechny zmínky, nebo všechny reakce v chatu za přečtené. */
-    suspend fun readAllMarks(chatId: Long, kind: UnreadMarkKind): Result<Unit>
-
-    /**
-     * Nepřečtené zmínky uživatele a odpovědi na jeho zprávy (`SearchMessagesFilterUnreadMention`),
-     * od NEJNOVĚJŠÍ, nejvýš [limit]. Nečte je (přečtení hlásí až otevřená konverzace).
-     */
-    suspend fun unreadMentions(chatId: Long, limit: Int): Result<List<ChatMessage>> = Result.success(emptyList())
-
-    /**
-     * Přidá nebo odebere reakci. TDLib má na to dvě samostatná volání, protože „přepnutí"
-     * na jeho úrovni neexistuje — stav si musí pamatovat klient.
-     */
-    suspend fun setReaction(
-        chatId: Long,
-        messageId: Long,
-        emoji: String,
-        add: Boolean,
-    ): Result<Unit>
-
-    /** Emoji nabízená u téhle zprávy. Liší se chat od chatu — kanály si sadu omezují. */
-    suspend fun availableReactions(chatId: Long, messageId: Long): Result<ReactionChoices>
-
-    /**
-     * Vymaže seznam nedávno použitých reakcí. Je v cloudu, takže zmizí na všech zařízeních
-     * účtu; nejčastější reakce (pořadí rychlého řádku) drží server zvlášť a ty zůstanou.
-     */
-    suspend fun clearRecentReactions(): Result<Unit> = Result.success(Unit)
-
-    /**
-     * Kdo na zprávu reagoval a čím, od nejnovější reakce.
-     *
-     * Vrací **jednu stránku** (nejvýš [REACTION_DETAIL_LIMIT] řádků). U příspěvku s tisíci
-     * reakcemi seznam nikdo neprojde a stránkovat ho by znamenalo držet offset ve stavu sheetu;
-     * až to bude potřeba, přibude sem parametr.
-     */
-    /** Kdo a čím reagoval; [reaction] zúží výsledek na jednu reakci (filtruje server). */
-    suspend fun reactionDetails(chatId: Long, messageId: Long, reaction: String? = null): Result<List<ReactionDetail>>
-
-    /**
-     * Podrobnosti o zprávě pro sheet „Informace" — viz [MessageInfo].
-     *
-     * Dílčí dotazy (odkaz, zhlédnutí, čas přečtení) se ptají **současně** a selhání kteréhokoli
-     * z nich sheet nezahodí: chybějící údaj se prostě nevypíše. Celé volání selže jen tehdy,
-     * když se nepodaří načíst ani samotnou zprávu.
-     */
-    suspend fun messageInfo(chatId: Long, messageId: Long): Result<MessageInfo>
-
-    /**
-     * Co se dá s konkrétní zprávou udělat.
-     *
-     * Ptá se **až při otevření nabídky**, ne při načtení historie. TDLib tyhle příznaky ve zprávě
-     * neposílá — jsou za samostatným `getMessageProperties`, takže načítat je dopředu by znamenalo
-     * jeden dotaz na každou zprávu v historii kvůli nabídce, kterou uživatel skoro nikdy neotevře.
-     */
-    suspend fun messageActions(chatId: Long, messageId: Long): Result<MessageActions>
 
     /**
      * Přepošle zprávy do jiného chatu.
@@ -383,154 +235,6 @@ interface ConversationRepository :
      * zprávy.
      */
     suspend fun resend(chatId: Long, messageIds: List<Long>): Result<Unit>
-
-    /**
-     * Všechny připnuté zprávy chatu, od nejnovější.
-     *
-     * Nese i to, jestli je smí uživatel odepnout — právo připínat je v chatu jedno pro všechny
-     * zprávy, takže se zjišťuje jednou, ne dotazem na každou.
-     */
-    suspend fun pinnedMessages(chatId: Long): Result<PinnedMessages>
-
-    /** Odepne zprávu. Potvrzení dorazí přes [pinnedMessageChanges]. */
-    suspend fun unpin(chatId: Long, messageId: Long): Result<Unit>
-
-    /**
-     * Odepne všechny připnuté zprávy — v tématu skupiny jen ty z tématu
-     * (`unpinAllForumTopicMessages`), jinak celého chatu (`unpinAllChatMessages`). Potvrzení
-     * dorazí přes [pinnedMessageChanges].
-     */
-    suspend fun unpinAll(chatId: Long): Result<Unit>
-
-    /**
-     * Připne zprávu. Potvrzení dorazí přes [pinnedMessageChanges].
-     *
-     * [notify] upozorní členy skupiny nebo odběratele kanálu. [onlyForSelf] dává smysl jen
-     * v soukromém chatu — jinde server připíná vždycky všem.
-     *
-     * Výchozí hodnoty (tiše, pro všechny) jsou pro „Vrátit" po odepnutí: to je oprava omylu,
-     * ne nové oznámení.
-     */
-    suspend fun pin(
-        chatId: Long,
-        messageId: Long,
-        notify: Boolean = false,
-        onlyForSelf: Boolean = false,
-    ): Result<Unit>
-
-    /**
-     * Ohlásí, že se v chatu něco připnulo nebo odepnulo.
-     *
-     * Nenese novou připnutou zprávu, jen signál — odepnutí nejnovější znamená, že nejnovější je
-     * teď jiná, a tu zná jen TDLib. Čte se přes [pinnedMessages], poprvé na první signál (odběr stojí).
-     */
-    fun pinnedMessageChanges(chatId: Long): Flow<Unit>
-
-    /**
-     * Zprávy s fotkou nebo videem kolem [messageId] (včetně ní), od nejstarší. Pro listování v prohlížeči.
-     *
-     * [older] a [newer] jsou horní meze — na začátku a konci chatu jich přijde míň. Konec se
-     * pozná podle toho, že daným směrem nepřibyla žádná nová zpráva.
-     */
-    suspend fun visualMedia(chatId: Long, messageId: Long, older: Int, newer: Int): Result<List<ChatMessage>>
-
-    /** Kolikátá fotka v chatu je [messageId] a kolik jich je celkem, nebo `null`, když to server neví. */
-    suspend fun visualMediaPosition(chatId: Long, messageId: Long): Result<PhotoPosition?>
-
-    /** Jedna konkrétní zpráva. Pro doplnění citace, která není v načtené historii. */
-    /**
-     * Stránka sdíleného obsahu od nejnovější dozadu.
-     *
-     * [fromMessageId] `0` začíná u nejnovější, jinak se pokračuje od poslední načtené (ta sama
-     * ve výsledku není). Konec se pozná prázdnou stránkou. [query] zúží výsledky na zprávy,
-     * v jejichž textu, popisku, názvu souboru nebo skladby slovo je — hledá server.
-     *
-     * Záporný [offset] vrátí [fromMessageId] SAMOTNOU a nad ní až tolik NOVĚJŠÍCH — okno kolem
-     * zprávy, na kterou se skáče rychlým rolováním, a dotahování k novějším.
-     */
-    suspend fun sharedMedia(
-        chatId: Long,
-        kind: SharedMediaKind,
-        fromMessageId: Long = 0,
-        query: String = "",
-        offset: Int = 0,
-    ): Result<SharedMediaPage>
-
-    /**
-     * Řídké pozice sdíleného obsahu (`getChatSparseMessagePositions`): kolik ho je a u vybraných
-     * zpráv, kolikátá od nejnovější je a kdy přišla. Pro rychlé rolování — podle nich se ukazuje
-     * datum pod prstem a skáče se, aniž by se celá historie načetla.
-     */
-    suspend fun sharedMediaPositions(chatId: Long, kind: SharedMediaKind): Result<SharedMediaPositions>
-
-    /**
-     * Fotky a videa ze VŠECH chatů (hlavní seznam i archiv), od nejnovějších (`searchMessages`
-     * s filtrem fotek a videí a prázdným dotazem) — pro galerii přes všechny chaty. [offset]
-     * prázdný = od nejnovější, jinak [GalleryPage.nextOffset] předchozí stránky. Tajné chaty
-     * hledání nepokrývá a mizející média se vynechají (jako ve sdílených médiích).
-     */
-    suspend fun galleryMedia(offset: String = ""): Result<GalleryPage> = Result.failure(UnsupportedOperationException())
-
-    /** Počty pro všechny druhy naráz; profil podle nich schová prázdné řádky. */
-    suspend fun sharedMediaCounts(chatId: Long): Result<SharedMediaCounts>
-
-    /**
-     * Zprávy druhu [kind] (výchozí fotky a videa) po dnech, od nejnovějšího dne
-     * (`getChatMessageCalendar`) — pro kalendář ve sdílených médiích a v konverzaci. [fromMessageId]
-     * `0` začíná u nejnovější zprávy, jinak se pokračuje od [MediaCalendarPage.nextFromMessageId].
-     * Poslední den stránky bývá neúplný a na další stránce se objeví znovu; skládá je
-     * [mergeCalendarDays]. Všechny zprávy bez rozdílu TDLib po dnech nevydá (filtr „prázdný"
-     * odmítne: „The filter is not supported") — na ty je [messageCountsByDay].
-     */
-    suspend fun mediaCalendar(
-        chatId: Long,
-        fromMessageId: Long = 0,
-        kind: SharedMediaKind = SharedMediaKind.Media,
-    ): Result<MediaCalendarPage>
-
-    /**
-     * Zprávy po dnech pro kalendář konverzace: projde historii od [fromMessageId] (`0` = od
-     * nejnovější) ke starším, nejvýš [maxMessages] zpráv. [onlyLocal] = jen to, co má TDLib
-     * v lokální databázi — rychle a bez dotazů na server, ale jen tak daleko, kam uživatel kdy
-     * dočetl; jinak se starší stahují ze serveru. Proč ne odhad z čísel zpráv ani kalendář od
-     * TDLib, viz `docs/poznatky/konverzace-pohyb.md`, „Kalendář zpráv".
-     */
-    suspend fun messageCountsByDay(
-        chatId: Long,
-        fromMessageId: Long,
-        onlyLocal: Boolean,
-        maxMessages: Int,
-        zone: TimeZone,
-        /**
-         * Započítat i [fromMessageId] — začíná-li se jinde než na konci předchozího úseku (ostrůvek
-         * od zprávy, na které konverzace stojí).
-         */
-        includeFrom: Boolean = false,
-    ): Result<HistoryCounts> = Result.failure(UnsupportedOperationException())
-
-    /**
-     * Zprávy pro statistiku chatu: projde historii jako [messageCountsByDay] (od [fromMessageId],
-     * `0` = od nejnovější, ke starším, nejvýš [maxMessages] zpráv, [onlyLocal] = jen lokální
-     * databáze TDLib), jen místo počtů po dnech vrátí otisk každé zprávy ([MessageStat]).
-     * Zpráva [fromMessageId] sama ve výsledku není — je spočtená z předchozího úseku.
-     */
-    suspend fun messageStats(
-        chatId: Long,
-        fromMessageId: Long,
-        onlyLocal: Boolean,
-        maxMessages: Int,
-    ): Result<MessageStatsPage> = Result.failure(UnsupportedOperationException())
-
-    /**
-     * Polohy a místa v chatu (i živé) pro „Místa v chatu": průchod historií jako [messageStats],
-     * jen vrátí zprávy s polohou. TDLib filtr hledání na polohy nemá.
-     */
-    suspend fun chatLocations(
-        chatId: Long,
-        fromMessageId: Long,
-        onlyLocal: Boolean,
-        maxMessages: Int,
-    ): Result<ChatLocationsPage> = Result.failure(UnsupportedOperationException())
 
     suspend fun message(chatId: Long, messageId: Long): Result<ChatMessage>
 
@@ -642,52 +346,6 @@ interface ConversationRepository :
     suspend fun reschedule(chatId: Long, messageId: Long, schedule: MessageSchedule?): Result<Unit>
 
     /**
-     * Odkazy v [text] a náhled, jak by ho server připojil — k odkazu [url], je-li mezi nimi,
-     * jinak k prvnímu.
-     *
-     * **Na síť se jde, jen když text odkaz opravdu obsahuje** (lokální `getTextEntities`).
-     * `getLinkPreview` TDLib dokumentuje „do not call this function too often" a na text bez
-     * odkazu vrací 404 — volat ho při psaní na každou pauzu by byl dotaz za nic.
-     */
-    suspend fun linkPreview(text: String, url: String? = null): Result<TextLinkPreview>
-
-    /**
-     * Hodí kostkou (nebo šipkami, míčem, automatem — podle [emoji] z [ChatRepository.diceEmojis]).
-     * Výsledek určí server; rozepsaná zpráva ho ještě nemá a točí se úvodní animace.
-     */
-    suspend fun sendDice(
-        chatId: Long,
-        emoji: String,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-    ): Result<ChatMessage>
-
-    /**
-     * Odešle samolepku. Stejně jako [send] vrací rozepsanou zprávu okamžitě.
-     *
-     * Samolepka se zároveň zařadí mezi nedávné, aby byla ve výběru příště nahoře. [options]
-     * přichází z nabídky u podržené samolepky (bez zvuku, naplánovat).
-     */
-    suspend fun sendSticker(
-        chatId: Long,
-        sticker: StickerItem,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-        options: SendOptions = SendOptions(),
-    ): Result<ChatMessage>
-
-    /**
-     * Odešle GIF (z klávesnice) jako animaci, ne jako fotku — z fotky by zbyl první snímek.
-     * Skutečný GIF převede na MP4 server sám. Vrací rozepsanou zprávu hned jako [send].
-     */
-    suspend fun sendAnimation(
-        chatId: Long,
-        animation: OutgoingAnimation,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-    ): Result<ChatMessage>
-
-    /**
      * Karta kontaktu, jak by odešla: jméno a číslo uživatele [userId] (lokální `getUser`).
      * Číslo je prázdné, když ho uživatel skrývá — takový kontakt poslat nejde.
      */
@@ -731,140 +389,6 @@ interface ConversationRepository :
      */
     suspend fun acceptSuggestedPhoto(chatId: Long, messageId: Long): Result<Unit> =
         Result.failure(UnsupportedOperationException())
-
-    /**
-     * Pošle kontakt [userId] (`InputMessageContact`): jméno a číslo z účtu, s id uživatele, takže
-     * u příjemce jde rovnou „Napsat zprávu". Vrací rozepsanou zprávu hned jako [send].
-     */
-    suspend fun sendContact(
-        chatId: Long,
-        userId: Long,
-        replyToMessageId: Long?,
-        quote: ReplyQuote?,
-    ): Result<ChatMessage>
-
-    /**
-     * Odešle polohu, nebo místo s názvem a adresou (`InputMessageVenue`), když [place] název má.
-     * Holá poloha („Moje poloha") jde jako `InputMessageLocation`. Vrací rozepsanou zprávu hned
-     * jako [send].
-     */
-    suspend fun sendLocation(
-        chatId: Long,
-        place: Place,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-    ): Result<ChatMessage>
-
-    /**
-     * Začne sdílet živou polohu: zpráva s [fix] na [livePeriod] sekund (nebo [LIVE_FOREVER]).
-     * Další polohy do ní posílá [LiveLocationRepository] — zpráva se tím objeví v jeho seznamu
-     * aktivních. Vrací rozepsanou zprávu hned jako [send].
-     */
-    suspend fun sendLiveLocation(
-        chatId: Long,
-        fix: LiveFix,
-        livePeriod: Int,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-    ): Result<ChatMessage>
-
-    /**
-     * Odešle GIF z výběru — soubor, který na serveru už je, takže se nic nenahrává. GIF se
-     * zároveň zařadí na začátek uložených, jako samolepka mezi nedávné. [options] jako
-     * u [sendSticker].
-     */
-    suspend fun sendGif(
-        chatId: Long,
-        gif: GifItem,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-        options: SendOptions = SendOptions(),
-    ): Result<ChatMessage>
-
-    /**
-     * Inline bot podle jména z pole (`@gif`), nebo `null`, když takový účet botem není.
-     *
-     * Jestli bot inline dotazy UMÍ, se tu nezjistí — TDLib 15 příznak `is_inline` v `userTypeBot`
-     * nenese. Pozná se to až odpovědí na dotaz ([inlineResults] selže).
-     */
-    suspend fun inlineBot(username: String): Result<InlineBotInfo?>
-
-    /**
-     * Odešle výsledek inline dotazu (`sendInlineQueryResultMessage`). Obsah zprávy si připravil
-     * bot a u zprávy bude „přes @bot". Jako ostatní odesílání vrací rozepsanou zprávu hned.
-     */
-    suspend fun sendInlineResult(
-        chatId: Long,
-        queryId: Long,
-        resultId: String,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-    ): Result<ChatMessage>
-
-    /**
-     * Odešle přílohy z disku zařízení, s popiskem. Jedna příloha jde jako obyčejná zpráva, víc jako
-     * **album** (`sendMessageAlbum`, 2–10) — Telegram víc příloh v jedné zprávě nenese.
-     *
-     * Stejně jako [send] vrací rozepsané zprávy okamžitě; nahrávání běží na pozadí a jeho průběh
-     * hlásí [FileRepository.uploadProgress]. [caption] patří první příloze, jak to dělá Telegram;
-     * prázdný popisek se nepošle.
-     */
-    /**
-     * Odešle nahranou hlasovku. [waveform] je už zabalený (5 bitů na hodnotu), [path] Ogg/Opus
-     * nebo M4A. Jako ostatní odesílání vrací rozepsanou zprávu hned.
-     */
-    suspend fun sendVoiceNote(
-        chatId: Long,
-        path: String,
-        durationSeconds: Int,
-        waveform: ByteArray,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-        options: SendOptions = SendOptions(),
-        /** Soubor nahraný už během nahrávání ([LiveUploads]); `null` = posílá se [path]. */
-        uploadedFileId: Int? = null,
-    ): Result<ChatMessage>
-
-    /**
-     * Odešle nahrané video kolečko. Soubor musí být ČTVERCOVÉ MP4 (strana [OutgoingVideoNote.length]);
-     * klienti ho kreslí do kruhu a neobdélníkové by každý ořízl jinak. Vrací rozepsanou zprávu hned.
-     */
-    suspend fun sendVideoNote(
-        chatId: Long,
-        videoNote: OutgoingVideoNote,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-        options: SendOptions = SendOptions(),
-    ): Result<ChatMessage>
-
-    suspend fun sendAttachments(
-        chatId: Long,
-        attachments: List<OutgoingAttachment>,
-        caption: String,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-        options: SendOptions = SendOptions(),
-        mentions: List<NameMention> = emptyList(),
-        formats: List<FormatSpan> = emptyList(),
-    ): Result<List<ChatMessage>>
-
-    /**
-     * Soubory, které uživatel nedávno poslal kamkoli (`searchOutgoingDocumentMessages`), od
-     * nejnovějšího; tentýž soubor poslaný víckrát jen jednou. [query] hledá v názvu a popisku.
-     */
-    suspend fun recentFiles(query: String = ""): Result<List<RecentFile>>
-
-    /**
-     * Pošle už nahrané soubory znovu ([RecentFile.fileId], `InputFileId`) — bez nového nahrávání
-     * a bez kopie na disku. Víc souborů jde albem (2–10).
-     */
-    suspend fun sendFiles(
-        chatId: Long,
-        fileIds: List<Int>,
-        replyToMessageId: Long?,
-        quote: ReplyQuote? = null,
-        options: SendOptions = SendOptions(),
-    ): Result<List<ChatMessage>>
 
     /**
      * Nahradí text odeslané zprávy.
@@ -1011,46 +535,6 @@ interface ConversationRepository :
         quote: ReplyQuote? = null,
         formats: List<FormatSpan> = emptyList(),
     ): Result<Unit>
-
-    /**
-     * Zprávy s [query] v tomhle chatu, od nejnovější. Další stránka od [fromMessageId]
-     * z předchozí ([ChatSearchPage.nextFromMessageId]); nula je první stránka.
-     */
-    suspend fun searchInChat(
-        chatId: Long,
-        query: String,
-        fromMessageId: Long = 0,
-        /** Jen zprávy tohohle uživatele; s ním smí být [query] i prázdný (všechny jeho zprávy). */
-        senderUserId: Long? = null,
-    ): Result<ChatSearchPage>
-
-    /**
-     * Členové skupiny podle jména, pro hledání podle odesílatele. Jen uživatelé — anonymní správce
-     * vystupující za skupinu ani kanál se filtrovat nedá. Server u velké skupiny vrátí jen část,
-     * proto se hledá podle [query], ne listuje.
-     */
-    suspend fun searchMembers(chatId: Long, query: String): Result<List<SenderInfo>>
-
-    /**
-     * Členové, které jde v chatu zmínit a jejichž jméno (nebo uživatelské jméno) začíná
-     * [query]; prázdný dotaz vrátí ty, se kterými se v chatu píše nejvíc. Vlastní účet ne.
-     */
-    suspend fun mentionCandidates(chatId: Long, query: String): Result<List<MentionCandidate>>
-
-    /**
-     * Nedávno použití inline boti (`getRecentInlineBots`, nejvýš 20, od posledního) jako kandidáti
-     * do napovídání po `@`. Lokální, bez serveru.
-     */
-    suspend fun recentInlineBots(): Result<List<MentionCandidate>>
-
-    /**
-     * Dříve použité hashtagy začínající [prefix] (bez `#`), od nejčastějších (`searchHashtags`).
-     * Vrací je bez `#`. Lokální — TDLib si je pamatuje z odeslaných zpráv a hledání.
-     */
-    suspend fun recentHashtags(prefix: String): Result<List<String>>
-
-    /** Odebere [hashtag] (bez `#`) z historie, ze které čte [recentHashtags] (`removeRecentHashtag`). */
-    suspend fun removeRecentHashtag(hashtag: String): Result<Unit>
 
     /**
      * Shrnutí zprávy od serveru, jen u zprávy s [ChatMessage.summaryLanguage]. [languageCode]
