@@ -226,6 +226,8 @@ class TdlChatRepository(
      * [fillingFrom]. Pod [mutex] jako [positions].
      */
     private val seenFolders = mutableMapOf<Long, Set<ChatFolder>>()
+    /** Updaty chatů, které ještě nejsou v [known]; pod [mutex] — viz [PendingEdits]. */
+    private val pendingEdits = PendingEdits<Long, ChatSummary>(maxKeys = 512, maxPerKey = 32)
 
     /**
      * Zamčené chaty ([locked]). Mimo [ChatFolder.Locked] se nikde neukazují: [publish] je vynechá
@@ -1650,7 +1652,7 @@ class TdlChatRepository(
         val summaries = unknown.map { it.fullSummary().withPresence() }
 
         mutex.withLock {
-            summaries.forEach { known.getOrPut(it.id) { it } }
+            summaries.forEach(::remember)
             chats.forEach { fillPositions(it.id, it.positions) }
             synced += folder
         }
@@ -1665,11 +1667,14 @@ class TdlChatRepository(
             // Objekt chatu je snímek, updaty k chatu chodí v jiných korutinách a `fullSummary`
             // se dočítá — co z nich už doběhlo, je novější. Známý chat se proto nepřepisuje
             // a pozice se jen doplní (tak mizela skupina hned po převodu na supergroupu).
-            known.getOrPut(summary.id) { summary }
+            remember(summary)
             fillPositions(chat.id, chat.positions)
         }
         publish()
     }
+
+    /** Snímek chatu: neznámý zapíše i s čekajícími updaty, známý nechá být. Pod [mutex]. */
+    private fun remember(summary: ChatSummary) = known.getOrPut(summary.id) { pendingEdits.applyTo(summary.id, summary) }
 
     /** Pozice z updatu; složky, kterých se týká, už snímek nepřepíše. */
     private suspend fun applyPositionChange(change: PositionChange) {
@@ -1749,26 +1754,20 @@ class TdlChatRepository(
 
     private suspend fun Message.namedMemberPreview(): UiText? = namedServicePreview(client) { myUserId }
 
-    /**
-     * Upraví existující záznam. Když chat ještě neznáme, update se **zahodí** — bez `UpdateNewChat`
-     * nemáme titulek ani zbytek, a vyrábět poloprázdný řádek by v seznamu problikávalo.
-     *
-     * [fetchUnknown]: neznámý chat se místo toho **dočte celý** (`getChat`, lokální). TDLib sice
-     * `UpdateNewChat` pošle dřív než změny k chatu, jenže updaty se tu zpracovávají v různých
-     * korutinách a [upsert] se před zápisem dočítá — poslední zpráva skupiny čerstvě převedené
-     * na supergroupu tak doběhla dřív, zahodila se a řádek neměl náhled až do restartu. Jen pro
-     * poslední zprávu: dostupnost chodí i k uživatelům bez chatu, a tam by se dotaz opakoval
-     * naprázdno s každou změnou.
-     */
     /** Soukromý chat s uživatelem (id uživatele) a všechny jeho známé tajné chaty. */
     private suspend fun chatsOfUser(userId: Long): List<Long> =
         listOf(userId) + mutex.withLock { secretPeers.filterValues { it == userId }.keys.toList() }
 
+    /**
+     * Upraví chat. Update neznámého chatu počká na jeho první zápis ([PendingEdits]); s [fetchUnknown]
+     * (poslední zpráva) se neznámý chat i dočte (`getChat`, lokální) — dostupnost chodí i k uživatelům
+     * bez chatu, tam by se dotaz opakoval naprázdno.
+     */
     private suspend fun edit(chatId: Long, fetchUnknown: Boolean = false, transform: (ChatSummary) -> ChatSummary) {
         val found = mutex.withLock {
-            val current = known[chatId] ?: return@withLock false
-            known[chatId] = transform(current)
-            true
+            val current = known[chatId]
+            if (current == null) pendingEdits.add(chatId, transform) else known[chatId] = transform(current)
+            current != null
         }
         if (found) {
             publish()
@@ -1782,6 +1781,7 @@ class TdlChatRepository(
             known.clear()
             positions.clear()
             seenFolders.clear()
+            pendingEdits.clear()
             secretPeers.clear()
             exhausted.clear()
             synced.clear()

@@ -1195,6 +1195,14 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
   počítá jen u neznámých chatů, takže dotažení stránky už nedělá desítky dotazů nad známými.
   Daň: jméno odesílatele v náhledu skupiny se po přejmenování člověka obnoví až další zprávou
   (dřív náhodou při dotažení stránky).
+  **Past, která z toho vylezla (opraveno hned po vydání):** snímky mají různé stáří a update
+  neznámého chatu se dřív ZAHAZOVAL (`edit`). Při startu přijde `UpdateNewChat` často ještě bez
+  poslední zprávy a `UpdateChatLastMessage` hned za ním; když se ten zpracoval dřív, než se chat
+  zapsal, zahodil se, a vyhrál-li zápis ze `UpdateNewChat`, zůstala většina chatů bez náhledu
+  a času. Dřív to tiše opravoval seed, který známé chaty přepisoval celé. Teď update neznámého
+  chatu počká na jeho první zápis (`PendingEdits`, testy `PendingEditsTest`): snímek + všechny
+  updaty v pořadí dají aktuální stav, ať doběhly kdykoli. Ověřeno na emulátoru po třech startech
+  načisto (všechny plně viditelné řádky s náhledem i časem).
 - **Totéž platí pro každý stav, do kterého píšou DVA druhy updatů.** Počty nepřečtených zmínek,
   reakcí a hlasů nesou vždy dva updaty (jen počet / změna u zprávy) a byly spojené `merge`, který
   pořadí mezi zdroji nedrží — jdou proto jedním odběrem `allUpdates` (`unreadCounter`
