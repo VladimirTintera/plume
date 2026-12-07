@@ -92,8 +92,11 @@ interface ForumRepository {
     /** Stránka témat od nejnovějšího; [offset] `null` = první. */
     suspend fun topics(chatId: Long, offset: ForumTopicsOffset? = null): Result<ForumTopicsPage>
 
-    /** Jedno téma, aktuálně — po každé změně z [topicChanges]. */
-    suspend fun topic(chatId: Long, topicId: Int): Result<ForumTopic>
+    /**
+     * Jedno téma, aktuálně — po každé změně z [topicChanges]. `null` = téma je SMAZANÉ (server
+     * vrátí `forumTopicDeleted`, TDLib odpoví 404); jiná chyba (síť, práva) o smazání nic neříká.
+     */
+    suspend fun topic(chatId: Long, topicId: Int): Result<ForumTopic?>
 
     /**
      * Id témat, která se změnila: nová zpráva, přečtení, přejmenování, uzavření, připnutí.

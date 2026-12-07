@@ -7,6 +7,7 @@ import dev.g000sha256.tdl.dto.UpdateForumTopicInfo
 import dev.g000sha256.tdl.dto.UpdateMessageSendSucceeded
 import dev.g000sha256.tdl.dto.UpdateNewMessage
 import dev.g000sha256.tdl.TdlClient
+import dev.g000sha256.tdl.TdlThrowable
 import dev.g000sha256.tdl.toResult
 import dev.g000sha256.tdl.dto.Chat
 import dev.g000sha256.tdl.dto.ChatNotificationSettings
@@ -193,10 +194,13 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
         )
     }.distinctUntilChanged()
 
-    override suspend fun topic(chatId: Long, topicId: Int): Result<ForumTopic> =
+    override suspend fun topic(chatId: Long, topicId: Int): Result<ForumTopic?> =
         client.getForumTopic(chatId = chatId, forumTopicId = topicId)
             .toResult()
             .map { it.toDomain() }
+            // Smazané téma: server pošle `forumTopicDeleted`, TDLib z prázdné odpovědi udělá 404
+            // (`ForumTopicManager::on_get_forum_topic`, `Td::send_result`).
+            .recoverCatching { failure -> if (failure is TdlThrowable && failure.code == NOT_FOUND) null else throw failure }
 
     /**
      * `UpdateForumTopic` a `UpdateForumTopicInfo` jdou dál, jen když se od posledního pro totéž
@@ -310,6 +314,8 @@ internal fun ForumTopicIcon.toDomain() = TopicIcon(color = color, customEmojiId 
 private fun ChatNotificationSettings.isTopicMuted(): Boolean = !useDefaultMuteFor && muteFor > 0
 
 private const val TOPICS_PAGE = 50
+
+private const val NOT_FOUND = 404
 
 /**
  * Má chat témata? Skupinu s tématy nese supergroupa, chat s botem typ bota (`hasTopics`).

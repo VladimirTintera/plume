@@ -1207,8 +1207,11 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
   aktuální stav, pokud čtení běží za sebou. Tak jsou postavená témata (`topicChanges` → `refresh`)
   a značky v konverzaci (`unreadMarks`). Past je i tam snímek: stránka témat přepisovala čerstvější
   obecné téma z `refresh` svou starší verzí, teď drží živou (`ForumTopicsViewModel.loadMore`). Téma
-  smazané, zatímco se stránka načítala, se stránkou vrátí; pamatovat si smazaná témata nejde,
-  protože `refresh` za smazané považuje i téma, které se jen nepodařilo dočíst (chyba sítě).
+  smazané, zatímco se stránka načítala, by se se stránkou vrátilo — seznam si proto pamatuje
+  smazaná témata (`deletedTopics`) a stránku i výsledky hledání o ně krátí. Smazané pozná podle
+  `topic()` = `null`: server pošle `forumTopicDeleted`, TDLib z prázdné odpovědi udělá 404
+  (`ForumTopicManager::on_get_forum_topic`, `Td::send_result`). Jiná chyba (síť, práva) téma
+  dřív taky odebrala jako smazané; teď zůstane, jak bylo.
   Konverzace: viz „Smazaná zpráva se do seznamu nesmí vrátit" v `konverzace-zobrazeni.md`.
 - **Totéž v ostatních repository** (prošlo se všech, kde se odebírají updaty):
   - `TdlFileRepository`: snímek z `getFile` (odběr, `peek`, kontrola dokončení) přepsal novější
