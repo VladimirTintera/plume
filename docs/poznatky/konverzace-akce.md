@@ -31,6 +31,13 @@ které se týkal, a unesl jen pár položek — akcí bude postupně deset.
 - **Vrstva po zavření ještě chvíli žije** (`lingering`): kopie letí zpátky na místo zprávy a teprve
   po doběhnutí vrstva zmizí a zpráva v seznamu se znovu ukáže. Zmizet hned, neměla by kopie
   odkud letět.
+  - **Zpátky bez odskoku** (`defaultEffectsSpec`): s prostorovou pružinou jel průběh pod nulu
+    a kopie přejela místo zprávy v seznamu o ~46 px a vracela se (pravidlo „animace k nule bez
+    překmitu" v CLAUDE.md).
+  - **Práh dosednutí je ve specu** (`landingPrecisely`, `LIFT_THRESHOLD`). Spring z motion
+    scheme nese výchozí práh 0,01 a ten přebije práh `Animatable`: let končil 1 % cesty před
+    cílem, u cesty přes ~900 px 6–10 px, a kopie pak na místo zprávy skočila. Změřeno po
+    snímcích ze záznamu (polohy bubliny ve sloupci pixelů) a logem `positionInWindow` kopie.
 - **Odkud zpráva vyjíždí, hlásí zpráva sama při dlouhém stisku** (`onMenuAnchor`, souřadnice v okně).
   Rám drží `LayoutCoordinates` v obyčejném poli, ne ve stavu — zápis stavu při každém layoutu
   by položku rekomponoval.

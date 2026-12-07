@@ -345,6 +345,9 @@ internal fun LazyItemScope.conversationItemMotion(
     fadeInSpec: FiniteAnimationSpec<Float>? = spring(stiffness = Spring.StiffnessMediumLow),
 ): Modifier = Modifier.animateItem(
     fadeInSpec = fadeInSpec,
+    // Smazaná zpráva mizí rychleji, než k ní dojedou sousedé: se stejnou pružinou jako posun
+    // přes ni starší bublina na konci přejela, dokud ještě byla vidět.
+    fadeOutSpec = spring(stiffness = Spring.StiffnessMedium),
     placementSpec = if (scope.motion.placementPaused) {
         null
     } else {

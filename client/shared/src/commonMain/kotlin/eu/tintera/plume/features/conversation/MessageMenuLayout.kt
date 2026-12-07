@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.conversation
 
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -202,6 +205,20 @@ internal val MENU_MIN_HEIGHT = 160.dp
 
 /** Výška vyblednutí dole u oříznuté zprávy. */
 internal val TALL_MESSAGE_FADE = 48.dp
+
+/**
+ * Práh dosednutí letu zprávy do nabídky a zpět (průběh 0–1), pod pixel i u dlouhé cesty.
+ *
+ * Musí být ve SPECU, ne v `Animatable`: spring z motion scheme nese výchozí práh 0,01 a ten
+ * práh `Animatable` přebije. Let pak skončil 1 % cesty před cílem (6–10 px u cesty přes
+ * ~900 px) a kopie skočila na místo zprávy v seznamu.
+ */
+internal const val LIFT_THRESHOLD = 0.0005f
+
+/** Tatáž pružina s prahem [LIFT_THRESHOLD]; jiný spec nechá být. */
+internal fun FiniteAnimationSpec<Float>.landingPrecisely(): FiniteAnimationSpec<Float> =
+    (this as? SpringSpec<Float>)?.let { spring(it.dampingRatio, it.stiffness, LIFT_THRESHOLD) } ?: this
+
 internal val SCREEN_MARGIN = 12.dp
 internal val QUICK_ROW_HEIGHT = 52.dp
 internal val QUICK_EMOJI_SIZE = 40.dp

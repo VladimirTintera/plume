@@ -311,10 +311,10 @@ internal fun MessageMenuLayer(
          * stejném okně jako seznam, takže sdílený prvek by tu stejně dělal jen tohle posunutí.
          */
         val liftPx = with(density) { (top - anchorTop).toPx() }
-        // Průběh letu 0 (místo v seznamu) → 1 (místo v nabídce). Z něj se odvozuje posun,
-        // zmenšení i ořez, takže vysoká zpráva se zmenšuje a ořezává plynule, ne skokem.
+        // Průběh letu 0 (v seznamu) → 1 (v nabídce): posun, zmenšení i ořez. Zpátky bez odskoku
+        // (překmit přejel místo o 46 px) a s prahem pod px ([landingPrecisely]).
         val progress = remember(shown.menu.messageId) { Animatable(0f) }
-        val liftSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+        val liftSpec = (if (open) MaterialTheme.motionScheme.defaultSpatialSpec<Float>() else MaterialTheme.motionScheme.defaultEffectsSpec()).landingPrecisely()
         LaunchedEffect(open) {
             progress.animateTo(if (open) 1f else 0f, liftSpec)
             if (!open) lingering = null
