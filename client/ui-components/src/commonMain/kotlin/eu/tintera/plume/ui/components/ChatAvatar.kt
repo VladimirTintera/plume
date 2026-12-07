@@ -1,6 +1,13 @@
 package eu.tintera.plume.ui.components
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.State
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -82,8 +89,15 @@ fun ChatAvatar(
     val fill = colors.fillFor(avatarTone(chatId))
     val sizePx = with(LocalDensity.current) { size.roundToPx() }
     val photo = photoFileId?.let { LocalFileImageLoader.current.rememberPainter(it, sizePx) }
+    // Fotka z paměti dorazí o snímek či dva po složení avataru (Coil ji dá až po zapamatování
+    // painteru); bez prolnutí, jinak se po návratu na obrazovku fotky prolínaly z iniciál znovu.
+    val justComposed = rememberJustComposed()
     Box(modifier.size(size).clip(shape).background(fill.container), contentAlignment = Alignment.Center) {
-        Crossfade(targetState = photo, label = "avatar-photo") { painter ->
+        Crossfade(
+            targetState = photo,
+            animationSpec = if (justComposed.value) snap() else tween(),
+            label = "avatar-photo",
+        ) { painter ->
             if (painter != null) {
                 Image(painter, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
@@ -122,3 +136,19 @@ private const val INITIALS_FRACTION = 0.38f
 
 /** Záložka Uložených zpráv ke straně avataru. */
 private const val SAVED_ICON_FRACTION = 0.5f
+
+/**
+ * `true` v prvních [JUST_COMPOSED_FRAMES] snímcích po vstupu do kompozice. Co dorazí v nich,
+ * je z paměti, ne ze sítě nebo disku — tam se nic neprolíná.
+ */
+@Composable
+private fun rememberJustComposed(): State<Boolean> {
+    val fresh = remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        repeat(JUST_COMPOSED_FRAMES) { withFrameNanos { } }
+        fresh.value = false
+    }
+    return fresh
+}
+
+private const val JUST_COMPOSED_FRAMES = 3
