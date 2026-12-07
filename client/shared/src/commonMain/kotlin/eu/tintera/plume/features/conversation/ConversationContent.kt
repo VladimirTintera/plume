@@ -14,6 +14,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import eu.tintera.plume.features.conversation.items.LocalConversationTopInset
+import eu.tintera.plume.features.conversation.items.LocalConversationList
 import eu.tintera.plume.features.media.LocalPhotoDescriptions
 import eu.tintera.plume.resources.chat_bubble_24dp
 import eu.tintera.plume.resources.error_24dp
@@ -291,7 +292,7 @@ internal fun BoxScope.ConversationContent(
           // Na široké ploše zprávy ve sloupci uprostřed; scroll zůstává přes celou plochu.
           ConversationColumn { inset ->
           // Dlouhá zpráva po rozbalení ukáže místo ořezu pod lištou, ne pod ní (`LongText`).
-          CompositionLocalProvider(LocalConversationTopInset provides 8.dp + topPadding) {
+          CompositionLocalProvider(LocalConversationTopInset provides 8.dp + topPadding, LocalConversationList provides listState) {
           LazyColumn(
             state = listState,
             reverseLayout = true,
