@@ -5,13 +5,6 @@ import dev.g000sha256.tdl.dto.Call
 import dev.g000sha256.tdl.dto.CallProtocol
 import dev.g000sha256.tdl.dto.CallServerTypeTelegramReflector
 import dev.g000sha256.tdl.dto.CallServerTypeWebrtc
-import dev.g000sha256.tdl.dto.CallDiscardReason
-import dev.g000sha256.tdl.dto.CallDiscardReasonDeclined
-import dev.g000sha256.tdl.dto.CallDiscardReasonDisconnected
-import dev.g000sha256.tdl.dto.CallDiscardReasonEmpty
-import dev.g000sha256.tdl.dto.CallDiscardReasonHungUp
-import dev.g000sha256.tdl.dto.CallDiscardReasonMissed
-import dev.g000sha256.tdl.dto.CallDiscardReasonUpgradeToGroupCall
 import dev.g000sha256.tdl.dto.CallStateDiscarded
 import dev.g000sha256.tdl.dto.CallProblemDistortedSpeech
 import dev.g000sha256.tdl.dto.CallProblemDistortedVideo
@@ -52,9 +45,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import eu.tintera.plume.core.connectivity.NetworkKind
 import eu.tintera.plume.core.connectivity.NetworkStatus
 import kotlinx.coroutines.flow.Flow
@@ -100,6 +90,8 @@ class TdlCallRepository(
      * se pak odmítne (obsazeno nastavit nejde, viz [declineBusy]) a odchozí se nevytočí.
      */
     private val busyElsewhere: () -> Boolean = { false },
+    /** Volá nám jiný účet v aplikaci (user id)? Pak je příchozí hovor druhý konec našeho odchozího. */
+    private val callFromHere: (callerId: Long) -> Boolean = { false },
 ) : CallRepository {
 
     /** Telefon je bez sítě; nový hovor si stav převezme. */
@@ -293,8 +285,8 @@ class TdlCallRepository(
 
     override suspend fun hangUp() = hangUp(disconnected = false)
 
-    /** Příchozí hovory odmítnuté kvůli hovoru v jiném účtu; jejich další stavy se zahodí. */
-    private val busyDeclined = mutableSetOf<Int>()
+    /** Příchozí hovory přeskočené kvůli hovoru v jiném účtu; jejich další stavy se zahodí. */
+    private val skippedCalls = mutableSetOf<Int>()
 
     /**
      * Odmítne příchozí hovor kvůli hovoru v jiném účtu. Volající ho uvidí jako odmítnutý, ne
@@ -450,10 +442,11 @@ class TdlCallRepository(
         if (current != null && current.id != call.id && current.phase !in ENDED) return
         // Hovor v jiném účtu: server o něm neví, obsazeno neohlásí, takže se příchozí odmítne.
         // Hovor se vůbec neukáže — nezazvoní, nevznikne notifikace ani systémový hovor.
-        if (call.id in busyDeclined) return
+        if (call.id in skippedCalls) return
         if (current?.id != call.id && !call.isOutgoing && call.state is CallStatePending && busyElsewhere()) {
-            busyDeclined += call.id
-            declineBusy(call)
+            skippedCalls += call.id
+            // Odmítnutí by hovor od vlastního účtu zrušilo i na ostatních zařízeních volaného.
+            if (callFromHere(call.userId)) note("Not ringing: the call comes from another account in this app", call.id) else declineBusy(call)
             return
         }
         noteState(call, current)
@@ -765,26 +758,3 @@ private fun CallProblem.toTdl(): dev.g000sha256.tdl.dto.CallProblem = when (this
 
 /** Jak dlouho po konci hovoru počkat s ladicími daty: výpis přenosu se zavírá až se zastavením médií. */
 private const val DIAGNOSTICS_SETTLE_MS = 3_000L
-
-/**
- * Ladicí data hovoru pro Telegram (`sendCallDebugInformation`, formát je na aplikaci): JSON
- * s klientem, verzí, telefonem, systémem a řádky deníku k hovoru.
- */
-internal fun callDebugInformation(applicationVersion: String, journal: List<String>): String =
-    buildJsonObject {
-        put("client", JsonPrimitive("Plume"))
-        put("version", JsonPrimitive(applicationVersion))
-        put("device", JsonPrimitive(platformDeviceModel))
-        put("system", JsonPrimitive(platformSystemVersion))
-        put("journal", JsonArray(journal.map { JsonPrimitive(it) }))
-    }.toString()
-
-/** Důvod konce do deníku; `when` bez `else`, ať nový důvod v TDLib rozbije překlad, ne deník. */
-private fun CallDiscardReason.journalName(): String = when (this) {
-    is CallDiscardReasonHungUp -> "hung up"
-    is CallDiscardReasonDeclined -> "declined"
-    is CallDiscardReasonMissed -> "missed"
-    is CallDiscardReasonDisconnected -> "disconnected"
-    is CallDiscardReasonEmpty -> "no reason (accepted on another device, or cancelled before connecting)"
-    is CallDiscardReasonUpgradeToGroupCall -> "upgraded to a group call"
-}

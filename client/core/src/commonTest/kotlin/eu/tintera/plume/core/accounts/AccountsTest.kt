@@ -212,6 +212,34 @@ class AccountsTest {
         assertFalse(accounts.inCallElsewhere(AccountSlot.Primary))
     }
 
+    /**
+     * Volá-li jeden účet v aplikaci druhému, dostane druhý TENTÝŽ hovor jako příchozí. Odmítnout
+     * ho jako obsazený nesmí — zrušilo by to hovor i na ostatních zařízeních volaného.
+     */
+    @Test
+    fun hovorMeziVlastnimiUctyPoznaDruhyKonec() = runTest {
+        registry.save(SavedAccounts(listOf(SavedAccount("0", 1), SavedAccount("bbbbbb", 2))))
+        val accounts = accounts()
+        val other = AccountSlot("bbbbbb")
+        advanceUntilIdle()
+
+        assertFalse(accounts.callingFromHere(AccountSlot.Primary, callerId = 2))
+
+        calls(other).active.value = ActiveCall(id = 1, userId = 1, isOutgoing = true, phase = CallPhase.Calling)
+        assertTrue(accounts.callingFromHere(AccountSlot.Primary, callerId = 2))
+        // Volá jiný člověk než náš druhý účet: obyčejný hovor během hovoru, ten se odmítá dál.
+        assertFalse(accounts.callingFromHere(AccountSlot.Primary, callerId = 3))
+        // Druhý účet volá někomu jinému než nám.
+        calls(other).active.value = ActiveCall(id = 1, userId = 9, isOutgoing = true, phase = CallPhase.Calling)
+        assertFalse(accounts.callingFromHere(AccountSlot.Primary, callerId = 2))
+        // Příchozí hovor druhého účtu od nás není náš odchozí.
+        calls(other).active.value = ActiveCall(id = 1, userId = 1, isOutgoing = false, phase = CallPhase.Ringing)
+        assertFalse(accounts.callingFromHere(AccountSlot.Primary, callerId = 2))
+        // Skončený hovor už nic nevytáčí.
+        calls(other).active.value = ActiveCall(id = 1, userId = 1, isOutgoing = true, phase = CallPhase.Ended)
+        assertFalse(accounts.callingFromHere(AccountSlot.Primary, callerId = 2))
+    }
+
     @Test
     fun pushDostaneUcetPodlePrijemce() = runTest {
         registry.save(

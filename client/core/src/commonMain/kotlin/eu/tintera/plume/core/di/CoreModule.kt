@@ -315,21 +315,7 @@ internal fun accountModule(slot: AccountSlot): Module = module {
 
     // Eager: příchozí hovor chodí updatem a nesmí se minout. Mediální vrstva je jen tam,
     // kde ji platformní modul aplikace zaregistruje (`CallMedia`); jinde jsou hovory nedostupné.
-    single<CallRepository>(createdAtStart = true) {
-        val koin = getKoin()
-        TdlCallRepository(
-            holder = get(),
-            media = getOrNull<CallMedia>(),
-            scope = get(named(APP_SCOPE)),
-            network = getOrNull<NetworkMonitor>()?.status,
-            pointerDisplay = getOrNull<CallPointerDisplay>(),
-            journal = getOrNull<CallJournal>(),
-            foreground = getOrNull<AppForeground>()?.isForeground,
-            applicationVersion = getOrNull<TelegramPaths>()?.applicationVersion.orEmpty(),
-            // Až za běhu: `Accounts` kontejner účtu teprve staví.
-            busyElsewhere = { koin.getOrNull<Accounts>()?.inCallElsewhere(slot) == true },
-        )
-    }
+    single<CallRepository>(createdAtStart = true) { callRepository(slot) }
 
     // Eager ze stejného důvodu: `UpdateForumTopic` s konceptem chodí i bez otevřeného přehledu.
     single<TopicDrafts>(createdAtStart = true) {
@@ -479,3 +465,21 @@ internal expect fun corePlatformModule(): Module
 
 /** Platformní část [accountModule]: cesty TDLib a úložiště klíče databáze účtu [slot]. */
 internal expect fun accountPlatformModule(slot: AccountSlot): Module
+
+/** Hovory účtu [slot]; zvlášť, ať [accountModule] nebobtná. */
+private fun Scope.callRepository(slot: AccountSlot): CallRepository {
+    val koin = getKoin()
+    return TdlCallRepository(
+        holder = get(),
+        media = getOrNull<CallMedia>(),
+        scope = get(named(APP_SCOPE)),
+        network = getOrNull<NetworkMonitor>()?.status,
+        pointerDisplay = getOrNull<CallPointerDisplay>(),
+        journal = getOrNull<CallJournal>(),
+        foreground = getOrNull<AppForeground>()?.isForeground,
+        applicationVersion = getOrNull<TelegramPaths>()?.applicationVersion.orEmpty(),
+        // Až za běhu: `Accounts` kontejner účtu teprve staví.
+        busyElsewhere = { koin.getOrNull<Accounts>()?.inCallElsewhere(slot) == true },
+        callFromHere = { callerId -> koin.getOrNull<Accounts>()?.callingFromHere(slot, callerId) == true },
+    )
+}

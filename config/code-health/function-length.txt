@@ -1,6 +1,6 @@
 # Funkce delší než 100 řádků kódu: soubor, jméno a nejvyšší povolená délka (verifyFunctionLength).
 # Čísla smějí jen klesat; po rozdělení funkce je sníží ./gradlew updateCodeHealth.
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/di/CoreModule.kt accountModule 143
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/di/CoreModule.kt accountModule 130
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/ServiceMessages.kt serviceText 154
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt resolveLink 120
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt toChatMessageContent 117

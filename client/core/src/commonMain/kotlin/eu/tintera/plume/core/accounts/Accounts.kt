@@ -139,6 +139,21 @@ class Accounts internal constructor(
             account.slot != slot && account.koin.getOrNull<CallRepository>()?.active?.value?.phase.let { it != null && it.isLive }
         }
 
+    /**
+     * Volá právě účtu [slot] jiný účet v aplikaci, jehož user id je [callerId]? Pak je příchozí
+     * hovor účtu [slot] TENTÝŽ hovor, jen jeho druhý konec: oba účty jsou přihlášené tady.
+     * Odmítnout ho jako obsazený ([inCallElsewhere]) by ho zrušilo i na ostatních zařízeních
+     * volaného (`TdlCallRepository.callFromHere`).
+     */
+    fun callingFromHere(slot: AccountSlot, callerId: Long): Boolean {
+        val me = find(slot)?.userId?.value ?: return false
+        return opened.value.any { account ->
+            account.slot != slot && account.userId.value == callerId &&
+                account.koin.getOrNull<CallRepository>()?.active?.value
+                    ?.let { it.isOutgoing && it.userId == me && it.phase.isLive } == true
+        }
+    }
+
     /** User id ostatních přihlášených účtů než [slot] (QR přihlášení je posílá serveru). */
     fun otherUserIds(slot: AccountSlot): List<Long> =
         _all.value.filter { it.slot != slot }.mapNotNull { it.userId.value }
