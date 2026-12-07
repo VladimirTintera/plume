@@ -187,8 +187,16 @@ internal class ScreenItemScope(
         override fun shown(burst: EmojiBurst) = viewModel.emojiBurstShown(burst)
     }
 
+    private var placementPausedState by mutableStateOf(false)
+
     override val motion: ItemMotion = object : ItemMotion {
         override val timeReveal: () -> Float = this@ScreenItemScope.timeReveal
+
+        override val placementPaused: Boolean get() = placementPausedState
+
+        override fun pausePlacement(paused: Boolean) {
+            placementPausedState = paused
+        }
 
         override fun claimArrival(key: Long, timestamp: Int): Boolean =
             timestamp >= openedAt - ARRIVAL_TOLERANCE_SECONDS && arrived.add(key) && key != state.value.pendingReplacedBy

@@ -1,5 +1,10 @@
 package eu.tintera.plume.features.conversation.items
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -213,6 +218,17 @@ internal interface ItemMotion {
     fun claimArrival(key: Long, timestamp: Int): Boolean
 
     /**
+     * Je posun položek pružinou (`animateItem`, [conversationItemMotion]) pozastavený? Po dobu
+     * animovaného sbalení dlouhé zprávy (`LongText`): zpráva se zmenšuje po snímcích a sousedé
+     * nad ní musí jet přesně s rozvržením — pružina by změnu každý snímek dohánějila a nad
+     * zprávou by se otevírala mezera. Čte se v kompozici.
+     */
+    val placementPaused: Boolean get() = false
+
+    /** Pozastaví ([paused]) nebo obnoví posun položek pružinou, viz [placementPaused]. */
+    fun pausePlacement(paused: Boolean) {}
+
+    /**
      * Má hod kostkou s tímhle klíčem proběhnout před očima? Jen jednou a jen u hodu, který přišel
      * (podle [timestamp]) až po otevření konverzace; z historie je vidět rovnou výsledek.
      */
@@ -320,6 +336,23 @@ internal interface ItemChat {
 }
 
 /**
+ * `animateItem` položky konverzace, která může stát nad jinou: posun pružinou výchozí
+ * `placementSpec`, pokud ho zrovna nepozastavilo sbalení dlouhé zprávy ([ItemMotion.placementPaused]).
+ * „Píše…" a čekající odpověď stojí vždycky úplně dole, ty ho nepotřebují.
+ */
+internal fun LazyItemScope.conversationItemMotion(
+    scope: ConversationItemScope,
+    fadeInSpec: FiniteAnimationSpec<Float>? = spring(stiffness = Spring.StiffnessMediumLow),
+): Modifier = Modifier.animateItem(
+    fadeInSpec = fadeInSpec,
+    placementSpec = if (scope.motion.placementPaused) {
+        null
+    } else {
+        spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
+    },
+)
+
+/**
  * Položka při příjezdu po přeskoku sjíždí ke zprávě, na kterou se skočilo (viz `JumpTransition`).
  * Patří na KOŘEN každého bloku, za `animateItem`; čte se až ve vrstvě, takže nic nerekomponuje.
  */
@@ -339,7 +372,7 @@ internal fun Modifier.gathered(key: Any, scope: ConversationItemScope): Modifier
 internal data class DayDividerItem(val timestamp: Int, override val key: String) : ConversationItem {
     @Composable
     override fun LazyItemScope.Content(scope: ConversationItemScope) {
-        DayDivider(timestamp, Modifier.animateItem().gathered(key, scope), onClick = scope.chat.datePicker())
+        DayDivider(timestamp, conversationItemMotion(scope).gathered(key, scope), onClick = scope.chat.datePicker())
     }
 
     companion object {
@@ -354,7 +387,7 @@ internal data class DayDividerItem(val timestamp: Int, override val key: String)
 internal data class TimeDividerItem(val timestamp: Int, override val key: String) : ConversationItem {
     @Composable
     override fun LazyItemScope.Content(scope: ConversationItemScope) {
-        TimeDivider(timestamp, Modifier.animateItem().gathered(key, scope))
+        TimeDivider(timestamp, conversationItemMotion(scope).gathered(key, scope))
     }
 }
 
@@ -364,7 +397,7 @@ internal data object UnreadDividerItem : ConversationItem {
 
     @Composable
     override fun LazyItemScope.Content(scope: ConversationItemScope) {
-        UnreadDivider(Modifier.animateItem().gathered(key, scope))
+        UnreadDivider(conversationItemMotion(scope).gathered(key, scope))
     }
 }
 
@@ -429,7 +462,7 @@ private fun LazyItemScope.NoticeFrame(
     contentModifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    RevealingTime(message.timestamp, scope.motion.timeReveal, Modifier.animateItem().gathered(key, scope)) {
+    RevealingTime(message.timestamp, scope.motion.timeReveal, conversationItemMotion(scope).gathered(key, scope)) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(
                 contentModifier.contextClickable(

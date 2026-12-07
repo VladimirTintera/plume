@@ -186,9 +186,8 @@ internal interface MessageItem : ConversationItem {
         // Cíl letu se nezjevuje prolnutím: během letu se kreslí v překryvu sdílených prvků, kam
         // průhlednost položky nedosáhne, a po přistání by skočil z plné viditelnosti do
         // rozjetého prolnutí.
-        val modifier = Modifier.animateItem(
-            fadeInSpec = if (frame.flight != null) null else spring(stiffness = Spring.StiffnessMediumLow),
-        ).arrival(frame, scope).gathered(frame.key, scope)
+        val modifier = conversationItemMotion(scope, fadeInSpec = if (frame.flight != null) null else spring(stiffness = Spring.StiffnessMediumLow))
+            .arrival(frame, scope).gathered(frame.key, scope)
         val effect = frame.message.effect
         val effectPlayback = remember { EffectPlayback() }
         // Efekt hraje sám jen jednou: u zprávy, která přišla po otevření, nebo u nepřečtené.
