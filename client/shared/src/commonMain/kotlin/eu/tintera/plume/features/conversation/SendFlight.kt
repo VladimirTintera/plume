@@ -320,7 +320,7 @@ data class FlightQuote(val message: ChatMessage, val partnerName: String?, val t
  */
 internal fun ConversationState.flightQuote(): FlightQuote? = replyingTo
     ?.takeIf { it.id != threadRootId }
-    ?.let { FlightQuote(message = it, partnerName = info?.title, text = replyQuote?.text) }
+    ?.let { FlightQuote(message = it, partnerName = partnerTitle, text = replyQuote?.text) }
 
 /**
  * Naváže čekající let na právě příchozí zprávu, pokud je to ta odesílaná.

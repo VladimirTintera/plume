@@ -380,6 +380,13 @@ data class ConversationState(
         threadRootId != null || forumTopicId != null || savedTopicId != null || directTopicId != null
 
     /**
+     * Jméno protějšku pro citace (v soukromém chatu zprávy jméno odesílatele nenesou). Než dorazí
+     * [info], z paměti seznamu chatů ([headerPreview]): historie z lokální databáze `chatInfo`
+     * předběhne a citace by se po otevření chatu na pár snímků jmenovaly „Odpověď".
+     */
+    val partnerTitle: String? get() = info?.title ?: headerPreview?.takeUnless { narrowed }?.title
+
+    /**
      * Jestli se u připravené přílohy smí nabídnout mizení — pro [attachmentCount] příloh.
      * Pravidlo je [selfDestructAllowed]; dokud hlavička chatu nedorazí, nesmí se nic.
      */

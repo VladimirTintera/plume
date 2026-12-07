@@ -215,7 +215,7 @@ internal fun ConversationBottomBar(
             val keyboard = LocalSoftwareKeyboardController.current
             InChatSearchResultsSheet(
                 search = search,
-                partnerName = state.info?.title,
+                partnerName = state.partnerTitle,
                 onPick = { index ->
                     showSearchList = false
                     focusManager.clearFocus()
@@ -591,7 +591,7 @@ internal fun ConversationBottomBar(
                 quote = state.replyQuote?.text,
                 // U zprávy z jiného chatu jmenuje pruh ten chat (bez jména odesílatele by
                 // příchozí zpráva ze soukromého chatu nesla jméno tohohle chatu).
-                partnerName = state.replyElsewhere?.takeIf { it.messageId == target.id }?.chatTitle ?: state.info?.title,
+                partnerName = state.replyElsewhere?.takeIf { it.messageId == target.id }?.chatTitle ?: state.partnerTitle,
                 onCancel = viewModel::clearReply,
             )
         },
