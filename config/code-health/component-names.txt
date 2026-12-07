@@ -21,4 +21,4 @@ client/shared:StatusContent client/shared/src/commonMain/kotlin/eu/tintera/plume
 client/shared:StickerPreview client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StickerPicker.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stickers/StickerComposerScreen.kt
 client/shared:StoryPreview client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/StoryCard.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoryComposerScreen.kt
 client/shared:VideoChatBar client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/VideoChatBar.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/videochat/VideoChatOverlay.kt
-client/shared:VoiceRow client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/VoiceNoteContent.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/SharedMediaTabs.kt
+client/shared:VoiceRow client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/VoiceNoteContent.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/SharedLists.kt

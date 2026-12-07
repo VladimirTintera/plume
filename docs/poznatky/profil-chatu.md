@@ -1061,6 +1061,11 @@ a **Odkazy**. Obsah jde přes `searchChatMessages` s filtrem
 (`SearchMessagesFilterPhotoAndVideo` / `Document` / `Url`), ne procházením historie — sdíleného
 obsahu bývá zlomek zpráv.
 
+Obsah záložek je ve `features/profile/`: `SharedMediaGrids.kt` (mřížky médií a klipů, tvar
+dlaždic), `SharedLists.kt` (soubory, hudba, hlasovky a odkazy), `ProfileMembersList.kt` (členové
+a jejich štítky) a `SharedMediaTabs.kt` (rám záložky s hledáním, související chaty a společné
+kousky řádků).
+
 - **Nabízejí se jen neprázdné záložky.** Počty se čtou naráz (`getChatMessageCount` na všechny
   druhy současně) a teprve podle nich se záložky vykreslí; prázdná záložka by slibovala obsah,
   který chat nemá. Dokud počty nedorazí, nejsou žádné — záložka, která by po chvíli zmizela,
