@@ -2,6 +2,7 @@ package eu.tintera.plume.features.conversation
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import eu.tintera.plume.core.ui.rememberLastNonNull
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import eu.tintera.plume.core.adaptive.PaneBandRowBelow
@@ -105,7 +106,7 @@ internal fun ConversationTopBar(
 ) {
     val topicTabs = LocalTopicTabs.current
     if (topicTabs == null) {
-        ConversationHeaderRow(state, viewModel, navigation, chatHidden, onSummary)
+        ConversationHeaderSwitch(state, viewModel, navigation, chatHidden, onSummary)
         return
     }
     // Akce v pásu scény (široká plocha) patří k řádku s názvem, ne k záložkám pod ním.
@@ -113,7 +114,7 @@ internal fun ConversationTopBar(
     PaneBandRowBelow(tabsHeight)
     val density = LocalDensity.current
     Column {
-        ConversationHeaderRow(state, viewModel, navigation, chatHidden, onSummary)
+        ConversationHeaderSwitch(state, viewModel, navigation, chatHidden, onSummary)
         Box(Modifier.onSizeChanged { tabsHeight = with(density) { it.height.toDp() } }) {
             TopicTabsRow(topicTabs, containerColor = paneHeaderContainerColor())
         }
@@ -121,6 +122,56 @@ internal fun ConversationTopBar(
 }
 
 /** Řádek hlavičky bez záložek témat ([ConversationTopBar]). */
+@Composable
+private fun ConversationHeaderSwitch(
+    state: ConversationState,
+    viewModel: ConversationViewModel,
+    navigation: ConversationNavigation,
+    chatHidden: Boolean,
+    onSummary: (() -> Unit)?,
+) {
+    val mode = when {
+        state.selection != null -> HeaderMode.Selection
+        state.search != null -> HeaderMode.Search
+        else -> HeaderMode.Chat
+    }
+    // Při odchodu z režimu už výběr / hledání ve stavu není; odchozí lišta dobíhá s posledním.
+    val selection = rememberLastNonNull(state.selection)
+    val search = rememberLastNonNull(state.search)
+    val enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec())
+    val exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
+    /*
+     * Lišty se PROLÍNAJÍ. Výměna hlavičky za pole hledání (a za lištu výběru) byla v jednom
+     * snímku, zatímco pod ní se plynule měnila barva stránky a jela klávesnice.
+     */
+    AnimatedContent(targetState = mode, transitionSpec = { enter togetherWith exit }, label = "header-mode") { shown ->
+        when (shown) {
+            HeaderMode.Selection -> selection?.let { SelectionTopBar(selection = it, onClose = viewModel::closeSelection) }
+            HeaderMode.Search -> search?.let { SearchHeader(it, state, viewModel) }
+            HeaderMode.Chat -> ConversationHeaderRow(state, viewModel, navigation, chatHidden, onSummary)
+        }
+    }
+}
+
+private enum class HeaderMode { Chat, Selection, Search }
+
+/** Hledání v chatu v hlavičce ([ConversationHeaderSwitch]). */
+@Composable
+private fun SearchHeader(search: InChatSearch, state: ConversationState, viewModel: ConversationViewModel) {
+    InChatSearchTopBar(
+        initialQuery = search.query,
+        onQueryChange = viewModel::onSearchQuery,
+        onClose = viewModel::closeSearch,
+        sender = search.sender,
+        // Podle člena jen ve skupině: v soukromém chatu jsou odesílatelé dva a v kanálu
+        // píše jen kanál.
+        onPickSender = viewModel::openMemberPicker.takeIf { state.info?.let { it.isGroup && !it.isChannel } == true },
+        onRemoveSender = { viewModel.setSearchSender(null) },
+        onJumpToDate = viewModel::jumpToDate.takeIf { viewModel.canJumpToDate },
+    )
+}
+
+/** Hlavička s chatem: avatar, název, podtitul a akce ([ConversationHeaderSwitch]). */
 @Composable
 private fun ConversationHeaderRow(
     state: ConversationState,
@@ -132,24 +183,6 @@ private fun ConversationHeaderRow(
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     // Šipka zpět i ⋮ otevírají tentýž přepínač — pod šipkou, ať je vidět, kde ho najít příště.
     val switcher = rememberChatSwitcherState(chatId = viewModel.chatId, onSwitch = navigation.onSwitchChat)
-    state.selection?.let { selection ->
-        SelectionTopBar(selection = selection, onClose = viewModel::closeSelection)
-        return
-    }
-    state.search?.let { search ->
-        InChatSearchTopBar(
-            initialQuery = search.query,
-            onQueryChange = viewModel::onSearchQuery,
-            onClose = viewModel::closeSearch,
-            sender = search.sender,
-            // Podle člena jen ve skupině: v soukromém chatu jsou odesílatelé dva a v kanálu
-            // píše jen kanál.
-            onPickSender = viewModel::openMemberPicker.takeIf { state.info?.let { it.isGroup && !it.isChannel } == true },
-            onRemoveSender = { viewModel.setSearchSender(null) },
-            onJumpToDate = viewModel::jumpToDate.takeIf { viewModel.canJumpToDate },
-        )
-        return
-    }
     // ViewModel akcí nad chatem bere konverzace sama: v pásu se akce skládají v kompozici
     // bočního panelu a `koinViewModel` by tam vrátil jinou instanci než hostiteli ořezu fotky.
     val chatActions = chatActionsViewModel(viewModel.chatId)

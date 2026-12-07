@@ -356,6 +356,13 @@ Lupa v hlavičce chatu přepne hlavičku na **vyhledávací pilulku** a místo v
 `ConversationState.search` (`InChatSearch`, čistá data a přechody, testy `InChatSearchTest`);
 `null` = zavřené.
 
+- **Režimy hlavičky i spodní lišty se PROLÍNAJÍ** (chat ↔ hledání ↔ výběr; `ConversationHeaderSwitch`,
+  `AnimatedConversationBottomBar`). Dřív se vyměnily v jednom snímku: pole zmizelo, zatímco
+  klávesnice teprve jela, a po zavření hledání naskočilo. Spodní lišta si režim volí sama
+  předčasnými návraty, proto se prolínají dvě její kopie, každá se stavem svého režimu
+  (`state.copy(search = …, selection = …)`); odcházející dobíhá s posledním hledáním
+  (`rememberLastNonNull`). Mimo přechod jde stav beze změny.
+
 - **Že se hledá, musí být poznat TVAREM, ne textem.** Hlavička i spodek byly dřív v rolích, které
   na ploše stránky nejsou vidět: pole bylo `TextField` s průhledným kontejnerem i indikátorem,
   tedy k nerozeznání od nadpisu chatu (jediná změna oproti klidovému stavu byl zmizelý avatar),
