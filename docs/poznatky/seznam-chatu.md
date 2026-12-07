@@ -1184,8 +1184,10 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
   všech updatů, které je nesou (poslední zpráva, koncept, pozice, odebrání ze složky), proto
   zapisuje JEDEN odběr `allUpdates` (`positionChange` v `ChatPositions.kt`, testy
   `ChatPositionsTest`). Nová vlastnost updatu s pozicemi patří tam, ne do vlastního odběru.
-  **Na zařízení ověřené není** — mazat skutečný chat na testovacím účtu kvůli tomu nejde a souběh
-  závisí na načasování; pořadí updatů je ověřené ve zdroji TDLib.
+  Pořadí updatů je ověřené ve zdroji TDLib. **Ověřeno na emulátoru** se skutečným účtem
+  (PR VladimirTintera/plume#369, 2026-12-07): smazání chatu s testovacím botem („jen pro mě") —
+  řádek zmizel hned v prvním výpisu po potvrzení a nevrátil se ani po dotažení dalších stránek
+  (seed), ani po studeném startu. Souběh závisí na načasování, takže jeden průchod ho nevylučuje.
 - **Stav seznamu je rozložený po vlastnostech a každá má JEDNOHO zapisovatele** (`ChatStores`,
   testy `ChatStoresTest`). Dřív byla jedna mapa `chatId → ChatSummary` a do ní psalo přes dvacet
   odběrů updatů a tři cesty se snímkem chatu (`UpdateNewChat`, dočtení neznámého chatu, seed
