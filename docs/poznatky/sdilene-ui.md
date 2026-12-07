@@ -495,6 +495,11 @@ pixelech přes `ImageIO`.
   zachovaný z telefonu, takže avatary barvu nezměnily). Uložené zprávy záložka na `primary`.
   Iniciály v Bricolage, velikost 0,38 strany.
 - **Fotka se prolne do iniciál** (i na telefonu — dřív šedá plocha s leskem, pak fotka).
+  **Jen fotka, která dorazí až po prvních snímcích** (`rememberJustComposed`, tři snímky).
+  Coil dá fotku z paměťové keše až po zapamatování painteru a `collectAsState` ji ukáže
+  o snímek později, takže se po návratu do seznamu chatů všechny fotky prolínaly z iniciál
+  znovu, jako by se stahovaly (záznam emulátoru, „Já" a Telegram). Co přijde z paměti, se
+  ukáže hned; stažená fotka se prolíná dál.
 - **Telefonní `Avatar` je tenký obal** kvůli jediné věci, kterou zná jen telefon: barvě záložky
   podle plochy pod avatarem (`backdrop`, `accentOn`).
 - **Tvary jsou kopie `MaterialShapes`** (`AvatarPolygons`: `Cookie4Sided`, `Square`, `Circle`)
