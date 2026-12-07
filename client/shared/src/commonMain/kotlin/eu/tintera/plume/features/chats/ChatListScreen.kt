@@ -1,72 +1,35 @@
 package eu.tintera.plume.features.chats
 
-import eu.tintera.plume.core.ui.ReorderHint
-import eu.tintera.plume.core.ui.reorderItems
-import eu.tintera.plume.core.ui.rememberPinnedReorderDrag
-import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.telegram.CommunityRepository
-import eu.tintera.plume.core.accounts.BadgeAccount
 import eu.tintera.plume.core.settings.AccountSettings
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.lazy.LazyItemScope
 import eu.tintera.plume.core.accounts.LocalAccount
-import eu.tintera.plume.core.platform.chatWindowsSupported
-import eu.tintera.plume.core.platform.openChatWindow
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.accounts.AccountScope
 import eu.tintera.plume.resources.accounts_already_signed_in
 import eu.tintera.plume.core.accounts.Accounts
-import eu.tintera.plume.features.conversation.ClearHistorySheet
 import eu.tintera.plume.core.ui.CountdownSnackbarHost
-import eu.tintera.plume.core.ui.UNDO_COUNTDOWN_MS
-import eu.tintera.plume.core.ui.groupRow
-import eu.tintera.plume.core.ui.showCountdownSnackbar
-import eu.tintera.plume.resources.chats_deleted
-import eu.tintera.plume.resources.chats_left
-import eu.tintera.plume.resources.chats_deleted_many
-import eu.tintera.plume.resources.chats_left_many
 import androidx.compose.material3.Icon
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.layout.width
 import eu.tintera.plume.resources.add_24dp
 import eu.tintera.plume.resources.chat_folder_add_chats
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import eu.tintera.plume.core.ui.animatedGroupItemShape
-import eu.tintera.plume.core.ui.GROUP_CORNER
-import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
-import eu.tintera.plume.core.ui.INNER_CORNER
-import eu.tintera.plume.core.ui.LocalChatRowGaps
-import eu.tintera.plume.core.telegram.canBeArchived
 import androidx.compose.material3.FilledTonalButton
-import eu.tintera.plume.resources.error_24dp
 import eu.tintera.plume.resources.chat_24dp
-import eu.tintera.plume.resources.empty_state_error_title
 import eu.tintera.plume.resources.chats_empty_title
 import eu.tintera.plume.features.notices.rememberNoticeLinkOpener
 import androidx.compose.material3.ButtonDefaults
 import org.koin.compose.koinInject
 import kotlinx.coroutines.flow.map
 import eu.tintera.plume.core.video.ContinueWatching
-import eu.tintera.plume.core.ui.neighbourChat
-import eu.tintera.plume.core.ui.KeyboardShortcuts
-import eu.tintera.plume.core.ui.KeyboardShortcut
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.derivedStateOf
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import eu.tintera.plume.core.adaptive.COLLAPSED_LIST_MAX_WIDTH
-import eu.tintera.plume.core.adaptive.LIST_CONTENT_INSET
 import eu.tintera.plume.core.adaptive.LocalExpandListPane
-import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
-import eu.tintera.plume.core.ui.ReportDrawnWhen
 import eu.tintera.plume.core.ui.resolveNow
-import eu.tintera.plume.ui.components.isSavedMessages
-import eu.tintera.plume.ui.components.chatTitle
-import eu.tintera.plume.core.telegram.isPrivate
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -79,7 +42,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -100,25 +62,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import eu.tintera.plume.core.ui.rememberShownConnection
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -142,11 +95,7 @@ import eu.tintera.plume.features.conversation.PlayerDockBar
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.ui.layout.onSizeChanged
 import eu.tintera.plume.core.update.rememberStartUpdate
-import eu.tintera.plume.core.telegram.ChatListState
-import eu.tintera.plume.features.report.ReportHost
-import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.ui.components.storyRingState
 import eu.tintera.plume.features.stories.StoryStack
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.ChatFolder
@@ -154,29 +103,14 @@ import eu.tintera.plume.core.ui.rememberAttachmentPicker
 import eu.tintera.plume.core.ui.StoryVideo
 import eu.tintera.plume.core.ui.ReorderTopBar
 import eu.tintera.plume.resources.chats_reorder_title
-import eu.tintera.plume.resources.chats_reorder_hint
 import eu.tintera.plume.core.ui.label
-import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.core.telegram.opensAsTopics
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.labels_filter_empty
-import eu.tintera.plume.features.chatlabels.LabelFilterRow
-import eu.tintera.plume.features.chatlabels.ChatLabelsSheet
-import eu.tintera.plume.resources.chats_archived
-import eu.tintera.plume.resources.chats_archived_many
-import eu.tintera.plume.resources.chats_unarchived_many
-import eu.tintera.plume.resources.chats_undo
-import eu.tintera.plume.resources.chats_blocked
-import eu.tintera.plume.resources.chats_unblocked
-import eu.tintera.plume.resources.chats_unarchived
 import eu.tintera.plume.resources.chats_empty
 import eu.tintera.plume.resources.chats_folder_empty
 import eu.tintera.plume.resources.chats_folder_empty_title
-import eu.tintera.plume.resources.common_try_again
 import androidx.compose.ui.semantics.selected
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.folderIcon
-import eu.tintera.plume.ui.components.avatarShape
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.widthIn
@@ -813,659 +747,11 @@ fun ChatListScreen(
     }
 }
 
-
-/**
- * Nabídka akcí po dlouhém stisku, průvodce nahlášením a snackbary (chyba, „Vrátit" po archivaci).
- * Společné pro hlavní seznam i archiv — liší se jen tím, co archivace znamená, a to ví chat sám
- * ([ChatSummary.folder]).
- */
-@Composable
-internal fun ChatActionsHost(
-    viewModel: ChatsViewModel,
-    sheets: ChatSheets,
-    snackbarHostState: SnackbarHostState,
-    onArchived: ((ArchiveChange) -> Unit)? = null,
-    /** Nabídka nad chatem od provozovatele proxy vede do nastavení proxy (jen hlavní seznam). */
-    onOpenProxySettings: () -> Unit = {},
-) {
-    val actions by viewModel.actions.collectAsStateWithLifecycle()
-    val savedMessagesChatId by viewModel.savedMessagesChatId.collectAsStateWithLifecycle()
-    val chatFolders by viewModel.chatFolders.collectAsStateWithLifecycle()
-    // Průvodce nahlášením žije ve ViewModelu, takže se s odchodem seznamu ruší ručně; ostatní
-    // sheety jsou v [sheets] a zaniknou samy (viz [ChatSheets]). Host má hlavní seznam, archiv
-    // i každý účet společného seznamu, takže tady to platí pro všechny.
-    DisposableEffect(viewModel) { onDispose { viewModel.cancelReportOnLeave() } }
-    // Snackbar s „Vrátit" běží mimo efekt: ten se nulováním události restartuje a zrušil by ho
-    // (stejná past jako „Vrátit" u odepnuté zprávy v konverzaci).
-    val snackbarScope = rememberCoroutineScope()
-
-    // Bez tohohle by neúspěšná akce (typicky překročený limit připnutých chatů) zmizela beze stopy
-    // a vypadalo by to, že se nic nestalo.
-    LaunchedEffect(actions.error) {
-        val message = actions.error ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(message.resolveNow())
-        viewModel.dismissError()
-    }
-
-    SnackbarMessage(actions.notice, snackbarHostState) { viewModel.dismissNotice() }
-
-    LaunchedEffect(actions.archived) {
-        val change = actions.archived ?: return@LaunchedEffect
-        viewModel.consumeArchived()
-        onArchived?.invoke(change)
-        snackbarScope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = when {
-                    change.chatIds.size > 1 -> getPluralString(
-                        if (change.archived) Res.plurals.chats_archived_many else Res.plurals.chats_unarchived_many,
-                        change.chatIds.size,
-                        change.chatIds.size,
-                    )
-                    change.archived -> getString(Res.string.chats_archived)
-                    else -> getString(Res.string.chats_unarchived)
-                },
-                actionLabel = getString(Res.string.chats_undo),
-                duration = SnackbarDuration.Short,
-            )
-            if (result == SnackbarResult.ActionPerformed) viewModel.undoArchive(change)
-        }
-    }
-
-    /*
-     * Zablokování v seznamu nic vidět nezmění (chat zůstává), takže je snackbar jediné potvrzení,
-     * že se něco stalo — a zároveň nahrazuje potvrzovací dialog před vratnou akcí. Běží mimo efekt
-     * ze stejného důvodu jako u archivace.
-     */
-    LaunchedEffect(actions.blocked) {
-        val change = actions.blocked ?: return@LaunchedEffect
-        viewModel.consumeBlocked()
-        snackbarScope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = getString(if (change.blocked) Res.string.chats_blocked else Res.string.chats_unblocked),
-                actionLabel = getString(Res.string.chats_undo),
-                duration = SnackbarDuration.Short,
-            )
-            if (result == SnackbarResult.ActionPerformed) viewModel.undoBlock(change)
-        }
-    }
-
-    /*
-     * Smazání a opuštění s „Vrátit": chat už ze seznamu zmizel, smazání čeká na konec lhůty
-     * (`PendingChatDeletes`). Běží mimo efekt ze stejného důvodu jako u archivace.
-     */
-    LaunchedEffect(actions.deleted) {
-        val change = actions.deleted ?: return@LaunchedEffect
-        viewModel.consumeDeleted()
-        snackbarScope.launch {
-            val count = change.chatIds.size
-            // Předchozí snackbar pryč: odpočet se rozběhne, až je tenhle vidět, a ve frontě za
-            // jiným by smazání doběhlo dřív, než by se „Vrátit" vůbec ukázalo.
-            snackbarHostState.currentSnackbarData?.dismiss()
-            val result = snackbarHostState.showCountdownSnackbar(
-                message = when {
-                    count > 1 -> getPluralString(
-                        if (change.left) Res.plurals.chats_left_many else Res.plurals.chats_deleted_many,
-                        count,
-                        count,
-                    )
-                    change.left -> getString(Res.string.chats_left)
-                    else -> getString(Res.string.chats_deleted)
-                },
-                actionLabel = getString(Res.string.chats_undo),
-                durationMs = UNDO_COUNTDOWN_MS,
-            )
-            if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(change)
-        }
-    }
-
-    val listState by viewModel.state.collectAsStateWithLifecycle()
-    val chats = (listState as? ChatListState.Ready)?.chats.orEmpty()
-
-    val snoozeState by viewModel.snoozeState.collectAsStateWithLifecycle()
-    // Doby odložení po tahu chatem.
-    sheets.snooze?.let { chat ->
-        SnoozeSheet(
-            chat = chat,
-            onSnooze = { option ->
-                sheets.snooze = null
-                viewModel.snooze(chat, option)
-            },
-            onDismiss = { sheets.snooze = null },
-        )
-    }
-    // Nabídka jedná za účet, ve kterém se skládá (ve společném seznamu účet řádku).
-    val actionsSlot = LocalAccount.current.slot
-    sheets.actions?.let { chat ->
-        // Co nabídnout, se dočítá až teď; položka se ukáže, až odpověď dorazí.
-        LaunchedEffect(chat.id) { viewModel.loadActionDetails(chat) }
-        val details = viewModel.actionDetails.collectAsStateWithLifecycle().value?.takeIf { it.chatId == chat.id }
-        val folderChoices = remember(details?.folders, chatFolders) {
-            folderChoices(chatFolders, details?.folders)
-        }
-        // Akce nabídku zavře hned po ťuknutí; výsledek (chyba, „Vrátit") dorazí snackbarem.
-        val close = { sheets.actions = null }
-        ChatActionsSheet(
-            chat = chat,
-            spam = SpamControls(
-                offer = details?.spam,
-                onSetBlocked = { blocked -> close(); viewModel.setBlocked(chat, blocked) },
-                onReport = { close(); viewModel.report(chat) },
-            ),
-            onOpenProxySettings = onOpenProxySettings,
-            onTogglePinned = { close(); viewModel.togglePinned(chat) },
-            onReorderPinned = if (canReorderPinned(chats)) {
-                { close(); viewModel.startReorder() }
-            } else null,
-            onSelect = { close(); viewModel.startSelection(chat) },
-            quiet = QuietActions(
-                onMute = { duration -> close(); viewModel.mute(chat, duration) },
-                onUnmute = { close(); viewModel.unmute(chat) },
-                snoozedUntil = snoozeState.sleeping[chat.id],
-                onSnooze = if (viewModel.canSnooze) {
-                    { option -> close(); viewModel.snooze(chat, option) }
-                } else null,
-                onUnsnooze = { close(); viewModel.unsnooze(chat) },
-            ),
-            onToggleUnread = { close(); viewModel.toggleUnread(chat) },
-            // Uložené zprávy a chat Telegramu archivovat nejdou — TDLib by to odmítl (`canBeArchived`).
-            onToggleArchived = if (!chat.isArchived && !chat.canBeArchived(savedMessagesChatId)) null else {
-                { close(); viewModel.toggleArchived(chat) }
-            },
-            folders = folderChoices,
-            // Do složek se přidává často do víc po sobě, takže nabídka zůstává otevřená.
-            onToggleFolder = { id -> viewModel.toggleFolder(chat, id) },
-            onLabels = {
-                close()
-                sheets.labels = chat
-            },
-            onAddToHomeScreen = if (viewModel.canAddToHomeScreen) {
-                { close(); viewModel.addToHomeScreen(chat) }
-            } else null,
-            onOpenInWindow = if (chatWindowsSupported) {
-                { close(); openChatWindow(actionsSlot, chat.id) }
-            } else null,
-            onClearHistory = details?.clearHistory?.let { rights ->
-                {
-                    close()
-                    sheets.clearHistory = ClearHistoryTarget(chat, rights)
-                }
-            },
-            onDelete = { cleanup -> close(); viewModel.delete(chat, cleanup) },
-            onDismiss = close,
-        )
-    }
-    sheets.labels?.let { chat -> ChatLabelsSheet(chatId = chat.id, onDismiss = { sheets.labels = null }) }
-    // Tentýž sheet jako ⋮ v konverzaci — dvě podoby téhož kroku by se rozešly.
-    sheets.clearHistory?.let { target ->
-        ClearHistorySheet(
-            rights = target.rights,
-            peerName = chatTitle(target.chat.id, target.chat.title).takeIf { target.chat.isPrivate },
-            onConfirm = { from, to, forAll ->
-                sheets.clearHistory = null
-                viewModel.clearHistory(target.chat, from, to, forAll)
-            },
-            onDismiss = { sheets.clearHistory = null },
-        )
-    }
-
-    ReportHost(viewModel.reportFlow, snackbarHostState)
-}
-
-/**
- * Seznam chatů jedné složky ve skupinách, s dotahováním dalších a stavem načítání a chyby.
- * [empty] se kreslí místo prázdného seznamu (v ploše bez odsazení Scaffoldu), [header] jsou
- * položky nad chaty (karta s aktualizací) a [headerItemCount] jejich počet.
- *
- * [scrollToChat]: seznam dojede na tenhle chat (vybraný v hledání), pokud v něm je a není celý
- * vidět, a ohlásí to [onScrolledToChat].
- */
-@Composable
-internal fun ChatListContent(
-    viewModel: ChatsViewModel,
-    /** Sheety nad chaty [viewModel] — podržení řádku a tah otevírají jeho nabídky. */
-    sheets: ChatSheets,
-    selectedChatId: Long?,
-    /** Účet vybraného chatu: totéž id může mít chat v jiném účtu. `null` = jen podle id. */
-    selectedChatSlot: AccountSlot? = null,
-    onChatClick: (Long) -> Unit,
-    onForumClick: (Long) -> Unit,
-    padding: PaddingValues,
-    empty: @Composable BoxScope.() -> Unit,
-    /** Položka sbalené komunity (`ChatSummary.community`); id komunity, ne chatu. */
-    onCommunityClick: (Long) -> Unit = {},
-    scrollToChat: Long? = null,
-    onScrolledToChat: () -> Unit = {},
-    headerItemCount: Int = 0,
-    listState: LazyListState = rememberLazyListState(),
-    /** Ťuknutí na avatar s kroužkem příběhů; `null` = avatar se ťuká jako zbytek řádku. */
-    onOpenStories: ((Long) -> Unit)? = null,
-    header: LazyListScope.() -> Unit = {},
-) {
-    // Seznam se sbalenými komunitami (jedna položka za komunitu, viz `collapseCommunities`).
-    val state by viewModel.shownState.collectAsStateWithLifecycle()
-    val storyRings by viewModel.storyRings.collectAsStateWithLifecycle()
-    // Start je hotový, až seznam ukazuje chaty (nebo že žádné nejsou), ne s prvním snímkem.
-    ReportDrawnWhen { state !is ChatListState.Loading }
-    val rowGaps = LocalChatRowGaps.current
-    val savedMessagesChatId by viewModel.savedMessagesChatId.collectAsStateWithLifecycle()
-    val swipeActions by viewModel.swipeActions.collectAsStateWithLifecycle()
-    val hiddenSavedMessagesChatId by viewModel.hiddenSavedMessagesChatId.collectAsStateWithLifecycle()
-
-    // Režim uspořádání připnutých: zpět ho zruší bez uložení, teprve další zpět odejde.
-    val reorder by viewModel.reorder.collectAsStateWithLifecycle()
-    val dragState = rememberPinnedReorderDrag(
-        listState = listState,
-        movableIds = reorder?.chats?.map { it.id },
-        onMove = { from, to -> viewModel.moveInReorder(from as Long, to as Long) },
-        onCancel = viewModel::cancelReorder,
-    )
-    // Výběr víc chatů: zpět ho ukončí, teprve další zpět odejde (jako výběr zpráv).
-    val selection by viewModel.selection.collectAsStateWithLifecycle()
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = selection != null,
-        onBackCompleted = viewModel::closeSelection,
-    )
-
-    // Dotažení dalších chatů, jakmile se uživatel blíží ke konci. TDLib pak pošle updaty a seznam
-    // se doplní sám — proto se tu nečeká na návratovou hodnotu.
-    val shouldLoadMore by remember {
-        derivedStateOf {
-            val info = listState.layoutInfo
-            val last = info.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
-            last >= info.totalItemsCount - LOAD_MORE_THRESHOLD
-        }
-    }
-    LaunchedEffect(listState) {
-        snapshotFlow { shouldLoadMore }
-            .collect { if (it) viewModel.loadMore() }
-    }
-
-
-    val snoozes by viewModel.snoozeState.collectAsStateWithLifecycle()
-    val chatColors by viewModel.chatColors.collectAsStateWithLifecycle()
-    val awaitingReply by viewModel.awaitingReply.collectAsStateWithLifecycle()
-    val labels by viewModel.labels.collectAsStateWithLifecycle()
-    val chatLabels by viewModel.chatLabels.collectAsStateWithLifecycle()
-    val chatAccents = rememberChatAccents(chatColors.values.toSet())
-    val rows = ChatRowsContext(
-        viewModel = viewModel,
-        sheets = sheets,
-        selection = selection,
-        savedMessagesChatId = savedMessagesChatId,
-        swipeActions = swipeActions,
-        snoozes = snoozes,
-        awaitingReply = awaitingReply,
-        storyRings = storyRings,
-        chatColors = chatColors,
-        chatAccents = chatAccents,
-        rowGaps = rowGaps,
-        labels = chatLabels,
-    )
-    // Filtr podle štítku: jen chaty s ním (z načtených). Smazaný štítek filtr zruší sám.
-    val labelFilter = viewModel.labelFilter.collectAsStateWithLifecycle().value?.takeIf { id -> labels.any { it.id == id } }
-    val showLabelFilter = chatLabels.isNotEmpty() && reorder == null
-    val groups = (state as? ChatListState.Ready)?.chats?.let { chats ->
-        remember(chats, hiddenSavedMessagesChatId, snoozes.due, labelFilter, chatLabels) {
-            val shown = if (labelFilter == null) chats else chats.filter { chat -> chatLabels[chat.id].orEmpty().any { it.id == labelFilter } }
-            chatGroups(shown, hiddenSavedMessagesChatId, snoozes.due)
-        }
-    }.orEmpty()
-
-    /*
-     * Dojetí na chat vybraný v hledání. Index se počítá ze skupin, protože `LazyListState` klíč
-     * položky mimo obrazovku na index nepřevede: kotva, hlavička, pak chaty skupinu po skupině.
-     * Chat, který je celý vidět, se nehýbe — skok by jen zbytečně odsunul to, na co uživatel
-     * kouká. Chat v seznamu není (archiv, mimo složky): požadavek se jen zahodí.
-     */
-    // Chat otevřený zkratkou z klávesnice: seznam za ním dojede stejně jako za chatem z hledání.
-    var shortcutTarget by remember { mutableStateOf<Long?>(null) }
-    ChatSwitchShortcuts(
-        enabled = reorder == null && selection == null,
-        chats = groups,
-        key = { it.id },
-        selected = selectedChatId,
-        sponsored = { it.sponsor != null },
-        onOpen = { chat ->
-            shortcutTarget = chat.id
-            val community = chat.community
-            when {
-                community != null -> onCommunityClick(community.id)
-                chat.opensAsTopics -> onForumClick(chat.id)
-                else -> onChatClick(chat.id)
-            }
-        },
-    )
-
-    LaunchedEffect(scrollToChat ?: shortcutTarget, groups) {
-        val chatId = scrollToChat ?: shortcutTarget ?: return@LaunchedEffect
-        if (groups.isEmpty()) return@LaunchedEffect
-        val position = groups.flatten().indexOfFirst { it.id == chatId }
-        if (position >= 0) {
-            val info = listState.layoutInfo
-            val fullyVisible = info.visibleItemsInfo.any {
-                it.key == chatId && it.offset >= info.viewportStartOffset + info.beforeContentPadding &&
-                    it.offset + it.size <= info.viewportEndOffset - info.afterContentPadding
-            }
-            if (!fullyVisible) listState.animateScrollToItem(1 + headerItemCount + (if (showLabelFilter) 1 else 0) + position)
-        }
-        if (scrollToChat != null) onScrolledToChat() else shortcutTarget = null
-    }
-
-    when (val current = state) {
-        ChatListState.Loading -> Box(
-            Modifier.fillMaxSize().padding(padding),
-            contentAlignment = Alignment.Center,
-        ) {
-            LoadingIndicator()
-        }
-
-        is ChatListState.Failed -> IntroEmptyState(
-            icon = Res.drawable.error_24dp,
-            title = stringResource(Res.string.empty_state_error_title),
-            text = current.message.resolve(),
-            modifier = Modifier.padding(padding),
-            action = {
-                FilledTonalButton(onClick = viewModel::loadMore, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(Res.string.common_try_again))
-                }
-            },
-        )
-
-        is ChatListState.Ready -> if (current.chats.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), content = empty)
-        } else {
-            // Uspořádání mezery nechává vždycky: tažený řádek je samostatný kus, ne část panelu.
-            val itemSpacing = if (rowGaps || reorder != null) GROUP_ITEM_SPACING else 0.dp
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    // Kotva i rozestup za ní jdou z horního odsazení, první chat tak
-                    // zůstane tam, kde byl bez ní.
-                    top = padding.calculateTopPadding() + 8.dp - TOP_ANCHOR_HEIGHT - itemSpacing,
-                    bottom = padding.calculateBottomPadding() + 8.dp,
-                    start = LIST_CONTENT_INSET,
-                    end = LIST_CONTENT_INSET,
-                ),
-                // Rozestup UVNITŘ skupiny. Mezera mezi skupinami se přidává u její první
-                // položky — seznam o sousedech položky nic neví.
-                verticalArrangement = Arrangement.spacedBy(itemSpacing),
-            ) {
-                /*
-                 * Kotva nahoře. `LazyColumn` drží pozici podle klíče první viditelné
-                 * položky; bez kotvy je to první chat, a když nad něj vyskočí jiný (nová
-                 * zpráva, připnutí), seznam jde za tím původním a nový skončí nad horní
-                 * hranou. S kotvou je první viditelná položka ona, takže seznam u vršku
-                 * zůstane u vršku. Výška nesmí být nulová — položku bez výšky seznam
-                 * za viditelnou nepovažuje.
-                 */
-                item(key = TOP_ANCHOR_KEY, contentType = TOP_ANCHOR_KEY) {
-                    Spacer(Modifier.fillMaxWidth().height(TOP_ANCHOR_HEIGHT))
-                }
-
-                /*
-                 * Uspořádání ukazuje jen připnuté: ostatní chaty se přeskládat nedají a karty
-                 * nad seznamem by jen odsouvaly to, s čím se pracuje. Stejně jako u témat.
-                 */
-                reorder?.let { current ->
-                    item(key = REORDER_HINT_KEY, contentType = REORDER_HINT_KEY) {
-                        ReorderHint(stringResource(Res.string.chats_reorder_hint), Modifier.padding(top = 8.dp))
-                    }
-                    reorderItems(
-                        items = current.chats,
-                        key = { it.id },
-                        dragState = dragState,
-                        onMove = { moved, target -> viewModel.moveInReorder(moved.id, target.id) },
-                        title = { chatTitle(it.id, it.title) },
-                    ) { chat ->
-                        Avatar(
-                            chatId = chat.avatarColorId,
-                            title = chat.title,
-                            avatarFileId = chat.avatarFileId,
-                            size = REORDER_AVATAR_SIZE,
-                            isSavedMessages = isSavedMessages(chat.id),
-                            shape = chat.kind.avatarShape(),
-                            backdrop = MaterialTheme.colorScheme.groupRow,
-                        )
-                    }
-                    return@LazyColumn
-                }
-
-                header()
-
-                if (showLabelFilter) {
-                    item(key = LABEL_FILTER_KEY, contentType = LABEL_FILTER_KEY) {
-                        LabelFilterRow(
-                            labels = labels.filter { label -> chatLabels.values.any { list -> list.any { it.id == label.id } } },
-                            selected = labelFilter,
-                            onSelect = viewModel::setLabelFilter,
-                        )
-                    }
-                    if (groups.isEmpty()) {
-                        item(key = LABEL_FILTER_EMPTY_KEY) {
-                            Text(
-                                stringResource(Res.string.labels_filter_empty),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            )
-                        }
-                    }
-                }
-
-                groups.forEachIndexed { groupIndex, group ->
-                    itemsIndexed(group, key = { _, chat -> chat.id }) { index, chat ->
-                        ChatListItem(
-                            rows = rows,
-                            chat = chat,
-                            position = GroupPosition(index, group.size, groupIndex),
-                            // Komunita je vybraná, když je vedle otevřený některý z jejích chatů.
-                            selected = (chat.id == selectedChatId || chat.community?.chatIds?.contains(selectedChatId) == true) &&
-                                (selectedChatSlot == null || selectedChatSlot == LocalAccount.current.slot),
-                            onOpen = {
-                                val community = it.community
-                                when {
-                                    community != null -> onCommunityClick(community.id)
-                                    it.opensAsTopics -> onForumClick(it.id)
-                                    else -> onChatClick(it.id)
-                                }
-                            },
-                            onOpenStories = onOpenStories,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-
-/**
- * Řádek seznamu chatů: tah do stran, tvar v bloku, značky a akce. Sdílí ho seznam jednoho účtu
- * ([ChatListContent]) i společný seznam víc účtů ([MergedChatListContent]); co patří účtu řádku
- * (ViewModel, odložení, barvy, příběhy), nese [rows].
- */
-@Composable
-internal fun LazyItemScope.ChatListItem(
-    rows: ChatRowsContext,
-    chat: ChatSummary,
-    position: GroupPosition,
-    /** Chat je otevřený v detailu vedle seznamu. */
-    selected: Boolean,
-    onOpen: (ChatSummary) -> Unit,
-    onOpenStories: ((Long) -> Unit)?,
-    /** Odznaky účtů spojené společné skupiny; `null` = účet z [rows]. */
-    accounts: List<BadgeAccount>? = null,
-) {
-    // Ve výběru zvýrazňuje řádek výběr, ne chat otevřený v detailu vedle —
-    // dvě různé barvy pro „vybraný" by se v jednom seznamu pletly.
-    val selecting = rows.selection != null
-    val picked = rows.selection?.ids?.contains(chat.id) == true
-    val highlighted = if (selecting) picked else selected
-    // Krajní položky skupiny nesou její zaoblení, prostřední se drží u sebe;
-    // stisknutý řádek se z bloku vyčlení (M3 Expressive). Stisk hlásí klikání
-    // řádku, v posouvaném seznamu se zpožděním, takže scroll tvar nemění.
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val shape = animatedGroupItemShape(
-        first = position.index == 0,
-        last = position.index == position.size - 1,
-        selected = highlighted,
-        pressed = pressed,
-        inner = if (rows.rowGaps) INNER_CORNER else 0.dp,
-    )
-    SwipeableChat(
-        // Ve výběru tah nejde: akce jdou lištou a tah by mířil jen na jeden chat.
-        // Co tah s chatem udělá (a jestli vůbec), řeší `chatSwipeEffect`.
-        right = chatSwipeEffect(rows.swipeActions.right, chat, rows.savedMessagesChatId, chat.id in rows.snoozes.sleeping).takeUnless { selecting },
-        left = chatSwipeEffect(rows.swipeActions.left, chat, rows.savedMessagesChatId, chat.id in rows.snoozes.sleeping).takeUnless { selecting },
-        shape = shape,
-        // Odložení si dobu vybírá v sheetu, ostatní tahy jsou rovnou akce.
-        onSwipe = { effect -> if (effect == ChatSwipeEffect.Snooze) rows.sheets.snooze = chat else rows.viewModel.swipe(chat, effect) },
-        // Animace přeskládání při změně pořadí — bez toho by chaty
-        // při nové zprávě skákaly. `animateItem` musí být na kořeni
-        // položky, takže sedí na tahu, ne na řádku uvnitř.
-        modifier = Modifier
-            .animateItem()
-            .padding(
-                top = if (position.index == 0 && position.groupIndex > 0) GROUP_SPACING
-                else 0.dp,
-            )
-            // Bez mezer drží panel podklad: v rozích stisknutého a vybraného
-            // řádku má prosvítat on, ne stránka.
-            .then(
-                if (rows.rowGaps) {
-                    Modifier
-                } else {
-                    Modifier.background(
-                        MaterialTheme.colorScheme.groupRow,
-                        RoundedCornerShape(
-                            topStart = if (position.index == 0) GROUP_CORNER else 0.dp,
-                            topEnd = if (position.index == 0) GROUP_CORNER else 0.dp,
-                            bottomStart = if (position.index == position.size - 1) GROUP_CORNER else 0.dp,
-                            bottomEnd = if (position.index == position.size - 1) GROUP_CORNER else 0.dp,
-                        ),
-                    )
-                },
-            ),
-    ) { swipeSemantics ->
-        ChatRow(
-            chat = chat,
-            selected = highlighted,
-            marks = ChatRowMarks(
-                selectionMark = picked.takeIf { selecting && chat.isSelectable() },
-                snooze = when {
-                    chat.id in rows.snoozes.due -> RowSnooze.Due
-                    else -> rows.snoozes.sleeping[chat.id]?.let(RowSnooze::Sleeping)
-                },
-                // Odznak patří poslední zprávě, nad kterou to model řekl; nová
-                // zpráva ho schová, dokud se neposoudí znovu.
-                awaitingReply = chat.unreadCount > 0 &&
-                    chat.lastMessageId != null && rows.awaitingReply[chat.id] == chat.lastMessageId,
-                accounts = accounts ?: listOfNotNull(rows.account?.let(::BadgeAccount)),
-                labels = rows.labels[chat.id].orEmpty(),
-                stories = rows.storyRings[chat.id]?.let {
-                    // Skrytý autor se mimo archiv nehlásí: lem jen tenký a šedý,
-                    // jako by bylo zhlédnuté — příběhy jdou otevřít, ale nevolají.
-                    it.storyRingState(quiet = it.isHidden && rows.viewModel.folder != ChatFolder.Archive)
-                },
-            ),
-            shape = shape,
-            interactionSource = interaction,
-            accent = rows.chatColors[chat.id]?.let(rows.chatAccents::get),
-            onClick = {
-                if (!selecting && chat.community == null) rows.viewModel.opened(chat.id)
-                if (selecting) rows.viewModel.toggleSelected(chat) else onOpen(chat)
-            },
-            // Ve výběru i dlouhý stisk jen přepíná — nabídka nad jedním chatem
-            // by z výběru vytrhla.
-            onLongClick = {
-                when {
-                    selecting -> rows.viewModel.toggleSelected(chat)
-                    // Položka komunity chatem není — nabídka chatu by mířila na umělé id.
-                    chat.community != null -> onOpen(chat)
-                    else -> rows.sheets.actions = chat
-                }
-            },
-            // Ve výběru avatar přepíná výběr jako zbytek řádku.
-            onAvatarClick = onOpenStories
-                ?.takeIf { !selecting && chat.id in rows.storyRings }
-                ?.let { open -> { open(chat.id) } },
-            // Akce tahu pro čtečku obrazovky — na uzel řádku, ne na obal.
-            modifier = swipeSemantics,
-        )
-    }
-}
-
-
-/** Kolik položek před koncem už spustí dotažení další dávky. */
-private const val LOAD_MORE_THRESHOLD = 5
-
-
-/** Mezera mezi skupinami. */
-internal val GROUP_SPACING = 14.dp
-
-/** Klíč neviditelné kotvy nad prvním chatem. */
-private const val TOP_ANCHOR_KEY = "top-anchor"
-private const val REORDER_HINT_KEY = "reorder-hint"
-private val REORDER_AVATAR_SIZE = 40.dp
-
-
-/** Výška kotvy — nejmenší, se kterou ji seznam ještě počítá za viditelnou. */
-private val TOP_ANCHOR_HEIGHT = 1.dp
-
-
 /** Odsazení FAB od okraje obrazovky — výchozí M3 (FAB menu si ho dává samo). */
 private val FAB_MARGIN = 16.dp
-
 
 /**
  * O kolik se prodlužuje spodek seznamu kvůli FAB: jeho pás (80 dp, se složkami i bez nich, viz
  * `NewChatFabMenu`), odsazení od okraje a trochu vzduchu, aby poslední chat nekončil těsně pod ním.
  */
 private val FAB_CLEARANCE = TOOLBAR_FAB_COLLAPSED_SIZE + FAB_MARGIN + 8.dp
-
-/**
- * Alt+↓ / Alt+↑ (a Ctrl+Tab) z klávesnice: další a předchozí chat v pořadí, jak je vidět —
- * i s blokem nepřečtených ([neighbourChat] nad skupinami). Jen když je seznam složený: na
- * telefonu s otevřenou konverzací ho konverzace překrývá a zkratka nedělá nic; na rozloženém
- * Foldu se tak prochází chat za chatem a vpravo se mění konverzace. Ve výběru a v uspořádání
- * připnutých ne — tam by otevření chatu z režimu vytrhlo.
- *
- * Položkou je chat jednoho účtu i chat společného seznamu víc účtů; [key] ho porovná
- * s [selected] (ve společném seznamu i s účtem), [sponsored] se přeskakují.
- */
-@Composable
-internal fun <T, K> ChatSwitchShortcuts(
-    enabled: Boolean,
-    chats: List<List<T>>,
-    key: (T) -> K,
-    selected: K?,
-    sponsored: (T) -> Boolean,
-    onOpen: (T) -> Unit,
-) {
-    val shortcuts = koinInject<KeyboardShortcuts>()
-    val currentEnabled by rememberUpdatedState(enabled)
-    val currentChats by rememberUpdatedState(chats)
-    val currentKey by rememberUpdatedState(key)
-    val currentSelected by rememberUpdatedState(selected)
-    val currentSponsored by rememberUpdatedState(sponsored)
-    val currentOnOpen by rememberUpdatedState(onOpen)
-    LaunchedEffect(shortcuts) {
-        shortcuts.shortcuts.collect { shortcut ->
-            val next = when (shortcut) {
-                KeyboardShortcut.NextChat -> true
-                KeyboardShortcut.PreviousChat -> false
-                else -> return@collect
-            }
-            if (!currentEnabled) return@collect
-            val flat = currentChats.flatten().filterNot(currentSponsored)
-            val target = neighbourChat(flat.map(currentKey), currentSelected, next) ?: return@collect
-            flat.firstOrNull { currentKey(it) == target }?.let(currentOnOpen)
-        }
-    }
-}
-
-private const val LABEL_FILTER_KEY = "label-filter"
-private const val LABEL_FILTER_EMPTY_KEY = "label-filter-empty"

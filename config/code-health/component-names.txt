@@ -3,7 +3,7 @@
 client/shared:AccountBadge client/shared/src/androidMain/kotlin/eu/tintera/plume/core/widget/ChatsWidget.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/core/accounts/AccountBadge.kt
 client/shared:ActionRow client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/LiveLocationSheets.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatNotificationSheet.kt
 client/shared:ButtonIcon client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/LinkQrSheet.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/MyQrCodeSheet.kt
-client/shared:ChatActionsHost client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActions.kt
+client/shared:ChatActionsHost client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListActionsHost.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActions.kt
 client/shared:ChatRow client/shared/src/androidMain/kotlin/eu/tintera/plume/core/widget/ChatsWidget.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt
 client/shared:ChoiceRow client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ChoiceMenu.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/DraftRewrite.kt
 client/shared:ColorSwatch client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ColorSwatch.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PhotoMarkupEditor.kt

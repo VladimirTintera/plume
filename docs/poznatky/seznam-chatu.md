@@ -7,9 +7,10 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
 
 Obrazovka je rozdělená do souborů v `features/chats`, nová logika patří do toho svého:
 
-- `ChatListScreen.kt` — obrazovka (hlavička, lišta složek, sheety), `ChatActionsHost`
-  (nabídka nad chatem, nahlášení, snackbary) a `ChatListContent` (seznam ve skupinách,
-  dotahování, prázdný stav, klávesové zkratky).
+- `ChatListScreen.kt` — obrazovka (hlavička, lišta složek, sheety).
+- `ChatListActionsHost.kt` — `ChatActionsHost` (nabídka nad chatem, nahlášení, snackbary).
+- `ChatListContent.kt` — `ChatListContent` (seznam ve skupinách, dotahování, prázdný stav)
+  a `ChatListItem`; `ChatSwitchShortcuts.kt` — klávesové zkratky přepínání chatů.
 - `ChatRow.kt` — řádek chatu a tah do strany (`SwipeableChat`, `ChatRow`, odznaky, odložení,
   palety barev chatů).
 - `ChatListHeaderCards.kt` — karty nad seznamem (`ChatListCards` a `chatListHeaderCards`);
