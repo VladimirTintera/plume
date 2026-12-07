@@ -726,7 +726,7 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 ## Metadata zprávy mimo bublinu
 
 V bublině (kartě s médiem, holém snímku) je jen obsah; čas, „upraveno", reakce a stav doručení
-leží na ploše vedle a pod ní (`MessageWithMeta` v `ConversationScreen.kt`), jako na telefonu
+leží na ploše vedle a pod ní (`MessageWithMeta` v `MessageRow.kt`), jako na telefonu
 (`konverzace-zobrazeni.md`, „Čas a stav doručení"). Velké plnobarevné bubliny s časem a čipy
 uvnitř byly na televizi těžké a metadata v nich rušila čtení. Co mají platformy společné, je
 v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
