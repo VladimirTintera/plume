@@ -368,6 +368,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `ReadingListBody` — Obsah obrazovky se seznamem řádků bloku uprostřed v šířce pro čtení ([ContentWidth.Reading]; přehled kanálů, rozkoukaná videa): do načtení ([items] `null`) čekání, prázdný seznam jako [IntroEmptyState], jinak seznam. Bez vodorovného okraje…
 
+### RememberLast.kt
+
+- `rememberLastNonNull` — Poslední nenulová hodnota [value]. Pro obsah, který po zmizení hodnoty ze stavu ještě odchází animací (`AnimatedVisibility`, `AnimatedContent`): bez ní by se v posledních snímcích kreslil prázdný, nebo by spadl na `!!`.
+
 ### RemoteImage.kt
 
 - `BlurredThumbnail` — Jen rozmazaný náhled ze zprávy, BEZ stahování — pro obsah, který má zůstat skrytý (spoiler v citaci). [RemoteImage] by si stáhl i ostrou verzi a po chvíli ji prolnul.

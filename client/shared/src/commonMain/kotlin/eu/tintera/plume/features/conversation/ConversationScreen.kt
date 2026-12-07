@@ -553,7 +553,7 @@ fun ConversationScreen(
              * obrazovku by vedl předěl, o který se zprávy při scrollu „zasekávají".
              */
             bottomBar = {
-                ConversationBottomBar(
+                AnimatedConversationBottomBar(
                     state = state,
                     viewModel = viewModel,
                     navigation = navigation,
