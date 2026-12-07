@@ -1431,14 +1431,17 @@ jen s vlastními popisky a bez dvojitého odsazení — pod textem žádný pás
   a `MessageText`). Android výpustku na posledním řádku nad `maxLines` dělá ZÁMĚNOU znaku,
   i když se řádek vejde: „Radek20" se ukázal jako „Radek2…" a vypadal jako překlep.
   Pokračování ohlásí rozbalovač.
-- **Rozbalení drží horní okraj zprávy** (`heldUntilScrolled` v `items/LongText.kt`). Seznam je
-  obrácený a drží spodní hranu, takže zpráva roste NAHORU: v jednom snímku naskočil konec zprávy,
-  řádek, u kterého čtení skončilo, odjel z obrazovky a seznam ho pak doroloval zpátky — skok tam
-  a zpět. Teď zpráva po ťuknutí jeden snímek podrží dosavadní výšku (rozbalený text se změří,
-  ale ořízne) a po rozvržení požádá seznam o tutéž první viditelnou položku s odsazením
-  o přírůstek (`requestScrollToItem`). V dalším měření zpráva naroste a seznam posune obsah dolů
-  NARÁZ: nic, co bylo vidět, se nepohne, nové řádky přibudou pod místem ořezu a novější zprávy se
-  odsunou dolů. Tři slepé uličky, všechny ověřené nahrávkou nebo pádem:
+- **Rozbalení drží horní okraj zprávy a roste plynule** (`heldUntilScrolled` v `items/LongText.kt`).
+  Seznam je obrácený a drží spodní hranu, takže zpráva roste NAHORU: v jednom snímku naskočil
+  konec zprávy, řádek, u kterého čtení skončilo, odjel z obrazovky a seznam ho pak doroloval
+  zpátky — skok tam a zpět. Teď zpráva po ťuknutí podrží dosavadní výšku (rozbalený text se
+  změří, ale ořízne) a pak ji pouští po kouscích (`slowEffectsSpec`, jako sbalení); s každým
+  kouskem dostane seznam tutéž první viditelnou položku o ten kousek dál (`requestScrollToItem`,
+  volané z animace, tedy v témže snímku před měřením). Horní okraj stojí, nové řádky se odkrývají
+  pod místem ořezu a novější zprávy pod ní jedou dolů. `requestScrollToItem` každý snímek
+  vynuluje animátor položek — pozastavovat posun sousedů jako u sbalení netřeba. Ťuknutí na
+  rozbalovač se během rozbalování ani sbalování nepočítá.
+  Tři slepé uličky (z verze, která přírůstek předávala naráz), všechny ověřené nahrávkou nebo pádem:
   - **`dispatchRawDelta` z `onPlaced` aplikaci shodí** („performMeasureAndLayout called during
     measure layout") — přeměřuje seznam synchronně.
   - **`dispatchRawDelta` po snímku seznam přeměří HNED**, ještě s podrženou zprávou (zápis stavu
@@ -1451,8 +1454,9 @@ jen s vlastními popisky a bez dvojitého odsazení — pod textem žádný pás
   - **Podržená výška se čte až v rozvržení**, ne při složení, a ořez platí jen po dobu podržení
     (text kreslí pruhy citací přes svůj okraj). Mimo seznam (kopie v nabídce nad zprávou,
     `LocalConversationList` je `null`) se rozbalí rovnou.
-  - **Pak se ještě požádá o zobrazení místa ořezu** (`bringIntoViewRequester`, dva řádky kolem),
-    kdyby za ním řádky ležely pod vstupním polem; když jsou vidět, nestane se nic.
+  - **Po doběhnutí se ještě požádá o zobrazení místa ořezu** (`bringIntoViewRequester`, dva řádky
+    kolem), kdyby za ním řádky ležely pod vstupním polem; když jsou vidět, nestane se nic. Dřív
+    než po doběhnutí ne: dorovnání by se s posunem po snímcích přelo.
   - **O horní `contentPadding` seznamu výš** (`LocalConversationTopInset` z `ConversationContent`):
     seznam zarovná obdélník k SVÉ hraně, a ta leží pod lištou a pruhem připnutých. Bez toho
     skončily řádky u ořezu právě pod nimi.
@@ -1476,7 +1480,8 @@ jen s vlastními popisky a bez dvojitého odsazení — pod textem žádný pás
 - **Nesbaluje se článek** (má „Číst celý článek") **a zpráva s nálezem hledání** — nález by mohl
   ležet ve schované části a skok na něj by ho neukázal.
 - **Držení horního okraje ověřeno zpomalenou nahrávkou** (zprávy od Notifikátora): zpráva dole
-  v seznamu, opakované rozbalení po „Sbalit" a zpráva uprostřed seznamu.
+  v seznamu, opakované rozbalení po „Sbalit" a zpráva uprostřed seznamu; plynulé rozbalení
+  dole (nové řádky rostou pod spodní hranu obrazovky) i uprostřed (karta pod zprávou sjíždí).
 - **Ověřeno na emulátoru** v testovací skupině: zpráva o 30 a o 60 řádcích sbalená na 20
   s „Číst dál", rozbalení té krátké bez posunu, té dlouhé s místem ořezu pod pruhem připnutých,
   „Sbalit" na konci zprávu vrátí. Kratší zpráva (18 řádků) se nesbalí. Sbalení podpisu u fotky,

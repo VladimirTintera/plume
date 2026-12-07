@@ -5,6 +5,9 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,22 +52,22 @@ internal val LocalConversationTopInset = compositionLocalOf { 0.dp }
  * - **Že se nevešla, říká layout** (`onOverflow`), ne počet znaků: záleží na šířce bubliny,
  *   velikosti písma i zalomení. Rozbalená drží, co bylo — jinak by po rozbalení „Sbalit" zmizelo
  *   (rozbalená se vejde vždycky). Sbalená bere POSLEDNÍ měření, viz sbalitelná citace.
- * - **Rozbalení drží horní okraj zprávy** ([heldUntilScrolled]). Seznam konverzace je obrácený
- *   a drží spodní hranu: zpráva by narostla NAHORU, nad rozbalovačem by v jednom snímku naskočil
- *   KONEC zprávy a řádek, u kterého se čtení zastavilo, by odjel z obrazovky. Seznam ho pak
- *   doroloval zpátky — skok tam a zpět. Teď zpráva jeden snímek podrží dosavadní výšku (rozbalený
- *   text se změří, ale ořízne) a seznam dostane tutéž první viditelnou položku o přírůstek dál
- *   (`requestScrollToItem`, obsah dolů); v dalším měření zpráva naroste a seznam se posune
- *   NARÁZ: nic, co bylo vidět, se nepohne a nové řádky přibudou pod místem ořezu. Kde seznam
- *   není ([LocalConversationList], kopie v nabídce nad zprávou), rozbalí se rovnou.
+ * - **Rozbalení drží horní okraj zprávy a roste plynule** ([heldUntilScrolled]). Seznam konverzace
+ *   je obrácený a drží spodní hranu: zpráva by narostla NAHORU, nad rozbalovačem by v jednom snímku
+ *   naskočil KONEC zprávy a řádek, u kterého se čtení zastavilo, by odjel z obrazovky. Teď zpráva
+ *   podrží dosavadní výšku (rozbalený text se změří, ale ořízne) a pak ji pouští po kouscích
+ *   (`slowEffectsSpec`); s každým kouskem dostane seznam tutéž první viditelnou položku o ten
+ *   kousek dál (`requestScrollToItem`, obsah dolů) — v tomtéž měření. Horní okraj stojí, nové
+ *   řádky se odkrývají pod místem ořezu a novější zprávy pod ní jedou dolů. Kde seznam není
+ *   ([LocalConversationList], kopie v nabídce nad zprávou), rozbalí se rovnou.
  * - **Sbalení se zmenšuje plynule** ([shrunkTo]). Zpráva drží spodní hranu (rozbalovač zůstane
  *   pod prstem), text je zarovnaný nahoru a jeho konec mizí za rozbalovačem; na konci je vidět
  *   právě [COLLAPSED_TEXT_LINES] řádků, tedy totéž co ve sbalené zprávě, a přepnutí do sbalené
  *   není vidět. Po dobu zmenšování je pozastavený posun sousedů pružinou
  *   (`ItemMotion.pausePlacement`): zmenšování po snímcích by pružina dohánějila a nad zprávou by
  *   se otevírala mezera. Dřív se zpráva sbalila v jednom snímku a místo konce byl hned začátek.
- * - **Pak se ještě požádá o zobrazení místa ořezu** (`bringIntoViewRequester`), aby byly vidět
- *   i řádky za ním; seznam dorolluje co nejméně, takže když jsou vidět, nestane se nic.
+ * - **Po doběhnutí se ještě požádá o zobrazení místa ořezu** (`bringIntoViewRequester`), aby byly
+ *   vidět i řádky za ním; seznam dorolluje co nejméně, takže když jsou vidět, nestane se nic.
  * - **Nesbaluje se zpráva s nálezem hledání ani článek** ([collapsesLongText]).
  */
 @Composable
@@ -86,8 +89,12 @@ internal fun MessageBodyScope.LongText(atTop: Boolean) {
     val shrinkScope = rememberCoroutineScope()
     val shrinkSpec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
     val motion = items.motion
+    // Běžící rozbalování: podržená výška se mění každý snímek a uvolnění by ho spouštělo znovu.
+    var expanding by remember(message.id) { mutableStateOf<Job?>(null) }
     LaunchedEffect(expanded) {
         if (!expanded || collapsedHeight == 0) return@LaunchedEffect
+        // Až po doběhnutí rozbalování: dorovnání by se s posunem seznamu po snímcích přelo.
+        snapshotFlow { held }.first { it < 0 }
         // Až po přeměření: rozbalený text musí být v layoutu, jinak by se ukazovalo místo,
         // které ještě neexistuje.
         withFrameNanos { }
@@ -106,13 +113,28 @@ internal fun MessageBodyScope.LongText(atTop: Boolean) {
         Modifier
             .bringIntoViewRequester(readMore)
             .heldUntilScrolled({ held }) { grown ->
-                held = -1
-                // Tatáž první viditelná položka, o přírůstek dál (obsah dolů). Ne `dispatchRawDelta`:
-                // ten seznam přeměří HNED, ještě s podrženou zprávou (odjel o celý přírůstek ke
-                // starším zprávám), a animátor položek by posun sousedů z narůstání přehrál jako
-                // přesun (sjeli by shora přes zprávu). `requestScrollToItem` se použije v dalším
-                // měření spolu s narostlou zprávou a animátor u skoku vynuluje.
-                list?.let { it.requestScrollToItem(it.firstVisibleItemIndex, it.firstVisibleItemScrollOffset + grown) }
+                if (expanding?.isActive == true) return@heldUntilScrolled
+                val from = held
+                expanding = shrinkScope.launch {
+                    var shown = from
+                    try {
+                        animate(from.toFloat(), (from + grown).toFloat(), animationSpec = shrinkSpec) { value, _ ->
+                            val next = value.roundToInt()
+                            if (next == shown) return@animate
+                            // Tatáž první viditelná položka, o právě přibylý kousek dál (obsah dolů):
+                            // seznam ho použije v tomtéž měření, ve kterém zpráva o kousek naroste,
+                            // takže horní okraj stojí. Ne `dispatchRawDelta`: ten seznam přeměří HNED,
+                            // ještě se starou výškou (odjel by ke starším zprávám), a animátor položek
+                            // by posun sousedů z narůstání přehrál jako přesun (sjeli by shora přes
+                            // zprávu). `requestScrollToItem` je skok a animátor u něj vynuluje.
+                            list?.let { it.requestScrollToItem(it.firstVisibleItemIndex, it.firstVisibleItemScrollOffset + next - shown) }
+                            shown = next
+                            held = next
+                        }
+                    } finally {
+                        held = -1
+                    }
+                }
             }
             .shrunkTo { shrinking }
             .onSizeChanged {
@@ -143,7 +165,8 @@ internal fun MessageBodyScope.LongText(atTop: Boolean) {
             expanded = expanded && shrinking < 0,
             onClick = {
                 when {
-                    shrinking >= 0 -> Unit
+                    // Během rozbalování či sbalování se ťuknutí nepočítá: obě drží výšku po snímcích.
+                    shrinking >= 0 || expanding?.isActive == true -> Unit
                     !expanded -> {
                         if (list != null && collapsedHeight > 0) held = collapsedHeight
                         expanded = true
@@ -183,9 +206,9 @@ internal val LocalConversationList = compositionLocalOf<LazyListState?> { null }
 
 /**
  * Dokud je [held] ≥ 0, hlásí rodiči nejvýš tuhle výšku a obsah nad ní ořízne. Po rozvržení snímku,
- * ve kterém obsah narostl, předá přírůstek [onRelease] — ten (po snímku) výšku pustí a posune
- * seznam. [held] se čte až při rozvržení: kdyby se četl při složení, přeměřil by posun seznam
- * dřív, než zpráva stihne narůst, a seznam by odjel o celý přírůstek ke starším zprávám.
+ * ve kterém obsah narostl, předá přírůstek [onRelease] — ten výšku pouští po kouscích a posouvá
+ * seznam (volá se i při dalších umístěních, opakované spuštění hlídá volající). [held] se čte až
+ * při rozvržení a kreslení: mění se každý snímek a nic se kvůli tomu nerekomponuje.
  */
 private fun Modifier.heldUntilScrolled(held: () -> Int, onRelease: (grown: Int) -> Unit): Modifier {
     var grown = 0
