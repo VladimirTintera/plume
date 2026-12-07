@@ -1697,7 +1697,9 @@ a odpověď se dopíše tam, jako v oficiálním klientu. Nabízí se jen u `can
 - **Pruh odpovědi nad polem vyjíždí a zasouvá se** (`ComposerReplyBar`, stejné přechody jako
   náhled odkazu pod ním). Naskakoval v jednom snímku a seznam nad polem v dalším snímku poskočil
   o jeho výšku — při tahu doprava na zprávě i po ✕. Při zasouvání už odpověď ve stavu není, dobíhá
-  se s poslední zobrazenou.
+  se s poslední zobrazenou. **Totéž hlavička úpravy** (`ComposerEditBar`): po zrušení úpravy
+  zmizela v jednom snímku a seznam poskočil o 136 px. Pruh citace se při úpravě schová zasunutím
+  (dostane `null`) a po ní zase vyjede, místo aby se větev pole vyměnila skokem.
   - **Odpověď kořeni vlákna citaci nemá** (`ConversationItems`), start ji pak nekreslí taky.
 - **Co zbývá:** zalomí-li se text v poli do víc řádků než v bublině, ukáže se při navázání cíle
   pod prvním řádkem startu rovnou to, co je v cíli pod textem (u karty s velkým obrázkem kus
