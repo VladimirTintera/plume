@@ -2,23 +2,15 @@ package eu.tintera.plume.core.notifications
 
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.share.shortcutChat
-import eu.tintera.plume.core.share.shortcutLabel
-import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
-import androidx.core.app.RemoteInput
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -26,42 +18,21 @@ import co.touchlab.kermit.Logger
 import eu.tintera.plume.client.R
 import eu.tintera.plume.core.calls.CallJournal
 import eu.tintera.plume.core.settings.AppSettings
-import eu.tintera.plume.core.share.bookmarkIcon
-import eu.tintera.plume.core.share.conversationShortcut
-import eu.tintera.plume.core.share.pushConversationShortcut
 import eu.tintera.plume.core.snooze.ChatSnoozes
-import eu.tintera.plume.core.calls.CallQuickReplies
 import eu.tintera.plume.core.telegram.CallBack
 import eu.tintera.plume.core.telegram.ChatNotification
-import eu.tintera.plume.core.telegram.IncomingCall
 import eu.tintera.plume.core.telegram.NotificationChannelKind
 import eu.tintera.plume.core.telegram.NotificationRepository
 import eu.tintera.plume.core.telegram.NotificationSoundChoice
 import eu.tintera.plume.core.telegram.NotificationUpdate
-import eu.tintera.plume.core.telegram.dismissUpTo
 import org.jetbrains.compose.resources.getString
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.call_back
-import eu.tintera.plume.resources.call_decline_with_message
-import eu.tintera.plume.resources.call_message
-import eu.tintera.plume.resources.notification_call_answer_elsewhere
-import eu.tintera.plume.resources.notification_call_decline
-import eu.tintera.plume.resources.notification_call_unknown
-import eu.tintera.plume.resources.notification_call_video
-import eu.tintera.plume.resources.notification_call_voice
-import eu.tintera.plume.resources.notification_mark_read
-import eu.tintera.plume.resources.notification_mute_hour
-import eu.tintera.plume.resources.notification_reply
 import eu.tintera.plume.resources.notification_reply_failed
-import eu.tintera.plume.resources.notification_self_name
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
@@ -128,17 +99,6 @@ actual class NotificationPresenter(
     private val conversations = mutableMapOf<Int, Conversation>()
 
     /**
-     * Dekódované profilovky podle cesty.
-     *
-     * Drží se bitmapy, ne hotové ikony: tatáž fotka jde jednou k řádku jako `IconCompat`
-     * a podruhé jako velká ikona notifikace, která bere `Bitmap`. Notifikace se navíc
-     * překresluje při každé nové zprávě, takže číst soubor pokaždé znovu by bylo zbytečné.
-     *
-     * Sahá se na ně ze stejné korutiny jako na [conversations], takže bez zámku.
-     */
-    private val bitmaps = mutableMapOf<String, Bitmap>()
-
-    /**
      * Řádky, které TDLib nedávno odebral — kvůli rozpoznání NÁHRADY.
      *
      * Z pushe vydá TDLib dočasnou notifikaci a jakmile dostane skutečnou zprávu, dočasnou odebere
@@ -155,6 +115,16 @@ actual class NotificationPresenter(
      */
     private val dispatcher = Dispatchers.Default.limitedParallelism(1)
 
+    private val images = NotificationImages(context)
+    private val actions = ChatNotificationActions(context, slot)
+    private val chats = ConversationNotifications(context, slot, tag, manager, accountName, callsSupported, images, actions)
+    private val calls = CallNotifications(context, slot, tag, manager, dispatcher, journal, callBusy, callsSupported, accountName, images, actions)
+
+    private suspend fun show(groupId: Int, conversation: Conversation, silent: Boolean) = chats.show(groupId, conversation, silent)
+
+    /** Stáhne notifikaci hovoru po „Odmítnout se zprávou" ([CallNotifications.dismissRepliedCall]). */
+    suspend fun dismissRepliedCall(groupId: Int) = calls.dismissRepliedCall(groupId)
+
     actual fun start(repository: NotificationRepository) {
         scope.launch(dispatcher) {
             // Názvy kanálů i jméno „Já" se čtou z prostředků (`suspend`), takže se zakládá až tady.
@@ -165,7 +135,7 @@ actual class NotificationPresenter(
                 when (update) {
                     is NotificationUpdate.Added -> add(update.notifications)
                     is NotificationUpdate.Removed -> remove(update)
-                    is NotificationUpdate.Call -> showCall(update.call)
+                    is NotificationUpdate.Call -> calls.showCall(update.call)
                     NotificationUpdate.Cleared -> clear()
                     is NotificationUpdate.ChatLocked -> forgetChat(update.chatId)
                 }
@@ -219,8 +189,8 @@ actual class NotificationPresenter(
                         sender = it.senderName,
                         text = it.text,
                         timestampMs = it.timestamp * 1000L,
-                        icon = avatarIcon(it.avatarPath),
-                        image = it.imagePath?.let(::notificationImage),
+                        icon = images.avatarIcon(it.avatarPath),
+                        image = it.imagePath?.let(images::notificationImage),
                         imageCaption = it.imageCaption,
                         callBack = it.callBack,
                     )
@@ -275,22 +245,6 @@ actual class NotificationPresenter(
         return true
     }
 
-    /**
-     * Bublina konverzace; `null` pod Androidem 11 a bez ikony. Ikona je fotka chatu, jako velký
-     * kruh notifikace (`avatarBitmap`) — bez ní by všechny bubliny vypadaly stejně.
-     */
-    private fun bubbleMetadata(groupId: Int, conversation: Conversation): NotificationCompat.BubbleMetadata? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-        val icon = avatarBitmap(conversation.avatarPath)?.let(IconCompat::createWithAdaptiveBitmap)
-            ?: IconCompat.createWithResource(context, R.drawable.ic_notification)
-        return NotificationCompat.BubbleMetadata.Builder(
-            NotificationIntents.bubble(context, slot, groupId, conversation.chatId),
-            icon,
-        )
-            .setDesiredHeight(BUBBLE_HEIGHT_DP)
-            .build()
-    }
-
     /** Minuta dne v místním čase zařízení — v něm si uživatel tiché hodiny nastavil. */
     private fun minuteOfDay(): Int {
         val time = now().toLocalDateTime(TimeZone.currentSystemDefault())
@@ -325,9 +279,8 @@ actual class NotificationPresenter(
     private fun clear() {
         conversations.keys.forEach { manager.cancel(tag, it) }
         conversations.clear()
-        bitmaps.clear()
-        // Fotky z notifikací odhlášeného účtu nemají v cache co dělat.
-        imagesDirectory.deleteRecursively()
+        // Profilovky v paměti a fotky z notifikací odhlášeného účtu, které nemají v cache co dělat.
+        images.clear()
         recentlyRemoved.clear()
         // Notifikace z minulého běhu procesu v `conversations` nejsou. Jen tohoto účtu (podle
         // tagu): ostatní účty zůstávají přihlášené.
@@ -423,366 +376,6 @@ actual class NotificationPresenter(
         }
     }
 
-    private suspend fun show(groupId: Int, conversation: Conversation, silent: Boolean) {
-        // Od Androidu 13 je POST_NOTIFICATIONS běhové oprávnění. Bez kontroly by `notify`
-        // tiše selhalo a nebylo by poznat proč.
-        val granted = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
-
-        if (!granted) {
-            logger.d { "Notifikace se nezobrazí — chybí oprávnění POST_NOTIFICATIONS." }
-            return
-        }
-
-        // Jméno odesílatele vyplňuje TDLib jen tam, kde není totožné s chatem — tedy ve
-        // skupinách. Jeho přítomnost je proto spolehlivější příznak skupiny než cokoli,
-        // co bychom dopočítávali z id chatu.
-        val isGroup = conversation.lines.any { !it.isOwn && it.sender != null }
-
-        // S víc účty nese jméno konverzace i účet („Notifikator · VT2"). Podtext (`setSubText`)
-        // konverzační notifikace nekreslí, ve skupině ani rozbalená, a jméno konverzace bere
-        // Android 11+ ze zkratky (`publishShortcut`), ne z `conversationTitle` — ověřeno na
-        // Pixelu 5 (Android 14). Do `conversationTitle` jde účet pro starší Android bez zkratek.
-        val account = accountName()
-        if (conversation.isLocked) return showLocked(groupId, conversation, silent, account)
-        val style = NotificationCompat.MessagingStyle(Person.Builder().setName(getString(Res.string.notification_self_name)).build())
-            .setGroupConversation(isGroup)
-            // V soukromém chatu je název chatu totéž co jméno odesílatele u každého řádku —
-            // vypsat ho i do hlavičky by ho zdvojilo. Účet se tam ale vejít musí.
-            .setConversationTitle(
-                when {
-                    account != null -> shortcutLabel(conversation.title, account)
-                    isGroup -> conversation.title
-                    else -> null
-                },
-            )
-
-        conversation.lines.forEach { line ->
-            val message = NotificationCompat.MessagingStyle.Message(
-                line.text,
-                line.timestampMs,
-                // `null` = uživatel sám (`MessagingStyle` ho kreslí jako „Já").
-                if (line.isOwn) null else Person.Builder()
-                    .setName(line.sender ?: conversation.title)
-                    // Profilovka u řádku jen ve SKUPINĚ. V soukromém chatu je to tatáž fotka,
-                    // kterou nese ikona konverzace — dvě stejné fotky v jedné notifikaci nad
-                    // sebou nic nepřidají, jen zabírají místo.
-                    .setIcon(line.icon.takeIf { isGroup })
-                    .build(),
-            )
-            // Fotka se ukáže přímo v řádku; text zůstává jako popisek a záloha pro čtenáře
-            // notifikací, kteří obrázky nekreslí.
-            line.image?.let { message.setData(IMAGE_MIME_TYPE, it) }
-            style.addMessage(message)
-            // Popisek jako řádek POD obrázkem, jako v bublině. Bez obrázku ho nese text řádku.
-            if (line.image != null && line.imageCaption != null) {
-                style.addMessage(line.imageCaption, line.timestampMs, message.person)
-            }
-        }
-
-        val built = NotificationCompat.Builder(context, soundChannelId(context, slot, conversation.channel, conversation.sound, account))
-            .setSmallIcon(R.drawable.ic_notification)
-            // Velká ikona je záloha. U `MessagingStyle` si ji Android bere ze ZKRATKY (viz
-            // `publishShortcut`) a tuhle ignoruje — uplatní se, jen když se zkratku nepodaří
-            // publikovat.
-            .setLargeIcon(avatarBitmap(conversation.avatarPath))
-            // Bez zkratky není notifikace „konverzace": Android pak do velkého kruhu dosadí
-            // ikonu aplikace a notifikace skončí mimo sekci konverzací.
-            .setShortcutId(publishShortcut(conversation, account))
-            .setStyle(style)
-            // Bublina (Android 11+): konverzace v plovoucím okně (`BubbleShell`). Jestli se
-            // nabídne, rozhoduje uživatel v systému (u aplikace / konverzace); aplikace ji jen
-            // umožní. Sama se nerozbalí a notifikaci nepotlačí — bublina je volba, ne výchozí stav.
-            .setBubbleMetadata(bubbleMetadata(groupId, conversation))
-            // Podle kategorie se řídí výjimka „zprávy" v režimu Nerušit; čtou ji i aplikace,
-            // které notifikace třídí (hodinky, LED).
-            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            // Systém si titulek a text doplní z `MessagingStyle`, ticker ne — a starší čtenáři
-            // notifikací berou text právě odsud.
-            .setTicker(conversation.lines.lastOrNull()?.let { "${it.sender ?: conversation.title}: ${it.text}" })
-            .setSubText(account)
-            .setSilent(silent)
-            .setAutoCancel(true)
-            .apply {
-                // Zmeškaný hovor: zavolat zpátky je to, co uživatel nejspíš chce, proto první.
-                // Řídí se nejnovějším zmeškaným hovorem v notifikaci, i když po něm přišla
-                // zpráva („zavolej mi") — dokud ho TDLib neodebere, platí.
-                val callBack = conversation.lines.lastOrNull { it.callBack != null }?.callBack?.takeIf { callsSupported }
-                callBack?.let { callBackAction(groupId, conversation.chatId, it)?.let(::addAction) }
-                if (conversation.canReply) {
-                    // Ve skupině odpověď cituje nejnovější zprávu z notifikace, jako oficiální
-                    // klient: bez citace by nebylo poznat, komu z více lidí se odpovídá.
-                    // V soukromém chatu je to jasné a citace by byla šum.
-                    val quoted = if (isGroup) conversation.lines.lastOrNull { !it.isOwn && it.messageId != null }?.messageId else null
-                    replyAction(groupId, conversation.chatId, quoted, conversation.topicId)?.let(::addAction)
-                }
-                // Pořadí akcí: (zavolat zpět,) odpověď, přečtení, ztlumení — od nejčastější.
-                // Android jich ukáže nejvýš tři, víc jich tedy být nesmí: se „Zavolat zpět"
-                // ztlumení odpadne (zmeškaný hovor je soukromý chat, ztlumit jde v aplikaci).
-                addAction(
-                    markReadAction(
-                        groupId = groupId,
-                        chatId = conversation.chatId,
-                        messageId = conversation.lines.lastOrNull { !it.isOwn && it.messageId != null }?.messageId,
-                    ),
-                )
-                if (conversation.canMute && callBack == null) addAction(muteAction(groupId, conversation.chatId))
-            }
-            .setContentIntent(
-                NotificationIntents.openChat(
-                    context = context,
-                    slot = slot,
-                    notificationId = groupId,
-                    chatId = conversation.chatId,
-                    topicId = conversation.topicId,
-                ),
-            )
-            // Odhrnutí řekne TDLib i presenteru, že notifikace je pryč ([dismissed]). Jinak se
-            // odhrnuté zprávy s další zprávou téhož chatu vrátily do notifikace.
-            .setDeleteIntent(
-                NotificationIntents.dismiss(
-                    context = context,
-                    slot = slot,
-                    groupId = groupId,
-                    chatId = conversation.chatId,
-                    maxNotificationId = dismissUpTo(conversation.lines.map { it.notificationId }),
-                ),
-            )
-            .build()
-
-        logger.d { "Zobrazuji $groupId: ${conversation.lines.size} zpráv z ${conversation.chatId}." }
-        manager.notify(tag, groupId, built)
-    }
-
-    /**
-     * Notifikace ze zamčeného chatu: jen „Zamčený chat — Nová zpráva" (texty začernil už `core`).
-     * Bez `MessagingStyle` a zkratky — z nich systém skládá konverzaci se jménem a fotkou,
-     * nabízí ji v Direct Share a Android Auto by ji přečetl nahlas. Bez bubliny a bez akcí
-     * (Odpovědět i Přečteno by šlo bez PINu). Ťuknutí otevře chat přes bránu s PINem.
-     */
-    private suspend fun showLocked(groupId: Int, conversation: Conversation, silent: Boolean, account: String?) {
-        val last = conversation.lines.lastOrNull() ?: return
-        val built = NotificationCompat.Builder(context, soundChannelId(context, slot, conversation.channel, conversation.sound, account))
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(conversation.title)
-            .setContentText(last.text)
-            .setNumber(conversation.lines.size)
-            .setSubText(account)
-            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            // Na zamykací obrazovce se neukáže nic víc než na liště; jméno chatu tam stejně není.
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setSilent(silent)
-            .setAutoCancel(true)
-            .setContentIntent(
-                NotificationIntents.openChat(
-                    context = context,
-                    slot = slot,
-                    notificationId = groupId,
-                    chatId = conversation.chatId,
-                    topicId = null,
-                ),
-            )
-            .setDeleteIntent(
-                NotificationIntents.dismiss(
-                    context = context,
-                    slot = slot,
-                    groupId = groupId,
-                    chatId = conversation.chatId,
-                    maxNotificationId = dismissUpTo(conversation.lines.map { it.notificationId }),
-                ),
-            )
-            .build()
-        manager.notify(tag, groupId, built)
-    }
-
-    /**
-     * Příchozí hovor. Vlastní notifikace v kanálu hovorů, ne řádek konverzace: hovor není zpráva
-     * a „Odpovědět" ani „Přečteno" k němu nepatří.
-     *
-     * - **`CallStyle` z Androidu ne**: od Androidu 12 chce službu v popředí, nebo celoobrazovkový
-     *   intent, a přijmout hovor stejně nejde. Text proto řekne, kde ho přijmout.
-     * - **Id je id skupiny notifikací**, jako u zpráv: konec hovoru přijde jako `Removed` téže
-     *   skupiny a [remove] ji zruší celou (skupinu hovoru v [conversations] nedržíme).
-     * - **Stáhne se i sama po [CALL_TIMEOUT_MS]** — vyzvánění dávno skončí, kdyby se zrušení
-     *   z nějakého důvodu ztratilo.
-     */
-    private suspend fun showCall(call: IncomingCall) {
-        if (callBusy()) {
-            journal?.record("Ringing notification skipped: a call is running in another account", call.callId)
-            return
-        }
-        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-        if (!granted) return
-        if (callsSupported) {
-            showAnswerableCall(call)
-            return
-        }
-        val name = call.callerName.ifBlank { getString(Res.string.notification_call_unknown) }
-        val built = NotificationCompat.Builder(context, CALLS_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setLargeIcon(avatarBitmap(call.avatarPath))
-            .setContentTitle(name)
-            .setContentText(getString(if (call.isVideo) Res.string.notification_call_video else Res.string.notification_call_voice))
-            .setSubText(accountName())
-            .setStyle(
-                NotificationCompat.BigTextStyle().bigText(
-                    getString(if (call.isVideo) Res.string.notification_call_video else Res.string.notification_call_voice) +
-                        "\n" + getString(Res.string.notification_call_answer_elsewhere),
-                ),
-            )
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            // Dokud zvoní, nemá jít smáznout omylem; konec hovoru ji stáhne sám.
-            .setOngoing(true)
-            .setTimeoutAfter(CALL_TIMEOUT_MS)
-            .addAction(
-                NotificationCompat.Action.Builder(
-                    IconCompat.createWithResource(context, R.drawable.ic_notification_mute),
-                    getString(Res.string.notification_call_decline),
-                    NotificationIntents.declineCall(context, slot, call.groupId, call.chatId, call.callId, call.isVideo),
-                )
-                    .setShowsUserInterface(false)
-                    .build(),
-            )
-            .addAction(declineWithMessageAction(call))
-            .setContentIntent(NotificationIntents.openChat(context = context, slot = slot, notificationId = call.groupId, chatId = call.chatId))
-            .build()
-        logger.d { "Zobrazuji příchozí hovor ${call.callId} (${if (call.isVideo) "video" else "hlas"})." }
-        manager.notify(tag, call.groupId, built)
-    }
-
-    /**
-     * Příchozí hovor, který Plume umí přijmout: `CallStyle` s „Přijmout" a „Odmítnout" od
-     * systému a celoobrazovková výzva (na zamčeném telefonu otevře aplikaci rovnou na hovoru).
-     *
-     * - **`CallStyle` chce službu v popředí, nebo celoobrazovkový intent** — služba při
-     *   zvonění neběží (spouští se až přijetím), takže intent je povinný, ne ozdoba.
-     * - **„Přijmout" otevírá aplikaci** ([NotificationIntents.answerCall]), přijetí pak zařídí
-     *   shell po dotazu na mikrofon. Broadcast by aplikaci do popředí nedostal a bez popředí
-     *   Android službě hovoru mikrofon nedá.
-     * - **Celoobrazovková výzva se ukáže jen se zamčeným nebo zhasnutým displejem**; jinak
-     *   systém dá místo ní plovoucí notifikaci. Od Androidu 14 ji smí jen aplikace s oprávněním
-     *   `USE_FULL_SCREEN_INTENT` (Play ho dá aplikacím na hovory); bez něj zbude plovoucí.
-     */
-    private suspend fun showAnswerableCall(call: IncomingCall) {
-        val name = call.callerName.ifBlank { getString(Res.string.notification_call_unknown) }
-        val person = Person.Builder()
-            .setName(name)
-            .setIcon(avatarBitmap(call.avatarPath)?.let { IconCompat.createWithBitmap(it) })
-            .setImportant(true)
-            .build()
-        val decline = NotificationIntents.declineCall(context, slot, call.groupId, call.chatId, call.callId, call.isVideo)
-        val answer = NotificationIntents.answerCall(context, call.groupId, call.callId) ?: return
-        // Tichý kanál: zvoní `CallRinger` tónem ve smyčce, zvuk notifikace by ho zdvojil.
-        val built = NotificationCompat.Builder(context, INCOMING_CALLS_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setStyle(NotificationCompat.CallStyle.forIncomingCall(person, decline, answer).setIsVideo(call.isVideo))
-            // `CallStyle` k Odmítnout a Přijmout ukáže ještě jednu vlastní akci.
-            .addAction(declineWithMessageAction(call))
-            .setContentText(getString(if (call.isVideo) Res.string.notification_call_video else Res.string.notification_call_voice))
-            .setSubText(accountName())
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setOngoing(true)
-            .setTimeoutAfter(CALL_TIMEOUT_MS)
-            .setFullScreenIntent(NotificationIntents.showCall(context), true)
-            .setContentIntent(NotificationIntents.showCall(context))
-            .build()
-        logger.d { "Zobrazuji příchozí hovor ${call.callId}, přijmout jde v Plume." }
-        val fullScreen = manager.canUseFullScreenIntent()
-        journal?.record("Ringing notification${if (fullScreen) "" else " WITHOUT full-screen intent (not allowed)"}", call.callId)
-        manager.notify(tag, call.groupId, built)
-    }
-
-    /**
-     * Akce „Odmítnout se zprávou" u příchozího hovoru: pole na text a hotové odpovědi jako volby
-     * (`setChoices`, systém je ukáže jako čipy nad klávesnicí). Hovor odmítne a větu pošle
-     * volajícímu bez otevření aplikace; notifikaci pak stáhne TDLib s koncem hovoru.
-     */
-    private suspend fun declineWithMessageAction(call: IncomingCall): NotificationCompat.Action {
-        val choices = CallQuickReplies.map { getString(it) }.toTypedArray<CharSequence>()
-        val input = RemoteInput.Builder(NotificationIntents.KEY_REPLY_TEXT)
-            .setLabel(getString(Res.string.call_decline_with_message))
-            .setChoices(choices)
-            .build()
-        return NotificationCompat.Action.Builder(
-            IconCompat.createWithResource(context, R.drawable.ic_notification_reply),
-            // Krátce, jako tlačítko na obrazovce hovoru: „Odmítnout se zprávou" se v řadě
-            // tlačítek `CallStyle` vedle Odmítnout a Přijmout ořízlo na „Odmít…" (emulátor,
-            // Android 16). Celá věta zůstává jako nápověda pole.
-            getString(Res.string.call_message),
-            NotificationIntents.declineCallWithMessage(context, slot, call.groupId, call.chatId, call.callId, call.isVideo),
-        )
-            .addRemoteInput(input)
-            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
-            .setShowsUserInterface(false)
-            .build()
-    }
-
-    /**
-     * Stáhne notifikaci hovoru po „Odmítnout se zprávou".
-     *
-     * **Android 15+ drží notifikaci po přímé odpovědi naživu** (`FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY`)
-     * a `cancel` z aplikace ji nezruší, systém ji jen znovu vyvěsí (`ONLY_ALERT_ONCE`): TDLib
-     * hovor po odmítnutí ukončil, presenter notifikaci zrušil ([remove]) a v liště přesto zůstala
-     * s točícím se kolečkem a nešla smáznout (emulátor, Android 16). Příznak shodí až překreslení
-     * z aplikace — u zpráv to dělá řádek s odpovědí ([showReply]). Hovor nemá co ukázat, takže
-     * se vyvěsí jeho tichá kopie, počká se, až ji systém ukazuje bez příznaku, a pak se zruší.
-     *
-     * - **Kopie, ne holá notifikace.** Holou (bez `CallStyle`) systém tiše zahodil a v liště
-     *   zůstala původní; kopie se stylem hovoru projde.
-     * - **Napřed se čeká, až příznak System UI nastaví.** Přijímač akce je rychlejší a dřívější
-     *   překreslení by nic nezměnilo.
-     * - **`notify` i `cancel` jen zařadí do fronty systému**, proto se čeká na zveřejnění kopie
-     *   a pak ještě [REPLY_SETTLE], než System UI zapomene rozepsanou odpověď.
-     *
-     * Pod Androidem 15 příznak není a nic se nedělá.
-     */
-    suspend fun dismissRepliedCall(groupId: Int) = withContext(dispatcher) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return@withContext
-        val extended = waitForCallNotification(groupId) { it.flags and FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY != 0 }
-        logger.d { "Notifikace hovoru po odpovědi: prodloužená=$extended." }
-        if (extended != true) return@withContext
-        // Víc pokusů: konec hovoru od TDLib zruší notifikaci po svém ([remove]) a když to padne
-        // mezi kopii a zrušení, systém ji vyvěsí znovu s příznakem (ověřeno na emulátoru).
-        // Pořadí obou zrušení řídit nejde, tak se úklid opakuje, dokud příznak v liště je.
-        repeat(REPLY_DISMISS_ATTEMPTS) {
-            val existing = manager.activeNotifications.firstOrNull { it.id == groupId && it.tag == tag }?.notification
-                ?: return@withContext
-            if (existing.flags and FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY == 0) {
-                manager.cancel(tag, groupId)
-                return@withContext
-            }
-            manager.notify(tag, groupId, NotificationCompat.Builder(context, existing).setSilent(true).build())
-            waitForCallNotification(groupId) { it.flags and FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY == 0 }
-            // System UI drží u notifikace stav rozepsané odpovědi a zruší ho až po překreslení;
-            // zrušení hned po zveřejnění kopie systém obešel stejně jako výš.
-            delay(REPLY_SETTLE)
-            manager.cancel(tag, groupId)
-            delay(REPLY_SETTLE)
-        }
-        logger.w { "Notifikaci hovoru $groupId se po odpovědi nepodařilo stáhnout." }
-    }
-
-    /**
-     * Počká nejvýš [REPLY_EXTENSION_WAIT], až notifikace [groupId] splní [condition]: `true`,
-     * `false` když z lišty zmizela, `null` když čas vypršel.
-     */
-    private suspend fun waitForCallNotification(groupId: Int, condition: (Notification) -> Boolean): Boolean? =
-        withTimeoutOrNull(REPLY_EXTENSION_WAIT) {
-            var met = false
-            while (!met) {
-                val active = manager.activeNotifications.firstOrNull { it.id == groupId && it.tag == tag }
-                    ?: return@withTimeoutOrNull false
-                met = condition(active.notification)
-                if (!met) delay(REPLY_EXTENSION_POLL)
-            }
-            true
-        }
-
     /**
      * Připíše do notifikace odpověď, kterou uživatel právě odeslal z notifikace.
      *
@@ -830,144 +423,6 @@ actual class NotificationPresenter(
     }
 
     /**
-     * Akce „Odpovědět" s polem na text.
-     *
-     * `PendingIntent` musí být **MUTABLE** — systém do něj vkládá napsaný text; s IMMUTABLE by
-     * příjemce dostal prázdné výsledky. Sémantika `REPLY` a `showsUserInterface = false` říkají
-     * hodinkám a Android Auto, že jde o odpověď bez otevření aplikace.
-     */
-    private suspend fun replyAction(groupId: Int, chatId: Long, replyToMessageId: Long?, topicId: Int?): NotificationCompat.Action? {
-        val intent = NotificationIntents.reply(
-            context,
-            slot = slot,
-            groupId = groupId,
-            chatId = chatId,
-            replyToMessageId = replyToMessageId,
-            topicId = topicId,
-        )
-        val label = getString(Res.string.notification_reply)
-        val input = RemoteInput.Builder(NotificationIntents.KEY_REPLY_TEXT)
-            .setLabel(label)
-            .build()
-        return NotificationCompat.Action.Builder(
-            IconCompat.createWithResource(context, R.drawable.ic_notification_reply),
-            label,
-            intent,
-        )
-            .addRemoteInput(input)
-            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
-            .setShowsUserInterface(false)
-            // Chytré návrhy odpovědí od systému (Android 10+) a na hodinkách.
-            .setAllowGeneratedReplies(true)
-            .build()
-    }
-
-    /**
-     * Akce „Označit jako přečtené". Nabízí se vždycky, i v kanálu — číst jde všude.
-     *
-     * Sémantika `MARK_AS_READ` a `showsUserInterface = false`: hodinky a Android Auto ji pak
-     * nabídnou jako přečtení, ne jako obecné tlačítko, a systém kvůli ní neodemyká obrazovku.
-     */
-    private suspend fun markReadAction(groupId: Int, chatId: Long, messageId: Long?): NotificationCompat.Action =
-        NotificationCompat.Action.Builder(
-            IconCompat.createWithResource(context, R.drawable.ic_notification_mark_read),
-            getString(Res.string.notification_mark_read),
-            NotificationIntents.markRead(context, slot = slot, groupId = groupId, chatId = chatId, messageId = messageId),
-        )
-            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
-            .setShowsUserInterface(false)
-            .build()
-
-    /**
-     * Akce „Zavolat zpět" u zmeškaného hovoru. Otevírá aplikaci (`showsUserInterface`): hovor
-     * chce dotaz na mikrofon a aplikaci v popředí, viz [NotificationIntents.callBack]. Sémantika
-     * `CALL` pro hodinky a Android Auto.
-     */
-    private suspend fun callBackAction(groupId: Int, chatId: Long, callBack: CallBack): NotificationCompat.Action? {
-        val intent = NotificationIntents.callBack(
-            context,
-            slot = slot,
-            groupId = groupId,
-            chatId = chatId,
-            userId = callBack.userId,
-            isVideo = callBack.isVideo,
-        ) ?: return null
-        return NotificationCompat.Action.Builder(
-            IconCompat.createWithResource(context, R.drawable.ic_notification_call),
-            getString(Res.string.call_back),
-            intent,
-        )
-            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_CALL)
-            .setShowsUserInterface(true)
-            .build()
-    }
-
-    /**
-     * Akce „Ztlumit na hodinu". Sémantika `MUTE` pro hodinky a Android Auto.
-     */
-    private suspend fun muteAction(groupId: Int, chatId: Long): NotificationCompat.Action =
-        NotificationCompat.Action.Builder(
-            IconCompat.createWithResource(context, R.drawable.ic_notification_mute),
-            getString(Res.string.notification_mute_hour),
-            NotificationIntents.mute(context, slot = slot, groupId = groupId, chatId = chatId),
-        )
-            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MUTE)
-            .setShowsUserInterface(false)
-            .build()
-
-    /**
-     * Fotka ze zprávy pro notifikaci jako `content://` URI.
-     *
-     * **Notifikaci kreslí jiný proces** (System UI), a ten do souborů aplikace nesmí — cesta
-     * k souboru TDLib by mu nebyla k ničemu. Obrázek se proto vydává přes [FileProvider];
-     * oprávnění ke čtení přidělí System UI sám `NotificationManager`, protože URI patří
-     * aplikaci, která notifikaci posílá. Čtečkám notifikací (hodinky) se přiděluje ručně.
-     *
-     * **Vydává se zmenšená kopie v cache, ne soubor TDLib.** Provider tak nemusí zpřístupnit
-     * celý adresář TDLib, kopie nezmizí, když TDLib uklidí soubory, a System UI nedekóduje víc
-     * pixelů, než do notifikace vejde. Když se kopie nepovede, notifikace zůstane bez fotky.
-     */
-    private fun notificationImage(path: String): Uri? = runCatching {
-        imagesDirectory.mkdirs()
-        pruneImages()
-
-        val target = java.io.File(imagesDirectory, "${path.hashCode().toUInt()}.jpg")
-        if (!target.exists()) {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(path, bounds)
-            var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_IMAGE_EDGE) sample *= 2
-
-            val bitmap = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
-                ?: return null
-            target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, IMAGE_QUALITY, it) }
-            bitmap.recycle()
-        }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}$IMAGE_AUTHORITY_SUFFIX", target)
-        // System UI oprávnění dostane automaticky, aplikace přeposílající notifikace ne —
-        // hodinky (Wear) pak hlásily SecurityException a obrázek vynechaly. Obsah notifikace
-        // tyhle aplikace čtou i tak, fotka navíc nic dalšího neprozradí.
-        NotificationManagerCompat.getEnabledListenerPackages(context).forEach { listener ->
-            context.grantUriPermission(listener, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        uri
-    }
-        .onFailure { logger.w(it) { "Fotku do notifikace se nepodařilo připravit." } }
-        .getOrNull()
-
-    /**
-     * Zahodí kopie starší než [IMAGE_MAX_AGE_MS]. Notifikace tak dlouho na liště nevisí, a kdyby
-     * přece, přijde jen o obrázek — text zůstane.
-     */
-    private fun pruneImages() {
-        val threshold = System.currentTimeMillis() - IMAGE_MAX_AGE_MS
-        imagesDirectory.listFiles()?.filter { it.lastModified() < threshold }?.forEach { it.delete() }
-    }
-
-    /** Musí sedět s `notification_images.xml` v manifestu aplikace. */
-    private val imagesDirectory: java.io.File get() = java.io.File(context.cacheDir, IMAGES_DIRECTORY)
-
-    /**
      * Řádky notifikace, která v liště zůstala po minulém běhu procesu.
      *
      * Push probouzí mrtvý proces, takže tohle není okrajový případ: bez převzetí by třetí zpráva
@@ -1000,54 +455,8 @@ actual class NotificationPresenter(
         }
     }
 
-    /**
-     * Zkratka konverzace. Vrací její id, nebo `null`, když se ji nepodařilo publikovat.
-     *
-     * **Tohle je to, odkud Android bere velký kruh v notifikaci.** `setLargeIcon` u `MessagingStyle`
-     * ignoruje; bez zkratky notifikaci nepovažuje za konverzaci a do kruhu dosadí ikonu aplikace.
-     * Tak vznikly dvě ikony naráz: panáček nahoře a profilovka u řádku.
-     *
-     * Zkratka musí být **dlouhověká** (`setLongLived`) — jinak ji systém po čase zahodí a velký
-     * kruh se u starších notifikací vrátí k ikoně aplikace. Zároveň se objeví v nabídce po
-     * podržení ikony aplikace, což je záměr: přesně takhle to dělá Telegram i Messages.
-     *
-     * `pushDynamicShortcut` sám hlídá systémový strop na počet zkratek a nejstarší odsouvá,
-     * takže se tu nic nepočítá.
-     */
-    private fun publishShortcut(conversation: Conversation, account: String?): String? {
-        // Tatáž zkratka slouží i sdílení (Direct Share), viz `conversationShortcut`. Z jejího
-        // názvu bere Android jméno konverzace, takže v něm je i účet ([shortcutLabel]).
-        val shortcut = conversationShortcut(
-            context = context,
-            slot = slot,
-            chatId = conversation.chatId,
-            title = shortcutLabel(conversation.title, account),
-            photo = if (conversation.isSavedMessages) bookmarkIcon(context) else avatarIcon(conversation.avatarPath),
-        ) ?: return null
-        return shortcut.id.takeIf { pushConversationShortcut(context, shortcut) }
-    }
-
-    /** Profilovka jako ikona řádku v notifikaci. */
-    private fun avatarIcon(path: String?): IconCompat? {
-        // `createWithAdaptiveBitmap` kvůli kulatému ořezu — Android profilovky v notifikacích
-        // kreslí v kruhu a čtvercová fotka by z řady vyčnívala.
-        val bitmap = avatarBitmap(path) ?: return null
-        return IconCompat.createWithAdaptiveBitmap(bitmap)
-    }
-
-    /** Chybu polyká schválně — soubor mohl zmizet a notifikace bez profilovky je lepší než žádná. */
-    private fun avatarBitmap(path: String?): Bitmap? {
-        if (path == null) return null
-
-        bitmaps[path]?.let { return it }
-
-        val bitmap = runCatching { BitmapFactory.decodeFile(path) }.getOrNull() ?: return null
-        bitmaps[path] = bitmap
-        return bitmap
-    }
-
     /** Rozepsaná notifikace jednoho chatu. */
-    private class Conversation(
+    internal class Conversation(
         val chatId: Long,
         val title: String,
         var lines: List<Line>,
@@ -1070,7 +479,7 @@ actual class NotificationPresenter(
     )
 
     /** Jedna zpráva v notifikaci. [notificationId] je `null` u řádku převzatého po restartu. */
-    private class Line(
+    internal class Line(
         val notificationId: Int?,
         /** `null` u řádku převzatého po restartu, stejně jako [notificationId]. */
         val messageId: Long? = null,
@@ -1093,39 +502,6 @@ actual class NotificationPresenter(
         /** Kolik zpráv se v notifikaci drží. Android jich stejně vykreslí jen posledních pár. */
         const val MAX_LINES = 10
 
-        /** Déle než minutu nikdo nevyzvání; notifikace hovoru pak zmizí i bez zrušení od TDLib. */
-        const val CALL_TIMEOUT_MS = 90_000L
-
-        /** Jak dlouho čekat, než System UI označí notifikaci po přímé odpovědi ([dismissRepliedCall]). */
-        val REPLY_EXTENSION_WAIT = 2.seconds
-        val REPLY_EXTENSION_POLL = 100.milliseconds
-
-        /** Pauza mezi překreslením notifikace hovoru a jejím zrušením ([dismissRepliedCall]). */
-        val REPLY_SETTLE = 1.seconds
-
-        const val REPLY_DISMISS_ATTEMPTS = 3
-
-        /**
-         * `Notification.FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY` (Android 15+). V SDK je skrytá
-         * (`@TestApi`), v `dumpsys notification` se ukazuje jako `LIFETIME_EXTENDED_BY_DIRECT_REPLY`.
-         */
-        const val FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY = 1 shl 16
-
-        /** Podadresář cache s fotkami pro notifikace. Sdílí ho `res/xml/notification_images.xml`. */
-        const val IMAGES_DIRECTORY = "notification_images"
-
-        /** Přípona autority [FileProvider]u za `packageName`; stejná jako v manifestu. */
-        const val IMAGE_AUTHORITY_SUFFIX = ".notificationimages"
-
-        const val IMAGE_MIME_TYPE = "image/jpeg"
-
-        /** Delší hrana kopie. Notifikace obrázek ukáže nejvýš přes šířku lišty. */
-        const val MAX_IMAGE_EDGE = 1024
-
-        const val IMAGE_QUALITY = 85
-
-        const val IMAGE_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
-
         /** Jak dlouho po odebrání se nový řádek se stejným textem považuje za náhradu. */
         const val REPLACEMENT_WINDOW_MS = 60_000L
 
@@ -1135,6 +511,3 @@ actual class NotificationPresenter(
         /** Prefix id zkratky konverzace. Musí být stabilní, aby se zkratka přepisovala, ne množila. */
     }
 }
-
-/** Výška bubliny konverzace; systém ji smí zmenšit, když se nevejde. */
-private const val BUBBLE_HEIGHT_DP = 600

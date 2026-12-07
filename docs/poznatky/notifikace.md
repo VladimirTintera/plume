@@ -157,6 +157,13 @@ a odložené rušení prázdné notifikace.
   takže klient bez TDLib nepozná, který push je který.
 - **Presenter se startuje v `startKoin`, ne definicí v modulu.** `single { get<NotificationPresenter>()… }`
   si odvodí vlastní typ a resolvuje sám sebe → `StackOverflowError`.
+- **Presenter na Androidu drží stav, vzhled je v pomocných třídách** (`core/notifications`
+  v `androidMain`). `NotificationPresenter.android.kt` skládá řádky rozepsaných konverzací, ruší,
+  odhrnuje a uklízí, všechno na jednom dispečeru; `ConversationNotifications` z nich staví a vydává
+  notifikaci chatu (`MessagingStyle`, zkratka, bublina, zamčený chat), `CallNotifications`
+  notifikaci příchozího hovoru a její úklid po odpovědi, `ChatNotificationActions` akce a
+  `NotificationImages` profilovky a kopie fotek. Pomocné třídy stav nemají (kromě mezipaměti
+  profilovek), volá je presenter ze svého dispečeru.
 - **Od Androidu 13 je `POST_NOTIFICATIONS` běhové oprávnění.** Bez něj `notify` tiše nic neudělá,
   takže se kontroluje před každým zobrazením.
 - **Nejdřív vlastní vysvětlení, teprve pak systémový dialog.** Android dá na systémový dialog jen
@@ -827,7 +834,7 @@ a nešla smáznout, i když hovor skončil a presenter ji zrušil. Od Androidu 1
 po přímé odpovědi `FLAG_LIFETIME_EXTENDED_BY_DIRECT_REPLY` (`dumpsys notification`:
 `LIFETIME_EXTENDED_BY_DIRECT_REPLY`) a **`cancel` z aplikace ji nezruší** — systém ji jen znovu
 vyvěsí s `ONLY_ALERT_ONCE`. Příznak shodí až překreslení z aplikace. U zpráv to dělá řádek
-s odpovědí (`showReply`), hovor nemá co ukázat; řeší to `NotificationPresenter.dismissRepliedCall`:
+s odpovědí (`showReply`), hovor nemá co ukázat; řeší to `NotificationPresenter.dismissRepliedCall` (`CallNotifications`):
 
 - **Napřed počkat, až příznak System UI nastaví.** Přijímač akce je rychlejší a dřívější
   překreslení nic nezmění.
