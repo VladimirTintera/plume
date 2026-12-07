@@ -655,10 +655,21 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
   tu šířku jako minimum a plochy kreslí karta sama za obsahem (`drawBehind`).
 - **Nároží bublin se animují** (spatial spec), jako skupiny v seznamu chatů. Pružina přestřelí,
   takže se ořezávají na nulu — záporné zaoblení `RoundedCornerShape` odmítne.
-- **Nová zpráva pružně naskočí** z měřítka 0,85 od strany odesílatele (`arrival`). Jen jednou
-  a jen když přišla po otevření konverzace (`claimArrival` s tolerancí pár sekund na hodiny
-  serveru) — položka se při scrollu skládá znovu a pružit nemá co. Let ze vstupního pole se
-  nepřebíjí. **Čip reakce při změně počtu povyskočí**, ne při prvním složení.
+- **Nová zpráva pružně naskočí** z měřítka 0,85 od strany odesílatele (`arrival`,
+  `MessageArrival.kt`). Jen jednou a jen když přišla po otevření konverzace (`claimArrival`
+  s tolerancí pár sekund na hodiny serveru) — položka se při scrollu skládá znovu a pružit
+  nemá co. Let ze vstupního pole se nepřebíjí.
+  - **A dojede na místo spolu se sousedy**: vyjede zpod pole o svou výšku (s `MESSAGE_SPACING`)
+    toutéž pružinou, jakou `animateItem` posouvá starší zprávy nahoru (výchozí `placementSpec`,
+    MediumLow bez přeskoku — proto NE z `MotionScheme`). Dokud stála na místě a jen se prolínala,
+    projížděla přes ni starší zpráva a předěl dne a přes průhlednou novou zprávu prosvítaly;
+    u příchozí karty s náhledem odkazu to byla na nahrávce dvojexpozice přes celou kartu.
+    Posun je jen ve vrstvě (`translationY`), rozvržení ani hlášení přečtení nemění. Cíl letu
+    se neposouvá (pohnul by cílem sdíleného prvku), drží ho nad sousedy `raisedOnArrival`.
+  - Ověřeno zpomalenou nahrávkou na emulátoru (zprávy od Notifikátora): krátká zpráva i karta
+    s velkým obrázkem vyjedou se sousedem bez překryvu. Jednou z několika pokusů se karta
+    objevila naráz bez jakékoli animace a seznam poskočil — nejspíš náhled dorazil až dodatečně
+    (změna obsahu, ne nová zpráva); neověřené. **Čip reakce při změně počtu povyskočí**, ne při prvním složení.
 - **Odesílaná zpráva je průhlednější** (0,65) a po potvrzení se usadí. Klíč položky se potvrzením
   nemění, takže přechod dobíhá na téže bublině.
   - **Ale až když odesílání trvá přes vteřinu, a nikdy během letu z pole** (`sendingAlpha`

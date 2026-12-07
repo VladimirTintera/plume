@@ -880,33 +880,6 @@ internal fun Modifier.maxWidthFraction(fraction: Float): Modifier =
         }
     }
 
-/**
- * Pružný příchod nové zprávy: naskočí z menšího měřítka od strany odesílatele, s jemným
- * přeskokem (spatial spec). Jen u zpráv, které přišly, když byla konverzace otevřená, a jen
- * jednou — položka se při scrollu skládá znovu a pružit by nemělo co. Zpráva s letem ze
- * vstupního pole má vlastní animaci, ta se nepřebíjí. Obě se kreslí nad sousedy, dokud k nim nedojedou.
- */
-@Composable
-private fun Modifier.arrival(frame: MessageFrameData, scope: ConversationItemScope): Modifier {
-    val start = remember(frame.key) {
-        if (frame.flight == null && scope.motion.claimArrival(frame.key, frame.message.timestamp)) ARRIVAL_SCALE else 1f
-    }
-    val raised = raisedOnArrival(frame.key, arriving = frame.flight != null || start != 1f)
-    if (start == 1f) return raised
-    val scale = remember(frame.key) { Animatable(start) }
-    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    LaunchedEffect(frame.key) { scale.animateTo(1f, spec) }
-    val outgoing = frame.message.isOutgoing
-    return raised.graphicsLayer {
-        scaleX = scale.value
-        scaleY = scale.value
-        transformOrigin = TransformOrigin(if (outgoing) 1f else 0f, 1f)
-    }
-}
-
-/** Z jakého měřítka nová zpráva naskočí. */
-private const val ARRIVAL_SCALE = 0.85f
-
 /** Pulz zvýraznění po skoku: kolikrát a na jaké měřítko. */
 private const val HIGHLIGHT_PULSES = 2
 private const val HIGHLIGHT_SCALE = 1.06f

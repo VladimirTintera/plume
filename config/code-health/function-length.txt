@@ -54,7 +54,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Conve
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/DraftRewrite.kt DraftRewriteSheet 198
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/EmojiPicker.kt EmojiPanel 168
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageActionMenu.kt ActionMenu 141
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageInput.kt MessageInput 782
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageInput.kt MessageInput 765
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageMenu.kt MessageMenuLayer 339
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PhotoMarkupEditor.kt PhotoMarkupEditor 165
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt PollComposerScreen 302
