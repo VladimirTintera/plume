@@ -46,8 +46,12 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   (`features/media`, ViewModel na ně deleguje jednořádkovými funkcemi jako u konverzace):
   `ViewerDownloads` (stažení před akcí), `ViewerVideoAds` (reklamy ve videu),
   `ViewerPhotoReading` (text z fotky a popis fotky), `ViewerStickers` (samolepka z fotky,
-  samolepky na médiu) a `ViewerProfilePhotos` (hlavní, nahlášení a smazání profilovky). Pole
-  částí, které se volají z `init`, musí stát před ním.
+  samolepky na médiu), `ViewerProfilePhotos` (hlavní, nahlášení a smazání profilovky),
+  `ViewerSources` (příloha ankety, médium článku, příběh, reklama a profilovky místo fotek chatu),
+  `ViewerMediaActions` (uložení, „Uložit jako…", kopírování, sdílení) a `ViewerSelfDestruct`
+  (mizející médium: odpočet po stažení, jednorázové zhlédnutí, spotřebování). Typy stavu jsou
+  v `MediaViewerState.kt`. Pole částí, které se volají z `init`, musí stát před ním —
+  `loadInitial` běží v `viewModelScope` (`Main.immediate`) a k části se dostane ještě v konstruktoru.
 - **Vlastní routa `MediaRoute`, ne overlay v konverzaci.** Ven se tím chodí zpět včetně predictive
   back, přežije to otočení i zabití procesu a nepotřebuje to `BackHandler`, který by predictive
   back zabil. Serializer routy registruje vygenerovaný kód z `@ShellEntry`.

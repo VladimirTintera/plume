@@ -1,24 +1,15 @@
 package eu.tintera.plume.features.media
 
-import eu.tintera.plume.core.ocr.RecognizedText
 import eu.tintera.plume.core.ocr.TextRecognizer
 import eu.tintera.plume.core.ui.TextClipboard
 import co.touchlab.kermit.Logger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import eu.tintera.plume.ui.model.DocumentKind
 import eu.tintera.plume.core.files.MediaSaver
-import eu.tintera.plume.core.files.autosavesToGallery
-import eu.tintera.plume.core.files.copiesAnyFile
 import eu.tintera.plume.core.files.MediaSharer
-import eu.tintera.plume.core.files.UnknownClipboardChanges
-import eu.tintera.plume.ui.model.documentKind
-import eu.tintera.plume.core.files.opensInViewer
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.telegram.FileRepository
-import eu.tintera.plume.core.telegram.FileState
-import eu.tintera.plume.core.telegram.MessageActions
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.navigation.NO_STORY
 import eu.tintera.plume.core.telegram.NO_ARTICLE_MEDIA
@@ -26,40 +17,21 @@ import eu.tintera.plume.core.telegram.NO_POLL_MEDIA
 import eu.tintera.ai.core.OnDeviceAi
 import eu.tintera.plume.core.ai.userMessage
 import eu.tintera.plume.core.settings.AppSettings
-import eu.tintera.plume.core.telegram.POLL_EXPLANATION_MEDIA
 import eu.tintera.plume.core.telegram.POLL_QUESTION_MEDIA
-import eu.tintera.plume.core.telegram.PollAttachment
-import eu.tintera.plume.core.telegram.attachmentAt
-import eu.tintera.plume.core.telegram.MessageReaction
-import eu.tintera.plume.core.telegram.PhotoPosition
 import eu.tintera.plume.core.telegram.ProfileRepository
 import eu.tintera.plume.core.telegram.SelfDestructTimers
-import eu.tintera.plume.core.telegram.SelfDestructType
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.features.conversation.PendingDelete
 import eu.tintera.plume.ui.model.toggled
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.core.stickers.StickerMaker
-import eu.tintera.plume.core.telegram.StickerSetSummary
 import eu.tintera.plume.core.telegram.StickerRepository
 import eu.tintera.plume.core.telegram.PhotoReportReason
 import eu.tintera.plume.resources.conversation_delete_failed
 import eu.tintera.plume.resources.conversation_reaction_failed
 import eu.tintera.plume.resources.media_photo_load_failed
-import eu.tintera.plume.resources.media_profile_photos_none
-import eu.tintera.plume.resources.media_save_denied
-import eu.tintera.plume.resources.media_save_failed
-import eu.tintera.plume.resources.media_saved_as
-import eu.tintera.plume.resources.media_share_failed
-import eu.tintera.plume.resources.media_saved
-import eu.tintera.plume.resources.media_saved_downloads
-import eu.tintera.plume.resources.media_copied
-import eu.tintera.plume.resources.media_copy_ready_photo
-import eu.tintera.plume.resources.media_copy_ready_video
-import eu.tintera.plume.resources.media_copy_failed
 import eu.tintera.plume.resources.media_unsupported
-import eu.tintera.plume.resources.story_unavailable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,16 +61,16 @@ class MediaViewerViewModel(
     private val messageId: Long,
     /**
      * Příloha ankety (`POLL_QUESTION_MEDIA`, nebo PŮVODNÍ index odpovědi) místo přílohy zprávy;
-     * `NO_POLL_MEDIA` = běžná zpráva. Viz [loadPollMedia].
+     * `NO_POLL_MEDIA` = běžná zpráva. Viz [ViewerSources.loadPollMedia].
      */
     private val pollMedia: Int = NO_POLL_MEDIA,
-    /** Profilové fotky chatu místo médií ze zpráv — viz [loadProfilePhotos]; [messageId] je pak 0. */
+    /** Profilové fotky chatu místo médií ze zpráv — viz [ViewerSources.loadProfilePhotos]; [messageId] je pak 0. */
     private val profilePhotos: Boolean = false,
-    /** Médium článku (`ArticleMedia.index`) místo přílohy zprávy — viz [loadArticleMedia]. */
+    /** Médium článku (`ArticleMedia.index`) místo přílohy zprávy — viz [ViewerSources.loadArticleMedia]. */
     private val articleMedia: Int = NO_ARTICLE_MEDIA,
-    /** Příběh podle autora ([chatId]) a id místo přílohy zprávy — viz [loadStory]. */
+    /** Příběh podle autora ([chatId]) a id místo přílohy zprávy — viz [ViewerSources.loadStory]. */
     private val storyId: Int = NO_STORY,
-    /** Médium sponzorované zprávy [messageId] (video reklamy) — viz [loadSponsored]. */
+    /** Médium sponzorované zprávy [messageId] (video reklamy) — viz [ViewerSources.loadSponsored]. */
     private val sponsored: Boolean = false,
     private val repository: ConversationRepository,
     private val profileRepository: ProfileRepository,
@@ -175,15 +147,6 @@ class MediaViewerViewModel(
      */
     private var single = false
 
-    /** Otevřené mizející médium poslal sám uživatel: žádný odpočet ani spotřebování. */
-    private var ownSelfDestruct = false
-
-    /**
-     * Jednorázové médium se stáhlo a uživatel ho viděl — TDLib se to dozví až při odchodu
-     * (`onCleared`), viz [awaitSelfDestructMedia].
-     */
-    private var viewOnceShown = false
-
     /** Zprávy, u kterých se podrobnosti (reakce, práva) už načítají nebo načetly. */
     private val detailsRequested = mutableSetOf<Long>()
 
@@ -237,7 +200,7 @@ class MediaViewerViewModel(
         state = _state,
         scope = viewModelScope,
         profileRepository = profileRepository,
-        reloadPhotos = { loadProfilePhotos() },
+        reloadPhotos = { sources.loadProfilePhotos() },
         logger = logger,
     )
     fun setMainProfilePhoto(photoId: Long) = profilePhotoPart.setMainProfilePhoto(photoId)
@@ -248,15 +211,36 @@ class MediaViewerViewModel(
     fun dismissDeleteProfilePhoto() = profilePhotoPart.dismissDeleteProfilePhoto()
     fun confirmDeleteProfilePhoto() = profilePhotoPart.confirmDeleteProfilePhoto()
 
+    /** Mizející médium: odpočet, jednorázové zhlédnutí, spotřebování — viz [ViewerSelfDestruct]. */
+    private val selfDestruct = ViewerSelfDestruct(chatId, messageId, repository, files, timers, _state, viewModelScope, appScope, logger)
+
+    /** Anketa, článek, příběh, reklama a profilovky místo fotek chatu — viz [ViewerSources]. */
+    private val sources = ViewerSources(
+        chatId, messageId, pollMedia, articleMedia, storyId, repository, profileRepository, _state, appScope, logger,
+    )
+
+    /** Tlačítko reklamy na celé obrazovce, viz [ViewerSources.openSponsoredLink]. */
+    fun openSponsoredLink(): String? = sources.openSponsoredLink()
+
+    /** Uložení, kopírování a sdílení média — viz [ViewerMediaActions]. */
+    private val mediaActions = ViewerMediaActions(_state, viewModelScope, downloads, saver, sharer, clipboard)
+    fun save(messageId: Long) = mediaActions.save(messageId)
+    fun canCopy(item: ViewerItem): Boolean = mediaActions.canCopy(item)
+    fun copy(messageId: Long, guard: Boolean = true) = mediaActions.copy(messageId, guard)
+    fun share(messageId: Long) = mediaActions.share(messageId)
+    suspend fun prepareSaveAs(messageId: Long): PreparedMedia? = mediaActions.prepareSaveAs(messageId)
+    fun onSavedAs(messageId: Long, saved: Boolean?) = mediaActions.onSavedAs(messageId, saved)
+    fun onSaveDenied() = mediaActions.onSaveDenied()
+
     init {
         photoReading.watchPhotoDescription()
         viewModelScope.launch {
             when {
-                profilePhotos -> loadProfilePhotos()
-                isPollMedia -> loadPollMedia()
-                isArticleMedia -> loadArticleMedia()
-                isStory -> loadStory()
-                sponsored -> loadSponsored()
+                profilePhotos -> sources.loadProfilePhotos()
+                isPollMedia -> sources.loadPollMedia()
+                isArticleMedia -> sources.loadArticleMedia()
+                isStory -> sources.loadStory()
+                sponsored -> sources.loadSponsored()
                 else -> loadInitial()
             }
         }
@@ -317,61 +301,7 @@ class MediaViewerViewModel(
 
         if (initialMessage != null && isSecret) {
             single = true
-            ownSelfDestruct = initialMessage.isOutgoing
-            // Vlastní odeslané médium se u odesílatele nespotřebovává — odpočet patří příjemci.
-            if ((!ownSelfDestruct && timers.isConsumed(messageId)) || initialMessage.media == null) {
-                _state.update { it.copy(closed = true, loading = false) }
-                return
-            }
-            val item = initialMessage.toViewerItem()
-            val selfDestructType = initialMessage.selfDestructType
-                ?: (initialMessage.media as? MessageMedia.Photo)?.selfDestructType
-                ?: (initialMessage.media as? MessageMedia.Video)?.selfDestructType
-
-            _state.update {
-                it.copy(
-                    items = listOfNotNull(item),
-                    initialPosition = null,
-                    reachedOldest = true,
-                    reachedNewest = true,
-                    loading = false,
-                    isSelfDestruct = true,
-                    selfDestructType = selfDestructType,
-                )
-            }
-
-            // Otevření vlastní zprávy nic nespouští: odpočet patří příjemci, a lokální odpočet by
-            // odesílateli ukázal „vypršelo", i když příjemce médium ještě neviděl.
-            if (ownSelfDestruct) return
-
-            if (!awaitSelfDestructMedia(initialMessage.media ?: return)) return
-
-            if (selfDestructType !is SelfDestructType.Timer) {
-                // Jednorázové zhlédnutí: TDLib po `openMessageContent` obsah hned zahodí i se
-                // soubory, takže se hlásí až při odchodu z prohlížeče.
-                viewOnceShown = true
-                return
-            }
-
-            // Oznámit TDLib otevření obsahu — spustí odpočet. Až teď, když je médium stažené:
-            // odpočet běží od otevření a čekání na síť by ukrojilo z doby, kterou odesílatel dal.
-            repository.openContent(chatId, messageId)
-
-            // Zbývající čas je od TDLib, ne délka časovače: odpočet mohl začít dřív (jiné
-            // zařízení, otevření před restartem). Po `openContent` ho TDLib už zná; dokud ne,
-            // platí hodnota z doby načtení a teprve pak plná délka.
-            val remaining = repository.message(chatId, messageId).getOrNull()?.selfDestructIn
-                ?: initialMessage.selfDestructIn
-                ?: selfDestructType.seconds
-            viewModelScope.launch {
-                timers.observeRemainingSeconds(messageId, remaining)
-                    .collect { remaining ->
-                        _state.update { it.copy(remainingSeconds = remaining) }
-                        if (remaining <= 0) {
-                            _state.update { it.copy(closed = true) }
-                        }
-                    }
-            }
+            selfDestruct.open(initialMessage, initialMessage.toViewerItem())
             return
         }
 
@@ -416,213 +346,6 @@ class MediaViewerViewModel(
                 loadDetails(messageId)
             }
             .onFailure { loadSingle() }
-    }
-
-    /**
-     * Příloha ankety: jediná stránka, bez listování a bez akcí. Fotky v anketě mezi fotkami chatu
-     * nejsou (`SearchMessagesFilterPhotoAndVideo` je nenajde), a pořadí „N z M" by se počítalo
-     * mezi fotkami, kam nepatří — stejně jako u souboru.
-     */
-    private suspend fun loadPollMedia() {
-        single = true
-        repository.message(chatId, messageId)
-            .onSuccess { message ->
-                val poll = message.poll
-                val media = poll?.attachmentAt(pollMedia)?.let { (it as? PollAttachment.Media)?.media }
-                val shown = when (media) {
-                    is MessageMedia.Photo, is MessageMedia.Video -> media
-                    is MessageMedia.Document -> media.asViewerMedia()
-                    else -> null
-                }
-                val caption = when {
-                    poll == null -> ""
-                    pollMedia == POLL_QUESTION_MEDIA -> poll.question
-                    pollMedia == POLL_EXPLANATION_MEDIA -> poll.quiz?.explanation.orEmpty()
-                    else -> poll.options.firstOrNull { it.index == pollMedia }?.text.orEmpty()
-                }
-                val item = shown?.let {
-                    ViewerItem(
-                        messageId = message.id,
-                        media = it,
-                        caption = caption,
-                        isOutgoing = message.isOutgoing,
-                        senderName = message.senderName,
-                        timestamp = message.timestamp,
-                        fileName = media?.originalFileName,
-                    )
-                }
-                _state.update { it.singlePage(item) }
-            }
-            .onFailure { failure ->
-                logger.w(failure) { "Příloha ankety $messageId/$pollMedia se nepodařila načíst." }
-                _state.update {
-                    it.copy(loading = false, error = failure.userMessage(Res.string.media_photo_load_failed))
-                }
-            }
-    }
-
-    /**
-     * Médium článku: jediná stránka bez listování a bez akcí, ze stejného důvodu jako příloha
-     * ankety. Napřed z uložené zprávy (lokálně, hned — let z bubliny má kam dosednout); celý
-     * článek (`fullArticle`, dotaz na server) jen tehdy, když médium leží až v části, kterou TDLib
-     * u dlouhého článku neposlal.
-     */
-    private suspend fun loadArticleMedia() {
-        single = true
-        val local = repository.message(chatId, messageId).getOrNull()
-            ?.takeIf { message -> message.article?.media.orEmpty().any { it.index == articleMedia } }
-        (local?.let { Result.success(it) } ?: repository.fullArticle(chatId, messageId))
-            .onSuccess { message ->
-                val anchor = message.article?.media?.firstOrNull { it.index == articleMedia }
-                val shown = when (val media = anchor?.media) {
-                    is MessageMedia.Photo, is MessageMedia.Video -> media
-                    else -> null
-                }
-                val item = shown?.let {
-                    ViewerItem(
-                        messageId = message.id,
-                        media = it,
-                        caption = anchor?.caption.orEmpty(),
-                        isOutgoing = message.isOutgoing,
-                        senderName = message.senderName,
-                        timestamp = message.timestamp,
-                        fileName = null,
-                    )
-                }
-                _state.update { it.singlePage(item) }
-            }
-            .onFailure { failure ->
-                logger.w(failure) { "Médium článku $messageId/$articleMedia se nepodařilo načíst." }
-                _state.update {
-                    it.copy(loading = false, error = failure.userMessage(Res.string.media_photo_load_failed))
-                }
-            }
-    }
-
-    /**
-     * Příběh podle autora a id (odpověď na příběh, odkaz na příběh): jediná stránka bez
-     * listování a bez akcí, jako příloha ankety. Zpráva, ke které by patřil, není — reagovat,
-     * přeposlat ani smazat se odsud nedá. Konverzace sem posílá jen příběh s obsahem; kdyby
-     * mezitím vypršel, prohlížeč to řekne místo prázdné stránky.
-     */
-    private suspend fun loadStory() {
-        single = true
-        val story = repository.story(chatId, storyId)
-        val item = story.content
-            ?.takeIf { it is MessageMedia.Photo || it is MessageMedia.Video }
-            ?.let {
-                ViewerItem(
-                    // Stránka není zpráva; klíč je id z routy (0), na kterém pager startuje.
-                    messageId = messageId,
-                    media = it,
-                    caption = story.caption,
-                    isOutgoing = false,
-                    senderName = story.posterName,
-                    timestamp = story.postedAt,
-                )
-            }
-        _state.update { it.singlePage(item, missing = Res.string.story_unavailable) }
-    }
-
-    /**
-     * Médium reklamy (video na celé obrazovce): jediná stránka bez listování a bez akcí, jako
-     * příloha ankety. Reklama v historii chatu není; seznam reklam drží TDLib pět minut v keši,
-     * takže druhý dotaz vrátí tutéž reklamu se stejným id, aniž by šel na server. Pod snímkem
-     * je tlačítko reklamy ([MediaViewerState.sponsored], [openSponsoredLink]).
-     */
-    private suspend fun loadSponsored() {
-        single = true
-        repository.sponsoredMessages(chatId)
-            .onSuccess { ads ->
-                val ad = ads.firstOrNull { it.messageId == messageId }
-                val item = ad?.media
-                    ?.takeIf { it is MessageMedia.Photo || it is MessageMedia.Video }
-                    ?.let {
-                        ViewerItem(
-                            messageId = messageId,
-                            media = it,
-                            caption = ad.text,
-                            isOutgoing = false,
-                            senderName = ad.title,
-                            timestamp = 0,
-                        )
-                    }
-                _state.update {
-                    it.singlePage(item).copy(
-                        sponsored = ad?.takeIf { item != null }?.let { ViewerSponsored(it.buttonText, it.url, it.isRecommended) },
-                    )
-                }
-            }
-            .onFailure { failure ->
-                logger.w(failure) { "Reklama $messageId se nepodařila načíst." }
-                _state.update {
-                    it.copy(loading = false, error = failure.userMessage(Res.string.media_photo_load_failed))
-                }
-            }
-    }
-
-    /**
-     * Tlačítko reklamy na celé obrazovce: kliknutí se hlásí s `fromFullscreen` a vrátí se odkaz,
-     * který otevře konverzace pod prohlížečem. Hlášení jede v [appScope] — prohlížeč se hned
-     * zavírá a [viewModelScope] by ho zrušil.
-     */
-    fun openSponsoredLink(): String? {
-        val sponsored = _state.value.sponsored ?: return null
-        appScope.launch {
-            repository.reportSponsoredClick(chatId, messageId, fromFullscreen = true)
-                .onFailure { logger.w(it) { "Kliknutí na reklamu $messageId se nepodařilo nahlásit." } }
-        }
-        return sponsored.url
-    }
-
-    /**
-     * Historie profilových fotek chatu (ťuknutí na fotku v profilu). Pager jde od nejstarší
-     * k nejnovější jako u fotek chatu, takže se otevírá vpravo na té, kterou chat má teď.
-     *
-     * Stránka je fotka, ne zpráva: klíčem je id fotky, popisek žádný a z akcí jen uložení
-     * a sdílení — reagovat, přeposlat ani smazat se profilovka odsud nedá.
-     */
-    private suspend fun loadProfilePhotos() {
-        val own = profileRepository.isOwnAccount(chatId)
-        // Vlastní fotky se nehlásí; cizí jen tam, kde to TDLib dovolí (`canBeReported`).
-        val reportable = !own && profileRepository.canReportPhotos(chatId)
-        profileRepository.profilePhotos(chatId)
-            .onSuccess { photos ->
-                val items = photos.asReversed().map { photo ->
-                    ViewerItem(
-                        messageId = photo.id,
-                        media = photo.media,
-                        caption = "",
-                        isOutgoing = false,
-                        senderName = null,
-                        timestamp = photo.addedDate,
-                    )
-                }
-                _state.update {
-                    it.copy(
-                        items = items,
-                        initialMessageId = items.lastOrNull()?.messageId ?: it.initialMessageId,
-                        initialPosition = items.size.takeIf { size -> size > 0 }?.let { size -> PhotoPosition(size, size) },
-                        actions = items.associate { item -> item.messageId to PROFILE_PHOTO_ACTIONS },
-                        ownProfilePhotos = own,
-                        reportablePhotos = if (reportable) {
-                            photos.mapNotNull { photo -> photo.reportFileId?.let { photo.id to it } }.toMap()
-                        } else {
-                            emptyMap()
-                        },
-                        reachedOldest = true,
-                        reachedNewest = true,
-                        loading = false,
-                        error = if (items.isEmpty()) UiText(Res.string.media_profile_photos_none) else null,
-                    )
-                }
-            }
-            .onFailure { failure ->
-                logger.w(failure) { "Profilové fotky chatu $chatId se nepodařilo načíst." }
-                _state.update {
-                    it.copy(loading = false, error = failure.userMessage(Res.string.media_photo_load_failed))
-                }
-            }
     }
 
     /** Záloha bez listování: jen otevřená zpráva, stejně jako před zavedením listování. */
@@ -753,117 +476,13 @@ class MediaViewerViewModel(
         }
     }
 
-    /**
-     * Uloží snímek nebo video, na kterém uživatel stojí, do galerie.
-     *
-     * Běží ve `viewModelScope`: zavření prohlížeče ukládání zruší, dřív než uživatel uvidí,
-     * jestli se povedlo.
-     */
-    fun save(messageId: Long) {
-        viewModelScope.launch {
-            val file = prepare(messageId, MediaTask.Gallery) ?: return@launch
-            val saved = saver.save(file.path, file.fileName, file.isVideo)
-            val done = if (autosavesToGallery) Res.string.media_saved else Res.string.media_saved_downloads
-            // Soubor ve Stažených (desktop) jde z hlášky ukázat ve složce; galerie telefonu ne.
-            downloads.finish(
-                messageId,
-                UiText(if (saved != null) done else Res.string.media_save_failed),
-                saved?.file?.let { NoticeAction.RevealInFolder(it) },
-            )
-        }
-    }
-
-    /**
-     * Jde médium, na kterém uživatel stojí, zkopírovat do schránky? Fotka všude, video jen tam,
-     * kde schránka nese soubory ([copiesAnyFile], desktop).
-     */
-    fun canCopy(item: ViewerItem): Boolean = when (item.media) {
-        is MessageMedia.Photo -> true
-        is MessageMedia.Video -> copiesAnyFile
-        else -> false
-    }
-
-    /**
-     * Zkopíruje ostrou verzi média do schránky ([MediaSharer.copy]). Hláška jen tam, kde
-     * zkopírování nepotvrdí systém sám (`TextClipboard.confirmsCopy`, Android 13+ ukáže náhled).
-     *
-     * Čekání na stažení videa trvá i minuty. Když si uživatel mezitím zkopíroval něco jiného,
-     * schránka se mu nepřepíše; hláška nabídne „Kopírovat" ([NoticeAction.CopyReady]).
-     * [guard] `false` = to „Kopírovat" z hlášky, tam už se hlídat nemá.
-     */
-    fun copy(messageId: Long, guard: Boolean = true) {
-        viewModelScope.launch {
-            val watch = if (guard) sharer.watchClipboard() else UnknownClipboardChanges
-            val file = try {
-                prepare(messageId, MediaTask.Copy, failure = Res.string.media_copy_failed)
-            } finally {
-                watch.stop()
-            } ?: return@launch
-            if (watch.changed) {
-                val ready = if (file.isVideo) Res.string.media_copy_ready_video else Res.string.media_copy_ready_photo
-                downloads.finish(messageId, UiText(ready), NoticeAction.CopyReady(messageId))
-                return@launch
-            }
-            val copied = sharer.copy(file.path, file.fileName, isImage = !file.isVideo)
-            finish(
-                messageId,
-                when {
-                    !copied -> Res.string.media_copy_failed
-                    clipboard?.confirmsCopy == true -> null
-                    else -> Res.string.media_copied
-                },
-            )
-        }
-    }
-
     /** Zruší akci, která čeká na stažení (kolečko na místě tlačítka, „Zrušit" v hlášce). */
     fun cancelTask(messageId: Long) = downloads.cancel(messageId)
-
-    /** Systémový dialog sdílení. Hláška jen při selhání — úspěch je vidět na dialogu samém. */
-    fun share(messageId: Long) {
-        viewModelScope.launch {
-            val file = prepare(messageId, MediaTask.Share) ?: return@launch
-            val shared = sharer.share(file.path, file.fileName)
-            finish(messageId, if (shared) null else Res.string.media_share_failed)
-        }
-    }
-
-    /**
-     * Soubor pro „Uložit jako…". Výběr umístění je aktivita systému, takže ho spouští obrazovka;
-     * odsud jen dostane stažený soubor a jméno. Výsledek hlásí zpátky [onSavedAs].
-     */
-    suspend fun prepareSaveAs(messageId: Long): PreparedMedia? = prepare(messageId, MediaTask.SaveAs)
-
-    /** `null` = uživatel výběr umístění zavřel; to není chyba a hláška by jen rušila. */
-    fun onSavedAs(messageId: Long, saved: Boolean?) {
-        finish(
-            messageId,
-            when (saved) {
-                true -> Res.string.media_saved_as
-                false -> Res.string.media_save_failed
-                null -> null
-            },
-        )
-    }
-
-    /** Stažená ostrá verze média, viz [ViewerDownloads.prepare]. */
-    private suspend fun prepare(
-        messageId: Long,
-        task: MediaTask,
-        failure: StringResource = Res.string.media_save_failed,
-    ): PreparedMedia? = downloads.prepare(messageId, task, failure)
 
     /** Umí platforma text z fotky — jinak tlačítko v liště nebude. */
     val canRecognizeText: Boolean get() = textRecognizer != null
 
     val canMakeSticker: Boolean get() = stickerMaker != null
-
-    private fun finish(messageId: Long, notice: StringResource?) = downloads.finish(messageId, notice?.let { UiText(it) })
-
-    /** Systém zápis do galerie nepovolil. Bez hlášky by ťuknutí vypadalo, že nic neudělalo. */
-    fun onSaveDenied() {
-        _state.update { it.copy(notice = UiText(Res.string.media_save_denied)) }
-    }
 
     fun dismissNotice() {
         _state.update { it.copy(notice = null, noticeAction = null) }
@@ -948,71 +567,17 @@ class MediaViewerViewModel(
         )
     }
 
-    /**
-     * Počká, až je mizející médium celé na disku — teprve pak smí začít odpočet.
-     *
-     * TDLib počítá odpočet od `openMessageContent`. Kdyby se volal hned při otevření prohlížeče,
-     * ukrojilo by stahování z doby, kterou dal odesílatel: u videa, kterému TDLib časovač
-     * prodlouží jen na délku + 1 s, se pak prohlížeč zavřel dřív, než video dohrálo. Oficiální
-     * klient mizející médium taky otevírá až stažené. Video se proto u mizejícího média ani
-     * nestreamuje (`VideoPage(streaming = false)`) — přehrávání a odpočet začnou naráz.
-     */
-    private suspend fun awaitSelfDestructMedia(media: MessageMedia): Boolean {
-        val fileId = when (media) {
-            is MessageMedia.Photo -> media.fullFileId
-            is MessageMedia.Video -> media.fileId
-            else -> return true
-        }
-        val file = files.file(fileId).first { it is FileState.Ready || it is FileState.Failed }
-        if (file is FileState.Failed) {
-            logger.w { "Mizející médium se nepodařilo stáhnout, odpočet se nespouští." }
-            return false
-        }
-        return true
-    }
-
     /** Uživatel zavírá prohlížeč (gestem, křížkem, tlačítkem Zpět). */
-    fun onDismiss() {
-        if (_state.value.isSelfDestruct && !ownSelfDestruct) {
-            val type = _state.value.selfDestructType
-            val remaining = _state.value.remainingSeconds ?: timers.remainingSeconds(messageId)
-            // Jednorázové médium, které se ani nestáhlo, uživatel neviděl — nespotřebuje se.
-            if ((type !is SelfDestructType.Timer && viewOnceShown) || (remaining != null && remaining <= 0)) {
-                timers.markConsumed(messageId)
-            }
-        }
-    }
+    fun onDismiss() = selfDestruct.onDismiss()
 
-    override fun onCleared() {
-        // Jednorázové zhlédnutí se TDLib hlásí až teď: `openMessageContent` ho vyřídí okamžitě,
-        // smaže soubory a pošle vypršelý obsah — nahlášené při otevření by zmizelo uživateli
-        // pod rukama. `appScope`, protože `viewModelScope` je v tuhle chvíli zrušený.
-        if (viewOnceShown) {
-            timers.markConsumed(messageId)
-            appScope.launch { repository.openContent(chatId, messageId) }
-        }
-    }
+    override fun onCleared() = selfDestruct.onCleared()
+
 
     fun focusShown() {
         _state.update { it.copy(focusMessageId = null) }
     }
 
     private companion object {
-        /**
-         * Profilovka jde uložit a sdílet, jako v oficiálních klientech; ochranu obsahu jako
-         * zprávy v kanálu nemá.
-         */
-        val PROFILE_PHOTO_ACTIONS = MessageActions(
-            canReply = false,
-            canCopy = false,
-            canDeleteForSelf = false,
-            canDeleteForAll = false,
-            canEdit = false,
-            canPin = false,
-            canForward = false,
-            canSave = true,
-        )
-
         /** Kolik fotek se dotahuje najednou na každou stranu. */
         const val PAGE_SIZE = 20
 
@@ -1020,172 +585,3 @@ class MediaViewerViewModel(
         const val PRELOAD_DISTANCE = 3
     }
 }
-
-/**
- * Obrázek nebo video poslané jako soubor, převedené na stránku prohlížeče.
- *
- * Ostrá verze je soubor sám; náhled od serveru poslouží jako okamžitý obrázek, než se dotáhne
- * (u fotky je to role `fileId`). Rozměry jsou z náhledu — jiné TDLib u dokumentu nedává — a bez
- * náhledu zůstanou nulové; karta pak dostane obrázek vepsaný, ne oříznutý.
- */
-internal fun MessageMedia.Document.asViewerMedia(): MessageMedia? {
-    if (!opensInViewer(fileName, mimeType)) return null
-    return when (documentKind(fileName, mimeType)) {
-        DocumentKind.Image -> MessageMedia.Photo(
-            fileId = thumbnailFileId ?: fileId,
-            thumbnailFileId = null,
-            fullFileId = fileId,
-            width = thumbnailWidth,
-            height = thumbnailHeight,
-        )
-        DocumentKind.Video -> MessageMedia.Video(
-            fileId = fileId,
-            thumbnailFileId = thumbnailFileId,
-            width = thumbnailWidth,
-            height = thumbnailHeight,
-            // Délku dokument nenese; přehrávač ji zjistí sám, jakmile video otevře.
-            durationSeconds = 0,
-            // MP4 poslané jako soubor (desktop tak posílá každé video) se streamuje taky.
-            mimeType = mimeType,
-            fileName = fileName.ifBlank { null },
-        )
-        DocumentKind.Other -> null
-    }
-}
-
-/** Co s médiem právě běží; podle toho ukazuje průběh to tlačítko, na které uživatel ťukl. */
-enum class MediaTask { Gallery, Share, Copy, SaveAs, Text, Describe, Sticker }
-
-/** Stažená fotka, ze které se má udělat samolepka — obrazovka ji předá tvorbě samolepky. */
-data class StickerSource(val path: String, val width: Int, val height: Int)
-
-/**
- * Text rozpoznaný na fotce [messageId] — zvýrazní se jen na ní, jinde ne. [selected] jsou řádky
- * vybrané ťuknutím na fotce (indexy do [RecognizedText.lines]); prázdný = platí celý text.
- */
-data class PhotoText(val messageId: Long, val text: RecognizedText, val selected: Set<Int> = emptySet()) {
-    /** Co ukáže panel a co se zkopíruje: vybrané řádky, jinak všechno. */
-    val shownText: String get() = text.text(selected)
-}
-
-/**
- * Popis fotky [messageId] od modelu v telefonu. [text] roste, jak model píše; [done] = dopsáno,
- * [error] = nepovedlo se (text pak nic neznamená).
- */
-data class PhotoDescription(
-    val messageId: Long,
-    val text: String = "",
-    val done: Boolean = false,
-    val error: UiText? = null,
-)
-
-/** Stažený soubor připravený k uložení nebo sdílení, se jménem, pod kterým se má objevit. */
-data class PreparedMedia(val path: String, val fileName: String, val isVideo: Boolean)
-
-/**
- * Jméno souboru od odesílatele, pod kterým se médium uloží a sdílí. Soubor a video ho nesou,
- * fotka nikdy (server ji překóduje do vlastních velikostí a jméno zahodí).
- */
-internal val MessageMedia.originalFileName: String?
-    get() = when (this) {
-        is MessageMedia.Document -> fileName.ifBlank { null }
-        is MessageMedia.Video -> fileName
-        else -> null
-    }
-
-data class ViewerItem(
-    val messageId: Long,
-    /** [MessageMedia.Photo], nebo [MessageMedia.Video] — i soubor se na jedno z nich převede. */
-    val media: MessageMedia,
-    /** Popisek pod fotkou. Prázdný u fotky bez textu. */
-    val caption: String,
-    val isOutgoing: Boolean,
-    /** Vyplněné jen ve skupinách; v soukromém chatu je odesílatelem chat sám ([MediaViewerState.chatTitle]). */
-    val senderName: String?,
-    val timestamp: Int,
-    val reactions: List<MessageReaction> = emptyList(),
-    /** Původní jméno souboru od odesílatele ([originalFileName]); fotka ho nemá nikdy, video jen někdy. */
-    val fileName: String? = null,
-)
-
-data class MediaViewerState(
-    /** Zpráva, na které se prohlížeč otevřel. Pager na ní startuje. */
-    val initialMessageId: Long,
-    /** Fotka připravená pro tvorbu samolepky; obrazovka ji vyzvedne a otevře tvorbu. */
-    val stickerSource: StickerSource? = null,
-    /** Načtený výřez fotek chatu, od nejstarší. Pager jde zleva doprava k novějším. */
-    val items: List<ViewerItem> = emptyList(),
-    /**
-     * Pořadí otevřené fotky v chatu. Počítadlo u ostatních stránek se od něj odvozuje posunem
-     * indexu — výřez je souvislý, takže to sedí.
-     */
-    val initialPosition: PhotoPosition? = null,
-    val chatTitle: String? = null,
-    /** Reakce, které chat u zprávy nabízí, podle id. Chybí, dokud se nenačtou. */
-    val availableReactions: Map<Long, List<String>> = emptyMap(),
-    /** Co se se zprávou smí, podle id. Chybí, dokud se nenačte — akce se do té doby nenabízejí. */
-    val actions: Map<Long, MessageActions> = emptyMap(),
-    val pendingDelete: PendingDelete? = null,
-    /**
-     * Profilovky vlastního účtu — jde je nastavit jako hlavní a mazat (`setMainProfilePhoto`,
-     * `deleteProfilePhoto`). Cizí profilovky a fotky skupin ne: TDLib to umí jen u vlastního účtu.
-     */
-    val ownProfilePhotos: Boolean = false,
-    /** Cizí profilovky, které jde nahlásit: id fotky → plná velikost (`reportChatPhoto`). */
-    val reportablePhotos: Map<Long, Int> = emptyMap(),
-    /** Profilovka, u které se vybírá důvod nahlášení. */
-    val reportingPhoto: Long? = null,
-    /** Víc sad samolepek na fotce — vybírá se, kterou otevřít. */
-    val attachedStickerSets: List<StickerSetSummary>? = null,
-    /** Otevřená sada samolepek (z fotky). */
-    val openStickerSetId: Long? = null,
-    /** Vlastní profilovka čekající na potvrzení smazání. */
-    val pendingProfilePhotoDelete: Long? = null,
-    /**
-     * Stránka, na kterou má pager dojet — jednorázově, obrazovka ji po posunu vynuluje
-     * ([MediaViewerViewModel.focusShown]). Fotka nastavená jako hlavní se přesune na konec
-     * (a dostane nové id) a pager by jinak zůstal na indexu, tedy na jiné fotce.
-     */
-    val focusMessageId: Long? = null,
-    /** Zprávy, se kterými právě běží uložení nebo sdílení, a co to je — průběh místo tlačítka. */
-    val busy: Map<Long, BusyMedia> = emptyMap(),
-    /** Akce čeká na dlouhé stahování originálu — snackbar řekne proč ([ViewerDownloads]). */
-    val downloadHint: DownloadHint? = null,
-    /** Jednorázová hláška do snackbaru (nepovedená reakce, mazání, uložení). */
-    val notice: UiText? = null,
-    /** Akce u hlášky [notice] („Zobrazit ve složce", „Kopírovat"); `null` = hláška bez akce. */
-    val noticeAction: NoticeAction? = null,
-    /** Text z fotky, zvýrazněný na ní; `null` = žádný. */
-    val recognizedText: PhotoText? = null,
-    /** Nabídnout popis fotky modelem v telefonu ([MediaViewerViewModel.describePhoto]). */
-    val canDescribePhoto: Boolean = false,
-    /** Popis fotky od modelu v telefonu; `null` = žádný. */
-    val photoDescription: PhotoDescription? = null,
-    /** Zmizela poslední fotka (smazaná odsud nebo odjinud) — prohlížeč se zavře. */
-    val closed: Boolean = false,
-    val reachedOldest: Boolean = false,
-    val reachedNewest: Boolean = false,
-    val loading: Boolean = true,
-    val error: UiText? = null,
-    val isSelfDestruct: Boolean = false,
-    val selfDestructType: SelfDestructType? = null,
-    val remainingSeconds: Int? = null,
-    /** Médium reklamy: štítek místo data a tlačítko pod snímkem; `null` mimo reklamu. */
-    val sponsored: ViewerSponsored? = null,
-)
-
-/** Reklama v prohlížeči: popisek tlačítka od Telegramu (nepřekládá se), cíl a druh štítku. */
-data class ViewerSponsored(val buttonText: String, val url: String, val isRecommended: Boolean)
-
-/**
- * Jediná stránka bez listování (příloha ankety, médium článku, příběh, reklama): [item], nebo
- * [missing], když se ukázat nedá — prázdný stav by vypadal jako chyba načítání.
- */
-private fun MediaViewerState.singlePage(item: ViewerItem?, missing: StringResource = Res.string.media_unsupported) = copy(
-    items = listOfNotNull(item),
-    initialPosition = null,
-    reachedOldest = true,
-    reachedNewest = true,
-    loading = false,
-    error = if (item == null) UiText(missing) else null,
-)
