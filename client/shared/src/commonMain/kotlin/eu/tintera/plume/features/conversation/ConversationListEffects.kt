@@ -322,7 +322,6 @@ internal fun ConversationJumps(
      * Zprávu hledáme podle id, ne podle indexu — než efekt doběhne, může seznam narůst o novou
      * zprávu a index by ukazoval jinam.
      */
-    val jumpSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     val leaveMoveSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     val leaveFadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val gatherSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -374,7 +373,7 @@ internal fun ConversationJumps(
             }
             target.animate && listState.itemsAwayFrom(index) <= MAX_ANIMATED_JUMP_ITEMS -> {
                 jumpTransition.reset()
-                listState.animateToAnchor(index, target.anchor, jumpSpec, findCurrent)
+                listState.animateToAnchor(index, target.anchor, findCurrent)
             }
             else -> {
                 // Starší zprávy jsou nahoře, obsah tedy odjíždí dolů.
