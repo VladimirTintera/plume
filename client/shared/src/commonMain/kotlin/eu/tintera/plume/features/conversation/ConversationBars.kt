@@ -280,7 +280,7 @@ internal fun BoxScope.ConversationBars(
                     lastOnThisDay[0]?.let { memory ->
                         OnThisDayBar(
                             memory = memory,
-                            partnerName = state.info?.title,
+                            partnerName = state.partnerTitle,
                             isChannel = state.info?.isChannel == true,
                             onOpen = viewModel::openOnThisDay,
                             onDismiss = viewModel::dismissOnThisDay,

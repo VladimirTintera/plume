@@ -331,6 +331,13 @@ a scrollování" u duplicitního klíče po potvrzení odeslání).
 - ~~**Téma otevřené z notifikace nehlásí přečtení.**~~ — opraveno (`readRecheck`,
   `docs/poznatky/konverzace-pohyb.md`, „Hlášení přečtení a indexy"). Zbývá ověřit dlouhý chat
   se skokem daleko nahoru.
+- **Vstupní pole při otevření chatu ze seznamu naskočí až na konci letu.** Obsah je v rostoucí
+  ploše (`ChatContainer`, `ScaleToBounds` s `TopCenter`) zarovnaný nahoru a spodek ořízne
+  `ContainerClip`, takže pole celý let leží pod ořezem. Nepovedlo se (prosinec 2026, viz
+  VladimirTintera/plume#399): dopočítat hranu z průběhu přechodu (sdílená plocha se rozjede
+  o několik snímků později než animace přechodu) ani ji podat pravítkem (`HorizontalRuler`
+  před `sharedBounds` se do zmenšeného obsahu nedostal). Zbývá zkusit `RemeasureToBounds`
+  jen pro spodní lištu, nebo vlastní `Alignment`, který při umístění obsahu hranu zná.
 
 **Chybějící základ**
 

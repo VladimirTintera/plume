@@ -201,7 +201,7 @@ private fun buildItems(state: ConversationState): List<ConversationItem> {
                     ?: message.externalReply?.quote,
                 // V soukromém chatu se jméno odesílatele u zpráv nevyplňuje, takže citace by
                 // neměla koho uvést.
-                partnerName = info?.title,
+                partnerName = state.partnerTitle,
             )
         }
 

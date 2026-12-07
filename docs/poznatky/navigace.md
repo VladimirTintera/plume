@@ -170,6 +170,11 @@ s holým textem působily vytrženě; teď letí uvnitř plochy, která roste s 
   bere název a fotku z paměti seznamu chatů (`ChatRepository.appearanceNow`, synchronně při
   vzniku ViewModelu; `appearance()` jako flow by první hodnotu vydalo až po kompozici, tedy taky
   pozdě), viz `headerLook`. Kdo do hlavičky přidá další letící prvek, musí ho mít taky hned.
+  - **Totéž jméno potřebují citace** (`ConversationState.partnerTitle`): v soukromém chatu
+    zprávy jméno odesílatele nenesou a citace ho berou z `info`. Historie z lokální databáze
+    `chatInfo` předběhne, takže citace se po otevření chatu na pár snímků jmenovaly „Odpověď"
+    a pak přeskočily na jméno protějšku (záznam obrazovky). Do načtení `info` platí název
+    z `headerPreview`; u zúžené konverzace (vlákno, téma) ne, tam patří vláknu.
   - **Včas spárovaný avatar neletí sám, jede uvnitř kontejneru.** Sdílený prvek uvnitř
     `sharedBounds`, který se kreslí v překryvu, se kreslí v jeho vrstvě (s jeho škálováním
     a průhledností), takže se v hlavičce objeví s konverzací. Samostatně (a z rohu) letěl jen

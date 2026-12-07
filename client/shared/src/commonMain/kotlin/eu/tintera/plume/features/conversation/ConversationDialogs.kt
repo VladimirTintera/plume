@@ -555,7 +555,7 @@ internal fun ConversationDialogs(
     state.dialog<ConversationDialog.Pin>()?.pending?.let { pending ->
         PinMessageDialog(
             pending = pending,
-            partnerName = state.info?.title,
+            partnerName = state.partnerTitle,
             onConfirm = viewModel::confirmPin,
             onDismiss = viewModel::cancelPin,
         )
@@ -564,7 +564,7 @@ internal fun ConversationDialogs(
     state.dialog<ConversationDialog.Delete>()?.pending?.let { pending ->
         MessageDeleteDialog(
             pending = pending,
-            partnerName = state.info?.title,
+            partnerName = state.partnerTitle,
             onConfirm = viewModel::confirmDelete,
             onDismiss = viewModel::cancelDelete,
         )
@@ -573,7 +573,7 @@ internal fun ConversationDialogs(
     state.sheet<ReplyThreadSheet>()?.let { sheet ->
         ReplyThreadSheet(
             sheet = sheet,
-            partnerName = state.info?.title,
+            partnerName = state.partnerTitle,
             onPick = viewModel::pickReplyThreadMessage,
             onScanMore = viewModel::scanReplyThreadMore,
             onDismiss = viewModel::closeReplyThread,
