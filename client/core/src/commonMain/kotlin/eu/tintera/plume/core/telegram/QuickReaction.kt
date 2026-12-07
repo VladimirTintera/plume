@@ -75,7 +75,8 @@ class TdlQuickReaction(
             .map { }
             .onFailure { failure ->
                 logger.w(failure) { "setDefaultReactionType selhalo." }
-                _reaction.value = before
+                // Jen když tam pořád je naše volba — novější (update, další ťuknutí) nepřepsat.
+                _reaction.compareAndSet(reaction, before)
             }
     }
 }

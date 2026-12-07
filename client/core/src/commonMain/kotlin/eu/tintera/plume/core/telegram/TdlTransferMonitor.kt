@@ -13,6 +13,15 @@ import dev.g000sha256.tdl.dto.MessageSticker
 import dev.g000sha256.tdl.dto.MessageVideo
 import dev.g000sha256.tdl.dto.MessageVideoNote
 import dev.g000sha256.tdl.dto.MessageVoiceNote
+import dev.g000sha256.tdl.dto.Update
+import dev.g000sha256.tdl.dto.UpdateDeleteMessages
+import dev.g000sha256.tdl.dto.UpdateFile
+import dev.g000sha256.tdl.dto.UpdateFileAddedToDownloads
+import dev.g000sha256.tdl.dto.UpdateFileDownload
+import dev.g000sha256.tdl.dto.UpdateFileRemovedFromDownloads
+import dev.g000sha256.tdl.dto.UpdateMessageSendFailed
+import dev.g000sha256.tdl.dto.UpdateMessageSendSucceeded
+import dev.g000sha256.tdl.dto.UpdateNewMessage
 import dev.g000sha256.tdl.toResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.FlowCollector
@@ -21,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
@@ -60,8 +70,13 @@ class TdlTransferMonitor(
     /** Rozesílané zprávy (chat, id) a soubory, které nahrávají. */
     private val sending = mutableMapOf<Pair<Long, Long>, List<Int>>()
 
+    /** Soubory, o kterých přišel update; snímek po startu ([Event.Restored]) je nepřepíše. */
+    private val liveFiles = mutableSetOf<Int>()
+
     private sealed interface Event {
         class FileChanged(val file: File) : Event
+        /** Rozestahovaný soubor ze seznamu v databázi (snímek z doby dotazu). */
+        class Restored(val fileId: Int, val file: File?) : Event
         class Listed(val fileId: Int, val listed: Boolean) : Event
         class Sending(val message: Message) : Event
         class Sent(val chatId: Long, val messageIds: List<Long>) : Event
@@ -71,16 +86,9 @@ class TdlTransferMonitor(
     init {
         scope.launch {
             merge(
-                holder.updates { fileUpdates }.map { Event.FileChanged(it.file) },
-                // Dokončený soubor v seznamu zůstává („Nedávno staženo"), ale už se nepřenáší.
-                holder.updates { fileAddedToDownloadsUpdates }
-                    .map { Event.Listed(it.fileDownload.fileId, listed = it.fileDownload.completeDate == 0) },
-                holder.updates { fileDownloadUpdates }.map { Event.Listed(it.fileId, listed = it.completeDate == 0) },
-                holder.updates { fileRemovedFromDownloadsUpdates }.map { Event.Listed(it.fileId, listed = false) },
-                holder.updates { newMessageUpdates }.map { Event.Sending(it.message) },
-                holder.updates { messageSendSucceededUpdates }.map { Event.Sent(it.message.chatId, listOf(it.oldMessageId)) },
-                holder.updates { messageSendFailedUpdates }.map { Event.Sent(it.message.chatId, listOf(it.oldMessageId)) },
-                holder.updates { deleteMessagesUpdates }.map { Event.Sent(it.chatId, it.messageIds.toList()) },
+                // Updaty jedním proudem v pořadí od TDLib: `merge` po typech pořadí mezi nimi
+                // nedrží (přidání do seznamu stahování a odebrání z něj by se mohly prohodit).
+                holder.updates { allUpdates }.mapNotNull { it.transferEvent() },
                 // `fileId` platí jen v jedné databázi; po odhlášení by starý soubor visel navždy.
                 holder.replaced.map { Event.Cleared },
                 session.authStage.filter { it == AuthStage.Ready }.transform { emitActiveDownloads(this) },
@@ -105,26 +113,21 @@ class TdlTransferMonitor(
     private fun handle(event: Event) {
         when (event) {
             is Event.FileChanged -> {
-                val file = event.file
-                val remote = file.remote
-                val local = file.local
-                val total = file.size.takeIf { it > 0 } ?: file.expectedSize
-                uploadTracker.update(
-                    fileId = file.id,
-                    transferring = remote.isUploadingActive && !remote.isUploadingCompleted,
-                    transferredBytes = remote.uploadedSize,
-                    totalBytes = total,
-                )
-                publishUploads()
-                _downloads.value = downloadTracker.update(
-                    fileId = file.id,
-                    transferring = local.isDownloadingActive && !local.isDownloadingCompleted,
-                    transferredBytes = local.downloadedSize,
-                    totalBytes = total,
-                )
+                liveFiles += event.file.id
+                applyFile(event.file)
             }
 
-            is Event.Listed -> _downloads.value = downloadTracker.listed(event.fileId, event.listed)
+            is Event.Listed -> {
+                liveFiles += event.fileId
+                _downloads.value = downloadTracker.listed(event.fileId, event.listed)
+            }
+
+            // Snímek je z doby dotazu. Soubor, o kterém mezitím přišel update („hotovo"), by
+            // vrátil mezi stahované — a služba v popředí by kvůli němu běžela do restartu.
+            is Event.Restored -> if (event.fileId !in liveFiles) {
+                _downloads.value = downloadTracker.listed(event.fileId, listed = true)
+                event.file?.let(::applyFile)
+            }
 
             is Event.Sending -> {
                 val message = event.message
@@ -141,12 +144,45 @@ class TdlTransferMonitor(
             }
 
             Event.Cleared -> {
+                liveFiles.clear()
                 uploadTracker.clear()
                 sending.clear()
                 publishUploads()
                 _downloads.value = downloadTracker.clear()
             }
         }
+    }
+
+    private fun applyFile(file: File) {
+        val remote = file.remote
+        val local = file.local
+        val total = file.size.takeIf { it > 0 } ?: file.expectedSize
+        uploadTracker.update(
+            fileId = file.id,
+            transferring = remote.isUploadingActive && !remote.isUploadingCompleted,
+            transferredBytes = remote.uploadedSize,
+            totalBytes = total,
+        )
+        publishUploads()
+        _downloads.value = downloadTracker.update(
+            fileId = file.id,
+            transferring = local.isDownloadingActive && !local.isDownloadingCompleted,
+            transferredBytes = local.downloadedSize,
+            totalBytes = total,
+        )
+    }
+
+    private fun Update.transferEvent(): Event? = when (this) {
+        is UpdateFile -> Event.FileChanged(file)
+        // Dokončený soubor v seznamu zůstává („Nedávno staženo"), ale už se nepřenáší.
+        is UpdateFileAddedToDownloads -> Event.Listed(fileDownload.fileId, listed = fileDownload.completeDate == 0)
+        is UpdateFileDownload -> Event.Listed(fileId, listed = completeDate == 0)
+        is UpdateFileRemovedFromDownloads -> Event.Listed(fileId, listed = false)
+        is UpdateNewMessage -> Event.Sending(message)
+        is UpdateMessageSendSucceeded -> Event.Sent(message.chatId, listOf(oldMessageId))
+        is UpdateMessageSendFailed -> Event.Sent(message.chatId, listOf(oldMessageId))
+        is UpdateDeleteMessages -> Event.Sent(chatId, messageIds.toList())
+        else -> null
     }
 
     /** Souhrn nahrávání s počtem souborů, jejichž zprávu známe — jen ty jde zrušit. */
@@ -173,8 +209,7 @@ class TdlTransferMonitor(
                 limit = PAGE_SIZE,
             ).toResult().onFailure { logger.w(it) { "Rozestahované soubory nejde načíst." } }.getOrNull() ?: return
             for (download in page.files.filterNotNull()) {
-                collector.emit(Event.Listed(download.fileId, listed = true))
-                client.getFile(fileId = download.fileId).toResult().getOrNull()?.let { collector.emit(Event.FileChanged(it)) }
+                collector.emit(Event.Restored(download.fileId, client.getFile(fileId = download.fileId).toResult().getOrNull()))
             }
             offset = page.nextOffset
         } while (offset.isNotEmpty())

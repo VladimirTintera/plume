@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.downloads
 
+import eu.tintera.plume.core.coroutines.LatestJob
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -70,6 +71,7 @@ class DownloadsViewModel(
 
     /** Seznam, jak ho dala TDLib; ve stavu je bez souborů čekajících na odebrání. */
     private var loaded: List<FileDownloadItem>? = null
+    private val loadJob = LatestJob(viewModelScope)
 
     private val _state = MutableStateFlow(DownloadsState())
     val state: StateFlow<DownloadsState> = _state.asStateFlow()
@@ -89,7 +91,7 @@ class DownloadsViewModel(
     }
 
     private fun reload() {
-        viewModelScope.launch {
+        loadJob.launch {
             downloads.list()
                 .onSuccess { page ->
                     loaded = page.items

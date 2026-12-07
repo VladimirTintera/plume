@@ -7,10 +7,13 @@ import dev.g000sha256.tdl.dto.GroupCallMessage
 import dev.g000sha256.tdl.toResult
 import dev.g000sha256.tdl.dto.GroupCallJoinParameters
 import dev.g000sha256.tdl.dto.GroupCallParticipant
+import dev.g000sha256.tdl.dto.UpdateGroupCallMessageSendFailed
+import dev.g000sha256.tdl.dto.UpdateGroupCallMessagesDeleted
+import dev.g000sha256.tdl.dto.UpdateNewGroupCallMessage
+import dev.g000sha256.tdl.dto.UpdateNewGroupCallPaidReaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.merge
 
 /** [LiveStoryRepository] nad TDLib. */
 class TdlLiveStoryRepository(private val holder: TelegramClientHolder) : LiveStoryRepository {
@@ -64,21 +67,26 @@ class TdlLiveStoryRepository(private val holder: TelegramClientHolder) : LiveSto
     override suspend fun segment(groupCallId: Int, timeMs: Long, channelId: Int, quality: LiveVideoQuality?): Result<ByteArray> =
         client.groupCallSegment(groupCallId, timeMs, channelId, quality)
 
-    override val messageEvents: Flow<LiveMessageEvent> = merge(
-        holder.updates { newGroupCallMessageUpdates }.mapNotNull { update ->
-            update.message.toLiveMessage()?.let { LiveMessageEvent.New(update.groupCallId, it) }
-        },
-        holder.updates { groupCallMessagesDeletedUpdates }.map { update ->
-            LiveMessageEvent.Deleted(update.groupCallId, update.messageIds.toSet())
-        },
-        holder.updates { groupCallMessageSendFailedUpdates }.map { update ->
-            logger.w { "sendGroupCallMessage ${update.groupCallId}/${update.messageId}: ${update.error.message}" }
-            LiveMessageEvent.SendFailed(update.groupCallId, update.messageId)
-        },
-        holder.updates { newGroupCallPaidReactionUpdates }.map { update ->
-            LiveMessageEvent.PaidReaction(update.groupCallId, senders.of(update.senderId)?.name, update.starCount)
-        },
-    )
+    /**
+     * Jeden proud v pořadí od TDLib. Dokud to byl `merge` čtyř odběrů, pořadí mezi nimi neplatilo
+     * a nová zpráva si navíc dočítá odesílatele (`senders.of`): smazání nebo selhání odeslání ji
+     * předběhlo a ona se pak do chatu vysílání vrátila (viz „Akce nad chatem" v
+     * `docs/poznatky/seznam-chatu.md`).
+     */
+    override val messageEvents: Flow<LiveMessageEvent> = holder.updates { allUpdates }.mapNotNull { update ->
+        when (update) {
+            is UpdateNewGroupCallMessage ->
+                update.message.toLiveMessage()?.let { LiveMessageEvent.New(update.groupCallId, it) }
+            is UpdateGroupCallMessagesDeleted -> LiveMessageEvent.Deleted(update.groupCallId, update.messageIds.toSet())
+            is UpdateGroupCallMessageSendFailed -> {
+                logger.w { "sendGroupCallMessage ${update.groupCallId}/${update.messageId}: ${update.error.message}" }
+                LiveMessageEvent.SendFailed(update.groupCallId, update.messageId)
+            }
+            is UpdateNewGroupCallPaidReaction ->
+                LiveMessageEvent.PaidReaction(update.groupCallId, senders.of(update.senderId)?.name, update.starCount)
+            else -> null
+        }
+    }
 
     override suspend fun sendMessage(groupCallId: Int, text: String): Result<Unit> =
         client.sendGroupCallMessage(

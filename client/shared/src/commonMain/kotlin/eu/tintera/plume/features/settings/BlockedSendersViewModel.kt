@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.settings
 
+import eu.tintera.plume.core.coroutines.LatestJob
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -79,6 +80,8 @@ class BlockedSendersViewModel(private val chats: ChatRepository) : ViewModel() {
     private val logger = Logger.withTag("Blocked")
 
     private val _state = MutableStateFlow(BlockedSendersState())
+    /** Čtení seznamu: platí poslední (viz [LatestJob]), souběžná by se předbíhala. */
+    private val loadJob = LatestJob(viewModelScope)
     val state: StateFlow<BlockedSendersState> = _state.asStateFlow()
 
     /**
@@ -110,7 +113,7 @@ class BlockedSendersViewModel(private val chats: ChatRepository) : ViewModel() {
      * pod prstem nevyměnil za kolečko.
      */
     fun reload() {
-        viewModelScope.launch {
+        loadJob.launch {
             collectBlockedSenders { offset -> chats.blockedSenders(offset = offset, limit = BLOCKED_PAGE_SIZE) }
                 .onSuccess { senders -> _state.update { it.copy(senders = senders.filter { s -> s.id !in unblockedIds }) } }
                 .onFailure { failure ->

@@ -1210,6 +1210,30 @@ Dlouhý stisk otevře bottom sheet: připnout, ztlumit, označit jako nepřečte
   smazané, zatímco se stránka načítala, se stránkou vrátí; pamatovat si smazaná témata nejde,
   protože `refresh` za smazané považuje i téma, které se jen nepodařilo dočíst (chyba sítě).
   Konverzace: viz „Smazaná zpráva se do seznamu nesmí vrátit" v `konverzace-zobrazeni.md`.
+- **Totéž v ostatních repository** (prošlo se všech, kde se odebírají updaty):
+  - `TdlFileRepository`: snímek z `getFile` (odběr, `peek`, kontrola dokončení) přepsal novější
+    update a hotový soubor zůstal „stahuje se 99 %" (další update už nepřijde). Snímek se zapíše
+    jen bez updatu téhož souboru mezi dotazem a odpovědí (`publishSnapshot`, počet updatů pod
+    `publishLock`).
+  - `TdlTransferMonitor`: osm odběrů přes `merge` → jeden `allUpdates`; rozestahované soubory
+    ze seznamu po startu jen doplní soubory bez updatu (`Event.Restored`, `liveFiles`), jinak
+    snímek vrátil hotový soubor mezi stahované a služba v popředí běžela do restartu.
+  - Notifikace (`TdlNotificationRepository.groupUpdate`): zamčení chatu během skládání
+    notifikace (fotky čekají až sekundy) jde jiným proudem — plná notifikace by přišla až po
+    `ChatLocked` a zůstala na liště i s textem. Zamčení se ověří znovu těsně před odesláním.
+    U hovoru ne (jméno volajícího, kratší čekání).
+  - Chat vysílání příběhu (`TdlLiveStoryRepository.messageEvents`), nosiče `WebProxy`: `merge`
+    → jeden `allUpdates`. Příběhy (`TdlStoryRepository.apply`) a hovor (`TdlCallRepository`)
+    skládaly nový stav z kopie přečtené předem — teď uvnitř `update`. Sledování videochatu
+    a vysílání po čtení `call` nespustí přehrávání, když mezitím updatem skončilo.
+    `QuickReaction` vrací volbu po chybě jen přes `compareAndSet`.
+  - Čtení znovu „pro každý update vlastní `launch`" (profil chatu, blokovaní, stahování) jde
+    přes `LatestJob` (`core/coroutines`): platí poslední čtení, starší se zruší.
+  - **Zbývá, vědomě (vzácné):** vzor `onStart { emit(Unit) }` nepřihlásí odběr před první čtení
+    (viz `konverzace-pohyb.md`, pruh připnutých); `holder.updates` se navíc přihlašuje až
+    v korutině `flatMapLatest`, takže ani `UNDISPATCHED` přihlášení předem nezaručí. Pořadí
+    souběžných čtení zůstává v žádostech o vstup, pravidlech soukromí, zvucích notifikací,
+    komunitě a úpravě chatu; koncept tématu (`TopicDrafts.scan`) může vrátit smazaný koncept.
 - **Nevratná akce má potvrzení a pojmenovává následek**, ne „opravdu?". `ChatActionsState` proto
   drží `target` (sheet) a `pendingDelete` (dialog) zvlášť — mezi zavřením nabídky a potvrzením
   nesmí zůstat viset obojí.

@@ -115,6 +115,8 @@ class VideoChatWatch(
                 }
             }
             val call = repository.call(groupCallId).getOrNull()
+            // Konec mohl přijít updatem, zatímco se `call` četl; starší snímek by videochat oživil.
+            if (_state.value?.phase == VideoChatPhase.Ended) return@launch
             if (call != null) {
                 _state.update { it?.withCall(call) }
                 if (!call.isActive) {

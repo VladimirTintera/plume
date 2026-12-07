@@ -100,6 +100,8 @@ class LiveStoryWatch(
                 }
             }
             val info = repository.call(id).getOrNull()
+            // Konec mohl přijít updatem, zatímco se `call` četl; starší snímek by vysílání oživil.
+            if (_state.value?.phase == LivePhase.Ended) return@launch
             if (info != null) {
                 _state.update { it?.withCall(info) }
                 if (!info.isActive) {

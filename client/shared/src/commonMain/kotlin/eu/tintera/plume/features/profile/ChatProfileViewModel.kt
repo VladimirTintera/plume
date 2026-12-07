@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.coroutines.LatestJob
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.telegram.CollectibleInfo
 import eu.tintera.plume.core.telegram.CollectibleItem
@@ -841,12 +842,8 @@ class ChatProfileViewModel(
         reloadProfile()
     }
 
-    private fun reloadProfile() {
-        viewModelScope.launch {
-            refreshProfile()
-            reloadMembers()
-        }
-    }
+    private val profileReload = LatestJob(viewModelScope)
+    private fun reloadProfile() = profileReload.launch { refreshProfile().also { reloadMembers() } }
 
     /** Jen profil, bez členů. Selhání se nehlásí — na obrazovce zůstane, co tam bylo. */
     private suspend fun refreshProfile() {

@@ -72,10 +72,22 @@ class TdlFileRepository(
     /** Soubory, jejichž dokončení se právě ověřuje dotazem ([confirmFinished]) — nejvýš jedna kontrola na soubor. */
     private val confirming = mutableSetOf<Int>()
 
+    /**
+     * Pořadí zápisů stavu: update proti snímku z `getFile` ([publishSnapshot]). Pod ním i počet
+     * updatů každého souboru. Zvlášť od [mutex], protože [publish] si [mutex] bere sám.
+     */
+    private val publishLock = Mutex()
+    private val updateCounts = mutableMapOf<Int, Int>()
+
     init {
         // Průběh chodí updaty pro VŠECHNY soubory, ne jen ty, o které jsme požádali.
         scope.launch {
-            holder.updates { fileUpdates }.collect { update -> publish(update.file) }
+            holder.updates { fileUpdates }.collect { update ->
+                publishLock.withLock {
+                    updateCounts[update.file.id] = (updateCounts[update.file.id] ?: 0) + 1
+                    publish(update.file)
+                }
+            }
         }
 
         // `fileId` platí jen v rámci jedné databáze TDLib. Po odhlášení dostane nový účet čísla
@@ -91,6 +103,7 @@ class TdlFileRepository(
                     active.clear()
                     outOfSpace.clear()
                 }
+                publishLock.withLock { updateCounts.clear() }
             }
         }
     }
@@ -122,9 +135,10 @@ class TdlFileRepository(
      */
     private suspend fun peek(fileId: Int) {
         if (stateOf(fileId).value != FileState.Pending) return
+        val seen = updatesOf(fileId)
         client.getFile(fileId)
             .toResult()
-            .onSuccess { publish(it) }
+            .onSuccess { publishSnapshot(it, seen) }
             .onFailure { failure -> logger.w { "getFile($fileId) bez stahování selhalo: ${failure.message}" } }
     }
 
@@ -186,7 +200,7 @@ class TdlFileRepository(
             .toResult()
             .onFailure { failure -> logger.w { "getMapThumbnailFile($map) selhalo: ${failure.message}" } }
             .getOrNull()
-            ?.also { file -> publish(file) }
+            ?.also { file -> publishSnapshot(file, seenUpdates = 0) }
             ?.id
             ?.also { id -> mutex.withLock { maps[map] = id } }
     }
@@ -197,6 +211,7 @@ class TdlFileRepository(
 
         logger.d { "Žádám o soubor $fileId" }
         // Aktuální stav — soubor už může být na disku z dřívějška, pak se nestahuje nic.
+        val seen = updatesOf(fileId)
         client.getFile(fileId)
             .toResult()
             .onSuccess { current ->
@@ -205,7 +220,7 @@ class TdlFileRepository(
                         "stahuje=${current.local.isDownloadingActive} lzeStáhnout=${current.local.canBeDownloaded} " +
                         "cesta='${current.local.path}' ${current.local.downloadedSize}/${current.expectedSize}"
                 }
-                publish(current)
+                publishSnapshot(current, seen)
                 if (current.local.isDownloadingCompleted) return@onSuccess
 
                 if (!current.local.canBeDownloaded) {
@@ -276,6 +291,21 @@ class TdlFileRepository(
                     .onFailure { failure -> logger.w { "cancelDownloadFile($fileId) selhalo: ${failure.message}" } }
             }
         }
+    }
+
+    private suspend fun updatesOf(fileId: Int): Int = publishLock.withLock { updateCounts[fileId] ?: 0 }
+
+    /**
+     * Stav ze SNÍMKU (`getFile`, [seenUpdates] = počet updatů souboru před dotazem) zapíše, jen
+     * když mezitím nedorazil update téhož souboru; vrátí, jestli zapsal. Snímek je z doby
+     * dotazu: odpověď „stahuje se, 99 %" doběhla po updatu „hotovo", přepsala ho — a hotový
+     * soubor už žádný další update nedostane, takže zůstal napořád rozestahovaný (viz „Akce nad
+     * chatem" v `docs/poznatky/seznam-chatu.md`, táž past u seznamu chatů).
+     */
+    private suspend fun publishSnapshot(file: File, seenUpdates: Int): Boolean = publishLock.withLock {
+        if ((updateCounts[file.id] ?: 0) != seenUpdates) return@withLock false
+        publish(file)
+        true
     }
 
     private suspend fun publish(file: File) {
@@ -371,15 +401,16 @@ class TdlFileRepository(
                     delay(wait)
                     // Po odhlášení patří id jiné databázi.
                     if (client !== askedClient) return@launch
+                    val seen = updatesOf(fileId)
                     val current = askedClient.getFile(fileId).toResult()
                         .onFailure { failure -> logger.w { "getFile($fileId) po stažení selhalo: ${failure.message}" } }
                         .getOrNull() ?: return@launch
                     val local = current.local
                     val total = current.size.takeIf { it > 0 } ?: current.expectedSize
                     val stillPending = looksFinished(local.isDownloadingActive, local.isDownloadingCompleted, local.downloadedSize, total)
-                    if (!stillPending) {
+                    // Předběhl-li dotaz update, platí update a ptá se znovu po další prodlevě.
+                    if (!stillPending && publishSnapshot(current, seen)) {
                         logger.d { "Soubor $fileId po stažení: hotovo=${local.isDownloadingCompleted}" }
-                        publish(current)
                         return@launch
                     }
                 }

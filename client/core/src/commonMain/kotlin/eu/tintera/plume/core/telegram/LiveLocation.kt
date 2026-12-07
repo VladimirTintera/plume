@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -155,8 +156,8 @@ class TdlLiveLocationRepository(
             ),
         ).toResult().map { edited ->
             val radius = (edited.content as? MessageLiveLocation)?.location?.proximityAlertRadius ?: radiusMeters
-            list.value = list.value.map {
-                if (it.chatId == chatId && it.messageId == messageId) it.copy(proximityAlertRadius = radius) else it
+            list.update { all ->
+                all.map { if (it.chatId == chatId && it.messageId == messageId) it.copy(proximityAlertRadius = radius) else it }
             }
         }
     }
@@ -166,7 +167,7 @@ class TdlLiveLocationRepository(
         holder.client.editMessageLiveLocation(chatId = chatId, messageId = messageId, location = null)
             .toResult()
             .map { }
-            .onSuccess { list.value = list.value.filterNot { it.chatId == chatId && it.messageId == messageId } }
+            .onSuccess { list.update { all -> all.filterNot { it.chatId == chatId && it.messageId == messageId } } }
 
     override suspend fun stopAll() {
         list.value.forEach { live ->
