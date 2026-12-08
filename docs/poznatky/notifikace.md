@@ -18,9 +18,13 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
   `MessagingStyle` s rychlými odpověďmi). Hodinky měly do prosince 2026 vlastní kopii a zopakovaly
   chyby, které telefon už měl opravené: dvojí vibrace po náhradě, okamžité zrušení prázdné,
   ztracené řádky po pádu procesu, odhrnutí bez delete-intentu (zprávy se vracely), ticho podle
-  všech zpráv, odpověď i v kanálu, bez citace a bez tématu. Desktop a iOS mají presenter zatím
-  vlastní (`NotificationPresenter.jvm.kt`, `IosNotificationCenter.kt`), viz „Logika napsaná
-  víckrát" v `docs/roadmap.md`. Ověřeno na emulátoru telefonu (testovací účet, Notifikátor):
+  všech zpráv, odpověď i v kanálu, bez citace a bez tématu. **Desktop** stojí na témž stavu
+  (`DesktopSink` v `NotificationPresenter.jvm.kt`): oznámení je po jedné zprávě, takže z vlákna
+  chatu ukáže jen NOVOU nejnovější zprávu a stáhne oznámení řádků, které z vlákna zmizely;
+  odpověď z toastu jde společným postupem (skupinu najde `NotificationThreads.groupOf`).
+  **iOS** stav nepoužívá — notifikace kreslí systém přímo z APNs a události TDLib se tam
+  nevydávají —, ale odpověď z notifikace jde týmž postupem bez stavu
+  (`replyFromNotification` s `onFailed`) a citaci určuje `notificationReplyQuote` jako všude. Ověřeno na emulátoru telefonu (testovací účet, Notifikátor):
   notifikace, převzetí řádků po `am kill` a probuzení pushem, odhrnutí, odpověď z notifikace;
   hodinky jen přeložené a spuštěné (na hlavním účtu TDLib pro Notifikátor notifikaci nevydá).
 

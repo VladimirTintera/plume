@@ -1602,11 +1602,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Notifikace na hodinkách** (`WearNotifications.kt`, `WearNotificationReceiver.kt`) proti telefonu
-  (`NotificationPresenter.android.kt`, `NotificationActions.kt` ve `shared`): nepoznají náhradu
-  dočasné notifikace z pushe (dvojí vibrace), prázdnou ruší hned, odhrnutí nemá delete-intent
-  (zprávy se vrátí), po smrti procesu neobnoví řádky, ticho podle `all { isSilent }` místo
-  nejnovější, odpověď i v kanálu, bez citace a bez `topicId`. Skládání řádků a akce do `core`.
 - **Počty nepřečtených**: odznak složky počítá na TV (`ChatListScreen.kt:256`) a hodinkách
   (`FoldersScreen.kt:68`) i ztlumené chaty, telefon ne (`ChatFolderTabs.kt:48`); celkový počet
   počítá jinak dlaždice hodinek (`UnreadCount.kt`), widget (`WidgetChats.kt:55`, jen zobrazené
@@ -1648,8 +1643,8 @@ spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
   telefon na pěti místech (`Filmstrip.kt`, `Attachments.kt`, `QuotedMessage.kt`,
   `PinnedMessagesBar.kt`, `ConversationItems.kt`). Jedna funkce nad `MessageMedia` v `ui-model`.
 - Synchronizace pozic videa: `TvPositionSync` (`VideoPositions.kt:110`) a `CloudSync.kt`.
-- Odpověď z notifikace a tiché hodiny: Android, iOS a desktop každý zvlášť (čekání 5 s / 30 s,
-  iOS bez `topicId`, nejnovější zpráva `last()` / podle času).
+- Odpověď z notifikace na iOS jde bez tématu (`topicId = null`): push od Telegramu téma
+  nenese, nebo ho `TelegramPush` nečte — ověřit na skutečném pushi ze skupiny s tématy.
 - Stránkovací smyčky v `core`: „čti do 404" čtyřikrát (`TdlSavedTopicsRepository`,
   `TdlDirectTopicsRepository`, `TdlStoryRepository`, `TdlChatRepository`, stropy 20/20/50/žádný),
   průchod historií dvakrát v `TdlChatMedia` a pravidlo „prázdná stránka = konec" třikrát jinak;
