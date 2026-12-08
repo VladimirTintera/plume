@@ -24,21 +24,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.lock.APP_LOCK_TIMEOUTS
-import eu.tintera.plume.core.lock.SystemLockClock
+import eu.tintera.plume.core.lock.DEFAULT_APP_LOCK_PIN_LENGTH
 import eu.tintera.plume.core.lock.rememberBiometricAuth
 import eu.tintera.plume.core.ui.PinDots
 import eu.tintera.plume.core.ui.PinKeypad
 import eu.tintera.plume.core.ui.PinLayout
+import eu.tintera.plume.core.ui.rememberBlockRemainingSeconds
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.app_lock_biometrics_prompt
 import eu.tintera.plume.resources.app_lock_blocked
@@ -65,8 +63,9 @@ import eu.tintera.plume.resources.settings_app_lock_new_pin
 import eu.tintera.plume.resources.settings_app_lock_pins_mismatch
 import eu.tintera.plume.resources.settings_app_lock_repeat_pin
 import eu.tintera.plume.resources.settings_app_lock_timeout
+import eu.tintera.plume.resources.settings_app_lock_use_four_digits
+import eu.tintera.plume.resources.settings_app_lock_use_six_digits
 import eu.tintera.plume.resources.settings_app_lock_verify_current
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.ui.SwitchListItem
@@ -119,11 +118,30 @@ fun AppLockScreen(
                 ),
                 errorText = if (uiState.errorMessage == "mismatch") stringResource(Res.string.settings_app_lock_pins_mismatch) else null,
                 filledCount = uiState.enteredPin.length,
+                length = viewModel.expectedPinLength(uiState),
                 errorTrigger = uiState.errorTrigger,
                 isError = uiState.errorMessage != null,
                 onDigit = viewModel::onDigit,
                 onDelete = viewModel::onDelete,
                 onCancel = viewModel::cancelFlow,
+                // Délka se volí jen při prvním zadání; opakování musí mít tutéž.
+                lengthOption = if (uiState.flow is AppLockFlow.EnterNewPin) {
+                    {
+                        TextButton(onClick = viewModel::toggleNewPinLength, shapes = ButtonDefaults.shapes()) {
+                            Text(
+                                stringResource(
+                                    if (uiState.newPinLength == DEFAULT_APP_LOCK_PIN_LENGTH) {
+                                        Res.string.settings_app_lock_use_six_digits
+                                    } else {
+                                        Res.string.settings_app_lock_use_four_digits
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
                 modifier = Modifier.weight(1f),
             )
 
@@ -169,19 +187,8 @@ private fun VerifyCurrentPinContent(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    var now by remember { mutableLongStateOf(SystemLockClock.elapsedMillis()) }
-    val isBlocked = uiState.blockedUntil > now
-    val remainingSeconds = if (isBlocked) {
-        ((uiState.blockedUntil - now + 999) / 1000).coerceAtLeast(1)
-    } else 0
-
-    LaunchedEffect(uiState.blockedUntil) {
-        while (uiState.blockedUntil > SystemLockClock.elapsedMillis()) {
-            now = SystemLockClock.elapsedMillis()
-            delay(500L)
-        }
-        now = SystemLockClock.elapsedMillis()
-    }
+    val remainingSeconds = rememberBlockRemainingSeconds(uiState.blockedUntil)
+    val isBlocked = remainingSeconds > 0
 
     PinStep(
         title = stringResource(Res.string.settings_app_lock_verify_current),
@@ -192,6 +199,7 @@ private fun VerifyCurrentPinContent(
             else -> null
         },
         filledCount = uiState.enteredPin.length,
+        length = viewModel.expectedPinLength(uiState),
         errorTrigger = uiState.errorTrigger,
         isError = isBlocked || uiState.errorMessage != null,
         onDigit = viewModel::onDigit,
@@ -205,13 +213,14 @@ private fun VerifyCurrentPinContent(
 /**
  * Krok s číselníkem: nadpis, chyba, puntíky nahoře, číselník dole. Ověření i nový PIN mají
  * tutéž skladbu jako obrazovka zámku (nadpis `headlineSmall`, chyba na místě, které zůstává
- * vyhrazené, ať puntíky neposkočí).
+ * vyhrazené, ať puntíky neposkočí). [lengthOption] stojí pod puntíky (volba délky nového PINu).
  */
 @Composable
 internal fun PinStep(
     title: String,
     errorText: String?,
     filledCount: Int,
+    length: Int,
     errorTrigger: Int,
     isError: Boolean,
     onDigit: (Int) -> Unit,
@@ -220,6 +229,7 @@ internal fun PinStep(
     onBiometrics: (() -> Unit)? = null,
     enabled: Boolean = true,
     onCancel: (() -> Unit)? = null,
+    lengthOption: (@Composable () -> Unit)? = null,
 ) {
     // Naležato vedle sebe a se zmenšenou klávesnicí — viz [PinLayout].
     PinLayout(
@@ -243,7 +253,12 @@ internal fun PinStep(
 
                 Spacer(Modifier.height(24.dp))
 
-                PinDots(filledCount = filledCount, errorTrigger = errorTrigger, isError = isError)
+                PinDots(filledCount = filledCount, length = length, errorTrigger = errorTrigger, isError = isError)
+
+                lengthOption?.let {
+                    Spacer(Modifier.height(12.dp))
+                    it()
+                }
             }
         },
         keypad = { keySize ->

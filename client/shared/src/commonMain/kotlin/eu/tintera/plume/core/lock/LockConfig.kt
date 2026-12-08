@@ -29,12 +29,14 @@ internal data class LockConfig(
      * dopředu a brzdu by tím zrušil.
      */
     val failedAt: Long = 0,
+    /** Počet číslic PINu ([APP_LOCK_PIN_LENGTHS]). Otisk ho neprozradí, zámek ho potřebuje vědět. */
+    val pinLength: Int = DEFAULT_APP_LOCK_PIN_LENGTH,
 ) {
     override fun equals(other: Any?): Boolean = other is LockConfig &&
         iterations == other.iterations && salt.contentEquals(other.salt) &&
         hash.contentEquals(other.hash) && timeoutSeconds == other.timeoutSeconds &&
         biometrics == other.biometrics && failures == other.failures &&
-        failedAt == other.failedAt
+        failedAt == other.failedAt && pinLength == other.pinLength
 
     override fun hashCode(): Int = hash.contentHashCode()
 }
@@ -44,7 +46,12 @@ private const val FORMAT = "v2"
 /** Starší záznam: poslední pole byl konec brzdy v čase na zdi. Čte se, aby update zámek nevypnul. */
 private const val FORMAT_V1 = "v1"
 
-/** Text, ne binární formát: čte se jednou za start a rozšířit ho o pole je otázka jedné položky. */
+/**
+ * Text, ne binární formát: čte se jednou za start a rozšířit ho o pole je otázka jedné položky.
+ * Délka PINu je deváté pole a ve formátu `v2` je NEPOVINNÁ: záznam z doby, kdy byl PIN vždycky
+ * čtyřmístný, ji nenese a čte se jako čtyři číslice. Nový formát kvůli ní nevznikl — neznámý
+ * formát by starší verze aplikace zahodila jako vypnutý zámek.
+ */
 internal fun LockConfig.encode(): ByteArray = listOf(
     FORMAT,
     iterations.toString(),
@@ -54,6 +61,7 @@ internal fun LockConfig.encode(): ByteArray = listOf(
     if (biometrics) "1" else "0",
     failures.toString(),
     failedAt.toString(),
+    pinLength.toString(),
 ).joinToString(";").encodeToByteArray()
 
 /** `null` u poškozeného nebo neznámého záznamu; `AppLock` ho zahodí jako vypnutý zámek. */
@@ -70,5 +78,8 @@ internal fun decodeLockConfig(bytes: ByteArray): LockConfig? = runCatching {
         // Konec brzdy z v1 je v jiném čase; 0 = „chyba přišla před startem systému", tedy
         // nejopatrnější odhad (viz `blockRemaining`).
         failedAt = if (parts[0] == FORMAT) parts[7].toLong() else 0,
-    ).takeIf { it.iterations > 0 && it.hash.isNotEmpty() && it.salt.isNotEmpty() }
+        pinLength = parts.getOrNull(8)?.toInt() ?: DEFAULT_APP_LOCK_PIN_LENGTH,
+    ).takeIf {
+        it.iterations > 0 && it.hash.isNotEmpty() && it.salt.isNotEmpty() && it.pinLength in APP_LOCK_PIN_LENGTHS
+    }
 }.getOrNull()

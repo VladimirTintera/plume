@@ -211,6 +211,39 @@ class AppLockTest {
     }
 
     @Test
+    fun sestimistnyPinSiZamekPamatujeIPoRestartu() = runTest {
+        val store = FakeStore()
+        Setup(this, store).lock.enable("123456")
+        val s = Setup(this, store)
+        runCurrent()
+        assertEquals(6, assertIs<AppLockState.Locked>(s.lock.state.value).pinLength)
+        assertEquals(6, s.lock.settings.value?.pinLength)
+        assertEquals(PinResult.Wrong(0), s.lock.unlock("1234"))
+        assertEquals(PinResult.Success, s.lock.unlock("123456"))
+    }
+
+    @Test
+    fun zmenaPinuMeniIDelku() = runTest {
+        val s = Setup(this)
+        runCurrent()
+        s.lock.enable("123456")
+        s.lock.changePin("4321")
+        assertEquals(AppLockSettings(DEFAULT_APP_LOCK_TIMEOUT, false, pinLength = 4), s.lock.settings.value)
+        assertEquals(PinResult.Success, s.lock.verify("4321"))
+    }
+
+    /** Záznam z doby, kdy byl PIN vždycky čtyřmístný: osm polí, délka chybí. */
+    @Test
+    fun zaznamBezDelkyJeCtyrmistny() {
+        val current = LockConfig(1, byteArrayOf(1), byteArrayOf(2), 60, biometrics = false, pinLength = 4)
+        val withoutLength = current.encode().decodeToString().substringBeforeLast(';').encodeToByteArray()
+        assertEquals(current, decodeLockConfig(withoutLength))
+        assertEquals(6, decodeLockConfig(current.copy(pinLength = 6).encode())?.pinLength)
+        // Délka mimo nabízené je poškozený záznam, ne PIN, který by nešel zadat.
+        assertNull(decodeLockConfig(current.copy(pinLength = 5).encode()))
+    }
+
+    @Test
     fun poskozenyZaznamSeZahodi() = runTest {
         val store = FakeStore("nesmysl".encodeToByteArray())
         val s = Setup(this, store)

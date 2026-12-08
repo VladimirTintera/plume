@@ -20,7 +20,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/VideoTrimBar.kt Vid
 client/shared/src/commonMain/kotlin/eu/tintera/plume/di/AppModule.kt appAccountModule 110
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt AuthScreen 290
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/calls/CallScreen.kt CallScreen 327
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AccountMenu.kt AccountMenu 194
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AccountMenu.kt AccountMenu 159
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ArchiveScreen.kt ArchiveScreen 156
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt ChatActionsSheet 218
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListActionsHost.kt ChatActionsHost 156
@@ -71,8 +71,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesSettings.kt DevicesSettings 156
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt ForumTopicsScreen 195
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/instantview/InstantViewScreen.kt InstantViewScreen 107
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/lock/LockScreen.kt LockScreen 146
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/lockedchats/LockedChatGate.kt LockedChatsUnlock 101
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/lock/LockScreen.kt LockScreen 137
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt MediaViewerScreen 208
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt ViewerContent 516
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt VideoPage 716

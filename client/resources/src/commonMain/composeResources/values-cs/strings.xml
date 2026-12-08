@@ -4179,7 +4179,7 @@
     <string name="settings_app_lock">Zámek aplikace</string>
     <string name="settings_app_lock_on">Zapnuto</string>
     <string name="settings_app_lock_off">Vypnuto</string>
-    <string name="settings_app_lock_description">Chrání přístup k aplikaci 4místným PIN kódem a biometrií při nečinnosti.</string>
+    <string name="settings_app_lock_description">Chrání přístup k aplikaci PIN kódem a biometrií při nečinnosti.</string>
     <string name="settings_app_lock_off_title">Zámek aplikace je vypnutý</string>
     <string name="settings_app_lock_on_title">Zámek aplikace je zapnutý</string>
     <string name="settings_app_lock_on_text">Při spuštění a po nečinnosti chce aplikace tvůj PIN.</string>
@@ -4191,8 +4191,10 @@
     <string name="settings_app_lock_timeout">Automaticky zamknout</string>
     <string name="settings_app_lock_biometrics">Odemknout biometrií</string>
     <string name="settings_app_lock_biometrics_summary">Odemknout otiskem prstu nebo obličejem</string>
-    <string name="settings_app_lock_new_pin">Zadej nový 4místný PIN</string>
+    <string name="settings_app_lock_new_pin">Zadej nový PIN</string>
     <string name="settings_app_lock_repeat_pin">Zopakuj nový PIN</string>
+    <string name="settings_app_lock_use_six_digits">Použít šestimístný PIN</string>
+    <string name="settings_app_lock_use_four_digits">Použít čtyřmístný PIN</string>
     <string name="settings_app_lock_pins_mismatch">PIN kódy se neshodují. Zkus to znovu.</string>
     <string name="settings_app_lock_verify_current">Zadej aktuální PIN</string>
     <string name="app_lock_timeout_1m">Po 1 minutě</string>
