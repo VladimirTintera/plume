@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.quoteJumpTarget
 import eu.tintera.plume.features.conversation.flightContent
 import eu.tintera.plume.ui.model.hasOriginLabel
 import androidx.compose.ui.layout.Layout
@@ -391,8 +392,8 @@ internal fun MessageBodyScope.ReplyQuote(quote: ChatMessage, partnerName: String
         message = quote,
         partnerName = partnerName,
         // Citace z jiného chatu vede do toho chatu, stejně jako značka „Přeposláno od".
-        // Na smazanou zprávu není kam skočit.
-        onClick = if (quote.isDeletedQuote) null else message.replyToMessageId?.let { id -> { act(MessageAction.JumpTo(id)) } }
+        // Na smazanou zprávu není kam skočit (`quoteJumpTarget`, jako televize).
+        onClick = quoteJumpTarget(message, quote)?.let { id -> { act(MessageAction.JumpTo(id)) } }
             ?: message.externalReply?.target?.let { target -> { act(MessageAction.OpenForwardOrigin(target)) } }
             // Odpověď na příběh otevře příběh sám, ne chat jeho autora.
             ?: (message.externalReply?.quote?.media as? MessageMedia.Story)

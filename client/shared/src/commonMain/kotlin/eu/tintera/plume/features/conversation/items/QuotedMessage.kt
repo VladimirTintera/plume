@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.isDeletedQuote
 import eu.tintera.plume.ui.model.quoteAuthor
 import eu.tintera.plume.core.ui.orText
 import eu.tintera.plume.ui.model.describeText
@@ -326,32 +327,3 @@ internal val QUOTE_CORNER = 8.dp
 
 /** Jak moc je kontejner citace tónovaný akcentem. Dost na odlišení, ne na soupeření s textem. */
 internal const val QUOTE_CONTAINER_ALPHA = 0.14f
-
-/**
- * Zástupná citace za zprávu, která se dohledat nepodařila — smazanou (`ConversationState.deletedQuotes`).
- * Bez ní si odpověď vynutila bublinu (citaci kreslí, `showsQuote`) a citace v ní chyběla: fotka
- * ležela v prázdné bublině a nebylo poznat proč.
- */
-internal fun deletedQuote(id: Long): ChatMessage = ChatMessage(
-    id = id,
-    isOutgoing = false,
-    senderName = null,
-    senderAvatarFileId = null,
-    senderId = 0,
-    text = "",
-    entities = emptyList(),
-    description = DELETED_QUOTE,
-    media = null,
-    linkPreview = null,
-    reactions = emptyList(),
-    sendState = null,
-    replyToMessageId = null,
-    isService = false,
-    timestamp = 0,
-    isEdited = false,
-)
-
-/** Je tohle zástupná citace za smazanou zprávu ([deletedQuote])? Na ni se neskáče. */
-internal val ChatMessage.isDeletedQuote: Boolean get() = description == DELETED_QUOTE && senderId == 0L
-
-private val DELETED_QUOTE = UiText(Res.string.quote_deleted)

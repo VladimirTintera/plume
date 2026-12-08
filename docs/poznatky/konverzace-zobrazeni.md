@@ -445,6 +445,17 @@ Messages.
     a dřív posílal `getMessage` na tutéž smazanou zprávu pořád dokola; teď si pamatuje selhání
     i dotazy, které ještě běží (`resolvingQuotes`).
   - Ověřeno na emulátoru: Notifikátor odpověděl fotkou a původní zprávu smazal (`deleteMessage`).
+- **Kterou citaci nad odpovědí kreslit, rozhoduje jedno pravidlo pro všechny klienty**
+  (`replyQuote`, `deletedQuote`, `quoteJumpTarget` v `ui-model/QuoteRules.kt`, testy
+  `QuoteRulesTest`): citovaná zpráva z historie nebo dočtená, kořen vlákna ne, smazaná zástupně,
+  odpověď z jiného chatu a na příběh z `externalReply`. Telefon ho volá nad `quotes`
+  a `deletedQuotes` ViewModelu, televize a hodinky nad `LiveConversation.quoted` (`null` =
+  dočíst nešla, tedy smazaná). Do prosince 2026 to uměl jen telefon: televize a hodinky
+  odpověď na smazanou zprávu, na zprávu z jiného chatu i na příběh ukázaly bez citace. U smazané
+  citace řekne vše `quoteAuthor` („Smazaná zpráva") a `quoteLine` je `null`, takže platformy
+  kreslí jen jeden řádek. Ověřeno na televizi (testovací účet, odpověď bota na zprávu, kterou
+  pak smazal); citaci z jiného chatu bot vyrobit neumí (zprávu kanálu, ve kterém není, „not
+  found"), ta je ověřená jen testem.
 - **Soubor, hlasovka ani samolepkový popis na plochu nejdou.** Jsou to řádky s textem a ikonou,
   ne obrázek — pozadí je to jediné, co je drží pohromadě.
 - **Reakce a odznak doručení plochu snesou.** Čipy reakcí mají vlastní pozadí a odznak je pod

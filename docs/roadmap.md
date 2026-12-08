@@ -1602,9 +1602,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Citace z jiného chatu / příběhu a smazaná citace** jen na telefonu
-  (`ConversationItems.kt:198`); TV a hodinky (`LiveConversation.quote`, ruční kopie
-  `wear/ConversationScreen.kt:410`) ji vynechají.
 - **Síť pro automatickou kvalitu videa**: telefon bere výpadek (`None`) jako mobilní data
   (`AutoDownloadPolicy.kt`) a přepne kvalitu i zruší stahování, TV drží poslední síť
   (`VideoQualityPicker.kt:93`).

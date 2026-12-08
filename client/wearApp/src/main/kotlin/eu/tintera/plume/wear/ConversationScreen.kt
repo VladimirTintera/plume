@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.replyQuote
 import eu.tintera.plume.ui.components.LoadNearEdges
 import androidx.compose.runtime.key
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -392,7 +393,6 @@ private fun MessageList(
                     return@items
                 }
                 val (message, joinsPrevious, joinsNext, readBadge, album) = entry as ConversationEntry.Message
-                val replyTo = message.replyToMessageId
                 MessageBubble(
                     message,
                     album = album,
@@ -407,7 +407,8 @@ private fun MessageList(
                         meta.copy(badge = meta.badge?.takeIf { it != Delivery.Sent || readBadge })
                     },
                     chatTitle = title,
-                    quote = replyTo?.let { id -> messages.firstOrNull { it.id == id } ?: quoted[id] },
+                    // Citace: `replyQuote` z ui-model (smazaná zástupně, jiný chat a příběh), jako telefon a TV.
+                    quote = replyQuote(message, threadRootId = null, messages, quoted),
                     voice = VoiceNoteState(
                         playing = message.id == voice.playback.playingId,
                         playback = voice.playback,

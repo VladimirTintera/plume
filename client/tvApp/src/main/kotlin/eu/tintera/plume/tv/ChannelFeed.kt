@@ -200,7 +200,7 @@ fun ChannelFeedScreen(
         BackHandler { openPost = null }
         // Kanál jako pořad: směr podle toho, odkud se pouští (`channelShow`).
         val show = remember(posts, opened.id, state.hasNewer) { channelShow(chatId, posts, opened.id, state.hasNewer) }
-        PostDetail(chatId, info, opened, opened.messages.first().replyToMessageId?.let(state::quote), playerOpen, actions, show)
+        PostDetail(chatId, info, opened, state.quoteOf(albumPrimary(opened.messages)), playerOpen, actions, show)
         return
     }
     // Karta s videem: OK ho pustí rovnou (a po něm další videa pořadu, jako z detailu),
@@ -724,7 +724,7 @@ private fun CommentListContent(
                         onOpen = mediaOpenAction(thread.chatId, album, comments, actions, pick = pick),
                         onLongPress = { interactions.actionsFor = albumPrimary(album) },
                         // Odpověď kořeni (příspěvku) se necituje — komentáře mu odpovídají všechny.
-                        quote = albumPrimary(album).replyToMessageId?.takeIf { it != thread.rootMessageId }?.let(state::quote),
+                        quote = state.quoteOf(albumPrimary(album), thread.rootMessageId),
                         modifier = tall.item(album.first().id)
                             .then(if (album.first().id == newestFirst.first().first().id) Modifier.focusRequester(newest) else Modifier),
                     )
