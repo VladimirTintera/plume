@@ -57,7 +57,7 @@ actual class AppUpdates(context: Context) {
             InstallStatus.PENDING, InstallStatus.DOWNLOADING ->
                 _state.value = AppUpdateState.Downloading(
                     versionCode,
-                    progress(install.bytesDownloaded(), install.totalBytesToDownload()),
+                    downloadProgress(install.bytesDownloaded(), install.totalBytesToDownload()),
                 )
             InstallStatus.DOWNLOADED -> _state.value = AppUpdateState.Downloaded(versionCode)
             InstallStatus.INSTALLED -> _state.value = AppUpdateState.None
@@ -140,15 +140,12 @@ actual class AppUpdates(context: Context) {
         return when {
             installStatus() == InstallStatus.DOWNLOADED -> AppUpdateState.Downloaded(versionCode)
             installStatus() == InstallStatus.DOWNLOADING || installStatus() == InstallStatus.PENDING ->
-                AppUpdateState.Downloading(versionCode, progress(bytesDownloaded(), totalBytesToDownload()))
+                AppUpdateState.Downloading(versionCode, downloadProgress(bytesDownloaded(), totalBytesToDownload()))
             updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
                 isUpdateTypeAllowed(AppUpdateType.FLEXIBLE) -> AppUpdateState.Available(versionCode)
             else -> AppUpdateState.None
         }
     }
-
-    private fun progress(downloaded: Long, total: Long): Float? =
-        if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, 1f) else null
 
     private companion object {
         /** Instalátor Google Play — i u interního tracku a internal app sharing. */

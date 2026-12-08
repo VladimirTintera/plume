@@ -91,3 +91,11 @@ fun updateCard(state: AppUpdateState, dismissedVersionCode: Int?): AppUpdateStat
     is AppUpdateState.Available -> state.takeIf { it.versionCode != dismissedVersionCode }
     is AppUpdateState.Downloading, is AppUpdateState.Downloaded -> state
 }
+
+/**
+ * Průběh stahování aktualizace 0–1 ([AppUpdateState.Downloading]); `null`, dokud není známá
+ * velikost. Android (Play) i desktop (GitHub Release) — dřív každý svým vzorcem.
+ */
+fun downloadProgress(downloaded: Long, total: Long): Float? =
+    if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, 1f) else null
+

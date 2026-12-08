@@ -70,3 +70,11 @@ expect fun localizedCountryName(code: String): String?
  * čínština pro Čínu a pro Tchaj-wan měly v nabídce jazyků překladu tentýž název.
  */
 expect fun localizedLanguageName(code: String): String?
+
+/**
+ * Název země od platformy, jen je-li to opravdu překlad: prázdný nebo rovný samotnému kódu
+ * (neznámý region) je „nevím". Android, iOS i desktop.
+ */
+internal fun countryNameOrNull(name: String?, code: String): String? =
+    name?.takeIf { it.isNotBlank() && !it.equals(code, ignoreCase = true) }
+

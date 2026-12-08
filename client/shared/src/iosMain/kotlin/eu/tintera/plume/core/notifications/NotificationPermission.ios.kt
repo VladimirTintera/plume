@@ -143,23 +143,9 @@ internal fun registerForRemoteNotifications() {
 actual fun NotificationPermissionPrompt() {
     val permission = koinInject<NotificationPermission>()
     val scope = rememberCoroutineScope()
-    var showRationale by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        if (permission.currentStatus() == UNAuthorizationStatusNotDetermined && !permission.wasAsked()) showRationale = true
-    }
-
-    if (!showRationale) return
-
-    NotificationRationaleDialog(
-        onEnable = {
-            permission.markAsked()
-            showRationale = false
-            scope.launch { permission.request() }
-        },
-        onDismiss = {
-            permission.markAsked()
-            showRationale = false
-        },
+    NotificationRationalePrompt(
+        needsAsking = { permission.currentStatus() == UNAuthorizationStatusNotDetermined && !permission.wasAsked() },
+        markAsked = permission::markAsked,
+        request = { scope.launch { permission.request() } },
     )
 }

@@ -29,7 +29,6 @@ actual fun NotificationPermissionPrompt() {
 
     val permission = koinInject<NotificationPermission>()
     val calls = koinInject<CallRepository>()
-    var showRationale by remember { mutableStateOf(false) }
     var showFullScreen by remember { mutableStateOf(false) }
     // Po odpovědi na systémový dotaz se znovu zjistí, jestli je ještě o co žádat.
     var checks by remember { mutableIntStateOf(0) }
@@ -38,11 +37,13 @@ actual fun NotificationPermissionPrompt() {
         ActivityResultContracts.RequestPermission(),
     ) { checks++ /* Odmítnutí nic nerozbije; zapnout to jde v Nastavení. */ }
 
-    LaunchedEffect(Unit) {
-        // Ptáme se jen jednou. Když uživatel řekne „Teď ne", další cesta vede přes Nastavení —
-        // opakované vyskakování dialogu by bylo otravné a stejně by skončilo odmítnutím.
-        if (!permission.isGranted() && !permission.wasAsked()) showRationale = true else checks++
-    }
+    // Vysvětlení a jeden dotaz: `NotificationRationalePrompt` (commonMain, jako iOS a desktop).
+    val showRationale = NotificationRationalePrompt(
+        needsAsking = { !permission.isGranted() && !permission.wasAsked() },
+        markAsked = permission::markAsked,
+        request = { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+        onSkipped = { checks++ },
+    )
 
     /*
      * Celoobrazovková výzva hovoru až s povolenými notifikacemi: bez nich by stejně nebylo co
@@ -56,19 +57,7 @@ actual fun NotificationPermissionPrompt() {
             permission.fullScreenCallsAllowed() == false && !permission.wasAskedFullScreen()
     }
 
-    if (showRationale) {
-        NotificationRationaleDialog(
-            onEnable = {
-                permission.markAsked()
-                showRationale = false
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            },
-            onDismiss = {
-                permission.markAsked()
-                showRationale = false
-            },
-        )
-    } else if (showFullScreen) {
+    if (!showRationale && showFullScreen) {
         ConfirmDialog(
             title = stringResource(Res.string.full_screen_calls_prompt_title),
             text = stringResource(Res.string.full_screen_calls_prompt_text),

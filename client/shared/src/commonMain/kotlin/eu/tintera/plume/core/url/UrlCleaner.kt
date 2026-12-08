@@ -84,6 +84,13 @@ object UrlCleaner {
     }
 
     /**
+     * Adresa, která se otevře — běžné otevření odkazu i „Otevřít v prohlížeči", na Androidu, iOS
+     * i desktopu: bez sledovacích parametrů, když je to zapnuté ([strip], výchozí ano). Dřív je
+     * u „Otevřít v prohlížeči" čistil jen desktop.
+     */
+    fun forOpening(url: String, strip: Boolean): String = if (strip) cleanUrl(url) else url
+
+    /**
      * Očistí zadanou [url] od sledovacích parametrů.
      *
      * Pokud URL neobsahuje žádné query parametry nebo není platný HTTP(S) odkaz,

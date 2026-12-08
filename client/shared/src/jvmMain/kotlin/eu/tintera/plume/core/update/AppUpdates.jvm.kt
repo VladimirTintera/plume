@@ -244,7 +244,7 @@ actual class AppUpdates(private val accounts: () -> Accounts) {
                             val percent = (done * 100 / total).toInt()
                             if (percent != reported) {
                                 reported = percent
-                                onProgress((done.toFloat() / total).coerceIn(0f, 1f))
+                                downloadProgress(done, total)?.let(onProgress)
                             }
                         }
                     }

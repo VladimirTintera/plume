@@ -87,9 +87,7 @@ actual val platformSystemVersion: String =
  * Neznámý region vrací `displayNameForKey` jako `null`, takže není co odfiltrovávat navíc.
  */
 actual fun localizedCountryName(code: String): String? =
-    NSLocale(localeIdentifier = platformLanguageCode)
-        .displayNameForKey(NSLocaleCountryCode, code)
-        ?.takeIf { it.isNotBlank() && !it.equals(code, ignoreCase = true) }
+    countryNameOrNull(NSLocale(localeIdentifier = platformLanguageCode).displayNameForKey(NSLocaleCountryCode, code), code)
 
 /** Stejný zdroj jazyka jako [localizedCountryName] — viz výš, proč ne `currentLocale`. */
 actual fun localizedLanguageName(code: String): String? =
