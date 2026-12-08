@@ -16,9 +16,12 @@ skupiny dávají před vstup — odpověď napsaná textem se nepočítá, bot �
   pořád tlačítko s tímtéž textem.
 - **Bot klávesnici přepisuje bez změny obsahu** (odpočet pokusů, další krok menu) — přijde jen
   `UpdateMessageEdited`, ne `UpdateMessageContent`. `editedMessages` proto odebírá obojí.
-- **Na odpověď se čeká u jednoho tlačítka naráz** (`pressingBotButton`, na tlačítku se točí
-  indikátor). Druhé ťuknutí by zpětné volání poslalo podruhé a u kontrolní otázky s jediným
-  pokusem by spálilo odpověď.
+- **Na odpověď se čeká u jednoho tlačítka naráz v celé konverzaci** (`BotCallbacks` z `ui-model`,
+  telefon i hodinky, testy `BotCallbacksTest`; na tlačítku se točí indikátor). Druhé ťuknutí by
+  zpětné volání poslalo podruhé a u kontrolní otázky s jediným pokusem by spálilo odpověď.
+  Čekání se zabere HNED při ťuknutí, ne až v korutině — dvě rychlá ťuknutí by jinak obě prošla.
+  Hodinky dřív hlídaly jen tlačítka téže zprávy, tlačítko u jiné zprávy šlo stisknout.
+  Výklad odpovědi je tamtéž (`BotAnswer.outcome`).
 - **Odpověď bota má tři podoby** (`BotAnswer`): krátký text jako snackbar, upozornění
   (`showAlert`) jako dialog, který se musí potvrdit, a odkaz. Prázdná odpověď je běžná — bot
   jen přepíše zprávu.

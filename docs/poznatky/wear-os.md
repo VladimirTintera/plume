@@ -565,9 +565,15 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   neumí, je vidět a ťuknutí řekne „Tohle tlačítko otevři v telefonu" (mini aplikace,
   přihlášení na web, inline dotaz, kontakt, platba…).
 - **Zpětné volání** přes `pressBotButton` podle pozice (data do domény nejdou, viz `boti.md`),
-  naráz čeká jen jedno tlačítko (indikátor místo popisku). Odpověď bota: krátký text jako
+  **naráz čeká jen jedno tlačítko v celé konverzaci** (`BotCallbacks` z `ui-model`, jako telefon;
+  `WearBotButtons` v `BotButtonActions.kt` je jen UI hodinek). Dřív hodinky hlídaly jen tlačítka
+  téže zprávy. Odpověď bota: krátký text jako
   poznámka pod konverzací, upozornění (`alert`) jako `AlertDialog` s fajfkou — **nadpis je název
   chatu, text odpovědi v těle**: nadpis dialogu má málo řádků a delší upozornění uťal.
+- **Odkaz od bota mimo Telegram se napřed potvrdí** (`botLinkNeedsConfirmation`, dialog s celou
+  adresou, `bot_link_title` jako na telefonu): na tlačítku adresa vidět není a „Ověřit účet" může
+  vést kamkoli. Dřív šel rovnou do prohlížeče v telefonu. Odkaz v textu zprávy se nepotvrzuje
+  (adresa je vidět).
 - **Odkaz (tlačítko i odkaz v odpovědi) se otevře v telefonu** (`openOnPhone`,
   `RemoteActivityHelper` z `wear-remote-interactions`). Potvrzení `OpenOnPhoneDialog`
   („Otevřeno v telefonu") **jen po úspěchu**: na emulátoru bez spárovaného telefonu budoucnost
@@ -580,6 +586,9 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 - **Ověřeno na emulátoru 2026-10-24**: tlačítka pod zprávou, „Odložit" → poznámka s odpovědí
   bota, „Potvrdit" s `show_alert` → dialog, odkaz → „Telefon není dostupný" (bez telefonu).
   Otevření odkazu v telefonu neověřené (emulátor nemá spárovaný telefon).
+- **Ověřeno na emulátoru 2026-12-08** (sdílené `BotCallbacks`): „Druhe" a během čekání „Prvni"
+  u jiné zprávy → bot dostal jediné zpětné volání (`t2`); odpověď textem → poznámka, „Prvni"
+  potom s `show_alert` → dialog; tlačítko „Web" → potvrzení s adresou `https://example.com/overit`.
 
 ## Hlasovky
 

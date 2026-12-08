@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.model.BotButtonRef
 import eu.tintera.plume.ui.model.albumMemberIds
 import eu.tintera.plume.core.telegram.PendingBotMessage
 import eu.tintera.plume.core.telegram.MessageSenderChoice
@@ -532,9 +533,6 @@ data class ConversationState(
     /** Smazané zprávy, viz [MessageTimeline.withDeleted]. */
     fun withDeleted(ids: Collection<Long>): ConversationState = withTimeline(timeline.withDeleted(ids))
 }
-
-/** Tlačítko bota určené pozicí v klávesnici zprávy. */
-data class BotButtonRef(val messageId: Long, val row: Int, val column: Int)
 
 /**
  * Spotřebovala odpověď odeslaná jinde ([sent], formulář ankety) tu rozepsanou tady? Jen když

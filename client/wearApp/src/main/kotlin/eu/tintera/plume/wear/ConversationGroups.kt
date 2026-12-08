@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.BotButtonRef
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.SpeechTranscript
 import eu.tintera.plume.core.telegram.BotButton
@@ -59,8 +60,8 @@ internal data class ReplyActions(
 
 /** Tlačítka bota pod zprávami: které čeká na odpověď, co bot odpověděl a ťuknutí na ně. */
 internal data class BotKeyboardState(
-    /** Tlačítko, u kterého se čeká na odpověď (zpráva, řádek, sloupec) — naráz jen jedno. */
-    val pressing: Triple<Long, Int, Int>?,
+    /** Tlačítko, u kterého se čeká na odpověď — naráz jen jedno v konverzaci (`BotCallbacks`). */
+    val pressing: BotButtonRef?,
     /** Odpověď bota jako poznámka pod konverzací. */
     val note: String?,
     val onPress: (ChatMessage, row: Int, column: Int, BotButton) -> Unit,
