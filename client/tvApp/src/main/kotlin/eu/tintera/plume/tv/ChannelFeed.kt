@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.isSelfDestruct
 import eu.tintera.plume.ui.components.visibleIndices
 import android.view.KeyEvent as AndroidKeyEvent
 import eu.tintera.plume.ui.model.groupAlbums
@@ -280,8 +281,7 @@ private fun PostList(
         snapshotFlow { gridState.isScrollInProgress }.first { !it }
         with(density) { gridState.revealItem(index, above = CARD_GAP.toPx(), below = SAFE_VERTICAL.toPx()) }
     }
-    // Starší příspěvky se dočítají, když se fokus blíží konci feedu; novější, když je načtené
-    // okno uprostřed historie (skok na zprávu) a fokus se blíží začátku.
+    // Starší u konce feedu, novější u začátku, když je načtené okno uprostřed historie.
     LoadHistoryNearEdges(state, LOAD_AHEAD, posts.size, visible = { gridState.layoutInfo.visibleIndices() })
     // Mřížka tří karet 16 : 9 přes šířku v bezpečných okrajích (3 × 268 dp + 2 × 20 dp = 844 dp),
     // jako Rozkoukaná videa. Nahoře místo na zvětšení zaostřené karty (1,1 = 7,5 dp na každou stranu).

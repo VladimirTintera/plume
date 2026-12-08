@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.albumMemberIds
 import eu.tintera.plume.ui.components.LoadNearEdges
 import androidx.compose.runtime.Composable
 import eu.tintera.plume.ui.model.toggled
@@ -222,11 +223,7 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
      * Zprávy, za které stojí [message]: u alba všechny jeho načtené zprávy, jinak jen ona —
      * mazat i přeposílat se má album celé, jinak by v bublině zůstal zbytek mřížky.
      */
-    fun albumIds(message: ChatMessage): List<Long> =
-        message.mediaAlbumId.takeIf { it != 0L }
-            ?.let { album -> messages?.filter { it.mediaAlbumId == album }?.map { it.id } }
-            ?.takeIf { it.isNotEmpty() }
-            ?: listOf(message.id)
+    fun albumIds(message: ChatMessage): List<Long> = albumMemberIds(messages.orEmpty() + message, message.id)
 
     /**
      * Přepošle [message] (album celé) do chatu [toChatId]. TDLib chce id vzestupně; v cíli zpráva

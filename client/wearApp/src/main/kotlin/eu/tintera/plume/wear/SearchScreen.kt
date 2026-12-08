@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.chatPreviewLine
 import androidx.compose.foundation.layout.Box
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
@@ -149,7 +150,7 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
                         label = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         secondaryLabel = when {
                             found.isNewContact -> { { Text(stringResource(Res.string.wear_search_contact)) } }
-                            else -> chat.lastMessagePreview?.let { preview -> { Text(preview.resolve(), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+                            else -> chat.lastMessagePreview?.let { preview -> { Text(chatPreviewLine(preview.resolve(), chat.lastMessagePreviewEntities), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
                         },
                         colors = ButtonDefaults.filledTonalButtonColors(),
                         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),

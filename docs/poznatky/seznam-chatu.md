@@ -36,6 +36,12 @@ jen ono zná keš a zamčené chaty:
 
 ## Seznam chatů
 
+- **Náhled poslední zprávy jedním řádkem je `chatPreviewLine` z `ui-model`** (seznam a hledání
+  na telefonu, televizi i hodinkách, karta „čeká na odpověď", zamčené chaty, dlaždice hodinek,
+  widget na ploše): spoiler zamaskovaný, zalomení jako mezera znak za znak (offsety vlastních
+  emoji sedí dál). Dřív to dělal jen řádek seznamu na telefonu a televize; hodinky, dlaždice
+  a widget — i na zamčené obrazovce — text spoileru ukázaly (ověřeno na hodinkách zprávou
+  od Notifikátoru se spoilerem).
 Položky nejsou samostatné karty, ale **skupiny se společným zaoblením** — vzor, kterým M3
 Expressive nahrazuje karty per položku. Připnuté mají vlastní skupinu vždycky, nad nimi
 sponzorovaný chat a vynořené odložené chaty. **Nepřečtené vlastní skupinu nemají** (viz níž,

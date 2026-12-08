@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.ui.model.chatPreviewLine
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import eu.tintera.plume.core.ui.ChatRowAvatar
@@ -728,9 +729,8 @@ internal fun ChatRow(
                                 appendInlineContent(PREVIEW_THUMBNAIL_KEY, alternateText = " ")
                                 append(' ')
                             }
-                            // Zalomení by náhled useklo dřív, než zaplní svoje řádky; mezera je
-                            // stejně dlouhá, takže offsety emoji sedí dál (jako u konceptu).
-                            customEmoji += appendWithCustomEmoji(preview.replace('\n', ' '), chat.lastMessagePreviewEntities)
+                            // Jeden řádek se zamaskovaným spoilerem (`chatPreviewLine`); offsety emoji sedí dál.
+                            customEmoji += appendWithCustomEmoji(chatPreviewLine(preview, chat.lastMessagePreviewEntities), chat.lastMessagePreviewEntities)
                         }
                     }
 

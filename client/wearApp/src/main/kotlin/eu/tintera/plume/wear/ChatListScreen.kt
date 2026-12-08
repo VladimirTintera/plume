@@ -1,5 +1,7 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.chatPreviewLine
+import eu.tintera.plume.ui.components.LoadNearEdges
 import androidx.compose.foundation.layout.Spacer
 import eu.tintera.plume.ui.model.unreadBadgeText
 import eu.tintera.plume.ui.components.RollingNumber
@@ -111,7 +113,7 @@ fun ChatListScreen(
         is ChatListState.Failed -> MessageScreen(stringResource(Res.string.chats_load_failed), Res.drawable.cloud_off_24dp, error = true)
         is ChatListState.Ready ->
             if (current.chats.isEmpty()) MessageScreen(stringResource(Res.string.wear_chats_empty), Res.drawable.chat_bubble_24dp)
-            else ChatList(title, current.chats, chats, onOpen, onActions, onSearch, onSettings, onFolders)
+            else ChatList(title, current.chats, chats, folder, onOpen, onActions, onSearch, onSettings, onFolders)
     }
 }
 
@@ -120,6 +122,7 @@ private fun ChatList(
     title: String,
     chats: List<ChatSummary>,
     repository: ChatRepository,
+    folder: ChatFolder,
     onOpen: (Long) -> Unit,
     onActions: (Long) -> Unit,
     onSearch: (() -> Unit)?,
@@ -128,6 +131,15 @@ private fun ChatList(
 ) {
     val state = rememberTransformingLazyColumnState()
     val savedMessagesId = LocalSavedMessagesChatId.current
+    // Dočítání u konce seznamu (sdílené pravidlo `LoadNearEdges`, i telefon a televize). Dřív
+    // hodinky volaly `loadMore` jen při otevření složky a seznam skončil na první stránce.
+    LoadNearEdges(
+        ahead = LOAD_AHEAD_CHATS,
+        visible = { state.visibleIndices() },
+        itemCount = { state.layoutInfo.totalItemsCount },
+        loaded = { chats.size },
+        onNearEnd = { repository.loadMore(folder) },
+    )
     // Položky se u okraje displeje zmenšují (M3 Expressive), viz transformedItem.
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = state) { contentPadding ->
@@ -220,7 +232,7 @@ private fun ChatCard(
             Text(typing.activity.label(), color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         } else {
             chat.lastMessagePreview?.let { preview ->
-                Text(preview.resolve(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(chatPreviewLine(preview.resolve(), chat.lastMessagePreviewEntities), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -266,3 +278,6 @@ private val PIN_SIZE = 12.dp
 private const val MAX_BADGE = 99
 
 internal fun nowSeconds(): Int = Clock.System.now().epochSeconds.toInt()
+
+/** Kolik chatů před koncem seznamu se dočítá další stránka. */
+private const val LOAD_AHEAD_CHATS = 5

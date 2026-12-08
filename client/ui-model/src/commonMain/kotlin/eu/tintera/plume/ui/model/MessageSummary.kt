@@ -95,6 +95,20 @@ fun maskSpoilers(text: String, entities: List<MessageEntity>): String {
     return chars.concatToString()
 }
 
+/**
+ * Náhled poslední zprávy chatu jedním řádkem — seznam chatů, hledání, karty a dlaždice na
+ * telefonu, televizi i hodinkách a widget na ploše. [text] je přeložený náhled
+ * (`ChatSummary.lastMessagePreview`), [entities] jeho entity (`lastMessagePreviewEntities`).
+ *
+ * - **Spoiler je zamaskovaný** ([maskSpoilers]). Dřív to dělal jen telefon v seznamu chatů
+ *   a televize; hodinky, dlaždice, widget na ploše (i na zamčené obrazovce) a karta „čeká
+ *   na odpověď" text spoileru ukázaly.
+ * - **Zalomení a tabulátory jsou mezery**, znak za znak: zalomení by řádek usekl hned za
+ *   prvním odstavcem a délka zůstává, takže offsety entit (vlastní emoji) sedí dál.
+ */
+fun chatPreviewLine(text: String, entities: List<MessageEntity>): String =
+    maskSpoilers(text, entities).map { if (it.isWhitespace()) ' ' else it }.joinToString("")
+
 /** Je v textu spoiler, který by se musel odkrýt. */
 fun List<MessageEntity>.hasSpoiler(): Boolean = any { it.type == MessageEntityType.Spoiler }
 

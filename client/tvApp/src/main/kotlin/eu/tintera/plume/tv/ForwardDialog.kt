@@ -1,5 +1,7 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.components.visibleIndices
+import eu.tintera.plume.ui.components.LoadNearEdges
 import android.widget.Toast
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
@@ -19,9 +21,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -179,13 +179,9 @@ internal fun ForwardDialog(state: ConversationState, message: ChatMessage, chatT
                 Text(stringResource(Res.string.forward_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             val listState = rememberLazyListState()
-            // Dočítání seznamu, když se fokus blíží konci (jako v seznamu chatů).
-            val loaded by rememberUpdatedState(targets.size + 1)
-            LaunchedEffect(listState, searching) {
-                if (searching) return@LaunchedEffect
-                snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-                    .collect { last -> if (last != null && last >= loaded - LOAD_AHEAD) chats.loadMore(ChatFolder.Main) }
-            }
+            // Dočítání seznamu u konce (sdílené pravidlo `LoadNearEdges`, jako v seznamu chatů).
+            LoadNearEdges(LOAD_AHEAD, { listState.layoutInfo.visibleIndices() }, { targets.size + 1 }, { targets.size },
+                onNearEnd = if (searching) null else ({ chats.loadMore(ChatFolder.Main) }))
             val first = remember { FocusRequester() }
             LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
             LazyColumn(

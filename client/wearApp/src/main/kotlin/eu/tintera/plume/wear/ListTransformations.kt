@@ -3,6 +3,7 @@ package eu.tintera.plume.wear
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 
@@ -20,3 +21,7 @@ fun Modifier.transformedItem(scope: TransformingLazyColumnItemScope, spec: Trans
     transformedHeight(scope, spec)
         .graphicsLayer { with(scope) { with(spec) { applyContainerTransformation(scrollProgress) } } }
         .graphicsLayer { with(scope) { with(spec) { applyContentTransformation(scrollProgress) } } }
+
+/** Indexy viditelných položek seznamu hodinek pro sdílené `LoadNearEdges`; `null`, dokud se nesložil. */
+fun TransformingLazyColumnState.visibleIndices(): IntRange? =
+    layoutInfo.visibleItems.takeIf { it.isNotEmpty() }?.let { it.first().index..it.last().index }

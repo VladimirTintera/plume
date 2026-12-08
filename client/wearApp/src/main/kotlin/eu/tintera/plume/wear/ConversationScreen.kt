@@ -309,7 +309,7 @@ fun ConversationScreen(
 private fun LoadOlderNearTop(state: TransformingLazyColumnState, loaded: Int, onNearTop: () -> Unit) {
     LoadNearEdges(
         ahead = NEAR_TOP_ITEMS,
-        visible = { state.layoutInfo.visibleItems.takeIf { it.isNotEmpty() }?.let { it.first().index..it.last().index } },
+        visible = { state.visibleIndices() },
         itemCount = { state.layoutInfo.totalItemsCount },
         loaded = { loaded },
         onNearStart = { onNearTop() },

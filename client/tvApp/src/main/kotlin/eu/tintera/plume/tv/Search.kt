@@ -1,6 +1,6 @@
 package eu.tintera.plume.tv
 
-import eu.tintera.plume.ui.model.maskSpoilers
+import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.components.avatarShape
@@ -314,9 +314,9 @@ private fun SearchRow(item: SearchItem, savedMessagesId: Long?, onClick: () -> U
         headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = when (item) {
             is SearchItem.Message -> {
-                { Text(maskSpoilers(item.found.text.resolve(), item.found.entities), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                { Text(chatPreviewLine(item.found.text.resolve(), item.found.entities), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
-            is SearchItem.Chat -> chat.lastMessagePreview?.let { last -> { Text(maskSpoilers(last.resolve(), chat.lastMessagePreviewEntities), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+            is SearchItem.Chat -> chat.lastMessagePreview?.let { last -> { Text(chatPreviewLine(last.resolve(), chat.lastMessagePreviewEntities), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
         },
         trailingContent = (item as? SearchItem.Message)?.let { message ->
             {

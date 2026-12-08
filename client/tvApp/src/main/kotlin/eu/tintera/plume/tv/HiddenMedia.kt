@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.isSelfDestruct
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -64,21 +65,6 @@ internal enum class MediaCover {
     /** Mizející nebo tajné médium: televize ho neukazuje vůbec, ani po OK. */
     SelfDestruct,
 }
-
-/** Mizející nebo tajné médium (časovač, jednou zobrazit, tajný chat). */
-internal val MessageMedia?.isSelfDestruct: Boolean
-    get() = when (this) {
-        is MessageMedia.Photo -> isSecret || selfDestructType != null
-        is MessageMedia.Video -> isSecret || selfDestructType != null
-        else -> false
-    }
-
-/**
- * Mizející zpráva: médium s časovačem, nebo jednorázová hlasovka a kolečko (ty nesou časovač
- * jen na zprávě, ne v médiu).
- */
-internal val ChatMessage.isSelfDestruct: Boolean
-    get() = selfDestructType != null || media.isSelfDestruct
 
 /**
  * Spoiler od odesílatele nebo citlivý obsah. `core` vede citlivé médium (`hideSensitive`) i jako

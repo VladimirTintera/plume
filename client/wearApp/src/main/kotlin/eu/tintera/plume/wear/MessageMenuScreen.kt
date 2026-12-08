@@ -1,5 +1,8 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.telegram.HistoryPages
+import eu.tintera.plume.ui.model.ALBUM_MAX_SIZE
+import eu.tintera.plume.ui.model.albumMemberIds
 import androidx.compose.foundation.layout.Arrangement
 import eu.tintera.plume.ui.model.summaryText
 import androidx.compose.foundation.layout.BoxScope
@@ -113,7 +116,7 @@ fun MessageMenuScreen(chatId: Long, messageId: Long, onDone: () -> Unit) {
                 .filter { customEmojiIdOf(it) == null }
                 .take(MAX_REACTIONS)
         }
-        loaded = MenuData(message.await(), actions.await(), reactions.await())
+        loaded = message.await().let { MenuData(it, actions.await(), reactions.await(), albumIdsOf(conversations, chatId, messageId, it)) }
     }
 
     val openReply = rememberReplyInput { text ->
@@ -214,7 +217,7 @@ fun MessageMenuScreen(chatId: Long, messageId: Long, onDone: () -> Unit) {
                 onClick = {
                     confirmDelete = false
                     scope.launch {
-                        conversations.deleteMessages(chatId, listOf(messageId), revoke = data.actions.canDeleteForAll)
+                        conversations.deleteMessages(chatId, data.albumIds, revoke = data.actions.canDeleteForAll)
                             .onSuccess { onDone() }
                             .onFailure {
                                 logger.w(it) { "Zprávu $messageId se z hodinek nepodařilo smazat." }
@@ -232,7 +235,18 @@ fun MessageMenuScreen(chatId: Long, messageId: Long, onDone: () -> Unit) {
     )
 }
 
-private class MenuData(val message: ChatMessage?, val actions: MessageActions, val reactions: List<String>)
+/**
+ * Zprávy, které se smažou se zprávou [messageId]: u alba celé album (`albumMemberIds`
+ * z `ui-model`, jako telefon a televize — dřív hodinky mazaly jen jednu fotku). Nabídka seznam
+ * zpráv konverzace nemá, tak se dočte okolí zprávy; album má nejvýš [ALBUM_MAX_SIZE] zpráv.
+ */
+private suspend fun albumIdsOf(conversations: ConversationRepository, chatId: Long, messageId: Long, message: ChatMessage?): List<Long> {
+    if (message == null || message.mediaAlbumId == 0L) return listOf(messageId)
+    val around = HistoryPages(chatId, conversations, pageSize = 2 * ALBUM_MAX_SIZE).around(messageId).getOrDefault(emptyList())
+    return albumMemberIds(around + message, messageId)
+}
+
+private class MenuData(val message: ChatMessage?, val actions: MessageActions, val reactions: List<String>, val albumIds: List<Long>)
 
 /**
  * Řádek mřížky reakcí: kulatá tlačítka, daná plná. Dřív byla každá reakce celým řádkem přes

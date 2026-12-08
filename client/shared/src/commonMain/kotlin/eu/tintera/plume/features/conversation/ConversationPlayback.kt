@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.model.nextChainedVoice
 import eu.tintera.plume.core.accounts.AccountSlot
 import co.touchlab.kermit.Logger
 import eu.tintera.ai.core.OnDeviceAi
@@ -414,25 +415,13 @@ internal class ConversationPlayback(
     }
 
     /**
-     * Po dohrání pustí NÁSLEDUJÍCÍ hlasovku, a jen když je příchozí a neposlechnutá.
-     *
-     * Řetězí se tím poslech dávky hlasovek, které někdo poslal za sebou — to je ten případ, kvůli
-     * kterému funkce existuje. Přeskakovat k neposlechnuté někde dál v historii by naopak
-     * překvapilo: uživatel si pustil jednu starou hlasovku a najednou mu hraje něco úplně jiného.
-     * Proto se bere jen ta nejbližší novější, a když poslechnutá je, řetěz končí.
-     *
-     * Vlastní odchozí hlasovku nikdo „neposlechl" v tomhle smyslu, takže na ní řetěz taky končí.
+     * Po dohrání pustí hlasovku, která podle společného pravidla hraje dál ([nextChainedVoice]
+     * z `ui-model`, totéž na televizi): nejbližší novější, a jen příchozí, neposlechnutou
+     * a ne jednorázovou. Skladby řetězí `MusicQueue` (hrají i bez konverzace).
      */
     fun playNextUnlistened(after: Long) {
-        // Skladby řetězí MusicQueue (hrají i bez konverzace); hlasovky se hudbou neřetězí.
-        val finished = state.value.messages.firstOrNull { it.id == after }
-        if (finished?.media is MessageMedia.Audio) return
-        val next = state.value.messages
-            .filter { it.id > after && it.media is MessageMedia.VoiceNote }
-            .minByOrNull { it.id }
-            ?: return
+        val next = nextChainedVoice(state.value.messages, after) ?: return
         val voice = next.media as? MessageMedia.VoiceNote ?: return
-        if (next.isOutgoing || voice.isListened) return
 
         voicePlayer.play(VoiceKey(slot, chatId, next.id), resumeKey = resumeKey(next.id, voice.fileKey)) { voicePath(voice) }
         reportListened(next.id)
