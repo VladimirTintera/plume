@@ -281,15 +281,13 @@ private fun PostList(
     }
     // Starší příspěvky se dočítají, když se fokus blíží konci feedu; novější, když je načtené
     // okno uprostřed historie (skok na zprávu) a fokus se blíží začátku.
-    val loaded by rememberUpdatedState(posts.size)
-    LaunchedEffect(gridState) {
-        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-            .collect { last -> if (last != null && last >= loaded - LOAD_AHEAD) state.loadOlder() }
-    }
-    LaunchedEffect(gridState) {
-        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.firstOrNull()?.index }
-            .collect { first -> if (first != null && first <= LOAD_AHEAD) state.loadNewer() }
-    }
+    PageHistoryNearEdges(
+        state = state,
+        ahead = LOAD_AHEAD,
+        itemCount = posts.size,
+        lastVisible = { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index },
+        firstVisible = { gridState.layoutInfo.visibleItemsInfo.firstOrNull()?.index },
+    )
     // Mřížka tří karet 16 : 9 přes šířku v bezpečných okrajích (3 × 268 dp + 2 × 20 dp = 844 dp),
     // jako Rozkoukaná videa. Nahoře místo na zvětšení zaostřené karty (1,1 = 7,5 dp na každou stranu).
     LazyVerticalGrid(
@@ -706,10 +704,7 @@ private fun CommentListContent(
         else -> {
             // Alba v komentářích jako jedna bublina, jako v konverzaci.
             val newestFirst = remember(comments) { albums(comments).asReversed() }
-            LaunchedEffect(listState) {
-                snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-                    .collect { last -> if (last != null && last >= newestFirst.size - LOAD_AHEAD) state.loadOlder() }
-            }
+            PageHistoryNearEdges(state, LOAD_AHEAD, newestFirst.size, lastVisible = { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index })
             // Jako konverzace: nejnovější dole, šipkou nahoru ke starším. Šipka zleva z textu
             // příspěvku by podle polohy padla na kterýkoli komentář; `focusRestorer` pošle fokus
             // na naposledy zaostřený, napoprvé na nejnovější.

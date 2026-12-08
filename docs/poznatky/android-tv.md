@@ -1541,6 +1541,13 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   O druhu rozhoduje `ChatInfo.isChannel` (`ChatScreen` v `TvNavigation.kt`), než se cokoli
   nakreslí. Karty jsou podle návodů Google obsah k vizuálnímu procházení — u kanálu, kde se
   čtou příspěvky, sedí líp než bubliny. Nejnovější nahoře, starší se dočítají ke konci.
+- **Dočítání hlídá i počet načtených ZPRÁV, ne jen viditelný index** (`PageHistoryNearEdges`
+  v `HistoryPaging.kt`, i pro konverzaci a komentáře). Feed nemá kartu za každou zprávu: servisní
+  zprávy vynechá a album složí do jedné karty. Dočítání se dřív spouštělo jen změnou poslední
+  viditelné karty, takže stránka (40 zpráv), ze které nevznikla jediná nová karta, feed natrvalo
+  usekla — fokus stál na poslední kartě, dál šipkou nešel a nic dalšího se nepřečetlo. Hlásil to
+  uživatel u jediného kanálu (na telefonu starší příspěvky viděl, telefon servisní zprávy kreslí).
+  Nepovedené čtení počet zpráv nezmění, takže se neopakuje dokola.
 - **Feed je mřížka karet podle návodu Google pro karty** ([Cards](https://developer.android.com/design/ui/tv/guides/components/cards),
   procházeno 27. 11. 2026): tři karty 16 : 9 vedle sebe (268 dp, mezera 20 dp — přesně šířka
   v bezpečných okrajích, 3 × 268 + 2 × 20 = 844 dp), zaostřená se zvětší o výchozích 10 %
