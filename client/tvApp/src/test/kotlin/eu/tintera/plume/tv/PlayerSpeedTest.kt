@@ -1,21 +1,18 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.audio.VoiceSpeed
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Tlačítko Rychlost v řadě akcí přehrávače: pořadí rychlostí a jejich popisek. */
+/** Tlačítko Rychlost v řadě akcí přehrávače: stupně (`VoiceSpeed` z core) a jejich popisek. */
 class PlayerSpeedTest {
 
     @Test
-    fun speedCyclesUpThenSlowsDownAndBack() {
-        val seen = generateSequence(1f, ::nextSpeed).take(6).toList()
-        assertEquals(listOf(1f, 1.25f, 1.5f, 2f, 0.75f, 1f), seen)
-    }
-
-    @Test
-    fun unknownSpeedStartsFromTheBeginning() {
-        assertEquals(1.25f, nextSpeed(3f))
+    fun speedCyclesThroughThePhoneSteps() {
+        val seen = generateSequence(VoiceSpeed.Normal) { it.next() }.take(4).map { it.rate }.toList()
+        assertEquals(listOf(1f, 1.5f, 2f, 1f), seen)
+        assertEquals(VoiceSpeed.Normal, VoiceSpeed.of("nonsense"))
     }
 
     @Test
