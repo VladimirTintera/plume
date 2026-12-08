@@ -1602,8 +1602,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Export chatu ve sdílení**: iOS (`ShareTargets.ios.kt:293`) ořízne na 100 dřív, než export
-  pozná; Android (`ShareIntake.android.kt:72`) napřed pozná, pak bere 300.
 - **Tlačítko bota se zpětným voláním**: hodinky (`wear/ConversationScreen.kt:169`, `BotButtons.kt`)
   pustí během čekání stisk u jiné zprávy a odkaz od bota otevřou bez potvrzení; telefon
   `ConversationBots.kt:154`.

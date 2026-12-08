@@ -374,9 +374,12 @@ Telegram pozná jako export, a místo příloh nabídne import.
   exportu se liší jazykem i verzí WhatsAppu a parsovat ho sami by znamenalo honit každou změnu.
   Neznámý soubor (`messageFileTypeUnknown`) jde obvyklou cestou jako příloha. Ostatní sdílené
   soubory jsou přílohy exportu, server je páruje podle jména („IMG-…jpg (file attached)").
-- **Strop výběru příloh (deset) by import ořízl o média**, proto se u sdílení víc souborů, mezi
-  kterými je `.txt`, bere až 300 (`EXPORT_FILE_LIMIT` v `ShareIntake.android.kt`). Jestli je to
-  opravdu export, se tam ještě neví.
+- **Strop výběru příloh (`PICK_LIMIT`) by import ořízl o média**, proto se u sdílení víc souborů,
+  mezi kterými je `.txt`, bere až 300 (`sharedFileLimit` a `EXPORT_FILE_LIMIT` v commonMain
+  `core/share/SharedFiles.kt`, testy `SharedFilesTest`; Android i iOS). Jestli je to opravdu
+  export, se tam ještě neví. **Rozhoduje se z jmen VŠECH sdílených souborů**: iOS dřív napřed
+  ořízl na sto a export poznal až potom, takže export s víc než stovkou souborů přišel o konec
+  příloh. Ověřeno jen testem, ne sdílením na iPhonu.
 - **Druh exportu se hlídá PŘED dialogem.** Soukromý export (`messageFileTypePrivate`) jde jen do
   soukromého chatu, skupinový (`messageFileTypeGroup`) jen do skupiny. `getMessageImportConfirmationText`
   to nekontroluje — větu k potvrzení vydá do každého chatu, kde smíme importovat, a soukromý
