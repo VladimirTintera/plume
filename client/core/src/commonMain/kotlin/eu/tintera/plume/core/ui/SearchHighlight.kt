@@ -24,6 +24,14 @@ fun highlightRanges(text: String, query: String): List<IntRange> {
 }
 
 /**
+ * Obsahuje [text] dotaz [query] bez ohledu na velikost písmen a diakritiku ([foldDiacritics])?
+ * Diktování i klávesnice hodinek háčky a čárky často vynechají („Kuchynka" má najít „Kuchyňka").
+ * Telefon i hodinky (ty měly vlastní kopii přes `java.text.Normalizer`).
+ */
+fun matchesQuery(text: String, query: String): Boolean =
+    foldDiacritics(text).contains(foldDiacritics(query.trim()), ignoreCase = true)
+
+/**
  * Písmena s diakritikou na základní, znak za znak (délka textu se nemění). Pokrývá latinku
  * střední a západní Evropy; Kotlin v commonMain `Normalizer` nemá a pro zvýraznění to stačí —
  * nepokrytý znak se jen nezvýrazní.

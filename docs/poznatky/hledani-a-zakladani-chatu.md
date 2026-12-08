@@ -17,6 +17,13 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
   složky (kontakty bez konverzace, opuštěné skupiny, které TDLib zná). Nejdřív lokálně
   (`searchChats`, hned), pak server (`searchChatsOnServer`), serverové výsledky se připojí ZA
   lokální (`mergeChatResults`) — co uživatel už vidí, se pod prstem nepřeskládá.
+- **Pravidla hledání chatů jsou jednou pro telefon, televizi i hodinky** (`mergeChatResults`
+  a `publicOnly` v `ui-model/ChatSearchRules.kt`, `matchesQuery` v `core/ui/SearchHighlight.kt`,
+  testy `ChatSearchRulesTest`). Do prosince 2026 slučoval výsledky každý klient po svém,
+  televize nevyřazovala veřejné výsledky, které už byly mezi chaty (tentýž kanál dvakrát),
+  a hodinky měly vlastní porovnání bez diakritiky (`java.text.Normalizer`). `matchesQuery` stojí
+  na `foldDiacritics` (latinka střední a západní Evropy), takže hodinky ztratily skládání
+  znaků mimo tuhle tabulku (vietnamština a podobně) — v commonMain `Normalizer` není.
 - **`transformLatest` s krátkou pauzou (150 ms).** Rozepsaný dotaz se dalším znakem zahodí,
   takže pomalá odpověď serveru na „ja" nepřepíše výsledky pro „jana".
 - **Výsledky se ukazují jen k dotazu, na který TDLib odpovídal** (`ChatSearchState.query`).
@@ -65,8 +72,8 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
   seznam překryje a posun proběhne, až se na seznam uživatel vrátí.
 - **V hlavním hledání jsou pod chaty ještě sekce Globálně a Zprávy** (`ChatSearch(everywhere =
   true)`; přeposílání a sdílení hledají jen chaty). Globálně je `searchPublicChats` bez chatů,
-  které jsou už mezi výsledky (`globalOnly` — server vynechává jen chaty ze seznamu, ne všechny
-  známé). Zprávy jsou `searchMessages(chatList = null)` přes hlavní seznam i archiv, stránkované
+  které jsou už mezi výsledky (`globalOnly` / `publicOnly` — server vynechává jen chaty ze
+  seznamu, ne všechny známé). Zprávy jsou `searchMessages(chatList = null)` přes hlavní seznam i archiv, stránkované
   `nextOffset` (prázdný = konec), duplicity na hranici stránek zahazuje `mergeFoundMessages`.
 - **Filtry hledání zpráv jsou nad výsledky** (`MessageSearchFilters`, `MessageSearchFilter`):
   druh chatu (Soukromé / Skupiny / Kanály), druh obsahu (Fotky, Videa, Soubory, Odkazy,

@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.ui.model.mergeChatResults
+import eu.tintera.plume.ui.model.publicOnly
 import eu.tintera.plume.core.accounts.isSharedHistoryChat
 import eu.tintera.plume.core.accounts.AccountSlot
 
@@ -311,15 +313,8 @@ data class ChatSearchState(
      */
     val resultAccounts: Map<Pair<AccountSlot, Long>, List<AccountSlot>> = emptyMap(),
 ) {
-    /**
-     * Veřejné výsledky bez chatů, které jsou už mezi [results] — server je vynechává jen
-     * u chatů v seznamu, ne u všech známých.
-     */
-    val globalOnly: List<ChatSummary>
-        get() {
-            val known = results.mapTo(HashSet()) { it.id }
-            return global.filter { it.id !in known }
-        }
+    /** Veřejné výsledky bez chatů, které jsou už mezi [results] (`publicOnly` z ui-model, jako TV). */
+    val globalOnly: List<ChatSummary> get() = publicOnly(global, results)
 
     /** Hledání pro [query] doběhlo celé — prázdný výsledek teď znamená „nic nenalezeno". */
     val settled: Boolean get() = !searching && !messagesLoading
@@ -333,15 +328,6 @@ fun searchesPublicPosts(text: String, filter: MessageSearchFilter): Boolean =
 fun isHashtagQuery(text: String): Boolean {
     val trimmed = text.trim()
     return trimmed.length > 1 && trimmed.startsWith('#') && trimmed.none { it.isWhitespace() }
-}
-
-/**
- * Serverové výsledky za lokální, bez duplicit. Lokální pořadí zůstává — výsledky, které
- * uživatel už vidí, se nesmí po odpovědi serveru přeskládat pod prstem.
- */
-fun mergeChatResults(local: List<ChatSummary>, server: List<ChatSummary>): List<ChatSummary> {
-    val seen = local.mapTo(HashSet()) { it.id }
-    return local + server.filter { seen.add(it.id) }
 }
 
 /** Další stránka zpráv za předchozí. TDLib se na hranici stránek může opakovat. */

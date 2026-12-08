@@ -1608,8 +1608,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Hledání chatů**: TV nevyřazuje veřejné výsledky, které už jsou mezi chaty (`globalOnly`),
-  hodinky mají vlastní `normalized()` vedle `foldDiacritics`, slučování výsledků je třikrát.
 - **Chyba hesla** na TV (`LoginScreens.kt:118`) a hodinkách (`:295`) ignoruje `FLOOD_WAIT`
   (telefon `userMessage()`); „odhlášený" účet má tři definice (`UnreadCount.kt:112`,
   `ChatsWidgetUpdater.kt:113`, `AppLock.kt:184`).

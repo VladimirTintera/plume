@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.mergeChatResults
 import eu.tintera.plume.ui.components.visibleIndices
 import eu.tintera.plume.ui.components.LoadNearEdges
 import android.widget.Toast
@@ -166,7 +167,7 @@ internal fun ForwardDialog(state: ConversationState, message: ChatMessage, chatT
                 val local = chats.searchChats(text).getOrNull().orEmpty()
                 value = local
                 val server = chats.searchChats(text, onServer = true).getOrNull().orEmpty()
-                value = (local + server).distinctBy { it.id }
+                value = mergeChatResults(local, server)
             }
             val searching = query.isNotBlank()
             val showSaved = !searching || savedTitle.contains(query.trim(), ignoreCase = true)
