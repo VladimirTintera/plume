@@ -59,7 +59,7 @@ import org.koin.compose.koinInject
 
 /**
  * Rozkoukaná videa účtu, nejnověji sledovaná první: pozice ze zprávy tohoto účtu (i z telefonu,
- * [TvPositionSync]). Které to jsou, rozhoduje společné [ContinueWatching] z `:client:video`
+ * synchronizace `CloudSyncEngine`). Které to jsou, rozhoduje společné [ContinueWatching] z `:client:video`
  * (účet, zamčené chaty) — totéž, co na telefonu.
  */
 @Composable
