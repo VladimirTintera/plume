@@ -1090,8 +1090,10 @@ z výběru; statický obrázek a samolepka z klávesnice čekají nad polem jako
 - **Klávesnice nabízí GIFy jen poli, které řekne, že je přijme** (`EditorInfo.contentMimeTypes`).
   Bez toho Gboard hlásí „animované GIFy nejsou podporované" — a nic z toho není chyba, jen
   chybějící deklarace.
-- **`Modifier.contentReceiver` z Compose tu NEJDE.** Funguje jen s `BasicTextField` nad
-  `TextFieldState` a naše pole stojí na `TextFieldValue` (viz „Koncept"). Android proto obaluje
+- **`Modifier.contentReceiver` z Compose tu NEŠEL.** Funguje jen s `BasicTextField` nad
+  `TextFieldState` a pole tehdy stálo na `TextFieldValue`. Od listopadu 2026 je pole na
+  `TextFieldState` (`docs/poznatky/konverzace-psani.md`), přechod na `contentReceiver` ale
+  udělaný není (`docs/roadmap-konverzace.md`). Android proto dodnes obaluje
   vstupní spojení přes `InterceptPlatformTextInput`: typy se do `EditorInfo` doplní až PO
   původním `createInputConnection` (ten ho vyplňuje a přepsal by je), `commitContent` převezme
   `InputConnectionCompat.createWrapper`.

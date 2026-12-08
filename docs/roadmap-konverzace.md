@@ -3,76 +3,24 @@
 Živý dokument. Nové nápady sem, hotové věci ven (a poučení do `docs/poznatky/`, obecná do `CLAUDE.md`).
 Pořadí je doporučení, ne závazek.
 
-## Stav dnes (září 2026)
+## Stav
 
-Konverzace umí: historii se stránkováním, skok na první nepřečtenou, předěly dne, živé zprávy,
-odesílání s letem bubliny, koncept uložený v TDLib, „píše…" oběma směry, úpravu vlastní zprávy,
-odpovědi (i swipem) se skokem na citaci, reakce, nabídku nad zprávou (odpovědět, upravit,
-kopírovat, připnout/odepnout, přeposlat, informace, smazat, oblíbené samolepky), připnuté
-zprávy s odepínáním, formátování textu, klikatelné zmínky a hashtagy, náhledy odkazů, fotky
-a video s prohlížečem (uložení, sdílení), alba a posílání příloh, soubory (otevření, sdílení,
-uložení), hlasovky (přehrávání i nahrávání), hledání v konverzaci, samolepky (i animované
-`.tgs`), animovaná emoji, výběr samolepek (sady, hledání, oblíbené, trendy) a emoji (hledání,
-nedávná, odstíny pleti), profilovky ve skupinách, ankety a kvízy, sponzorované zprávy, stav doručení.
-
-Aplikace má nastavení přes DataStore (`AppSettings`) a první testy (`commonTest`,
-`./gradlew :client:shared:testAndroidHostTest :client:core:testAndroidHostTest`).
+Co konverzace umí, shrnuje `CLAUDE.md` („Stav") a poznatky `docs/poznatky/konverzace-*.md`;
+tady je jen to, co zbývá.
 
 ## Doporučené pořadí dalších kroků
 
-0. **Přestavba seznamu zpráv na bloky**, které se samy vykreslí — cíl a postup
-   v [architektura-konverzace.md](architektura-konverzace.md). ~~Krok 1: builder a bloky seznamu~~
-   a ~~krok 2: rozpad `MessageBubble` na bloky podle obsahu~~ a ~~krok 3: akce jako data
-   (`MessageAction`)~~ a ~~krok 4: náhled odkazu jako souvislá karta~~ — hotovo. Nové druhy
-   zpráv a rozvržení stavět na tom: nový blok + větev v `messageItem()`.
-1. **Přílohy.** Telegram víc příloh v jedné zprávě nenese — album je skupina samostatných zpráv
-   se stejným `mediaAlbumId` (viz `docs/poznatky/konverzace-zobrazeni.md`, „Alba"). Po krocích:
-   1. ~~**Zobrazení přijatých alb**~~ — hotovo, mřížka v jedné bublině.
-   2. ~~**Posílání jedné fotky nebo souboru**~~ — hotovo (výběr, zmenšení fotky, průběh nahrávání).
-   3. ~~**Posílání více příloh jako album s popiskem**~~ — hotovo (`sendMessageAlbum`, přílohy
-      nad polem v M3 carouselu, popisek z textu pole).
-   4. ~~**Zrušení nahrávání**~~ — hotovo (křížek v průběhu, i u dlaždice alba).
-   5. ~~**Videa** ve výběru i v albu~~ — hotovo (bez překódování; přehrávání viz bod 2).
-   6. ~~**Skryté a časované fotky (spoilery a sebedestrukce)**~~ — hotovo (viz sekce E níže).
-2. **Přehrávání videa a hlasovek.** ~~Hlasovky~~ — hotovo (přehrávání v bublině, waveform
-   s posunem, poslechnuto, ~~rychlost 1×/1,5×/2×~~, ~~pokračování další neposlechnutou~~
-   i ~~audio focus a přerušení hovorem~~ a ~~sluchátko u ucha~~; `docs/poznatky/zvuk.md`, „Hlasovky"
-   a „Hlasovka u ucha"; sluchátko u ucha ověřeno na Pixelu 11 Pro Foldu). **Hlasovky jsou tím
-   hotové celé.** ~~Nahrávání~~ — hotovo, ~~podržením se zamčením~~ i ~~s náhledem před
-   odesláním~~ (`docs/poznatky/zvuk.md`, „Nahrávání"). ~~Náhled u kolečka~~ — hotovo. ~~Navázání v nahrávání po
-   poslechu náhledu~~ — hotovo u hlasovky i kolečka (kolečko na iOS jen přeložené).
-   ~~Video~~ — hotovo v prohlížeči (Media3 / AVPlayer). ~~GIFy~~ — hotovo (hrají v bublině ve
-   smyčce bez zvuku; `docs/poznatky/prohlizec-medii.md`, „GIFy"). ~~GIFy z klávesnice~~ — hotovo na Androidu (Gboard;
-   `docs/poznatky/prohlizec-medii.md`, „GIFy a samolepky z klávesnice"); ~~výběr GIFů v aplikaci~~ — hotovo
-   (uložené, populární, hledání přes `@gif`; `docs/poznatky/emoji-samolepky-reakce.md`, „Výběr GIFů"). ~~Vložení ze schránky~~ — hotovo
-   na Androidu i iOS (položka kontextové nabídky pole). Na iOS chybí GIFy ověřené na zařízení
-   (~~vložení bez dotazu „Povolit vložení?"~~ — hotovo, `UIPasteControl` nad polem). ~~Streamování~~ — hotovo na Androidu (`docs/poznatky/prohlizec-medii.md`,
-   „Video"); ~~iOS~~ — hotovo pro původní soubory (`AVAssetResourceLoaderDelegate`, tamtéž, „Streamování na
-   iOS"); ~~přepočítané kvality na iOS~~ — hotovo (HLS přes místní HTTP server, tamtéž, „HLS na iOS";
-   ověřené jen v simulátoru). ~~Rychlost a ztlumení~~ — hotovo
-   (`docs/poznatky/prohlizec-medii.md`, „Video"; přehrávání samo na emulátoru neověřené). ~~Obraz v obraze~~ — hotovo
-   (Android ověřený, iOS jen přeložený; akce v okénku neověřená). ~~Displej nezhasíná, pauza po
-   vytažení sluchátek, lišty schované s ovládáním, zámek proti dotykům, ruční otočení~~ — hotovo
-   (`docs/poznatky/prohlizec-medii.md`, „Video"; otočení na iOS chybí, chce delegáta aplikace).
-   ~~Pamatovaná pozice, proužek zhlédnutého, `startTimestamp`, dvojí ťuknutí ±10 s, podržení
-   pro 2×, náhledy snímků nad posuvníkem~~ — hotovo (tamtéž). ~~Volba kvality
-   (`alternativeVideos`)~~ — hotovo na Androidu (tamtéž, „Kvalita videa"; iOS jen přeložený).
-3. ~~**Přeposílání zpráv**~~ — hotovo (položka v nabídce, výběr chatu, album celé,
-   ~~víc cílů najednou~~ i ~~výběr víc zpráv~~). ~~Kopie bez odesílatele~~ (i bez popisků) — hotovo.
-4. ~~**Otevírání dokumentů**~~ — hotovo (stažení s průběhem, `ACTION_VIEW` / `UIDocumentInteractionController`).
-   ~~Zrušení stahování~~ — hotovo i v TDLib; ~~uložení~~ („Uložit jako…") i ~~audio~~ (hraje
-   v bublině) jsou hotové dřív.
-5. **Odlehčení vzhledu.** Hotové: ~~zaoblení na konci bloku bublin~~, ~~čas se stavem doručení
-   z bubliny ven~~, ~~výška fotek~~, ~~fotky a videa na plochu~~, ~~náhled odkazu na plochu~~
-   a ~~odkrývání časů tahem~~. Poučení v `docs/poznatky/konverzace-zobrazeni.md` („Tvar bubliny a seskupení", „Čas a stav
-   doručení", „Médium bez bubliny", „Rámeček fotky v bublině", „Náhled odkazu jako karta",
-   „Odkrývání časů tahem", „Reakce"), ~~reakce z bubliny ven~~ i ~~odznak přečtení na ťuknutí~~.
-   Sekce je tím hotová celá.
-6. Drobnosti ze sekcí níž (zásobník, nabídka, entity, média, emoji).
+~~Bloky seznamu~~, ~~přílohy a alba~~, ~~hlasovky a video~~, ~~přeposílání~~, ~~dokumenty~~
+a ~~odlehčení vzhledu~~ jsou hotové (nové druhy zpráv se staví na blocích,
+[architektura-konverzace.md](architektura-konverzace.md)). Zbývá:
 
-**Haptika se vede v [roadmap.md](roadmap.md#haptika)**, i když většina chybějících míst je
-právě tady (odeslání, reakce, výběr zpráv, nahrávání hlasovky, prahy tahů). Je to jeden slovník
-přes celou aplikaci a na dvou seznamech by se rozešel.
+1. **Video a GIFy na iOS**: GIFy ověřit na zařízení, kvalitu videa a HLS na zařízení (zatím
+   simulátor nebo jen přeložené), ruční otočení (chce `supportedInterfaceOrientationsFor`
+   v delegátu aplikace; `docs/poznatky/prohlizec-medii.md`, „Video").
+2. Drobnosti ze sekcí níž (zásobník, nabídka, entity, média, emoji).
+
+**Haptika se vede v [roadmap.md](roadmap.md#haptika)** — jeden slovník přes celou aplikaci,
+na dvou seznamech by se rozešel.
 
 ---
 
@@ -91,14 +39,11 @@ tvoří skupinu se staženým nárožím. Poučení v `docs/poznatky/konverzace-
 
 Co z toho zůstalo:
 
-- **Obrázek v náhledu odkazu je pořád v bublině.** Řeší ho bod 3, kde se navíc mění celý tvar
-  náhledu — sjednocovat to dřív by znamenalo dělat tu práci dvakrát.
-- **Fotka s citací si bublinu drží** a nejspíš to tak zůstane: citace bez pozadí se ztratí.
-  Kdyby se to mělo změnit, potřebuje citace vlastní kontejner nad snímkem, ne průhledné pozadí.
 - ~~**Přeposlaná zpráva se zatím nepozná.**~~ — hotovo: „Přeposláno od …" nad obsahem, i nad
-  holým snímkem, ťuknutí vede ke zdroji (`docs/poznatky/konverzace-zobrazeni.md`, „Přeposlaná zpráva"). Zbývá: přeposlání
-  z importu (`importInfo`), oznámení veřejné služby (`publicServiceAnnouncementType`) a značka
-  v náhledu seznamu chatů a v citaci.
+  holým snímkem, ťuknutí vede ke zdroji (`docs/poznatky/konverzace-zobrazeni.md`, „Přeposlaná zpráva"). Zbývá: oznámení
+  veřejné služby (`publicServiceAnnouncementType`), značka přeposlání v náhledu seznamu chatů
+  a v citaci a štítek „importováno" u zprávy z importu (jméno z exportu už bublina nese,
+  `docs/poznatky/sdileni.md`).
 
 ### 2. ~~Fotky mají respektovat výšku~~ — HOTOVO
 
@@ -115,7 +60,6 @@ Co z toho zůstalo:
 - **Album zůstává ve čtvercích.** Je to vědomé rozhodnutí (`docs/poznatky/konverzace-zobrazeni.md`, „Alba" — mřížka, ne
   mozaika podle poměrů stran), takže jeho změna je změna toho rozhodnutí, ne pokračování tohohle
   bodu. Řádek alba s jednou fotkou se ale ořezává pořád.
-- **Náhled odkazu se ořezává dál.** Řeší ho bod 3, který ten obrázek stejně přestěhuje na plochu.
 
 ### 3. ~~Náhled odkazu: obrázek na plochu~~ — HOTOVO
 
@@ -145,11 +89,6 @@ Tah doleva posune celou plochu a vpravo odkryje čas u každé zprávy; po pušt
 swipem kvůli tomu jede na vlastním detektoru, který rozhodne jednou za gesto: doprava spotřebuje,
 doleva pustí gesto seznamu. Čas je i v nabídce nad zprávou, prvním řádkem — čtečka obrazovky se
 tahem nikam nedostane. Poučení v `docs/poznatky/konverzace-pohyb.md`, „Odkrývání časů tahem".
-
-Co z toho zůstalo:
-
-- **Čas se neukazuje u samotného alba ani u sponzorované karty.** Album nese čas své nejnovější
-  zprávy jako každá jiná položka; reklama žádný nemá, takže jen jede s plochou.
 
 ### 5. ~~Reakce z bubliny ven~~ — HOTOVO
 
@@ -200,23 +139,22 @@ Dlouhý stisk otevře pruh rychlých reakcí nad bublinou a nabídku akcí pod n
 je pod závojem s dírou na vybrané zprávě. „+" v pruhu rozbalí mřížku se všemi nabídnutými emoji —
 **v témže popupu**, ne v bottom sheetu, aby vybraná zpráva zůstala vidět. Poučení je
 v `docs/poznatky/konverzace-akce.md`, sekce „Nabídka nad zprávou".
-Kód: `MessageMenu.kt`, `MessageMenu`/`PendingDelete` v `ConversationViewModel.kt`,
+Kód: `MessageMenu.kt`, `MessageMenu`/`PendingDelete` v `ConversationMenuState.kt`,
 `messageActions`/`deleteMessages` v repository, `core/ui/TextClipboard.kt`.
 
-V nabídce zatím: **Odpovědět, Upravit, Kopírovat, Připnout/Odepnout, Přeposlat, Informace,
-Smazat**, u samolepky oblíbené a u souboru Sdílet a Uložit jako…. Mrtvé položky se tam nedávají,
-takže zbytek přibude s tím, co bude umět:
+Co nabídka nabízí a jak je rozdělená, je v `docs/poznatky/konverzace-akce.md`, „Skupiny
+a „Další"". Mrtvé položky se tam nedávají. Zbývá:
 
-- ~~**Přeposlat**~~ — hotovo (výběr cílového chatu `ForwardRoute`, viz bod 3 nahoře).
+- ~~**Přeposlat**~~ — hotovo (výběr cílového chatu `ForwardRoute`).
 - ~~**Upravit popisek média**~~ — hotovo (`editMessageCaption`; popisek jde přidat, změnit
   i odebrat, viz `docs/poznatky/konverzace-psani.md`, „Úprava zprávy"). ~~Zprávu s ručním formátováním~~ — hotovo
-  (pole formátování i odkaz s popiskem nese); dál ne zprávu se zmínkou jménem nebo vlastním emoji.
+  (pole formátování i odkaz s popiskem nese); dál ne zprávu se zmínkou jménem nebo datem.
   Zbývá ověřit popisek ALBA (nabídka míří na zprávu s popiskem) a u hlasovky.
 - ~~**Vybrat víc zpráv**~~ — hotovo: „Vybrat" v nabídce přepne konverzaci do režimu výběru,
   vybrané jde zkopírovat, přeposlat i smazat naráz (`docs/poznatky/konverzace-akce.md`, „Výběr víc zpráv").
 - ~~**Informace / odkaz na zprávu**~~ — hotovo: sheet s časem odeslání a úpravy, časem přečtení,
   seznamem zhlédnutí a odkazem ke zkopírování. Poučení v `docs/poznatky/konverzace-akce.md`, „Informace o zprávě".
-  Zbývá jen `getMessageStatistics` u příspěvků v kanálech — jiná data a vlastní obrazovka.
+  ~~Statistika příspěvku~~ — hotovo (`docs/poznatky/profil-chatu.md`, „Statistiky").
 
 ~~**Rozostřený závoj** i pod dalšími plochami~~ — hotovo: pruh pod vstupním polem, pruh
 připnutých zpráv i plovoucí datum jsou mléčné sklo (`Glass.kt`, poučení v `docs/poznatky/konverzace-zobrazeni.md`, „Vzhled
@@ -229,8 +167,8 @@ konverzace"). Zbývá:
   hostitel, ne naše změna.
 - ~~**Respektovat systémové „omezit rozostření"**~~ — hotovo (`WindowManager.isCrossWindowBlurEnabled`,
   na iOS „Omezit průhlednost"; `CLAUDE.md`, „Omezené rozostření").
-- **Sklo i jinde**: hlavička konverzace a hlavička seznamu chatů jsou taky plochy, pod které
-  obsah zajíždí. Nejdřív ale ověřit cenu toho, co je hotové.
+- **Sklo i v hlavičce seznamu chatů** (hlavička konverzace ho má). Nejdřív ale změřit cenu
+  toho, co je hotové.
 
 ## C) Entity v textu (odkazy) — HOTOVO
 
@@ -282,9 +220,6 @@ Co zbývá:
   - ~~**Sdílet a Uložit jako… u souborů v konverzaci**~~ — hotovo (položky nabídky nad
     zprávou `ShareFile` a `SaveFileAs`). Ověřit na iOS, kde je jen Sdílet.
 - ~~**Odpověď z prohlížeče**~~ — hotovo (šipka vlevo v dolní liště, `ConversationReplyRequests`).
-- **Přiblížení dvojitým ťuknutím a štípnutím po přestavbě na karty** je ověřené jen
-  čtením kódu; `adb input` dvojité ťuknutí nestihne a štípnutí neumí — štípnutí ale jde
-  vstříknout přes `app_process` (`docs/nastroje/pinch`).
 - ~~**Samolepky `.webm`**~~ — na Androidu hrají i s průhledností (`WebmSticker`,
   `docs/poznatky/emoji-samolepky-reakce.md`). Zbývá: **iOS** (WebM tam neumí systém; VP9 přes
   VideoToolbox jen na novějších zařízeních, kontejner by četl náš `WebmDemuxer`) a **vlastní
@@ -301,17 +236,8 @@ Poučení v `docs/poznatky/prohlizec-medii.md`, „Spoilery a mizející média"
 
 Co zbývá:
 
-- **Odesílací strana je ověřená na emulátoru**, příjmová ne. Ověřeno: nabídka režimů
-  v soukromém chatu (a její nepřítomnost v Uložených zprávách i ve skupině), viditelné vypnutí
-  mizení u alba se snackbarem, odeslání obou režimů a `FLAG_SECURE` (příznak `SECURE`
-  v `dumpsys window`, ne jen černý snímek). Postup je v `docs/poznatky/prohlizec-medii.md`, „Jak to ověřit".
-- ~~**Příjem zatím nikdo neviděl**~~ — ověřeno se dvěma účty (časovač i jednorázové
-  zhlédnutí, `docs/poznatky/prohlizec-medii.md`, „Spoilery a mizející média"). Původně:
-  Do bota se mizející
-  médium poslat DÁ (chat s botem je soukromý chat a server ho přijme), ale bot ho neodešle —
-  Bot API mizení nezná, `sendPhoto` nemá `ttl_seconds`. U vlastní odeslané zprávy se odpočet
-  z principu nespustí, takže přes ni se příjem ověřit nedá. Hlavně jde o to, jestli jednorázové
-  zhlédnutí TDLib nevyprší hned po `openMessageContent`, ještě v otevřeném prohlížeči.
+- ~~**Odeslání i příjem**~~ — ověřené (emulátor a dva účty; `docs/poznatky/prohlizec-medii.md`,
+  „Spoilery a mizející média", „Jak to ověřit").
 - **Odpočet je jen v paměti a podle `messageId`.** Po restartu ho zachrání `selfDestructIn` od
   TDLib; spotřebované jednorázové médium ale ukáže vypršení až ve chvíli, kdy TDLib vymění obsah
   za `MessageExpiredPhoto`.
@@ -327,7 +253,7 @@ a scrollování" u duplicitního klíče po potvrzení odeslání).
 
 - ~~**Po přepnutí jazyka aplikace zůstanou servisní zprávy (a další „náš" text) ve starém
   jazyce.**~~ — opraveno: převedené zprávy nesou `UiText` a překládají se až v UI (`CLAUDE.md`,
-  „Jazyky"). Zbývá náhradní název souboru bez jména a štítky médií uvnitř článku.
+  „Jazyky"); náhradní název souboru a štítky médií v článku jsou vědomá výjimka (tamtéž).
 - ~~**Téma otevřené z notifikace nehlásí přečtení.**~~ — opraveno (`readRecheck`,
   `docs/poznatky/konverzace-pohyb.md`, „Hlášení přečtení a indexy"). Zbývá ověřit dlouhý chat
   se skokem daleko nahoru.
@@ -375,8 +301,8 @@ upravovat). Poučení v `docs/poznatky/konverzace-psani.md`, „Formátování p
 - ~~**Psaní s formátem bez výběru**~~ — hotovo: ikona „Aa" v poli otevře lištu, formát platí pro další psaní (`docs/poznatky/konverzace-psani.md`, „Formátování při psaní").
 - ~~**Sbalitelná citace** z lišty a **jazyk bloku kódu**~~ — hotovo (`docs/poznatky/konverzace-psani.md`, „Formátování při psaní").
 - **`Modifier.contentReceiver`** místo obchvatu přes `InterceptPlatformTextInput` u GIFů
-  z klávesnice by chtěl pole nad `TextFieldState`; formátování na to nepotřebovalo čekat
-  (vlastní rozsahy nad `TextFieldValue`), takže přechod zůstává samostatný úkol.
+  z klávesnice — pole už stojí na `TextFieldState` (`docs/poznatky/konverzace-psani.md`), takže
+  přechodu nic nebrání; zbývá ho udělat a ověřit s Gboardem.
 
 ---
 
@@ -387,27 +313,17 @@ kreslí s úryvkem (`docs/poznatky/konverzace-akce.md`, „Citace z nabídky"). 
 
 - **Označení v kopii vysoké zprávy** zmenšené a oříznuté v nabídce (`placeMenuMessage`) ověřené
   není — jde vybírat jen z viditelné části a úchyty na zmenšené vrstvě nikdo neviděl.
-- **Sheet „Vybrat text"** je teď skoro zbytečný (kopírovat úryvek jde přímo v nabídce). Zvážit,
-  jestli ho nevyhodit; zůstává pro zmenšené a oříznuté zprávy.
+- **Sheet „Vybrat text"** zůstal jen pod „Další" (pro dotyk a zmenšené nebo oříznuté zprávy;
+  kopírovat úryvek jde přímo v nabídce). Rozhodnout, jestli ho nechat, nebo vyhodit.
 - **iOS** — kód je společný, na simulátoru ověřené není (lišta výběru tam kreslí systém jinak).
 
 ---
 
-## Vzhled podle M3 Expressive (audit říjen 2026)
+## ~~Vzhled podle M3 Expressive (audit říjen 2026)~~ — HOTOVO
 
-Konverzační část auditu (celoaplikační body v [roadmap.md](roadmap.md), „Sklouzávání k M2").
-
-- ~~Pruh proti spamu a oznámení o chatu, přepínač Emoji / Samolepky / GIF, sheety v konverzaci,
-  Odeslat ankety jako split button, ztlumení kanálu jako přepínač, Hotovo nad médiem, předěl
-  nepřečtených, prázdná konverzace, typografie, výchozí animace~~ — hotovo (VladimirTintera/telegram#850,
-  dříve #829, #830, #847; `docs/poznatky/konverzace-zobrazeni.md`, „Pruhy a přepínače M3 Expressive").
-- **Zbývá:**
-  - ~~Plovoucí tlačítka~~ — hotovo: tvar při stisku a stín 3 dp jako ostatní plovoucí prvky
-    (`FloatingButtonSurface`, VladimirTintera/telegram#851).
-  - ~~Čipy kategorií pod hledáním samolepek~~ — hotovo: tónová přepínací tlačítka s tvarem (VladimirTintera/telegram#852).
-  - ~~`StickerSearchField` → `SearchPill`~~ — hotovo (`ControlledSearchPill`, VladimirTintera/telegram#853).
-- **Záměrně ponecháno:** neurčitý kruh v docku přehrávače (čeká na stažení a plynule přejde
-  v průběh, `CLAUDE.md`); stín 1 dp u čipů reakcí (bez něj čip mimo bublinu splývá s pozadím).
+Poučení v `docs/poznatky/konverzace-zobrazeni.md`, „Pruhy a přepínače M3 Expressive". Záměrně
+ponechán neurčitý kruh v docku přehrávače (čeká na stažení a plynule přejde v průběh) a stín
+1 dp u čipů reakcí (bez něj čip mimo bublinu splývá s pozadím).
 
 ## Tlačítka botů
 
@@ -453,117 +369,19 @@ sada skupiny jako záložka; správa sad v Nastavení (pořadí, archiv); sdíle
 - ~~**Servisní zprávy o členech jsou bez jmen**~~ — hotovo (`docs/poznatky/typy-zprav.md`,
   „Zprávy o členech mají jména").
 
-## Servisní zprávy a typy obsahu (audit říjen 2026)
+## ~~Servisní zprávy, obsah zpráv a nápady z průchodu (říjen–listopad 2026)~~ — HOTOVO
 
-Druhé kolo nad všemi 105 typy `MessageContent`: ne jestli typ má popis (má každý), ale jestli
-ho popisuje správně. Co říkalo nepravdu, je opravené (`docs/poznatky/typy-zprav.md`: kanál,
-odchod vlastníka, motiv, skupinový hovor; `docs/poznatky/notifikace.md`: připnutí v pushi).
-Zbývá to, co je pravda, ale bez podstatného údaje, který TDLib posílá:
-
-~~**Kdo to udělal.**~~ — hotovo: jméno aktéra mají zprávy o členech, úkoly, připnutí a nově
-změna názvu a fotky, snímek obrazovky, témata, boost, skóre ve hře, „X je teď na Telegramu"
-a připojení z komunity (`actorServiceText`; `docs/poznatky/typy-zprav.md`, „Typy zpráv").
-V notifikacích jméno nese řádek („Jana: Změnil(a) název…"), věta ho proto nemá. Seznam
-témat má věty se jmény jako seznam chatů (bez předpony „Jana:").
-
-**Údaje v servisní zprávě:**
-
-- ~~**Připnutí**: text připnuté zprávy a ťuknutím skok na ni~~ — hotovo, i se jménem
-  (`docs/poznatky/typy-zprav.md`, „Typy zpráv") a v notifikaci bez pushe („Připnuto: „…"",
-  `docs/poznatky/notifikace.md`).
-- ~~**Skóre ve hře**~~ (číslo a skok na hru), ~~**boost**~~ (počet) a ~~**platba**~~ (částka,
-  název faktury, opakovaná platba, vrácená platba) — hotovo.
-- ~~**Videochat**: délka u konce, čas u naplánovaného a jména pozvaných~~ — hotovo.
-- ~~**Upravené téma**: nový název a ikona~~ — hotovo (název, změněná / odebraná ikona; ikonu
-  samotnou věta nekreslí).
-- ~~**Možnost v anketě přidaná / smazaná**: její text a skok na anketu~~ — hotovo.
-- ~~**Soutěž skončila**: počet výherců a nerozdaných cen~~ — hotovo, i se skokem na soutěž.
-- ~~**Bot smí psát**: důvod~~ — hotovo.
-- ~~**Push**: „N přeposlaných zpráv", změna názvu, přidání členů, skóre a další servisní typy~~
-  — hotovo (věty bez podmětu, jméno nese řádek notifikace; `docs/poznatky/notifikace.md`).
-  Ověřené jen testy.
-
-**Obsah, který je jen řádkem textu:**
-
-- ~~**Sdílený chat a sdílení uživatelé**~~ — hotovo: oznámení se jmény („Sdílel(a) jsi s botem
-  „Výlet""), ťuknutí otevře chat nebo člověka (`docs/poznatky/typy-zprav.md`, „Typy zpráv").
-  Fotky sdílených se nekreslí — uživatelskému účtu je TDLib ve zprávě neposílá (jen botům).
-- ~~**Návrh profilové fotky**~~ — hotovo, i odeslání (`docs/poznatky/profil-chatu.md`, „Návrh profilové fotky").
-- ~~**Návrh data narození**~~ — hotovo (`docs/poznatky/nastaveni.md`, „Narozeniny").
-- ~~**Kostka se sázkou**~~ — hotovo: animace hodu jako u kostky a pod ní vklad a výhra v TON
-  (`docs/poznatky/emoji-samolepky-reakce.md`, „Kostka se sázkou"). Skutečnou sázkou neověřené.
-
-## Obsah zpráv v konverzaci (revize listopad 2026)
-
-Průchod bloky seznamu (`items/`): jak se kreslí jednotlivé druhy zpráv, co je bez bubliny, co
-karta a co se opakuje. Jen čtení kódu, na zařízení nic neověřené. Doporučené pořadí: kolečko,
-citace u holých médií, smazaná citace, náhledy `t.me`; úklid kódu jde kdykoli zvlášť.
-Velikost: S / M / L.
-
-**Viditelné nekonzistence a chyby**
-
-- ~~**Kolečko přeposlané nebo s citací ztratí přepis**~~ — hotovo: kolečko má vlastní blok
-  `VideoNoteMessageItem` a v bublině se kreslí s přepisem (`docs/poznatky/konverzace-zobrazeni.md`,
-  „Médium bez bubliny").
-- ~~**Citace u holých médií jako díl karty**~~ — hotovo pro fotku, video, album a mapu: citace je
-  horní díl karty nad značkou přeposlání (`QuotePart`). **Samolepka, kolečko a velká emoji
-  zůstávají s citací i přeposláním v bublině vědomě** — samostatná karta nad samolepkou je
-  zkoušený a zamítnutý „třetí tvar" (`docs/poznatky/konverzace-zobrazeni.md`, „Přeposlaná zpráva").
-- ~~**Odpověď na smazanou zprávu**~~ — hotovo: zástupná citace „Smazaná zpráva" a bez opakovaných
-  dotazů (`docs/poznatky/konverzace-zobrazeni.md`, „Médium bez bubliny").
-- ~~**Upravená fotka bez popisku**, **jméno nad kartou odkazu**, **akce u servisních oznámení**,
-  **asymetrický akcent na ploše** a **zaoblení karet pod zprávou**~~ — hotovo
-  (`docs/poznatky/konverzace-zobrazeni.md`, „Médium bez bubliny", „Předěly dne", „Kontrola faktů").
-
-**Co chybí**
-
-- ~~**Bohatší náhledy odkazů `t.me`**~~ — hotovo: profilovka v kruhu, značka „Zobrazit kanál" a další,
-  ukázka sady samolepek, a obrázek i u náhledu typu GIF, soubor a album
-  (`docs/poznatky/konverzace-zobrazeni.md`, „Náhled odkazu"; GIF, soubor a album na zařízení
-  neověřené — server je k vnějším odkazům neposlal).
-
-**Úklid kódu (uživatel nepozná)**
-
-- ~~**Spoiler a mizející médium jedním pomocníkem**, **jeden layout dílů stejné šířky**,
-  **společná kostra karty bubliny**, **vlastní blok pro dárek**, **`ServiceMessage` s jedním
-  `onAction`**, **rozdělení `MessageFrame`** a drobnosti~~ — hotovo (`MediaReveal`,
-  `SameWidthStack`, `BubbleCard`, `GiftNoticeItem`, `SenderAvatarSlot` / `BelowMessageCards` /
-  `SideMarks` / `MessageFooter`; `docs/poznatky/konverzace-zobrazeni.md`, „Bloky seznamu").
-- **Kolečko a samolepka jsou pořád dva bloky v `BareMessageItems.kt`** — v pořádku, jen poznámka:
-  `StickerMessageItem` už kolečko nenese (má `VideoNoteMessageItem`).
-- ~~**`ConversationItemScope` rozdělit**~~ — hotovo: skupiny `ItemPlayback`, `ItemInsights`,
-  `ItemMenuHost`, `ItemMotion`, `ItemChat`, bez výchozích implementací; mrtvý `contentTop()` pryč.
-- ~~**Poměr stran `width / height`**~~ — hotovo: jeden `aspectRatio(width, height, fallback)`
-  v `MediaFrame.kt` místo jedenácti kopií (fotka, GIF, samolepka, náhled odkazu, album, reklama,
-  produkt, placené médium, výběr GIFů, karta bota).
-
-## Nápady z průchodu aplikací (27. 10. 2026)
-
-Konverzační část průchodu, který je jinak v [roadmap.md](roadmap.md) („Nápady z průchodu
-aplikací"); každý bod ověřený v kódu a proti tomuhle seznamu a poznatkům. Velikost: S / M / L.
-
-- ~~**Uložit cizí GIF do Uložených GIFů**~~ — hotovo, „Uložit do GIFů" v nabídce nad zprávou
-  (`docs/poznatky/emoji-samolepky-reakce.md`, „Výběr GIFů").
-- ~~**Víc než 10 fotek naráz a „poslat jednotlivě"**~~ — hotovo: až 100 příloh, odejdou po
-  albech desíti, čip „Seskupit do alba" (`docs/poznatky/konverzace-psani.md`, „Víc než deset
-  příloh a „Poslat jednotlivě"").
-- ~~**Výsledky hledání v chatu jako seznam**~~ — hotovo: tlačítko na liště „N z M", sheet
-  s úryvky a datem (`docs/poznatky/konverzace-pohyb.md`, „Seznam výsledků").
-- ~~**Výběr víc zpráv tahem**~~ — hotovo: podržet a táhnout, přidává i ubírá, posun u okraje
-  (`docs/poznatky/konverzace-akce.md`, „Výběr tahem"). „Vybrat až sem" ne — tah to pokryje.
-- ~~**Odpovědět v jiném chatu**~~ — hotovo: Další → „Odpovědět jinde", výběr chatu, citace nad
-  polem i v konceptu (`docs/poznatky/konverzace-psani.md`, „Odpovědět jinde").
-- ~~**Velikost písma štípnutím v konverzaci**~~ — hotovo, i Ctrl + / − / 0
-  (`docs/poznatky/nastaveni.md`, „Velikost písma přímo v konverzaci").
-- ~~**Čtečka obrazovky: předěly dnů jako nadpisy a ohlášení nové zprávy**~~ — hotovo
-  (`docs/poznatky/konverzace-zobrazeni.md`, „Zpráva pro čtečku obrazovky"); se skutečným
-  TalkBackem neověřené.
+Audity popisů typů zpráv (říjen), průchod bloky seznamu (listopad) a konverzační část průchodu
+aplikací (27. 10.) jsou hotové (`docs/poznatky/typy-zprav.md`; `docs/poznatky/konverzace-zobrazeni.md`,
+„Bloky seznamu", „Médium bez bubliny"; jednotlivé body v historii tohoto souboru). Neověřené
+zůstává: servisní typy v pushi (jen testy), kostka se skutečnou sázkou a čtečka obrazovky se
+skutečným TalkBackem.
 
 ---
 
 ## Co TDLib umí a Plume zatím ne (audit září 2026)
 
-Prošlo se všech 105 podtypů `MessageContent` v `tdl-coroutines 15.0.0`, pole `Message`,
+Prošlo se všech 105 podtypů `MessageContent` v `tdl-coroutines 15.0.0` (dnes 18.0.0), pole `Message`,
 entity textu a klávesnice botů proti tomu, co čte `core/telegram`. **Každý typ má aspoň
 pravdivý popis** (`describe()` / `serviceText()`), nic tedy nekončí jako „neumíme zobrazit" —
 ale řada věcí je jen řádek textu, a pole níž se zahazují úplně. Seřazeno podle toho, jak
@@ -583,7 +401,7 @@ snadno na to uživatel narazí.
     ~~Přidání odpovědi s médiem~~ — hotovo (tatáž nabídka příloh jako ve formuláři). Ve skupině
     ověřené.
   - ~~**Tváře posledních hlasujících**~~ — hotovo (`recentVoterIds`, až tři přes sebe v zápatí).
-    Zbývá ověřit se skutečnými hlasy víc lidí (testovací účet hlasuje jen sám za sebe).
+    Ověřené se dvěma účty (`docs/poznatky/ankety.md`).
 - ~~**Video kolečka** (`MessageVideoNote`)~~ — hotovo: kulatě bez bubliny, samy potichu ve
   smyčce, zvuk s průběhem po ťuknutí, zhlédnutí (`docs/poznatky/prohlizec-medii.md`, „Video kolečka"). ~~**Nahrávání
   kolečka**~~ — hotovo (přepnutí ťuknutím, nahrávání podržením s tahem na zrušení a zámek;
@@ -635,11 +453,12 @@ snadno na to uživatel narazí.
   účasti (`docs/poznatky/typy-zprav.md`, „Soutěž"). Ověřené jen sondou.
 - ~~**Dárky**~~ — hotovo jako karta uprostřed konverzace (`docs/poznatky/typy-zprav.md`, „Dárek"): běžný,
   sběratelský s pozadím, Premium, dárkový kód s kopírováním, hvězdy a TON. Ověřené jen sondou.
-  Zbývá proměnit, vylepšit a předat dárek (hvězdy nemáme) a **pád wrapperu u dárku bez
-  `background`** (viz tamtéž).
+  Zbývá proměnit, vylepšit a předat dárek (hvězdy nemáme). ~~Pád wrapperu u dárku bez
+  `background`~~ opravil wrapper 17.0.0 (CLAUDE.md, „Odpovědi TDLib, které wrapper nerozebere").
 - ~~**Sdílený příběh** (`MessageStory`)~~ — hotovo jako snímek se značkou a kartou autora,
-  otevření v prohlížeči (`docs/poznatky/typy-zprav.md`, „Sdílený příběh"). Ověřené jen sondou. Zbývá živé
-  vysílání a vše kolem příběhů samotných (kroužky, odpovědi, reakce).
+  otevření v prohlížeči (`docs/poznatky/typy-zprav.md`, „Sdílený příběh"). Ověřené jen sondou. Příběhy samotné
+  (lem, odpovědi, reakce, sledování živých) jsou hotové (`docs/poznatky/pribehy.md`); zbývá živé
+  vysílání na desktopu a iOS.
 - ~~**Článek** (`MessageRichMessage`)~~ — hotovo jako text s formátováním (`docs/poznatky/typy-zprav.md`, „Článek"). ~~Média článku~~ — hotovo (fotka, video a GIF na svém místě, prohlížeč) a ~~useknutý článek~~ (`isFull`, „Číst celý článek"). ~~Koláž a prezentace jako mřížka~~ a ~~fotky a videa článku v záložce Média~~ — hotovo. ~~Zvuk, hlasovka a soubor k přehrání a otevření~~ — hotovo (skladba z článku hraje jako hlasovka, ne na pozadí). Zvuk a soubory článků v záložkách Soubory a Hudba nejsou, protože je tam TDLib nevrací (ověřeno). Zbývá: sbalitelné bloky a posílání článků (jen s Premium).
 
 **Údaje o zprávě, které TDLib posílá a my zahazujeme**
@@ -688,8 +507,9 @@ snadno na to uživatel narazí.
 
 - ~~**Vlastní emoji v textu zprávy**~~ a ~~**mimo text**~~ (reakce, emoji status u jména, náhled
   v seznamu chatů, citace, ikona tlačítka bota) — hotovo (`docs/poznatky/emoji-samolepky-reakce.md`, „Vlastní emoji v textu“
-  a „Vlastní emoji mimo text“). Zbývá **posílání** (jen s Premium, výběr vlastních emoji a reakcí
-  mimo nabídnuté). ~~Vlastní emoji ve výsledcích hledání zpráv~~ — hotovo (`snippetOf`). V notifikaci zůstává náhradní znak záměrně. **Skutečná data od člověka
+  a „Vlastní emoji mimo text“). ~~Posílání v textu~~ — hotovo (výběr sad, s Premium nebo
+  v Uložených zprávách; `docs/poznatky/emoji-samolepky-reakce.md`, „Vlastní emoji ve výběru
+  emoji"). Zbývá reakce vlastním emoji mimo nabídnuté (Premium). ~~Vlastní emoji ve výsledcích hledání zpráv~~ — hotovo (`snippetOf`). V notifikaci zůstává náhradní znak záměrně. **Skutečná data od člověka
   ověřená nejsou** — bot nic z toho poslat nesmí (viz docs/poznatky/emoji-samolepky-reakce.md).
 - ~~**Příkaz bota** (`BotCommand`)~~ — hotovo: ťuknutí příkaz pošle (`docs/poznatky/boti.md`, „Příkazy bota“).
 - ~~**Čas v médiu**~~ — hotovo: „1:23" pustí video, hlasovku, skladbu i kolečko od toho místa,
@@ -705,7 +525,7 @@ snadno na to uživatel narazí.
   psaní do tématu, „Zobrazit jako zprávy", cesty do tématu z notifikace, odkazu, hledání a zmínky, „píše…" jen z tématu (`docs/poznatky/typy-zprav.md`, „Témata ve skupinách"). ~~Zakládání,
   přejmenování, uzavření, připnutí, ztlumení a smazání tématu, skrytí obecného tématu, hledání
   témat podle názvu a zapnutí témat ve skupině~~ — hotovo (`docs/poznatky/typy-zprav.md`, „Správa témat"). Zbývá:
-  **ikona tématu vlastním emoji** (výběr emoji; jen s Premium), ~~podrobná upozornění tématu~~
+  **ikona tématu z libovolného vlastního emoji** (jen s Premium; výchozí ikony hotové), ~~podrobná upozornění tématu~~
   (hotovo, `docs/poznatky/typy-zprav.md`, „Správa témat"), ~~pořadí připnutých~~ (hotovo), **téma
   v notifikaci na iOS**, ~~psaní do tématu ověřit~~ a ~~dvoupanel na širokém displeji~~ (ověřeno,
   při tom opravené zaseknuté nepřečtené v tématu; `docs/poznatky/typy-zprav.md`, „Témata ve skupinách").

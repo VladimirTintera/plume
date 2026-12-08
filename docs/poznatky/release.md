@@ -365,6 +365,44 @@ zpátky na vlastní stroj proměnnou `*_RUNS_ON` — jen ne pro nic, co běží 
   daemony naráz a ten, kterému vteřinu předtím skončil build, nese v `currentDir` cestu toho,
   kdo `--stop` pouští.
 
+## Zveřejnění repa (listopad 2026)
+
+Veřejné repo `VladimirTintera/plume` vzniklo 2026-11-22 z přepsané historie soukromého
+`VladimirTintera/telegram` (ten zůstal jako archiv). Jedno veřejné repo i s `CLAUDE.md`
+a `docs/poznatky`, žádné soukromé dev repo se zrcadlem: zrcadlo se stejnou historií nejde
+zbavit souborů a cizí PR i změny z Weblate by se přenášely ručně. Souhlas MagicWare potřeba
+nebyl (převzaté jsou nápady a nastavení, které autorské právo nechrání, a pár malých obecných
+obcházek); podrobné zdůvodnění i postup přepisu jsou v historii `docs/roadmap.md`.
+
+- **Přepis historie** `git filter-repo` nad čerstvým klonem (`--invert-paths` na tři
+  konfigurace Firebase, `--replace-text` na telefonní čísla a id testovacího účtu, `--mailmap`
+  na noreply). Pravidla přepisu v repu nejsou (obsahují ta čísla), leží u vývojáře
+  (`~/Develop/plume-prepis-pravidla`). Před i po přepisu gitleaks nad celou historií
+  (`gitleaks git --log-opts=--all`) a vlastní sken všech verzí všech souborů; zbyly jen dva
+  falešné poplachy `generic-api-key` v `AuthScreen.kt`. Do nového repa šel jen `main` a tagy
+  vydání (skládání poznámek k vydání je potřebuje). Konfigurace Firebase je od té doby jen
+  ze secretu `GOOGLE_SERVICES_JSON` (`notifikace.md`, „Konfigurace Firebase").
+- **Repo se zakládalo DVAKRÁT.** Dva commity v prvním PR vznikly v klonu bez vlastního
+  `user.email`, takže dostaly globální osobní adresu — zrovna tu, kterou přepis odstranil.
+  `main` šel opravit force pushem, ale GitHub drží `refs/pull/1/head` s původními commity
+  a smazat ho nejde. Repo se smazalo a založilo znovu. Proto **každý klon má `user.email` na
+  GitHub noreply** (CLAUDE.md, „Pracovní postup").
+- **Push víc než tří tagů naráz nespustí žádný workflow** — GitHub pro ně události nevytváří.
+  201 tagů vydání tak šlo jedním pushem bez rizika, že se rozjedou releasy; push jednotlivého
+  tagu `android-*` / `desktop-*` release spustí.
+- **První PR minuty po pushi čerstvého repa workflow nespustil**, přestože Actions byly zapnuté
+  a událost v repu byla. GitHub workflowy nově nahraného repa zřejmě zpracovává se zpožděním
+  a událost, která přijde dřív, propadne. Pomohlo PR zavřít a znovu otevřít.
+- **Čísla PR začínají v `plume` znovu od 1.** Starší odkazy (#650…) v poznatcích a commitech
+  míří do archivu `VladimirTintera/telegram` a nechávají se tak; nové se píšou celé
+  (`VladimirTintera/telegram#650`).
+- **Nastavení repa**: `main` jen přes PR s povinnou kontrolou `check` od aplikace
+  `github-actions` (id 15368, ať ji nejde podvrhnout stavem z jiné aplikace), bez povinného
+  schválení (vlastník by svůj PR schválit nemohl), bez force pushe a mazání; workflowy
+  externích přispěvatelů schvaluje vlastník u každého PR; secret scanning s push protection,
+  soukromé hlášení zranitelností (`SECURITY.md`); automatické bezpečnostní PR Dependabotu
+  vypnuté, protože by neuměly poznámku k vydání.
+
 ## Kontrola PR
 
 Workflow **Build** (`.github/workflows/build.yml`) běží na každém PR do `main` a na pushi do

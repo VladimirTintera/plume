@@ -984,8 +984,9 @@ i její SHA-256 v API — podpis klíčem, který v repu neleží, ne.
 - **Přechod**: verze bez téhle kontroly (do desktop-1.2.12 včetně) podpis nečtou a aktualizují se
   postaru; první verze s kontrolou ho chce u všech dalších vydání.
 - **Ověřeno**: skript lokálně (podpis s ostrým klíčem, odmítnutí cizího a chybějícího klíče,
-  `openssl` 3 i 4), testy na JVM. **Neověřeno**: běh v CI a aktualizace naživo — poprvé při
-  příštím vydání desktopu (dvě po sobě: až druhé ověří podpis).
+  `openssl` 3 i 4), testy na JVM. V CI podepisuje od desktop-1.2.13 (vydání mají přílohy
+  `.msi.sig` a `.dmg.sig`). **Neověřeno**: odmítnutí nepodepsaného nebo cizího balíčku
+  v běžící aplikaci naživo.
 
 ## Cesty k souborům na Windows
 

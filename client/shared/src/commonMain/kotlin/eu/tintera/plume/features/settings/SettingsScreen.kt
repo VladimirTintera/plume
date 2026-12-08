@@ -109,7 +109,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Seznam Nastavení — v list-detail rozvržení levý panel. Odshora: karta účtu (úprava profilu),
- * sekce, jazyk, pomoc a odhlášení. Rozvrh a proč je takový: `docs/roadmap.md`, „Přeskupení sekcí".
+ * sekce, jazyk, pomoc a odhlášení. Rozvrh a proč je takový: `docs/poznatky/nastaveni.md`, „Seznam od přeskupení".
  *
  * - **Karta účtu je tady, ne v sekci.** Kdo jsem a jak to změnit je první věc, kterou kdo
  *   v Nastavení hledá; dřív se našla až po otevření sběrné sekce Obecné.

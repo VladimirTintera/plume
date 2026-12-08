@@ -31,8 +31,8 @@ Teď je prázdné.
   součásti dočasně „s instalací"** (+13,7 MB ke stažení na arm64): před produkcí vrátit
   v manifestech obou součástí `<dist:on-demand />` a teprve pak ověřit doinstalaci z Play.
 - ~~**Podpis aktualizací desktopu**~~ — hotovo: Ed25519 ze secretu v environmentu `release`,
-  self-update nabídne jen podepsané (`docs/poznatky/desktop.md`, „Podpis aktualizací"). Ověří
-  se až dvěma vydáními po sobě. **Podpis pro systém zbývá** (Authenticode pro SmartScreen,
+  self-update nabídne jen podepsané, podpisy `.sig` u vydání od desktop-1.2.13
+  (`docs/poznatky/desktop.md`, „Podpis aktualizací"). **Podpis pro systém zbývá** (Authenticode pro SmartScreen,
   Developer ID a notarizace pro Gatekeeper a trvalé povolení kamery na macOS) — chce placené
   certifikáty, rozhodnout spolu s Apple účtem pro iOS.
 - **Seznam chatů na snímcích obrazovky chybí.** Na účtu jsou skutečné osoby; snímek seznamu
@@ -45,7 +45,7 @@ Teď je prázdné.
   zaškrtnuté úlohy i popis a odkaz na video**, které funkci ukazuje: záznam obrazovky,
   na YouTube jako neveřejné video. Bez deklarace Play vydání s těmi oprávněními nepustí.
   Jedno video z videohovoru stačí na všechny čtyři typy hovoru, pokud je v něm kamera,
-  sdílení obrazovky a odchod z aplikace. Kdo co v kódu spouští: `CallService`,
+  sdílení obrazovky a odchod z aplikace. Kdo co v kódu spouští: `CallService`, `VideoChatService`,
   `MusicPlaybackService`, `LiveLocationService`, `ModelDownloadWorker` a `UploadKeepAliveWorker`, typy jsou
   v `AndroidManifest.xml` vstupního bodu. Popisy níž jsou návrhy, anglicky, protože je čte
   recenzent Googlu. Názvy úloh kromě kamery jsou odhad: zaškrtnout tu, která odpovídá
@@ -118,180 +118,22 @@ Teď je prázdné.
 
 ## Zveřejnění zdrojáků
 
-Rozhodnuto: **jedno veřejné repo i s `CLAUDE.md` a `docs/poznatky`**, žádné soukromé dev repo
-se zrcadlem. Zrcadlo se stejnou historií nejde zbavit souborů (vyřazení přepíše commity) a se
-snímky by se cizí PR i změny z Weblate musely přenášet ručně. Poznatky jsou vývojářská
-dokumentace, ne tajemství. Osobní paměť agenta (`~/.claude/…/memory`) v repu není a nebude.
+~~**Veřejné repo `VladimirTintera/plume`**~~ — hotovo 2026-11-22: přepsaná historie (gitleaks,
+vlastní sken, Firebase ven, autor na noreply), nové repo s tagy vydání, secrets, ochrana `main`,
+attestace buildu, první release na hostovaných runnerech, staré repo `telegram` archivované
+(`docs/poznatky/release.md`, „Zveřejnění repa", „Runnery", „Původ buildu"). Zbývá:
 
-Proč: **důvěra** (kdokoli si ověří, že v aplikaci nic schovaného není) a **runnery zdarma**
-(standardní hostované runnery jsou ve veřejném repu bez limitu minut, i macOS a Windows).
-
-**Ověřeno sken 2026-11-22** (2 976 commitů, všechny větve): `telegramApiHash` ani
-`telegramApiId` v historii nikdy nebyly (`git log --all -S` se skutečnými hodnotami), stejně
-jako podpisový klíč a `local.properties`; žádný soubor nad 2 MB; submodul ai-engine je veřejný
-(Apache 2.0); licence MIT a cizí licence (TDLib, fonty, Material Symbols, ntgcalls LGPL) už
-jsou v README. Gitleaks se nad historií ještě nepouštěl.
-
-Postup, až nastane čas (ideálně bez rozpracovaných větví — všechny dostanou nová SHA):
-
-### 0. Příprava ve stávajícím repu
-
-- ~~**Souhlas MagicWare**~~ — rozhodnuto, není potřeba. Z mlogu jsou převzaté hlavně nápady
-  a nastavení (hodnoty pružin v `Motion.kt`, ověřená kombinace verzí Compose, rozdělení na
-  knihovnu a tenké vstupní body), které autorské právo nechrání. Konkrétní kód jsou jen
-  malé obecné obcházky (`RootOverlay.kt`, iOS `CrashlyticsBridge.kt`, dva kroky
-  v `desktop-release.yml`) a mlog vznikl jako autorův večerní projekt. E-mail `@magicware.cz`
-  u commitů na vlastnictví nic nemění (zaměstnanecké dílo vzniká z pracovního úkolu, ne podle
-  `git config`); přepis ho stejně sjednotí na noreply.
-- ~~**Odkazy na mlog a Profilog**~~ — hotovo: z komentářů v kódu, workflowů, `CLAUDE.md`
-  i poznatků zmizely („převzato z mlogu", KMPMlog#992, runnery kmpmlog a telemetry).
-  Ve staré historii zůstávají; tajemství to není, takže je přepis nechá být.
-- ~~**Žádný self-hosted runner na `pull_request`**~~ — hotovo: `release-notes-check.yml` běží
-  natvrdo na `ubuntu-latest`, bez repo proměnné (`release.md`, „Runnery").
-  Workflow nesmí používat `pull_request_target` (secrets pro cizí PR); dnes ho nepoužívá žádný.
-- ~~**Komentáře o vnitřní infrastruktuře**~~ — hotovo: jméno stroje HQDEV50 nahradil
-  „vývojářský Windows" a jméno runneru `<stroj>-plume`.
-- ~~**`SECURITY.md` a `CONTRIBUTING.md`**~~ — hotovo, anglicky (čtou je cizí přispěvatelé).
-  Odkaz na soukromé hlášení v `SECURITY.md` začne fungovat, až se ve fázi 2 zapne.
-- ~~**README**~~ — hotovo: přepsané anglicky podle stavu v `CLAUDE.md` (proč je kód veřejný,
-  co aplikace umí, platformy, s kým aplikace mluví kromě Telegramu, build, podmínky API,
-  licence). Postup vydání do Play a velikosti aplikace se přesunuly do `release.md`.
-- **Název repa `plume`**, ne `telegram`: podle ToS nesmí název působit jako oficiální klient.
-  Nastaví se při zakládání nového repa (fáze 2).
-
-### 1. Přepis historie (`git filter-repo` nad kopií)
-
-**Zkušební přepis hotový 2026-11-22** nad klonem `main` (`~/Develop/plume-prepis`, pravidla
-v `~/Develop/plume-prepis-pravidla` na Macu vývojáře — v repu nejsou, obsahují ta čísla).
-**Před založením nového repa se ZOPAKUJE nad čerstvým klonem**: `main` mezitím ujede (i tímhle
-zápisem) a přepsaná kopie by ho neměla. Postup je mechanický:
-
-```bash
-git clone --no-local https://github.com/VladimirTintera/telegram.git plume-prepis && cd plume-prepis
-git filter-repo --invert-paths --paths-from-file ../plume-prepis-pravidla/odstranit-cesty.txt \
-  --replace-text ../plume-prepis-pravidla/nahradit-text.txt --mailmap ../plume-prepis-pravidla/mailmap
-```
-
-Do nového repa jde jen `main` a 201 tagů vydání (tagy potřebuje skládání poznámek k vydání,
-`git log PREV..TAG`). Větve `docs/citace-casti-zpravy` (celá sloučená) a `docs/pruzkum-hovoru`
-(jeden nesloučený commit) zůstávají jen v archivu; v čerstvém klonu je před přepisem smazat
-(`git update-ref -d refs/remotes/origin/docs/…`). Nové repo je ze starého GitHubu oddělené,
-`refs/pull/N/head` do něj nejdou, proto se nedělá force-push do stávajícího. To zůstane
-soukromé jako archiv.
-
-- **Gitleaks nad celou historií** (8.30.1, `gitleaks git --log-opts=--all`): dva klíče Firebase
-  (`gcp-api-key` v obou `google-services.json`) a dva falešné poplachy `generic-api-key`
-  v `AuthScreen.kt` (`AuthStage.WaitCode -> Res.drawable…`). Hesla, tokeny ani klíče Telegramu
-  nenašel. Plist pro iOS gitleaks nehlásí, jde pryč i tak.
-- **Vlastní sken všech verzí všech souborů** (telefonní čísla, e-maily, cesty `/Users/…`,
-  sériová čísla zařízení, id účtu): čísla vývojáře a testovacího účtu a id testovacího účtu
-  (Uložené zprávy, v `WatchTranscriptionTest` a `TelegramPushTest`). E-maily ani cesty v obsahu
-  souborů nejsou. Ostatní čísla v testech jsou smyšlená (+420 602 123 456, 777 123 456…).
-  Adresa „Vinohradská 1511/230" v testech hledání adres zůstává (rozhodnuto).
-- **Přepis**:
-  - `--invert-paths` na **všechny tři** konfigurace Firebase: `client/androidApp/google-services.json`,
-    `client/wearApp/google-services.json` a `iosApp/iosApp/GoogleService-Info.plist`. Build bez
-    nich funguje (Gradle plugin se aplikuje jen se souborem, iOS `FirebaseCrashlyticsBridge`
-    bez plistu Firebase nespustí). Tajemství to není — klíč je v každém APK, chrání ho omezení
-    na balíček a SHA-1 v Google Cloud konzoli —, jen do veřejného repa nepatří. Od fáze 2
-    nejsou ani v `main` (`.gitignore`) a release workflow píše `google-services.json` ze secretu
-    `GOOGLE_SERVICES_JSON`; bez něj release zastaví (`notifikace.md`, „Konfigurace Firebase").
-  - `--replace-text`: obě telefonní čísla (s mezerami i bez) na smyšlená 601 234 567
-    a 601 987 654, id testovacího účtu na 444555666. Náhrady v historii předtím nebyly, takže
-    se s ničím nesrazí, a v testech se mění všude stejně.
-  - `--mailmap`: všechny commity pod `Vladimír Tintěra <…+VladimirTintera@users.noreply.github.com>`
-    (dřív i gmail a `@magicware.cz`); commity Clauda a merge od GitHubu zůstávají.
-- **Ověřeno**: gitleaks po přepisu hlásí jen dva falešné poplachy, vlastní sken nic, Firebase
-  v historii není ani jednou. Rozdíl přepsaného a původního `main` jsou přesně tři odstraněné
-  soubory a náhrady v sedmi souborech. `main` má 2 984 commitů místo 2 985 (commit, který
-  jen přidal `google-services.json`, zbyl prázdný a zmizel), `.git` 37 MB.
-  `assembleDebug` a testy `:client:shared` a `:client:core` na JVM v přepsané kopii prošly
-  (2 910 testů, žádné selhání; build bez Firebase ohlásí chybějící `google-services.json`
-  u telefonu i hodinek a pokračuje). iOS a desktop se v kopii nestavěly.
-
-### 2. Nové repo, nejdřív soukromé
-
-- ~~**Konfigurace Firebase ze secretu**~~ — hotovo: všechny tři soubory jsou z gitu venku
-  (`.gitignore`) a `android-release.yml` píše `google-services.json` do telefonu i hodinek ze
-  secretu `GOOGLE_SERVICES_JSON`, bez něj release zastaví. **Secret musí být nastavený už ve
-  STÁVAJÍCÍM repu**, dokud se z něj vydává. Kopie souborů je u pravidel přepisu
-  (`~/Develop/plume-prepis-pravidla/firebase`).
-- ~~**Push přepsané historie**~~ — hotovo 2026-11-22: repo
-  [VladimirTintera/plume](https://github.com/VladimirTintera/plume) má přepsaný `main`
-  (2 988 commitů, stav po sloučení #1232 ve starém repu) a 201 tagů vydání. Přepis zopakovaný
-  nad čerstvým klonem a ověřený stejně jako zkušební (gitleaks jen dva falešné poplachy,
-  vlastní sken čistý, Firebase v historii ani jednou, rozdíl proti originálu jen náhrady
-  v šesti souborech). Build se znovu nespouštěl: kód je tentýž jako ve zkušebním přepisu,
-  přibyla jen dokumentace, `.gitignore` a krok workflow.
-  - **Push tagů nespustil žádný release**: tagy šly jedním pushem a GitHub při víc než třech
-    tazích naráz události nevytváří. Push jednotlivého tagu `android-*` / `desktop-*` by release
-    spustil (a v repu bez secretů a runnerů by visel nebo spadl).
-  - **První PR minuty po pushi workflow nespustil**: Actions zapnuté, workflowy registrované
-    a aktivní, `PullRequestEvent` v událostech repa, a přesto žádný běh ani check suite. GitHub
-    workflowy čerstvě nahraného repa zřejmě zpracovává se zpožděním a událost, která přišla
-    dřív, propadne. Pomohlo PR zavřít a znovu otevřít (`gh pr close` / `reopen`); kontrola
-    poznámek pak proběhla na hostovaném runneru. Fakturace to nebyla: ve starém soukromém repu
-    hostované kontroly týž den běžely.
-  - **Repo se zakládalo DVAKRÁT.** Dva commity v prvním PR vznikly v klonu bez vlastního
-    `user.email`, takže dostaly globální gmail vývojáře — zrovna adresu, kterou přepis
-    odstranil. `main` šel opravit mailmapem a force pushem, ale GitHub drží `refs/pull/1/head`
-    s původními commity a smazat ho nejde. Repo se proto smazalo a založilo znovu prázdné
-    a dostalo opravený `main` a tagy. **Každý klon `plume` má mít `user.email` na GitHub
-    noreply** (`git config user.email 69807370+VladimirTintera@users.noreply.github.com`; hlavní
-    strom ho má, worktree ho sdílejí).
-- **Vývoj se přesouvá do `plume`, staré repo `telegram` se zmrazí.** Historie spolu nesouvisí,
-  takže každý commit sloučený do starého repa by se musel přenášet ručně. Na každém stroji
-  `git remote set-url origin https://github.com/VladimirTintera/plume.git`, `git fetch`
-  a `main` přenastavit na `origin/main`; rozpracované větve ze starého repa přenést
-  `cherry-pick`em. `core.hooksPath` (absolutní) zůstává.
-- **Čísla PR začínají v `plume` znovu od 1.** Odkazy „#650" v poznatcích a commitech míří do
-  starého repa (viz otevřená rozhodnutí).
-- ~~**Secrets a proměnné**~~ — hotovo: všech osm secrets, které workflowy čtou (Telegram API
-  a podpis z `local.properties`, keystore `plume-release.jks`, `GOOGLE_SERVICES_JSON` ze zálohy,
-  klíč service accountu `play-publishing` z projektu `mobile-ci`), a proměnné `WEAR_RELEASE=true`
-  a `*_RUNS_ON` na hostované runnery (`ubuntu-latest`, `macos-latest`, `windows-latest`).
-- **První release z `plume`** je zároveň první zkouška hostovaných runnerů pro release a kroku
-  *Write Firebase config*. **macOS runner má 7 GB RAM** — release link iOS s LTO nad celou
-  TDLib na tom může narazit; Android a desktop vystačí. GitHub Releases jsou v `plume` prázdné,
-  dokud nevyjde první desktop; staré DMG a MSI zůstávají ve starém repu.
-- ~~**Nastavení repa**~~ — hotovo po zveřejnění:
-  - ochrana `main`: jen přes PR (bez povinného schválení — vlastník by svůj PR schválit
-    nemohl), povinná kontrola `check` od aplikace `github-actions` (id 15368, ať ji nejde
-    podvrhnout stavem z jiné aplikace), bez force pushe a mazání; správce ji obejít může;
-  - workflowy u PR schvaluje vlastník u všech externích přispěvatelů, ne jen u prvního PR;
-  - secret scanning s push protection (u veřejného repa zapnuté samo), upozornění Dependabotu,
-    soukromé hlášení zranitelností (`SECURITY.md`);
-  - **automatické bezpečnostní PR Dependabotu vypnuté**: neuměly by poznámku k vydání a check
-    by je zamítl.
-- ~~**Ověřitelnost buildu**~~ — hotovo: release jen z hostovaných runnerů a k MSI, DMG
-  i AAB attestace `actions/attest-build-provenance` (`release.md`, „Původ buildu"). APK
-  z Play se tím ověřit nedá (Play ho skládá a přepodepisuje); ověřitelný Android build chce
-  vlastní APK mimo Play, reprodukovatelný build nebo F-Droid — to až později, chce vydání bez
-  Firebase a Crashlytics.
-
-### 3. Zveřejnění
-
-- ~~**Přepnout na public**~~ — hotovo 2026-11-22. Release workflowy jedou repo proměnnými na
-  hostovaných runnerech (`release.md`, „Runnery").
-- ~~**První release z `plume`**~~ — hotovo 2026-11-22: Android 0.4.0 (171) i s hodinkami do
-  Play a desktop 1.1.1 (MSI a DMG) na GitHub Releases, vše na hostovaných runnerech. Desktop 1.1.0
-  spadl na NDK bez licence na `macos-latest` (oprava v `release.md`, „Runnery").
-- ~~**Úklid po přechodu**~~ — hotovo: self-hosted runnery `plume-mac` a `…-plume` (Windows)
-  odregistrované z GitHubu, repo `telegram` archivované (popis odkazuje na `plume`), výchozí
-  `runs-on` ve workflowech hostovaný a oddíl o runnerech v `release.md` přepsaný. **Služby
-  runnerů na obou strojích je potřeba odinstalovat ručně** (Mac `./svc.sh uninstall`
-  v adresáři runneru, Windows služba `actions.runner.VladimirTintera-telegram.…`).
-- Weblate (sekce níž) a odkaz na zdrojáky do záznamu v Play.
-
-### Otevřená rozhodnutí
-
-- **Odkazy na čísla PR** v commitech a poznatcích (#650, #80–#87…) budou v novém repu mířit
-  na jiné PR. Přepsat (třeba „PR 650 (archiv)"), nebo nechat jako historické.
-- ~~**Název „MGram"**~~ — přejmenované na my.telegram.org.
+- **Odinstalovat službu starého runneru na Macu** (`./svc.sh uninstall` v adresáři runneru);
+  na vývojářském Windows už žádná není.
+- **Odkaz na zdrojáky do záznamu v Play** (`play/listing/*/full_description.txt` ho nemá)
+  a Weblate (sekce níž).
+- **Ověřitelný Android build mimo Play** (vlastní APK, reprodukovatelný build nebo F-Droid):
+  APK z Play se ověřit nedá, Play ho skládá a přepodepisuje. Až s vydáním bez Firebase
+  a Crashlytics.
 
 ## Komunitní překlad
 
-Až bude repo veřejné. Volba: **Hosted Weblate, plán Libre** (zdarma pro veřejné projekty
+Repo je veřejné, Weblate zatím založený není (`CONTRIBUTING.md` ho slibuje). Volba: **Hosted Weblate, plán Libre** (zdarma pro veřejné projekty
 s licencí schválenou OSI — MIT stačí; limit 160k řetězců, při ~2 200 klíčích tedy desítky
 jazyků). Vlastní backend ani GitHub Pages potřeba nejsou. Záloha: Crowdin for Open Source.
 
@@ -362,10 +204,11 @@ Android je napřed; tohle je, čím se to dorovnává.
 
 ## Desktop
 
-Běží na macOS (ověřeno: přihlášení QR kódem, seznam chatů, konverzace, odeslání zprávy).
-Poznatky v `docs/poznatky/desktop.md`. Co chybí, zhruba podle důležitosti:
+Běží na macOS a Windows 11 (MSI z GitHub Release). Poznatky v `docs/poznatky/desktop.md`.
+Co chybí, zhruba podle důležitosti:
 
-- **Ověřit Windows a Linux.** Přeložené a zabalitelné, ale nespuštěné. Linux chce glibc 2.34+.
+- **Ověřit Linux.** Přeložený a zabalitelný (`packageDeb`), ale nespuštěný; chce glibc 2.34+.
+  Na Windows zbývají jednotlivosti u položek níž (hovory, streamování videa, aktualizace přes MSI).
 - **Hlášení pádů se samo neodesílá.** Záznamy jsou v souborech (O aplikaci → Záznamy aplikace,
   `docs/poznatky/desktop.md`, „Záznamy o pádech"), uživatel je posílá ručně. Automatické
   odesílání by chtělo službu s JVM SDK (Sentry) a souhlas uživatele; zatím nerozhodnuté.
@@ -424,8 +267,9 @@ Poznatky v `docs/poznatky/desktop.md`. Co chybí, zhruba podle důležitosti:
   „Aktualizace z GitHub Release"); zbývá ověřit MSI přes PowerShell na Windows.
 - ~~**Jazyk aplikace jen pro aplikaci**~~ — hotovo (`DesktopAppLanguage`; `docs/poznatky/desktop.md`,
   „Jazyk aplikace").
-- **Úprava fotky, profilové video, mini aplikace (WebView), poloha, QR čtečka, kalendář,
-  kontakty** — vše `actual`, které dnes říká „neumí".
+- **Profilové video, mini aplikace (WebView), poloha zařízení, QR čtečka, kalendář,
+  kontakty** — `actual`, která dnes říkají „neumí" (úprava fotky už jde,
+  `docs/poznatky/desktop.md`, „Úprava fotky").
   Mini aplikace dnes jen řeknou, že na desktopu nejdou (`webAppWebViewAvailable`).
   Nejschůdnější cesta podle rešerše (11/2026, neověřená): JCEF z runtime `jbrsdk_jcef` (JBR už
   kvůli titulku máme; +~145 MB DMG, +~180 MB MSI), přímo API `org.cef`, jeden `CefRequestContext`
@@ -443,145 +287,29 @@ Plán a výchozí stav v `docs/navrh-sdilene-ui.md`, poučení v `docs/poznatky/
 Komponenty se stejným účelem měly na telefonu, TV, hodinkách, dlaždici a widgetu vlastní kopie
 s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
 
-- [x] **Fáze 1: moduly a avatar** (28. 11. 2026) — `ui-tokens`, `ui-model`, `ui-components`,
-  `ChatAvatar` a `avatarShape` všude, hodinky s tvary podle druhu, widget a dlaždice s iniciálami
-  a tvarem v bitmapě.
-- [x] **Fáze 2: téma** (28. 11. 2026) — `ThemeColor`, seedy a styl palety v `ui-tokens`
-  (`plumeDynamicScheme`), telefon, `TvColors` a `WearColors` z nich.
-- [x] **Fáze 3: pravidla do `ui-model`** (28. 11. 2026) — doručení, `formatDuration`, bloky
-  zpráv, zpráva jedním řádkem se zamaskovaným spoilerem, přepnutí reakce, `chatTitle`.
-- [x] **Fáze 4: kreslené komponenty** (28. 11. 2026) — lem příběhů, vlnovka, ikona stavu doručení.
-- [x] **Fáze 4b** (28. 11. 2026) — `RollingNumber` a pružiny pro všechny platformy, strop odznaku
-  jako parametr, alba, odkazy Telegramu a texty ankety.
-- [x] **Fáze 5: text s entitami** (28. 11. 2026) — `buildMessageText` pro všechny platformy.
-- [x] **Fáze 6: metadata zprávy** (28. 11. 2026) — pravidlo odznaku přečtení (`readBadgeItems`
-  v `ui-model`, generické nad položkou platformy), štítek času s „upraveno" (`messageTimeLabel`)
-  a čip reakce bez material3 (`ReactionChip`, rozměry jako parametr) v `ui-components`.
-  Rozložení zůstává po platformě; televize s nimi kreslí metadata mimo bublinu (Android TV, bod 15).
-- [x] **Fáze 7: skladba zprávy napříč platformami** (28. 11. 2026) (plán v `docs/navrh-sdilene-ui.md`) —
-  7a skladba konverzace (předěly, bloky, odznak přečtení; hotovo, `conversationPlacements`), 7b druh a díly zprávy (hotovo, `messageKind`), 7c metadata
-  jako jeden objekt a hodinky s metadaty mimo bublinu (hotovo, `messageMeta`).
-- [x] **Fáze 8: anatomie karty zprávy** (28. 11. 2026) (plán v `docs/navrh-sdilene-ui.md`) — díly karty a značka
-  původu sdílené, `SameWidthStack` v `ui-components`, hodinky s hlavičkou karty a médiem od
-  kraje ke kraji.
-- [x] **Fáze 9: každá zpráva se nějak ukáže** (28. 11. 2026) (plán v `docs/navrh-sdilene-ui.md`) — řádek
-  „… · ukáže jen telefon" pro přílohy, které televize a hodinky nenakreslí, i u zprávy s popiskem.
-- [x] **Jméno odesílatele a bloky na televizi** (28. 11. 2026) — sdílené `showsSenderName`,
-  stažené rohy bublin v bloku a soustředný prstenec fokusu.
-- [x] **Alba na hodinkách** (28. 11. 2026) — jedna karta s mřížkou místo bubliny na každou fotku.
-- [x] **Televize kreslí samolepku, polohu, kontakt a hovor** (28. 11. 2026).
-- [x] **Animované samolepky a emoji na televizi** (29. 11. 2026) — přehrávač TGS v `ui-components`,
-  hraje zaostřená zpráva na 30 fps.
+- ~~**Fáze 1–9 a navazující kroky**~~ — hotovo 28.–29. 11. 2026 (moduly a avatar, téma,
+  pravidla v `ui-model`, kreslené komponenty, text s entitami, metadata, skladba a anatomie
+  karty zprávy, „ukáže jen telefon", alba a náhled odkazu na hodinkách, samolepky, emoji a jméno
+  odesílatele na televizi, testy převodu a snímkové testy bublin telefonu;
+  `docs/navrh-sdilene-ui.md`, `docs/poznatky/sdilene-ui.md`).
 - [ ] **Kostka na televizi jako animace** — vrstvy a jednorázový hod z telefonu (`DiceImage`)
   přesunout do `ui-components`; dnes znak „🎲 6" v bublině.
 - [ ] **Videosamolepky na televizi** — `WebmSticker` z `shared` (jen Android) s nižším limitem
   naráz (2–3); změřit na skutečném boxu, ne na emulátoru.
-- [x] **Náhled odkazu na hodinkách** (28. 11. 2026) — karta s webem a nadpisem, sdílený `siteLabel`.
-- [x] **Autor a řádek citace** (28. 11. 2026) — sdílené `quoteAuthor` a `quoteLine`.
-- [x] **Testy převodu na platformu pro televizi a hodinky** (28. 11. 2026) — `TvMappingTest`, `WearMappingTest` v `check`.
-- [x] **Pilot snímkových testů** (28. 11. 2026) — sdílené komponenty v jvmTest `:client:shared`, reference z Linuxu (CI).
-- [x] **Snímkové testy bublin telefonu** (28. 11. 2026) — skutečný builder a bloky konverzace, `StillItemScope`.
 - [ ] **Snímkové testy zpráv s médii** — fotka, video, hlasovka; `FileImageLoader` s pevnými obrázky.
 - [ ] **Snímkové testy televize a hodinek** (Robolectric + Roborazzi) — až se pilot osvědčí.
-- [x] **Reakce vlastními emoji na hodinkách** (28. 11. 2026) — obrázek z `CustomEmojiRepository`, zkrácený počet v odznaku.
 - [ ] **Nálezy z průzkumu (neověřené):** na
-  telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `StoryboardPreview`
-  na telefonu možná drží náhled předchozího videa (`produceState` s `value != null`).
+  telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `rememberStoryboard`
+  (`StoryboardPreview.kt`) na telefonu možná drží náhled předchozího videa (`produceState`
+  s `value != null`).
 
 ---
 
 ## Rozdělení `:client:shared`: vrstva kolem TDLib do `:client:core`
 
-**Hotovo** (24. 10. 2026, kroky 1–3c níž, každý vlastní PR). Zbývá jen to, co potřebuje Wear OS.
-
-**Proč i bez Wear OS:** hranice kolem TDLib a wrapperu (nejdůležitější pravidlo projektu) dnes
-drží jen dohoda. Po rozdělení je wrapper závislost jen modulu `core` a `import dev.g000sha256.tdl.*`
-ve `features` se nepřeloží — výměna wrapperu za vlastní `cinterop` pak opravdu znamená přepsat
-jeden modul. Wear OS (sekce níž) je druhý užitek, ne důvod: hodinky by stály jen na `core`
-a netahaly UI telefonu a jeho knihovny.
-
-Dělit po vrstvách, ne po funkcích: funkce mají mezi sebou cykly (chats ↔ conversation ↔ profile
-↔ settings ↔ stories) a rozplétat je kvůli tomu netřeba.
-
-```
-client/
-  resources/   :client:resources – composeResources (texty, ikony, fonty), Res, plume.translations
-  core/        :client:core      – core/telegram a co táhne: rozhraní hovorů, connectivity, secrets,
-                                   formátování textů (UiText), BuildConfiguration; jediný s TDLib
-  core-testing/ :client:core-testing – náhražky typů z core (Fake…, Unimplemented…, testMessage)
-  shared/      :client:shared    – features, téma, navigace, komponenty, AppSettings, notifikace;
-                                   Haze, Coil, Media3, CameraX, ML Kit, LiteRT, Glance, Play, ntgcalls
-  androidApp, desktopApp, iosApp – jako dnes, nad :client:shared
-  wearApp      :client:wearApp   – jen :client:core (+ resources) a Compose for Wear OS
-```
-
-**Rozhodnuto (24. 10. 2026):** prostředky ve vlastním modulu, ne v `core` (hranice kolem TDLib by
-jinak nesla ikony a fonty aplikace); náhražky v `:client:core-testing`, ne kopie; **balíčky beze
-změny** — `core.ui`, `core.calls` a další budou rozdělené mezi dva moduly, Kotlin to unese
-a přejmenování by byly stovky importů bez užitku; `AppSettings` zůstává ve `shared`
-(repository ho nepotřebují).
-
-**Co do `core` patří, změřeno** (graf závislostí mezi soubory od `core/telegram`, s viditelností
-source setů a `expect`/`actual`): po kroku 3a ~200 souborů a ~39 tisíc řádků, z toho 36 tisíc
-`core/telegram`; žádné Compose UI, ML Kit, LiteRT, CameraX, Glance, Media3, Coil, Haze ani ntgcalls.
-Z `core/ui` jen formátování textů (`UiText`, `ResourceStrings`, `TimeFormat`, `Durations`,
-`Distances`, `NumberFormat`, `DateTimeText`, `FileSizeText`, `SearchHighlight`, štítky stavu
-a aktivity). `TimeFormat` → `KeyboardShortcuts` v grafu je falešná shoda jména `label`.
-
-**Výchozí stav (říjen 2026):** shared má ~190 tisíc řádků (`features` 127 tisíc, `core` 61 tisíc,
-z toho `core/telegram` 36 tisíc). `core/telegram` z `features` neimportuje nic; z ostatního `core`
-bere `UiText` / `getString`, rozhraní hovorů, connectivity, settings, secrets, location, contacts
-a audio, z Compose jen `StringResource`. Z `core` do `features` mířila tři místa (`AppSettings`,
-`WidgetChats`, `PhotoDescriptionWorker`) a pět testů; rozpojené v kroku 2.
-
-**Další přínos:** změna ve `features` nepřekládá vrstvu kolem TDLib a testy `core` jedou
-bez Compose UI.
-
-**Kde to drhne:**
-
-- ~~**Texty a `Res`.**~~ `Res` se generuje pro každý modul zvlášť a 219 souborů bere přes jeden
-  `Res` texty i ikony — texty v `core` a ikony ve `shared` by znamenaly dvě třídy `Res` (ve
-  stejném balíčku to nejde) a aliasy importů. Proto všechny prostředky do `:client:resources`
-  se stejným balíčkem `Res` (`eu.tintera.plume.resources`): ve `features` se nezmění import.
-  Hotovo v kroku 3b; ověřeno na Androidu (česky i anglicky), desktopu (jar) a iOS.
-- **Hovory.** `TdlCallRepository` mluví s `CallMedia` — rozhraní v `core/calls`, implementace
-  s ntgcalls zůstává ve `shared` a zapojí se přes Koin (dnes už je to tak); Wear hovory nemá.
-- ~~**Notifikace**~~ — hotovo v kroku 3a: `NotificationPresenter` je v `core/notifications`
-  ve `shared`. Rozhraní netřeba, `core` ho nevolá — je to konzument `NotificationRepository`.
-- ~~**`internal`**~~ — v kroku 3c se zveřejnilo 19 deklarací podle chyb překladu (formátování
-  dat, diakritika, platforma desktopu, `TdlCallRepository`, `TdlDownloadsRepository`); 16 míst
-  ve `shared` dostalo lokální proměnnou místo smart castu na vlastnost z cizího modulu.
-- ~~**Gradle a hook `TdlibJsonRepair`**~~ — hotovo: kontroly, jazyky a hook jsou konvenční
-  pluginy v `build-logic/` (CLAUDE.md, „Struktura modulů"); `wearApp` si vezme
-  `plume.tdlib-android`. Konvence pro cíle KMP zatím není — s jedním KMP modulem by neměla
-  komu sloužit; přibude při vyčlenění `core`, až bude vidět, které cíle a binárky mu patří.
-- **iOS dál jeden framework** z UI modulu, `core` se do něj zabalí (dva frameworky = dva
-  runtime). Pravidlo „jediný modul s KMP pluginem" v `CLAUDE.md` se přepíše.
-- ~~**Koin**~~ — `coreModule()` v `core` (48 definic: klient, přihlášení, repository a pomocníci i s eager definicemi, `APP_SCOPE`, platformní cesty, síť, popředí a klíč databáze i s úložišti tajemství); `appModule()` ho zahrne. Hovory (`CallMedia`…) dál registruje aplikace.
-- ~~**Testovací náhražky**~~ — v `:client:core-testing` (9 souborů), na kterém visí testy obou
-  modulů. 115 testů přešlo do `core` (dva rozdělené testy z `features`), součet testů obou
-  modulů sedí na kus s tím před rozdělením.
-- **iOS:** všechno, co volá Swift (`IosPush`, `IosLinks`, AI od Applu, `MainViewController`),
-  zůstává ve `shared` — framework `export` nepotřebuje.
-- **Mimo `core`/`features` zbývá:** `TdlTelegramSession` čte `BuildConfiguration` (buildConfig
-  s api_id půjde s ním do `core`) a `core/ui/HideSystemBars.ios.kt` bere `StatusBarHost`
-  z kořenového balíčku (`core/ui` zůstává v UI modulu, takže nevadí).
-
-**Pořadí, každý krok vlastní PR:**
-
-1. ~~`build-logic` s konvenčními pluginy~~ — hotovo (kontroly, jazyky, hook).
-2. ~~Rozpojit místa, kde `core` sahá do `features`~~ — hotovo, hlídá `verifyCoreLayering`.
-3. Vyčlenit `:client:core`, ve třech PR:
-   - **3a** ~~`NotificationPresenter` ven z `core/telegram`, `GeoPoint` a `PhoneContact` do
-     vlastních souborů~~ — hotovo; uzávěr `core/telegram` spadl z 325 souborů na ~200.
-   - **3b** ~~`:client:resources`: všechny `composeResources`, `plume.translations`, seznam
-     jazyků, `generateLocaleConfig`, `release_notes.py exempt`~~ — hotovo. Weblate se zakládá až
-     s veřejným repem (sekce „Komunitní překlad"), maska tam už míří na nové místo.
-   - **3c** ~~`:client:core`: `git mv` uzávěru (202 souborů), `tdl-coroutines` jen tady,
-     `BuildConfiguration`, `internal` → veřejné, testy a `:client:core-testing`, CLAUDE.md~~ —
-     hotovo. `coreModule()` v Koinu přibyl hned potom. **Vědomě odložené:** konvence pro cíle
-     KMP v `build-logic` (tři moduly ji mají ručně, jsou to čtyři řádky).
-4. Pak případně `:client:wearApp` (MVP v sekci Wear OS) — vezme si `coreModule()`.
+~~**Hotovo**~~ (24. 10. 2026, kroky 1–3c, pak `:client:wearApp` nad `coreModule()`): skladba
+a pravidla v CLAUDE.md, „Struktura modulů" a „Hranice kolem TDLib"; rozhodnutí, měření
+a postup v historii tohoto souboru. Vědomě odložená konvence pro cíle KMP je v „Zdraví kódu".
 
 ## Wear OS
 
@@ -626,11 +354,11 @@ odpovědí jsou jen ze systému.
 
 ## Android TV
 
-**Stav (27. 11. 2026):** základ samostatné aplikace `:client:tvApp` nad `:client:core`, stejně
+**Stav (8. 12. 2026):** základ samostatné aplikace `:client:tvApp` nad `:client:core`, stejně
 poskládaný jako hodinky: přihlášení QR kódem (a heslo dvoufázového ověření systémovou
 klávesnicí), seznam chatů se složkami jako záložkami a náhledem zaostřeného chatu (poslední
-médium přes pozadí, poslední zprávy), konverzace jen ke čtení (text, fotky, video, servisní
-zprávy), kanály jako feed karet s detailem příspěvku a komentáři a video přes celou obrazovku za běhu stahování s ovládáním ovladačem a `MediaSession`.
+médium přes pozadí, poslední zprávy), konverzace s odpovědí, reakcemi, úpravou a přeposláním
+(psaní přes systémovou klávesnici), kanály jako feed karet s detailem příspěvku a komentáři a video přes celou obrazovku za běhu stahování s ovládáním ovladačem a `MediaSession`.
 Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co se při tom zjistilo:
 `docs/poznatky/android-tv.md`.
 
@@ -668,15 +396,13 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
    (statický obrázek v textu a v reakcích; v textu na zařízení neověřené). Hledání a víc cílů
    při přeposlání hotové (podržení OK). Skok na citovanou zprávu hotový.
 6. ~~**Úklid mezipaměti**~~ — hotovo (`AutoStorageCleaner` v `core`, společný s hodinkami;
-   3 dny a 1 GB). Úklid nad stropem na emulátoru ověřený (sondou se sníženým stropem).
-7. ~~**Hlavní cíle v liště**~~ — hledání je první záložka s lupou (jako horní navigace Google
-   TV), lišta by kvůli dvěma cílům vzala šířku seznamu. Vrátit se k ní, až přibude Nastavení.
-8. ~~**Vydání do Play:** bundl ze stejného tagu, track `tv:internal`, jednotka `tv`, banner do
-   obchodu~~ — připraveno (release workflow za `TV_RELEASE`, R8 ověřený na emulátoru). Zbývá na
-   uživateli: povolit formát Android TV v Play Console, nastavit repo proměnnou `TV_RELEASE`,
-   vydat, zaškrtnout testery (hotovo, `tv:internal` od 0.4.15-187). Snímky TV z testovacího
-   účtu jsou v `play/graphics/<locale>/tvScreenshots/` (nahrát workflow Play Listing). Zbývá:
-   přihlášení k distribuci pro Android TV s kontrolou kvality.
+   3 dny a 1 GB, i při docházejícím místě a ruční vyčištění v záložce Nastavení;
+   `docs/poznatky/android-tv.md`, „Úklid mezipaměti"). Na Shieldu neověřené.
+7. ~~**Hlavní cíle v liště**~~ — vědomě ne: hledání a Nastavení jsou záložky s ikonou na začátku
+   a konci řady složek, jako horní navigace Google TV (`docs/poznatky/android-tv.md`).
+8. ~~**Vydání do Play**~~ — hotovo (`tv:internal` od 0.4.15-187, snímky
+   v `play/graphics/<locale>/tvScreenshots/`; `docs/poznatky/release.md`, „Televize (Android TV)").
+   Zbývá přihlášení k distribuci pro Android TV s kontrolou kvality.
 9. **Ověřit na skutečné televizi** — hlavně 32bitové zařízení (Chromecast s Google TV)
    a výkon seznamu s avatary na slabém procesoru. Přehrávač na Shieldu TV Pro (úpravy
    29. 11. 2026 jsou ověřené jen na emulátoru):
@@ -713,8 +439,9 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
     zaostřené zprávy (místo vyhrazené, výška řádku se nemění), reakce čipem telefonu, „upraveno"
     a stav doručení pod ní; „přečteno" jen u nejnovější odchozí. Šipky a prstenec fokusu beze
     změny (`docs/poznatky/android-tv.md`, „Metadata zprávy mimo bublinu"). Příchozí bublina
-    je tlumená `surfaceContainerHigh` (po srovnání snímků „mnohem lepší"). Zbývá rozhodnout
-    metadata pod kolečkem (čas a reakce tam zůstaly pod ním) a jestli ztlumit i servisní pilulku.
+    je tlumená `surfaceContainerHigh` (po srovnání snímků „mnohem lepší"). Metadata pod kolečkem
+    zůstala vědomě (bublinu nemá). Zbývá na chatu se servisními zprávami posoudit, jestli ztlumit
+    i servisní pilulku (je světlejší než bubliny).
 
 16. ~~**Feed kanálu jako bublina**~~ — hotovo (4. 12. 2026): přeposlání a „přes @bot" na kartě
     i v detailu, citace v detailu, hlasovky, soubory, ankety, polohy a kolečka v detailu, štítek
@@ -733,10 +460,9 @@ nechtějí klipy — viz „Rozkoukaná videa" v `docs/poznatky/android-tv.md`).
 
 ## Obrazovky a sekce, které nejsou
 
-Sekce jsou dnes dvě: Chaty a Nastavení (z menu účtu, rail ani lišta nejsou). Routy: `ChatsRoute`, `SettingsRoute`,
-`SettingsSectionRoute`, `ArchiveRoute`, `ArchiveConversationRoute`, `ArchiveChatProfileRoute`,
-`ConversationRoute`, `ChatProfileRoute`, `MediaRoute`, `ForwardRoute`, `ShareRoute`, `NewChatRoute`
-(`core/navigation/Routes.kt`).
+Sekce jsou dnes dvě: Chaty a Nastavení (z menu účtu, rail ani lišta nejsou). Routy jsou
+v `core/navigation/Routes.kt`, obrazovky přes `@ShellEntry` (`docs/poznatky/navigace.md`).
+Skoro všechno níž je hotové; zbývají zbytky u jednotlivých bodů.
 
 - ~~**Přihlášení: zapomenuté heslo je slepá ulička.**~~ — hotovo (kód na obnovovací e-mail,
   nové heslo s nápovědou, dialog u účtu bez e-mailu; `docs/poznatky/prihlaseni.md`, „Obnova hesla a cesta zpátky
@@ -784,7 +510,7 @@ Sekce jsou dnes dvě: Chaty a Nastavení (z menu účtu, rail ani lišta nejsou)
 - ~~**Pořadí připnutých chatů**~~ — hotovo: „Změnit pořadí připnutých" v nabídce nad připnutým
   chatem, tažení za úchyt, v hlavním seznamu, archivu i složce (`docs/poznatky/seznam-chatu.md`, „Akce nad chatem").
 - ~~**Složky chatů**~~ — zobrazení i správa hotové (řádek pod pilulkou, přepínání, nepřečtené;
-  Nastavení → Obecné → Složky chatů: založit, upravit, smazat, přeřadit, doporučené; „Přidat do
+  Nastavení → Chaty → Složky chatů: založit, upravit, smazat, přeřadit, doporučené; „Přidat do
   složky" nad chatem; `docs/poznatky/seznam-chatu.md`, „Složky chatů"). Zbývá:
   - **„Všechny chaty" jinde než první** (`mainChatListPosition`, jen Premium) — správa ho drží
     na místě, kde je.
@@ -794,33 +520,12 @@ Sekce jsou dnes dvě: Chaty a Nastavení (z menu účtu, rail ani lišta nejsou)
   - **Štítky složek u chatů** (`toggleChatFolderTags`, jen Premium) a barva složky.
   - ~~**Ikona složky**~~ a ~~**„Nechávat chaty ze složek v archivu"**~~ — hotovo. Zápis volby
     archivu ověřený není (mění nastavení účtu).
-- **Hledání.** ~~Chaty ve všech složkách (lokálně i na serveru), historie hledání a nejčastější
-  lidé, totéž ve výběru pro přeposílání a sdílení~~ — hotovo (`ChatSearch`, poučení
-  v `docs/poznatky/hledani-a-zakladani-chatu.md`, „Hledání chatů"). Zbývá, po krocích:
-  1. ~~**Globální hledání a zprávy**~~ — hotovo (sekce Globálně a Zprávy, skok na nalezenou
-     zprávu, „Přidat se" u veřejného chatu). Zbývá:
-     - ~~**Filtry hledání zpráv**~~ — hotovo (čipy druhu chatu a období nad výsledky).
-     - ~~**Jméno odesílatele u nalezené zprávy ve skupině**~~ — hotovo („Jana: …", „Vy: …").
-     - ~~**Kanál po „Přidat se" pořád nabízí vstupní pole**~~ — hotovo: kanál bez práva
-       publikovat má místo pole Ztlumit (`docs/poznatky/konverzace-psani.md`, „Práva psát").
-  2. ~~**Klikatelné zmínky a hashtagy v textu**~~ — hotovo (`@jméno` otevře chat, `#tag`
-     hledání zpráv). Odkazy na Telegram (chat, zpráva, pozvánka, sada samolepek) se otevírají
-     v aplikaci (`docs/poznatky/konverzace-zobrazeni.md`, „Odkazy na Telegram"); ~~boti se `start`, mini aplikace, sdílené
-     složky, člověk podle čísla a kontaktního odkazu, `?text=` a `?profile`, `t.me/share`,
-     Uložené zprávy, proxy (`t.me/proxy`, `t.me/socks`)~~ hotové. ~~Odkazy do Nastavení
-     (`tg://settings/…`), nová konverzace, skupina a kanál, kontakty, hledání, videochat
-     a přihlašovací kódy~~ — hotovo (přihlašovací odkazy se jen vysvětlí, neotevřou). Do
-     prohlížeče dál jdou platby, stories, dárky, témata vzhledu a jazykové balíčky. ~~**Veřejné příspěvky
-     s tagem**~~ — hotovo (přepínač „Vaše chaty / Veřejné příspěvky" u hashtagu).
-  3. ~~**Hledání v konverzaci**~~ — hotovo (lupa v hlavičce, šipky mezi výsledky, viz
-     `docs/poznatky/konverzace-pohyb.md`, „Hledání v konverzaci"). Hledané slovo je v bublinách zvýrazněné.
-     Ve skupině jde hledat i podle člena (čip v hlavičce hledání).
-  4. ~~**Filtry obsahu** (média, soubory, odkazy), hlavně pro profil chatu~~ — hotovo (záložky
-     profilu s hledáním). Zbývá hledání médií podle popisku, kdyby o něj byl zájem.
-
-  ~~Na rozloženém Foldu by místo celoobrazovkového hledání sedělo `ExpandedDockedSearchBar`~~ —
-  hotovo (panel pod pilulkou, `docs/poznatky/hledani-a-zakladani-chatu.md`, „Hledání chatů“); ~~zpět s otevřenou klávesnicí
-  zavřel celé hledání~~ — opraveno (napřed schová klávesnici).
+- ~~**Hledání**~~ — hotovo: chaty (i docked panel na rozloženém Foldu), globálně, zprávy
+  s filtry, v konverzaci i podle člena, klikatelné zmínky a hashtagy (i veřejné příspěvky),
+  odkazy na Telegram, záložky profilu (`docs/poznatky/hledani-a-zakladani-chatu.md`, „Hledání
+  chatů"; `docs/poznatky/konverzace-pohyb.md`, „Hledání v konverzaci"). Do prohlížeče dál jdou
+  odkazy na platby, stories, dárky, témata vzhledu a jazykové balíčky. Hledání médií podle
+  popisku vědomě ne (`docs/poznatky/profil-chatu.md`, „Sdílená média v profilu").
 - ~~**Nová konverzace a kontakty.**~~ — hotovo (FAB „Nová zpráva“ v seznamu chatů,
   `NewChatRoute`, Uložené zprávy, kontakty z TDLib s dostupností, globální vyhledávání lidí podle
   @username; poučení v `docs/poznatky/hledani-a-zakladani-chatu.md`, „Nová konverzace").
@@ -834,8 +539,8 @@ Sekce jsou dnes dvě: Chaty a Nastavení (z menu účtu, rail ani lišta nejsou)
   `docs/poznatky/hledani-a-zakladani-chatu.md`, „Nový kontakt podle čísla"). ~~Synchronizace
   kontaktů z telefonu~~ — hotovo jako volba (Nastavení → Soukromí, výchozí vypnuto; tamtéž,
   „Synchronizace kontaktů z telefonu"). Zbývá iOS a deklarace kontaktů v Play Console.
-  ~~**Můj QR kód a odkazy zvenčí**~~ — hotovo, NEOVĚŘENO na zařízení (menu účtu, Nastavení →
-  Obecné, „Naskenovat QR kód" v Nové zprávě, `t.me` / `tg://` z jiných aplikací;
+  ~~**Můj QR kód a odkazy zvenčí**~~ — hotovo, NEOVĚŘENO na zařízení (menu účtu, karta účtu
+  v Nastavení, „Naskenovat QR kód" v Nové zprávě, `t.me` / `tg://` z jiných aplikací;
   `docs/poznatky/hledani-a-zakladani-chatu.md`, „Můj QR kód a odkazy zvenčí"). Zbývá:
   - **Výměna dotykem (Quick Share „Tap to Share", od 8/2026 na Pixelu 6+).** Na ploše si
     telefony vymění SYSTÉMOVÉ kontakty, obsah jde přes nabídku Sdílet a přiložení telefonů.
@@ -856,25 +561,14 @@ Sekce jsou dnes dvě: Chaty a Nastavení (z menu účtu, rail ani lišta nejsou)
   - ~~**„Vrátit mezi chaty" v pruhu**~~ — hotovo (`docs/poznatky/spam-a-blokovani.md`, „Pruh nad konverzací").
     **Zbývá ověřit na zařízení**, že se konverzace otevřená z archivu přestěhuje do hlavního
     seznamu a chat se odtlumí; emulátor při zkoušce spadl a odhlásil se.
-  - **Zbylé druhy pruhu nad chatem.** `ChatActionBar` má v TDLib 15 šest druhů a „akce, které
-    musí jít z pruhu udělat" (dokumentace TDLib); Plume kreslí jen `ReportSpam`, `ReportAddBlock`
-    a `AddContact`. Chybí:
-    - ~~**Údaje o protějšku u `ReportAddBlock`**~~ — hotovo (`CounterpartAccount`). Česká
-      podoba řádků ověřená skutečným pruhem se dvěma účty.
-    - ~~**Upozornění na emoji status** u `ReportSpam` / `ReportAddBlock`~~ — hotovo spolu
-      s emoji statusy (`SpamBar.warnsEmojiStatus`), ověřené podstrčeným pruhem.
-    - ~~**`SharePhoneNumber`**~~ a ~~**`JoinRequest`**~~ — hotovo (`ChatNoticeBarCard`, ověřené
-      podstrčeným pruhem; skutečné nasdílení čísla ověřené není).
-    - ~~**`InviteMembers`**~~ — hotovo (`InviteMembersBar`, výběr `AddMembersScreen`, i z ⋮
-      v profilu). Pruh ověřený podstrčeným stavem, přidání testovacím botem; odmítnutí kvůli
-      soukromí ověřené se dvěma účty při zakládání skupiny (z ⋮ v profilu ne).
-    - ~~**Pruh firemního bota** (`UpdateChatBusinessBotManageBar`, jen účty s Telegram Business)~~
-      — hotovo (`docs/poznatky/spam-a-blokovani.md`, „Pruh firemního bota"); skutečný pruh
-      neověřený (účet Business nemá).
+  - ~~**Všech šest druhů pruhu nad chatem** a pruh firemního bota~~ — hotovo
+    (`docs/poznatky/spam-a-blokovani.md`, „Pruh nad konverzací", „Pruh firemního bota"). Zbývá
+    ověřit skutečné nasdílení čísla, pozvání z ⋮ v profilu s odmítnutím kvůli soukromí
+    a skutečný pruh firemního bota (účet Business nemá).
   - ~~**Nahlásit z režimu výběru víc zpráv**~~ — hotovo (vlajka v liště výběru).
   - ~~**Ověřit skutečný pruh (`UpdateChatActionBar`)** na chatu od cizího~~ — ověřeno se dvěma účty
     (`docs/poznatky/spam-a-blokovani.md`, „Ověření"); nahlášení se vědomě nezkoušelo.
-  - ~~**Seznam blokovaných v Nastavení**~~ — hotovo (Obecné → Soukromí → Blokovaní), ~~i se
+  - ~~**Seznam blokovaných v Nastavení**~~ — hotovo (Soukromí → Blokovaní), ~~i se
     „Zablokovat uživatele"~~ (kontakty a známé soukromé chaty, s potvrzením).
 - **Přihlašovací obrazovka** — hotová (výběr země, formátování čísla, návrat z QR na číslo,
   expressive přestavba, ~~zpět z kódu a hesla k číslu~~, ~~text polí v Compose stavu místo
@@ -909,29 +603,29 @@ Telegram Business, Passport a testovací volání, které klient nepotřebuje. S
 v jiné sekci roadmapy (nebo v [roadmap-konverzace.md](roadmap-konverzace.md)) zapsané nebylo;
 hovory mají své místo jinde.
 
-**Pokrytí po oblastech** (19. 10. 2026; funkce i updaty, volané / všechny; oblast podle jména
-funkce, takže hranice jsou hrubé):
+**Pokrytí po oblastech** (čísla z 19. 10. 2026, sloupec Stav aktualizovaný 8. 12. 2026; funkce
+i updaty, volané / všechny; oblast podle jména funkce, takže hranice jsou hrubé):
 
 | Oblast | Pokrytí | Stav |
 | --- | --- | --- |
 | Přihlášení, relace, účet, uživatelská jména | 50 / 66 | hotové; zbývá OAuth na webu, přístupové klíče (cizí klient nesmí) |
 | Témata, Uložené zprávy, přímé zprávy kanálu | 28 / 40 | hotové; zbývají štítky Uložených zpráv a drobnosti |
-| Samolepky a emoji | 32 / 62 | prohlížení a posílání hotové; tvorba vlastních sad ne |
+| Samolepky a emoji | 32 / 62 | prohlížení a posílání hotové, i tvorba sad z fotek; video a animované samolepky ne |
 | Reakce | 13 / 18 | hotové; placené reakce ne |
 | Notifikace | 16 / 23 | hotové; reakce TDLib neumí (viz níž) |
-| Mini aplikace a boti (uživatelská strana) | 20 / 50 | hotové i zápis, sdílení, výběr chatu a stažení z mini aplikace; zbývá úložiště zařízení, poloha, nabídka příloh; zbytek jsou volání jen pro boty |
-| Soubory a stahování | 6 / 31 | stahování po jednom; správce stahování a předběžné nahrávání ne |
-| Hovory ve dvou | 6 / 12 | hotové na Androidu a macOS; seznam hovorů a hodnocení ne |
-| AI od serveru | 3 / 13 | úpravy textu hotové; vlastní styly a články ne |
+| Mini aplikace a boti (uživatelská strana) | 20 / 50 | hotové i zápis, sdílení, výběr chatu a stažení z mini aplikace; úložiště zařízení a poloha taky; zbývá nabídka příloh botů (`getAttachmentMenuBot`); zbytek jsou volání jen pro boty |
+| Soubory a stahování | 6 / 31 | stahování, správce stahování a nahrávání hlasovky a kolečka během záznamu hotové |
+| Hovory ve dvou | 6 / 12 | hotové na Androidu a macOS i s historií a hodnocením |
+| AI od serveru | 3 / 13 | úpravy textu hotové, vlastní styly přidat a odebrat; založit styl a články ne |
 | Jazyk a překlad | 1 / 17 | překlad zprávy a jazykový balíček hotové; zbytek nepotřebujeme |
-| **Příběhy (stories) a živé příběhy** | **26 / 59** | **prohlížení, reakce, odpovědi, zveřejnění (fotka i video, blízcí přátelé), diváci, skrytí do archivu, profil s alby a jejich správou, nahlášení a upozornění, správa zveřejněného (popisek, viditelnost, profil, připnutí) a archiv vlastních hotové; sledování živých příběhů na Androidu**; zprávy ve vysílání a vlastní vysílání ne |
-| Skupinové hovory a videochaty | 6 / 46 | pruh nad konverzací (sekce Hovory); příjem obrazu a zvuku pro živé příběhy a poslech videochatu |
-| Premium a boosty | 1 / 18 | ne |
+| **Příběhy (stories) a živé příběhy** | **26 / 59** | **prohlížení, reakce, odpovědi, zveřejnění (fotka i video, blízcí přátelé), diváci, skrytí do archivu, profil s alby a jejich správou, nahlášení a upozornění, správa zveřejněného (popisek, viditelnost, profil, připnutí) a archiv vlastních hotové; sledování živých příběhů a chat vysílání na Androidu**; vlastní vysílání ne |
+| Skupinové hovory a videochaty | 6 / 46 | pruh nad konverzací (sekce Hovory); příjem obrazu a zvuku pro živé příběhy, videochat s poslechem, mluvením a zvednutou rukou |
+| Premium a boosty | 1 / 18 | stav a seznam boostů pro správce hotové; Premium cizí klient neprodá |
 | Vzhled od Telegramu (pozadí, motivy, barvy, emoji status) | 1 / 33 | vědomě ne (`roadmap-konverzace.md`, „Vědomě NE") |
 | Hvězdy, platby, TON, affiliate | 0 / 59 | ne — rozhodnutí, ne mezera (viz níž) |
-| Dárky | 0 / 43 | jen karta dárku ve zprávě |
+| Dárky | 0 / 43 | karta dárku, záložka Dárky se sbírkami, smazání; posílání a správa ne |
 | Telegram Business a rychlé odpovědi | 0 / 40 | ne (chce předplatné Business) |
-| Komunity | 11 / 17 | seznam, detail, přejmenování, chaty, žádosti, smazání, ztlumení a založení z profilu; správci, vyhazování, fotka a sbalení v seznamu chatů ne |
+| Komunity | 11 / 17 | hotové i fotka, vyloučení, sbalení v seznamu chatů a hledání; správce povýšit TDLib neumí |
 | Passport | 1 / 12 | ne |
 | Jen pro boty, podporu Telegramu, oficiální aplikace, testy, logy | 7 / 129 | nepatří do klienta |
 
@@ -957,9 +651,7 @@ pro kryptoměny, ne jen o fakturaci. Co z toho stojí za to i bez peněženky:
 - **Drobnosti:** `MessageProperties.customEmojiIds` (vlastní emoji zprávy předem, bez procházení
   entit — případně pro přednačtení), `AnimatedEmoji.isRegularEmoji`, druhé uživatelské jméno
   bota pro vlastníky s Premium (`addBotSecondaryUsername`, `Usernames.secondaryUsername`;
-  Plume správu botů nemá). Komunity: `getCommunityFullInfo` nahradil `loadCommunityFullInfo`
-  (vrací data místo updatu), přibyly `setCommunityPhoto`, `setCommunityPermissions`
-  a `deleteCommunity` — API dozrává, oblast zůstává otevřená (viz „Novinky TDLib" níž).
+  Plume správu botů nemá).
 - Jen pro boty / oficiální aplikace, do klienta nepatří: `replyToCallbackQueryWithEphemeralMessage`
   (náhrada `editCallbackQueryMessage`), `dismissWebToken`, `star_top_up_disabled`
   u nákupu hvězd, `ThemeSettings.hasOutgoingMessageAccentColor` (motivy vědomě ne).
@@ -1029,9 +721,8 @@ stejně jako záložky. Co zbývá:
   příběhu~~ — hotovo (blok Hudba v novém příběhu, ⋮ u zveřejněného; `docs/poznatky/pribehy.md`,
   „Hudba k vlastnímu příběhu"; uložení a odebrání ověřené na serveru). Zbývá ověřit zveřejnění
   nového příběhu s hudbou (chce Premium), fotku s hudbou, iOS a televizi.
-- **Komunity dál dozrávají** (`getJoinedCommunities`, `addCommunityChat`, žádosti o přidání
-  chatu, `setCommunityNotificationSettings`, `toggleCommunityAreChatsCollapsed`, vyloučení člena)
-  — oblast zůstává otevřená (viz „Novinky TDLib" níž).
+- ~~**Komunity dál dozrávají**~~ — hotovo (`docs/poznatky/komunity.md`, „Správa komunity",
+  „Sbalení v seznamu chatů").
 - ~~**Drobnosti:** `getTextEmojiRanges`~~ — hotovo: velká emoji ve zprávách počítá TDLib
   (`docs/poznatky/emoji-samolepky-reakce.md`, „Emoji a samolepky"); vlastní tabulka zůstala jen
   pro psaný text.
@@ -1115,8 +806,8 @@ stejně jako záložky. Co zbývá:
 - ~~Změna telefonního čísla~~ — hotovo (úprava profilu → Telefonní číslo).
 - ~~Smazání účtu a samosmazání po neaktivitě~~ — hotovo (Soukromí účtu → Smazání účtu;
   `docs/poznatky/nastaveni.md`, „Smazání účtu a samosmazání").
-- ~~Přihlašovací e-mail~~ (hotovo) a ~~přístupové klíče~~ — seznam a odebrání hotové (Obecné →
-  Soukromí); přidat klíč ani se jím přihlásit cizí klient NEMŮŽE (`docs/poznatky/nastaveni.md`,
+- ~~Přihlašovací e-mail~~ (hotovo) a ~~přístupové klíče~~ — seznam a odebrání hotové
+  (Soukromí); přidat klíč ani se jím přihlásit cizí klient NEMŮŽE (`docs/poznatky/nastaveni.md`,
   „Přístupové klíče").
 - ~~Narozeniny~~ — hotovo: vlastní datum v úpravě profilu, datum v profilu kontaktu, karta
   s narozeninami kontaktů (`docs/poznatky/nastaveni.md`, „Narozeniny") ~~a návrh data narození
@@ -1128,8 +819,9 @@ stejně jako záložky. Co zbývá:
   „Přenesená data"). ~~Automatické ukládání do galerie~~ — hotovo (Úložiště → Ukládání do
   galerie; `docs/poznatky/prohlizec-medii.md`, „Automatické ukládání do galerie"), ~~včetně
   zakládání výjimek z profilu chatu~~ — hotovo (řádek „Ukládání do galerie" v profilu).
-- ~~Zvuky notifikací z Telegramu~~ — hotovo pro rozsahy i ~~jeden chat v profilu~~
-  (`docs/poznatky/notifikace.md`, „Zvuky z Telegramu"); zbývá téma ve skupině. **Notifikace reakcí NEJDOU**: TDLib je
+- ~~Zvuky notifikací z Telegramu~~ — hotovo pro rozsahy, jeden chat i téma ve skupině
+  (`docs/poznatky/notifikace.md`, „Zvuky z Telegramu"); skutečná notifikace se zvukem tématu
+  neověřená. **Notifikace reakcí NEJDOU**: TDLib je
   neumí (push `REACT_*` odmítne, kód je zakomentovaný) a zašifrovaný push si Plume nepřečte.
 - ~~Podpora — „Zeptat se"~~ — hotovo (Nastavení → Pomoc, i časté dotazy; `docs/poznatky/nastaveni.md`).
 
@@ -1150,7 +842,8 @@ stejně jako záložky. Co zbývá:
   „Úprava zprávy"). ~~Výměna z vestavěné galerie~~ — hotovo (sheet s jednou položkou).
   ~~Výměna GIFu~~ — hotovo (GIFem z výběru).
 - ~~Hudba se posílá jako soubor~~ — hotovo (`docs/poznatky/konverzace-psani.md`, „Posílání příloh
-  a alb"). Zbývá desktop (JVM značky MP3 nepřečte) a ověřit iOS na zařízení.
+  a alb"). Zbývá desktop (značky by šly číst přes FFmpeg, který už desktop má kvůli zvuku) a ověřit
+  iOS na zařízení.
 - ~~Ťuknutí na velké animované emoji s efektem pro oba (`clickAnimatedEmojiMessage`,
   `animatedEmojiMessageClickedUpdates`)~~ — hotovo i s hmatovým tepem
   (`docs/poznatky/emoji-samolepky-reakce.md`, „Efekt animovaného emoji pro oba"). Zbývá ověřit
@@ -1179,7 +872,7 @@ chat (správce povýšit TDLib neumí)
 a iOS bez pádu na komunitě bez fotky — g000sha256/tdl-coroutines#197), ~~mizející
 zprávy botů (`sendEphemeralMessage`, `ephemeralContent`)~~ (hotovo, `docs/poznatky/boti.md`,
 „Mizející zprávy botů"; zbývá ověřit média, téma skupiny a iOS), živé příběhy (sledování
-na Androidu hotové, zprávy ve vysílání a vlastní vysílání ne). ~~AI úpravy textu od serveru
+a chat vysílání na Androidu hotové, vlastní vysílání ne). ~~AI úpravy textu od serveru
 (`composeTextWithAi`, `fixTextWithAi`, styly psaní)~~ — hotovo v sheetu „Zkontrolovat
 a přepsat…" (`docs/poznatky/ai-v-zarizeni.md`, „Úpravy textu od Telegramu"); ~~překlad
 a emoji z `composeTextWithAi`~~ (hotovo, čipy „Přeložit…" a „Přidat emoji"); ~~vlastní styly (`isCustom`, odkazy na styl)~~ (hotovo: odebrání, smazání, odkaz
@@ -1275,7 +968,8 @@ a se serverem, takže přednostně:
    ověření vysílání z kamery; placené zprávy a reakce patří pod hvězdy (vědomě mimo).
 2. **Přihlášení na webu přes Telegram (OAuth)** — potvrzení žádosti webu dnes NEJDE kvůli TDLib
    (push `OAUTH_REQUEST` bez `data_url`, odkaz `t.me/oauth` jako mini aplikace; `docs/poznatky/prihlaseni.md`,
-   „Proč tu není potvrzení žádosti webu"). Nahlásit upstream a vrátit se k tomu po bumpu wrapperu.
+   „Proč tu není potvrzení žádosti webu"). Wrapper je od té doby na 18.0.0: ověřit znovu ukázkou
+   `core.telegram.org/bots/telegram-login` a případně nahlásit upstream.
    ~~Automatické přihlášení po ťuknutí na odkaz (`getExternalLinkInfo`, `getExternalLink`)~~ —
    hotovo (tamtéž); zbývá ověřit na webu, který ho nabízí.
 3. ~~**Seznam hovorů a hodnocení** (`searchCallMessages`, `deleteAllCallMessages`,
@@ -1439,8 +1133,8 @@ za to, od nejužitečnějšího:
   tajný režim příběhů `activateStoryStealthMode`) — Premium cizí klient neprodá, ale kdo ho
   má z oficiální aplikace, tyhle funkce používá a v Plume mu chybí. Až bude účet s Premium,
   na kterém se dají ověřit.
-- **Videochat s mluvením a kamerou, iOS** — viz Hovory; hlavní zbytek ze 40 nevolaných
-  funkcí skupinových hovorů.
+- **Videochat s kamerou a iOS** — viz Hovory (mluvení a zvednutá ruka hotové); hlavní zbytek
+  ze 40 nevolaných funkcí skupinových hovorů.
 
 **Vědomě mimo, dokud se nerozhodne jinak:**
 
@@ -1468,7 +1162,7 @@ ukončení, notifikace, zákaz snímků. Zbývá:
 
 ## Hovory
 
-Hovory ve dvou fungují na Androidu (zvuk i video) a na desktopu (jen zvuk), viz krok 2 níž;
+Hovory ve dvou fungují na Androidu a na macOS (zvuk i video), viz krok 2 níž;
 iOS a skupinové hovory chybí.
 
 **TDLib umí jen signalizaci, ne přenos zvuku a obrazu.** Založení, přijetí, zavěšení
@@ -1586,8 +1280,9 @@ Dá se to rozdělit na dva kroky, které na sobě nezávisí:
 
 ## AI v zařízení
 
-Shrnutí chatu a návrhy odpovědí běží na Gemini Nano přes ML Kit Prompt API (Android). Poučení
-z prototypu je v `docs/poznatky/ai-v-zarizeni.md`, sekce „AI v zařízení"; sem patří, co zbývá.
+Funkce AI běží na modelu v zařízení: Gemini Nano přes ML Kit, Gemma a Qwen přes LiteRT-LM,
+EuroLLM a Aya přes llama.cpp, na iOS Apple Intelligence. Poučení jsou
+v `docs/poznatky/ai-v-zarizeni.md`; sem patří, co zbývá.
 
 **Model se NEUČÍ a učit ho nejde.** Žádný fine-tuning ani doladění na uživatelových datech:
 balík spravuje systém a aplikace ho jen volá. Co API nabízí místo toho, je kešovaný kontext
@@ -1605,7 +1300,8 @@ Z toho plyne pořadí, ve kterém se vyplatí featury stavět:
   ano/ne, takže na slohu nezáleží a chyba se pozná.
 - **Úprava textu, který uživatel schválí, je únosná** — chybu vidí a opraví, než odešle.
 - **Generování textu k odeslání je ta nejslabší kategorie.** Shrnutí i našeptávání odpovědí
-  z ní obě jsou; zajímavé věci leží v první a zatím z ní nemáme nic.
+  z ní obě jsou. Z první kategorie je hotové varování před podvodem, triáž, kontrola tónu,
+  termíny a hledání přirozeným jazykem.
 
 ### Sdílená knihovna ai-engine
 
@@ -1614,8 +1310,8 @@ Poskytovatelé, runtime a jejich nativní knihovny jsou v knihovně ai-engine
 (`docs/poznatky/ai-v-zarizeni.md`, „Knihovna ai-engine"). Úkoly ke kódu knihovny patří do
 repozitáře ai-engine; tady zůstávají ty, které sahají i do Plume:
 
-- **Testy ai-core i na Android hostu** (v ai-engine) — dnes `jvmTest`; `LiteRtOnDeviceAi` je
-  sdílený s Androidem, ale `MlKitOnDeviceAi` a úloha stahování testy nemají ani předtím neměly.
+- **Testy `MlKitOnDeviceAi`** (v ai-engine) — úloha stahování je má na Android hostu
+  (`AiModelDownloadWorkerTest`), poskytovatel ML Kitu pořád žádné.
 
 ### Co zbývá u toho, co běží
 
@@ -1624,10 +1320,10 @@ repozitáře ai-engine; tady zůstávají ty, které sahají i do Plume:
   takže přibyl druhý poskytovatel — Gemma 4 E2B / E4B, kterou si stáhne aplikace
   (`LiteRtOnDeviceAi`). Stažení, navázání po výpadku sítě, smazání, shrnutí, návrhy i release
   build (s keep pravidlem) prošly. Zbývá:
-  - **vyzkoušet na Foldu E4B a GPU** a hlavně **porovnat češtinu E4B s Gemini Nano** — kvůli
-    tomu to celé je; E2B na emulátoru vyšla kvalitou zhruba jako Nano,
-  - **velikost APK**: nativní knihovny přidají ~25 MB na ABI každému, i kde se Gemma nenabídne
-    → Play Feature Delivery,
+  - **vyzkoušet na Foldu E4B a GPU**; porovnání češtiny s Gemini Nano je u „Porovnání
+    modelů" níž,
+  - ~~**velikost APK**~~ — hotovo, runtime je součást z Google Play
+    (`docs/poznatky/ai-v-zarizeni.md`, „Runtime jako součást z Google Play"),
   - ~~**stahování na pozadí**~~ — hotovo (úloha WorkManageru s notifikací průběhu a „Zastavit";
     `docs/poznatky/ai-v-zarizeni.md`, „AI v zařízení"). Zbývá ověřit v release buildu a na telefonu a **vyplnit
     v Play Console deklaraci služby v popředí `dataSync`** (checklist v „Než se dá vydat
@@ -1635,8 +1331,8 @@ repozitáře ai-engine; tady zůstávají ty, které sahají i do Plume:
 - **Porovnat češtinu preview Gemini Nano (E4B) se stabilní (E2B).** Preview přes ML Kit
   JEDE (featura 647, ověřeno na Foldu 6. 11. 2026 v logu `InferenceTaskScheduler`;
   `docs/poznatky/ai-v-zarizeni.md`, „Dva poskytovatelé: Gemini Nano a Gemma"), takže na E4B
-  vlastní runtime potřeba není. Zbývá shrnutí a návrhy odpovědí v Plume s přepínačem preview
-  a bez něj; podle toho rozhodnout, jestli preview nabízet jako výchozí.
+  vlastní runtime potřeba není. Zbývá porovnání (u „Porovnání modelů" níž) a podle něj
+  rozhodnout, jestli preview nabízet jako výchozí.
 - **Kešování kontextu a `warmup()` nejsou využité.** Prompt API je nabízí (`Caches`,
   `CachedContext`, `isCachingFeatureAvailable`) a u opakovaného shrnování téhož chatu by mohly
   ušetřit čas. Zatím netestované.
@@ -1729,15 +1425,10 @@ v okamžiku, kdy přijde, narazí na tohle, ne na model.
   („o co jde") — totéž co shrnutí, jen nad jednou zprávou,
   takže se vejde do vstupu a sloh vadí míň, protože to čte jen uživatel.
 
-- **Úpravy textu od Telegramu i v telefonu** (říjen 2026; server je umí v sheetu „Zkontrolovat
-  a přepsat…", tady jde o totéž bez odeslání textu). Styly (Viking, Biblical…) vědomě ne — je to
-  volné generování, nejslabší kategorie; „Kratší" a „Zdvořileji" už lokálně jsou.
-  - ~~**Překlad konceptu**~~ — hotovo ML Kitem, ne jazykovým modelem (`docs/poznatky/ai-v-zarizeni.md`,
-    „Překlad konceptu v telefonu"). Zbývá iOS (s překladem zpráv).
-  - ~~**Zvýraznit změny u „Opravit překlepy"**~~ — hotovo (`draftDiff`; `docs/poznatky/ai-v-zarizeni.md`,
-    „Přepis před odesláním").
-  - ~~**Přidat emoji modelem s pojistkou**~~ — hotovo (`onlyEmojiAdded`; `docs/poznatky/ai-v-zarizeni.md`,
-    „Přepis před odesláním"). Zbývá ověřit Gemini Nano.
+- ~~**Úpravy textu od Telegramu i v telefonu**~~ — hotovo (překlad konceptu ML Kitem,
+  zvýraznění změn, emoji s pojistkou; `docs/poznatky/ai-v-zarizeni.md`, „Překlad konceptu
+  v telefonu", „Přepis před odesláním"). Styly (Viking, Biblical…) vědomě ne. Zbývá překlad
+  konceptu na iOS (s překladem zpráv) a emoji ověřit s Gemini Nano.
 
 **Na překlad se Nano nehodí a nemá se používat.** ML Kit má vlastní offline Translation API,
 stavěné přímo na to; pouštět na překlad jazykový model by bylo horší v kvalitě i v čase.
@@ -1746,17 +1437,15 @@ stavěné přímo na to; pouštět na překlad jazykový model by bylo horší v
 
 - ~~**Hledání přirozeným jazykem.**~~ — hotovo („Hledat s AI" v hledání; `docs/poznatky/hledani-a-zakladani-chatu.md`,
   „Hledání přirozeným jazykem"). Odesílatel („od Jany") zatím ne — globální hledání zpráv ho
-  neumí filtrovat; strukturovaný výstup Prompt API taky ne (řádky + pravidla). Původní zadání:
+  neumí filtrovat. Původní zadání:
   „Fotky od Jany z loňského léta" → filtry, které hledání už
   umí (chat, druh obsahu, období, odesílatel — `MessageSearchFilter`, hledání podle člena).
   Model nic negeneruje, jen vyplní typ přes `GenerateTypedContentRequest`, takže je to přirozený
   první krok ke **strukturovanému výstupu** výš. Chybu uživatel vidí hned (čipy filtrů nad
   výsledky) a opraví ji ťuknutím. Dotaz bez rozpoznaných filtrů jde dál jako text.
-- **„Připomenout mi" nad zprávou.** ~~Bez AI~~ hotovo (nabídka nad zprávou → „Připomenout…",
-  naplánované přeposlání do Uložených zpráv; `docs/poznatky/konverzace-akce.md`, „Připomenutí
-  zprávy"). ~~Termín z textu jako první volba~~ hotovo pravidly bez modelu (`reminderTimeFromText`,
-  česky a anglicky), ~~a když nenajdou nic, model v zařízení~~ (Gemma i Gemini Nano, ověřeno
-  s Gemmou na emulátoru). A notifikace připomínky říká „Uložené zprávy: <já>",
+- ~~**„Připomenout mi" nad zprávou**~~ — hotovo i s termínem z textu (pravidla
+  `reminderTimeFromText`, pak model v zařízení; `docs/poznatky/konverzace-akce.md`,
+  „Připomenutí zprávy"). Notifikace připomínky říká „Uložené zprávy: <já>",
   ne „Připomínka" — TDLib ji od jiné zprávy v Uložených neodliší (přeposlaná vlastní zpráva).
 - ~~**Kontrola tónu před odesláním**~~ — hotovo v sheetu „Zkontrolovat a přepsat…"
   (`docs/poznatky/ai-v-zarizeni.md`, „Kontrola tónu"); pasivní agrese vědomě ne. Původní zadání:
@@ -1764,9 +1453,9 @@ stavěné přímo na to; pouštět na překlad jazykový model by bylo horší v
   nic se nepřepisuje a varování jde přejít. Stejná opatrnost jako u podvodných zpráv: radši
   mlčet než varovat zbytečně. Spouštět jen na vyžádání nebo u delších zpráv, ne na každý úhoz.
 - ~~**„Co jsem zmeškal".**~~ — hotovo jako karta „Čeká na tvou odpověď" nahoře v hlavním
-  seznamu (`docs/poznatky/seznam-chatu.md`, „Čeká na odpověď"). Zbývá totéž co u triáže:
-  skupiny a výsledky přes restart; případně i „jen informace" (shrnutí ostatních nepřečtených
-  jednou větou) — to by ale chtělo model nad každým chatem, ne jen ano/ne.
+  seznamu (`docs/poznatky/seznam-chatu.md`, „Čeká na odpověď"), i se skupinami se zmínkou
+  a posudky přes restart. Zbývá případně „jen informace" (shrnutí ostatních nepřečtených
+  jednou větou) — to by chtělo model nad každým chatem, ne jen ano/ne.
 - **Popis obrázků** — ~~ověřit, jestli Gemma přes LiteRT-LM 0.11.0 přijímá obrázky~~ přijímá;
   ~~„Popsat fotku" v prohlížeči~~ hotovo (`docs/poznatky/prohlizec-medii.md`, „Popis fotky").
   ~~**Popis jako `contentDescription` fotky v bublině**~~ — hotovo pro fotky, které uživatel
@@ -1860,9 +1549,8 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   (`TopicListRow`, `TopicListTitle`, `TopicMenuSheet`) a řádky chatu: `ChatRow`, `PickerRow`
   i výsledky hledání skládají avatar, jméno a čas z `core/ui/ChatRowParts.kt` (`ChatRowAvatar`,
   `ChatNameRow`, `ChatTime`; viz „Části řádku chatu" v `docs/poznatky/seznam-chatu.md`).
-- ~~**Tlačítko zpět v horní liště**~~ je `BackButton` v `core/ui` (28 kopií). Zbývá kostra
-  seznamu vláken (načítání, prázdný stav, `LazyColumn` s odsazením) a potvrzení smazání vlákna —
-  zbytek kopie mezi `DirectTopicsScreen` a `SavedTopicsScreen` v `clones.txt`. ~~Režim
+- ~~**Tlačítko zpět v horní liště**~~ je `BackButton` v `core/ui` (28 kopií), kostra seznamu vláken
+  `TopicListBody`. ~~Režim
   uspořádání~~ (připnuté chaty a témata, hudba v profilu, alba a příběhy v albu) stojí na
   `core/ui/ReorderList.kt` (`reorderItems`, `rememberPinnedReorderDrag`, `rememberLocalReorder`).
 - ~~**Rozbalovací šipka**~~ je `ExpandArrow` (osm míst), rozbalovací řádek sheetu
@@ -1874,63 +1562,45 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   plochu `surfaceContainerHighest` — tutéž jako plocha nabídky, takže je z odznaku vidět jen
   číslo. Nejsou to nepřečtené zprávy chatu (`UnreadBadge` nesedí 1:1: popis pro čtečku nese
   číslo, ne odznak), ale barvu ztlumeného stavu by měly vzít z něj.
-- **ViewModely**: ~~třídy `…Requests`~~ stojí na `GlobalRequests` / `PerChatRequests`
-  (`core/navigation/OneShotRequests.kt`) a ~~zobrazení hlášky ve snackbaru~~ je `SnackbarMessage`
-  (přes třicet kopií). Samotné `consumeError()` / `noticeShown()` ve ViewModelech jsou jednořádky
-  nad stavem obrazovky a obecná třída by je nezkrátila. Totéž `act { busy → akce → hláška }`
-  (8 ViewModelů): každý píše do jiných polí stavu, jinak hlídá souběh a jinak po akci načítá —
-  obecná verze by potřebovala pět parametrů a jen by složitost přestěhovala (nejpodobnější dvojice
-  `CommunityViewModel` / `DevicesViewModel` zůstává v `clones.txt` vědomě; stejně tak úprava fotky
-  `applyPhotoMarkup` v konverzaci a ve sdílení a odeslání v `ChecklistComposer` / `PollComposer` — stavy
-  s jinými poli, sdílet by šly jen callbacky; zobrazení, kliknutí a nahlášení reklamy v `TdlSearchHistoryActions`
-  a `TdlSponsoredContentActions` — tři jednořádková volání různých funkcí TDLib; dvě přetížení
-  `contextClickable` — zrcadlí `combinedClickable` a první bere indikaci z kompozice, přesměrovat ho na druhé nejde;
-  větve `InternalLink` v `ConversationLinks` a `ExternalLinkViewModel` — zapisují do dvou různých stavů; volání
-  `ChatPicker` s jedním oddílem v `AddBotToGroup` a `ReplyElsewhereScreen` — shodný je jen tvar argumentů; prázdné
-  `actual` `EmbeddedMediaPicker` pro iOS a desktop — společný zdrojový set jen kvůli nim nestojí za to). Ořez fotky už sdílí
-  `photoCrop`, ve ViewModelech je jen přeposlání. `CallRequests`, `ChannelLimitRequests`,
-  `BotStartRequests` a `ShareRequests` mají jiný tvar (víc proudů, mapa) a zůstaly.
-- **Kopie bloků**: ~~oprávnění skupiny~~ (`GroupPermissionSwitches`), ~~`ChecklistComposer`
-  / `PollComposer`~~ (lešení formuláře je `ComposerScaffold`), ~~lešení podstránek profilu~~
-  (`ProfileSubpageScaffold`, jedenáct obrazovek), ~~statistika chatu a místa v chatu~~ (kostra
-  a hlavička s „Načíst starší" jsou `ChatDataPage` / `HistoryScanHeader`), ~~statistiky kanálu
-  a příspěvku~~ (`ChatDataPage`). Zbývá ~~`ChannelLimitSheet` / `PublicLinkLimitSheet`~~
-  (`LimitSheet`), ~~stav konverzace televize a hodinek~~ (`LiveConversation` v `:client:core`),
-  ~~přihlášení televize a hodinek~~ (`QrOnlyLogin`, `QrCard` v `:client:ui-components`),
-  ~~pole hledání na televizi~~ (`SearchField`), ~~fotka v úpravě profilu a skupiny~~
-  (`EditablePhoto`), ~~hostitel přenosu živého příběhu a videochatu~~ (`GroupCallStreamHost`
-  nad `GroupCallStream`),
-  ~~`GifPreviewDialog` / `StickerPreviewDialog`~~ (`HeldPreviewDialog`), ~~oznamovací karty nad seznamem chatů~~ (`NoticeCard`), ~~panely napovídání (příkazy, zmínky, hashtagy, zkratky)~~ (`SuggestionList`), rozbor
-  `#`/`@`/zkratek (`Hashtags`, `Mentions`, `TextShortcuts`).
+- ~~**ViewModely**~~ — hotovo: třídy `…Requests` stojí na `GlobalRequests` / `PerChatRequests`
+  (`core/navigation/OneShotRequests.kt`), hláška ve snackbaru je `SnackbarMessage`. Zbylé
+  dvojice v `clones.txt` (`act { busy → akce → hláška }`, `applyPhotoMarkup`, reklamy v hledání,
+  přetížení `contextClickable`, `InternalLink`, jednooddílový `ChatPicker`, prázdná `actual`
+  `EmbeddedMediaPicker`) jsou vědomé: jiné stavy nebo jednořádková volání, obecná verze by
+  složitost jen přestěhovala (zdůvodnění u každé v historii tohoto souboru).
+- **Rozbor `#`/`@`/zkratek** (`hashtagQueryAt`, `mentionQueryAt`, `shortcutQueryAt` a jejich
+  `…Insertion` v `Hashtags`, `Mentions`, `TextShortcuts`) do jedné funkce. Ostatní ~~kopie
+  bloků~~ jsou sloučené (`GroupPermissionSwitches`, `ComposerScaffold`, `ProfileSubpageScaffold`,
+  `ChatDataPage`, `LimitSheet`, `LiveConversation`, `QrOnlyLogin`, `SearchField`,
+  `EditablePhoto`, `GroupCallStreamHost`, `HeldPreviewDialog`, `NoticeCard`, `SuggestionList`).
 - **Dvojí komponenty** z `component-names.txt`. ~~`ConfirmDialog`, `LinkRow` 4×, `InfoRow`,
   `SectionHeader`, `LoadMoreAtEnd` 3×~~ jsou vyřešené: co byla tatáž věc, je v `core/ui`
   (`ExternalLinkRow` sedmkrát, `LoadMoreAtEnd`, nadpisy přes `GroupTitle`), co byla jiná věc se
   stejným jménem, dostalo jméno podle obsahu. Druhé kolo: `MediaTileBadge` (štítek na dlaždici
   média, šestkrát: galerie, sdílená média, přílohy před odesláním), `ReactionGlyph` (reakce jako
-  znak, sedmkrát), `PlaceRow` a `LiveBadge` přejmenované. Zbývá 23 jmen; u každého rozhodnout
+  znak, sedmkrát), `PlaceRow` a `LiveBadge` přejmenované. Zbývá 22 jmen; u každého rozhodnout
   totéž (sloučit, nebo přejmenovat).
-- **Rozdělit největší soubory**: `TdlConversationRepository` (4 100 řádků; ~~ankety, moderování,
-  reklamy, import a boti~~ jsou vlastní rozhraní s implementací přes delegaci `by`, další skupiny
-  metod můžou jít stejně), `TdlChatRepository` (2 200; ~~pruh nad chatem, historie hledání, odkazy
-  a akce v seznamu~~ stejně), `TdlProfileRepository` (1 100; ~~hudba v profilu, nastavení skupiny,
-  správa členů a profilové fotky~~ stejně),
-  `ConversationViewModel`, `MessageFrame`. ~~Doménové typy z rozhraní `ConversationRepository`,
-  `ChatRepository` a `ProfileRepository`~~ jsou v souborech podle tématu (`ChatMessage`,
-  `MessageMedia`, `BotKeyboards`, `ChatSummaries`, `ChatProfile`…), ~~převody
-  z `MessageContent.kt`~~ taky (`MessageMediaMapping`, `MediaFileMapping`, `PollMapping`…); `ConversationRepository`
-  samo zůstává 1 330 řádků — rozhraní se dál dělí jen rozpadem na menší rozhraní. Z funkcí (`function-length.txt`)
-  napřed `MessageInput` a `VideoPage` (780), `appAccountModule` (640),
-  `ConversationBottomBar` (600). ~~`ChatProfileScreen`~~ je rozdělený na soubory podle částí
-  (záložky, hlavička, informace); zbývá zkrátit `ProfileInfo` (223) a `TabContent` (136), výjimky
-  se s nimi přestěhovaly do `ProfileInfo.kt` a `ProfileTabs.kt`. ~~`MediaViewerScreen`~~ má lišty,
-  nabídku a reakce v `ViewerChrome.kt`; pod 600 ho dostane až rozdělení `ViewerContent` (516 řádků
-  kódu: stav celé obrazovky, otočení, okno přes celou obrazovku a pager v jedné funkci).
+- **Konvence pro cíle KMP v `build-logic`** — osm KMP modulů (`core`, `core-testing`,
+  `resources`, `shared`, `ui-tokens`, `ui-model`, `ui-components`, `video`) si cíle a Android
+  knihovnu nastavuje ručně; při vyčlenění `core` vědomě odložená, dokud byly tři.
+- **Rozdělit největší soubory** (čísla z `config/code-health/`, 8. 12. 2026):
+  `TdlConversationRepository` (2 670 řádků; ~~ankety, moderování, reklamy, import a boti~~ jsou
+  vlastní rozhraní s implementací přes delegaci `by`, další skupiny metod můžou jít stejně),
+  `TdlChatRepository` (1 360; ~~pruh nad chatem, historie hledání, odkazy a akce v seznamu~~
+  stejně), `ConversationViewModel` (2 430), `MediaViewerScreen` (1 100) a `MessageFrame` (910).
+  ~~`TdlProfileRepository`~~ a ~~rozhraní `ConversationRepository`~~ jsou pod 600, ~~doménové
+  typy a převody~~ v souborech podle tématu. Z funkcí (`function-length.txt`) napřed
+  `MessageInput` (745) a `VideoPage` (716), `ConversationBottomBar` (598), `ViewerContent` (516:
+  stav celé obrazovky, otočení, okno přes celou obrazovku a pager v jedné funkci — až to
+  rozdělení dostane `MediaViewerScreen` pod 600), `ChatProfileScreen` (347), `ProfileInfo` (223),
+  `TabContent` (136) a `appAccountModule` (110).
 
 ---
 
 ## Haptika
 
-Slovník je hotový (`core/ui/Haptics.kt`: `threshold`, `confirm`, `reject`, `toggle`, `tick`)
+Slovník je hotový (`core/ui/Haptics.kt`: `threshold`, `confirm`, `reject`, `toggle`, `tick`,
+`pulse` a `longPress` pro vlastní gesta)
 a poučení z něj v `CLAUDE.md`, „Haptika". Odezvu dnes mají: prahy tahů (archivace, odpověď,
 zavírací tah v prohlížeči médií), dlouhý stisk odkazu, odeslání zprávy, samolepky i GIFu,
 start a konec nahrávání hlasovky i její zahození, reakce (pruh i plný výběr), přidání
@@ -1957,39 +1627,33 @@ celou aplikaci a rozdělený na dvě místa by se rozešel. Zbývá:
   Ověřené je jen to, že tam nic nespadne.
 - **iOS ověřit na zařízení.** Sada se tam mapuje na čtyři generátory, takže zapnutí a vypnutí
   přepínače od sebe uživatel nerozezná; jestli to vadí, se pozná až rukou.
-- **Vlastní přepínač v Nastavení** zatím ne — vypnout odezvu jde v systému. Přidat, až o něj
-  někdo řekne.
 
 ## Velká plocha (adaptivní rozvržení)
 
 Rozbor z října 2026. Hotové: šířkové třídy V2 a odvozené prahy, profil jako třetí panel
 (`feat/tri-panely`), seznam na ploše okna a konverzace s profilem jako jedna karta, táhlo s kotvami, sbalený seznam a šipka
 zpět, která vedle seznamu konverzaci zavře (`feat/kotvy-panelu`), profil, který zůstane
-otevřený při přepnutí chatu (`feat/profil-zustava`), Nastavení na tři panely (`feat/nastaveni-tri-panely`), táhlo profilu (`feat/tahlo-profilu`). Co platí a jak se chová knihovna, je
+otevřený při přepnutí chatu (`feat/profil-zustava`), Nastavení na tři panely (`feat/nastaveni-tri-panely`), táhlo profilu (`feat/tahlo-profilu`),
+FAB a výběr víc chatů ve sbaleném seznamu (`feat/sbaleny-seznam-fab-vyber`). Co platí a jak se chová knihovna, je
 v `docs/poznatky/navigace.md`, „Šířkové třídy, tři panely a kotvy" a „Táhlo, kotvy a sbalený
 seznam". Zbývá:
 
-1. **Drobnosti.**
-   - ~~Sbalený seznam nemá FAB ani výběr víc chatů~~ — hotovo (`feat/sbaleny-seznam-fab-vyber`;
-     karty nad seznamem hlásí tlačítko s tečkou).
-   - ~~Zkratka hledání se sbaleným seznamem nic neukáže~~ — hotovo s hledáním jako destinací
-     (panel se při otevření hledání rozbalí).
-2. **Hlavička nad kartou: zbývá ověřit.** Konverzace, profil, jeho podstránky a kalendář mají
+1. **Hlavička nad kartou: zbývá ověřit.** Konverzace, profil, jeho podstránky a kalendář mají
    hlavičku na ploše okna a kartu od výšky prvního řádku seznamu až k dolnímu kraji
    (`feat/conversation-header-outside-card`, `docs/poznatky/navigace.md`, „Hlavička konverzace
    leží NAD kartou"). Neověřené: desktop (horní řada vůči titulku okna), tablet, naležato,
    predictive back z konverzace, podstránky profilu naživo (skupina nebo kanál se statistikami
    a pozvánkami), výběr zpráv a pruhy nad zprávami (připnuté, spam) u horní hrany karty.
-3. **Hledání jako destinace v panelu seznamu: zbývá režim Všechny účty.** Hotovo i s přechodem
+2. **Hledání jako destinace v panelu seznamu: zbývá režim Všechny účty.** Hotovo i s přechodem
    pilulka → pole (VladimirTintera/plume#35, [navrh-hledani.md](navrh-hledani.md)), ověřené na
    desktopu a na emulátoru Fold (telefon i rozložený, skládání s otevřeným hledáním). Naživo
    neověřený zbývá režim Všechny účty (hledání přes víc účtů naráz).
-4. **Naležato neověřené naživo.** Telefon naležato prošel (`feat/obrazovky-nalezato`,
+3. **Naležato neověřené naživo.** Telefon naležato prošel (`feat/obrazovky-nalezato`,
    `docs/poznatky/navigace.md`, „Nízké okno"). Naživo zbývá prohlížeč příběhů (účet, který
    příběhy vidí), tvorba příběhu (Premium), videochat (běžící hovor), hřiště AI (zařízení
    s modelem) a hovor. Zadávání PINu v úzkém panelu Nastavení naležato roluje, vedle sebe se tam
    nevejde.
-5. **Scéna panelů: zbývá ověřit.** Chaty, archiv i Nastavení kreslí vlastní scéna s jednou lištou
+4. **Scéna panelů: zbývá ověřit.** Chaty, archiv i Nastavení kreslí vlastní scéna s jednou lištou
    (VladimirTintera/plume#70, #72, #74, kontrola `verifyPaneHeaders`;
    [navrh-scena-chatu.md](navrh-scena-chatu.md)), v pozici kniha s hranicí panelů na pantu.
    Neověřené: Windows (pevné akce konverzace vlevo od tlačítek okna), skutečný Fold (i pant)
@@ -2004,8 +1668,8 @@ scény při rozložení už jednou shazovala aplikaci) a obě rotace naležato k
 ## Po přechodu na Compose 1.13
 
 Compose Multiplatform 1.13.0-rc01 opravil několik věcí, kvůli kterým projekt nesl obcházky
-(přepis jaru insetů na desktopu, `RootTooltipBox`, `readString`); všechny tři jsou pryč. Až vyjde
-stabilní 1.13.0, zvednout z RC.
+(přepis jaru insetů na desktopu, `RootTooltipBox`, `readString`); všechny tři jsou pryč.
+Projekt je na stabilní 1.13.0.
 
 - **ai-engine kompiluje proti `compileSdk` 37.0**, Plume proti 37.2 (Compose 1.13 chce 37.1+).
   Až ai-engine převezme Compose 1.13, sjednotit a z CI vyhodit `platforms;android-37.0`.
@@ -2057,46 +1721,12 @@ a 1.13.0-rc01 (listopad 2026). Seřazené podle přínosu pro Plume.
 
 ## Vzhled (Material 3 Expressive)
 
-Nápady na doladění vzhledu; nic z toho zatím nikdo nezačal. Navazují na slovník, který
-aplikace už má (`CLAUDE.md`, „Material 3 / vzhled" a `ShapeMorphs`): tvar nese stav, vlnka
-znamená „teď zní", terciární role „živé". Seřazené od nejlepšího poměru přínosu a práce.
-Hotové jsou FAB menu, vlnitý posuvník videa, tvary tlačítek při stisku, přetáčení počtů a přepínače s ikonou (poučení v `CLAUDE.md`).
-
-**Malé**
-
-- ~~**Tlačítka v hlavičkách měknou při stisku**~~ — hotovo pro všechna tlačítka s ikonou
-  (`IconButtonDefaults.shapes()`, VladimirTintera/telegram#498).
-- ~~**Počet nepřečtených se přetočí**~~ — hotovo (`RollingNumber`, VladimirTintera/telegram#500):
-  odznaky, počty u složek a archivu, „N nových zpráv".
-- ~~**Přepínače s ikonou**~~ — hotovo (`IconSwitch`: fajfka / křížek v jezdci, všechny
-  přepínače v aplikaci).
-
-**Střední**
-
-- ~~**FAB „Nová zpráva" jako `FloatingActionButtonMenu`**~~ — hotovo: Nová zpráva, Nová
-  skupina a Nový kanál (Kontakty ne — Nová zpráva je seznam kontaktů), VladimirTintera/telegram#496.
-- ~~**Vlnitý posuvník videa, dokud hraje**~~ — hotovo (VladimirTintera/telegram#497).
-- ~~**Tvarová odezva na prahu tahu**~~ — hotovo: archivace i odpověď tahem, kolečko za prahem
-  naroste do sušenky a vyplní se (`SwipeThresholdBadge`).
-- ~~**Reakce s výbuchem**~~ — hotovo: za emoji přidané reakce se otevře `SoftBurst` a čip
-  povyskočí (`ReactionChip`).
-- ~~**Expressive `LoadingIndicator` místo kolečka**~~ — hotovo: dotahování historie a první
-  načtení seznamu ho už měly, zbylá neurčitá kolečka (tlačítka, náhled nahrávky) taky.
-
-**Větší (spíš funkce než detail)**
-
-- ~~**Výběr víc chatů v seznamu**~~ — hotovo: „Vybrat" v nabídce nad chatem, plovoucí lišta
-  s archivací, ztlumením a přečtením (`ChatSelection`), v hlavním seznamu i archivu.
-- ~~**Vlastní barva motivu**~~ — hotovo: Nastavení → Vzhled → Barva, osm vzorků kreslených
-  z palety, kterou aplikace dostane (`ThemeColorPicker`, `AppSettings.themeColor`).
-- ~~**Nápovědy u gest napoprvé**~~ — hotovo: `RichTooltip` se šipkou u odkrývání časů,
-  podržení pro volby odeslání a podržení pro nahrávání, každá jednou (`GestureHints`).
-- ~~**Barva konverzace**~~ — hotovo: profil chatu → Barva konverzace, tytéž vzorky jako barva
-  aplikace a „Podle aplikace". Celá konverzace (i její profil a seznam témat) dostane paletu
-  z té barvy, v seznamu chatů ji nese jen odznak nepřečtených (`ChatColorTheme`, `ChatColors`;
-  `docs/poznatky/konverzace-zobrazeni.md`, „Barva konverzace"). Místo automatického podbarvení
-  z profilové fotky: barvu dává uživatel, takže něco znamená. Zbývá: synchronizace mezi
-  zařízeními (spolu s ostatním nastavením) a ověřit iOS.
+~~**Nápady na doladění vzhledu (říjen 2026)**~~ — hotovo: tvary tlačítek při stisku, přetáčení
+počtů, přepínače s ikonou, FAB menu, vlnitý posuvník videa, tvarová odezva na prahu tahu,
+reakce s výbuchem, `LoadingIndicator`, výběr víc chatů, vlastní barva motivu, nápovědy u gest
+a barva konverzace (poučení v `CLAUDE.md`, „Material 3 / vzhled";
+`docs/poznatky/konverzace-zobrazeni.md`, „Barva konverzace"). Zbývá ověřit barvu konverzace
+na iOS.
 
 ### Sklouzávání k M2 (audit říjen 2026)
 
@@ -2234,7 +1864,7 @@ zbývají sheety, které se otevírají z podstránek.
 
 ## Vychytávky
 
-Nápady z října 2026, nic z toho zatím nikdo nezačal.
+Nápady z října 2026, hotové; u bodů zbývají ověření a iOS.
 
 - ~~**Bubliny konverzací (Android 11+)**~~ — hotovo (`BubbleActivity`, `BubbleShell`;
   `docs/poznatky/notifikace.md`, „Bubliny konverzací"). Profil, přeposlání a jiné chaty
@@ -2242,7 +1872,7 @@ Nápady z října 2026, nic z toho zatím nikdo nezačal.
 - ~~**Widget na plochu**~~ s připnutými a nepřečtenými chaty — hotovo na Androidu (Glance;
   `docs/poznatky/seznam-chatu.md`, „Widget na ploše"). ~~Fotky chatů~~ a ~~náhled ve výběru
   widgetů~~ — hotovo. Zbývá iOS (WidgetKit, vlastní rozšíření).
-- **Fold a klávesnice.** ~~Klávesové zkratky (Ctrl+K hledání, Alt+↑/↓ mezi chaty, Esc zavře
+- ~~**Fold a klávesnice**~~ — ~~Klávesové zkratky (Ctrl+K hledání, Alt+↑/↓ mezi chaty, Esc zavře
   konverzaci nebo hledání)~~ a ~~Enter odesílá~~ — hotovo (`docs/poznatky/navigace.md`, „Klávesové
   zkratky"; na iOS jen Enter). ~~Přetažení obrázku či souboru z jiné aplikace na vstupní pole~~
   — hotovo na Androidu (`docs/poznatky/konverzace-psani.md`, „Přetažení z jiné aplikace")
@@ -2348,8 +1978,8 @@ průchodu (opakované přeposlání po částečném selhání) je opravená zvl
 
 ## Nápady z listopadu 2026 (17. 11. 2026)
 
-Co v aplikaci ani v roadmapách není (ověřeno grepem v `client/`, `docs/` a `iosApp/`).
-Nic z toho zatím nikdo nezačal. Velikost: S = malé, M = střední, L = velké.
+Co v aplikaci ani v roadmapách v době sepsání nebylo (ověřeno grepem v `client/`, `docs/`
+a `iosApp/`). Velikost: S = malé, M = střední, L = velké.
 
 - ~~**Android Auto**~~ — deklarace hotová (`automotive_app_desc.xml`, meta-data v manifestu;
   `docs/poznatky/notifikace.md`, „Android Auto"); zobrazení a přečtení nahlas s označením za
@@ -2406,7 +2036,7 @@ Nic z toho zatím nikdo nezačal. Velikost: S = malé, M = střední, L = velké
 ## Nápady nad chaty, které Telegram nemá (26. 11. 2026)
 
 V duchu kalendáře zpráv: věci, které oficiální klient neumí a dají se postavit z dat, která
-TDLib dává. Ověřeno grepem v `docs/`, že nic z toho ještě není. Velikost: S = malé,
+TDLib dává (v době sepsání ověřeno grepem v `docs/`, že nic z toho není). Velikost: S = malé,
 M = střední, L = velké. Vědomě vynechané: historie úprav a zachytávání smazaných zpráv —
 technicky by šly, ale jdou proti tomu, co druhá strana čeká, když zprávu smaže.
 
@@ -2484,65 +2114,12 @@ technicky by šly, ale jdou proti tomu, co druhá strana čeká, když zprávu s
 
 Nastavení je list-detail: vlevo karta účtu, sekce, řádek Jazyk, Pomoc a odhlášení, vpravo obsah vybrané sekce (nebo úprava profilu).
 
-### Přeskupení sekcí (říjen 2026)
+### ~~Přeskupení sekcí (říjen 2026)~~
 
-Hotové (`feat/nastaveni-sekce`); poučení v `docs/poznatky/nastaveni.md`, „Obrazovka nastavení". Odchylka od rozvrhu: správa stažených modelů AI zůstala v Úložišti (přehled místa), sekce AI maže aktuální model sama. Navazuje na to Nastavení na tři panely
-(„Velká plocha"), samostatný PR až potom.
-
-**Co nesedělo.** Obecné byla sběrná sekce: karta účtu, Jazyk, Chaty (složky, samolepky, tahy,
-reakce, odkazy), celé Soukromí a zabezpečení (10 řádků), Proxy, AI v zařízení a Odhlášení —
-asi 25 řádků v šesti skupinách, podtitulek přitom slibuje „účet, profil, blokovaní, odhlášení".
-Související věci jsou rozdělené: „Nepřečtené ve vlastním bloku" je ve Vzhledu, zbytek chování
-seznamu v Obecných; modely AI se zapínají v Obecných, mažou v Úložišti; Proxy je v Obecných,
-přenesená data v Úložišti. Karta účtu se najde až po otevření Obecných.
-
-**Nový seznam sekcí:**
-
-```
-[Karta účtu: fotka, jméno, číslo, @jméno, QR]  → Upravit profil
-Soukromí
-Notifikace
-Chaty
-Vzhled
-Úložiště
-Zařízení
-AI v zařízení        (jen kde je dostupný model)
-Jazyk · Čeština      (řádek, otevře rovnou výběr; bez vlastní sekce)
-Pomoc: Zeptat se · Časté dotazy · Co je nového
-Odhlásit se          (vlastní skupina, chybová barva)
-```
-
-- **Soukromí** — *Soukromí:* Soukromí účtu (kdo vidí / kdo smí, smazání účtu), Blokovaní,
-  Automatické mazání v nových chatech, Citlivý obsah. *Stopy:* Diskrétní čtení, Odstraňovat
-  sledovací parametry. *Zabezpečení:* Dvoufázové ověření, Přihlašovací e-mail, Přístupové klíče,
-  Zámek aplikace.
-- **Notifikace** — beze změny.
-- **Chaty** — *Seznam:* Složky chatů, Nepřečtené ve vlastním bloku (z Vzhledu), Tah doprava
-  a doleva, Widget na plochu (z Vzhledu). *Zprávy:* Rychlá reakce a emoji, Akce ze zpráv, Sady
-  samolepek, Sady emoji. *Odkazy:* Otevírat v aplikaci, Odkazy Telegramu v Plume.
-- **Vzhled** — Motiv, Barva, Velikost písma a samolepek, Řádky náhledu zprávy.
-- **Úložiště** — dnešní obsah a navíc skupina *Připojení* s Proxy (jako oficiální Telegram).
-  Správa stažených modelů AI odtud odchází do AI v zařízení; balíčky pro překlad zůstávají.
-- **Zařízení** — beze změny.
-- **AI v zařízení** — zapnutí funkcí, volba modelu, stažení i smazání na jednom místě.
-- **Co je nového** se stěhuje do Pomoci: je to čtení, ne nastavení.
-
-**Rozhodnutí:** karta účtu nahoře v seznamu sekcí (jako Telegram i systém Android), ne uvnitř
-sekce; Jazyk jako samostatný řádek, ne skupina ve Vzhledu (hledá ho i ten, kdo vzhled neřeší);
-Odhlásit se dole v seznamu sekcí, ne v úpravě profilu; Proxy do Úložiště; krátké názvy sekcí
-(„Soukromí", „Úložiště"), ne „Soukromí a zabezpečení" / „Data a úložiště".
-
-**Na co pamatovat při implementaci:**
-- `SettingsSection` (`core/navigation/Routes.kt`) se ukládá v zásobníku JMÉNEM — zrušená nebo
-  přejmenovaná hodnota (`General`) by obnovu uloženého stavu shodila. Napřed ověřit, co
-  kotlinx.serialization s neznámou hodnotou výčtu udělá, a podle toho nechat starou hodnotu jako
-  alias, nebo obnovu ošetřit.
-- Podstránky se dnes „vrší nad sekci Obecné" — komentáře v `Routes.kt`, `openSettingsAt(…)`
-  v `AppNavigation.kt`, `openProxySettings`, `openChatFolders` a mapování `AppScreen`
-  (`General` i pro `tg://settings/privacy`, `ChangePhone` přes `EditProfile`).
-- Úprava profilu je s kartou nahoře podstránka SEZNAMU sekcí, ne sekce; ve dvoupanelu vedle
-  seznamu stojí místo sekce.
-- Podtitulky sekcí podle nového obsahu, texty v obou jazycích, poznatky v `docs/poznatky/nastaveni.md`.
+Hotové (`feat/nastaveni-sekce`, pak Nastavení na tři panely); poučení v `docs/poznatky/nastaveni.md`,
+„Obrazovka nastavení". Sekce Obecné zmizela: Soukromí, Notifikace, Chaty, Vzhled, Úložiště
+(s Proxy), Zařízení, AI v zařízení, řádek Jazyk a Pomoc s Co je nového. Správa stažených modelů
+AI zůstala v Úložišti. Rozvrh a zdůvodnění jsou v historii tohoto souboru.
 
 - ~~**Úprava vlastního profilu**~~ — hotovo (fotka, jméno, uživatelské jméno s kontrolou
   dostupnosti, bio; `docs/poznatky/nastaveni.md`, „Úprava profilu"). ~~Historie profilových fotek~~ — hotovo v profilu chatu i u vlastního účtu (`docs/poznatky/profil-chatu.md`, „Historie profilových fotek"), u vlastního i s nastavením starší fotky jako hlavní a smazáním jednotlivé fotky. ~~Ruční ořez
@@ -2557,18 +2134,18 @@ Odhlásit se dole v seznamu sekcí, ne v úpravě profilu; Proxy do Úložiště
     (`confirmQrCodeAuthentication`) proti skutečnému kódu z Telegram Desktop / webu zatím nikdo
     neviděl. Na iOS se čtečka dá vyzkoušet jen na telefonu, simulátor kameru nemá.
   - **Připojení boti (Telegram Business)** v seznamu relací ani v kartě „Byli jste to vy?" nejsou.
-- ~~**Proxy**~~ — hotovo (Obecné → Připojení → Proxy, odkazy `t.me/proxy`, přihlašovací
+- ~~**Proxy**~~ — hotovo (Úložiště → Připojení → Proxy, odkazy `t.me/proxy`, přihlašovací
   obrazovka, stav v řádku a sponzorovaný chat; `docs/poznatky/databaze-spojeni-proxy.md`, „Proxy").
 - ~~**Řádky sekcí nemají ikony.**~~ — hotovo (`SettingsSection.icon`).
 
-**Nastavení, která chybí** (říjen 2026; v kódu ověřeno, že nic z toho není):
+**Nastavení doplněná v říjnu 2026** (co u nich zbývá, je u bodu):
 
-- ~~**Soukromí účtu.**~~ — hotovo (Obecné → Soukromí → Soukromí účtu: naposledy viděn, telefon
+- ~~**Soukromí účtu.**~~ — hotovo (Soukromí → Soukromí účtu: naposledy viděn, telefon
   a hledání podle čísla, profilovka, bio, narozeniny, odkaz v přeposlaných, hovory, P2P,
   pozvánky do skupin, hlasové zprávy a čas přečtení, s výjimkami; `docs/poznatky/nastaveni.md`, „Soukromí účtu").
   Zbývá **kdo smí psát** (`NewChatPrivacySettings`: jen kontakty / za hvězdy) — jiné API
   a placené zprávy Plume neumí.
-- ~~**Dvoufázové ověření**~~ — hotovo (Obecné → Soukromí; `docs/poznatky/nastaveni.md`, „Dvoufázové ověření").
+- ~~**Dvoufázové ověření**~~ — hotovo (Soukromí; `docs/poznatky/nastaveni.md`, „Dvoufázové ověření").
   **Skutečné nastavení hesla a kód z e-mailu ověřené NEJSOU** (průvodci jen podstrčeným
   repository) — ověří je uživatel zapnutím na zařízení, a tím se zároveň dá ověřit převod
   vlastnictví a obnova hesla při přihlášení.
@@ -2586,7 +2163,7 @@ Odhlásit se dole v seznamu sekcí, ne v úpravě profilu; Proxy do Úložiště
   všude i v chatu, „Uchovávat média", model Gemmy; `docs/poznatky/nastaveni.md`, „Úložiště").
   ~~**Strop velikosti mezipaměti**~~ — hotovo (1 / 2 / 5 / 10 GB; `docs/poznatky/nastaveni.md`,
   „Úložiště"). Zbývá ověřit automatický úklid po dni (a se stropem po šesti hodinách) na zařízení.
-- ~~**Akce tahem v seznamu chatů pro každou stranu zvlášť**~~ — hotovo (Obecné → Chaty:
+- ~~**Akce tahem v seznamu chatů pro každou stranu zvlášť**~~ — hotovo (Chaty:
   archivovat, přečteno, ztlumit, připnout, nic; `docs/poznatky/seznam-chatu.md`, „Akce tahem").
 - ~~**Menší přepínače**~~ — hotovo: rychlá reakce dvojitým ťuknutím, Enter odesílá (fyzická
   klávesnice), velikost písma zpráv, odkazy v aplikaci (Custom Tabs / Safari) a jazyk aplikace
@@ -2599,7 +2176,7 @@ Odhlásit se dole v seznamu sekcí, ne v úpravě profilu; Proxy do Úložiště
   (barvy chatů, písmo a přehrávání, rozkoukaná videa, záložky; `docs/poznatky/nastaveni.md`, „Synchronizace
   nastavení mezi zařízeními"). Zbývá podívat se do oficiálního klienta, jestli se bot nikde
   neukáže, a ověřit na iOS.
-- ~~**Diskrétní čtení a psaní (Ghost Mode).**~~ — hotovo (Nastavení → Obecné → Soukromí;
+- ~~**Diskrétní čtení a psaní (Ghost Mode).**~~ — hotovo (Nastavení → Soukromí;
   `docs/poznatky/nastaveni.md`, „Diskrétní čtení"), ~~i poslech hlasovek~~. Mizející média
   vědomě ne. Původní zadání: V Nastavení → Soukromí volba pro potlačení
   automatického odesílání potvrzení o přečtení (`viewMessages`) a indikátoru „Píše..."
@@ -2634,8 +2211,8 @@ Karta v seznamu chatů a Play In-App Updates na Androidu jsou hotové (poučení
   - ~~**Zvuk z Telegramu**~~ — hotovo: kanál podle zvuku (výchozí kanál zůstává), výběr pro
     rozsahy a tóny účtu, ~~výběr pro jeden chat v profilu~~ (sheet Upozornění → Zvuk), ~~výběr pro téma ve skupině~~
     (sheet upozornění tématu). Zbývá ověřit notifikaci z tématu skutečnou zprávou.
-  - **iOS** kanály nemá; obdobou je `threadIdentifier` a `interruptionLevel` (zmínky jako
-    `timeSensitive`). Přijde na řadu s notifikacemi na iOS vůbec.
-- **Rychlé akce z notifikace.** Odpověď, označení za přečtené a ztlumení na hodinu jsou na
-  Androidu hotové (viz docs/poznatky/notifikace.md, „Akce z notifikace"). Chybí:
-  - **iOS** — akce vyplní rozšíření notifikací; ověřit skutečným pushem (viz iOS výš).
+  - **iOS** kanály nemá; vlákno podle chatu (`threadIdentifier`) už je, zbývá
+    `interruptionLevel` (zmínky jako `timeSensitive`).
+- ~~**Rychlé akce z notifikace**~~ — hotovo na Androidu i iOS (odpověď, přečteno, ztlumení;
+  `docs/poznatky/notifikace.md`, „Akce z notifikace"). Zbývá iOS ověřit skutečným pushem
+  z APNs (viz iOS výš).
