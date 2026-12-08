@@ -28,7 +28,6 @@ import eu.tintera.plume.resources.my_stories_title
 import eu.tintera.plume.resources.chats_bookmarks_count
 import eu.tintera.plume.resources.bookmark_filled_24dp
 import eu.tintera.plume.resources.profile_bookmarks
-import eu.tintera.plume.core.ui.RollingNumber
 import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.ExpressiveMenu
 import eu.tintera.plume.resources.saved_messages
@@ -42,9 +41,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -52,8 +49,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.ui.Avatar
+import eu.tintera.plume.core.ui.UnreadBadge
 import eu.tintera.plume.core.ui.label
-import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.telegram.ArchiveUnread
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.perm_media_24dp
@@ -147,24 +144,7 @@ internal fun AccountMenu(
     val accented = archiveUnread.unmutedChats > 0
     val archiveBadge: (@Composable () -> Unit)? = if (archiveUnread.chats == 0) null else {
         {
-            Badge(
-                containerColor = if (accented) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                },
-                contentColor = if (accented) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            ) {
-                RollingNumber(
-                    value = archiveUnread.chats,
-                    style = LocalTextStyle.current.tabularNumbers(),
-                    modifier = Modifier.semantics { contentDescription = unreadLabel },
-                )
-            }
+            UnreadBadge(archiveUnread.chats, muted = !accented, contentDescription = unreadLabel)
         }
     }
     // Tečka archivu je mimo `IconButton`, který obsah ořezává na kruh, v rohu fotky.
@@ -284,16 +264,7 @@ internal fun AccountMenu(
                             label = stringResource(Res.string.chats_drafts),
                             icon = Res.drawable.edit_note_24dp,
                             trailing = {
-                                Badge(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ) {
-                                    RollingNumber(
-                                        value = draftCount,
-                                        style = LocalTextStyle.current.tabularNumbers(),
-                                        modifier = Modifier.semantics { contentDescription = draftsLabel },
-                                    )
-                                }
+                                UnreadBadge(draftCount, muted = true, contentDescription = draftsLabel)
                             },
                             onClick = onDrafts,
                         )
@@ -305,16 +276,7 @@ internal fun AccountMenu(
                             label = stringResource(Res.string.profile_bookmarks),
                             icon = Res.drawable.bookmark_filled_24dp,
                             trailing = {
-                                Badge(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ) {
-                                    RollingNumber(
-                                        value = bookmarkCount,
-                                        style = LocalTextStyle.current.tabularNumbers(),
-                                        modifier = Modifier.semantics { contentDescription = bookmarksLabel },
-                                    )
-                                }
+                                UnreadBadge(bookmarkCount, muted = true, contentDescription = bookmarksLabel)
                             },
                             onClick = onBookmarks,
                         )

@@ -50,6 +50,10 @@ import org.jetbrains.compose.resources.stringResource
  * zamčené chaty) v tmavém motivu s řádkem i nabídkou splývala, `outline` se `surface` (témata
  * fóra) byl tmavší a tedy hlasitější než nejeden neztlumený prvek. `outlineVariant` je
  * v obou motivech o stupeň vedle plochy a `onSurfaceVariant` na ní drží kontrast textu.
+ *
+ * Počet stojí i mimo řádek chatu (archiv, koncepty a záložky v nabídce účtu); tam je odznak
+ * jediné, co číslo nese, a čtečce obrazovky patří věta ([contentDescription], „3 nepřečtené
+ * chaty"), ne holé „3". Bez ní čtečka přečte číslo, jako v řádku, kde větu dává řádek sám.
  */
 @Composable
 fun UnreadBadge(
@@ -57,6 +61,7 @@ fun UnreadBadge(
     modifier: Modifier = Modifier,
     muted: Boolean = false,
     accent: ColorScheme? = null,
+    contentDescription: String? = null,
 ) {
     val (container, content) = unreadBadgeColors(muted, accent)
     if (count > 0) {
@@ -65,6 +70,11 @@ fun UnreadBadge(
                 count,
                 style = LocalTextStyle.current.tabularNumbers(),
                 format = { unreadBadgeText(it, UNREAD_BADGE_MAX) },
+                modifier = if (contentDescription != null) {
+                    Modifier.semantics { this.contentDescription = contentDescription }
+                } else {
+                    Modifier
+                },
             )
         }
     } else {
