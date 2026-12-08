@@ -281,6 +281,14 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
 - **Fotka se ukládá pod jménem podle času zprávy** (`savedFileName`,
   `Plume_20260918_233025.jpg`). TDLib ji drží jako `5868681087951770588_121.jpg`, což v galerii
   nic neřekne. Soubor si nechává jméno, které mu dal odesílatel.
+- **Jméno od odesílatele i od poskytovatele sdíleného souboru projde `safeFileName`** (`core/files`,
+  testy `SafeFileNameTest`): lomítka, znaky zakázané ve Windows (`<>:"|?*`) a řídicí znaky na
+  podtržítko, `.` a `..` dostanou náhradní jméno. Android, iOS i desktop — dřív Android čistil
+  `/` i `\`, iOS jen `/` a desktop (Stažené) nic, takže `../` od odesílatele mohlo uložit soubor
+  mimo Stažené. **TDLib `Document.file_name` nečistí** (jeho `clean_filename` je jen pro cesty
+  v jeho složce). **Server čistí aspoň nahrání přes Bot API** (ověřeno 2026-12-08 testovacím
+  botem: `../../plume_test:a.txt` → `plume_test a.txt`, `..\..\plume_test.txt` →
+  `plume_test.txt`); co projde od běžného klienta (MTProto), ověřené není, proto pojistka.
 - **Video si jméno od odesílatele nechává taky, když nějaké má** (`MessageMedia.Video.fileName`,
   společný výběr `originalFileName` v prohlížeči). Jméno nastavuje TDLib podle cesty
   nahrávaného souboru: Plume kopíruje vybrané video do `cache/outgoing/<uuid>/` pod jménem od

@@ -47,10 +47,11 @@ expect val autosavesToGallery: Boolean
  * Soubor si nese své původní jméno ([originalName]) a to zůstává — odesílatel ho vybral. Fotka
  * a video jméno nemají; TDLib je ukládá jako `5868681087951770588_121.jpg`, což v galerii nic
  * neřekne. Dostanou proto `Plume_20260918_233017.jpg` podle času zprávy, jak to dělá foťák.
- * Stejné jméno podruhé nevadí, obě platformy ho samy očíslují.
+ * Stejné jméno podruhé nevadí, obě platformy ho samy očíslují. Jméno od odesílatele projde
+ * [safeFileName] (z `core`): `../` ani lomítka nesmí vést mimo Stažené.
  */
 fun savedFileName(originalName: String?, sourcePath: String, timestamp: Int, zone: TimeZone): String {
-    if (!originalName.isNullOrBlank()) return originalName
+    if (!originalName.isNullOrBlank()) return safeFileName(originalName)
     val moment = Instant.fromEpochSeconds(timestamp.toLong()).toLocalDateTime(zone)
     fun Int.pad() = toString().padStart(2, '0')
     val stamp = "${moment.year}${moment.month.number.pad()}${moment.day.pad()}_" +

@@ -1607,10 +1607,8 @@ např. **notifikace** jsou na telefonu a hodinkách, na televizi ne, takže `:cl
 kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplikace. Začít notifikacemi
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
-**Kopie se rozešly (uživatel to pozná):**
-- **Jméno ukládaného souboru**: lomítka čistí Android (`/` i `\`), iOS jen `/`, desktop
-  (`Files.jvm.kt`, přes `savedFileName`) vůbec — ověřit, jestli TDLib jméno čistí; jinak by
-  `../` uložilo soubor mimo Stažené. Jedna `safeFileName()` v `core`.
+**Kopie se rozešly (uživatel to pozná):** všechny opravené v prosinci 2026 (PR #419–#432 ve
+`VladimirTintera/plume`, poučení v `docs/poznatky/` u jednotlivých oblastí).
 
 **Dnes stejné, rozejdou se:**
 - Zakrytí média (spoiler, citlivé, mizející): `tvApp/HiddenMedia.kt`, `wear/MessagePhoto.kt`,
