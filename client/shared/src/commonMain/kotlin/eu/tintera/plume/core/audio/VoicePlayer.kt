@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.audio
 
+import eu.tintera.plume.video.recordAudio
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -435,7 +436,8 @@ class VoicePlayer(
     private fun savePosition(positionMs: Long) {
         val key = resumeKey ?: return
         val duration = _state.value?.takeIf { !it.loading }?.durationMs ?: return
-        positions.record(key, positionMs, duration, MIN_RESUME_AUDIO_DURATION_MS)
+        // Společné pravidlo s televizí (`recordAudio` z :client:video).
+        positions.recordAudio(key, positionMs, duration)
     }
 
     override fun resume() {

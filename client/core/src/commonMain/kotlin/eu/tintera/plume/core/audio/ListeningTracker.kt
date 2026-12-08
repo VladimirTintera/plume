@@ -7,9 +7,10 @@ import kotlin.time.Duration
  * skladbu slyšel, a jak dlouho). Sčítá jen čas, kdy hrála: pauza, stahování ani hledání
  * v ní se nepočítají. Nahlásí se, když skladba skončí, uživatel pustí jinou, nebo hudbu zastaví.
  *
- * Čistá třída s vlastními hodinami ([now]) kvůli testům; [MusicQueue] jí podává stav fronty.
+ * Čistá třída s vlastními hodinami ([now]) kvůli testům. Jedno pravidlo pro telefon (`MusicQueue`
+ * jí podává stav fronty) i televizi (`TvAudioPlayer`); televize dřív poslech nehlásila vůbec.
  */
-internal class ListeningTracker<K : Any>(
+class ListeningTracker<K : Any>(
     private val now: () -> Duration,
     private val report: (file: K, seconds: Int) -> Unit,
 ) {

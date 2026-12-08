@@ -1608,8 +1608,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Hudba na TV**: sousední skladby jen z načtené historie (`audioItems`), telefon z celého chatu
-  (`musicNeighbors`); TV nehlásí `listenToAudio` a nepamatuje pozici dlouhého zvuku.
 - **Hledání chatů**: TV nevyřazuje veřejné výsledky, které už jsou mezi chaty (`globalOnly`),
   hodinky mají vlastní `normalized()` vedle `foldDiacritics`, slučování výsledků je třikrát.
 - **Chyba hesla** na TV (`LoginScreens.kt:118`) a hodinkách (`:295`) ignoruje `FLOOD_WAIT`

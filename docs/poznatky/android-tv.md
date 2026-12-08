@@ -1457,6 +1457,15 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
 
 ## Hlasovky a hudba
 
+- **Hudba se chová jako na telefonu, logika je společná** (`TvAudioPlayer`): sousední skladby
+  z CELÉHO chatu (`musicNeighbors`, dřív jen z načtené historie a fronta končila na jejím okraji),
+  hlášení poslechu `listenToAudio` (`ListeningTracker` z `core`, dřív žádné) a pamatovaná pozice
+  dlouhé nahrávky od 10 minut (`audioStart` z `core`, `recordAudio` z `:client:video` nad
+  `TvVideoPositions`, dřív žádná). Seznam pozic je tentýž jako u videa a synchronizuje se
+  s telefonem. Ověřeno na emulátoru 2026-12-08 (testovací účet, skladby a jedenáctiminutový
+  „podcast" od bota): pozice 2:18 v `video_positions`, po přepnutí `Poslech skladby …: 18 s`
+  v logu, `MEDIA_NEXT` ze skladby 3 pustil podcast od 2:18.
+
 - **Jeden přehrávač zvuku pro celou aplikaci** (`TvAudioPlayer`, žije v `TvNavigation` a dává se
   dál přes `LocalAudioPlayer`): hraje dál při přechodu mezi chaty a seznamem, dva zvuky se
   nepřou. OK na bublině hlasovky nebo skladby ji pustí, na právě hrající ji pozastaví. Po
