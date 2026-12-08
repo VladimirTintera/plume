@@ -1,4 +1,4 @@
 type: fix
-units: tv
-cs: Feed kanálu se už nezasekne a dočte i starší příspěvky
-en: The channel feed no longer gets stuck and loads older posts too
+units: tv, wear
+cs: Vlastní kanál a Uložené zprávy dočtou i starší příspěvky
+en: Your own channels and Saved Messages load older posts too

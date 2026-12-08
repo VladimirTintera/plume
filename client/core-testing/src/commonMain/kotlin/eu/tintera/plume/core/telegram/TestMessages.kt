@@ -21,7 +21,8 @@ fun testMessage(
     media = null,
     linkPreview = null,
     reactions = reactions,
-    sendState = null,
+    // Jako převodník: vlastní zpráva z historie je doručená, cizí stav odeslání nemá.
+    sendState = if (outgoing) SendState.Sent else null,
     replyToMessageId = null,
     isService = false,
     timestamp = id.toInt(),
