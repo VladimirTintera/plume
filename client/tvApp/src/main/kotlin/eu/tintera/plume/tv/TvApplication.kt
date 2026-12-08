@@ -5,6 +5,9 @@ import android.content.Context
 import eu.tintera.plume.core.accounts.LockedChats
 import eu.tintera.plume.core.accounts.defaultAccount
 import eu.tintera.plume.core.connectivity.AppForeground
+import eu.tintera.plume.core.connectivity.AutoDownloadPolicy
+import eu.tintera.plume.core.settings.AutoDownloadSettings
+import kotlinx.coroutines.flow.MutableStateFlow
 import eu.tintera.plume.core.di.APP_SCOPE
 import eu.tintera.plume.core.di.coreModule
 import eu.tintera.plume.core.logging.configureLogging
@@ -63,7 +66,14 @@ class TvApplication : Application() {
                         )
                     },
                 ),
-                module { single { TvVideoPositions(androidContext()) } },
+                module {
+                    single { TvVideoPositions(androidContext()) }
+                    // Strop kvality videa podle sítě: tatáž politika jako na telefonu, s výchozími
+                    // úrovněmi (televize nastavení stahování nemá).
+                    single(createdAtStart = true) {
+                        AutoDownloadPolicy(levels = MutableStateFlow(AutoDownloadSettings()), network = get(), scope = get(named(APP_SCOPE)))
+                    }
+                },
             )
         }.koin.defaultAccount()
 

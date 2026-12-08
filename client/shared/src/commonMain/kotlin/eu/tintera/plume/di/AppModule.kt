@@ -135,7 +135,7 @@ fun appModule() = module {
     }
     // Odemčení zamčených chatů: do odchodu do pozadí nebo zamčení aplikace (`LockedChatsSession`).
     single { LockedChatsSession(foreground = get<AppForeground>().isForeground, lock = get<AppLock>().state, scope = get(named(APP_SCOPE))) }
-    single(createdAtStart = true) { AutoDownloadPolicy(settings = get(), network = get(), scope = get(named(APP_SCOPE))) }
+    single(createdAtStart = true) { AutoDownloadPolicy(levels = get<AppSettings>().autoDownload, network = get(), scope = get(named(APP_SCOPE))) }
 
     // Zámek aplikace musí znát stav dřív, než se složí první obrazovka, a sledovat popředí
     // i bez UI — proto eager, start má `startKoin`. Klíč k databázi s ním nesouvisí, push jde
