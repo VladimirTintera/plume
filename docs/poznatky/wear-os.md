@@ -594,7 +594,9 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 
 - **Přehrávání vlastním tenkým přehrávačem** (`VoicePlayback`, systémový `MediaPlayer`): Ogg/Opus
   přehraje Android sám od verze 10, Media3 z telefonu sem nejde. Nejvýš jedna naráz, poslech se
-  ohlásí TDLib (`openContent`) jako na telefonu. Stažení spustí odběr `FileRepository.file()`.
+  ohlásí TDLib (`openContent`) jen u cizí neposlechnuté hlasovky (`awaitsListening` z `ui-model`,
+  jako telefon a televize; do prosince 2026 při každém puštění, i u vlastní). Délka nahrané
+  hlasovky se zaokrouhluje (`voiceDurationSeconds`, jako telefon), dřív se uřízla. Stažení spustí odběr `FileRepository.file()`.
 - **Past: `stop()` uvnitř `MediaPlayer().apply { … }` je `MediaPlayer.stop()`**, ne metoda
   obalu — příjemce `apply` ho zastíní. Po dohrání se zastavil jen přehrávač a tlačítko zůstalo
   na „hraje" (`dumpsys audio` ukázal přehrávač `stopped`). Proto `this@VoicePlayback.stop()`.

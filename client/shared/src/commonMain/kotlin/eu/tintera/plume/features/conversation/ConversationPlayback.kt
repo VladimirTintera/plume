@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.model.awaitsListening
 import eu.tintera.plume.ui.model.nextChainedVoice
 import eu.tintera.plume.core.accounts.AccountSlot
 import co.touchlab.kermit.Logger
@@ -247,7 +248,7 @@ internal class ConversationPlayback(
         // Zvuk hraje vždycky jen jeden: hlasovka umlčí kolečko a naopak.
         state.update { it.copy(soundingVideoNote = null) }
         voicePlayer.toggle(VoiceKey(slot, chatId, messageId), resumeKey = resumeKey(messageId, voice.fileKey)) { voicePath(voice) }
-        if (!message.isOutgoing && !voice.isListened) reportListened(messageId)
+        if (message.awaitsListening) reportListened(messageId)
     }
 
     /**
@@ -382,7 +383,7 @@ internal class ConversationPlayback(
         }
         voicePlayer.stop()
         state.update { it.copy(soundingVideoNote = messageId, soundingVideoNoteFromMs = 0L) }
-        if (!message.isOutgoing && !note.isViewed) reportListened(messageId)
+        if (message.awaitsListening) reportListened(messageId)
     }
 
     /**
@@ -472,7 +473,7 @@ internal class ConversationPlayback(
                 voicePlayer.play(VoiceKey(slot, chatId, target.id), startMs = startMs, resumeKey = resumeKey(target.id, media.fileKey)) {
                     voicePath(media)
                 }
-                if (!target.isOutgoing && !media.isListened) reportListened(target.id)
+                if (target.awaitsListening) reportListened(target.id)
             }
             is MessageMedia.Audio -> {
                 state.update { it.copy(soundingVideoNote = null) }
@@ -481,7 +482,7 @@ internal class ConversationPlayback(
             is MessageMedia.VideoNote -> {
                 voicePlayer.stop()
                 state.update { it.copy(soundingVideoNote = target.id, soundingVideoNoteFromMs = startMs) }
-                if (!target.isOutgoing && !media.isViewed) reportListened(target.id)
+                if (target.awaitsListening) reportListened(target.id)
             }
             // Video v náhledu odkazu (YouTube…) v aplikaci nepřehráváme: otevře se jeho web
             // od toho místa, kde to adresa umí (`videoLinkAt`).

@@ -49,3 +49,22 @@ fun voiceChain(messages: List<ChatMessage>, startId: Long): List<ChatMessage> {
     val start = messages.firstOrNull { it.id == startId && it.media is MessageMedia.VoiceNote } ?: return emptyList()
     return generateSequence(start) { nextChainedVoice(messages, it.id) }.toList()
 }
+
+/**
+ * Nahlásit poslech, když se tahle zpráva pustí (`openContent`)? Jen u CIZÍ hlasovky, která ještě
+ * není poslechnutá, a u cizího kolečka, které ještě nikdo nezhlédl — vlastní zprávu nikdo
+ * „neposlechl" a poslechnutou hlásit znovu nemá smysl. Telefon, televize i hodinky (hodinky dřív
+ * hlásily poslech při každém puštění, i u vlastní a už poslechnuté hlasovky).
+ */
+val ChatMessage.awaitsListening: Boolean
+    get() = !isOutgoing && when (val media = media) {
+        is MessageMedia.VoiceNote -> !media.isListened
+        is MessageMedia.VideoNote -> !media.isViewed
+        else -> false
+    }
+
+/**
+ * Délka nahrané hlasovky v celých vteřinách, jak ji dostane Telegram: ZAOKROUHLENÁ (1,6 s → 2 s).
+ * Telefon i hodinky; hodinky dřív uřízly (1,9 s → 1 s) a na stejnou nahrávku ukázaly jinou délku.
+ */
+fun voiceDurationSeconds(elapsedMs: Long): Int = ((elapsedMs + 500) / 1000).toInt()
