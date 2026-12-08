@@ -1602,9 +1602,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Hlavní zpráva alba** (reakce, odpověď, nabídka, doručení): telefon `MessageRows.kt:41`
-  (s popiskem), TV `album.first()` (`tv/ConversationScreen.kt:245`); reakce alba v `messageMeta`
-  z první zprávy s reakcemi.
 - **Citace z jiného chatu / příběhu a smazaná citace** jen na telefonu
   (`ConversationItems.kt:198`); TV a hodinky (`LiveConversation.quote`, ruční kopie
   `wear/ConversationScreen.kt:410`) ji vynechají.

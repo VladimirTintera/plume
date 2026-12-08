@@ -2,6 +2,8 @@ package eu.tintera.plume.features.conversation
 
 import eu.tintera.plume.ui.model.showsLargePreview
 import eu.tintera.plume.core.ui.highlightRanges
+import eu.tintera.plume.ui.model.albumPrimary
+import eu.tintera.plume.ui.model.albumReactionMessage
 import eu.tintera.plume.ui.model.groupAlbums as albumGroups
 import eu.tintera.plume.ui.model.ConversationPlacement
 import eu.tintera.plume.ui.model.conversationPlacements
@@ -33,17 +35,16 @@ internal class MessageRow(val messages: List<ChatMessage>) {
     val members: List<ChatMessage> get() = messages.asReversed()
 
     /**
-     * Zpráva, ke které se v bublině vztahuje popisek, reakce, odpověď a nabídka.
-     *
-     * U alba ta s popiskem — tu uživatel vidí jako „text alba" a reaguje na ni. Bez popisku první
-     * (nejstarší), jak to dělají ostatní klienti.
+     * Zpráva, ke které se v bublině vztahuje popisek, reakce, odpověď a nabídka — `albumPrimary`
+     * z `:client:ui-model`, totéž co televize a hodinky.
      */
-    val primary: ChatMessage = members.firstOrNull { it.text.isNotBlank() } ?: oldest
+    val primary: ChatMessage = albumPrimary(messages)
 
     /**
      * Co bublina kreslí. U samostatné zprávy ona sama; u alba [primary] bez přílohy (tu nese
-     * mřížka), s časem nejnovější zprávy a se „nejhorším" stavem doručení — album je odeslané,
-     * až když jsou odeslané všechny jeho zprávy.
+     * mřížka), s časem nejnovější zprávy, reakcemi nejstarší (`albumReactionMessage`, tam je
+     * drží server) a se „nejhorším" stavem doručení — album je odeslané, až když jsou odeslané
+     * všechny jeho zprávy.
      */
     val display: ChatMessage = if (!isAlbum) {
         newest
@@ -51,6 +52,7 @@ internal class MessageRow(val messages: List<ChatMessage>) {
         primary.copy(
             media = null,
             timestamp = newest.timestamp,
+            reactions = albumReactionMessage(messages).reactions,
             isEdited = messages.any { it.isEdited },
             sendState = when {
                 messages.any { it.sendState == SendState.Failed } -> SendState.Failed

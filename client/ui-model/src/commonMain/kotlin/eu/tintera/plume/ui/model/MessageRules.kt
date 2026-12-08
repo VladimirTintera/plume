@@ -81,6 +81,36 @@ fun groupAlbums(messages: List<ChatMessage>): List<List<ChatMessage>> {
 }
 
 /**
+ * Hlavní zpráva položky — u alba ta, ke které se vztahuje popisek, nabídka, úprava, odpověď
+ * a citace, u samostatné zprávy ona sama. Telefon, televize i hodinky (televize dřív brala
+ * nejstarší zprávu, takže v nabídce alba s popiskem u druhé fotky ukazovala „Fotka").
+ *
+ * Ta s popiskem — tu uživatel vidí jako „text alba"; bez popisku nejstarší. **Reakce ne**: ty
+ * patří [albumReactionMessage]. [album] v libovolném pořadí: rozhoduje id, zprávy alba mají id
+ * po sobě jdoucí.
+ */
+fun albumPrimary(album: List<ChatMessage>): ChatMessage =
+    album.filter { it.text.isNotBlank() }.minByOrNull { it.id } ?: album.minBy { it.id }
+
+/**
+ * Zpráva, která nese reakce položky: u alba NEJSTARŠÍ, ať je popisek u kterékoli fotky.
+ *
+ * **Server reakce alba drží na nejstarší zprávě**, ať se reaguje na kteroukoli: ověřeno
+ * 8. 12. 2026 aktualizací `message_reaction` testovacího bota — reakce poslaná z televize
+ * i z prohlížeče na telefonu na fotku s popiskem (druhou) přistála na první. Telefon dřív
+ * četl reakce ze zprávy s popiskem, a u takového alba tak neukázal žádnou, ani od oficiálních
+ * klientů.
+ */
+fun albumReactionMessage(album: List<ChatMessage>): ChatMessage = album.minBy { it.id }
+
+/**
+ * Kam poslat reakci na zprávu [messageId] (a odkud číst, kdo reagoval): u alba na jeho
+ * nejstarší zprávu v [messages] ([albumReactionMessage]), jinak na ni samotnou. Okamžitá
+ * změna v zobrazení se tak trefí do zprávy, ze které se reakce kreslí.
+ */
+fun reactionTargetId(messages: List<ChatMessage>, messageId: Long): Long = albumMemberIds(messages, messageId).min()
+
+/**
  * Zprávy, za které stojí zpráva [messageId] z [messages]: u alba všechny jeho zprávy (stejné
  * `mediaAlbumId`), jinak jen ona. **Mazat i přeposílat se má album celé** — jinak by v bublině
  * zůstal zbytek mřížky. Telefon, televize i hodinky (hodinky dřív mazaly jen jednu fotku alba);

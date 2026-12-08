@@ -1210,6 +1210,18 @@ poli má proto ikonu smajlíka). Emoji se **vkládá do rozepsaného textu** na 
 - **Stav se mění lokálně hned**, ještě před odpovědí serveru — jinak by mezi ťuknutím a potvrzením
   byla viditelná prodleva. Při selhání se změna vrátí; autoritativní stav stejně dorazí přes
   `reactionUpdates` (`UpdateMessageInteractionInfo`).
+- **Reakce na album patří jeho NEJSTARŠÍ zprávě, ne té s popiskem** (`albumReactionMessage`
+  a `reactionTargetId` v `ui-model/MessageRules.kt`, testy `AlbumMembersTest`; telefon, televize
+  i hodinky). **Server reakci alba přesune na nejstarší zprávu, ať se pošle na kteroukoli** —
+  ověřeno 8. 12. 2026 aktualizací `message_reaction` testovacího bota (`getUpdates`
+  s `allowed_updates` včetně `message_reaction`, pak vrátit původní seznam): reakce z televize
+  i z prohlížeče na telefonu poslaná na druhou fotku s popiskem přistála na první. Telefon dřív
+  četl reakce ze zprávy s popiskem, takže u alba s popiskem jinde než u první fotky neukázal
+  žádnou (ani od oficiálních klientů) a vlastní reakce po potvrzení serverem zmizela. Proto se
+  reakce i POSÍLÁ na nejstarší zprávu (okamžitá změna se tak trefí do zprávy, ze které se
+  kreslí) a „kdo reagoval" se čte z ní. Běžné album má popisek u první fotky, a tam se obě
+  zprávy kryjí — proto si toho nikdo nevšiml. Prohlížeč médií ukazuje reakce po fotkách a tohle
+  pravidlo nemá (`docs/roadmap.md`).
 - **Reakce, která klesne na nulu, ze seznamu zmizí.** Čip s nulou vypadá jako chyba.
 - **Obyčejná i vlastní emoji, placená (hvězdičky) ne.** Vlastní emoji se kreslí jako obrázek
   (`CustomEmojiIcon`), viz „Vlastní emoji mimo text". Placená reakce se přeskočí, aby u zprávy

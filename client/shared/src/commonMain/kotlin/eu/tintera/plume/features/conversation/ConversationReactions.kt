@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.conversation
 
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.ui.model.reactionTargetId
 import eu.tintera.plume.ui.model.toggled
 import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.telegram.MessageReaction
@@ -41,8 +42,12 @@ internal class ConversationReactions(
      * Stav se **mění lokálně hned**, ještě než dorazí potvrzení ze serveru — jinak by mezi ťuknutím
      * a odpovědí byla viditelná prodleva a gesto by působilo rozbitě. Když volání selže, změna se
      * vrátí zpět. Server pak stejně pošle autoritativní stav přes `interactionUpdates`.
+     *
+     * U alba jde reakce na jeho nejstarší zprávu (`reactionTargetId`): tam ji server stejně
+     * uloží a odtud ji bublina kreslí.
      */
-    fun toggleReaction(messageId: Long, emoji: String) {
+    fun toggleReaction(menuMessageId: Long, emoji: String) {
+        val messageId = reactionTargetId(state.value.messages, menuMessageId)
         val message = state.value.messages.firstOrNull { it.id == messageId } ?: return
         val existing = message.reactions.firstOrNull { it.emoji == emoji }
         val add = existing?.isChosen != true
@@ -168,7 +173,8 @@ internal class ConversationReactions(
 
     private fun loadReactionDetails(messageId: Long, filter: String?) {
         scope.launch {
-            repository.reactionDetails(chatId, messageId, filter)
+            // Kdo reagoval na album: reakce jsou u jeho nejstarší zprávy.
+            repository.reactionDetails(chatId, reactionTargetId(state.value.messages, messageId), filter)
                 .onSuccess { details ->
                     state.update { current ->
                         // Mezitím mohl uživatel sheet zavřít, otevřít u jiné zprávy nebo přepnout filtr.

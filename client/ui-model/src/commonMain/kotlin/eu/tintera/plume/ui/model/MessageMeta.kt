@@ -17,7 +17,7 @@ data class MessageMeta(
     val delivery: Delivery?,
     /** Co ukázat pod zprávou: „přečteno" jen u položky s odznakem ([conversationPlacements]). */
     val badge: Delivery?,
-    /** Reakce; u alba je nese jedna z jeho zpráv (ta, na kterou se reagovalo). */
+    /** Reakce; u alba je nese jeho nejstarší zpráva ([albumReactionMessage]), jako na serveru. */
     val reactions: List<MessageReaction>,
 )
 
@@ -44,6 +44,6 @@ fun messageMeta(messages: List<ChatMessage>, lastReadOutboxMessageId: Long?, rea
         edited = messages.any { it.isEdited },
         delivery = delivery,
         badge = delivery?.takeIf { it != Delivery.Read || readBadge },
-        reactions = messages.firstOrNull { it.reactions.isNotEmpty() }?.reactions.orEmpty(),
+        reactions = albumReactionMessage(messages).reactions,
     )
 }

@@ -12,6 +12,7 @@ import eu.tintera.plume.ui.model.showsSenderName
 import eu.tintera.plume.ui.model.describeText
 import eu.tintera.plume.ui.model.origins
 import eu.tintera.plume.ui.model.MessageMeta
+import eu.tintera.plume.ui.model.albumPrimary
 import eu.tintera.plume.ui.model.messageMeta
 import eu.tintera.plume.ui.model.messageKind
 import eu.tintera.plume.ui.tokens.PlumeMotion
@@ -88,9 +89,10 @@ internal fun MessageRow(
     val colors = MaterialTheme.colorScheme
     // Komentáře kanálu ukazatel přečtení nemají — stav doručení se u nich nekreslí (jako dřív).
     val shownMeta = meta ?: messageMeta(album, lastReadOutboxMessageId = null, readBadge = false).copy(badge = null)
-    // Popisek alba nese jen jedna z jeho zpráv; odesílatel a čas jsou z první.
+    // Popisek alba nese jeho hlavní zpráva (`albumPrimary`, jako telefon); odesílatel a médium
+    // první položky.
     val message = album.first()
-    val captioned = album.firstOrNull { it.text.isNotBlank() } ?: message
+    val captioned = albumPrimary(album)
     val video = message.media as? MessageMedia.Video
     val isAlbum = album.size > 1
     // Spoiler v textu: první OK ho odkryje, teprve další dělá, co zpráva umí (médium, citace).

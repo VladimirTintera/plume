@@ -40,7 +40,12 @@ class MessageMetaTest {
     @Test
     fun časUpravenoAReakceAlba() {
         val reaction = MessageReaction(emoji = "👍", count = 2, isChosen = true)
-        val album = listOf(testMessage(100), testMessage(102).copy(isEdited = true, reactions = listOf(reaction)), testMessage(101))
+        // Reakce nese nejstarší zpráva alba (tam je drží server), i když popisek je u jiné.
+        val album = listOf(
+            testMessage(102, text = "").copy(isEdited = true),
+            testMessage(101, text = "popisek").copy(reactions = listOf(MessageReaction(emoji = "❤", count = 1, isChosen = false))),
+            testMessage(100, text = "").copy(reactions = listOf(reaction)),
+        )
         val meta = messageMeta(album, null, readBadge = false)
         assertEquals(102, meta.timestamp)
         assertTrue(meta.edited)

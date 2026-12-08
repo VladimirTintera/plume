@@ -243,13 +243,13 @@ private fun MessageList(
                 is Entry.Day -> DayDivider(entry.timestamp)
                 is Entry.Message -> {
                     val id = entry.album.first().id
-                    val quotedId = entry.album.first().replyToMessageId
+                    val quotedId = entry.primary.replyToMessageId
                     // OK na zprávě bez média, která na něco odpovídá, skočí na citovanou zprávu.
                     val pick = if (entry.album.size > 1) remember(id) { AlbumPick() } else null
                     // OK: médium, jinak odkaz na Telegram v textu (chat, příspěvek), jinak skok na
                     // citovanou zprávu. Odkaz má přednost před citací — v odpovědi s odkazem je
                     // odkaz to nové, co zpráva nese.
-                    val link = entry.album.firstOrNull { it.text.isNotBlank() }?.let { telegramLinkOf(it.entities) }
+                    val link = entry.primary.takeIf { it.text.isNotBlank() }?.let { telegramLinkOf(it.entities) }
                     val article = entry.album.firstNotNullOfOrNull { it.linkPreview?.takeIf { preview -> preview.instantView } }
                     val open = mediaOpenAction(chatId, entry.album, messages, actions, pick = pick)
                         ?: article?.let { preview -> { actions.openArticle(preview.url) } }
@@ -264,7 +264,7 @@ private fun MessageList(
                                 it()
                             }
                         },
-                        onLongPress = { interactions.actionsFor = entry.album.first() }.takeIf { !entry.album.first().isService },
+                        onLongPress = { interactions.actionsFor = entry.primary }.takeIf { !entry.primary.isService },
                         quote = quotedId?.let(state::quote),
                         albumPick = pick,
                         transcript = interactions.transcripts.of(entry.album.first()),
