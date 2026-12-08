@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.MediaCover
 import androidx.compose.foundation.Image
 import eu.tintera.plume.ui.components.chatTitle
 import androidx.compose.foundation.background

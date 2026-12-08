@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.core.ui.contextClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,7 +74,7 @@ internal fun AnimationBubble(
     var requested by remember(animation.fileId) { mutableStateOf(false) }
     val download = requested || animation.autoPlaysWithin(LocalAutoDownload.current.maxVideoBytes)
     var paused by remember(animation.fileId) { mutableStateOf(false) }
-    val hidden = animation.hasSpoiler && !revealed
+    val hidden = animation.hasSpoilerCover && !revealed
     val spoilerStyle = rememberSpoilerBlurStyle()
 
     val fileState = rememberFileState(animation.fileId.takeIf { !hidden }, download)
@@ -134,7 +135,7 @@ internal fun AnimationBubble(
             }
         }
 
-        if (animation.hasSpoiler) SpoilerOverlay(visible = hidden, sensitive = animation.isSensitive)
+        if (animation.hasSpoilerCover) SpoilerOverlay(visible = hidden, sensitive = animation.isSensitive)
 
         // Značka „GIF" v rohu, jako v ostatních klientech — jinak vypadá GIF jako němé video.
         Surface(

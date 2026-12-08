@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.showsUncovered
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Shape
@@ -49,7 +50,7 @@ import org.koin.compose.koinInject
  * obešlo, co odesílatel (nebo server) chtěl.
  */
 fun MessageMedia.shownPhoto(): MessageMedia.Photo? =
-    (this as? MessageMedia.Photo)?.takeUnless { it.hasSpoiler || it.isSensitive || it.isSecret || it.selfDestructType != null }
+    (this as? MessageMedia.Photo)?.takeIf { it.showsUncovered }
 
 /**
  * Fotka v bublině přes celou šířku bubliny, v poměru stran fotky. Hned se ukáže minináhled
@@ -235,8 +236,7 @@ fun MessageVideoNote(note: MessageMedia.VideoNote, modifier: Modifier = Modifier
 /** Video, které hodinky ukážou náhledem; skryté (spoiler, citlivé, tajné, mizející) zůstává slovem. */
 fun MessageMedia.shownVideo(): MessageMedia.Video? =
     (this as? MessageMedia.Video)?.takeUnless {
-        it.hasSpoiler || it.isSensitive || it.isSecret || it.selfDestructType != null ||
-            (it.thumbnailFileId == null && it.minithumbnail == null)
+        !it.showsUncovered || (it.thumbnailFileId == null && it.minithumbnail == null)
     }
 
 /** Samolepka, kterou hodinky ukážou; citlivá zůstává slovem (odkrytí ťuknutím hodinky nemají). */

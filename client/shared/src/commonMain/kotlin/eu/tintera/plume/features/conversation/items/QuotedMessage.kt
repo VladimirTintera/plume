@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
+import eu.tintera.plume.ui.model.isSelfDestruct
 import eu.tintera.plume.ui.model.isDeletedQuote
 import eu.tintera.plume.ui.model.quoteAuthor
 import eu.tintera.plume.core.ui.orText
@@ -202,18 +204,18 @@ internal data class QuoteThumbnail(
  */
 internal fun MessageMedia?.quoteThumbnail(): QuoteThumbnail? = when (this) {
     is MessageMedia.Photo -> when {
-        isSecret || selfDestructType != null -> null
-        hasSpoiler || isSensitive -> minithumbnail?.let { QuoteThumbnail(null, it, hidden = true) }
+        isSelfDestruct -> null
+        hasSpoilerCover -> minithumbnail?.let { QuoteThumbnail(null, it, hidden = true) }
         else -> QuoteThumbnail(thumbnailFileId ?: fileId, minithumbnail)
     }
     is MessageMedia.Video -> when {
-        isSecret || selfDestructType != null -> null
-        hasSpoiler || isSensitive -> minithumbnail?.let { QuoteThumbnail(null, it, hidden = true) }
+        isSelfDestruct -> null
+        hasSpoilerCover -> minithumbnail?.let { QuoteThumbnail(null, it, hidden = true) }
         thumbnailFileId == null && minithumbnail == null -> null
         else -> QuoteThumbnail(thumbnailFileId, minithumbnail)
     }
     is MessageMedia.Animation -> when {
-        hasSpoiler || isSensitive -> minithumbnail?.let { QuoteThumbnail(null, it, hidden = true) }
+        hasSpoilerCover -> minithumbnail?.let { QuoteThumbnail(null, it, hidden = true) }
         thumbnailFileId == null && minithumbnail == null -> null
         else -> QuoteThumbnail(thumbnailFileId, minithumbnail)
     }

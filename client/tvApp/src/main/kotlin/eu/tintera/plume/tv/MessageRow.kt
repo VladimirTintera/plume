@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.ui.model.isSelfDestruct
 import androidx.compose.runtime.Immutable
 import androidx.compose.animation.core.animateFloatAsState

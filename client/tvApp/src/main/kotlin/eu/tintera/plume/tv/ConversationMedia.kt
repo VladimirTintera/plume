@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.MediaCover
 import eu.tintera.plume.ui.model.isSelfDestruct
 import androidx.compose.foundation.Image
 import eu.tintera.plume.ui.model.MessageOrigin

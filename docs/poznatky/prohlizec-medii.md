@@ -2062,6 +2062,14 @@ a videa ze všech chatů v jedné mřížce od nejnovějších, rozdělené po m
 
 ## Spoilery a mizející média
 
+- **Kdy je médium zakryté, je jedno pravidlo pro telefon, televizi i hodinky** (`MediaCover`,
+  `mediaCover`, `hasSpoilerCover`, `showsUncovered` v `ui-model/MediaCover.kt`, testy
+  `MediaCoverTest`): spoiler i citlivý obsah u fotky, videa a GIFu, mizející vždy. Náhledy, kde
+  uživatel nic neodkrývá (citace, pruh připnutých, pás prohlížeče, galerie, kalendář, hodinky,
+  pozadí na televizi), berou `showsUncovered`. Do prosince 2026 to skládalo každé místo samo
+  a rozcházelo se: pruh připnutých citlivou fotku ukázal a bubliny na telefonu se spoléhaly na to,
+  že `core` vede citlivé médium i jako spoiler (u placeného média to neplatí).
+
 Dva různé mechanismy TDLib. **Spoiler** (`hasSpoiler`) je jen rozmazání, fotka v historii zůstává
 a ťuknutí ji odkryje. **Mizející médium** (`selfDestructType`: jednorázové zhlédnutí nebo časovač)
 se otevírá rovnou na celou obrazovku bez listování a po zhlédnutí nebo odpočtu ho TDLib vymění

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.model.showsUncovered
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import androidx.compose.material3.ShapeDefaults
@@ -368,10 +369,10 @@ private fun PinnedSheetRow(
  * varianta; ostrou verzi kvůli němu stahovat nemá smysl.
  */
 private fun MessageMedia?.thumbnailFileId(): Int? = when (this) {
-    // Spoiler, citlivé a mizející médium v pruhu náhled nemá: pruh visí nad konverzací pořád
-    // a ukázal by ostře, co bublina schovává.
-    is MessageMedia.Photo -> (thumbnailFileId ?: fileId).takeUnless { hasSpoiler || isSecret || selfDestructType != null }
-    is MessageMedia.Video -> thumbnailFileId.takeUnless { hasSpoiler || isSecret || selfDestructType != null }
+    // Spoiler, citlivé a mizející médium v pruhu náhled nemá (`showsUncovered` z ui-model): pruh
+    // visí nad konverzací pořád a ukázal by ostře, co bublina schovává. Dřív citlivé ukázal.
+    is MessageMedia.Photo -> (thumbnailFileId ?: fileId).takeIf { showsUncovered }
+    is MessageMedia.Video -> thumbnailFileId.takeIf { showsUncovered }
     is MessageMedia.Document -> thumbnailFileId.takeUnless { isSensitive }
     else -> null
 }

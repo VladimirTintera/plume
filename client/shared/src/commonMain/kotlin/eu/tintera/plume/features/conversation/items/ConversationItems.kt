@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.isSelfDestruct
 import eu.tintera.plume.features.conversation.withTranslations
 import eu.tintera.plume.core.ai.VOICE_SUMMARY_MIN_SECONDS
 import eu.tintera.plume.ui.model.delivery
@@ -66,10 +67,8 @@ internal fun List<ChatMessage>.withExpiredNotices(expired: Set<Long>): List<Chat
 /** Zpráva v podobě, v jaké ji pošle TDLib po vypršení; `null`, když nejde o mizející médium. */
 internal fun ChatMessage.expiredNotice(): ChatMessage? {
     val description = when (val media = media) {
-        is MessageMedia.Photo -> UiText(Res.string.content_expired_photo)
-            .takeIf { media.isSecret || media.selfDestructType != null }
-        is MessageMedia.Video -> UiText(Res.string.content_expired_video)
-            .takeIf { media.isSecret || media.selfDestructType != null }
+        is MessageMedia.Photo -> UiText(Res.string.content_expired_photo).takeIf { media.isSelfDestruct }
+        is MessageMedia.Video -> UiText(Res.string.content_expired_video).takeIf { media.isSelfDestruct }
         else -> null
     } ?: return null
     // Popisek mizející fotky TDLib po vypršení zahodí taky (`MessageExpiredPhoto` žádný nemá).

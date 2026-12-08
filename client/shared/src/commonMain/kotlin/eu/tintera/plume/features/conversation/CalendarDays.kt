@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -189,7 +190,7 @@ private fun DayCell(
     val photo = media?.message?.media as? MessageMedia.Photo
     val video = media?.message?.media as? MessageMedia.Video
     // Skryté médium (spoiler) náhled neukáže, jako kalendář v profilu — odkrývá se až v chatu.
-    val hidden = photo?.hasSpoiler == true || video?.hasSpoiler == true
+    val hidden = photo.hasSpoilerCover || video.hasSpoilerCover
     val thumbnail = (photo?.thumbnailFileId ?: video?.thumbnailFileId).takeUnless { hidden }
     val background = if (level == 0) base else scheme.primary.copy(alpha = HEAT_ALPHA[level]).compositeOver(base)
     // Na syté ploše `primary` je čitelný `onPrimary`, na bledé `onSurface` — vybere se podle

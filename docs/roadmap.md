@@ -1611,9 +1611,6 @@ spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 `VladimirTintera/plume`, poučení v `docs/poznatky/` u jednotlivých oblastí).
 
 **Dnes stejné, rozejdou se:**
-- Zakrytí média (spoiler, citlivé, mizející): `tvApp/HiddenMedia.kt`, `wear/MessagePhoto.kt`,
-  telefon na pěti místech (`Filmstrip.kt`, `Attachments.kt`, `QuotedMessage.kt`,
-  `PinnedMessagesBar.kt`, `ConversationItems.kt`). Jedna funkce nad `MessageMedia` v `ui-model`.
 - Synchronizace pozic videa: `TvPositionSync` (`VideoPositions.kt:110`) a `CloudSync.kt`.
 - Odpověď z notifikace na iOS jde bez tématu (`topicId = null`): push od Telegramu téma
   nenese, nebo ho `TelegramPush` nečte — ověřit na skutečném pushi ze skupiny s tématy.

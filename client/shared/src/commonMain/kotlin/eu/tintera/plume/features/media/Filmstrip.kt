@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.media
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -182,13 +183,8 @@ private fun ThumbBadge(icon: org.jetbrains.compose.resources.DrawableResource) {
     )
 }
 
-/** Zakryté spoilerem nebo jako citlivé; náhled se nekreslí, dokud se neodkryje. */
-private val MessageMedia.covered: Boolean
-    get() = when (this) {
-        is MessageMedia.Photo -> hasSpoiler || isSensitive
-        is MessageMedia.Video -> hasSpoiler || isSensitive
-        else -> false
-    }
+/** Zakryté spoilerem nebo jako citlivé (`hasSpoilerCover` z ui-model); náhled se nekreslí, dokud se neodkryje. */
+private val MessageMedia.covered: Boolean get() = hasSpoilerCover
 
 /** Malý náhled: ten kreslila konverzace, takže je skoro vždycky na disku. */
 private val MessageMedia.thumbnailFile: Int?

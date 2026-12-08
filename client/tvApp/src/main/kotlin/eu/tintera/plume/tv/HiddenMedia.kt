@@ -1,5 +1,8 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.mediaCover as coverOf
+import eu.tintera.plume.ui.model.MediaCover
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.ui.model.isSelfDestruct
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -51,33 +54,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/**
- * Proč fotka nebo video ve zprávě není vidět (docs/poznatky/android-tv.md, „Spoilery, citlivý
- * obsah a mizející média").
- */
-internal enum class MediaCover {
-    /** Odesílatel médium skryl; OK na zprávě ho odkryje. */
-    Spoiler,
-
-    /** Citlivý obsah podle nastavení účtu; odkrývá se jako spoiler. */
-    Sensitive,
-
-    /** Mizející nebo tajné médium: televize ho neukazuje vůbec, ani po OK. */
-    SelfDestruct,
-}
-
-/**
- * Spoiler od odesílatele nebo citlivý obsah. `core` vede citlivé médium (`hideSensitive`) i jako
- * spoiler; [isSensitive] tu je kvůli placenému médiu a pro jistotu, kdyby to přestalo platit.
- */
-internal val MessageMedia?.hasSpoilerCover: Boolean
-    get() = when (this) {
-        is MessageMedia.Photo -> hasSpoiler || isSensitive
-        is MessageMedia.Video -> hasSpoiler || isSensitive
-        is MessageMedia.Animation -> hasSpoiler || isSensitive
-        else -> false
-    }
-
 /** Rozmazaná zmenšenina, která přišla se zprávou (fotka, video, GIF). */
 internal val MessageMedia?.minithumbnail: Minithumbnail?
     get() = when (this) {
@@ -87,21 +63,6 @@ internal val MessageMedia?.minithumbnail: Minithumbnail?
         else -> null
     }
 
-private val MessageMedia?.isSensitive: Boolean
-    get() = when (this) {
-        is MessageMedia.Photo -> isSensitive
-        is MessageMedia.Video -> isSensitive
-        is MessageMedia.Animation -> isSensitive
-        else -> false
-    }
-
-/**
- * Smí se médium ukázat tam, kde ho uživatel neodkrývá (pozadí náhledu chatu, fronta videí po
- * sobě)? Mizející nikdy, se spoilerem ani citlivé taky ne — odkrytí je vědomá akce u zprávy.
- */
-internal val MessageMedia?.showsUncovered: Boolean
-    get() = !isSelfDestruct && !hasSpoilerCover
-
 /** Id zpráv s odkrytým spoilerem; sdílené s celým během aplikace ([RevealedSpoilers] z `core`). */
 @Composable
 internal fun revealedSpoilers(): Set<Long> {
@@ -110,17 +71,12 @@ internal fun revealedSpoilers(): Set<Long> {
 }
 
 /**
- * Čím je médium zprávy [messageId] zakryté, `null` = je vidět. Mizející vždycky, spoiler
- * a citlivé, dokud ho uživatel neodkryl.
+ * Čím je médium zprávy [messageId] zakryté, `null` = je vidět — společné pravidlo `mediaCover`
+ * z `ui-model` (jako telefon a hodinky) nad odkrytými spoilery tohohle běhu aplikace.
  */
 @Composable
-internal fun mediaCover(messageId: Long, media: MessageMedia?, selfDestruct: Boolean = media.isSelfDestruct): MediaCover? = when {
-    selfDestruct -> MediaCover.SelfDestruct
-    !media.hasSpoilerCover -> null
-    messageId in revealedSpoilers() -> null
-    media.isSensitive -> MediaCover.Sensitive
-    else -> MediaCover.Spoiler
-}
+internal fun mediaCover(messageId: Long, media: MessageMedia?, selfDestruct: Boolean = media.isSelfDestruct): MediaCover? =
+    coverOf(media, revealed = messageId in revealedSpoilers(), selfDestruct = selfDestruct)
 
 /**
  * Zakrytí přes plochu média: rozmazaná zmenšenina ze zprávy ([minithumbnail], u mizejícího ani

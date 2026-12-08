@@ -1,5 +1,7 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
+import eu.tintera.plume.ui.model.MediaCover
 import eu.tintera.plume.ui.model.isSelfDestruct
 import eu.tintera.plume.ui.components.visibleIndices
 import android.view.KeyEvent as AndroidKeyEvent
@@ -184,8 +186,7 @@ fun ChannelFeedScreen(
         focusTarget = post.id
         if (openPost != null) openPost = post.id
     }
-    // Skok na zprávu kanálu (hledání, Rozkoukaná videa): rovnou detail jejího příspěvku; po
-    // návratu z něj je fokus ve feedu na tomtéž příspěvku.
+    // Skok na zprávu kanálu (hledání, Rozkoukaná videa): detail jejího příspěvku, pak fokus na něm.
     val jump = state.jump
     LaunchedEffect(jump, posts) {
         val target = jump ?: return@LaunchedEffect
@@ -552,13 +553,12 @@ private fun PostBody(
     val focus = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(playerOpen) { if (!playerOpen) runCatching { focus.requestFocus() } }
-    // Samotné video se pustí, fotka nebo album otevře prohlížeč na první položce.
-    // Médium se pustí, příspěvek bez média s odkazem na Telegram (jiný příspěvek, kanál) ho otevře.
+    // Video se pustí, fotka nebo album otevře prohlížeč; bez média odkaz na Telegram. Spoiler
+    // v textu i zakryté médium: první OK je odkryje, teprve další pustí médium.
     val articlePreview = post.messages.firstNotNullOfOrNull { it.linkPreview?.takeIf { preview -> preview.instantView } }
     val open = mediaOpenAction(chatId, post.messages, post.messages, actions, videosAfter = show.videos, order = show.order)
         ?: articlePreview?.let { preview -> { actions.openArticle(preview.url) } }
         ?: telegramLinkOf(post.entities)?.let { url -> { actions.openLink(url, post.id) } }
-    // Spoiler v textu příspěvku i zakryté médium: první OK je odkryje, teprve další pustí médium.
     var spoilersRevealed by remember(post.id) { mutableStateOf(false) }
     val spoilers = koinInject<RevealedSpoilers>()
     val revealedIds = revealedSpoilers()

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.gallery
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.core.ui.VideoDurationBadge
 import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.background
@@ -285,8 +286,8 @@ private val GalleryItem.key: String get() = "$chatId:${message.id}"
 
 private val GalleryItem.hasSpoiler: Boolean
     get() = when (val media = message.media) {
-        is MessageMedia.Photo -> media.hasSpoiler
-        is MessageMedia.Video -> media.hasSpoiler
+        is MessageMedia.Photo -> media.hasSpoilerCover
+        is MessageMedia.Video -> media.hasSpoilerCover
         else -> false
     }
 
