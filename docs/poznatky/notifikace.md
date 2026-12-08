@@ -5,6 +5,25 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
 
 ## Notifikace
 
+- **Logika notifikací o zprávách je modul `:client:notifications`**, společný pro telefon
+  a hodinky (televize na něm nezávisí — notifikace nemá). `NotificationThreads` vede stav po
+  chatech a pravidla: náhrada dočasné notifikace z pushe (tichá), odložené rušení prázdné
+  (1 s), převzetí řádků z lišty po pádu procesu (`NotificationRestore`, androidMain modulu),
+  řazení podle času, strop řádků (telefon 10, hodinky 6), ticho podle nejnovější zprávy a háčku
+  platformy (tiché hodiny, odložený chat), vlastní odpověď a její selhání, odhrnutí, zamčený
+  chat. Z řádků plyne `isGroup`, `replyQuoteId` (ve skupině cituje nejnovější), `newestMessageId`
+  (po ni se čte) a `maxNotificationId` (odhrnutí). `NotificationActions` a `replyFromNotification`
+  (odeslat, dočkat se potvrzení, pak přečíst) jsou tamtéž. Platforma implementuje jen
+  `NotificationSink` (telefon: bubliny, zkratky, kanály se zvukem, obrázky; hodinky:
+  `MessagingStyle` s rychlými odpověďmi). Hodinky měly do prosince 2026 vlastní kopii a zopakovaly
+  chyby, které telefon už měl opravené: dvojí vibrace po náhradě, okamžité zrušení prázdné,
+  ztracené řádky po pádu procesu, odhrnutí bez delete-intentu (zprávy se vracely), ticho podle
+  všech zpráv, odpověď i v kanálu, bez citace a bez tématu. Desktop a iOS mají presenter zatím
+  vlastní (`NotificationPresenter.jvm.kt`, `IosNotificationCenter.kt`), viz „Logika napsaná
+  víckrát" v `docs/roadmap.md`. Ověřeno na emulátoru telefonu (testovací účet, Notifikátor):
+  notifikace, převzetí řádků po `am kill` a probuzení pushem, odhrnutí, odpověď z notifikace;
+  hodinky jen přeložené a spuštěné (na hlavním účtu TDLib pro Notifikátor notifikaci nevydá).
+
 ### Jak s notifikacemi zachází TDLib
 
 Notifikace **nespravuje server, ale TDLib v telefonu**. Server posílá zprávy a pushe; co se

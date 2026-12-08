@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.notifications.NotificationActions
 import eu.tintera.plume.core.storage.AutoStorageCleaner
 import android.app.Application
 import eu.tintera.plume.core.accounts.defaultAccount
@@ -39,6 +40,8 @@ class WearApplication : Application() {
                             // z notifikace (WearNotificationReceiver) do něj připisují odpověď.
                             module {
                                 single { WearNotifications(androidContext(), get(named(APP_SCOPE))) }
+                                // Akce z notifikace — tytéž jako na telefonu (`:client:notifications`).
+                                single { NotificationActions(session = get(), conversations = get(), chats = get(), notifications = get()) }
                                 // Jeden na proces: automatický úklid a tlačítko v Nastavení se nesmí potkat.
                                 single {
                                     // Hodinky mají místa málo: 3 dny a 100 MB (dřív WearStorageCleaner, týž soubor voleb).
