@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.platform
 
+import eu.tintera.plume.ui.model.UnreadTotals
 import co.touchlab.kermit.Logger
 import java.awt.Color
 import java.awt.EventQueue
@@ -41,8 +42,8 @@ internal object DesktopTaskbar {
 
     private val unread = MutableStateFlow(0)
 
-    /** Nepřečtené po účtech (slot → počet); odznak je jejich součet, nezávisle na filtru seznamu. */
-    private val unreadByAccount = mutableMapOf<String, Int>()
+    /** Nepřečtené po účtech; odznak je jejich součet (`UnreadTotals`, jako ikona na iOS). */
+    private val unreadByAccount = UnreadTotals()
 
     private var started = false
 
@@ -55,10 +56,7 @@ internal object DesktopTaskbar {
 
     /** Nepřečtené účtu [account] (slot); odznak ukazuje součet všech účtů. */
     fun setUnread(account: String, count: Int) {
-        unread.value = synchronized(unreadByAccount) {
-            unreadByAccount[account] = count
-            unreadByAccount.values.sum()
-        }
+        unread.value = unreadByAccount.set(account, count)
     }
 
     fun setColors(container: Int, content: Int) {

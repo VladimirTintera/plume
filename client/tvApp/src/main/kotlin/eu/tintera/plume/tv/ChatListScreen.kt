@@ -1,5 +1,7 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.telegram.ArchiveUnread
+import eu.tintera.plume.ui.model.folderUnreadBadge
 import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.ui.components.visibleIndices
 import eu.tintera.plume.ui.components.LoadNearEdges
@@ -253,8 +255,12 @@ private fun FolderTabs(
         add(TabEntry(ListSection.Search, null, searchLabel, 0))
         add(TabEntry(ListSection.Chats, ChatFolder.Main, all, 0))
         if (showWatching) add(TabEntry(ListSection.ContinueWatching, null, continueWatching, 0))
-        folders.folders.forEach { add(TabEntry(ListSection.Chats, ChatFolder.Custom(it.id), it.title, unread[it.id]?.chats ?: 0)) }
-        add(TabEntry(ListSection.Chats, ChatFolder.Archive, archive, archiveUnread.chats))
+        // Odznaky podle společného pravidla (`folderUnreadBadge`): u složky jen neztlumené chaty.
+        folders.folders.forEach {
+            val folder = ChatFolder.Custom(it.id)
+            add(TabEntry(ListSection.Chats, folder, it.title, folderUnreadBadge(unread[it.id] ?: ArchiveUnread(), folder).count))
+        }
+        add(TabEntry(ListSection.Chats, ChatFolder.Archive, archive, folderUnreadBadge(archiveUnread, ChatFolder.Archive).count))
         add(TabEntry(ListSection.Settings, null, settingsLabel, 0))
     }
     val selectedIndex = tabs.indexOfFirst { it.section == section && (section != ListSection.Chats || it.folder == selected) }.coerceAtLeast(0)

@@ -50,9 +50,17 @@ data class WidgetChat(
 data class WidgetSnapshot(
     val loggedIn: Boolean = false,
     val chats: List<WidgetChat> = emptyList(),
+    /**
+     * Celkový počet nepřečtených v záhlaví (`totalUnread` z `ui-model`, jako ikona aplikace na iOS,
+     * desktop a hodinky); `null` u podkladů zapsaných starší verzí.
+     */
+    val unreadTotal: Int? = null,
 ) {
-    /** Nepřečtené ve ztlumených chatech se nepočítají — odznak má říct, co čeká na odpověď. */
-    val unread: Int get() = chats.filterNot { it.muted }.sumOf { it.unread }
+    /**
+     * Odznak v záhlaví. Dřív součet jen nad chaty, které widget ukazuje (asi dvanáct), takže
+     * nepřečtené hlouběji v seznamu chyběly; starší podklady ho tak počítají dál.
+     */
+    val unread: Int get() = unreadTotal ?: chats.filterNot { it.muted }.sumOf { it.unread }
 }
 
 /**

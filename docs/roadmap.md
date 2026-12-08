@@ -1602,10 +1602,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Počty nepřečtených**: odznak složky počítá na TV (`ChatListScreen.kt:256`) a hodinkách
-  (`FoldersScreen.kt:68`) i ztlumené chaty, telefon ne (`ChatFolderTabs.kt:48`); celkový počet
-  počítá jinak dlaždice hodinek (`UnreadCount.kt`), widget (`WidgetChats.kt:55`, jen zobrazené
-  chaty) a ikona iOS.
 - **Rozkoukaná videa** na TV (`tvApp/ContinueWatching.kt`) nevyřazují zamčené chaty jako telefon
   (`ContinueWatchingViewModel.kt`); dohledání zpráv je doslovná kopie. Zamčené chaty jsou
   v `AccountSettings` ve `shared` — musí se dostat do `core`.

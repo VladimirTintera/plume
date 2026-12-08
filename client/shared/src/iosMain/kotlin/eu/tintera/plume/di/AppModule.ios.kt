@@ -139,7 +139,7 @@ actual fun Module.platformModule() {
 }
 
 actual fun Module.platformAccountModule() {
-    single { NotificationPresenter(chats = get()) }
+    single { NotificationPresenter(chats = get(), slot = get()) }
     // Sdílení přes rozšíření: snímek chatů pro výběr v něm a vyzvednutí toho, co v něm uživatel sdílel.
     single(createdAtStart = true) {
         IosShareSnapshot(chats = get(), files = get(), holder = get(), scope = get(named(APP_SCOPE))).also { it.start() }

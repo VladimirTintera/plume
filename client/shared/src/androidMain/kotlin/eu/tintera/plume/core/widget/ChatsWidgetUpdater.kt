@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.widget
 
+import eu.tintera.plume.ui.model.totalUnread
 import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.telegram.ChatKind
@@ -109,11 +110,11 @@ class ChatsWidgetUpdater(
     /** Stav jednoho účtu pro widget; `null` = ještě se neví (TDLib startuje, seznam se načítá). */
     private fun accountPart(account: AccountSession): Flow<Part?> {
         val chats = account.get<ChatRepository>()
-        return combine(account.session.authStage, chats.chats(ChatFolder.Main), chats.savedMessagesChatId) { stage, state, saved ->
+        return combine(account.session.authStage, chats.chats(ChatFolder.Main), chats.savedMessagesChatId, chats.unreadMessages) { stage, state, saved, unread ->
             when {
                 stage is AuthStage.WaitPhoneNumber || stage is AuthStage.LoggingOut -> Part.LoggedOut
                 stage is AuthStage.Ready && state is ChatListState.Ready ->
-                    Part.Chats(WidgetAccountChats(account.slot, state.chats, saved), account)
+                    Part.Chats(WidgetAccountChats(account.slot, state.chats, saved), account, unread)
                 else -> null
             }
         }
@@ -176,7 +177,7 @@ class ChatsWidgetUpdater(
                         }
                         // Miniatury všech zobrazených účtů najednou — po účtech by se mazaly navzájem.
                         WidgetAvatars.prune(context, keep = widgetChats.flatMap { listOfNotNull(it.avatar, it.accountAvatar) }.toSet())
-                        WidgetSnapshot(loggedIn = true, chats = widgetChats)
+                        WidgetSnapshot(loggedIn = true, chats = widgetChats, unreadTotal = totalUnread(input.parts.map { it.unread }))
                     }
                 }
             }
@@ -205,7 +206,8 @@ class ChatsWidgetUpdater(
 
     private sealed interface Part {
         data object LoggedOut : Part
-        data class Chats(val chats: WidgetAccountChats, val account: AccountSession) : Part {
+        /** [unread] = celkový počet nepřečtených účtu od TDLib (`unreadMessages`). */
+        data class Chats(val chats: WidgetAccountChats, val account: AccountSession, val unread: Int?) : Part {
             val files: FileRepository get() = account.get()
         }
     }

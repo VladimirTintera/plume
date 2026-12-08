@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.telegram.ChatFolder
+import eu.tintera.plume.ui.model.folderUnreadBadge
 import eu.tintera.plume.resources.communities_title
 import eu.tintera.plume.resources.group_24dp
 import eu.tintera.plume.resources.lock_24dp
@@ -136,15 +138,13 @@ internal fun AccountMenu(
     var open by remember { mutableStateOf(false) }
     val label = stringResource(Res.string.chats_account)
     // Odznak je jen číslo — čtečka obrazovky potřebuje větu, ne „3".
-    val unreadLabel = pluralStringResource(Res.plurals.chats_archive_unread, archiveUnread.chats, archiveUnread.chats)
-    /*
-     * Ztlumený archiv nese odznak v neutrální barvě: chaty tam nepřečtené jsou, ale nic si
-     * nežádá pozornost — obarvit je akcentem by bylo falešné volání.
-     */
-    val accented = archiveUnread.unmutedChats > 0
-    val archiveBadge: (@Composable () -> Unit)? = if (archiveUnread.chats == 0) null else {
+    // Odznak archivu podle společného pravidla (`folderUnreadBadge`, i televize a hodinky):
+    // všechny nepřečtené chaty, v neutrální barvě, když jsou všechny ztlumené.
+    val badge = folderUnreadBadge(archiveUnread, ChatFolder.Archive)
+    val unreadLabel = pluralStringResource(Res.plurals.chats_archive_unread, badge.count, badge.count)
+    val archiveBadge: (@Composable () -> Unit)? = if (badge.count == 0) null else {
         {
-            UnreadBadge(archiveUnread.chats, muted = !accented, contentDescription = unreadLabel)
+            UnreadBadge(badge.count, muted = badge.muted, contentDescription = unreadLabel)
         }
     }
     // Tečka archivu je mimo `IconButton`, který obsah ořezává na kruh, v rohu fotky.
@@ -172,7 +172,7 @@ internal fun AccountMenu(
                 Icon(painterResource(Res.drawable.person_24dp), contentDescription = null)
             }
         }
-        if (archiveUnread.unmutedChats > 0) {
+        if (badge.count > 0 && !badge.muted) {
             Box(Modifier.size(ACCOUNT_AVATAR_SIZE)) {
                 Box(
                     Modifier

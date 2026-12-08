@@ -15,7 +15,7 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.wear_complication_signed_out
-import eu.tintera.plume.resources.wear_complication_unread
+import eu.tintera.plume.resources.wear_complication_unread_messages
 
 /**
  * Komplikace na ciferník: ikona a počet nepřečtených chatů, ťuknutí otevře aplikaci. Jen krátký
@@ -28,7 +28,7 @@ class UnreadComplicationService : SuspendingComplicationDataSourceService() {
         if (request.complicationType != ComplicationType.SHORT_TEXT) return null
         return when (val state = UnreadState.read(this)) {
             is UnreadState.Chats ->
-                shortText(state.count.toString(), getPluralString(Res.plurals.wear_complication_unread, state.count, state.count))
+                shortText(state.count.toString(), getPluralString(Res.plurals.wear_complication_unread_messages, state.count, state.count))
             // Bez přihlášení pomlčka: ikona zůstane vidět a ťuknutí vede k přihlášení.
             UnreadState.LoggedOut, UnreadState.Unknown -> shortText(NO_COUNT, getString(Res.string.wear_complication_signed_out))
         }

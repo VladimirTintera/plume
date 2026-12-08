@@ -24,7 +24,7 @@ import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.wear_tile_open
 import eu.tintera.plume.resources.wear_tile_signed_out
 import eu.tintera.plume.resources.wear_tile_unknown
-import eu.tintera.plume.resources.wear_tile_unread_chats
+import eu.tintera.plume.resources.wear_tile_unread_messages
 import kotlinx.coroutines.Dispatchers
 
 /**
@@ -88,7 +88,7 @@ class UnreadTileService : TileService() {
         val open = getString(Res.string.wear_tile_open)
         return when (state) {
             is UnreadState.Chats ->
-                TileContent(state.count, getPluralString(Res.plurals.wear_tile_unread_chats, state.count), open)
+                TileContent(state.count, getPluralString(Res.plurals.wear_tile_unread_messages, state.count), open)
             UnreadState.LoggedOut -> TileContent(null, getString(Res.string.wear_tile_signed_out), open)
             UnreadState.Unknown -> TileContent(null, getString(Res.string.wear_tile_unknown), open)
         }
