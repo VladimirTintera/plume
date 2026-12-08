@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.widget
 
+import eu.tintera.plume.ui.model.shownChats
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.ChatSummary
@@ -76,7 +77,7 @@ fun widgetChats(chats: List<ChatSummary>, savedMessagesChatId: Long?, max: Int =
 }
 
 private fun visibleInWidget(chats: List<ChatSummary>, savedMessagesChatId: Long?): List<ChatSummary> =
-    chats.filter { it.sponsor == null && (it.id != savedMessagesChatId || it.isPinned) }
+    shownChats(chats, savedMessagesChatId, savedMessagesElsewhere = true, withSponsored = false)
 
 /** Chaty jednoho účtu pro widget víc účtů ([mergedWidgetChats]). */
 data class WidgetAccountChats(val slot: AccountSlot, val chats: List<ChatSummary>, val savedMessagesChatId: Long?)

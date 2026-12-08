@@ -751,6 +751,11 @@ uživatele z `getMe()`. Všichni klienti je ale kreslí jinak a my taky:
 - **Zkratka konverzace a notifikace** (připomínka v Uložených zprávách) mají název
   „Uložené zprávy" a záložku (`bookmarkIcon`), ne jméno a fotku účtu.
 - **Štítky Uložených zpráv (`SavedMessagesTag`) zatím nejsou.** Témata ano, viz níž.
+- **Které chaty seznam ukáže, je jedno pravidlo** (`shownChats` v `ui-model`, testy
+  `ShownChatsTest`) pro seznam na telefonu, televizi a hodinkách, widget a dlaždici nedávných
+  chatů. Uložené zprávy se vynechají (nepřipnuté) jen u klienta, který je otevírá odjinud —
+  telefon z menu; televize a hodinky jiný vstup nemají, takže je mají v seznamu vždy.
+  Sponzorovaný chat ukáže jen telefon (viz „Sponzorovaný chat" v `databaze-spojeni-proxy.md`).
 
 #### Témata Uložených zpráv
 

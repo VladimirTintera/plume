@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.shownChats
 import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.ui.components.LoadNearEdges
 import androidx.compose.foundation.layout.Spacer
@@ -111,9 +112,12 @@ fun ChatListScreen(
     when (val current = listState) {
         ChatListState.Loading -> LoadingScreen(stringResource(Res.string.connection_connecting))
         is ChatListState.Failed -> MessageScreen(stringResource(Res.string.chats_load_failed), Res.drawable.cloud_off_24dp, error = true)
-        is ChatListState.Ready ->
-            if (current.chats.isEmpty()) MessageScreen(stringResource(Res.string.wear_chats_empty), Res.drawable.chat_bubble_24dp)
-            else ChatList(title, current.chats, chats, folder, onOpen, onActions, onSearch, onSettings, onFolders)
+        is ChatListState.Ready -> {
+            // Uložené v seznamu vždy (jiný vstup nemají), sponzorovaný chat ne — `shownChats`.
+            val shown = shownChats(current.chats, null, savedMessagesElsewhere = false, withSponsored = false)
+            if (shown.isEmpty()) MessageScreen(stringResource(Res.string.wear_chats_empty), Res.drawable.chat_bubble_24dp)
+            else ChatList(title, shown, chats, folder, onOpen, onActions, onSearch, onSettings, onFolders)
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.shownChats
 import eu.tintera.plume.core.telegram.ArchiveUnread
 import eu.tintera.plume.ui.model.folderUnreadBadge
 import eu.tintera.plume.ui.model.chatPreviewLine
@@ -323,12 +324,15 @@ private fun ChatListPane(
     when (val current = state) {
         ChatListState.Loading -> LoadingScreen(stringResource(Res.string.tv_loading))
         is ChatListState.Failed -> MessageScreen(stringResource(Res.string.chats_load_failed), Res.drawable.cloud_off_24dp, error = true)
-        is ChatListState.Ready ->
-            if (current.chats.isEmpty()) {
+        is ChatListState.Ready -> {
+            // Uložené v seznamu vždy (jiný vstup nemají), sponzorovaný chat ne — `shownChats`.
+            val shown = shownChats(current.chats, null, savedMessagesElsewhere = false, withSponsored = false)
+            if (shown.isEmpty()) {
                 MessageScreen(stringResource(Res.string.tv_chats_empty), Res.drawable.chat_bubble_24dp)
             } else {
-                ChatList(chats, folder, current.chats, listState, lastOpenedChat, takeFocus, onFocusChat, onOpen, stories)
+                ChatList(chats, folder, shown, listState, lastOpenedChat, takeFocus, onFocusChat, onOpen, stories)
             }
+        }
     }
 }
 
