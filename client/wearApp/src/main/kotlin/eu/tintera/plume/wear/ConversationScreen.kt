@@ -191,7 +191,7 @@ fun ConversationScreen(
     val openReply = rememberReplyInput { text ->
         scope.launch {
             conversations.send(chatId, text, replyToMessageId = null)
-                .onSuccess { model.upsert(it) }
+                .onSuccess { model.add(it) }
                 .onFailure {
                     logger.w(it) { "Odpověď z hodinek do chatu $chatId neodešla." }
                     fail(Res.string.wear_confirm_not_sent)

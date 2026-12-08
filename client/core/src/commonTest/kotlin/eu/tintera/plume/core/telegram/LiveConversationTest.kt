@@ -47,39 +47,64 @@ class LiveConversationTest {
     }
 
     @Test
-    fun liveMessagesRespectAcceptsNew() = runTest {
-        var accepts = true
-        val repo = FakeConversations(listOf(testMessage(1)))
-        val live = LiveConversation(CHAT, repo, pageSize = 10, logTag = "Test", acceptsNew = { accepts })
+    fun windowPagesBothWaysAndKeepsForeignNewMessagesOut() = runTest {
+        val repo = FakeConversations((1L..20L).map { testMessage(it) })
+        val live = LiveConversation(CHAT, repo, pageSize = 6, logTag = "Test")
         live.subscribe(backgroundScope)
         live.loadLatest()
-        runCurrent()
 
-        repo.incoming.emit(testMessage(2))
-        runCurrent()
-        assertEquals(listOf(1L, 2L), live.messages?.map { it.id })
-        assertTrue(2L in repo.read)
+        assertTrue(live.loadAround(10))
+        assertEquals((7L..12L).toList(), live.messages?.map { it.id })
+        assertTrue(live.hasNewer)
 
-        accepts = false
-        repo.incoming.emit(testMessage(3))
+        // Cizí nová zpráva by za oknem udělala díru; dorazí se stránkováním.
+        repo.incoming.emit(testMessage(21))
         runCurrent()
-        assertEquals(listOf(1L, 2L), live.messages?.map { it.id })
+        assertFalse(21L in live.messages.orEmpty().map { it.id })
+
+        live.loadNewer()
+        assertEquals((7L..16L).toList(), live.messages?.map { it.id })
+        live.loadNewer()
+        live.loadNewer()
+        assertFalse(live.hasNewer)
+        live.loadOlder()
+        assertEquals((1L..20L).toList(), live.messages?.map { it.id })
+    }
+
+    /** Odeslání z okna: seznam začne od odesílané zprávy a starší se dočtou i po jejím potvrzení. */
+    @Test
+    fun sendingFromWindowReturnsToPresent() = runTest {
+        val repo = FakeConversations((1L..20L).map { testMessage(it) })
+        val live = LiveConversation(CHAT, repo, pageSize = 6, logTag = "Test")
+        live.subscribe(backgroundScope)
+        runCurrent()
+        live.loadAround(10)
+
+        live.add(testMessage(1_000, outgoing = true).copy(sendState = SendState.Sending))
+        assertEquals(listOf(1_000L), live.messages?.map { it.id })
+        assertFalse(live.hasNewer)
+
+        repo.sent.emit(SentMessageUpdate.Succeeded(oldMessageId = 1_000, message = testMessage(21, outgoing = true)))
+        runCurrent()
+        live.loadOlder()
+        assertEquals((15L..21L).toList(), live.messages?.map { it.id })
+        assertEquals(1_000L, live.timeline.keyOf(live.messages!!.last()))
     }
 
     @Test
     fun confirmedMessageReplacesTemporaryId() = runTest {
         val repo = FakeConversations(listOf(testMessage(1)))
-        var confirmed: Pair<Long, Long>? = null
-        val live = LiveConversation(CHAT, repo, pageSize = 10, logTag = "Test", onConfirmed = { old, new -> confirmed = old to new })
+        val live = LiveConversation(CHAT, repo, pageSize = 10, logTag = "Test")
         live.subscribe(backgroundScope)
         live.loadLatest()
         runCurrent()
-        live.upsert(testMessage(1_000, outgoing = true))
+        live.add(testMessage(1_000, outgoing = true).copy(sendState = SendState.Sending))
 
         repo.sent.emit(SentMessageUpdate.Succeeded(oldMessageId = 1_000, message = testMessage(2, outgoing = true)))
         runCurrent()
         assertEquals(listOf(1L, 2L), live.messages?.map { it.id })
-        assertEquals(1_000L to 2L, confirmed)
+        // Klíč položky zůstává dočasný, ať fokus na televizi neodskočí.
+        assertEquals(1_000L, live.timeline.keyOf(live.messages!!.last()))
     }
 
     @Test
@@ -152,9 +177,12 @@ class LiveConversationTest {
         var historyCalls = 0
 
         override suspend fun openChat(chatId: Long) = Result.success(Unit)
+        /** Jako `getChatHistory`: záporný [offset] přidá tolik novějších zpráv (i tu výchozí). */
         override suspend fun history(chatId: Long, fromMessageId: Long, limit: Int, offset: Int): Result<List<ChatMessage>> {
             historyCalls++
-            return Result.success(all.filter { fromMessageId == 0L || it.id < fromMessageId }.take(limit))
+            val newer = if (offset < 0) all.filter { it.id >= fromMessageId }.sortedBy { it.id }.take(-offset) else emptyList()
+            val older = all.filter { fromMessageId == 0L || it.id < fromMessageId }
+            return Result.success((newer + older).sortedByDescending { it.id }.take(limit))
         }
         override fun newMessages(chatId: Long): Flow<ChatMessage> = incoming
         override fun editedMessages(chatId: Long): Flow<ChatMessage> = edited

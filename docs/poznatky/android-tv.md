@@ -155,9 +155,12 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
   by ho při každém přepnutí složky (záložka se vybírá už zaostřením) vytáhlo ze záložek dolů.
 - **Konverzace je stav v kompozici, ne ViewModel** (`ConversationState`): ViewModel by žil
   v úložišti aktivity i po zavření chatu a `closeChat` by TDLib nikdy nedostala. **Zprávy, odběry,
-  dočítání starší historie a citace jsou `LiveConversation` z `:client:core`**, sdílená
-  s hodinkami (byla to kopie o 470 tokenech); televizní obal přidává jen okno uprostřed historie,
-  klíče položek a akce nad zprávou. Zprávy jsou
+  dočítání starší i novější historie, okno kolem zprávy, klíče položek a citace jsou
+  `LiveConversation` z `:client:core`** nad `MessageTimeline` (pravidla zápisu společná
+  s telefonem), sdílená s hodinkami; televizní obal přidává jen žádosti o skok (`jump`), práva
+  psát a akce nad zprávou. Okno a novější stránky dřív psal znovu sám (viz „Jedna časová osa
+  zpráv" v `docs/roadmap.md`). Odeslání z okna vrátí seznam k přítomnosti (`withNew` odesílané
+  zprávy), starší se dočtou — ověřeno na `Plume_TV_Play` odpovědí z nabídky nad zprávou. Zprávy jsou
   zaostřitelné jednotlivě (`focusable` s rámečkem), seznam je obrácený (nejnovější dole)
   a starší historie se dočítá, když se fokus blíží horní hraně. Předěl dne je nezaostřitelný
   — šipka ho přeskočí. **Zpráva vyšší než obrazovka** se šipkou napřed odroluje (viz „Dlouhé

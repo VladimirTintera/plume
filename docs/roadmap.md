@@ -1601,11 +1601,15 @@ nad ní všechny platformy; platformám zůstane jen to, KDY dočíst (podle dru
    `MessageTimelineTest`. Telefon ji bere přes dočasný most (`ConversationState.timeline`
    a `withTimeline`). Úprava zprávy mimo seznam se už nevkládá (telefon ji vkládal a dočítání
    pak pokračovalo od ní), drží se jako `earlyEdits` jako na televizi.
-2. **Jeden načítač nad ní** — výběr zprávy, od které číst, dočítání neúplných stránek (dnes jen
-   `LiveConversation`), zámek, konec historie a odběry od TDLib. `LiveConversation` jako jeho
-   obal pro televizi a hodinky; `tvApp/ConversationState` přijde o vlastní okno a `loadNewer`.
+2. ~~**Televize a hodinky na ni**~~ — `LiveConversation` píše jen přes `MessageTimeline`
+   a umí i okno kolem zprávy (`loadAround`) a novější stránky (`loadNewer`);
+   `tvApp/ConversationState` o vlastní okno, `loadNewer`, klíče položek a `acceptsNew` přišel.
+   Načítání (výběr zprávy, od které číst, dočítání neúplných stránek, konec historie, odběry
+   od TDLib) je teď pro televizi a hodinky jedno, telefon má dál vlastní v `ConversationViewModel`.
 3. **Telefon na tentýž načítač** — `ConversationState` ponese `MessageTimeline` přímo (most
-   zmizí) a ViewModel si nechá jen UI (cíl posunu, výběr, vstupní pole). Samostatný PR,
+   zmizí) a ViewModel si nechá jen UI (cíl posunu, výběr, vstupní pole). Překážka: `LiveConversation`
+   drží stav ve snapshotech Compose, ViewModel telefonu ve `StateFlow` — načítač se od držáku
+   stavu oddělí (vrací novou `MessageTimeline`, zapisuje vlastník). Samostatný PR,
    `ConversationViewModel` má 2 430 řádků.
 4. **Kdy dočíst** jako sdílené pravidlo „blízko okraje, nebo přibyly zprávy" (televize má
    `PageHistoryNearEdges`), pro telefon, televizi i hodinky (`ScalingLazyColumn`).

@@ -44,8 +44,6 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
         conversations = conversations,
         pageSize = PAGE,
         logTag = "TvConversation",
-        acceptsNew = { !hasNewer },
-        onConfirmed = { oldId, newId -> itemKeys = itemKeys + (newId to keyOf(oldId)) },
         onChatInfo = { canWrite = it.writeAccess == WriteAccess.Allowed },
     )
 
@@ -79,10 +77,9 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
      * Klíč položky seznamu u potvrzených zpráv: skutečné id → dočasné, pod kterým zpráva do
      * seznamu přišla. TDLib po potvrzení odeslané zprávě ZMĚNÍ id; s klíčem podle id by položka
      * zmizela a vznikla nová, fokus z ní odskočil na starší zprávu a seznam ztratil kotvu
-     * (tentýž `itemKeys` jako konverzace na telefonu).
+     * (`MessageTimeline.itemKeys`, tentýž jako na telefonu).
      */
-    var itemKeys by mutableStateOf<Map<Long, Long>>(emptyMap())
-        private set
+    val itemKeys: Map<Long, Long> get() = live.timeline.itemKeys
 
     /** Klíč položky seznamu pro zprávu [id] (viz [itemKeys]). */
     fun keyOf(id: Long): Long = itemKeys[id] ?: id
@@ -92,8 +89,7 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
      * jak se fokus blíží spodku ([loadNewer]), a živé nové zprávy se do okna nepřidávají —
      * stály by za mezerou v historii.
      */
-    var hasNewer by mutableStateOf(false)
-        private set
+    val hasNewer: Boolean get() = live.hasNewer
 
     /**
      * Zpráva, na kterou má konverzace skočit (fokus a posun), s pořadím žádosti — týž cíl
@@ -103,15 +99,11 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
         private set
     private var jumps = 0
 
-    private var loadingNewer = false
-
     /**
      * Odběry a první stránka; běží, dokud je konverzace v kompozici. S [startAt] se místo konce
      * historie načte okno kolem té zprávy a konverzace na ni skočí (hledání, Rozkoukaná videa).
      */
     suspend fun run(startAt: Long? = null) = coroutineScope {
-        // Nové zprávy v okně uprostřed historie se nepřidávají (`acceptsNew`): stály by za
-        // mezerou, přijdou s dočtením.
         live.subscribe(this)
         if (startAt != null) loadAround(startAt) else live.loadLatest()
     }
@@ -133,50 +125,15 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     }
 
     private suspend fun loadAround(messageId: Long) {
-        // Starší polovina od zprávy (ta sama je v ní) a novější polovina záporným posunem.
-        val window = conversations.history(chatId, fromMessageId = messageId, limit = PAGE, offset = -(PAGE / 2))
-            .onFailure { logger.w(it) { "Okno historie chatu $chatId kolem zprávy $messageId se nenačetlo." } }
-            .getOrNull()
-        if (window == null) {
+        if (!live.loadAround(messageId)) {
             if (messages == null) windowFailed = true
             return
         }
-        // Zpráva, která už není (smazaná), okno nemá: aspoň se ukáže okolí.
-        hasNewer = true
-        live.showWindow(window)
-        if (window.isNotEmpty()) conversations.markRead(chatId, window.map { it.id })
         jump = JumpRequest(messageId, ++jumps)
     }
 
-    /**
-     * Dočte [PAGE] novějších zpráv za nejnovější načtenou (jen v okně uprostřed historie).
-     * Nic nového = jsme u konce a od té chvíle se přidávají i živé nové zprávy.
-     */
-    suspend fun loadNewer() {
-        val newest = messages?.lastOrNull()?.id ?: return
-        if (!hasNewer || loadingNewer) return
-        loadingNewer = true
-        conversations.history(chatId, fromMessageId = newest, limit = PAGE, offset = -(PAGE - 1))
-            .onSuccess { page ->
-                val newer = page.filter { it.id > newest }
-                if (newer.isEmpty()) {
-                    hasNewer = false
-                } else {
-                    live.updateMessages { (it + newer).distinctBy { message -> message.id }.sortedBy { message -> message.id } }
-                    conversations.markRead(chatId, newer.map { it.id })
-                }
-            }
-            .onFailure { logger.w(it) { "Novější historie chatu $chatId se na televizi nenačetla." } }
-        loadingNewer = false
-    }
-
-    /** Konec historie místo okna uprostřed (po odeslání zprávy z okna). */
-    private suspend fun loadLatest() {
-        live.loadHistory().onSuccess { loaded ->
-            live.showWindow(loaded)
-            hasNewer = false
-        }
-    }
+    /** Dočte novější zprávy (jen v okně uprostřed historie, [hasNewer]). */
+    suspend fun loadNewer() = live.loadNewer()
 
     /** Dočte [PAGE] starších zpráv od nejstarší načtené; prázdná stránka = začátek chatu. */
     suspend fun loadOlder() = live.loadOlder()
@@ -188,9 +145,9 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     suspend fun send(text: String, replyTo: Long?): Result<Unit> =
         conversations.send(chatId, text, replyToMessageId = replyTo)
             .onSuccess {
-                // Odesláno z okna uprostřed historie: nová zpráva patří na konec, ne za mezeru.
-                if (hasNewer) loadLatest()
-                live.upsert(it)
+                // Odesláno z okna uprostřed historie: seznam začne znovu od nové zprávy
+                // (`MessageTimeline.withNew`) a starší se dočtou, nová nestojí za mezerou.
+                live.add(it)
                 sentCount++
             }
             .onFailure { logger.w(it) { "Zpráva do chatu $chatId se z televize neodeslala." } }
@@ -211,7 +168,7 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     }
 
     private fun applyReaction(messageId: Long, emoji: String, add: Boolean) {
-        live.updateMessages { list -> list.map { if (it.id == messageId) it.copy(reactions = it.reactions.toggled(emoji, add)) else it } }
+        live.change(messageId) { it.copy(reactions = it.reactions.toggled(emoji, add)) }
     }
 
     /**
@@ -257,7 +214,7 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     /** Smaže zprávy [ids] (album celé); [revoke] = i protějšku. Zmizí hned, potvrdí je update. */
     suspend fun delete(ids: List<Long>, revoke: Boolean): Result<Unit> =
         conversations.deleteMessages(chatId, ids, revoke)
-            .onSuccess { live.updateMessages { list -> list.filterNot { it.id in ids } } }
+            .onSuccess { live.delete(ids) }
             .onFailure { logger.w(it) { "Zprávy $ids se z televize nesmazaly." } }
 
     /**

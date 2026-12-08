@@ -326,7 +326,7 @@ obrazovky, ne na aplikaci.
   pružinou pro obojí starší bublina na konci přejela přes mazanou, dokud ještě byla vidět
   (záznam emulátoru).
 - **Smazaná zpráva se do seznamu nesmí vrátit, ať doběhne cokoli** (`MessageTimeline.deletedIds`
-  a `merged` v `core`; televize a hodinky to mají zatím ještě v `LiveConversation`, viz „Jedna
+  a `merged` v `core`, tytéž pro telefon i `LiveConversation` na televizi a hodinkách, viz „Jedna
   časová osa zpráv" v `docs/roadmap.md`).
   Smazání, nová zpráva, úprava a potvrzení odeslání jsou čtyři samostatné odběry bez pořadí mezi
   sebou. Úprava si zprávu dočítá (`getMessage`) a stránka historie je snímek z doby dotazu. Co

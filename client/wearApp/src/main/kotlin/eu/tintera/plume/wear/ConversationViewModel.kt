@@ -166,8 +166,8 @@ class ConversationViewModel(
         text.trim().takeIf { it.isNotEmpty() }
     }.onFailure { logger.w(it) { "Přepis zprávy $messageId na hodinkách se nepovedl." } }.getOrNull()
 
-    /** Zpráva odeslaná z hodinek (dočasné id) nebo nově příchozí, na své místo podle id. */
-    fun upsert(message: ChatMessage) = live.upsert(message)
+    /** Zpráva odeslaná z hodinek (dočasné id), viz [LiveConversation.add]. */
+    fun add(message: ChatMessage) = live.add(message)
 
     /** Dočte starší zprávy od nejstarší načtené; prázdná stránka = začátek chatu. */
     fun loadOlder() {
