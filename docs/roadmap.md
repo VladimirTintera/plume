@@ -1564,9 +1564,7 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   přetížení `contextClickable`, `InternalLink`, jednooddílový `ChatPicker`, prázdná `actual`
   `EmbeddedMediaPicker`) jsou vědomé: jiné stavy nebo jednořádková volání, obecná verze by
   složitost jen přestěhovala (zdůvodnění u každé v historii tohoto souboru).
-- **Rozbor `#`/`@`/zkratek** (`hashtagQueryAt`, `mentionQueryAt`, `shortcutQueryAt` a jejich
-  `…Insertion` v `Hashtags`, `Mentions`, `TextShortcuts`) do jedné funkce. Ostatní ~~kopie
-  bloků~~ jsou sloučené (`GroupPermissionSwitches`, `ComposerScaffold`, `ProfileSubpageScaffold`,
+- ~~**Kopie bloků**~~ jsou sloučené, i ~~rozbor `#`/`@`/zkratek~~ (`triggerWordAt`) (`GroupPermissionSwitches`, `ComposerScaffold`, `ProfileSubpageScaffold`,
   `ChatDataPage`, `LimitSheet`, `LiveConversation`, `QrOnlyLogin`, `SearchField`,
   `EditablePhoto`, `GroupCallStreamHost`, `HeldPreviewDialog`, `NoticeCard`, `SuggestionList`).
 - **Dvojí komponenty** z `component-names.txt`. ~~`ConfirmDialog`, `LinkRow` 4×, `InfoRow`,

@@ -1466,6 +1466,12 @@ v placeném Business (`core/shortcuts/TextShortcuts.kt`, testy `TextShortcutsTes
 - **Spouštěč je „/" u kurzoru**, ne jen na začátku zprávy: na začátku textu nebo po mezeře
   (`shortcutQueryAt`, stejná pravidla jako hashtag), takže zkratka jde vložit i doprostřed
   věty. Cesta „a/b" zkratka není.
+- **Zmínka, hashtag i zkratka mají jeden rozbor** (`triggerWordAt` a `replaceTriggerWord`
+  v `core/telegram/TriggerWord.kt`; `mentionQueryAt`, `hashtagQueryAt` a `shortcutQueryAt` jsou
+  jen jeho volání se svým znakem a délkou). Dřív měl každý vlastní kopii těch deseti řádků
+  a pravidla („na začátku nebo po mezeře", podtržítko, prázdný dotaz) se dala změnit jen
+  u jednoho. Liší se jen v tom, jestli za vložený text přijde mezera: zmínka a hashtag ano,
+  zkratka ne (bývá to celá věta).
 - **Kolize s příkazy botů**: v chatu s příkazy mají přednost zkratky, jen když nějaká odpovídá
   napsanému názvu; **samotné „/" patří příkazům** (ověřeno na emulátoru v chatu s botem:
   „/" ukáže `/start`…, „/te" zkratku `/test`). Bez příkazů je „/" celé zkratkám.
