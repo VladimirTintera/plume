@@ -1608,8 +1608,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Hlášení poslechu** na hodinkách (`ConversationScreen.kt:217`) i u vlastní a poslechnuté zprávy;
-  délka hlasovky na hodinkách uříznutá (`VoiceRecorder.kt`), telefon zaokrouhluje.
 - **Jméno ukládaného souboru**: lomítka čistí Android (`/` i `\`), iOS jen `/`, desktop
   (`Files.jvm.kt`, přes `savedFileName`) vůbec — ověřit, jestli TDLib jméno čistí; jinak by
   `../` uložilo soubor mimo Stažené. Jedna `safeFileName()` v `core`.

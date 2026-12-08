@@ -356,6 +356,10 @@ jako tlačítko, název, interpret, lišta průběhu s posunem, čas a čip rych
   nezapnou (ověřeno `dumpsys sensorservice`), jinak by telefon v ruce při poslechu zhasínal displej.
 - **Po dohrání hraje další novější skladba v chatu** — playlist, bez ohledu na „poslechnuto",
   které u hudby není. Hlasovky a skladby se mezi sebou neřetězí.
+- **Poslechnutí hlasovky a kolečka (`openContent`) jen u cizí, dosud neposlechnuté zprávy**
+  (`awaitsListening` v `ui-model/VoiceRules.kt`, testy `VoiceRulesTest`) — telefon, televize
+  i hodinky. **Délka nahrávky se zaokrouhluje na vteřiny** (`voiceDurationSeconds`), telefon
+  i hodinky.
 - **Poslech se hlásí TDLib** (`listenToAudio`, kontrakt jako metriky zobrazení): `MusicQueue`
   podává stav fronty `ListeningTracker`u (v `core`, bere ho i televize), ten sčítá jen čas, kdy skladba opravdu zněla (pauza,
   stahování a hledání se nepočítají), a nahlásí ho, když skladba skončí, uživatel pustí jinou,

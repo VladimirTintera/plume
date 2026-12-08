@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.voiceDurationSeconds
 import android.content.Context
 import android.media.MediaRecorder
 import android.os.Build
@@ -63,15 +64,16 @@ class VoiceRecorder(private val context: Context) {
     /** Zastaví nahrávání; `null`, když je nahrávka moc krátká nebo `stop()` selhal. */
     fun stop(): VoiceRecording? {
         val active = recorder ?: return null
-        val duration = elapsedSeconds()
+        val elapsedMs = SystemClock.elapsedRealtime() - startedAt
+        // Délka zaokrouhlená (`voiceDurationSeconds` z ui-model, jako telefon); dřív uříznutá.
         recorder = null
         // `stop()` po příliš krátkém nahrávání vyhodí výjimku — pak nahrávka nestojí za odeslání.
         val stopped = runCatching { active.stop() }.isSuccess
         active.release()
         val output = file
         file = null
-        return if (stopped && output != null && duration >= 1) {
-            VoiceRecording(output.path, duration, levels.toList())
+        return if (stopped && output != null && elapsedMs >= MIN_RECORDING_MS) {
+            VoiceRecording(output.path, voiceDurationSeconds(elapsedMs), levels.toList())
         } else {
             output?.delete()
             null
@@ -88,3 +90,6 @@ class VoiceRecorder(private val context: Context) {
         file = null
     }
 }
+
+/** Kratší nahrávka nestojí za odeslání (jako dřív: aspoň celá vteřina). */
+private const val MIN_RECORDING_MS = 1_000L

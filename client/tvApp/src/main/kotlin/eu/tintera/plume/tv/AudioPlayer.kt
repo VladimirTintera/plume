@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.awaitsListening
 import eu.tintera.plume.core.audio.AUDIO_POSITION_SAVE_INTERVAL_MS
 import eu.tintera.plume.core.audio.ListeningTracker
 import eu.tintera.plume.core.audio.audioStart
@@ -99,7 +100,7 @@ fun audioItemOf(chatId: Long, message: ChatMessage, voice: Boolean): AudioItem? 
             performer = null,
             durationSeconds = media.durationSeconds,
             coverFileId = null,
-            unlistened = !message.isOutgoing && !media.isListened,
+            unlistened = message.awaitsListening,
             resumeKey = media.fileKey,
         )
         is MessageMedia.Audio -> if (voice) null else AudioItem(

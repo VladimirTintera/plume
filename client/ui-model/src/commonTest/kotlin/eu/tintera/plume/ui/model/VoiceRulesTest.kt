@@ -6,7 +6,9 @@ import eu.tintera.plume.core.telegram.SelfDestructType
 import eu.tintera.plume.core.telegram.testMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class VoiceRulesTest {
 
@@ -39,5 +41,20 @@ class VoiceRulesTest {
     @Test
     fun orderOfMessagesDoesNotMatter() {
         assertEquals(2L, nextChainedVoice(listOf(voice(3), voice(2), voice(1)), 1)?.id)
+    }
+
+    @Test
+    fun poslechSeHlásíJenUCizíNeposlechnuté() {
+        assertTrue(voice(1).awaitsListening)
+        assertFalse(voice(2, outgoing = true).awaitsListening)
+        assertFalse(voice(3, listened = true).awaitsListening)
+        assertFalse(testMessage(4).awaitsListening)
+    }
+
+    @Test
+    fun délkaNahrávkySeZaokrouhlí() {
+        assertEquals(2, voiceDurationSeconds(1_600))
+        assertEquals(1, voiceDurationSeconds(1_400))
+        assertEquals(60, voiceDurationSeconds(59_500))
     }
 }

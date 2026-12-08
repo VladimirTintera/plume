@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.awaitsListening
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import eu.tintera.plume.ui.model.replyQuote
@@ -177,7 +178,8 @@ fun ConversationScreen(
     }
     val onReply = { openReply(title) }
 
-    // Hlasovka: stažení spustí odběr souboru, poslech se ohlásí TDLib (`openContent`) jako na telefonu.
+    // Hlasovka: stažení spustí odběr souboru, poslech se ohlásí TDLib (`openContent`) jen u cizí
+    // neposlechnuté (`awaitsListening` z ui-model, jako telefon a televize).
     val onPlay: (ChatMessage) -> Unit = { message ->
         val voice = message.media as? MessageMedia.VoiceNote
         if (playback.playingId == message.id) {
@@ -190,7 +192,7 @@ fun ConversationScreen(
                         logger.w(it) { "Hlasovka ${message.id} se na hodinkách nepřehrála." }
                         fail(Res.string.wear_confirm_play_failed)
                     }
-                    conversations.openContent(chatId, message.id)
+                    if (message.awaitsListening) conversations.openContent(chatId, message.id)
                 } else {
                     fail(Res.string.wear_confirm_play_failed)
                 }

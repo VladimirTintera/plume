@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.audio
 
+import eu.tintera.plume.ui.model.voiceDurationSeconds
 import androidx.compose.runtime.Composable
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CoroutineScope
@@ -262,7 +263,7 @@ class VoiceRecorder(private val recorder: MediaCapture, private val scope: Corou
 
     private fun recorded(path: String, elapsed: Long, allLevels: List<Float>) = RecordedVoice(
         path = path,
-        durationSeconds = ((elapsed + 500) / 1000).toInt(),
+        durationSeconds = voiceDurationSeconds(elapsed),
         waveform = encodeWaveform(allLevels),
         durationMs = elapsed,
         levels = allLevels,
