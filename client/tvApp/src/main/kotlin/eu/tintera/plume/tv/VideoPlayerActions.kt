@@ -157,11 +157,6 @@ private fun PlayerActionButton(
     }
 }
 
-/** Rychlosti, mezi kterými tlačítko Rychlost přepíná dokola (od 1× nahoru, pak zpomalení). */
-private val SPEEDS = listOf(1f, 1.25f, 1.5f, 2f, 0.75f)
-
-internal fun nextSpeed(current: Float): Float = SPEEDS[(SPEEDS.indexOf(current).coerceAtLeast(0) + 1) % SPEEDS.size]
-
 /** „1,25" česky, „1.25" anglicky — číslo podle jazyka aplikace, bez zbytečných nul. */
 internal fun speedLabel(speed: Float, locale: java.util.Locale): String =
     java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(speed)

@@ -1,12 +1,12 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.audio.VoiceSpeed
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +46,7 @@ private const val RESTART_INSTEAD_OF_PREVIOUS_MS = 3_000L
  */
 @Stable
 class TvVideoPlayback(private val context: Context) {
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** Hrající video; `null` = přehrávač je zavřený. */
     var current by mutableStateOf<VideoRequest?>(null)
@@ -55,8 +56,11 @@ class TvVideoPlayback(private val context: Context) {
     var minimized by mutableStateOf(false)
         private set
 
-    /** Rychlost přehrávání; platí pro další videa z fronty, po zavření zase 1×. */
-    var speed by mutableFloatStateOf(1f)
+    /**
+     * Rychlost přehrávání — stupně společné s telefonem (`VoiceSpeed` z `core`). Pamatuje se
+     * i po zavření, jako na telefonu: kdo se dívá na 1,5×, chce tak i na další video.
+     */
+    var speed by mutableStateOf(VoiceSpeed.of(prefs.getString(KEY_SPEED, null)))
         private set
 
     /** Ruční volba kvality; platí pro další videa z fronty, po zavření zase automatika. */
@@ -129,9 +133,10 @@ class TvVideoPlayback(private val context: Context) {
         minimized = false
     }
 
-    fun changeSpeed(value: Float) {
+    fun changeSpeed(value: VoiceSpeed) {
         speed = value
-        player?.setPlaybackSpeed(value)
+        player?.setPlaybackSpeed(value.rate)
+        prefs.edit().putString(KEY_SPEED, value.name).apply()
     }
 
     fun chooseQuality(choice: VideoQualityChoice) {
@@ -142,7 +147,6 @@ class TvVideoPlayback(private val context: Context) {
     fun close() {
         current = null
         minimized = false
-        speed = 1f
         qualityChoice = VideoQualityChoice.Auto
         history.clear()
         session?.release()
@@ -181,7 +185,7 @@ class TvVideoPlayback(private val context: Context) {
                     /* handleAudioFocus = */ true,
                 )
                 playWhenReady = true
-                setPlaybackSpeed(speed)
+                setPlaybackSpeed(speed.rate)
                 addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
                         this@TvVideoPlayback.playing = isPlaying
@@ -240,3 +244,6 @@ fun rememberTvVideoPlayback(): TvVideoPlayback {
     DisposableEffect(playback) { onDispose { playback.close() } }
     return playback
 }
+
+private const val PREFS = "tv_playback"
+private const val KEY_SPEED = "video_speed"

@@ -261,7 +261,7 @@ private fun BoxScope.PlayerChrome(
             durationMs = item.durationMs,
             downloaded = downloadedSpan(file),
             chapters = chapters,
-            endsAt = endsAtLabel(item.positionMs, item.durationMs, playback.speed),
+            endsAt = endsAtLabel(item.positionMs, item.durationMs, playback.speed.rate),
             onCaptionTruncated = { item.captionTruncated = it },
             scrub = item.scrubMs?.let { at -> { ScrubPreview(item, storyboard, chapters, at, seekHint) } },
             actions = if (!ui.actionsOpen) null else {
@@ -274,8 +274,9 @@ private fun BoxScope.PlayerChrome(
                             playback.previous()
                         },
                         onNext = next?.let { { playback.next(it) } },
-                        speed = playback.speed,
-                        onSpeed = { playback.changeSpeed(nextSpeed(playback.speed)) },
+                        speed = playback.speed.rate,
+                        // Stupně dokola (`VoiceSpeed.next` z core, jako telefon).
+                        onSpeed = { playback.changeSpeed(playback.speed.next()) },
                         quality = quality?.playing?.takeIf { quality.options.size > 1 }?.let { qualityLabel(it) },
                         onQuality = { ui.choosingQuality = true },
                         onChapters = if (chapters.isEmpty()) null else { { ui.choosingChapter = true } },

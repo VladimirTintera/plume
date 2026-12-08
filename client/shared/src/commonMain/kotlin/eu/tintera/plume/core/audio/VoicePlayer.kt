@@ -92,20 +92,6 @@ expect class AudioEngine {
 expect val skipSilenceSupported: Boolean
 
 /**
- * Rychlost přehrávání hlasovky. Tři hodnoty, ne posuvník — mezi 1,25 a 1,3 nikdo nerozhoduje
- * a ťuknutí na čip musí vždycky někam dojít.
- */
-enum class VoiceSpeed(val rate: Float) {
-    Normal(1f),
-    Fast(1.5f),
-    Double(2f),
-    ;
-
-    /** Další v pořadí; za poslední se vrací na začátek — čip je přepínač, ne nabídka. */
-    fun next(): VoiceSpeed = entries[(ordinal + 1) % entries.size]
-}
-
-/**
  * Která hlasovka hraje. Id zprávy je jedinečné jen v rámci chatu a chat jen v rámci účtu
  * ([slot]): společný kanál nebo chat s týmž člověkem má ve dvou účtech totéž id, takže bez účtu
  * by bublina v jiném účtu ukázala, že hraje.

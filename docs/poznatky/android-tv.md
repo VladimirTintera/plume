@@ -531,11 +531,13 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 - **Další zešedne, když ve frontě nic není, a fokus ho přeskočí** (`focusProperties { canFocus =
   enabled }`). Samotné `enabled = false` z tv-material tlačítko zaostřitelné nechá: šipka na něm
   uvízla a OK nic nedělalo (ověřeno na emulátoru).
-- **Rychlost přepíná dokola 1× → 1,25× → 1,5× → 2× → 0,75×** (`nextSpeed`, testy
-  `PlayerSpeedTest`), bez dialogu — na televizi je to rychlejší než výběr. Číslo podle jazyka
-  aplikace („1,25" / „1.25", `NumberFormat` s `LocalConfiguration`). Drží ji `TvNavigation`
-  jako kvalitu: platí pro další videa z fronty, po zavření přehrávače zase 1×. Výšku tónu
-  ExoPlayer při zrychlení drží sám.
+- **Rychlost přepíná dokola 1× → 1,5× → 2×** — stupně společné s telefonem (`VoiceSpeed`
+  z `core`, testy `PlayerSpeedTest`), bez dialogu — na televizi je to rychlejší než výběr. Číslo
+  podle jazyka aplikace („1,5" / „1.5", `NumberFormat` s `LocalConfiguration`). **Pamatuje se
+  i po zavření přehrávače**, jako na telefonu (`tv_playback`, klíč `video_speed`). Do prosince
+  2026 měla televize vlastních pět stupňů (i 1,25× a 0,75×) a po zavření začínala od 1×; ověřeno
+  na emulátoru: 1,5× vydrželo zavření a nové puštění videa. Výšku tónu ExoPlayer při zrychlení
+  drží sám.
 - **Zobrazit v chatu zavře přehrávač (i prohlížeč, článek a příběhy pod ním)** a je-li video
   z jiného chatu, než který je otevřený (Rozkoukaná videa na seznamu chatů), otevře ho na zprávě
   s videem. V otevřeném chatu stačí zavřít: fokus už stojí na zprávě naposled přehraného videa.
