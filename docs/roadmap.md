@@ -1608,9 +1608,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Tlačítko bota se zpětným voláním**: hodinky (`wear/ConversationScreen.kt:169`, `BotButtons.kt`)
-  pustí během čekání stisk u jiné zprávy a odkaz od bota otevřou bez potvrzení; telefon
-  `ConversationBots.kt:154`.
 - **Hudba na TV**: sousední skladby jen z načtené historie (`audioItems`), telefon z celého chatu
   (`musicNeighbors`); TV nehlásí `listenToAudio` a nepamatuje pozici dlouhého zvuku.
 - **Hledání chatů**: TV nevyřazuje veřejné výsledky, které už jsou mezi chaty (`globalOnly`),

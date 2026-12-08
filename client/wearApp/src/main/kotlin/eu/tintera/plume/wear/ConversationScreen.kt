@@ -1,5 +1,7 @@
 package eu.tintera.plume.wear
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import eu.tintera.plume.ui.model.replyQuote
 import eu.tintera.plume.ui.components.LoadNearEdges
 import androidx.compose.runtime.key
@@ -16,13 +18,10 @@ import eu.tintera.plume.core.speech.SystemSpeechToText
 import eu.tintera.plume.resources.wear_phone_unavailable
 import eu.tintera.plume.resources.wear_opened_on_phone
 import eu.tintera.plume.resources.wear_bot_button_phone_only
-import eu.tintera.plume.core.telegram.BotButtonKind
 import eu.tintera.plume.core.telegram.BotButton
 import androidx.wear.compose.material3.openOnPhoneDialogCurvedText
 import androidx.wear.compose.material3.OpenOnPhoneDialogDefaults
 import androidx.wear.compose.material3.OpenOnPhoneDialog
-import androidx.wear.compose.material3.AlertDialogDefaults
-import androidx.wear.compose.material3.AlertDialog
 import androidx.compose.ui.platform.LocalContext
 import eu.tintera.plume.resources.wear_confirm_vote_failed
 import androidx.wear.compose.material3.CircularProgressIndicator
@@ -50,11 +49,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -140,11 +137,9 @@ fun ConversationScreen(
     val model = viewModel(key = "conversation-$chatId") {
         ConversationViewModel(chatId, conversations, appScope, chats, files, PhoneTranscription(appContext), SystemSpeechToText(appContext))
     }
-    // Tlačítko bota, u kterého se čeká na odpověď (zpráva, řádek, sloupec) — naráz jen jedno.
-    var pressing by remember(chatId) { mutableStateOf<Triple<Long, Int, Int>?>(null) }
-    // Odpověď bota jako poznámka pod konverzací; upozornění (alert) jako dialog k potvrzení.
-    var botNote by remember(chatId) { mutableStateOf<String?>(null) }
-    var botAlert by remember(chatId) { mutableStateOf<String?>(null) }
+    // Tlačítka bota: čekání, odpověď a potvrzení odkazu (`WearBotButtons`, logika z ui-model).
+    val bot = rememberWearBotButtons(chatId, conversations, stringResource(Res.string.wear_bot_button_phone_only))
+    val pressing by bot.callbacks.pressing.collectAsState()
     var openedOnPhone by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Chyba odeslání, hlasování nebo přehrání jako potvrzovací dialog (FailureConfirmation).
@@ -161,33 +156,13 @@ fun ConversationScreen(
     // Přehrávání patří obrazovce: s odchodem z ní (i do nabídky nad zprávou) skončí.
     DisposableEffect(chatId) { onDispose { playback.stop() } }
 
-    val phoneOnly = stringResource(Res.string.wear_bot_button_phone_only)
     val openedOnPhoneText = stringResource(Res.string.wear_opened_on_phone)
     val phoneUnavailable = stringResource(Res.string.wear_phone_unavailable)
     val openLink: (String) -> Unit = { url ->
-        openOnPhone(context, url) { opened -> if (opened) openedOnPhone = true else botNote = phoneUnavailable }
+        openOnPhone(context, url) { opened -> if (opened) openedOnPhone = true else bot.note = phoneUnavailable }
     }
     val onBotButton: (ChatMessage, Int, Int, BotButton) -> Unit = { message, row, column, button ->
-        when (val kind = button.kind) {
-            BotButtonKind.Callback -> {
-                pressing = Triple(message.id, row, column)
-                scope.launch {
-                    conversations.pressBotButton(chatId, message.id, row, column, button.text)
-                        .onSuccess { answer ->
-                            when {
-                                answer.alert && answer.text.isNotBlank() -> botAlert = answer.text
-                                answer.text.isNotBlank() -> botNote = answer.text
-                            }
-                            if (answer.url.isNotBlank()) openLink(answer.url)
-                        }
-                        .onFailure { logger.w(it) { "Tlačítko bota v chatu $chatId neprošlo." } }
-                    pressing = null
-                }
-            }
-            is BotButtonKind.Url -> openLink(kind.url)
-            // Mini aplikace, přihlášení na web, inline dotaz, kontakt, platba… patří na telefon.
-            else -> botNote = phoneOnly
-        }
+        bot.press(message, row, column, button, openLink)
     }
 
     val openReply = rememberReplyInput { text ->
@@ -259,7 +234,7 @@ fun ConversationScreen(
             ),
             bot = BotKeyboardState(
                 pressing = pressing,
-                note = botNote,
+                note = bot.note,
                 onPress = onBotButton,
             ),
             onReact = onReact,
@@ -275,18 +250,7 @@ fun ConversationScreen(
             },
         )
     }
-    botAlert?.let { text ->
-        AlertDialog(
-            visible = true,
-            onDismissRequest = { botAlert = null },
-            // Nadpis dialogu má málo řádků a delší upozornění by uťal: nadpis je bot (název
-            // chatu), odpověď jde do těla.
-            title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            text = { Text(text) },
-            confirmButton = { AlertDialogDefaults.ConfirmButton(onClick = { botAlert = null }) },
-            dismissButton = {},
-        )
-    }
+    BotButtonDialogs(bot, title, openLink)
     FailureConfirmation(
         visible = problemShown,
         text = problem?.let { stringResource(it) }.orEmpty(),
@@ -419,7 +383,7 @@ private fun MessageList(
                         onTranscribe = { voice.onTranscribe(message.id) },
                     ),
                     onVote = { answers -> onVote(message.id, answers) },
-                    pressing = bot.pressing?.takeIf { it.first == message.id }?.let { it.second to it.third },
+                    pressing = bot.pressing?.takeIf { it.messageId == message.id }?.let { it.row to it.column },
                     onBotButton = { row, column, button -> bot.onPress(message, row, column, button) },
                     onOpenLink = onOpenLink,
                     // Reagovat jde jen na zprávu, kterou server zná — dočasná ještě skutečné id nemá.

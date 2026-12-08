@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.model.BotButtonRef
+import eu.tintera.plume.ui.model.BotCallbacks
 import eu.tintera.plume.core.navigation.ChatTarget
 import androidx.lifecycle.ViewModel
 import co.touchlab.kermit.Logger
@@ -79,6 +81,13 @@ internal class ConversationBots(
 ) {
     /** Vynucené odpovědi, na které se pole už přepnulo — jednou na zprávu. */
     private val forceReplied = mutableSetOf<Long>()
+
+    /** Zpětné volání tlačítka: naráz jen jedno v konverzaci (`BotCallbacks` z ui-model, jako hodinky). */
+    private val callbacks = BotCallbacks(
+        scope = scope,
+        send = { button, text -> repository.pressBotButton(chatId, button.messageId, button.row, button.column, text) },
+        onPressing = { button -> state.update { it.copy(pressingBotButton = button) } },
+    )
 
     /** Tlačítko Start: pošle „/start" s parametrem z odkazu, bez odkazu prázdný. */
     fun startBot() {
@@ -177,26 +186,25 @@ internal class ConversationBots(
     }
 
     private fun askBot(messageId: Long, row: Int, column: Int, text: String) {
-        if (state.value.pressingBotButton != null) return
-        state.update { it.copy(pressingBotButton = BotButtonRef(messageId, row, column)) }
-        scope.launch {
-            repository.pressBotButton(chatId, messageId, row, column, text)
-                .onSuccess { answer ->
+        callbacks.press(BotButtonRef(messageId, row, column), text) { result ->
+            result
+                .onSuccess { outcome ->
+                    val alert = outcome.alert
+                    val note = outcome.note
                     state.update { current ->
                         when {
-                            answer.text.isEmpty() -> current
-                            answer.alert -> current.copy(dialog = ConversationDialog.BotAlert(answer.text))
-                            else -> current.copy(notice = UiText(Res.string.bot_answer, answer.text))
+                            alert != null -> current.copy(dialog = ConversationDialog.BotAlert(alert))
+                            note != null -> current.copy(notice = UiText(Res.string.bot_answer, note))
+                            else -> current
                         }
                     }
                     // Hra nebo start jiného bota; odkaz od bota je stejně skrytý jako na tlačítku.
-                    if (answer.url.isNotEmpty()) links.openLink(answer.url, confirmExternal = true)
+                    outcome.url?.let { links.openLink(it, confirmExternal = true) }
                 }
                 .onFailure { failure ->
                     val message = failure.reported(logger, Res.string.bot_button_failed)
                     state.update { it.copy(error = message) }
                 }
-            state.update { it.copy(pressingBotButton = null) }
         }
     }
 
