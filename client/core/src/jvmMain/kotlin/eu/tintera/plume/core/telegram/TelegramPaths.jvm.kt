@@ -34,11 +34,16 @@ actual val platformSystemVersion: String =
 actual val platformLanguageCode: String
     get() = Locale.getDefault().language.ifBlank { "en" }
 
-/** Stejně jako na iOS v jazyce aplikace ([platformLanguageCode]), ne podle regionu systému. */
-actual fun localizedCountryName(code: String): String? =
-    Locale.Builder().setRegion(code.uppercase()).build()
-        .getDisplayCountry(Locale.forLanguageTag(platformLanguageCode))
-        .takeIf { it.isNotBlank() && !it.equals(code, ignoreCase = true) }
+/**
+ * Stejně jako na iOS v jazyce aplikace ([platformLanguageCode]), ne podle regionu systému.
+ * Neplatný kód (`Locale.Builder` vyhodí `IllformedLocaleException`) je „nevím" jako na Androidu.
+ */
+actual fun localizedCountryName(code: String): String? = countryNameOrNull(
+    runCatching {
+        Locale.Builder().setRegion(code.uppercase()).build().getDisplayCountry(Locale.forLanguageTag(platformLanguageCode))
+    }.getOrNull(),
+    code,
+)
 
 actual fun localizedLanguageName(code: String): String? =
     Locale.forLanguageTag(code).getDisplayName(Locale.forLanguageTag(platformLanguageCode))

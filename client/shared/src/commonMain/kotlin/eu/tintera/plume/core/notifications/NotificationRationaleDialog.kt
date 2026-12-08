@@ -7,6 +7,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.notification_permission_body
 import eu.tintera.plume.resources.notification_permission_enable
@@ -38,3 +43,36 @@ internal fun NotificationRationaleDialog(onEnable: () -> Unit, onDismiss: () -> 
         },
     )
 }
+
+/**
+ * Kdy a jak se vysvětlení ([NotificationRationaleDialog]) ukáže — telefon, iOS i desktop, dřív
+ * třikrát týž kód. **Ptá se jen jednou**: když povolení chybí a ještě se neptalo ([needsAsking]).
+ * „Zapnout" i „Teď ne" si zapamatují, že se ptalo ([markAsked]) — další cesta vede přes Nastavení,
+ * opakované vyskakování by bylo otravné. „Zapnout" pak spustí systémový dotaz ([request]).
+ * [onSkipped]: dialog se neukázal, protože nebylo o co žádat (Android za ním hned zkouší další
+ * výzvu). Vrací, jestli se dialog právě ukazuje.
+ */
+@Composable
+internal fun NotificationRationalePrompt(
+    needsAsking: suspend () -> Boolean,
+    markAsked: () -> Unit,
+    request: () -> Unit,
+    onSkipped: () -> Unit = {},
+): Boolean {
+    var showing by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (needsAsking()) showing = true else onSkipped() }
+    if (!showing) return false
+    NotificationRationaleDialog(
+        onEnable = {
+            markAsked()
+            showing = false
+            request()
+        },
+        onDismiss = {
+            markAsked()
+            showing = false
+        },
+    )
+    return true
+}
+

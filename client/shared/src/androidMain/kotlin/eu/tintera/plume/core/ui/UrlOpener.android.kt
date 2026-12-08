@@ -62,7 +62,7 @@ actual class UrlOpener(
     }
 
     actual fun open(url: String, onUnavailable: () -> Unit) {
-        val targetUrl = if (settings.stripTrackingParameters.value) UrlCleaner.cleanUrl(url) else url
+        val targetUrl = UrlCleaner.forOpening(url, settings.stripTrackingParameters.value)
         val uri = targetUrl.toUri()
         val web = uri.scheme?.lowercase() in WEB_SCHEMES
 
@@ -86,7 +86,7 @@ actual class UrlOpener(
      * uživatel povolenou jako odkaz, který Plume otevírá.
      */
     actual fun openInBrowser(url: String): Boolean {
-        val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+        val intent = Intent(Intent.ACTION_VIEW, UrlCleaner.forOpening(url, settings.stripTrackingParameters.value).toUri())
             .addCategory(Intent.CATEGORY_BROWSABLE)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         intent.selector = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER)

@@ -108,24 +108,9 @@ actual class NotificationPermission internal constructor(private val notifier: D
 actual fun NotificationPermissionPrompt() {
     val permission = koinInject<NotificationPermission>()
     val scope = rememberCoroutineScope()
-    var showRationale by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        val undecided = withContext(Dispatchers.IO) { permission.undecided() }
-        if (undecided && !permission.wasAsked()) showRationale = true
-    }
-
-    if (!showRationale) return
-
-    NotificationRationaleDialog(
-        onEnable = {
-            permission.markAsked()
-            showRationale = false
-            scope.launch { permission.request() }
-        },
-        onDismiss = {
-            permission.markAsked()
-            showRationale = false
-        },
+    NotificationRationalePrompt(
+        needsAsking = { withContext(Dispatchers.IO) { permission.undecided() } && !permission.wasAsked() },
+        markAsked = permission::markAsked,
+        request = { scope.launch { permission.request() } },
     )
 }

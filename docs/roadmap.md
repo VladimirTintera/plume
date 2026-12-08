@@ -1613,8 +1613,6 @@ spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 **Dnes stejné, rozejdou se:**
 - Odpověď z notifikace na iOS jde bez tématu (`topicId = null`): push od Telegramu téma
   nenese, nebo ho `TelegramPush` nečte — ověřit na skutečném pushi ze skupiny s tématy.
-- Dialog před žádostí o notifikace třikrát, průběh stahování aktualizace dvakrát, `openInBrowser`
-  čistí sledovací parametry jen na desktopu, `localizedCountryName` na desktopu bez `runCatching`.
 
 ### Jedna časová osa zpráv
 

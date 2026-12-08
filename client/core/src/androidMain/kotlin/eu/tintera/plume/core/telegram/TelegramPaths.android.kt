@@ -48,10 +48,10 @@ actual val platformLanguageCode: String get() = Locale.getDefault().language
  *
  * Neznámý region vrací `getDisplayCountry` jako samotný kód — to je „nevím", ne překlad.
  */
-actual fun localizedCountryName(code: String): String? =
-    runCatching { Locale.Builder().setRegion(code).build().getDisplayCountry(Locale.getDefault()) }
-        .getOrNull()
-        ?.takeIf { it.isNotBlank() && !it.equals(code, ignoreCase = true) }
+actual fun localizedCountryName(code: String): String? = countryNameOrNull(
+    runCatching { Locale.Builder().setRegion(code).build().getDisplayCountry(Locale.getDefault()) }.getOrNull(),
+    code,
+)
 
 actual fun localizedLanguageName(code: String): String? =
     runCatching { Locale.forLanguageTag(code).getDisplayName(Locale.getDefault()) }

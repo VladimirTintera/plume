@@ -1351,6 +1351,8 @@ click ID a trackery sociálních sítí / sdílení).
   - Reklamní / click trackery: `fbclid`, `gclid`, `gclsrc`, `dclid`, `msclkid`, `twclid`, `ttclid`, `yclid`, `mc_eid` apod.
   - Služby a sociální sítě: YouTube `si` a `feature` (při zachování funkčního videa `v` a času `t`),
     Spotify `si`, TikTok, Twitter/X `s` a `t`, Instagram `igshid` a `igsh`, Amazon `ref_`.
+- **Platí i pro „Otevřít v prohlížeči"** (`UrlCleaner.forOpening`, Android, iOS i desktop); dřív
+  ho při otevření v prohlížeči používal jen desktop.
 - **Nastavení uživatele:** Uloženo v `AppSettings.stripTrackingParameters` (DataStore Preferences,
   výchozí hodnota `true`). Přepínač je v Nastavení → Soukromí a bezpečnost pod zprávami (`StripTrackingParametersRow`).
 

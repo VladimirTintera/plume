@@ -1050,7 +1050,9 @@ registruje `registerDevice` s `deviceTokenApplePush` (`IosPush`); token vydá iO
   nedostal, a skákal, jak se seznam dočítal. Update chodí hned po startu (ověřeno na Androidu
   dočasným výpisem: `unread=3 unmuted=3`) a jen se zapnutou databází zpráv, jako
   `UpdateUnreadChatCount` u archivu. Totéž číslo má odznak na desktopu.
-- **Vysvětlení před systémovým dotazem je společné** (`NotificationRationaleDialog`). iOS dá
+- **Vysvětlení před systémovým dotazem je společné** (`NotificationRationaleDialog`), i to, kdy se
+  ukáže (`NotificationRationalePrompt`: jednou, když povolení chybí a ještě se neptalo; „Zapnout"
+  i „Teď ne" si zapamatují, že se ptalo) — telefon, iOS i desktop, dřív třikrát týž kód. iOS dá
   systémový dotaz jen jednou napořád; „Teď ne" se pamatuje v `NSUserDefaults`.
 - **`simctl push` rozšíření NESPUSTÍ** — vloží notifikaci přímo (v logu `mutableContent: YES`
   a žádná služba). Na simulátoru se tím ověří šablony, ťuknutí (otevře chat jen z `custom`)

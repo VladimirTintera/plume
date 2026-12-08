@@ -19,7 +19,7 @@ import platform.UIKit.UIViewController
 actual class UrlOpener(private val settings: AppSettings) {
 
     actual fun open(url: String, onUnavailable: () -> Unit) {
-        val targetUrl = if (settings.stripTrackingParameters.value) UrlCleaner.cleanUrl(url) else url
+        val targetUrl = UrlCleaner.forOpening(url, settings.stripTrackingParameters.value)
         val nsUrl = NSURL.URLWithString(targetUrl) ?: return onUnavailable()
         val web = nsUrl.scheme?.lowercase() in WEB_SCHEMES
         val application = UIApplication.sharedApplication
@@ -44,7 +44,7 @@ actual class UrlOpener(private val settings: AppSettings) {
      * ale ať se po přidání asociovaných domén nevrátí odkaz zpátky do ní.
      */
     actual fun openInBrowser(url: String): Boolean {
-        val nsUrl = NSURL.URLWithString(url) ?: return false
+        val nsUrl = NSURL.URLWithString(UrlCleaner.forOpening(url, settings.stripTrackingParameters.value)) ?: return false
         presentSafari(nsUrl)
         return true
     }

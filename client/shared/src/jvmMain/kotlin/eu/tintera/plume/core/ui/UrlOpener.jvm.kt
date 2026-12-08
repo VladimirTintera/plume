@@ -15,7 +15,7 @@ actual class UrlOpener(private val settings: AppSettings) {
     private val logger = Logger.withTag("UrlOpener")
 
     actual fun open(url: String, onUnavailable: () -> Unit) {
-        val target = if (settings.stripTrackingParameters.value) UrlCleaner.cleanUrl(url) else url
+        val target = UrlCleaner.forOpening(url, settings.stripTrackingParameters.value)
         runCatching { openInSystem(URI(target)) }
             .onFailure {
                 logger.w(it) { "Odkaz se nepodařilo otevřít: $target" }
