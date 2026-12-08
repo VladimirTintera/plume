@@ -9,8 +9,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Zvuk pro Gemmu: WAV, 16 kHz, mono, 16 bitů, po kusech nejvýš [MAX_CLIP_SECONDS] — tak ho modelu
- * dává Google AI Edge Gallery (`SAMPLE_RATE = 16000`, `MAX_AUDIO_CLIP_DURATION_SEC = 30`).
+ * Zvuk pro Gemmu na Androidu: dekódování na PCM 16 kHz mono; WAV a kusy po 30 s skládá společný
+ * [WavClips] (z `core`, totéž co desktop).
  *
  * - **Dekóduje systém** (`MediaExtractor` + `MediaCodec`): hlasovka je OGG/Opus, kolečko MP4 s AAC.
  *   Ogg/Opus `MediaExtractor` čte od Androidu 10; na starším selže a přepis se nenabídne
@@ -21,18 +21,13 @@ import java.nio.ByteOrder
  * V `:client:core` (ne ve `shared`) kvůli hodinkám: systémový přepis ([pcm16k]) používají i ony.
  */
 object AudioClips {
-    const val SAMPLE_RATE = 16_000
-    const val MAX_CLIP_SECONDS = 30
+    const val SAMPLE_RATE = WavClips.SAMPLE_RATE
 
     /** Celý zvuk jako PCM 16 kHz mono 16 bitů — pro systémové rozpoznávání řeči (`SystemSpeechToText`). */
     fun pcm16k(path: String): ShortArray = resample(decodeMono(path), SAMPLE_RATE)
 
     /** Kusy WAV připravené pro `Content.AudioBytes`; prázdné, když v souboru zvuk není. */
-    fun wavClips(path: String): List<ByteArray> {
-        val samples = pcm16k(path)
-        val clip = SAMPLE_RATE * MAX_CLIP_SECONDS
-        return (samples.indices step clip).map { from -> wav(samples.copyOfRange(from, minOf(from + clip, samples.size))) }
-    }
+    fun wavClips(path: String): List<ByteArray> = WavClips.of(pcm16k(path))
 
     /** Mono PCM a jeho vzorkovací frekvence. */
     private fun decodeMono(path: String): Pair<ShortArray, Int> {
@@ -62,7 +57,7 @@ object AudioClips {
         var sampleRate = input.getInteger(MediaFormat.KEY_SAMPLE_RATE)
         var channels = input.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
         var float = false
-        val out = ShortList()
+        val out = ShortSamples()
         val info = MediaCodec.BufferInfo()
         var inputDone = false
         while (true) {
@@ -101,7 +96,7 @@ object AudioClips {
         return out.toArray() to sampleRate
     }
 
-    private fun appendMono(buffer: ByteBuffer, channels: Int, float: Boolean, out: ShortList) {
+    private fun appendMono(buffer: ByteBuffer, channels: Int, float: Boolean, out: ShortSamples) {
         val frameCount = buffer.remaining() / (channels * if (float) 4 else 2)
         repeat(frameCount) {
             var sum = 0f
@@ -124,28 +119,5 @@ object AudioClips {
         }
     }
 
-    /** Hlavička WAV (PCM, 16 kHz, mono, 16 bitů) a data. */
-    private fun wav(samples: ShortArray): ByteArray {
-        val dataSize = samples.size * 2
-        val buffer = ByteBuffer.allocate(44 + dataSize).order(ByteOrder.LITTLE_ENDIAN)
-        buffer.put("RIFF".toByteArray()).putInt(36 + dataSize).put("WAVE".toByteArray())
-        buffer.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1)
-            .putInt(SAMPLE_RATE).putInt(SAMPLE_RATE * 2).putShort(2).putShort(16)
-        buffer.put("data".toByteArray()).putInt(dataSize)
-        samples.forEach { buffer.putShort(it) }
-        return buffer.array()
-    }
-
     private const val TIMEOUT_US = 10_000L
-
-    /** Rostoucí pole vzorků bez boxování. */
-    private class ShortList {
-        private var data = ShortArray(SAMPLE_RATE * 8)
-        private var size = 0
-        fun add(value: Short) {
-            if (size == data.size) data = data.copyOf(data.size * 2)
-            data[size++] = value
-        }
-        fun toArray(): ShortArray = data.copyOf(size)
-    }
 }

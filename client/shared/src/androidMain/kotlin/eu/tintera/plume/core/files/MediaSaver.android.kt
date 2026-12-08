@@ -88,14 +88,9 @@ actual class MediaSaver(private val context: Context) {
         MediaScannerConnection.scanFile(context, arrayOf(target.path), arrayOf(mimeType), null)
     }
 
-    /** `foto.jpg`, `foto (1).jpg`, … — to, co `MediaStore` od Androidu 10 dělá sám. */
-    private fun uniqueFile(directory: File, name: String): File {
-        val base = name.substringBeforeLast('.')
-        val extension = name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
-        return generateSequence(0) { it + 1 }
-            .map { index -> File(directory, if (index == 0) name else "$base ($index)$extension") }
-            .first { !it.exists() }
-    }
+    /** `foto.jpg`, `foto (1).jpg`, … (`uniqueFileName` z core) — to, co `MediaStore` od Androidu 10 dělá sám. */
+    private fun uniqueFile(directory: File, name: String): File =
+        File(directory, uniqueFileName(name) { File(directory, it).exists() })
 
     private companion object {
         const val ALBUM = "Plume"

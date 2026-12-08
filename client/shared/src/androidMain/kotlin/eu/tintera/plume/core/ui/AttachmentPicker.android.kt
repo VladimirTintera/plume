@@ -598,13 +598,12 @@ internal fun prepareFile(context: Context, uri: Uri, videos: Boolean = true): Ou
     val document = prepareDocument(context, uri)
     val type = context.contentResolver.getType(uri)
     val file = File(document.path)
-    // Soubor, který se jako skladba nebo video přečíst nedá, odejde aspoň jako soubor.
-    return when {
-        type?.startsWith("audio/") == true -> runCatching { audioMetadata(file) }.getOrNull() ?: document
-        videos && isFileVideo(file.name, type) -> runCatching { videoAt(file) }.getOrNull()
-            ?.takeIf { it.width > 0 && it.height > 0 }
-            ?: document.withPreview(context, type)
-        else -> document.withPreview(context, type)
+    // Jak soubor odejde, rozhoduje `pickedFileKind` (commonMain, jako iOS); co se jako skladba
+    // nebo video přečíst nedá, odejde aspoň jako soubor.
+    return when (pickedFileKind(isAudio = type?.startsWith("audio/") == true, isVideo = isFileVideo(file.name, type), videos)) {
+        PickedFileKind.Audio -> runCatching { audioMetadata(file) }.getOrNull() ?: document
+        PickedFileKind.Video -> runCatching { videoAt(file) }.getOrNull()?.takeIf { it.hasPicture } ?: document.withPreview(context, type)
+        PickedFileKind.Document -> document.withPreview(context, type)
     }
 }
 
@@ -621,8 +620,7 @@ private fun OutgoingAttachment.Document.withPreview(context: Context, type: Stri
             type.startsWith("video/") -> videoMetadata(file).thumbnail
             type.startsWith("image/") && type != "image/svg+xml" -> {
                 val bitmap = decodeScaled(context, Uri.fromFile(file), VIDEO_THUMBNAIL_EDGE).opaque()
-                // Soubor sám se může jmenovat „thumbnail.jpg"; náhled ho nesmí přepsat.
-                val target = File(file.parentFile, if (file.name == THUMBNAIL_NAME) "preview.jpg" else THUMBNAIL_NAME)
+                val target = File(file.parentFile, previewFileName(file.name))
                 target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, PHOTO_JPEG_QUALITY, it) }
                 OutgoingThumbnail(path = target.absolutePath, width = bitmap.width, height = bitmap.height)
             }
@@ -631,8 +629,6 @@ private fun OutgoingAttachment.Document.withPreview(context: Context, type: Stri
     }.onFailure { Logger.withTag("Attachments").w(it) { "Náhled souboru nejde vyrobit." } }.getOrNull()
     return if (preview != null) copy(thumbnail = preview) else this
 }
-
-private const val THUMBNAIL_NAME = "thumbnail.jpg"
 
 /** Název, interpret, délka a obal alba (JPEG do 320 px vedle souboru) ze značek skladby. */
 private fun audioMetadata(target: File): OutgoingAttachment.Audio {

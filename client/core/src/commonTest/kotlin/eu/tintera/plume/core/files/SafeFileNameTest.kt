@@ -30,4 +30,12 @@ class SafeFileNameTest {
     fun běžnéJménoZůstává() {
         assertEquals("Dovolená 2026.jpg", safeFileName("Dovolená 2026.jpg"))
     }
+
+    @Test
+    fun volnéJménoOdJedničky() {
+        val taken = setOf("foto.jpg", "foto (1).jpg")
+        assertEquals("foto (2).jpg", uniqueFileName("foto.jpg", taken::contains))
+        assertEquals("zprava", uniqueFileName("zprava") { false })
+        assertEquals("zprava (1)", uniqueFileName("zprava", setOf("zprava")::contains))
+    }
 }
