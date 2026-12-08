@@ -90,6 +90,8 @@ Feature Delivery). Hranici hlídá Gradle: ai-engine je samostatný build a na `
     `NetworkConnectivity` nad `NetworkMonitor`.
   - `AudioClipDecoder` — zvuk pro přepis hlasovky (WAV 16 kHz mono po 30 s). Plume: `AudioClips`
     z `:client:core` (Android, používají ho i hodinky), `DesktopAudioClips` přes FFmpeg (desktop).
+    Obě jen dekódují na PCM 16 kHz mono; WAV a kusy po 30 s skládá společný `WavClips`
+    (`core/ai`, testy `WavClipsTest`) — dřív to byly dvě kopie.
   - `ModelDownloadNotifications` — kanál, ikona a texty notifikace stahování. Plume:
     `PlumeModelDownloadNotifications`.
   - Adresář modelů na desktopu (`DesktopLiteRtPlatform(localDirectory, …)`). Plume:

@@ -203,6 +203,10 @@ album. Bublina ukazuje průběh nahrávání.
     řádek nad polem s miniaturou, bot dostal `document` s `thumbnail` 144 × 320 a bublina v Plume
     ukázala velký snímek nad jménem souboru. Video jako soubor a skladba s obalem jen testy,
     iOS jen přeložené.
+- **Jak soubor ze sponky „Soubor" (i sdílený) odejde, rozhoduje `pickedFileKind`** (commonMain
+  `core/ui/AttachmentPicker.kt`, Android i iOS): zvuk jako skladba, video z rodiny MP4 jako video
+  (s obrazovou stopou, `hasPicture`), zbytek jako soubor s náhledem (`previewFileName`).
+  Platforma jen pozná typ a přečte metadata. Dřív si to každá platforma skládala sama.
 - **Video vybrané sponkou „Soubor" odejde jako video, se jménem ze souborů** (`isFileVideo`,
   `prepareFile`). Dřív šlo jako soubor bez náhledu, a jméno souboru (třeba „Svatba 2025.mp4")
   zase nešlo ovlivnit z galerie, kde ho uživatel nevidí. Telegram jméno u videa nezahazuje:

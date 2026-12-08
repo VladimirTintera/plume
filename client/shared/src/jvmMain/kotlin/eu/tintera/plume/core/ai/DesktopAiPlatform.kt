@@ -38,7 +38,7 @@ val aiModelsDirectory: File by lazy {
 object DesktopAudioClips : AudioClipDecoder {
 
     override fun wavClips(path: String): List<ByteArray> {
-        val mono = ShortArrayBuilder()
+        val mono = ShortSamples()
         FfmpegAudioDecoder.open(path).use { decoder ->
             var sum = 0
             var count = 0
@@ -56,35 +56,9 @@ object DesktopAudioClips : AudioClipDecoder {
                 }
             }
         }
-        val samples = mono.toArray()
-        val clip = SAMPLE_RATE * MAX_CLIP_SECONDS
-        return (samples.indices step clip).map { from -> wav(samples.copyOfRange(from, minOf(from + clip, samples.size))) }
+        // WAV a kusy po 30 s: společný `WavClips` z `core` (totéž co Android).
+        return WavClips.of(mono.toArray())
     }
 
-    private fun wav(samples: ShortArray): ByteArray {
-        val data = samples.size * 2
-        return ByteBuffer.allocate(WAV_HEADER + data).order(ByteOrder.LITTLE_ENDIAN).apply {
-            put("RIFF".toByteArray()); putInt(WAV_HEADER - 8 + data); put("WAVE".toByteArray())
-            put("fmt ".toByteArray()); putInt(16); putShort(1); putShort(1)
-            putInt(SAMPLE_RATE); putInt(SAMPLE_RATE * 2); putShort(2); putShort(16)
-            put("data".toByteArray()); putInt(data)
-            samples.forEach { putShort(it) }
-        }.array()
-    }
-
-    /** Rostoucí pole vzorků bez krabičkování `Short`. */
-    private class ShortArrayBuilder {
-        private var data = ShortArray(SAMPLE_RATE * 10)
-        private var size = 0
-        fun add(value: Short) {
-            if (size == data.size) data = data.copyOf(data.size * 2)
-            data[size++] = value
-        }
-        fun toArray(): ShortArray = data.copyOf(size)
-    }
-
-    private const val SAMPLE_RATE = 16_000
-    private const val MAX_CLIP_SECONDS = 30
-    private const val DOWNSAMPLE = FfmpegAudioDecoder.OUTPUT_RATE / SAMPLE_RATE
-    private const val WAV_HEADER = 44
+    private const val DOWNSAMPLE = FfmpegAudioDecoder.OUTPUT_RATE / WavClips.SAMPLE_RATE
 }

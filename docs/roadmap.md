@@ -1613,8 +1613,6 @@ spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 **Dnes stejné, rozejdou se:**
 - Odpověď z notifikace na iOS jde bez tématu (`topicId = null`): push od Telegramu téma
   nenese, nebo ho `TelegramPush` nečte — ověřit na skutečném pushi ze skupiny s tématy.
-- Příprava příloh (`prepareFile`, náhledy) na Androidu a iOS; WAV a dělení na 30s kusy pro AI
-  (`AudioClips.kt`, `DesktopAiPlatform.kt`); volné jméno „x (n)" (Android od 1, desktop od 2).
 - Hlavička karty zprávy: `MessageCardParts.hasHeader` v `ui-model` nikdo nevolá (hodinky
   `MessageBubble.kt:178`, TV `MessageRow.kt:313`); adresa mapy na hodinkách ručně
   (`MapsUrl.kt` je ve `shared`); `isTelegramLink` ve `WidgetBridge.kt` zastiňuje ui-model.

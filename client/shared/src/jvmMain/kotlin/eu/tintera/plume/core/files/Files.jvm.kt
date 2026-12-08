@@ -64,13 +64,9 @@ actual class MediaSaver {
     }
 }
 
-private fun uniqueFile(directory: File, fileName: String): File {
-    val base = fileName.substringBeforeLast('.')
-    val extension = fileName.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
-    return generateSequence(1) { it + 1 }
-        .map { index -> File(directory, if (index == 1) fileName else "$base ($index)$extension") }
-        .first { !it.exists() }
-}
+/** `foto.jpg`, `foto (1).jpg`, … (`uniqueFileName` z core, jako Android; dřív od „(2)"). */
+private fun uniqueFile(directory: File, fileName: String): File =
+    File(directory, uniqueFileName(fileName) { File(directory, it).exists() })
 
 @Composable
 actual fun rememberSavePermission(): SavePermission = remember {

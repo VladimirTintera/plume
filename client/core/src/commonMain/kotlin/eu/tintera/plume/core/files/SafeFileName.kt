@@ -22,3 +22,16 @@ fun safeFileName(name: String, fallback: String = "file"): String {
 }
 
 private val FORBIDDEN = setOf('/', '\\', '<', '>', ':', '"', '|', '?', '*')
+
+/**
+ * Volné jméno pro [name] ve složce: `foto.jpg`, pak `foto (1).jpg`, `foto (2).jpg`… — jako
+ * `MediaStore` od Androidu 10 i prohlížeče u stahování. [taken] říká, jestli jméno ve složce už
+ * je. Android (galerie) i desktop (Stažené); desktop dřív začínal od „(2)".
+ */
+fun uniqueFileName(name: String, taken: (String) -> Boolean): String {
+    val base = name.substringBeforeLast('.')
+    val extension = name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
+    return generateSequence(0) { it + 1 }
+        .map { index -> if (index == 0) name else "$base ($index)$extension" }
+        .first { !taken(it) }
+}

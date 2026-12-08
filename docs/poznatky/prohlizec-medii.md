@@ -281,6 +281,9 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
 - **Fotka se ukládá pod jménem podle času zprávy** (`savedFileName`,
   `Plume_20260918_233025.jpg`). TDLib ji drží jako `5868681087951770588_121.jpg`, což v galerii
   nic neřekne. Soubor si nechává jméno, které mu dal odesílatel.
+- **Stejné jméno ve složce dostane číslo od jedničky** (`uniqueFileName` v `core/files`):
+  `foto.jpg`, `foto (1).jpg`… — Android do galerie (jako `MediaStore`) i desktop do Stažených
+  (dřív od „(2)").
 - **Jméno od odesílatele i od poskytovatele sdíleného souboru projde `safeFileName`** (`core/files`,
   testy `SafeFileNameTest`): lomítka, znaky zakázané ve Windows (`<>:"|?*`) a řídicí znaky na
   podtržítko, `.` a `..` dostanou náhradní jméno. Android, iOS i desktop — dřív Android čistil

@@ -155,3 +155,35 @@ fun isFileVideo(name: String, mimeType: String? = null): Boolean {
 
 private val FILE_VIDEO_TYPES = setOf("video/mp4", "video/x-m4v", "video/quicktime")
 private val FILE_VIDEO_EXTENSIONS = setOf("mp4", "m4v", "mov")
+
+/** Jak odejde soubor ze sponky „Soubor" (i sdílený do aplikace) — Android i iOS. */
+enum class PickedFileKind {
+    /** Skladba s názvem, interpretem a obalem ze značek; nejde-li přečíst, soubor. */
+    Audio,
+
+    /** Video ([isFileVideo]); bez obrazové stopy ([hasPicture]) nebo nečitelné soubor s náhledem. */
+    Video,
+
+    /** Soubor beze změny, s náhledem, je-li to obrázek nebo video. */
+    Document,
+}
+
+/**
+ * Jak soubor odejde: zvuk jako skladba, video z rodiny MP4 jako video (jen když [videos] — export
+ * chatu ze sdílení nechává video souborem, import páruje přílohy podle jmen), zbytek jako soubor.
+ * Platforma pozná jen typ souboru (Android z `ContentResolver`, iOS z přípony přes `UTType`).
+ */
+fun pickedFileKind(isAudio: Boolean, isVideo: Boolean, videos: Boolean): PickedFileKind = when {
+    isAudio -> PickedFileKind.Audio
+    videos && isVideo -> PickedFileKind.Video
+    else -> PickedFileKind.Document
+}
+
+/** Video má obrazovou stopu (rozměry); bez ní odejde jako soubor. */
+val OutgoingAttachment.Video.hasPicture: Boolean get() = width > 0 && height > 0
+
+/** Jméno náhledu vedle souboru [fileName]: `thumbnail.jpg`, u souboru téhož jména `preview.jpg`, ať ho nepřepíše. */
+fun previewFileName(fileName: String): String = if (fileName == THUMBNAIL_NAME) "preview.jpg" else THUMBNAIL_NAME
+
+internal const val THUMBNAIL_NAME = "thumbnail.jpg"
+

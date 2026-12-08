@@ -491,12 +491,17 @@ internal suspend fun prepareFile(url: NSURL, videos: Boolean = true): OutgoingAt
     val document = prepareDocument(url)
     val extension = document.path.substringAfterLast('.', missingDelimiterValue = "")
     val audio = UTType.typeWithFilenameExtension(extension)?.conformsToType(UTTypeAudio) == true
-    // Soubor, který se jako skladba nebo video přečíst nedá, odejde aspoň jako soubor.
-    if (audio) return runCatching { audioAt(document.path) }.getOrNull() ?: document
-    if (!videos || !isFileVideo(document.path.substringAfterLast('/'))) return document.withPreview()
-    // Přebalení původní kopii smaže; bez videa ve stopě se proto vrací cesta, kde soubor skončil.
-    val video = runCatching { prepareVideoAt(document.path) }.getOrNull() ?: return document
-    return video.takeIf { it.width > 0 && it.height > 0 } ?: OutgoingAttachment.Document(path = video.path).withPreview()
+    // Jak soubor odejde, rozhoduje `pickedFileKind` (commonMain, jako Android); co se jako skladba
+    // nebo video přečíst nedá, odejde aspoň jako soubor.
+    return when (pickedFileKind(isAudio = audio, isVideo = isFileVideo(document.path.substringAfterLast('/')), videos)) {
+        PickedFileKind.Audio -> runCatching { audioAt(document.path) }.getOrNull() ?: document
+        PickedFileKind.Document -> document.withPreview()
+        PickedFileKind.Video -> {
+            // Přebalení původní kopii smaže; bez videa ve stopě se proto vrací cesta, kde soubor skončil.
+            val video = runCatching { prepareVideoAt(document.path) }.getOrNull() ?: return document
+            video.takeIf { it.hasPicture } ?: OutgoingAttachment.Document(path = video.path).withPreview()
+        }
+    }
 }
 
 /**
@@ -508,8 +513,7 @@ internal suspend fun prepareFile(url: NSURL, videos: Boolean = true): OutgoingAt
 private fun OutgoingAttachment.Document.withPreview(): OutgoingAttachment.Document {
     val type = UTType.typeWithFilenameExtension(path.substringAfterLast('.', missingDelimiterValue = "")) ?: return this
     val directory = directoryOf(path)
-    // Soubor sám se může jmenovat „thumbnail.jpg"; náhled ho nesmí přepsat.
-    val name = if (path.substringAfterLast('/') == "thumbnail.jpg") "preview.jpg" else "thumbnail.jpg"
+    val name = previewFileName(path.substringAfterLast('/'))
     val preview = runCatching {
         when {
             type.conformsToType(UTTypeMovie) -> videoThumbnail(AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null), directory)
