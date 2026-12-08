@@ -81,7 +81,7 @@ internal class WidgetBridge(
                 ?.takeIf { isAllowedLink(it) && takeTap() }
                 ?.let { WidgetCommand.OpenLink(it) }
             "tglink" -> message.string("url")
-                ?.takeIf { isTelegramLink(it) && takeTap() }
+                ?.takeIf { isWidgetTelegramLink(it) && takeTap() }
                 ?.let { WidgetCommand.OpenTelegramLink(it) }
             "haptic" -> haptic(message)
             "watch" -> message.boolean("on")?.takeIf { widget.isShared || !it }?.let { WidgetCommand.WatchPublicData(it) }
@@ -243,8 +243,12 @@ internal fun isAllowedLink(url: String): Boolean {
     return host.isNotEmpty() && host !in TELEGRAM_HOSTS
 }
 
-/** `https://t.me/…`, nejvýš 256 znaků. */
-internal fun isTelegramLink(url: String): Boolean =
+/**
+ * Odkaz do Telegramu, který smí widget otevřít: jen `https://t.me/…`, nejvýš 256 znaků. Přísnější
+ * než obecné `isTelegramLink` z `ui-model` (to bere i `tg:` a další domény) — widget je cizí kód
+ * a otevírá se jen to nejběžnější. Jméno vlastní, ať obecné pravidlo nezastiňuje.
+ */
+internal fun isWidgetTelegramLink(url: String): Boolean =
     url.length <= WidgetBridge.MAX_LINK_LENGTH && url.startsWith("https://t.me/") && url.none { it.isWhitespace() }
 
 private val TELEGRAM_HOSTS = setOf("t.me", "telegram.me", "telegram.dog")

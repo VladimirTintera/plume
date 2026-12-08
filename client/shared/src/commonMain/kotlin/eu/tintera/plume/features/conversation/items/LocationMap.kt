@@ -112,8 +112,6 @@ internal val MessageMedia.Location.mapUrl: String get() = mapsUrl(latitude, long
 internal val ChatMessage.isLiveLocation: Boolean
     get() = (media as? MessageMedia.Location)?.isLive == true
 
-/** Má poloha co napsat pod mapu — název a adresu místa, nebo stav živé polohy? */
-internal val MessageMedia.Location.hasDetails: Boolean get() = title != null || address != null || isLive
 
 /**
  * Sdílí se živá poloha ještě? Nepočítá se po vteřinách, jen se jednou počká na konec — odpočet

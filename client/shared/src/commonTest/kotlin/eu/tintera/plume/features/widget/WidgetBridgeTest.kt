@@ -142,8 +142,8 @@ class WidgetBridgeTest {
         assertFalse(isAllowedLink("https://t.me/durov"))
         assertFalse(isAllowedLink("https://TELEGRAM.me./x"))
         assertFalse(isAllowedLink("https://example.com/" + "a".repeat(300)))
-        assertTrue(isTelegramLink("https://t.me/durov"))
-        assertFalse(isTelegramLink("https://t.me.evil.com/x"))
+        assertTrue(isWidgetTelegramLink("https://t.me/durov"))
+        assertFalse(isWidgetTelegramLink("https://t.me.evil.com/x"))
     }
 
     @Test

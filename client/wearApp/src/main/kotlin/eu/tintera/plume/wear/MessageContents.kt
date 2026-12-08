@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.location.mapsUrl
 import eu.tintera.plume.ui.model.siteLabel
 import eu.tintera.plume.core.telegram.LinkPreview
 import eu.tintera.plume.resources.wear_album_more
@@ -83,7 +84,7 @@ internal fun MessageLocation(location: MessageMedia.Location, outgoing: Boolean,
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable { onOpenLink("https://maps.google.com/?q=${location.latitude},${location.longitude}") }
+            .clickable { onOpenLink(mapsUrl(location.latitude, location.longitude)) }
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -306,6 +306,12 @@ v `docs/navrh-sdilene-ui.md`.
   (přeposlání a „přes @bot" v pořadí kreslení) a `originText` (`ui-components`, jméno tučně
   přes zástupný znak v šabloně, aby pořadí slov zůstalo na překladu; dřív na telefonu, televize
   a hodinky skládaly větu bez řezu). Ikony, barvy tónového dílu a odsazení jsou platformy.
+- **Karta se rozhoduje z dílů, ne ručně** (`messageCardParts(message, quoted)`, `isCard`,
+  `hasMediaCaption`, `hasDetails` v `ui-model/MessageCard.kt`): hlavička je citace, která se
+  opravdu kreslí, nebo značka původu; karta je hlavička nebo popisek. Telefon (`MediaMessageItem`,
+  `WidgetMessageItem`), televize (`MessageRow`) i hodinky (`MessageBubble`) je volají — do
+  prosince 2026 `MessageCardParts` nevolal nikdo a každý klient skládal tentýž výraz sám.
+  Adresa mapy (`mapsUrl`) je kvůli hodinkám v `core`.
 - **Televize** bere `SameWidthStack` místo `IntrinsicSize.Min` (to stálo na tom, že snímek má
   pevnou šířku) a nově ukazuje i „přes @bot" — snímek s ní je karta, jako na telefonu.
 - **Hodinky**: citace je tónový díl karty (`tertiaryContainer`, jméno odesílatele nad ní), ne

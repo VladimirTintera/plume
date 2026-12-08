@@ -197,7 +197,7 @@ internal fun WidgetFrame(
         // Ťuknutí na odkaz `<a href>` je gesto uživatele samo o sobě; otevírá se jako openLink.
         onLink = { url ->
             when {
-                isTelegramLink(url) -> host.openTelegramLink(url)
+                isWidgetTelegramLink(url) -> host.openTelegramLink(url)
                 isAllowedLink(url) -> host.openLink(url)
             }
         },
