@@ -1686,10 +1686,10 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
   - **Televize má totéž** (data a pravidla z `core/video/VideoPosition.kt`, synchronizace
     s telefonem přes úložiště bota): `android-tv.md`, „Rozkoukaná videa".
   - **Rozkoukaná videa** (menu účtu, `ContinueWatchingRoute`, `features/watching`, třída účtu
-    `ContinueWatching` v `core/video`): videa ze zpráv, která uživatel nedokoukal, nejnověji
+    `ContinueWatching` v `:client:video`, společná s televizí): videa ze zpráv, která uživatel nedokoukal, nejnověji
     sledovaná nahoře. Řádek: náhled s proužkem, chat a odesílatel, „0:42 / 1:02:08". Ťuknutí
     otevře `MediaRoute` — prohlížeč pokračuje sám z pamatované pozice. Odebrání (✕ nebo podržení)
-    jen zapomene pozici (`VideoPositions.remove`, zmizí i proužek v bublině), s „Vrátit"
+    jen zapomene pozici (`ContinueWatching.remove`, zmizí i proužek v bublině), s „Vrátit"
     (`restore` na původní místo; novější zápis téhož souboru vyhrává). Podržení nabídne i
     „Zobrazit v chatu".
     - **Z id souboru zprávu dohledat nejde** (TDLib na to dotaz nemá), proto pozice nově nese
@@ -1703,8 +1703,14 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
       v režimu Všechny účty, a **zamčené chaty v něm nejsou** (`AccountSettings.lockedChats`).
     - **Položka v menu jen tehdy, když nějaká jsou** (jako koncepty a záložky); počet čte
       `ChatListScreen` přímo z `ContinueWatching`, ne přes `ChatsViewModel`.
-    - **Zpráva se načte jednou a pamatuje se** (`ContinueWatchingViewModel`): pozice se za
-      přehrávání zapisuje každých 10 s a seznam by jinak pokaždé četl všechny zprávy znovu.
+    - **Zpráva se načte jednou a pamatuje se** (`ContinueWatching.items`, každý odběr zvlášť):
+      pozice se za přehrávání zapisuje každých 10 s a seznam by jinak pokaždé četl všechny zprávy
+      znovu.
+    - **Filtr, dohledání zpráv, odebrání i „Vrátit" jsou jednou** (`ContinueWatching`
+      v `:client:video`, testy `ContinueWatchingTest`) a telefon i televize je jen volají;
+      platforma dodá úložiště pozic (`VideoPositionList`: telefon `VideoPositions` nad nastavením,
+      televize `TvVideoPositions` nad `SharedPreferences`) a UI. Dřív měla televize vlastní
+      doslovnou kopii dohledání zpráv a bez filtru zamčených chatů.
       Smazaná zpráva (nebo bez videa) se tiše nevykreslí, pozice zůstane, než ji vytlačí novější.
       Uložené zprávy mají název „Uložené zprávy", ne jméno účtu.
     - **Ověřeno na emulátoru `Plume_Galerie_Fold`**: po 20 s sledování položka v menu

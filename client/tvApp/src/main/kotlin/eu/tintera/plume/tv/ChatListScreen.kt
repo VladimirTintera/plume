@@ -174,7 +174,6 @@ fun ChatListScreen(
                         MessageScreen(stringResource(Res.string.continue_watching_empty), Res.drawable.play_arrow_24dp)
                     } else {
                         ContinueWatchingPane(
-                            positions = watchingPositions,
                             playerOpen = overlayOpen,
                             takeFocus = !tabsFocused,
                             onPlay = onPlay,

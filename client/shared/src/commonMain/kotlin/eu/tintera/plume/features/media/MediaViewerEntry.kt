@@ -14,7 +14,7 @@ import eu.tintera.plume.core.telegram.SharedMediaKind
 import eu.tintera.plume.core.ui.LocalArticleMediaFlight
 import eu.tintera.plume.core.ui.LocalPollMediaFlight
 import eu.tintera.plume.core.ui.LocalSharedMediaFlight
-import eu.tintera.plume.core.video.ContinueWatching
+import eu.tintera.plume.video.ContinueWatching
 import eu.tintera.plume.features.conversation.ConversationJumpRequests
 import eu.tintera.plume.features.conversation.ConversationReplyRequests
 import eu.tintera.plume.features.conversation.SponsoredLinkRequests

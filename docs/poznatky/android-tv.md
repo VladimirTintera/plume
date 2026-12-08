@@ -1021,12 +1021,16 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
 - **Záložka Rozkoukaná videa** hned za Všemi chaty, jen když nějaká jsou (vybraná zůstane
   i s prázdným seznamem, ať odebrání posledního videa neschová záložku pod fokusem). Mřížka karet
   po třech (`ContinueWatchingPane`): OK pustí video rovnou, podržení OK nabídne Otevřít chat
-  a Odebrat ze seznamu. Zpráva se dočte jednou a pamatuje se; napřed `summaries` nad chaty —
-  video rozkoukané na telefonu bývá z chatu, který televize ještě nenačetla, a `getMessage` by
-  bez něj selhal. Smazaná zpráva nebo zpráva bez videa se tiše nevykreslí. „Zobrazit v chatu"
+  a Odebrat ze seznamu. **Co v seznamu je a jak se dohledají zprávy, je společné s telefonem**
+  (`ContinueWatching` v `:client:video`, viz „Rozkoukaná videa" v `prohlizec-medii.md`):
+  zpráva se dočte jednou a pamatuje se, napřed `summaries` nad chaty — video rozkoukané na
+  telefonu bývá z chatu, který televize ještě nenačetla, a `getMessage` by bez něj selhal.
+  Smazaná zpráva nebo zpráva bez videa se tiše nevykreslí. Do prosince 2026 to byla doslovná
+  kopie kódu telefonu v `tv/ContinueWatching.kt`. „Zobrazit v chatu"
   jako na telefonu to není: skok na zprávu konverzace na televizi zatím neumí.
-- **Zamčené chaty televize nemá** (`LockedChats` dodává jen aplikace telefonu), takže v seznamu
-  jsou i videa ze zamčených chatů — stejně jako ty chaty v seznamu chatů.
+- **Zamčené chaty televize nemá** (zamyká se v zařízení a `LockedChats` dodává jen aplikace
+  telefonu), takže jí žádný chat nezmizí. Filtr ale prochází i tady: `ContinueWatching` dostane
+  `LockedChats`, když ho Koin má, a se zamykáním na televizi by fungoval bez další změny.
 - **Šipka nahoru ze seznamu jde na VYBRANOU záložku** (`focusRestorer` na `TabRow`). Dřív šla
   na záložku nejblíž nad zaostřeným řádkem, a protože se záložka vybírá už zaostřením, šipka
   nahoru tiše přepnula složku (s novou záložkou na druhém místě pokaždé na Rozkoukaná videa).

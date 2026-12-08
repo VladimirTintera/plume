@@ -22,7 +22,7 @@ import eu.tintera.plume.features.notices.rememberNoticeLinkOpener
 import androidx.compose.material3.ButtonDefaults
 import org.koin.compose.koinInject
 import kotlinx.coroutines.flow.map
-import eu.tintera.plume.core.video.ContinueWatching
+import eu.tintera.plume.video.ContinueWatching
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -211,7 +211,7 @@ fun ChatListScreen(
     val bookmarks by viewModel.allBookmarks.collectAsStateWithLifecycle()
     // Rozkoukaná videa účtu: položka v menu jen tehdy, když nějaká jsou (jako koncepty a záložky).
     val continueWatching = koinInject<ContinueWatching>()
-    val watchingCount by remember(continueWatching) { continueWatching.all.map { it.size } }.collectAsStateWithLifecycle(0)
+    val watchingCount by remember(continueWatching) { continueWatching.positions.map { it.size } }.collectAsStateWithLifecycle(0)
     var showFolderSuggestions by remember { mutableStateOf(false) }
     var showNewFolderChats by remember { mutableStateOf(false) }
     // Složky jsou po účtech na serveru; společný seznam je jen hlavní seznam, pilulky nemá.

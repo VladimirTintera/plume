@@ -43,7 +43,7 @@ import eu.tintera.plume.core.bookmarks.MessageBookmarks
 import eu.tintera.plume.core.drafts.CommentDrafts
 import eu.tintera.plume.core.snooze.ChatSnoozes
 import eu.tintera.plume.core.video.VideoPositions
-import eu.tintera.plume.core.video.ContinueWatching
+import eu.tintera.plume.video.ContinueWatching
 import eu.tintera.plume.core.settings.sync.BotCloudStore
 import eu.tintera.plume.core.settings.sync.CloudSync
 import eu.tintera.plume.core.telegram.ChatRepository
@@ -277,7 +277,7 @@ fun appAccountModule() = module {
     single { MessageContexts(ai = get(), settings = get(), appScope = get(named(APP_SCOPE)), load = get()) }
     single { ChatSwitcher(chats = get()) }
     single { MessageBookmarks(settings = get(), chats = get(), locked = get<AccountSettings>().lockedChats) }
-    single { ContinueWatching(positions = get(), chats = get(), locked = get<AccountSettings>().lockedChats) }
+    single { ContinueWatching(store = get<VideoPositions>(), chats = get(), conversations = get(), locked = get<AccountSettings>().lockedChats) }
     single { CommentDrafts(settings = get(), chats = get(), threads = get()) }
     // Smazání chatu s „Vrátit" doběhne i po zavření archivu, proto ve scope aplikace.
     single { PendingChatDeletes(repository = get(), scope = get(named(APP_SCOPE))) }
