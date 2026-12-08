@@ -41,7 +41,6 @@ import platform.UserNotifications.UNUserNotificationCenter
 import platform.UserNotifications.UNUserNotificationCenterDelegateProtocol
 import platform.darwin.NSObject
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 /**
  * Akce z notifikace na iOS: kategorie s akcemi a obsluha toho, na co uživatel v notifikaci ťukl.
@@ -162,7 +161,18 @@ object IosNotificationCenter {
                     val actions = koin.get<NotificationActions>()
                     when (response.actionIdentifier) {
                         NotificationCategories.ACTION_REPLY -> if (!text.isNullOrEmpty()) {
-                            reply(actions, chatId, text, replyTo = messageId.takeIf { isGroup }, content = response.notification)
+                            // Společný postup s telefonem, hodinkami a desktopem (`:client:notifications`).
+                            // Úlohu, která by na potvrzení počkala déle, iOS nemá; nepotvrzenou
+                            // zprávu drží TDLib a došle ji při příštím běhu aplikace.
+                            actions.replyFromNotification(
+                                chatId = chatId,
+                                text = text,
+                                replyTo = notificationReplyQuote(isGroup, messageId),
+                                topicId = null,
+                                readyTimeout = READY_TIMEOUT,
+                                budget = BUDGET,
+                                onFailed = { showReplyFailed(response.notification, text) },
+                            )
                         }
                         NotificationCategories.ACTION_MARK_READ -> actions.markRead(chatId, messageId, READY_TIMEOUT)
                             .onSuccess { logger.d { "Chat $chatId z notifikace přečten." } }
@@ -201,21 +211,6 @@ object IosNotificationCenter {
             withCompletionHandler(
                 UNNotificationPresentationOptionBanner or UNNotificationPresentationOptionList or UNNotificationPresentationOptionSound,
             )
-        }
-
-        private suspend fun reply(actions: NotificationActions, chatId: Long, text: String, replyTo: Long?, content: UNNotification) {
-            val started = TimeSource.Monotonic.markNow()
-            val reply = actions.send(chatId, text, replyTo, READY_TIMEOUT).getOrElse {
-                showReplyFailed(content, text)
-                return
-            }
-            when (actions.await(reply, BUDGET - started.elapsedNow())) {
-                ReplyState.Sent -> logger.d { "Odpověď z notifikace odešla za ${started.elapsedNow().inWholeMilliseconds} ms." }
-                ReplyState.Failed -> showReplyFailed(content, text)
-                // Úlohu, která by na potvrzení počkala déle, iOS nemá; zprávu drží TDLib a došle
-                // ji při příštím běhu aplikace.
-                ReplyState.Pending -> logger.i { "Odpověď z notifikace se nestihla potvrdit, dojde s příštím během." }
-            }
         }
 
         /**

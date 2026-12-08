@@ -112,6 +112,9 @@ class NotificationThreads<P>(
         logger.d { "Notifikace $groupId odhrnuta, řádky zapomenuty." }
     }
 
+    /** Skupina notifikace chatu [chatId], když ji stav zná (akce desktopu nesou jen chat). */
+    suspend fun groupOf(chatId: Long): Int? = withContext(dispatcher) { threads.entries.firstOrNull { it.value.chatId == chatId }?.key }
+
     private suspend fun add(incoming: List<ChatNotification>) {
         val notifications = incoming.filter { mayNotify(it) }
         if (notifications.size < incoming.size) logger.d { "${incoming.size - notifications.size} notifikací ukazuje jiný účet." }
@@ -304,7 +307,7 @@ class NotificationThread<P>(
      * Zpráva, kterou odpověď z notifikace cituje: ve skupině nejnovější (aby bylo jasné, komu se
      * odpovídá), v soukromém chatu žádná.
      */
-    val replyQuoteId: Long? get() = if (isGroup) newestMessageId else null
+    val replyQuoteId: Long? get() = notificationReplyQuote(isGroup, newestMessageId)
 
     /** Po kterou notifikaci TDLib zapomene při odhrnutí; `null` = nic k odebrání. */
     val maxNotificationId: Int? get() = dismissUpTo(lines.map { it.notificationId })

@@ -31,18 +31,42 @@ suspend fun NotificationActions.replyFromNotification(
     budget: Duration,
     onPending: suspend (PendingReply) -> Unit = {},
 ) {
-    val started = TimeSource.Monotonic.markNow()
     threads.ownReply(groupId, text)
+    replyFromNotification(chatId, text, replyTo, topicId, readyTimeout, budget, onFailed = { threads.ownReplyFailed(groupId, text) }, onPending = onPending)
+}
+
+/**
+ * Totéž bez stavu notifikací — kde notifikaci kreslí systém sám (iOS z APNs) nebo kde skupina
+ * notifikace není známá: selhání ukáže [onFailed].
+ */
+suspend fun NotificationActions.replyFromNotification(
+    chatId: Long,
+    text: String,
+    replyTo: Long?,
+    topicId: Int?,
+    readyTimeout: Duration,
+    budget: Duration,
+    onFailed: suspend () -> Unit,
+    onPending: suspend (PendingReply) -> Unit = {},
+) {
+    val started = TimeSource.Monotonic.markNow()
     val reply = send(chatId, text, replyTo, readyTimeout, topicId).getOrElse {
-        threads.ownReplyFailed(groupId, text)
+        onFailed()
         return
     }
     when (await(reply, budget - started.elapsedNow())) {
         ReplyState.Sent -> logger.d { "Odpověď z notifikace odešla za ${started.elapsedNow().inWholeMilliseconds} ms." }
-        ReplyState.Failed -> threads.ownReplyFailed(groupId, text)
+        ReplyState.Failed -> onFailed()
         ReplyState.Pending -> {
             logger.i { "Odpověď z notifikace se nestihla potvrdit." }
             onPending(reply)
         }
     }
 }
+
+/**
+ * Zpráva, kterou odpověď z notifikace cituje: ve skupině ta nejnovější z notifikace (aby bylo
+ * jasné, komu z více lidí se odpovídá — jako oficiální klient), v soukromém chatu žádná (citace
+ * by byla šum). Telefon, hodinky, desktop i iOS.
+ */
+fun notificationReplyQuote(isGroup: Boolean, newestMessageId: Long?): Long? = newestMessageId.takeIf { isGroup }

@@ -14,7 +14,6 @@ import eu.tintera.plume.core.telegram.ChatNotification
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.IncomingCall
 import eu.tintera.plume.core.telegram.NotificationRepository
-import eu.tintera.plume.core.telegram.NotificationUpdate
 import org.jetbrains.compose.resources.getString
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.call_answer
@@ -31,11 +30,9 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -44,6 +41,9 @@ import kotlinx.datetime.toLocalDateTime
  * předává systému přes [DesktopNotifier] — na macOS `UNUserNotificationCenter`, na Windows
  * toasty WinRT, na Linuxu AWT.
  *
+ * - **Stav a pravidla notifikací jsou v `NotificationThreads`** z modulu `:client:notifications`
+ *   (společné s telefonem a hodinkami: co je nové, ticho, citace, přečtení, odpověď a její
+ *   selhání, zamčený chat). Tady je jen kreslení ([DesktopSink]) a věci desktopu.
  * - **Jedna zpráva = jedno oznámení**, seskupené po chatech (`thread`). Tak to na macOS dělají
  *   Zprávy i Telegram; skládat zprávy do jednoho oznámení jako `MessagingStyle` na Androidu
  *   tu nejde. Id oznámení je `groupId` + `notificationId`, takže se dá zrušit přesně to, co
@@ -97,17 +97,11 @@ actual class NotificationPresenter internal constructor(
 
     private val logger = Logger.withTag("Notifications")
 
-    /**
-     * Co už TDLib vydal, podle `groupId` — ať se nic neukáže dvakrát a ať je co rušit. Sahá se
-     * sem jen z [dispatcher].
-     */
-    private val known = mutableMapOf<Int, MutableSet<Int>>()
-
-    /** Skupiny notifikací příchozích hovorů; zruší je [NotificationUpdate.Removed] s týmž `groupId`. */
-    private val calls = mutableSetOf<Int>()
+    /** Skupiny notifikací příchozích hovorů; zruší je odebrání s týmž `groupId`. */
+    private val calls: MutableSet<Int> = ConcurrentHashMap.newKeySet()
 
     /** Ukázané příchozí hovory podle id hovoru — Odmítnout potřebuje vědět, jestli šlo o video. */
-    private val incoming = mutableMapOf<Int, IncomingCall>()
+    private val incoming = ConcurrentHashMap<Int, IncomingCall>()
 
     /**
      * Slot účtu v oznámení a jeho id; primární účet nic nenese, takže oznámení z doby před víc
@@ -118,8 +112,6 @@ actual class NotificationPresenter internal constructor(
     private val idPrefix: String = accountKey?.let { "$it-" }.orEmpty()
 
     /** Id všech ukázaných oznámení — úklid po odhlášení vedle jiných účtů stáhne jen ta. */
-    /** Skupina notifikací → chat; podle ní se po zamčení chatu najdou jeho oznámení. */
-    private val groupChats = mutableMapOf<Int, Long>()
     private val shown: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
 
     private fun show(notification: DesktopNotification) {
@@ -127,10 +119,131 @@ actual class NotificationPresenter internal constructor(
         notifier.show(notification)
     }
 
-    /** Názvy chatů z ukázaných oznámení — pro toast o neodeslané odpovědi. Jen z [dispatcher]. */
-    private val titles = mutableMapOf<Long, String>()
+    /** Notifikace podle TDLib; společná pravidla s telefonem a hodinkami (`:client:notifications`). */
+    private val threads = NotificationThreads(
+        scope = scope,
+        sink = DesktopSink(),
+        maxLines = MAX_LINES,
+        replyFailedText = { getString(Res.string.notification_reply_failed, it) },
+        // Obrázek zprávy do oznámení (cesta k souboru).
+        pictures = { it.imagePath },
+        mayNotify = mayNotify,
+        // Tiché hodiny a odložené chaty jako na Androidu: oznámení přijde, jen bez zvuku.
+        isQuiet = { settings.quietHours.value.silences(it.channel, minuteOfDay()) || snoozes?.isSleeping(it.chatId) == true },
+        onCall = { showCall(it) },
+    )
 
-    private val dispatcher = Dispatchers.Default.limitedParallelism(1)
+    /**
+     * Kreslení pro [NotificationThreads]: z vlákna chatu se ukáže jen NOVÁ nejnovější zpráva
+     * (po startu nebo výpadku vydá TDLib naráz všechno, deset bannerů by byl šum), oznámení
+     * řádků, které z vlákna zmizely (přečteno jinde), se stáhnou. Volá se z vlákna stavu.
+     */
+    private inner class DesktopSink : NotificationSink<String> {
+
+        /** Řádky (`notificationId`) už ukázané nebo přeskočené, po skupinách. */
+        private val seen = mutableMapOf<Int, MutableSet<Int>>()
+
+        override suspend fun show(groupId: Int, thread: NotificationThread<String>, silent: Boolean) {
+            val present = thread.lines.mapNotNull { it.notificationId }.toSet()
+            val known = seen.getOrPut(groupId) { mutableSetOf() }
+            val gone = known.filter { it !in present }
+            if (gone.isNotEmpty()) {
+                notifier.remove(gone.map { id(groupId, it) })
+                known -= gone.toSet()
+            }
+            val newest = thread.lines.lastOrNull() ?: return
+            // Vlastní odpověď se neukazuje, jen její selhání (stav ho chce ohlásit se zvukem).
+            if (newest.isOwn) {
+                if (!silent) showReplyFailed(thread, newest.text)
+                return
+            }
+            val fresh = newest.notificationId?.let(known::add) == true
+            known += present
+            if (!fresh) return
+            if (DesktopWindow.focused.value) {
+                logger.d { "Okno je aktivní, oznámení skupiny $groupId se neukazuje." }
+                return
+            }
+            logger.d { "Oznámení skupiny $groupId, potichu=$silent." }
+            val labels = if (actions != null) buttonLabels() else null
+            // Popisky se mohly změnit s jazykem; na macOS jsou v kategoriích, ne v oznámení.
+            if (labels != null) prepareActions(labels)
+            show(
+                DesktopNotification(
+                    id = id(groupId, newest.notificationId ?: return),
+                    thread = thread(thread.chatId),
+                    title = thread.title,
+                    // S víc účty i jméno účtu: jinak není poznat, komu zpráva přišla.
+                    subtitle = listOfNotNull(newest.sender, accountName()).joinToString(" · ").ifEmpty { null },
+                    account = accountKey,
+                    body = newest.text,
+                    chatId = thread.chatId,
+                    topicId = thread.topicId,
+                    silent = silent,
+                    imagePath = newest.pictures,
+                    avatarPath = thread.avatarPath,
+                    timestamp = newest.timestampMs / 1000,
+                    // Zamčený chat: bez tlačítek (odpověď a přečtení by šly bez PINu).
+                    buttons = labels?.takeUnless { thread.isLocked }?.let {
+                        NotificationButtons(
+                            messageId = newest.messageId,
+                            quoteMessageId = thread.replyQuoteId,
+                            canReply = thread.canReply,
+                            canMute = thread.canMute,
+                            labels = it,
+                        )
+                    },
+                ),
+            )
+            if (!silent) DesktopTaskbar.requestAttention()
+        }
+
+        override fun cancel(groupId: Int) {
+            if (calls.remove(groupId)) {
+                incoming.values.removeAll { it.groupId == groupId }
+                notifier.remove(listOf(callId(groupId)))
+                return
+            }
+            seen.remove(groupId)?.let { ids -> notifier.remove(ids.map { id(groupId, it) }) }
+        }
+
+        /** Oznámení z minulého běhu nepřežijí (TDLib je po startu vydá znovu). */
+        override fun recover(groupId: Int) = emptyList<ThreadLine<String>>()
+
+        override suspend fun appendToExisting(groupId: Int, text: String, silent: Boolean, replacing: String?) = Unit
+
+        override fun cleared(groupIds: Set<Int>) {
+            seen.clear()
+            calls.clear()
+            incoming.clear()
+            // Jsou-li jiné účty, jen oznámení tohoto; jinak všechna, i z minulého běhu procesu.
+            if (otherAccounts() == 0) notifier.removeAll() else notifier.remove(synchronized(shown) { shown.toList() })
+            shown.clear()
+            DesktopTaskbar.setUnread(slot.id, 0)
+        }
+
+        /** Chat se zamkl: jeho oznámení (se jménem a textem) pryč z centra oznámení. */
+        override fun chatLocked(chatId: Long, groupIds: Set<Int>) = groupIds.forEach(::cancel)
+    }
+
+    /** „Neodesláno: …" jako nové oznámení ve vlákně chatu; původní oznámení systém po akci zavřel. */
+    private suspend fun showReplyFailed(thread: NotificationThread<String>, text: String) {
+        show(
+            DesktopNotification(
+                id = "${idPrefix}reply-failed-${thread.chatId}-${Clock.System.now().toEpochMilliseconds()}",
+                thread = thread(thread.chatId),
+                title = thread.title,
+                subtitle = accountName(),
+                account = accountKey,
+                body = text,
+                chatId = thread.chatId,
+                topicId = thread.topicId,
+                silent = false,
+                imagePath = null,
+                avatarPath = null,
+            ),
+        )
+    }
 
     actual fun start(repository: NotificationRepository) {
         // Oznamovač je v procesu jeden; aktivace jde účtu, kterému oznámení patří.
@@ -146,77 +259,11 @@ actual class NotificationPresenter internal constructor(
         }
         if (!notifier.available) logger.i { "Systémová oznámení tu nejsou k dispozici (ladicí běh na macOS?)." }
         if (answerable || actions != null) {
-            scope.launch(dispatcher) { prepareActions(if (actions != null) buttonLabels() else null) }
+            scope.launch { prepareActions(if (actions != null) buttonLabels() else null) }
         }
 
-        scope.launch(dispatcher) {
-            repository.updates.collect { update ->
-                runCatching {
-                    when (update) {
-                        is NotificationUpdate.Added -> add(update.notifications)
-                        is NotificationUpdate.Removed -> remove(update)
-                        is NotificationUpdate.Call -> showCall(update.call)
-                        NotificationUpdate.Cleared -> clear()
-                        is NotificationUpdate.ChatLocked -> forgetChat(update.chatId)
-                    }
-                }.onFailure { logger.w(it) { "Oznámení se nepodařilo zpracovat." } }
-            }
-        }
+        threads.start(repository)
         startBadge()
-    }
-
-    private suspend fun add(added: List<ChatNotification>) {
-        val notifications = added.filter { mayNotify(it) }
-        if (notifications.isEmpty()) return
-        val labels = if (actions != null) buttonLabels() else null
-        // Popisky se mohly změnit s jazykem; na macOS jsou v kategoriích, ne v oznámení.
-        if (labels != null) prepareActions(labels)
-        var attention = false
-        notifications.groupBy { it.groupId }.forEach { (groupId, batch) ->
-            val ids = known.getOrPut(groupId) { mutableSetOf() }
-            val fresh = batch.filter { ids.add(it.notificationId) }
-            val newest = fresh.maxByOrNull { it.timestamp } ?: return@forEach
-            if (DesktopWindow.focused.value) {
-                logger.d { "Okno je aktivní, oznámení skupiny $groupId se neukazuje." }
-                return@forEach
-            }
-            val quiet = settings.quietHours.value.silences(newest.channel, minuteOfDay()) ||
-                snoozes?.isSleeping(newest.chatId) == true
-            logger.d { "Oznámení skupiny $groupId (${fresh.size} nových), potichu=${newest.isSilent || quiet}." }
-            if (!newest.isSilent && !quiet) attention = true
-            titles[newest.chatId] = newest.chatTitle
-            groupChats[groupId] = newest.chatId
-            show(
-                DesktopNotification(
-                    id = id(groupId, newest.notificationId),
-                    thread = thread(newest.chatId),
-                    title = newest.chatTitle,
-                    // S víc účty i jméno účtu: jinak není poznat, komu zpráva přišla.
-                    subtitle = listOfNotNull(newest.senderName, accountName()).joinToString(" · ").ifEmpty { null },
-                    account = accountKey,
-                    body = newest.text,
-                    chatId = newest.chatId,
-                    topicId = newest.topicId,
-                    silent = newest.isSilent || quiet,
-                    imagePath = newest.imagePath,
-                    avatarPath = newest.chatAvatarPath,
-                    timestamp = newest.timestamp.toLong(),
-                    // Zamčený chat: bez tlačítek (odpověď a přečtení by šly bez PINu).
-                    buttons = labels?.takeUnless { newest.isLocked }?.let {
-                        NotificationButtons(
-                            messageId = newest.messageId,
-                            // Ve skupině odpověď cituje, komu odpovídá; v soukromém chatu je to jasné.
-                            quoteMessageId = newest.messageId.takeIf { newest.senderName != null },
-                            canReply = newest.canReply,
-                            canMute = newest.canMute,
-                            labels = it,
-                        )
-                    },
-                ),
-            )
-        }
-        // Jednou za dávku, ne za každý chat.
-        if (attention) DesktopTaskbar.requestAttention()
     }
 
     /**
@@ -237,29 +284,28 @@ actual class NotificationPresenter internal constructor(
 
     /**
      * Tlačítko toastu. Aplikace běží (jinak by aktivátor nebyl), ale po studeném startu z Centra
-     * oznámení se TDLib teprve přihlašuje — proto štědré čekání. Po odeslání se čeká na
-     * potvrzení a chat se přečte ([NotificationActions.await]); TDLib pak toast stáhne sám.
+     * oznámení se TDLib teprve přihlašuje — proto štědré čekání. Odpověď jde společným
+     * postupem s telefonem a hodinkami; TDLib pak toast stáhne sám.
      */
     private suspend fun act(activation: ToastActivation) {
         val actions = actions ?: return
         when (activation) {
             is ToastActivation.Reply -> {
                 logger.d { "Odpověď z toastu do chatu ${activation.chatId}." }
-                val reply = actions.send(
-                    chatId = activation.chatId,
-                    text = activation.text,
-                    replyToMessageId = activation.quoteMessageId,
-                    timeout = READY_TIMEOUT,
-                    topicId = activation.topicId,
-                ).getOrElse {
-                    replyFailed(activation)
-                    return
-                }
-                when (actions.await(reply, DELIVERY_TIMEOUT)) {
-                    ReplyState.Sent -> logger.d { "Odpověď z toastu odešla." }
-                    ReplyState.Failed -> replyFailed(activation)
-                    // Proces běží dál a TDLib zprávu došle; nepřečtený chat je menší zlo.
-                    ReplyState.Pending -> logger.i { "Odpověď z toastu se zatím nepotvrdila, došle ji TDLib." }
+                // Společný postup (`replyFromNotification`): odeslat, dočkat se potvrzení, přečíst;
+                // selhání ukáže stav notifikací jako nové oznámení ve vlákně chatu.
+                val groupId = threads.groupOf(activation.chatId)
+                if (groupId != null) {
+                    actions.replyFromNotification(
+                        threads, groupId, activation.chatId, activation.text, activation.quoteMessageId, activation.topicId,
+                        readyTimeout = READY_TIMEOUT, budget = DELIVERY_TIMEOUT,
+                    )
+                } else {
+                    actions.replyFromNotification(
+                        activation.chatId, activation.text, activation.quoteMessageId, activation.topicId,
+                        readyTimeout = READY_TIMEOUT, budget = DELIVERY_TIMEOUT,
+                        onFailed = { logger.w { "Odpověď z toastu do chatu ${activation.chatId} neodešla." } },
+                    )
                 }
             }
             is ToastActivation.MarkRead -> actions.markRead(activation.chatId, activation.messageId, READY_TIMEOUT)
@@ -272,52 +318,13 @@ actual class NotificationPresenter internal constructor(
                 DesktopWindow.activate()
             }
             is ToastActivation.DeclineCall -> {
-                val isVideo = withContext(dispatcher) { incoming[activation.callId]?.isVideo } ?: false
+                val isVideo = incoming[activation.callId]?.isVideo ?: false
                 actions.declineCall(activation.callId, isVideo, READY_TIMEOUT)
                     .onSuccess { logger.d { "Hovor ${activation.callId} odmítnut z oznámení." } }
                     .onFailure { logger.w(it) { "Hovor ${activation.callId} nejde odmítnout." } }
             }
             is ToastActivation.Open -> Unit
         }
-    }
-
-    private suspend fun replyFailed(reply: ToastActivation.Reply) {
-        val title = withContext(dispatcher) { titles[reply.chatId] } ?: return
-        show(
-            DesktopNotification(
-                id = "${idPrefix}reply-failed-${reply.chatId}-${Clock.System.now().toEpochMilliseconds()}",
-                thread = thread(reply.chatId),
-                title = title,
-                subtitle = accountName(),
-                account = accountKey,
-                body = getString(Res.string.notification_reply_failed, reply.text),
-                chatId = reply.chatId,
-                topicId = reply.topicId,
-                silent = false,
-                imagePath = null,
-                avatarPath = null,
-            ),
-        )
-    }
-
-    /** Chat se zamkl: jeho oznámení (se jménem a textem) pryč z centra oznámení. */
-    private fun forgetChat(chatId: Long) {
-        val groups = groupChats.filterValues { it == chatId }.keys
-        groups.forEach { groupId ->
-            known.remove(groupId)?.let { ids -> notifier.remove(ids.map { id(groupId, it) }) }
-            groupChats.remove(groupId)
-        }
-        titles.remove(chatId)
-    }
-
-    private fun remove(update: NotificationUpdate.Removed) {
-        if (calls.remove(update.groupId)) {
-            incoming.values.removeAll { it.groupId == update.groupId }
-            notifier.remove(listOf(callId(update.groupId)))
-            return
-        }
-        known[update.groupId]?.removeAll(update.notificationIds.toSet())
-        notifier.remove(update.notificationIds.map { id(update.groupId, it) })
     }
 
     /**
@@ -370,16 +377,6 @@ actual class NotificationPresenter internal constructor(
         decline = getString(Res.string.notification_call_decline),
     )
 
-    private fun clear() {
-        known.clear()
-        calls.clear()
-        incoming.clear()
-        // Jsou-li jiné účty, jen oznámení tohoto; jinak všechna, i z minulého běhu procesu.
-        if (otherAccounts() == 0) notifier.removeAll() else notifier.remove(synchronized(shown) { shown.toList() })
-        shown.clear()
-        DesktopTaskbar.setUnread(slot.id, 0)
-    }
-
     private fun startBadge() {
         DesktopTaskbar.start(scope)
         scope.launch {
@@ -408,6 +405,9 @@ actual class NotificationPresenter internal constructor(
 
         /** Na potvrzení odpovědi od serveru. */
         val DELIVERY_TIMEOUT = 1.minutes
+
+        /** Kolik zpráv chatu drží stav (oznámení je stejně po jedné). */
+        const val MAX_LINES = 10
     }
 }
 
