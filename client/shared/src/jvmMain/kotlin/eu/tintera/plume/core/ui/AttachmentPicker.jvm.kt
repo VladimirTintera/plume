@@ -6,6 +6,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.core.audio.AUDIO_EXTENSIONS
+import eu.tintera.plume.core.audio.readAudioTags
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.attachment_prepare_failed
@@ -25,9 +27,8 @@ import org.jetbrains.skia.Data
  * nekopíruje — na rozdíl od mobilů tu žádný dočasný adresář výběru není a TDLib ho při odeslání
  * přečte z původního místa.
  *
- * Fotka (JPEG, PNG, WebP, BMP, kterou umí ImageIO přečíst) jde jako fotka, všechno ostatní
- * včetně videa jako soubor: rozměry a délku videa by musel přečíst dekodér, který desktop zatím
- * nemá.
+ * Fotka (JPEG, PNG, WebP, BMP, kterou umí ImageIO přečíst) jde jako fotka, hudba se značkami
+ * přečtenými FFmpegem jako skladba ([readAudioTags]), všechno ostatní včetně videa jako soubor.
  */
 @Composable
 actual fun rememberAttachmentPicker(
@@ -82,6 +83,13 @@ internal fun prepareAttachment(file: File, media: Boolean): OutgoingAttachment {
             val (width, height) = uprightSize(file, image.width, image.height)
             return OutgoingAttachment.Photo(path = file.path, width = width, height = height)
         }
+    }
+    // Skladba, kterou FFmpeg nepřečte (poškozená, bez zvuku), odejde aspoň jako soubor.
+    if (file.extension.lowercase() in AUDIO_EXTENSIONS) {
+        runCatching { readAudioTags(file) }
+            .onFailure { Logger.withTag("AttachmentPicker").w(it) { "Značky skladby nejde přečíst." } }
+            .getOrNull()
+            ?.let { return it }
     }
     return OutgoingAttachment.Document(path = file.path)
 }
