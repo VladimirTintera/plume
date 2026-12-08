@@ -2417,9 +2417,17 @@ dělala na všech sítích dřív (5 MB); výchozí je Wi-Fi Naplno, mobilní da
   by nastavovalo rozdíly, které uživatel nepozná. Video samo se nepřednačítá vůbec (proud až
   v prohlížeči), hlasovky se stahují až přehráním — proto v nabídce nejsou. Úroveň ale určuje
   strop automatické KVALITY puštěného videa (`maxVideoLines`, viz „Kvalita videa").
-- **Co platí teď, počítá `AutoDownloadPolicy`** (nastavení + `NetworkMonitor.status` +
+- **Co platí teď, počítá `AutoDownloadPolicy`** (v `core`, nastavení + `NetworkMonitor.status` +
   `saveData`) a dává to UI přes `LocalAutoDownload` z kořene přihlášené části. Bubliny
-  nesahají do Koinu ani nesledují síť samy.
+  nesahají do Koinu ani nesledují síť samy. Televize bere tutéž třídu s výchozími úrovněmi
+  (strop kvality videa).
+- **Výpadek sítě úroveň nemění** (`mediaNetworkKind`, test `MediaNetworkKindTest`): platí
+  poslední známá síť. Dřív telefon při výpadku (`NetworkKind.None`) přešel na úroveň mobilních
+  dat — puštěné video na Wi-Fi tak při krátkém výpadku přepnulo na menší kvalitu a zahodilo
+  rozstahovaný soubor, přestože se bez sítě nic nestáhne. Jen úplně první hlášení projde, jaké
+  je (start bez sítě = mobilní data). Ověřeno na emulátoru: `svc wifi disable` a `svc data
+  disable` → v logu „Síť ohlášena: None", úroveň `AutoDownload` zůstala High; `svc data enable`
+  → Medium (síť Mobile).
 - **Spořič dat srazí mobilní síť nejvýš na Úsporně** (Android `restrictBackgroundStatus`,
   iOS `NWPath.isConstrained`). Spořič se síťovým callbackem neohlásí, chodí jen vysílání
   `ACTION_RESTRICT_BACKGROUND_CHANGED`, a proto je to vlastní proud vedle `status` — v něm by

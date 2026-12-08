@@ -683,10 +683,13 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   bez stropu (přepočítaná ve stejném rozlišení jako původní, jinak původní), mobilní data 720p,
   spořič dat 480p. Už stažený původní soubor vyhrává. Přepočítá se i za běhu: emulátor během
   testu sám přešel z Wi-Fi na mobilní data a video se přepnulo z 1080p na 720p.
-- **Výpadek sítě (`NetworkKind.None`) automatiku nepřepíná** (`runningReduce` nad stavem sítě,
-  platí poslední známá). Na telefonu `None` znamená úroveň mobilních dat; v přehrávači by krátký
-  výpadek zrušil rozstahovanou kvalitu a začal stahovat jinou, a bez sítě se stejně nic nestáhne.
-  Jen v logice, výpadek se na emulátoru vyvolat nepodařilo.
+- **Výpadek sítě (`NetworkKind.None`) automatiku nepřepíná** (`mediaNetworkKind` v `core`,
+  platí poslední známá). V přehrávači by krátký výpadek zrušil rozstahovanou kvalitu a začal
+  stahovat jinou, a bez sítě se stejně nic nestáhne. **Strop kvality počítá táž
+  `AutoDownloadPolicy` z `core` jako na telefonu** (s výchozími úrovněmi, `TvApplication`);
+  do prosince 2026 si to televize skládala sama a telefon výpadek bral jako mobilní data.
+  Výpadek ověřen na emulátoru telefonu (`svc wifi disable` + `svc data disable`), viz
+  „Automatické stahování" v `prohlizec-medii.md`.
 - **Ruční volba: tlačítko Kvalita v řadě akcí** (šipka dolů, viz „Řada akcí přehrávače"),
   a dál i šipka nahoru při vidět ovládání. Obojí otevře dialog (Automaticky s tím, co by
   vybrala, pak kvality od nejlepší s velikostí); tlačítko je jen u videa s víc kvalitami a nese

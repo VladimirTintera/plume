@@ -1602,9 +1602,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Síť pro automatickou kvalitu videa**: telefon bere výpadek (`None`) jako mobilní data
-  (`AutoDownloadPolicy.kt`) a přepne kvalitu i zruší stahování, TV drží poslední síť
-  (`VideoQualityPicker.kt:93`).
 - **Export chatu ve sdílení**: iOS (`ShareTargets.ios.kt:293`) ořízne na 100 dřív, než export
   pozná; Android (`ShareIntake.android.kt:72`) napřed pozná, pak bere 300.
 - **Tlačítko bota se zpětným voláním**: hodinky (`wear/ConversationScreen.kt:169`, `BotButtons.kt`)

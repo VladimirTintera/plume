@@ -23,11 +23,8 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import eu.tintera.plume.core.connectivity.NetworkKind
-import eu.tintera.plume.core.connectivity.NetworkMonitor
-import eu.tintera.plume.core.settings.AutoDownloadSettings
-import eu.tintera.plume.core.settings.autoDownloadLevel
-import eu.tintera.plume.core.settings.limits
+
+import eu.tintera.plume.core.connectivity.AutoDownloadPolicy
 import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.MessageMedia
@@ -45,8 +42,6 @@ import eu.tintera.plume.resources.media_quality_original
 import eu.tintera.plume.resources.media_quality_with_size
 import eu.tintera.plume.resources.tv_video_quality_title
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.runningReduce
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -71,7 +66,8 @@ data class PlayedQuality(
  *   rozlišení jako původní, jinak původní soubor. Přepočítanou server dělá pro streamování
  *   a rozbíhá se hned; původní soubor bývá, jak ho odesílatel nahrál, s indexem na konci.
  * - **Měřená síť**: strop podle výchozích úrovní automatického stahování (mobilní data 720p,
- *   spořič dat 480p). Televize nastavení stahování nemá, platí výchozí.
+ *   spořič dat 480p) — `AutoDownloadPolicy` z `core`, tatáž jako na telefonu. Televize nastavení
+ *   stahování nemá, platí výchozí.
  * - **Už stažený původní soubor vyhrává vždycky.**
  *
  * Dekodér se zjišťuje z `MediaCodecList` (sdílený s telefonem, `mediaCodecVideoDecoder`):
@@ -80,28 +76,23 @@ data class PlayedQuality(
  *
  * `null`, dokud se neví, na jaké síti televize je a jestli je původní soubor stažený.
  * Automatika se přepočítá i za běhu (Wi-Fi → mobilní data přepne na menší kvalitu), výpadek
- * sítě ale ne.
+ * sítě ale ne (`mediaNetworkKind`).
  */
 @Composable
 fun rememberPlayedQuality(video: MessageMedia.Video, choice: VideoQualityChoice): PlayedQuality? {
-    val network = koinInject<NetworkMonitor>()
+    val policy = koinInject<AutoDownloadPolicy>()
     val files = koinInject<FileRepository>()
     val options = remember(video) {
         videoQualities(video.original, video.alternatives) { mediaCodecVideoDecoder(it.codec.orEmpty(), it.width, it.height) }
     }
-    // Výpadek sítě (`None`) automatiku nepřepíná: přepnutí by zrušilo rozstahovaný soubor a bez
-    // sítě se stejně nic nestáhne. Platí poslední známá síť; jen první hlášení projde, jaké je.
-    val kindFlow = remember(network) {
-        network.status.map { it.kind }.runningReduce { last, next -> if (next == NetworkKind.None) last else next }
-    }
-    val kind by kindFlow.collectAsState(initial = null)
-    val saveData by network.saveData.collectAsState(initial = false)
+    val networkKnown by policy.networkKnown.collectAsState()
+    val limits by policy.limits.collectAsState()
     val originalDownloaded by produceState<Boolean?>(null, video.fileId) {
         value = files.observe(video.fileId).first() is FileState.Ready
     }
-    val currentKind = kind ?: return null
+    if (!networkKnown) return null
     val downloaded = originalDownloaded ?: return null
-    val maxLines = autoDownloadLevel(AutoDownloadSettings(), currentKind, saveData).limits.maxVideoLines
+    val maxLines = limits.maxVideoLines
     val auto = pickVideoQuality(options, VideoQualityChoice.Auto, maxLines, downloaded)
     val playing = if (choice == VideoQualityChoice.Auto) auto else pickVideoQuality(options, choice, maxLines, downloaded)
     return PlayedQuality(options, auto, playing, choice)
