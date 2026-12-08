@@ -119,7 +119,7 @@ ne sem. Odkaz „viz …“ míří na nadpis; najde ho `grep -rn '^#.*<nadpis>'
 - **Každý klon má `user.email` na GitHub noreply**
   (`git config user.email 69807370+VladimirTintera@users.noreply.github.com`). Commit
   s osobní adresou ve veřejném repu nejde vzít zpátky: i po force pushi ho drží
-  `refs/pull/N/head` (proto se repo zakládalo dvakrát, viz roadmapa, „Zveřejnění zdrojáků").
+  `refs/pull/N/head` (proto se repo zakládalo dvakrát, viz „Zveřejnění repa" v `docs/poznatky/release.md`).
 - **Čísla PR a issues míří do `VladimirTintera/plume`** (od zveřejnění, číslování znovu od 1).
   Odkazy na starší PR v dokumentaci a commitech (#650, #1232…) patří do archivu
   `VladimirTintera/telegram`; nové odkazy na ně se píšou celé (`VladimirTintera/telegram#650`).

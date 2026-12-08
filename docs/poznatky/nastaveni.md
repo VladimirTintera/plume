@@ -127,8 +127,16 @@ se z telefonu nedalo chodit zpět bez `BackHandler`, který v téhle aplikaci za
 **Seznam od přeskupení (říjen 2026)**, odshora: karta účtu → úprava profilu; sekce Soukromí,
 Notifikace, Chaty, Vzhled, Úložiště, Zařízení, AI v zařízení; řádek Jazyk; Pomoc (Zeptat se,
 Časté dotazy, Co je nového, O aplikaci); Odhlásit se. Dřív vše kromě notifikací, vzhledu, zařízení
-a úložiště leželo ve sběrné sekci Obecné (asi 25 řádků). Rozvrh a rozhodnutí: `docs/roadmap.md`,
-„Přeskupení sekcí".
+a úložiště leželo ve sběrné sekci Obecné (asi 25 řádků): podtitulek sliboval „účet, profil,
+blokovaní, odhlášení", karta účtu se našla až po jejím otevření a související věci byly
+rozdělené (modely AI se zapínaly v Obecných a mazaly v Úložišti, Proxy v Obecných, přenesená
+data v Úložišti). Rozhodnutí: karta účtu nahoře v seznamu sekcí (jako Telegram i systém
+Android), ne uvnitř sekce; Jazyk jako samostatný řádek, ne skupina ve Vzhledu (hledá ho i ten,
+kdo vzhled neřeší); Odhlásit se dole v seznamu sekcí, ne v úpravě profilu; Proxy do Úložiště
+(jako oficiální Telegram); Co je nového do Pomoci (je to čtení, ne nastavení); krátké názvy
+sekcí („Soukromí", „Úložiště"), ne „Soukromí a zabezpečení" / „Data a úložiště". Odchylka od
+rozvrhu: správa stažených modelů AI zůstala v Úložišti (přehled místa), sekce AI maže aktuální
+model sama.
 
 - **Zrušená sekce v uloženém zásobníku nesmí shodit obnovu** (`SettingsSectionSerializer`,
   testy `SettingsSectionSerializerTest`). Výchozí serializer výčtu na neznámém jméně vyhodí
