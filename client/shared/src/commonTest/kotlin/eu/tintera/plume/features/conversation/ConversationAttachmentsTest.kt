@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.MessageTimeline
 import eu.tintera.plume.core.settings.ExpressionMode
 import eu.tintera.plume.core.settings.UnimplementedAppSettings
 import eu.tintera.plume.core.share.SharedContent
@@ -203,7 +204,7 @@ class ConversationAttachmentsTest {
         OutgoingAttachment.Photo(path = "/tmp/$name.jpg", width = 100, height = 100, mode = mode)
 
     private fun stateIn(info: eu.tintera.plume.core.telegram.ChatInfo, vararg messages: ChatMessage) =
-        MutableStateFlow(ConversationState(messages = messages.sortedByDescending { it.id }, info = info))
+        MutableStateFlow(ConversationState(timeline = MessageTimeline(messages = messages.sortedByDescending { it.id }), info = info))
 
     private fun recent(id: Int, name: String = "soubor$id.pdf") = RecentFile(fileId = id, name = name, size = 1_000L, sentAt = 1_700_000_000)
 

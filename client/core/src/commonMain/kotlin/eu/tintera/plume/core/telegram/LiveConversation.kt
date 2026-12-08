@@ -33,6 +33,7 @@ class LiveConversation(
     private val onChatInfo: (ChatInfo) -> Unit = {},
 ) {
     private val logger = Logger.withTag(logTag)
+    private val pages = HistoryPages(chatId, conversations, pageSize)
 
     /** Načtené zprávy a pravidla zápisu; viz [MessageTimeline]. */
     var timeline by mutableStateOf(MessageTimeline())
@@ -136,7 +137,7 @@ class LiveConversation(
      */
     suspend fun loadLatest() {
         val request = timeline.olderPage()
-        loadHistory(request.from)
+        pages.older(request.from)
             .onSuccess { loaded ->
                 update(timeline.withOlderPage(request, loaded), loaded = true)
                 if (loaded.isNotEmpty()) conversations.markRead(chatId, loaded.map { it.id })
@@ -158,7 +159,7 @@ class LiveConversation(
         val request = timeline.olderPage()
         loadingOlder = true
         try {
-            loadHistory(fromMessageId = request.from)
+            pages.older(request.from)
                 .onSuccess { older -> update(timeline.withOlderPage(request, older)) }
                 .onFailure { logger.w(it) { "Starší historie chatu $chatId se nenačetla." } }
         } finally {
@@ -176,8 +177,7 @@ class LiveConversation(
         val request = timeline.newerPage() ?: return
         loadingNewer = true
         try {
-            // `fromMessageId` je ve výsledku taky (záporný posun), `withNewerPage` ji odfiltruje.
-            conversations.history(chatId, fromMessageId = request.from, limit = pageSize, offset = -(pageSize - 1))
+            pages.newer(request.from)
                 .onSuccess { page ->
                     update(timeline.withNewerPage(request, page))
                     val newer = page.filter { it.id > request.from }
@@ -195,7 +195,7 @@ class LiveConversation(
      * (smazaná), v okně chybí — aspoň se ukáže okolí. Vrací, jestli se okno načetlo.
      */
     suspend fun loadAround(messageId: Long): Boolean {
-        val window = conversations.history(chatId, fromMessageId = messageId, limit = pageSize, offset = -(pageSize / 2))
+        val window = pages.around(messageId)
             .onFailure { logger.w(it) { "Okno historie chatu $chatId kolem zprávy $messageId se nenačetlo." } }
             .getOrNull() ?: return false
         update(timeline.withWindow(window), loaded = true)
@@ -224,24 +224,5 @@ class LiveConversation(
             .distinct()
         if (missing.isEmpty()) return
         quoted = quoted + missing.associateWith { id -> conversations.message(chatId, id).getOrNull() }
-    }
-
-    /**
-     * [pageSize] zpráv starších než [fromMessageId] (0 = nejnovější). `getChatHistory` vrací TDLib
-     * často jen to, co má v lokální databázi (klidně jednu zprávu), takže se dočítá od nejstarší,
-     * dokud stránka není plná nebo historie neskončí.
-     */
-    private suspend fun loadHistory(fromMessageId: Long = 0L): Result<List<ChatMessage>> = runCatching {
-        val loaded = mutableListOf<ChatMessage>()
-        var from = fromMessageId
-        repeat(3) {
-            if (loaded.size >= pageSize) return@runCatching loaded
-            val page = conversations.history(chatId, fromMessageId = from, limit = pageSize - loaded.size).getOrThrow()
-                .filterNot { message -> loaded.any { it.id == message.id } }
-            if (page.isEmpty()) return@runCatching loaded
-            loaded += page
-            from = loaded.minOf { it.id }
-        }
-        loaded
     }
 }

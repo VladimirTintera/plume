@@ -451,18 +451,15 @@ internal class ConversationPlayback(
 
     fun markListened(messageId: Long) {
         state.update { current ->
-            current.copy(
-                messages = current.messages.map { message ->
-                    if (message.id != messageId) return@map message
-                    when (val media = message.media) {
-                        is MessageMedia.VoiceNote ->
-                            if (media.isListened) message else message.copy(media = media.copy(isListened = true))
-                        is MessageMedia.VideoNote ->
-                            if (media.isViewed) message else message.copy(media = media.copy(isViewed = true))
-                        else -> message
-                    }
-                },
-            )
+            current.withChanged(messageId) { message ->
+                when (val media = message.media) {
+                    is MessageMedia.VoiceNote ->
+                        if (media.isListened) message else message.copy(media = media.copy(isListened = true))
+                    is MessageMedia.VideoNote ->
+                        if (media.isViewed) message else message.copy(media = media.copy(isViewed = true))
+                    else -> message
+                }
+            }
         }
     }
 

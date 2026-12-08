@@ -1598,19 +1598,20 @@ nad ní všechny platformy; platformám zůstane jen to, KDY dočíst (podle dru
 
 1. ~~**Pravidla zápisu jako neměnná hodnota v `core`**~~ — `MessageTimeline` (stránky oběma
    směry, okno, nová, upravená, smazaná a potvrzená zpráva, klíče položek) s testy
-   `MessageTimelineTest`. Telefon ji bere přes dočasný most (`ConversationState.timeline`
-   a `withTimeline`). Úprava zprávy mimo seznam se už nevkládá (telefon ji vkládal a dočítání
-   pak pokračovalo od ní), drží se jako `earlyEdits` jako na televizi.
+   `MessageTimelineTest`. Úprava zprávy mimo seznam se už nevkládá (telefon ji vkládal
+   a dočítání pak pokračovalo od ní), drží se jako `earlyEdits` jako na televizi.
 2. ~~**Televize a hodinky na ni**~~ — `LiveConversation` píše jen přes `MessageTimeline`
    a umí i okno kolem zprávy (`loadAround`) a novější stránky (`loadNewer`);
    `tvApp/ConversationState` o vlastní okno, `loadNewer`, klíče položek a `acceptsNew` přišel.
    Načítání (výběr zprávy, od které číst, dočítání neúplných stránek, konec historie, odběry
    od TDLib) je teď pro televizi a hodinky jedno, telefon má dál vlastní v `ConversationViewModel`.
-3. **Telefon na tentýž načítač** — `ConversationState` ponese `MessageTimeline` přímo (most
-   zmizí) a ViewModel si nechá jen UI (cíl posunu, výběr, vstupní pole). Překážka: `LiveConversation`
-   drží stav ve snapshotech Compose, ViewModel telefonu ve `StateFlow` — načítač se od držáku
-   stavu oddělí (vrací novou `MessageTimeline`, zapisuje vlastník). Samostatný PR,
-   `ConversationViewModel` má 2 430 řádků.
+3. ~~**Telefon na tentýž načítač**~~ — `ConversationState` nese `MessageTimeline` přímo
+   (`timeline`; `messages`, `reachedEnd`… jsou jen čtení z ní, zapisuje se `with…`)
+   a stránky čte `HistoryPages` z `core`, tentýž jako `LiveConversation`. Čtení je od držáku
+   stavu oddělené: vrací stránku, zapisuje vlastník (telefon do `StateFlow`, televize a hodinky
+   do snapshotů Compose). Zbývá: odběry od TDLib (nová, upravená, smazaná, potvrzená zpráva)
+   si telefon dál zakládá sám v `ConversationViewModel`, protože k nim váže vlastní UI (let
+   zprávy, dock polohy, pruh připnutých); každý odběr je ale jedno volání časové osy.
 4. **Kdy dočíst** jako sdílené pravidlo „blízko okraje, nebo přibyly zprávy" (televize má
    `PageHistoryNearEdges`), pro telefon, televizi i hodinky (`ScalingLazyColumn`).
 

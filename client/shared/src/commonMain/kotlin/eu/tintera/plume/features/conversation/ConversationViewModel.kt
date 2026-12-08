@@ -6,6 +6,7 @@ import eu.tintera.plume.core.accounts.SharedChats
 import eu.tintera.plume.core.accounts.isSharedHistoryChat
 import kotlin.time.Duration
 import eu.tintera.plume.core.accounts.AccountSlot
+import eu.tintera.plume.core.telegram.HistoryPages
 import eu.tintera.plume.core.telegram.GifRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -1112,6 +1113,9 @@ class ConversationViewModel(
     /** Serializuje stránkování — bez toho by dva rychlé scrolly načetly tutéž stránku dvakrát. */
     private val loadMutex = Mutex()
 
+    /** Čtení stránek historie, společné s televizí a hodinkami ([HistoryPages] z `core`). */
+    private val pages = HistoryPages(chatId, repository, PAGE_SIZE)
+
     /**
      * Ohlášení TDLib, že je chat otevřený (viz [ConversationRepository.openChat]).
      *
@@ -1534,7 +1538,7 @@ class ConversationViewModel(
             // Nula znamená „od nejnovější"; jinak navazujeme pod nejstarší už načtenou zprávou.
             val request = _state.value.timeline.olderPage()
 
-            repository.history(chatId = chatId, fromMessageId = request.from)
+            pages.older(request.from)
                 .onSuccess { page ->
                     _state.update { state ->
                         state.withOlderPage(request, page).copy(loading = false, error = null)
@@ -1568,8 +1572,7 @@ class ConversationViewModel(
                 val request = state.timeline.newerPage() ?: return@withLock
                 _state.update { it.copy(loading = true) }
 
-                // `fromMessageId` je ve výsledku taky, proto o jednu víc; `withNewerPage` ji odfiltruje.
-                repository.history(chatId = chatId, fromMessageId = request.from, limit = PAGE_SIZE + 1, offset = -PAGE_SIZE)
+                pages.newer(request.from)
                     .onSuccess { page ->
                         _state.update { it.withNewerPage(request, page).copy(loading = false, error = null) }
                         resolveMissingQuotes()
@@ -1592,7 +1595,7 @@ class ConversationViewModel(
      */
     private suspend fun loadAround(messageId: Long, requireTarget: Boolean): Boolean = loadMutex.withLock {
         _state.update { it.copy(loading = true) }
-        repository.history(chatId = chatId, fromMessageId = messageId, limit = PAGE_SIZE, offset = -PAGE_SIZE / 2)
+        pages.around(messageId)
             .fold(
                 onSuccess = { page ->
                     val usable = page.isNotEmpty() && (!requireTarget || page.any { it.id == messageId })
@@ -1617,9 +1620,7 @@ class ConversationViewModel(
         viewModelScope.launch {
             loadMutex.withLock {
                 // Na konci je každá zpráva, ke které se šlo vracet, minutá.
-                _state.update {
-                    it.copy(messages = emptyList(), reachedStart = false, reachedEnd = true, window = it.window + 1, returnPoints = emptyList())
-                }
+                _state.update { it.withTimeline(it.timeline.cleared()).copy(returnPoints = emptyList()) }
             }
             loadOlderPage()
             val newest = _state.value.messages.firstOrNull() ?: return@launch
@@ -1893,15 +1894,12 @@ class ConversationViewModel(
             viewModelScope.launch {
                 repository.unreadMarkChanges(chatId).collect { change ->
                     _state.update { state ->
-                        state.copy(
-                            messages = state.messages.map { message ->
-                                when {
-                                    message.id != change.messageId -> message
-                                    change.kind == UnreadMarkKind.PollVote -> message.copy(hasUnreadPollVotes = change.hasUnread)
-                                    else -> message.copy(hasUnreadReactions = change.hasUnread, newReactions = change.reactions)
-                                }
-                            },
-                        )
+                        state.withChanged(change.messageId) { message ->
+                            when (change.kind) {
+                                UnreadMarkKind.PollVote -> message.copy(hasUnreadPollVotes = change.hasUnread)
+                                else -> message.copy(hasUnreadReactions = change.hasUnread, newReactions = change.reactions)
+                            }
+                        }
                     }
                 }
             }
@@ -1910,15 +1908,7 @@ class ConversationViewModel(
         viewModelScope.launch {
             repository.interactionUpdates(chatId).collect { update ->
                 _state.update { state ->
-                    state.copy(
-                        messages = state.messages.map { message ->
-                            if (message.id == update.messageId) {
-                                message.copy(reactions = update.reactions, postStats = update.postStats)
-                            } else {
-                                message
-                            }
-                        },
-                    )
+                    state.withChanged(update.messageId) { it.copy(reactions = update.reactions, postStats = update.postStats) }
                 }
             }
         }

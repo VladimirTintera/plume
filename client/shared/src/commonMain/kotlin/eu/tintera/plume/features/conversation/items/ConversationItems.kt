@@ -45,7 +45,7 @@ import eu.tintera.plume.features.conversation.rowPlacements
 internal fun conversationItems(state: ConversationState, expired: Set<Long> = emptySet()): List<ConversationItem> {
     // Překlad chatu v telefonu jen v blocích: `state.messages` (kopírování, úprava) zůstávají v originále.
     val messages = state.messages.withExpiredNotices(expired).withTranslations(state.chatTranslation)
-    return buildItems(if (messages === state.messages) state else state.copy(messages = messages))
+    return buildItems(if (messages === state.messages) state else state.withMessages(messages))
 }
 
 /**

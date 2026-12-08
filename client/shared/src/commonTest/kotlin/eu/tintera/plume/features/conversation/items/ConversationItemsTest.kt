@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.core.telegram.MessageTimeline
 import eu.tintera.plume.features.conversation.ConversationState
 import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.features.conversation.Typing
@@ -86,7 +87,7 @@ class ConversationItemsTest {
     )
 
     private fun items(vararg messages: ChatMessage, state: ConversationState = ConversationState()) =
-        conversationItems(state.copy(messages = messages.toList()))
+        conversationItems(state.withMessages(messages.toList()))
 
     private fun List<ConversationItem>.frames(): List<MessageFrameData> =
         filterIsInstance<MessageItem>().map { it.frame }
@@ -224,7 +225,7 @@ class ConversationItemsTest {
         // Nejnovější zpráva v okně není — indikátor by stál uprostřed minulosti.
         val result = items(
             message(1),
-            state = ConversationState(reachedEnd = false, typing = Typing(ChatActivity.Typing, sender = null)),
+            state = ConversationState(timeline = MessageTimeline(reachedEnd = false), typing = Typing(ChatActivity.Typing, sender = null)),
         )
         assertEquals(listOf("m1", "day"), result.kinds())
     }
@@ -309,7 +310,7 @@ class ConversationItemsTest {
         // do té doby nesmí v seznamu stát bublina, která pak skočí na oznámení.
         val secret = photo.copy(selfDestructType = SelfDestructType.Immediately)
         val result = conversationItems(
-            ConversationState(messages = listOf(message(3, media = secret, text = "popisek"), message(2, media = photo), message(1))),
+            ConversationState(timeline = MessageTimeline(messages = listOf(message(3, media = secret, text = "popisek"), message(2, media = photo), message(1)))),
             expired = setOf(3L, 2L),
         )
         assertEquals(listOf("s3", "m2", "m1", "day"), result.kinds())
@@ -322,7 +323,7 @@ class ConversationItemsTest {
     @Test
     fun nabidkaOznameniPatriJenJemu() {
         val state = ConversationState(
-            messages = listOf(message(2, isService = true), message(1, isService = true)),
+            timeline = MessageTimeline(messages = listOf(message(2, isService = true), message(1, isService = true))),
             noticeMenu = NoticeMenu(messageId = 2L, canDeleteForSelf = true, canDeleteForAll = false),
         )
         val (newer, older) = conversationItems(state).filterIsInstance<ServiceMessageItem>()
@@ -464,7 +465,7 @@ class ConversationItemsTest {
 
     @Test
     fun odeslanaZpravaDrziDocasnyKlic() {
-        val result = items(message(50, isOutgoing = true), state = ConversationState(itemKeys = mapOf(50L to 7L)))
+        val result = items(message(50, isOutgoing = true), state = ConversationState(timeline = MessageTimeline(itemKeys = mapOf(50L to 7L))))
         assertEquals(7L, result[0].key)
     }
 

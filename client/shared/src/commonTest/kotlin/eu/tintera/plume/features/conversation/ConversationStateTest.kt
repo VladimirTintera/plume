@@ -44,6 +44,9 @@ class ConversationStateTest {
 
     private fun ConversationState.keys() = messages.map { keyOf(it) }
 
+    /** Okno, které už sahá k přítomnosti (jako po dostránkování). */
+    private fun ConversationState.atPresent() = withTimeline(timeline.copy(reachedEnd = true))
+
     @Test
     fun obvyklePoradiNejdrivZpravaPotomPotvrzeni() {
         val state = ConversationState()
@@ -179,8 +182,7 @@ class ConversationStateTest {
      */
     @Test
     fun smazanouZpravuNevratiPozdniUpdateAniStranka() {
-        val live = ConversationState().copy(reachedEnd = true).withWindow(listOf(at(10), at(11)))
-            .copy(reachedEnd = true)
+        val live = ConversationState().withWindow(listOf(at(10), at(11))).atPresent()
         val deleted = live.withDeleted(listOf(11L))
 
         assertEquals(listOf(10L), deleted.withMessage(at(11)).messages.map { it.id })
@@ -192,7 +194,7 @@ class ConversationStateTest {
     /** Úprava (čte zprávu znovu) se zpracovala dřív než nová zpráva, ke které patří. */
     @Test
     fun pozdniNovaZpravaNeprepiseUpravu() {
-        val live = ConversationState().withWindow(listOf(at(10))).copy(reachedEnd = true)
+        val live = ConversationState().withWindow(listOf(at(10))).atPresent()
         val edited = at(11).copy(text = "upraveno", isEdited = true)
         val afterEdit = live.withEdited(edited)
 

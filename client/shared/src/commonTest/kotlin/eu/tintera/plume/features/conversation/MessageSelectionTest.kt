@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.MessageTimeline
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.MessageActions
 import eu.tintera.plume.core.telegram.SendState
@@ -55,7 +56,7 @@ class MessageSelectionTest {
 
     /** Seznam jde od nejnovější, jako v konverzaci. */
     private fun state(vararg messages: ChatMessage, selection: MessageSelection?) =
-        ConversationState(messages = messages.sortedByDescending { it.id }, selection = selection)
+        ConversationState(timeline = MessageTimeline(messages = messages.sortedByDescending { it.id }), selection = selection)
 
     @Test
     fun dokudPravaNedoraziSeNicNenabizi() {

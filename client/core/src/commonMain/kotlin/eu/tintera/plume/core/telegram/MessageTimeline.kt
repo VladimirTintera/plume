@@ -134,6 +134,13 @@ data class MessageTimeline(
         copy(messages = merged(page, base = emptyList()), reachedStart = page.isEmpty(), reachedEnd = true, window = window + 1)
 
     /**
+     * Prázdný seznam od přítomnosti v novém okně: návrat z okna v historii k nejnovějším zprávám
+     * (tlačítko „dolů" na telefonu), než dorazí první stránka. Dostránkovat se k přítomnosti
+     * by znamenalo načíst všechno mezi.
+     */
+    fun cleared(): MessageTimeline = copy(messages = emptyList(), reachedStart = false, reachedEnd = true, window = window + 1)
+
+    /**
      * Stránka novějších zpráv na dotaz [request] ([newerPage]). Stránka bez novějších zpráv
      * znamená, že okno došlo k přítomnosti.
      *

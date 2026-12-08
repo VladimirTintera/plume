@@ -350,35 +350,42 @@ data class ConversationState(
     val sponsored: List<SponsoredMessage> = emptyList(),
     /** Text právě letící ze vstupního pole do bubliny; `null` když se nic neodesílá. */
     val flight: MessageFlight? = null,
-    /** Od nejnovější po nejstarší. */
-    val messages: List<ChatMessage> = emptyList(),
     /**
-     * Klíč položky v seznamu pro zprávy, kterým TDLib po odeslání změnil id: nové id → dočasné.
-     *
-     * Bez toho by potvrzení doručení znamenalo pro `LazyColumn` odebrání jedné položky a přidání
-     * jiné — bublina by problikla. Ostatní zprávy tu nejsou a klíčem je jim rovnou id.
+     * Načtené zprávy a pravidla zápisu do nich — [MessageTimeline] z `core`, tatáž pro telefon,
+     * televizi i hodinky. Zapisuje se jen přes její `with…` (tady [withMessage], [withEdited]…),
+     * jinak by se obešla pravidla proti pozdním updatům a smazaným zprávám.
      */
-    val itemKeys: Map<Long, Long> = emptyMap(),
-    /** Smazané zprávy; pozdě zpracovaný update ani stránka historie je nevrátí ([MessageTimeline]). */
-    val deletedIds: Set<Long> = emptySet(),
-    /** Úpravy zpráv, které v seznamu ještě nejsou ([MessageTimeline.earlyEdits]). */
-    val earlyEdits: Map<Long, ChatMessage> = emptyMap(),
+    val timeline: MessageTimeline = MessageTimeline(),
     val loading: Boolean = false,
-    val reachedStart: Boolean = false,
+    val error: UiText? = null,
+) {
+    /** Od nejnovější po nejstarší ([MessageTimeline.messages]). */
+    val messages: List<ChatMessage> get() = timeline.messages
+
+    /**
+     * Klíč položky v seznamu pro zprávy, kterým TDLib po odeslání změnil id: nové id → dočasné
+     * ([MessageTimeline.itemKeys]). Bez toho by potvrzení doručení znamenalo pro `LazyColumn`
+     * odebrání jedné položky a přidání jiné — bublina by problikla.
+     */
+    val itemKeys: Map<Long, Long> get() = timeline.itemKeys
+
+    /** Načteno až k nejstarší zprávě chatu ([MessageTimeline.reachedStart]). */
+    val reachedStart: Boolean get() = timeline.reachedStart
+
     /**
      * Načtené okno sahá až k NEJNOVĚJŠÍ zprávě chatu. Po skoku na starou zprávu (hledání,
      * citace) je v [messages] jen okno kolem ní a nejnovější zprávy chybí — dokud se k nim
      * nedostránkuje, nové zprávy se do seznamu nepřidávají, jinak by v něm vznikla díra.
      */
-    val reachedEnd: Boolean = true,
+    val reachedEnd: Boolean get() = timeline.reachedEnd
+
     /**
      * Pořadové číslo načteného okna. Zvedá se, kdykoli se [messages] VYMĚNÍ celé (skok do
      * historie, návrat k přítomnosti), ne při stránkování. Obrazovka podle něj zakládá nový stav
      * seznamu — viz `listState` v `ConversationScreen`.
      */
-    val window: Int = 0,
-    val error: UiText? = null,
-) {
+    val window: Int get() = timeline.window
+
     /** Konverzace zúžená na část chatu (vlákno komentářů, téma): hlavička patří jí, ne chatu. */
     val narrowed: Boolean get() =
         threadRootId != null || forumTopicId != null || savedTopicId != null || directTopicId != null
@@ -483,25 +490,18 @@ data class ConversationState(
     /** Stabilní klíč položky zprávy; přežije změnu id po odeslání. */
     fun keyOf(message: ChatMessage): Long = itemKeys[message.id] ?: message.id
 
-    /**
-     * Seznam zpráv jako [MessageTimeline] z `core` — pravidla zápisu, společná pro všechny
-     * klienty, jsou tam a ne tady. Dočasný most: stav zatím nese pole seznamu jednotlivě
-     * (čte je přes sto míst) a do časové osy se skládá při každém zápisu; až ji ponese přímo,
-     * most zmizí (`docs/roadmap.md`, „Jedna časová osa zpráv").
-     */
-    val timeline: MessageTimeline
-        get() = MessageTimeline(messages, itemKeys, deletedIds, earlyEdits, reachedStart, reachedEnd, window)
-
     /** Stav s jinou časovou osou ([timeline]). */
-    fun withTimeline(timeline: MessageTimeline): ConversationState = copy(
-        messages = timeline.messages,
-        itemKeys = timeline.itemKeys,
-        deletedIds = timeline.deletedIds,
-        earlyEdits = timeline.earlyEdits,
-        reachedStart = timeline.reachedStart,
-        reachedEnd = timeline.reachedEnd,
-        window = timeline.window,
-    )
+    fun withTimeline(timeline: MessageTimeline): ConversationState = copy(timeline = timeline)
+
+    /**
+     * Stav se seznamem [messages] MIMO pravidla časové osy: jen pro zobrazení (překlad chatu
+     * v blocích) a testy. Zprávy z TDLib jdou přes [withMessage], [withEdited] a spol.
+     */
+    fun withMessages(messages: List<ChatMessage>): ConversationState = copy(timeline = timeline.copy(messages = messages))
+
+    /** Změní načtenou zprávu [messageId] (reakce, počty, přehráno), viz [MessageTimeline.withChanged]. */
+    fun withChanged(messageId: Long, transform: (ChatMessage) -> ChatMessage): ConversationState =
+        withTimeline(timeline.withChanged(messageId, transform))
 
     /**
      * Zpráva, která dorazila updatem nebo se vrátila z odeslání ([MessageTimeline.withNew]).
@@ -550,9 +550,9 @@ data class BotButtonRef(val messageId: Long, val row: Int, val column: Int)
  * a po jeho vrácení. Týká se všech karet téhož člověka v konverzaci, ne jen té ťuknuté.
  */
 internal fun ConversationState.withContactAddable(userId: Long, addable: Boolean): ConversationState =
-    copy(
-        messages = messages.map { message ->
-            val contact = message.media as? MessageMedia.Contact
-            if (contact?.userId == userId) message.copy(media = contact.copy(canAddToContacts = addable)) else message
-        },
-    )
+    messages.filter { (it.media as? MessageMedia.Contact)?.userId == userId }.fold(this) { state, card ->
+        state.withChanged(card.id) { message ->
+            val contact = message.media as MessageMedia.Contact
+            message.copy(media = contact.copy(canAddToContacts = addable))
+        }
+    }
