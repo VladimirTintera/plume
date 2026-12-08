@@ -35,6 +35,8 @@ import eu.tintera.plume.core.audio.AudioEngine
 import eu.tintera.plume.core.calls.CallMedia
 import eu.tintera.plume.core.calls.DesktopCallMedia
 import eu.tintera.plume.core.calls.DesktopCallRinger
+import eu.tintera.plume.core.calls.MacCallNative
+import eu.tintera.plume.core.platform.MacNative
 import eu.tintera.plume.core.telegram.CallRepository
 import org.koin.core.qualifier.named
 import eu.tintera.plume.core.audio.AudioRecorder
@@ -92,6 +94,9 @@ import org.koin.core.module.Module
  * kód vede tak, aby „neumí" uměl ohlásit (viz docs/roadmap.md, sekce Desktop).
  */
 actual fun Module.platformModule() {
+    // Nativní most pro macOS nahrává `MacNative` (i notifikace a titulek); kamera a zvuk hovoru
+    // z :client:calls se ptají přes háček.
+    MacCallNative.isLoaded = { MacNative.loaded }
     // Model v zařízení: Gemma a Qwen přes LiteRT-LM jako na Androidu; Gemini Nano (AICore) tu
     // není, směrovač na jeho místo dostane prázdný model a „Automaticky" ho přeskočí.
     single<OnDeviceAi> { RoutingOnDeviceAi(geminiNano = NoopOnDeviceAi, liteRt = get<LiteRtOnDeviceAi>()) }
@@ -121,7 +126,7 @@ actual fun Module.platformModule() {
     // Hovory jen se zvukem přes ntgcalls; bez přibalené knihovny (Intel Mac, build bez sítě)
     // se CallMedia neregistruje a hovory se nenabídnou (`CallRepository.supported`).
     if (DesktopCallMedia.available()) {
-        single { DesktopCallMedia() }
+        single { DesktopCallMedia(desktopDataDirectory) }
         single<CallMedia> { get<DesktopCallMedia>() }
         // Deník hovorů pro diagnostiku (Nastavení → Pomoc); přenos tu čísla zatím nehlásí, jen události.
         single { CallJournal(File(desktopDataDirectory, CALL_JOURNAL_DIRECTORY).path, scope = get(named(APP_SCOPE))) }

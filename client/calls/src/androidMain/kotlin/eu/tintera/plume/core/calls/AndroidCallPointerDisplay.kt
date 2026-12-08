@@ -32,7 +32,7 @@ import co.touchlab.kermit.Logger
  *   `ALWAYS`), ať poloha v poměru odpovídá snímané obrazovce.
  * - Značka po zvednutí prstu protistrany vybledne; okno zmizí s koncem sdílení ([hide]).
  */
-internal class AndroidCallPointerDisplay(context: Context) : CallPointerDisplay {
+class AndroidCallPointerDisplay(context: Context) : CallPointerDisplay {
 
     private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())

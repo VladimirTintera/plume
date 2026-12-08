@@ -23,7 +23,7 @@ import org.webrtc.ScreenCapturerAndroid
  *   běžet DŘÍV, než knihovna (`ScreenCapturerAndroid`) zavolá `getMediaProjection`, jinak
  *   `SecurityException` — `NtgCallMedia` na to proto čeká.
  */
-internal object ScreenCapture {
+object ScreenCapture {
 
     @Volatile
     var permission: Intent? = null

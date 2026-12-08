@@ -14,7 +14,7 @@ import kotlin.math.sin
  *
  * Obojí je jedna perioda smyčky — přehrávač ji opakuje, dokud hovor zvoní.
  */
-internal object CallTones {
+object CallTones {
 
     const val SAMPLE_RATE = 44_100
 
