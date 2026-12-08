@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.quoteJumpTarget
 import eu.tintera.plume.ui.components.visibleIndices
 import eu.tintera.plume.core.telegram.title
 import eu.tintera.plume.ui.model.conversationPlacements
@@ -243,8 +244,9 @@ private fun MessageList(
                 is Entry.Day -> DayDivider(entry.timestamp)
                 is Entry.Message -> {
                     val id = entry.album.first().id
-                    val quotedId = entry.primary.replyToMessageId
-                    // OK na zprávě bez média, která na něco odpovídá, skočí na citovanou zprávu.
+                    val quote = state.quoteOf(entry.primary)
+                    // OK na zprávě bez média, která na něco odpovídá, skočí na citovanou zprávu
+                    // (ne na smazanou ani do jiného chatu — ta id v téhle konverzaci nemá).
                     val pick = if (entry.album.size > 1) remember(id) { AlbumPick() } else null
                     // OK: médium, jinak odkaz na Telegram v textu (chat, příspěvek), jinak skok na
                     // citovanou zprávu. Odkaz má přednost před citací — v odpovědi s odkazem je
@@ -254,7 +256,7 @@ private fun MessageList(
                     val open = mediaOpenAction(chatId, entry.album, messages, actions, pick = pick)
                         ?: article?.let { preview -> { actions.openArticle(preview.url) } }
                         ?: link?.let { url -> { actions.openLink(url, id) } }
-                        ?: quotedId?.let { quoted -> { scope.launch { state.jumpTo(quoted) } } }
+                        ?: quoteJumpTarget(entry.primary, quote)?.let { quoted -> { scope.launch { state.jumpTo(quoted) } } }
                     MessageRow(
                         album = entry.album,
                         chatTitle = chatTitle,
@@ -265,7 +267,7 @@ private fun MessageList(
                             }
                         },
                         onLongPress = { interactions.actionsFor = entry.primary }.takeIf { !entry.primary.isService },
-                        quote = quotedId?.let(state::quote),
+                        quote = quote,
                         albumPick = pick,
                         transcript = interactions.transcripts.of(entry.album.first()),
                         // Metadata pod bublinou (`messageMeta` z :client:ui-model, jako hodinky):

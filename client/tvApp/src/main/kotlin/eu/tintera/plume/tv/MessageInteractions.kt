@@ -611,15 +611,12 @@ fun QuoteContent(message: ChatMessage, chatTitle: String, snippet: String? = nul
             Spacer(Modifier.width(6.dp))
             Text(sender, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            // Jeden řádek jako na telefonu a hodinkách: úryvek, jinak popis přílohy, spoiler zamaskovaný.
-            message.quoteLine(snippet).resolve(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = color.copy(alpha = 0.8f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // Jeden řádek jako na telefonu a hodinkách: úryvek, jinak popis přílohy, spoiler
+        // zamaskovaný; smazaná citovaná zpráva řádek nemá (vše řekne jméno).
+        message.quoteLine(snippet)?.let { line ->
+            Spacer(Modifier.height(2.dp))
+            Text(line.resolve(), style = MaterialTheme.typography.bodyMedium, color = color.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

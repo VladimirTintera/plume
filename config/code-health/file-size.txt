@@ -38,5 +38,5 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppScree
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppViewModel.kt 778
 client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/calls/DesktopCallMedia.kt 623
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ChannelFeed.kt 751
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageInteractions.kt 686
+client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageInteractions.kt 683
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt 786

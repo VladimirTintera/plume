@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.isDeletedQuote
 import eu.tintera.plume.core.telegram.MessageTimeline
 import eu.tintera.plume.features.conversation.ConversationState
 import eu.tintera.plume.ui.model.Delivery

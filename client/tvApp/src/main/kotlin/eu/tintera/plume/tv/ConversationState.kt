@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import eu.tintera.plume.ui.model.reactionTargetId
+import eu.tintera.plume.ui.model.replyQuote
 import eu.tintera.plume.ui.model.albumMemberIds
 import eu.tintera.plume.ui.components.LoadNearEdges
 import androidx.compose.runtime.Composable
@@ -141,8 +142,13 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     /** Dočte [PAGE] starších zpráv od nejstarší načtené; prázdná stránka = začátek chatu. */
     suspend fun loadOlder() = live.loadOlder()
 
-    /** Citovaná zpráva [id]: z načtené historie, nebo dočtená. */
-    fun quote(id: Long): ChatMessage? = live.quote(id)
+    /**
+     * Citace nad odpovědí [message] (`replyQuote` z ui-model, jako telefon a hodinky): z historie
+     * nebo dočtená, smazaná zástupně, z jiného chatu a příběhu z `externalReply`; kořen vlákna
+     * [threadRootId] ne.
+     */
+    fun quoteOf(message: ChatMessage, threadRootId: Long? = null): ChatMessage? =
+        replyQuote(message, threadRootId, live.messages, live.quoted)
 
     /** Pošle text jako odpověď na [replyTo] (`null` = bez citace; ve vláknu komentářů odpoví kořeni). */
     suspend fun send(text: String, replyTo: Long?): Result<Unit> =

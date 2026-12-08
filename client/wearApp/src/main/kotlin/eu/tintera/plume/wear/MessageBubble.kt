@@ -417,13 +417,16 @@ private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String, sn
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(
-            quote.quoteLine(snippet).resolve(),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onTertiaryContainer.copy(alpha = 0.8f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // Smazaná citovaná zpráva řádek nemá (`quoteLine` je `null`), vše řekne jméno.
+        quote.quoteLine(snippet)?.let { line ->
+            Text(
+                line.resolve(),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onTertiaryContainer.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
