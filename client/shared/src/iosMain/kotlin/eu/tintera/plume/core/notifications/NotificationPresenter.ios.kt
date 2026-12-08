@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.notifications
 
+import eu.tintera.plume.core.accounts.AccountSlot
+import eu.tintera.plume.ui.model.UnreadTotals
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.snooze.SNOOZE_REMINDER_PREFIX
 import eu.tintera.plume.core.telegram.ChatFolder
@@ -33,7 +35,7 @@ import platform.UserNotifications.UNUserNotificationCenter
  *   v aplikaci by zůstal starý. Počítá se jako počet nepřečtených zpráv v neztlumených chatech
  *   hlavního seznamu — to je i výchozí počítání Telegramu.
  */
-actual class NotificationPresenter(private val chats: ChatRepository) {
+actual class NotificationPresenter(private val chats: ChatRepository, private val slot: AccountSlot) {
 
     private val logger = Logger.withTag("Notifications")
 
@@ -57,7 +59,10 @@ actual class NotificationPresenter(private val chats: ChatRepository) {
                 .filterNotNull()
                 .distinctUntilChanged()
                 .collect { count ->
-                    UNUserNotificationCenter.currentNotificationCenter().setBadgeCount(count.toLong()) { error ->
+                    // Součet všech účtů (`UnreadTotals`): presenter je jeden na účet a dřív platil
+                    // odznak toho, kdo zapsal poslední.
+                    val total = badgeTotals.set(slot.id, count)
+                    UNUserNotificationCenter.currentNotificationCenter().setBadgeCount(total.toLong()) { error ->
                         if (error != null) logger.w { "Odznak se nepodařilo nastavit: ${error.localizedDescription}" }
                     }
                 }
@@ -84,3 +89,6 @@ actual class NotificationPresenter(private val chats: ChatRepository) {
         const val SETTLE_MS = 1_000L
     }
 }
+
+/** Odznak ikony je jeden přes všechny účty. */
+private val badgeTotals = UnreadTotals()

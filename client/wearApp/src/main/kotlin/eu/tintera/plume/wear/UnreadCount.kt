@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.totalUnread
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.content.edit
@@ -65,10 +66,10 @@ sealed interface UnreadState {
 /**
  * Zapisuje počet nepřečtených a žádá systém o obnovu dlaždice a komplikace.
  *
- * - **Počítá TDLib** (`ChatRepository.mainUnread`), ne součet nad seznamem chatů: ten se dotahuje
- *   po stránkách a nepřečtený chat hluboko v něm by chyběl.
- * - **Ztlumené chaty se nepočítají** — hodinky nemají připomínat, co uživatel umlčel. Stejně
- *   jako záhlaví widgetu na telefonu.
+ * - **Celkový počet je společné pravidlo** (`totalUnread` z `ui-model`): nepřečtené ZPRÁVY
+ *   v neztlumených chatech hlavního seznamu podle TDLib, stejně jako ikona aplikace na iOS, odznak
+ *   na desktopu a záhlaví widgetu na telefonu. Dřív hodinky počítaly chaty, a tentýž účet tak
+ *   měl na hodinkách jiné číslo než na telefonu.
  * - **Zapisuje se jen v jasných stavech** (přihlášeno a seznam načtený, nebo odhlášeno), jako
  *   widget telefonu: při startu, než se TDLib rozběhne, zůstává poslední známý počet, jinak by
  *   dlaždice při každém studeném startu problikla nulou.
@@ -80,9 +81,10 @@ class UnreadCountPublisher(private val context: Context, private val scope: Coro
     @OptIn(FlowPreview::class)
     fun start(session: TelegramSession, chats: ChatRepository) {
         scope.launch {
-            combine(session.authStage, chats.chats(), chats.mainUnread) { stage, list, unread ->
+            combine(session.authStage, chats.chats(), chats.unreadMessages) { stage, list, unread ->
+                val total = totalUnread(listOf(unread))
                 when {
-                    stage == AuthStage.Ready && list is ChatListState.Ready -> UnreadState.Chats(unread.unmutedChats)
+                    stage == AuthStage.Ready && list is ChatListState.Ready && total != null -> UnreadState.Chats(total)
                     stage.isLoggedOut() -> UnreadState.LoggedOut
                     else -> null
                 }

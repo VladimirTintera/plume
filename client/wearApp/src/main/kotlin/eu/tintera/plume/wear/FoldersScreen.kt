@@ -1,5 +1,7 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.telegram.ArchiveUnread
+import eu.tintera.plume.ui.model.folderUnreadBadge
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -60,7 +62,8 @@ fun FoldersScreen(onOpen: (ChatFolder) -> Unit) {
                 FolderButton(
                     title = folder.title,
                     icon = Res.drawable.folder_24dp,
-                    unread = unread[folder.id]?.chats ?: 0,
+                    // Společné pravidlo odznaku (`folderUnreadBadge`): u složky jen neztlumené chaty.
+                    unread = folderUnreadBadge(unread[folder.id] ?: ArchiveUnread(), ChatFolder.Custom(folder.id)).count,
                     onClick = { onOpen(ChatFolder.Custom(folder.id)) },
                     modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                     transformation = SurfaceTransformation(spec),
@@ -70,7 +73,7 @@ fun FoldersScreen(onOpen: (ChatFolder) -> Unit) {
                 FolderButton(
                     title = stringResource(Res.string.chats_archive),
                     icon = Res.drawable.archive_24dp,
-                    unread = archiveUnread.chats,
+                    unread = folderUnreadBadge(archiveUnread, ChatFolder.Archive).count,
                     onClick = { onOpen(ChatFolder.Archive) },
                     modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                     transformation = SurfaceTransformation(spec),

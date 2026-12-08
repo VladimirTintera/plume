@@ -469,6 +469,24 @@ z `checkChatFolderInviteLink`), v editoru vlastní složky je sekce Sdílení s 
   test zadosti"). Plume ho tam nepřesouvá; příčina (server, nebo nastavení archivu účtu)
   ověřená není.
 
+### Počty nepřečtených (společná pravidla)
+
+Co se kde počítá, rozhoduje `ui-model/UnreadRules.kt` (testy `UnreadRulesTest`) a platformy jen
+kreslí: telefon, desktop, iOS, televize, hodinky i widget.
+
+- **Odznak složky = neztlumené nepřečtené chaty, archiv = všechny a šedý, když jsou všechny
+  ztlumené** (`folderUnreadBadge`). Televize a hodinky do odznaku složky počítaly i ztlumené
+  chaty, takže tatáž složka měla na telefonu jiné číslo.
+- **Celkový počet = nepřečtené ZPRÁVY v neztlumených chatech hlavního seznamu** podle TDLib
+  (`ChatRepository.unreadMessages`, `totalUnread`), sečtené přes účty. Dřív se počítal čtyřikrát
+  jinak: hodinky chaty místo zpráv, widget součtem jen nad asi dvanácti zobrazenými chaty
+  (nepřečtené hlouběji v seznamu chyběly), ikona na iOS brala číslo účtu, který se ozval
+  poslední, a desktop součet zpráv.
+- **Neznámý počet kteréhokoli účtu = neznámý celek** (`totalUnread` vrací `null`), ne součet
+  bez něj: při startu by jinak odznak skočil z menšího čísla na větší.
+- **Součet přes účty drží `UnreadTotals`** (účet → počet), sdílí ho odznak desktopu i ikona na
+  iOS. Každý účet má vlastní `ChatRepository` a hlásí se zvlášť.
+
 ### Ověření a štítek podvodu
 
 Za jménem chatu je fajfka ověřeného účtu, nebo štítek „PODVOD" / „FALEŠNÝ" (`VerificationBadge`
@@ -1666,7 +1684,7 @@ rozhodnutí je v `docs/navrh-vice-uctu.md`
 
 Widget s chaty (`ChatsWidget`, Glance, `core/widget` v `androidMain`): připnuté a nepřečtené
 chaty napřed, pak zbytek seznamu do dvanácti (`widgetChats`, testy `WidgetChatsTest`), počet
-nepřečtených bez ztlumených v záhlaví. Ťuknutí na řádek otevře chat, záhlaví aplikaci. Přidat jde
+nepřečtených zpráv bez ztlumených v záhlaví (`totalUnread`, viz „Počty nepřečtených“). Ťuknutí na řádek otevře chat, záhlaví aplikaci. Přidat jde
 z Nastavení → Vzhled → „Přidat widget na plochu" (`requestPinAppWidget`, dialog launcheru) i z
 nabídky widgetů launcheru.
 

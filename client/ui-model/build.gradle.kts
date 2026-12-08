@@ -38,6 +38,8 @@ kotlin {
         commonMain.dependencies {
             // Doménové typy (ChatKind…). `api`: jsou v API pravidel.
             api(projects.client.core)
+            // Atomický součet po účtech (`UnreadTotals`); bez Compose.
+            implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

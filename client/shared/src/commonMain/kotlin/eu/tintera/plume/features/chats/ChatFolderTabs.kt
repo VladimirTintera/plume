@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.telegram.ChatFolder
+import eu.tintera.plume.ui.model.folderUnreadBadge
 import eu.tintera.plume.core.telegram.ArchiveUnread
 import eu.tintera.plume.core.telegram.ChatFolderMembership
 import eu.tintera.plume.core.telegram.ChatFolders
@@ -45,7 +47,8 @@ internal fun folderTabs(folders: ChatFolders, unread: Map<Int, ArchiveUnread>, s
             id = folder.id,
             title = folder.title,
             titleEntities = folder.titleEntities,
-            unread = unread[folder.id]?.unmutedChats ?: 0,
+            // Společné pravidlo odznaku (`folderUnreadBadge`, i televize a hodinky).
+            unread = folderUnreadBadge(unread[folder.id] ?: ArchiveUnread(), ChatFolder.Custom(folder.id)).count,
             selected = folder.id == selected,
             iconName = folder.iconName,
             shareable = folder.isShareable,

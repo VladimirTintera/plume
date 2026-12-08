@@ -697,7 +697,7 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 
 ## Dlaždice a komplikace
 
-- **Dlaždice** (`UnreadTileService`): název aplikace, uprostřed velký počet nepřečtených chatů
+- **Dlaždice** (`UnreadTileService`): název aplikace, uprostřed velký počet nepřečtených zpráv
   s popiskem z plurálu, dole `textEdgeButton` „Otevřít". Není to Compose: systém ji kreslí sám
   z popisu rozvržení (ProtoLayout, `protolayout-material3`), `TileService` vrací
   `ListenableFuture`, korutinu do ní převede `SuspendToFutureAdapter` (concurrent-futures).
@@ -709,9 +709,12 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   Zapisuje ho `UnreadCountPublisher` (od startu procesu) a pak požádá o obnovu
   (`TileService.getUpdater`, `ComplicationDataSourceUpdateRequester`) — **pravidelná obnova
   žádná** (`UPDATE_PERIOD_SECONDS` 0, bez `freshnessInterval`).
-- **Počítá TDLib** (`mainUnread.unmutedChats`): nepřečtené chaty hlavního seznamu bez
-  ztlumených, jako záhlaví widgetu na telefonu. Součet nad seznamem chatů by vynechal chaty,
-  ke kterým se stránkování ještě nedostalo.
+- **Počítá TDLib a pravidlo je společné** (`totalUnread` z `ui-model` nad
+  `ChatRepository.unreadMessages`): nepřečtené ZPRÁVY hlavního seznamu bez ztlumených chatů,
+  stejně jako widget, ikona na iOS a desktop. Do prosince 2026 hodinky počítaly chaty
+  (`mainUnread.unmutedChats`) a ukazovaly jiné číslo než telefon. Součet nad seznamem chatů by
+  vynechal chaty, ke kterým se stránkování ještě nedostalo. Viz „Počty nepřečtených"
+  v `seznam-chatu.md`.
 - **Zapisuje se jen v jasných stavech** (přihlášeno a seznam načtený, nebo odhlášeno) a po vteřině
   klidu: při studeném startu by jinak dlaždice problikla nulou, než TDLib počet ohlásí.
 - **Otevřená konverzace zprávy rovnou čte** (viz Konverzace), takže zpráva do chatu, který zůstal
