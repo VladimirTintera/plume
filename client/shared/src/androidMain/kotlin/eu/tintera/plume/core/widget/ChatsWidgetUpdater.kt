@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.widget
 
+import eu.tintera.plume.core.telegram.isSignedOut
 import eu.tintera.plume.ui.model.totalUnread
 import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.core.accounts.AccountSlot
@@ -112,7 +113,8 @@ class ChatsWidgetUpdater(
         val chats = account.get<ChatRepository>()
         return combine(account.session.authStage, chats.chats(ChatFolder.Main), chats.savedMessagesChatId, chats.unreadMessages) { stage, state, saved, unread ->
             when {
-                stage is AuthStage.WaitPhoneNumber || stage is AuthStage.LoggingOut -> Part.LoggedOut
+                // `isSignedOut` (core), jako hodinky: i přihlašování QR kódem je odhlášený účet.
+                stage.isSignedOut -> Part.LoggedOut
                 stage is AuthStage.Ready && state is ChatListState.Ready ->
                     Part.Chats(WidgetAccountChats(account.slot, state.chats, saved), account, unread)
                 else -> null

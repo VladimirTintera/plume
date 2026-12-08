@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.lock
 
+import eu.tintera.plume.core.telegram.isSignedOut
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.secrets.AppLockStore
 import eu.tintera.plume.core.telegram.AuthStage
@@ -181,7 +182,8 @@ class AppLock(
             mutex.withLock { load() }
             launch {
                 authStage.collect {
-                    if (it is AuthStage.LoggingOut || it is AuthStage.WaitPhoneNumber) reset()
+                    // Odhlášený účet (`isSignedOut` z core, jako widget a hodinky): zámek se zruší.
+                    if (it.isSignedOut) reset()
                 }
             }
             withContext(foregroundContext) {

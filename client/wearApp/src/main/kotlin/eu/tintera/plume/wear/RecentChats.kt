@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.telegram.isSignedOut
 import eu.tintera.plume.ui.model.chatPreviewLine
 import android.content.Context
 import eu.tintera.plume.ui.components.decodeSampledBitmap
@@ -139,7 +140,7 @@ class RecentChatsPublisher(
             combine(session.authStage, chats.chats(), chats.savedMessagesChatId) { stage, list, savedId ->
                 when {
                     stage == AuthStage.Ready && list is ChatListState.Ready -> Input.Top(list.chats.take(MAX_CHATS), savedId)
-                    stage.isLoggedOut() -> Input.LoggedOut
+                    stage.isSignedOut -> Input.LoggedOut
                     else -> null
                 }
             }

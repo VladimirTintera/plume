@@ -15,7 +15,8 @@ kdo drží odemčený telefon — ne před rootnutým zařízením, které umí 
   z pozadí nechodí notifikace vůbec.
 - **Notifikace se zámkem nemění.** Co ukazují, řídí volba náhledu v Nastavení → Notifikace;
   druhé tlačítko na totéž by se s ní jen přetahovalo.
-- **Odhlášení zámek zahodí** (`AuthStage.LoggingOut` i `WaitPhoneNumber`). Zámek patří účtu:
+- **Odhlášení zámek zahodí** (`AuthStage.isSignedOut` z `core`: odhlašování i každý krok
+  přihlášení, včetně QR kódu — tatáž definice jako widget a hodinky). Zámek patří účtu:
   nový účet na tomtéž telefonu by jinak zdědil cizí PIN. Zároveň je to cesta ven pro toho, kdo
   PIN zapomněl — odhlásit se, přihlásit znovu.
 

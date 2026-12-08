@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.auth
 
+import eu.tintera.plume.core.telegram.loginError
 import org.jetbrains.compose.resources.StringResource
 import co.touchlab.kermit.Logger
 import androidx.lifecycle.ViewModel
@@ -252,7 +253,8 @@ class AuthViewModel(
                 .onSuccess { input = "" }
                 .onFailure { failure ->
                     logger.w(failure) { "Přihlašovací krok selhal." }
-                    _error.value = failure.userMessage(if (enteringEmail) Res.string.auth_error_email else Res.string.auth_error_generic)
+                    // `loginError` (core) jako televize a hodinky; e-mail má vlastní zálohu.
+                    _error.value = if (enteringEmail) failure.userMessage(Res.string.auth_error_email) else failure.loginError()
                 }
         }
     }
