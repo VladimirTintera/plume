@@ -17,7 +17,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatsViewMod
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationBottomBar.kt 837
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationComposer.kt 805
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationDialogs.kt 798
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationListEffects.kt 602
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationScreen.kt 794
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationViewModel.kt 2414
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/DraftRewrite.kt 996
@@ -38,6 +37,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesVie
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppScreen.kt 632
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppViewModel.kt 778
 client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/calls/DesktopCallMedia.kt 623
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ChannelFeed.kt 756
+client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ChannelFeed.kt 751
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageInteractions.kt 686
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt 786

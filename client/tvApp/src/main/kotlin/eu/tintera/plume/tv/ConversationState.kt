@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.components.LoadNearEdges
 import androidx.compose.runtime.Composable
 import eu.tintera.plume.ui.model.toggled
 import androidx.compose.runtime.DisposableEffect
@@ -243,6 +244,23 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     /** Emoji, která jdou u zprávy [messageId] dát. */
     suspend fun reactionChoices(messageId: Long): List<String> =
         conversations.availableReactions(chatId, messageId).getOrNull()?.emoji.orEmpty()
+}
+
+/**
+ * Dočítání historie [state] u okrajů seznamu (sdílené pravidlo [LoadNearEdges], i telefon
+ * a hodinky): starší u konce seznamu (nejnovější je na televizi vždy na začátku), novější
+ * u začátku, když je načtené okno uprostřed historie ([newer] = seznam to umí).
+ */
+@Composable
+fun LoadHistoryNearEdges(state: ConversationState, ahead: Int, itemCount: Int, visible: () -> IntRange?, newer: Boolean = true) {
+    LoadNearEdges(
+        ahead = ahead,
+        visible = visible,
+        itemCount = { itemCount },
+        loaded = { state.messages?.size ?: 0 },
+        onNearStart = if (newer) ({ state.loadNewer() }) else null,
+        onNearEnd = { state.loadOlder() },
+    )
 }
 
 /** Žádost o skok na zprávu [messageId]; [serial] odliší dva skoky na tutéž zprávu. */

@@ -1588,32 +1588,14 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
 
 ### Jedna časová osa zpráv
 
-Zprávy otevřeného chatu načítaly a udržovaly dvě nezávislé kopie: telefon, desktop a iOS
-(`ConversationViewModel` + `ConversationState` ve `shared`) a televize s hodinkami
-(`LiveConversation` v `core`); televize nad tím navíc v `tvApp/ConversationState` znovu psala
-okno v historii a novější stránky. Opravy se psaly dvakrát a pokaždé jinak (smazaná zpráva
-vrácená pozdním updatem, pozdní nová zpráva přes úpravu) a chyba z 8. 12. 2026 (feed vlastního
-kanálu na TV skončil na 40. příspěvku) byla jen v jedné kopii. Cíl: jedna časová osa v `core`,
-nad ní všechny platformy; platformám zůstane jen to, KDY dočíst (podle druhu seznamu).
+Hotové (viz „Jedna časová osa zpráv" v `docs/poznatky/konverzace-zobrazeni.md`). Zbývá:
 
-1. ~~**Pravidla zápisu jako neměnná hodnota v `core`**~~ — `MessageTimeline` (stránky oběma
-   směry, okno, nová, upravená, smazaná a potvrzená zpráva, klíče položek) s testy
-   `MessageTimelineTest`. Úprava zprávy mimo seznam se už nevkládá (telefon ji vkládal
-   a dočítání pak pokračovalo od ní), drží se jako `earlyEdits` jako na televizi.
-2. ~~**Televize a hodinky na ni**~~ — `LiveConversation` píše jen přes `MessageTimeline`
-   a umí i okno kolem zprávy (`loadAround`) a novější stránky (`loadNewer`);
-   `tvApp/ConversationState` o vlastní okno, `loadNewer`, klíče položek a `acceptsNew` přišel.
-   Načítání (výběr zprávy, od které číst, dočítání neúplných stránek, konec historie, odběry
-   od TDLib) je teď pro televizi a hodinky jedno, telefon má dál vlastní v `ConversationViewModel`.
-3. ~~**Telefon na tentýž načítač**~~ — `ConversationState` nese `MessageTimeline` přímo
-   (`timeline`; `messages`, `reachedEnd`… jsou jen čtení z ní, zapisuje se `with…`)
-   a stránky čte `HistoryPages` z `core`, tentýž jako `LiveConversation`. Čtení je od držáku
-   stavu oddělené: vrací stránku, zapisuje vlastník (telefon do `StateFlow`, televize a hodinky
-   do snapshotů Compose). Zbývá: odběry od TDLib (nová, upravená, smazaná, potvrzená zpráva)
-   si telefon dál zakládá sám v `ConversationViewModel`, protože k nim váže vlastní UI (let
-   zprávy, dock polohy, pruh připnutých); každý odběr je ale jedno volání časové osy.
-4. **Kdy dočíst** jako sdílené pravidlo „blízko okraje, nebo přibyly zprávy" (televize má
-   `PageHistoryNearEdges`), pro telefon, televizi i hodinky (`ScalingLazyColumn`).
+- **Odběry od TDLib na telefonu přes tentýž kód jako televize a hodinky.** Nová, upravená,
+  smazaná a potvrzená zpráva, reakce a přečtení protějškem si `ConversationViewModel` zakládá
+  sám, `LiveConversation` znovu. Každý odběr je už jen jedno volání `MessageTimeline`, ale
+  zakládání a pořadí (napřed odběr, pak historie) jsou dvakrát. Telefon k nim váže vlastní UI
+  (let zprávy, dock polohy, pruh připnutých, rozepsaná odpověď bota), takže by společný kód
+  musel nabízet háčky — vyplatí se, až se v odběrech objeví další chyba v jedné z kopií.
 
 ---
 

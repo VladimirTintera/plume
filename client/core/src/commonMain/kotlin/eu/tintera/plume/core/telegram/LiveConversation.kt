@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
  *
  * **Pravidla zápisu do seznamu jsou v [MessageTimeline]**, společné s telefonem; tady je jen
  * čtení z TDLib a odběry. Dřív tu byla vlastní kopie pravidel a televize nad ní psala ještě
- * jednu (okno, novější stránky) — viz „Jedna časová osa zpráv" v `docs/roadmap.md`.
+ * jednu (okno, novější stránky) — viz „Jedna časová osa zpráv" v `docs/poznatky/konverzace-zobrazeni.md`.
  *
  * Kdo ji drží (stav v kompozici na televizi, ViewModel na hodinkách), rozhoduje vlastník —
  * podle toho, jak dlouho má chat zůstat otevřený; zavírá ho taky vlastník (`closeChat`).

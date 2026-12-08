@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.components.visibleIndices
 import android.view.KeyEvent as AndroidKeyEvent
 import eu.tintera.plume.ui.model.groupAlbums
 import eu.tintera.plume.ui.model.hasSpoiler
@@ -281,13 +282,7 @@ private fun PostList(
     }
     // Starší příspěvky se dočítají, když se fokus blíží konci feedu; novější, když je načtené
     // okno uprostřed historie (skok na zprávu) a fokus se blíží začátku.
-    PageHistoryNearEdges(
-        state = state,
-        ahead = LOAD_AHEAD,
-        itemCount = posts.size,
-        lastVisible = { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index },
-        firstVisible = { gridState.layoutInfo.visibleItemsInfo.firstOrNull()?.index },
-    )
+    LoadHistoryNearEdges(state, LOAD_AHEAD, posts.size, visible = { gridState.layoutInfo.visibleIndices() })
     // Mřížka tří karet 16 : 9 přes šířku v bezpečných okrajích (3 × 268 dp + 2 × 20 dp = 844 dp),
     // jako Rozkoukaná videa. Nahoře místo na zvětšení zaostřené karty (1,1 = 7,5 dp na každou stranu).
     LazyVerticalGrid(
@@ -704,7 +699,7 @@ private fun CommentListContent(
         else -> {
             // Alba v komentářích jako jedna bublina, jako v konverzaci.
             val newestFirst = remember(comments) { albums(comments).asReversed() }
-            PageHistoryNearEdges(state, LOAD_AHEAD, newestFirst.size, lastVisible = { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index })
+            LoadHistoryNearEdges(state, LOAD_AHEAD, newestFirst.size, visible = { listState.layoutInfo.visibleIndices() }, newer = false)
             // Jako konverzace: nejnovější dole, šipkou nahoru ke starším. Šipka zleva z textu
             // příspěvku by podle polohy padla na kterýkoli komentář; `focusRestorer` pošle fokus
             // na naposledy zaostřený, napoprvé na nejnovější.

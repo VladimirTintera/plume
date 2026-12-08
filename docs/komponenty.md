@@ -669,6 +669,10 @@ Jen nad Compose foundation, bere je telefon, TV i hodinky (barvy z `LocalPlumeCo
 
 - `rememberPainter` — Obrázek souboru [fileId] zmenšený aspoň na [sizePx] (kratší strana), `null`, dokud není stažený a dekódovaný. Stažení spustí sám. Při změně [fileId] vrátí hned `null`, ne obrázek předchozího souboru (recyklované položky seznamu).
 
+### LoadNearEdges.kt
+
+- `LoadNearEdges` — Dočítání líného seznamu u okraje — JEDNO pravidlo pro konverzaci na telefonu, televizi i hodinkách (a feed kanálu a komentáře na televizi). Každý klient má jiný seznam (obrácený `LazyColumn`, mřížka karet, `TransformingLazyColumn`), takže…
+
 ### MessageTime.kt
 
 - `messageTimeLabel` — Čas zprávy, u upravené s „upraveno" před ním („upraveno 14:05") — televize a hodinky.

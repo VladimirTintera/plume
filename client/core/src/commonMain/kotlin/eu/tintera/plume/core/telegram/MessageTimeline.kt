@@ -7,8 +7,8 @@ package eu.tintera.plume.core.telegram
  * Telefon (`ConversationState` ve `shared`) a televize s hodinkami (`LiveConversation`) měly
  * každý vlastní kopii a každá oprava se psala dvakrát, pokaždé jinak (smazaná zpráva vrácená
  * pozdním updatem, pozdní nová zpráva přes úpravu), nebo chyba vznikla jen v jedné kopii
- * (dočítání od vlastních zpráv). Plán sjednocení je v `docs/roadmap.md`, „Jedna časová osa
- * zpráv".
+ * (dočítání od vlastních zpráv). Jak to drží pohromadě: „Jedna časová osa zpráv"
+ * v `docs/poznatky/konverzace-zobrazeni.md`.
  *
  * Proč pravidla vypadají, jak vypadají: odběry od TDLib (nová zpráva, úprava, smazání,
  * potvrzení odeslání) běží každý zvlášť a pořadí mezi nimi NEPLATÍ; stránka historie je snímek

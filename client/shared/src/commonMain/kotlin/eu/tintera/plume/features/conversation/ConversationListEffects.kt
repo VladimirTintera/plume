@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.components.LoadNearEdges
+import eu.tintera.plume.ui.components.visibleIndices
 import eu.tintera.plume.core.accounts.AccountSwitchSnackbar
 import eu.tintera.plume.ui.model.formatDuration
 import androidx.compose.foundation.layout.offset
@@ -172,39 +174,32 @@ internal fun ConversationSnackbars(
     }
 }
 
-/** Dotahování historie na obou koncích seznamu podle toho, kam uživatel doroloval. */
+/**
+ * Dotahování historie na obou koncích seznamu podle toho, kam uživatel doroloval — sdílené
+ * pravidlo [LoadNearEdges] (i televize a hodinky), které se vyhodnotí znovu i s každou
+ * dočtenou stránkou ([loaded]).
+ *
+ * `reverseLayout` obrací i význam indexů: index 0 je nejnovější zpráva dole, vyšší indexy jsou
+ * starší nahoře. Do minulosti se tedy dočítá u KONCE seznamu, k přítomnosti u začátku — jen
+ * v okně v historii (po skoku na starou zprávu); jestli v něm je, ví ViewModel ([reachedEnd]).
+ */
 @Composable
 internal fun ConversationPaging(
     listState: LazyListState,
     viewModel: ConversationViewModel,
     /** Seznam končí u přítomnosti; jinak je to okno v historii a dotahuje se i dolů. */
     reachedEnd: Boolean,
+    /** Kolik je načtených zpráv; s každou dočtenou stránkou se okraj vyhodnotí znovu. */
+    loaded: Int,
 ) {
-    // `reverseLayout` obrací i význam indexů: index 0 je nejnovější zpráva dole, vyšší indexy
-    // jsou starší nahoře. Stránkování do minulosti se tedy spouští na KONCI seznamu.
-    val shouldLoadOlder by remember(listState) {
-        derivedStateOf {
-            val info = listState.layoutInfo
-            val last = info.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
-            last >= info.totalItemsCount - LOAD_MORE_THRESHOLD
-        }
-    }
-    LaunchedEffect(listState) {
-        snapshotFlow { shouldLoadOlder }.collect { if (it) viewModel.loadOlder() }
-    }
-
-    /*
-     * Okno v historii (po skoku na starou zprávu) se dotahuje i k PŘÍTOMNOSTI — na začátku
-     * seznamu, tedy u spodní hrany. Jestli je okno v historii, ví ViewModel (`reachedEnd`);
-     * obrazovka jen hlásí, že je uživatel blízko.
-     */
-    val shouldLoadNewer by remember(listState) {
-        derivedStateOf { listState.firstVisibleItemIndex < LOAD_MORE_THRESHOLD }
-    }
-    LaunchedEffect(listState, reachedEnd) {
-        if (reachedEnd) return@LaunchedEffect
-        snapshotFlow { shouldLoadNewer }.collect { if (it) viewModel.loadNewer() }
-    }
+    LoadNearEdges(
+        ahead = LOAD_MORE_THRESHOLD,
+        visible = { listState.layoutInfo.visibleIndices() },
+        itemCount = { listState.layoutInfo.totalItemsCount },
+        loaded = { loaded },
+        onNearStart = if (reachedEnd) null else ({ viewModel.loadNewer() }),
+        onNearEnd = { viewModel.loadOlder() },
+    )
 }
 
 /**

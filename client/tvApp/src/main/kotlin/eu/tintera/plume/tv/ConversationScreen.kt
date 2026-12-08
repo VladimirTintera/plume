@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.components.visibleIndices
 import eu.tintera.plume.core.telegram.title
 import eu.tintera.plume.ui.model.conversationPlacements
 import eu.tintera.plume.ui.model.messageMeta
@@ -220,13 +221,7 @@ private fun MessageList(
     }
     // Dočítání starší historie, když se fokus blíží nejstarší načtené zprávě (horní okraj),
     // a novější, když je načtené okno uprostřed historie a fokus se blíží spodku.
-    PageHistoryNearEdges(
-        state = state,
-        ahead = LOAD_AHEAD,
-        itemCount = entries.size,
-        lastVisible = { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index },
-        firstVisible = { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index },
-    )
+    LoadHistoryNearEdges(state, LOAD_AHEAD, entries.size, visible = { listState.layoutInfo.visibleIndices() })
     // Dole je tlačítko psaní (pak stačí malá mezera) nebo nic (bezpečný okraj a místo pro dock).
     val bottomPadding = if (state.canWrite) 8.dp else SAFE_VERTICAL + audioDockInset()
     // Zpráva vyšší než seznam se šipkou napřed odroluje (TallItemScroll).
