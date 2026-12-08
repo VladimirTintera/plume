@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.ui
 
+import eu.tintera.plume.core.files.safeFileName
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -309,7 +310,7 @@ private fun videoAt(target: File, rename: (recordedAt: String?) -> File = { targ
 private fun renamedByRecordingDate(target: File, displayName: String?, recordedAt: String?): File {
     val name = outgoingVideoName(displayName, recordedAt, TimeZone.currentSystemDefault())
     if (name == target.name) return target
-    val renamed = File(target.parentFile, name.replace('/', '_').replace('\\', '_'))
+    val renamed = File(target.parentFile, safeFileName(name))
     return if (target.renameTo(renamed)) renamed else target
 }
 
@@ -675,8 +676,7 @@ private fun audioMetadata(target: File): OutgoingAttachment.Audio {
  */
 private fun outgoingFile(context: Context, name: String): File {
     val directory = File(context.cacheDir, "$OUTGOING_DIRECTORY/${UUID.randomUUID()}").apply { mkdirs() }
-    // Jméno z cizího zdroje: bez lomítek, aby nemohlo vést mimo adresář.
-    return File(directory, name.replace('/', '_').replace('\\', '_'))
+    return File(directory, safeFileName(name)) // jméno z cizího zdroje nesmí vést mimo adresář
 }
 
 /**

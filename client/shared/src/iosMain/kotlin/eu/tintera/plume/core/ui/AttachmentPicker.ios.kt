@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.ui
 
+import eu.tintera.plume.core.files.safeFileName
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -577,5 +578,6 @@ internal fun outgoingPath(name: String): String {
         attributes = null,
         error = null,
     )
-    return directory + "/" + name.replace('/', '_')
+    // Jméno z cizího zdroje: `safeFileName` (core, jako Android), dřív jen bez `/`.
+    return directory + "/" + safeFileName(name)
 }
