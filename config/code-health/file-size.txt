@@ -1,5 +1,6 @@
 # Soubory větší než 600 řádků a jejich nejvyšší povolená velikost (verifyFileSize).
 # Čísla smějí jen klesat; po zmenšení souboru je sníží ./gradlew updateCodeHealth.
+client/calls/src/jvmMain/kotlin/eu/tintera/plume/core/calls/DesktopCallMedia.kt 622
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlCallRepository.kt 761
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt 1360
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 2673
@@ -36,7 +37,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolde
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesViewModel.kt 832
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppScreen.kt 632
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppViewModel.kt 778
-client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/calls/DesktopCallMedia.kt 623
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ChannelFeed.kt 751
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageInteractions.kt 683
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt 786

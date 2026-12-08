@@ -1,7 +1,6 @@
 package eu.tintera.plume.core.calls
 
 import co.touchlab.kermit.Logger
-import eu.tintera.plume.core.platform.MacNative
 import java.nio.ByteBuffer
 
 /**
@@ -11,12 +10,12 @@ import java.nio.ByteBuffer
  * Jen v zabaleném `Plume.app` s popisy použití v Info.plist ([available]); holý `java`
  * z ladicího běhu by macOS při sáhnutí na kameru ukončil.
  */
-internal object MacCamera {
+object MacCamera {
 
     private val logger = Logger.withTag("MacCamera")
 
     val available: Boolean by lazy {
-        MacNative.loaded && runCatching { nativeInit() }.onFailure { logger.w(it) { "Most ke kameře nejde nahrát." } }.getOrDefault(false)
+        MacCallNative.isLoaded() && runCatching { nativeInit() }.onFailure { logger.w(it) { "Most ke kameře nejde nahrát." } }.getOrDefault(false)
     }
 
     /** Kam jdou snímky náhledu (BGRA, [ByteBuffer] platí jen během volání). */

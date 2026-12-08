@@ -226,6 +226,9 @@ client/
   notifications/ :client:notifications – notifikace o zprávách pro telefon, desktop, iOS a hodinky
                                     (ne TV): stav a pravidla (`NotificationThreads`), akce a odpověď;
                                     platforma jen kreslí (`NotificationSink`)
+  calls/       :client:calls      – hovory pro telefon, desktop a iOS (ne TV a hodinky): média
+                                    přes ntgcalls, Telecom, video, registrace `CallRepository`
+                                    z core (`callsAccountModule`)
   video/       :client:video      – přehrávání videa pro telefon, desktop, iOS i TV: rozhraní
                                     (`VideoSink`, `VideoPositionStore`) a vždy platná logika
                                     (načítání, pozice, kvalita, storyboard, kapitoly); bez UI

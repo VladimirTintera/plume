@@ -8,18 +8,12 @@ import eu.tintera.plume.core.accounts.AccountVisibility
 import eu.tintera.plume.core.accounts.LockedChats
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.accounts.Accounts
-import eu.tintera.plume.core.calls.CallJournal
-import eu.tintera.plume.core.calls.CallMedia
-import eu.tintera.plume.core.calls.CallPointerDisplay
-import eu.tintera.plume.core.connectivity.AppForeground
-import eu.tintera.plume.core.connectivity.NetworkMonitor
 import eu.tintera.plume.core.secrets.DatabaseKeyStore
 import eu.tintera.plume.core.telegram.AccountNotices
 import eu.tintera.plume.core.telegram.AccountRepository
 import eu.tintera.plume.core.telegram.AiTextRepository
 import eu.tintera.plume.core.telegram.AutoDownloadPresets
 import eu.tintera.plume.core.telegram.AutosaveRepository
-import eu.tintera.plume.core.telegram.CallRepository
 import eu.tintera.plume.core.telegram.ChatCreation
 import eu.tintera.plume.core.telegram.ChatFolderRepository
 import eu.tintera.plume.core.telegram.ChatRepository
@@ -65,7 +59,6 @@ import eu.tintera.plume.core.telegram.TdlAccountRepository
 import eu.tintera.plume.core.telegram.TdlAiTextRepository
 import eu.tintera.plume.core.telegram.TdlAutoDownloadPresets
 import eu.tintera.plume.core.telegram.TdlAutosaveRepository
-import eu.tintera.plume.core.telegram.TdlCallRepository
 import eu.tintera.plume.core.telegram.TdlChatCreation
 import eu.tintera.plume.core.telegram.TdlChatFolderRepository
 import eu.tintera.plume.core.telegram.TdlChatRepository
@@ -112,7 +105,6 @@ import eu.tintera.plume.core.telegram.TdlVideoChatRepository
 import eu.tintera.plume.core.telegram.TdlWebAppRepository
 import eu.tintera.plume.core.telegram.TdlWidgetRepository
 import eu.tintera.plume.core.telegram.TelegramClientHolder
-import eu.tintera.plume.core.telegram.TelegramPaths
 import eu.tintera.plume.core.telegram.TelegramSession
 import eu.tintera.plume.core.telegram.TopicDrafts
 import eu.tintera.plume.core.telegram.VideoChatRepository
@@ -145,8 +137,8 @@ const val APP_SCOPE = "appScope"
  * - **Vstupní bod ji jen zahrne** (`includes(coreModule())`) a dostane hotovou vrstvu kolem TDLib
  *   bez UI telefonu — tak ji použije i `wearApp`. Platformní část (cesty TDLib, síť, popředí,
  *   klíč databáze) dodá [corePlatformModule] sám.
- * - **Hovory jsou volitelné:** `CallMedia`, `CallPointerDisplay` a `CallJournal` registruje
- *   aplikace (ntgcalls do `core` nepatří); bez nich `CallRepository.supported` říká, že ne.
+ * - **Hovory tu nejsou:** `CallRepository` (TDLib část v `core`) registruje modul
+ *   `:client:calls` (`callsAccountModule`), takže televize a hodinky hovory nemají.
  * - **Eager definice (`createdAtStart`) jsou nutnost, ne optimalizace** — viz komentáře u nich
  *   a „Repository seznamu chatů MUSÍ vznikat eagerně" v CLAUDE.md.
  * - **Skládá se z globální části a kontejnerů účtů** (`docs/navrh-vice-uctu.md`): globální
@@ -313,10 +305,6 @@ internal fun accountModule(slot: AccountSlot): Module = module {
         TdlDownloadsRepository(holder = get(), locked = getOrNull<LockedChats>()?.locked(slot) ?: flowOf(emptySet()))
     }
 
-    // Eager: příchozí hovor chodí updatem a nesmí se minout. Mediální vrstva je jen tam,
-    // kde ji platformní modul aplikace zaregistruje (`CallMedia`); jinde jsou hovory nedostupné.
-    single<CallRepository>(createdAtStart = true) { callRepository(slot) }
-
     // Eager ze stejného důvodu: `UpdateForumTopic` s konceptem chodí i bez otevřeného přehledu.
     single<TopicDrafts>(createdAtStart = true) {
         TdlTopicDrafts(holder = get(), chats = get(), scope = get(named(APP_SCOPE)))
@@ -465,21 +453,3 @@ internal expect fun corePlatformModule(): Module
 
 /** Platformní část [accountModule]: cesty TDLib a úložiště klíče databáze účtu [slot]. */
 internal expect fun accountPlatformModule(slot: AccountSlot): Module
-
-/** Hovory účtu [slot]; zvlášť, ať [accountModule] nebobtná. */
-private fun Scope.callRepository(slot: AccountSlot): CallRepository {
-    val koin = getKoin()
-    return TdlCallRepository(
-        holder = get(),
-        media = getOrNull<CallMedia>(),
-        scope = get(named(APP_SCOPE)),
-        network = getOrNull<NetworkMonitor>()?.status,
-        pointerDisplay = getOrNull<CallPointerDisplay>(),
-        journal = getOrNull<CallJournal>(),
-        foreground = getOrNull<AppForeground>()?.isForeground,
-        applicationVersion = getOrNull<TelegramPaths>()?.applicationVersion.orEmpty(),
-        // Až za běhu: `Accounts` kontejner účtu teprve staví.
-        busyElsewhere = { koin.getOrNull<Accounts>()?.inCallElsewhere(slot) == true },
-        callFromHere = { callerId -> koin.getOrNull<Accounts>()?.callingFromHere(slot, callerId) == true },
-    )
-}

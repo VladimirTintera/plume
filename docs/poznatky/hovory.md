@@ -10,6 +10,33 @@ který je skupinovým hovorem (`docs/poznatky/pribehy.md`, „Živé příběhy"
 `docs/poznatky/notifikace.md`, „Ohlášení příchozího hovoru". Co zbývá, je v `docs/roadmap.md`,
 „Hovory".
 
+## Modul :client:calls
+
+Hovory mají jen telefon, desktop a iOS, takže jsou vlastní modul nad `core` (pravidlo „funkce,
+kterou nemají všichni klienti, je vlastní modul", `docs/roadmap.md`, „Logika napsaná víckrát").
+Televize a hodinky na něm nezávisí.
+
+- **TDLib část zůstává v `core`** (`CallRepository`, `TdlCallRepository`, historie, živé
+  vysílání skupinového hovoru, `CallMedia` a další rozhraní médií): TDLib smí importovat jen
+  `:client:core`. **Zakládá ji ale `:client:calls`** (`callsAccountModule`, eager), ne
+  `coreModule` — klient bez modulu hovory nemá ani v Koinu a jejich updaty neodebírá.
+  `Accounts` se na hovor ptá přes `getOrNull<CallRepository>()`, takže bez něj platí „nikdo
+  nevolá".
+- **V modulu**: média přes ntgcalls (Android `NtgCallMedia`, desktop `DesktopCallMedia` přes
+  JNA), Telecom, vyzvánění a zvukové cesty, video hovoru, sdílení obrazovky, ukazovátko,
+  deník hovoru a požadavky z notifikace (`callsModule`, `CallRequests`).
+- **Ve `shared` zůstalo, co stojí na věcech telefonu**: povolení kamery a sdílení obrazovky
+  (`RecordPermission`), obraz v obraze, služba v popředí s notifikací (`CallService`),
+  zvonění na desktopu (bliká ikonou v Docku přes `DesktopTaskbar`) a zapojení do Koinu
+  v platformních modulech aplikace (konstruktory jsou proto veřejné).
+- **Nativní most pro macOS (`MacAudio`, `MacCamera`) je v modulu, knihovna ve `shared`**: dylib
+  z `jvmMain/objc/` nese i notifikace a titulek okna, nahrává ho `MacNative`. Hovory se ptají
+  přes háček `MacCallNative.isLoaded`, který nastaví desktopový `platformModule` při startu
+  Koinu — `available` si odpověď pamatuje, takže dotaz před nastavením by hovory na macOS
+  tiše vypnul. JNI jména se nezměnila: třídy zůstaly v balíčku `eu.tintera.plume.core.calls`.
+- **Knihovnu ntgcalls pro desktop dál stahuje `shared`** (`downloadNtgcalls`, resources jaru);
+  JNA ji najde na classpath bez ohledu na modul.
+
 ## Co dělá TDLib a co ne
 
 TDLib obstará **signalizaci a klíč**: `createCall` / `acceptCall` s `CallProtocol`, stavy přes

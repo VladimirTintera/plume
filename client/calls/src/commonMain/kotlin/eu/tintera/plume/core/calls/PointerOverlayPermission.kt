@@ -22,6 +22,6 @@ interface PointerOverlayPermission {
 expect fun rememberPointerOverlayPermission(): PointerOverlayPermission?
 
 /** Ptát se na oprávnění jednou za běh aplikace: kdo ho odmítl, nemá ho dostávat u každého sdílení. */
-internal object PointerOverlayAsk {
+object PointerOverlayAsk {
     var asked = false
 }

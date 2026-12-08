@@ -1601,11 +1601,10 @@ chatů na hodinkách, spoiler v náhledu chatu, fronta hlasovek na televizi a ma
 na hodinkách — `LoadNearEdges`, `chatPreviewLine`, `nextChainedVoice`, `albumMemberIds`).
 
 **Směr: `core` rozdělit na moduly podle funkcí** (návrh uživatele 8. 12. 2026). Funkce, kterou
-nemají všichni klienti, je vlastní modul nad `core` a závisí na něm jen klient, který ji má —
-např. **notifikace** jsou na telefonu a hodinkách, na televizi ne, takže `:client:notifications`
-(skládání řádků, tiché hodiny, akce, odpověď) by bral telefon i hodinky a televize vůbec. Další
-kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplikace. Začít notifikacemi
-spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
+nemají všichni klienti, je vlastní modul nad `core` a závisí na něm jen klient, který ji má.
+Hotové: `:client:notifications` (telefon, desktop, iOS, hodinky), `:client:video` (telefon,
+desktop, iOS, televize) a `:client:calls` (telefon, desktop, iOS; `docs/poznatky/hovory.md`,
+„Modul :client:calls"). Další kandidáti: AI v zařízení, sdílení do aplikace.
 
 **Kopie se rozešly (uživatel to pozná):** všechny opravené v prosinci 2026 (PR #419–#432 ve
 `VladimirTintera/plume`, poučení v `docs/poznatky/` u jednotlivých oblastí).

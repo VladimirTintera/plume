@@ -47,6 +47,7 @@ include(":client:ui-model")
 include(":client:video")
 include(":client:ui-components")
 include(":client:notifications")
+include(":client:calls")
 include(":client:shared")
 // Procesor KSP pro `@NavEntry` (generuje `entry` obrazovek pro shell), jen JVM, do aplikace nejde.
 include(":client:navigation-processor")

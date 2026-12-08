@@ -73,7 +73,8 @@ import eu.tintera.plume.core.lock.AppLock
 import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.settings.DataStoreAppSettings
 import eu.tintera.plume.core.telegram.ConversationRepository
-import eu.tintera.plume.core.calls.CallRequests
+import eu.tintera.plume.core.calls.callsAccountModule
+import eu.tintera.plume.core.calls.callsModule
 import eu.tintera.plume.core.notifications.NotificationActions
 import eu.tintera.plume.core.telegram.TelegramSession
 import eu.tintera.plume.features.downloads.PendingDownloadRemovals
@@ -114,7 +115,9 @@ internal const val MINI_APP_STORAGE = "miniAppStorage"
  */
 fun appModule() = module {
     // Vrstva kolem TDLib (klient, přihlášení, repository, APP_SCOPE) — client/core, `coreModule()`.
-    includes(coreModule(accountModules = { listOf(appAccountModule()) }))
+    includes(coreModule(accountModules = { slot -> listOf(callsAccountModule(slot), appAccountModule()) }))
+    // Hovory (:client:calls) — jen telefon, desktop a iOS.
+    includes(callsModule())
     platformModule()
 
     single { KeyboardShortcuts() }
@@ -193,7 +196,6 @@ fun appModule() = module {
     single<Connectivity> { NetworkConnectivity(get()) }
 
     // Mosty mezi platformním vstupem (ťuknutí na notifikaci, sdílení, odkaz) a navigací.
-    single { CallRequests() }
     single { ChatOpenRequests() }
     single { AccountSwitchNotices() }
     // Spojené společné skupiny režimu Všechny účty: přenáší přečtení a notifikace mezi účty.

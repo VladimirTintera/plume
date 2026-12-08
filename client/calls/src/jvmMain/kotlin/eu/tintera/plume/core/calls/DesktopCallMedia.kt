@@ -1,6 +1,5 @@
 package eu.tintera.plume.core.calls
 
-import eu.tintera.plume.core.platform.desktopDataDirectory
 import co.touchlab.kermit.Logger
 import com.sun.jna.Memory
 import com.sun.jna.Platform
@@ -32,7 +31,7 @@ import kotlin.time.Duration
  *   `SharedCamera` na Androidu. Windows a Linux náhled před spojením nemají.
  * - Všechno jde přes jedno vlákno, jako na Androidu; zpětná volání chodí z vláken knihovny.
  */
-class DesktopCallMedia : CallMedia {
+class DesktopCallMedia(private val dataDirectory: File) : CallMedia {
     /** Obraz hovoru pro `CallVideo`. */
     internal val video = VideoFrames()
 
@@ -44,7 +43,7 @@ class DesktopCallMedia : CallMedia {
      * aplikace, kam se vybalí jednou ([cachedNativeLibrary]), ne z dočasné kopie při každém startu.
      */
     private val native: NtgNative by lazy {
-        NtgNative.load(cachedNativeLibrary(NtgNative.LIBRARY, desktopDataDirectory, logger)).also { lib ->
+        NtgNative.load(cachedNativeLibrary(NtgNative.LIBRARY, dataDirectory, logger)).also { lib ->
             lib.ntg_set_log_callback(logCallback, null)
             logger.i { "ntgcalls ${lib.ntg_get_version()}" }
         }
@@ -199,7 +198,7 @@ class DesktopCallMedia : CallMedia {
                 callId = session.callId.toLong()
                 synchronized(detailLock) {
                     detailLog?.close()
-                    detailLog = CallDetailLog.open(File(desktopDataDirectory, CALL_JOURNAL_DIRECTORY).path, callId)
+                    detailLog = CallDetailLog.open(File(dataDirectory, CALL_JOURNAL_DIRECTORY).path, callId)
                 }
                 val instance = lib.ntg_instance_create()
                 handle = instance
@@ -400,7 +399,7 @@ class DesktopCallMedia : CallMedia {
      * Synchronně zastaví náhled i knihovnu (ukončení aplikace, `DesktopShutdown`). Jde
      * frontou pracovního vlákna, takže počká i na `stop`, který zavěšení zařadilo před ním.
      */
-    internal fun shutdown(timeout: Duration) {
+    fun shutdown(timeout: Duration) {
         runCatching {
             worker.submit {
                 stopPreview()

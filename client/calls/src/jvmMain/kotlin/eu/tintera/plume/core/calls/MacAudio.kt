@@ -1,6 +1,5 @@
 package eu.tintera.plume.core.calls
 
-import eu.tintera.plume.core.platform.MacNative
 
 /**
  * JNI most k CoreAudio (`jvmMain/objc/PlumeAudio.m`): typ připojení zvukového zařízení,
@@ -9,7 +8,7 @@ import eu.tintera.plume.core.platform.MacNative
  */
 internal object MacAudio {
 
-    val available: Boolean by lazy { MacNative.loaded && runCatching { nativeInit() }.getOrDefault(false) }
+    val available: Boolean by lazy { MacCallNative.isLoaded() && runCatching { nativeInit() }.getOrDefault(false) }
 
     @Volatile
     private var onChange: (() -> Unit)? = null

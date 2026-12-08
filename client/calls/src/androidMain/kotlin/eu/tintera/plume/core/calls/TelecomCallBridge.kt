@@ -73,7 +73,7 @@ class TelecomCallBridge(
     }
 
     /** Výstup zvuku pro mediální vrstvu: přes Telecom, když je k dispozici. */
-    internal fun routes(): CallAudioRoutes = if (registered) audio else CallAudioRouter(context.getSystemService(AudioManager::class.java))
+    fun routes(): CallAudioRoutes = if (registered) audio else CallAudioRouter(context.getSystemService(AudioManager::class.java))
 
     private suspend fun track(call: ActiveCall) {
         // Jméno z Telecomu čte systémové UI hovoru, auto i hodinky — zamčený chat ho nedá.

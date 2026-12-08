@@ -12,7 +12,7 @@ import eu.tintera.plume.core.telegram.LiveVideoQuality
  * `GROUPCALL_FORBIDDEN`), není to nezdar připojení, ale konec — a obrazovka má říct to druhé
  * ([onCallEnded]). Obojí platí jen pro hovor, který se ještě sleduje ([isWatching]).
  */
-internal abstract class GroupCallStreamHost(
+abstract class GroupCallStreamHost(
     protected val groupCallId: Int,
     private val stream: GroupCallStream,
 ) : LiveStreamHost {

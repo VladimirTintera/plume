@@ -379,6 +379,8 @@ kotlin {
             implementation(projects.client.uiComponents)
             // Přehrávání videa společné s televizí: výběr kvality, načítání, pozice (`eu.tintera.plume.video`).
             api(projects.client.video)
+            // Hovory (telefon, desktop, iOS; televize a hodinky ne): ntgcalls, Telecom, video, deník.
+            api(projects.client.calls)
             // Model v zařízení (poskytovatelé, stahování, engine) z knihovny ai-engine
             // (submodul external/ai-engine, :ai-core). `api`: jeho typy (OnDeviceAi, ModelVariant…) nesou ViewModely
             // i nastavení a iOS framework ho exportuje do Swiftu.

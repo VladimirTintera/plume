@@ -41,7 +41,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Všechno jde přes jedno vlákno: knihovna není dělaná na souběžná volání a první dotyk
  * (`getProtocol`) nahrává ~20 MB knihovnu — na hlavním vlákně by to bylo znát.
  */
-class NtgCallMedia internal constructor(
+class NtgCallMedia(
     context: Context,
     /** Kdo vede zvuk: Telecom, nebo náhradně Plume sám (viz [CallAudioRoutes]). */
     private val routes: () -> CallAudioRoutes,
