@@ -1808,6 +1808,9 @@ a `docs/poznatky/android-tv.md`, „Kvalita videa").
   offsetu za koncem svého souboru (653 MB u 452MB souboru = konec `mdat` původního) a po
   výměně opačným směrem procházel přehrávač fragmenty AV1 jako původní soubor. Zdroj je proto
   obalený `key(chosenId)`. Kdo stav souboru klíčuje, ať klíčuje celou skupinu, ne `produceState`.
+  Totéž mělo `rememberStoryboard` (náhled snímků nad posuvníkem): s `value != null` by jiné video
+  na témže místě ukazovalo snímky předchozího. Prohlížeč to nespustí (stránka pageru patří jedné
+  zprávě), stav je přesto `remember(storyboard)`.
   Na to, který soubor se čte, přišla hlavička `run-as … dd if=files/tdlib-files/temp/<n>`
   (`ftyp … avc1` a délka `mdat`) proti logu `Files` („se přesouvá na …").
 - **Otevřená nabídka drží ovládání na očích** — schovaná lišta by ji vzala s sebou.
