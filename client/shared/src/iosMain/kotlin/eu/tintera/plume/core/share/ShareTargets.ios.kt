@@ -13,7 +13,6 @@ import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.TelegramClientHolder
 import eu.tintera.plume.core.ui.AttachmentPrepareDispatcher
-import eu.tintera.plume.core.ui.PICK_LIMIT
 import eu.tintera.plume.core.ui.outgoingPath
 import eu.tintera.plume.core.ui.prepareFile
 import eu.tintera.plume.core.ui.preparePhotoData
@@ -290,7 +289,11 @@ class IosShareInbox(
             return
         }
 
-        val items = manifest.items.take(PICK_LIMIT)
+        // Kolik souborů se vezme, rozhoduje `sharedFileLimit` (jako Android) ze VŠECH sdílených:
+        // dřív se napřed ořízlo na sto a export chatu s víc přílohami o ně přišel.
+        val names = manifest.items.map { it.file }
+        val export = looksLikeChatExport(names)
+        val items = manifest.items.take(sharedFileLimit(names))
         // Soubory se přesunou k nám dřív, než se složka smaže; připravují se až potom.
         val moved = items.mapNotNull { item ->
             val target = outgoingPath(item.file)
@@ -309,7 +312,6 @@ class IosShareInbox(
 
         // Každý soubor jako při výběru sponkou; jen export chatu (`.txt` s médii) beze změny,
         // import páruje přílohy podle jmen souborů — stejné pravidlo jako Android (`ShareIntake`).
-        val export = moved.size > 1 && moved.any { (path, _) -> path.endsWith(".txt", ignoreCase = true) }
         val results = moved
             .map { (path, kind) -> scope.async(AttachmentPrepareDispatcher) { runCatching { prepare(path, kind, export) } } }
             .awaitAll()
