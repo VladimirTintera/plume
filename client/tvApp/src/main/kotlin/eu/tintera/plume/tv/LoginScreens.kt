@@ -1,5 +1,8 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.telegram.loginError
+import eu.tintera.plume.core.ui.UiText
+import eu.tintera.plume.core.ui.resolve
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +55,6 @@ import eu.tintera.plume.resources.auth_support_qr
 import eu.tintera.plume.resources.tv_login_qr_only
 import eu.tintera.plume.resources.tv_login_show_qr
 import eu.tintera.plume.resources.tv_login_title
-import eu.tintera.plume.resources.tv_password_failed
 import eu.tintera.plume.resources.tv_password_hint
 import eu.tintera.plume.resources.tv_password_label
 import eu.tintera.plume.resources.tv_password_submit
@@ -109,15 +111,16 @@ fun PasswordScreen(stage: AuthStage.WaitPassword) {
     val session = koinInject<TelegramSession>()
     val scope = rememberCoroutineScope()
     var password by remember { mutableStateOf("") }
-    var failed by remember { mutableStateOf(false) }
+    // Hláška k nepovedenému heslu (`loginError` z core, jako telefon: i „příliš mnoho pokusů").
+    var error by remember { mutableStateOf<UiText?>(null) }
     var busy by remember { mutableStateOf(false) }
     val submit = {
         if (password.isNotEmpty() && !busy) {
             busy = true
             scope.launch {
-                failed = session.submitPassword(password)
+                error = session.submitPassword(password)
                     .onFailure { logger.w(it) { "Heslo na televizi neprošlo." } }
-                    .isFailure
+                    .exceptionOrNull()?.loginError()
                 busy = false
             }
         }
@@ -144,15 +147,15 @@ fun PasswordScreen(stage: AuthStage.WaitPassword) {
             value = password,
             onValueChange = {
                 password = it
-                failed = false
+                error = null
             },
             onDone = submit,
             modifier = Modifier.width(480.dp).focusRequester(focus),
         )
-        if (failed) {
+        error?.let { message ->
             Spacer(Modifier.height(12.dp))
             Text(
-                stringResource(Res.string.tv_password_failed),
+                message.resolve(),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
             )

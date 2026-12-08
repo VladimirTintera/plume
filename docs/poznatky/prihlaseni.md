@@ -263,6 +263,13 @@ znamenaly slepou uličku — kód nikdy nepřišel a jiná cesta nebyla.
 
 Tónovaný blok jako číslo, s okem na odkrytí (`PasswordField`).
 
+- **Hláška k nepovedenému kroku je jedna pro telefon, televizi i hodinky** (`loginError`
+  v `core/telegram/TelegramErrors.kt`, testy `LoginRulesTest`): přeložená hláška TDLib
+  (`userMessage`: „Heslo nesedí", příliš mnoho pokusů s časem z `FLOOD_WAIT`…), jinak „Něco se
+  nepovedlo". Televize a hodinky dřív psaly u hesla vždy „Heslo neprošlo, zkus to znovu" — i když
+  server pokusy na hodinu zablokoval a další zkoušení nemělo smysl. Na zařízení neověřené
+  (vyžaduje odhlášení účtu s heslem).
+
 - **Odkrytí okem je to hlavní.** Cloud heslo se píše jednou za dlouho a naslepo; překlep se
   pozná až z hlášky „Heslo nesedí" a uživatel ani potom neví, co vlastně napsal. Ikona
   pojmenovává AKCI, ne stav: se skrytým heslem oko („zobrazit"), s odkrytým přeškrtnuté.
@@ -528,6 +535,11 @@ se z PR vyndal:
   `feat/prihlaseni-na-webu` (VladimirTintera/telegram#929).
 
 ## Odhlášení
+
+- **„Odhlášený účet" je jedna definice** (`AuthStage.isSignedOut` v `core`): každý krok přihlášení
+  (číslo, QR kód, kód, heslo, e-mail, registrace) a odhlašování; start a chyba TDLib ne. Bere ji
+  widget, dlaždice a seznam chatů na hodinkách i zámek aplikace. Widget a zámek dřív znaly jen
+  „čeká na číslo" a „odhlašuje se", takže přihlašování QR kódem za odhlášení nebraly.
 
 - **Po odhlášení je TDLib klient MRTVÝ.** `logOut` projde `LoggingOut` → `Closing` → `Closed`
   a wrapper pak ukončí všechny update flows klienta. Nový účet se na něm přihlásit nedá —

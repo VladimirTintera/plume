@@ -4910,7 +4910,6 @@
     <string name="wear_password_title">Dvoufázové ověření</string>
     <string name="wear_password_enter">Zadat heslo</string>
     <string name="wear_password_hint">Nápověda: %1$s</string>
-    <string name="wear_password_failed">Heslo neprošlo, zkuste to znovu.</string>
     <string name="wear_chats_title">Chaty</string>
     <string name="wear_search_button">Hledat</string>
     <string name="wear_search_label">Hledat chat nebo kontakt</string>
@@ -5287,7 +5286,6 @@
     <string name="tv_password_title">Dvoufázové ověření</string>
     <string name="tv_password_label">Heslo</string>
     <string name="tv_password_hint">Nápověda: %1$s</string>
-    <string name="tv_password_failed">Heslo neprošlo, zkus to znovu.</string>
     <string name="tv_password_submit">Přihlásit</string>
     <string name="tv_chats_empty">Tady zatím žádné chaty nejsou</string>
     <string name="tv_conversation_empty">Zatím žádné zprávy</string>

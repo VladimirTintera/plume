@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.telegram.isSignedOut
 import eu.tintera.plume.ui.model.totalUnread
 import android.content.ComponentName
 import android.content.Context
@@ -85,7 +86,7 @@ class UnreadCountPublisher(private val context: Context, private val scope: Coro
                 val total = totalUnread(listOf(unread))
                 when {
                     stage == AuthStage.Ready && list is ChatListState.Ready && total != null -> UnreadState.Chats(total)
-                    stage.isLoggedOut() -> UnreadState.LoggedOut
+                    stage.isSignedOut -> UnreadState.LoggedOut
                     else -> null
                 }
             }
@@ -108,10 +109,4 @@ class UnreadCountPublisher(private val context: Context, private val scope: Coro
                 .requestUpdateAll()
         }.onFailure { logger.w(it) { "Obnova dlaždice a komplikace se nepodařila." } }
     }
-}
-
-/** Přihlášení neběží: čeká se na QR kód, heslo, nebo se odhlašuje. */
-internal fun AuthStage.isLoggedOut(): Boolean = when (this) {
-    AuthStage.Connecting, AuthStage.Ready, is AuthStage.Failed -> false
-    else -> true
 }

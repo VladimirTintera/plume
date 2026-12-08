@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import eu.tintera.plume.resources.auth_error_generic
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.error_about_too_long
@@ -76,6 +77,14 @@ import org.jetbrains.compose.resources.StringResource
  * [fallback].
  */
 fun Throwable.userMessage(fallback: StringResource): UiText = errorText(message, fallback)
+
+/**
+ * Hláška k nepovedenému kroku přihlášení (kód, heslo…) — telefon, televize i hodinky: přeložená
+ * hláška TDLib ([userMessage]: špatné heslo, příliš mnoho pokusů s časem `FLOOD_WAIT`…), jinak
+ * obecné „Něco se nepovedlo". Televize a hodinky dřív u hesla psaly vždy „Heslo neprošlo"
+ * a o zablokovaných pokusech mlčely.
+ */
+fun Throwable.loginError(): UiText = userMessage(Res.string.auth_error_generic)
 
 /**
  * Uživatel je v nejvyšším povoleném počtu skupin a kanálů (`CHANNELS_TOO_MUCH`). Místo hlášky

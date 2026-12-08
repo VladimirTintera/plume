@@ -1608,9 +1608,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Chyba hesla** na TV (`LoginScreens.kt:118`) a hodinkách (`:295`) ignoruje `FLOOD_WAIT`
-  (telefon `userMessage()`); „odhlášený" účet má tři definice (`UnreadCount.kt:112`,
-  `ChatsWidgetUpdater.kt:113`, `AppLock.kt:184`).
 - **Zobrazené chaty**: telefon a widget vyřazují sponzorovaný chat a nepřipnuté Uložené
   (`ChatGroups.kt:34`), dlaždice nedávných chatů, TV a hodinky ne.
 - **Hlášení poslechu** na hodinkách (`ConversationScreen.kt:217`) i u vlastní a poslechnuté zprávy;

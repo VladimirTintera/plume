@@ -252,6 +252,21 @@ sealed interface EmailReset {
     data class Pending(val resetInSeconds: Int) : EmailReset
 }
 
+/**
+ * Účet není přihlášený: čeká se na některý krok přihlášení (číslo, QR kód, kód, heslo, e-mail,
+ * registrace), nebo se odhlašuje. Start ([AuthStage.Connecting]) a chyba TDLib
+ * ([AuthStage.Failed]) se nepočítají — tam se ještě neví.
+ *
+ * Jedna definice pro widget, dlaždici a seznam chatů na hodinkách i zámek aplikace. Dřív měly
+ * widget a zámek jen „čeká na číslo nebo se odhlašuje" a přihlašování QR kódem (hodinky,
+ * telefon na požádání) za odhlášení nebraly.
+ */
+val AuthStage.isSignedOut: Boolean
+    get() = when (this) {
+        AuthStage.Connecting, AuthStage.Ready, is AuthStage.Failed -> false
+        else -> true
+    }
+
 /** Fáze přihlašovacího automatu. Doménový obraz TDLib `AuthorizationState`. */
 sealed interface AuthStage {
 

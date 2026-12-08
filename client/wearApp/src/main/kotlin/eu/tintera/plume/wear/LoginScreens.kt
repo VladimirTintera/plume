@@ -1,5 +1,8 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.telegram.loginError
+import eu.tintera.plume.core.ui.UiText
+import eu.tintera.plume.core.ui.resolve
 import android.app.RemoteInput
 import androidx.activity.compose.BackHandler
 import android.content.Intent
@@ -72,7 +75,6 @@ import eu.tintera.plume.resources.wear_login_qr_only
 import eu.tintera.plume.resources.wear_login_show_qr
 import eu.tintera.plume.resources.wear_login_title
 import eu.tintera.plume.resources.wear_password_enter
-import eu.tintera.plume.resources.wear_password_failed
 import eu.tintera.plume.resources.wear_password_hint
 import eu.tintera.plume.resources.wear_password_title
 import kotlinx.coroutines.launch
@@ -283,7 +285,8 @@ private fun PhoneLoginWaiting(state: PhoneLoginState) {
 fun PasswordScreen(stage: AuthStage.WaitPassword) {
     val session = koinInject<TelegramSession>()
     val scope = rememberCoroutineScope()
-    var failed by remember { mutableStateOf(false) }
+    // Hláška k nepovedenému heslu (`loginError` z core, jako telefon: i „příliš mnoho pokusů").
+    var error by remember { mutableStateOf<UiText?>(null) }
     val label = stringResource(Res.string.wear_password_enter)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val password = result.data
@@ -292,9 +295,9 @@ fun PasswordScreen(stage: AuthStage.WaitPassword) {
             ?.toString()
         if (!password.isNullOrEmpty()) {
             scope.launch {
-                failed = session.submitPassword(password)
+                error = session.submitPassword(password)
                     .onFailure { logger.w(it) { "Heslo na hodinkách neprošlo." } }
-                    .isFailure
+                    .exceptionOrNull()?.loginError()
             }
         }
     }
@@ -311,10 +314,10 @@ fun PasswordScreen(stage: AuthStage.WaitPassword) {
             stage.hint?.takeIf { it.isNotBlank() }?.let { hint ->
                 item { CenteredText(stringResource(Res.string.wear_password_hint, hint), Modifier.transformedItem(this, spec)) }
             }
-            if (failed) {
+            error?.let { message ->
                 item {
                     CenteredText(
-                        stringResource(Res.string.wear_password_failed),
+                        message.resolve(),
                         Modifier.transformedItem(this, spec),
                         color = MaterialTheme.colorScheme.error,
                     )
