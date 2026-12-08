@@ -1613,9 +1613,6 @@ spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 **Dnes stejné, rozejdou se:**
 - Odpověď z notifikace na iOS jde bez tématu (`topicId = null`): push od Telegramu téma
   nenese, nebo ho `TelegramPush` nečte — ověřit na skutečném pushi ze skupiny s tématy.
-- Hlavička karty zprávy: `MessageCardParts.hasHeader` v `ui-model` nikdo nevolá (hodinky
-  `MessageBubble.kt:178`, TV `MessageRow.kt:313`); adresa mapy na hodinkách ručně
-  (`MapsUrl.kt` je ve `shared`); `isTelegramLink` ve `WidgetBridge.kt` zastiňuje ui-model.
 - Rychlost přehrávání: TV vlastní stupně bez paměti, telefon `VoiceSpeed` se synchronizací.
 - Dialog před žádostí o notifikace třikrát, průběh stahování aktualizace dvakrát, `openInBrowser`
   čistí sledovací parametry jen na desktopu, `localizedCountryName` na desktopu bez `runCatching`.

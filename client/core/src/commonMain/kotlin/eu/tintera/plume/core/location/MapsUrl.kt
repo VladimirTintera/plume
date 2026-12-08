@@ -6,6 +6,7 @@ package eu.tintera.plume.core.location
  * Android: Google Maps přes https — s aplikací Map se otevře v ní (app link), bez ní v prohlížeči.
  * `geo:` by nabídl výběr aplikací, jenže cesta odkazu z konverzace (`openLink`) umí jen adresy
  * s `://`. iOS: Apple Maps přes `maps.apple.com` (univerzální odkaz do Map); `geo:` iOS nezná.
+ * Desktop: OpenStreetMap. V `core`, aby ji měly i hodinky (dřív si odkaz skládaly ručně).
  */
 expect fun mapsUrl(latitude: Double, longitude: Double): String
 

@@ -1,7 +1,9 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.hasDetails
+import eu.tintera.plume.ui.model.messageCardParts
+import eu.tintera.plume.ui.model.hasMediaCaption
 import eu.tintera.plume.ui.components.SameWidthStack
-import eu.tintera.plume.ui.model.hasOriginLabel
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
@@ -61,11 +63,13 @@ internal data class MediaMessageItem(
         val edited = message.isEdited && !message.isLiveLocation
         // „Upraveno" samo popisek nedělá: pruh v barvě bubliny jen s tímhle slovem vypadal jako
         // useknutá zpráva. Bez popisku stojí pod snímkem na ploše, jako u samolepky.
-        val hasCaption = message.text.isNotBlank() || location != null || document != null || story != null
+        val hasCaption = message.hasMediaCaption(inAlbum = album != null)
         // Přeposlaná fotka nese značku v hlavičce téže karty — patří k obsahu, ne vedle něj.
         // Citace nad ní, stejně jako u odpovědi v bublině; jméno odesílatele s hlavičkou v ní.
-        val hasHeader = message.hasOriginLabel || quoted != null
-        val isCard = hasCaption || hasHeader
+        // Díly karty: `messageCardParts` z ui-model, totéž co televize a hodinky.
+        val parts = messageCardParts(message, quoted = quoted != null)
+        val hasHeader = parts.hasHeader
+        val isCard = parts.isCard(hasCaption)
         // S popiskem nebo hlavičkou ořezává karta celá; snímek si přesto nese nároží karty, do
         // kterých sahá — kvůli letu do prohlížeče (viz [cardMediaShape]). Jinak nese tvar snímek.
         val mediaShape = if (isCard) cardMediaShape(shape, hasHeader = hasHeader, hasCaption = hasCaption) else shape

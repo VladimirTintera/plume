@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.messageCardParts
 import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.ui.model.isSelfDestruct
 import androidx.compose.runtime.Immutable
@@ -314,7 +315,8 @@ internal fun MessageRow(
             // Vybraná položka alba se ukazuje jen na zaostřeném albu.
             val selected = albumPick?.index?.takeIf { focused && isAlbum }
             MessageWithMeta(shownMeta, outgoing, focused) {
-                if (captioned.text.isBlank() && quote == null && origins.isEmpty()) {
+                // Holé médium, nebo karta: `messageCardParts` z ui-model, totéž co telefon a hodinky.
+                if (!messageCardParts(message, quoted = quote != null).isCard(hasCaption = captioned.text.isNotBlank())) {
                     BareMedia(album, sender, focused, selected, shapes)
                 } else {
                     MediaCard(album, richCaption, sender, origins, quote, chatTitle, container, content, focused, selected, shapes)

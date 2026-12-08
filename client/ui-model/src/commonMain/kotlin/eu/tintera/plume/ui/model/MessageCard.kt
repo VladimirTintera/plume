@@ -1,5 +1,6 @@
 package eu.tintera.plume.ui.model
 
+import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ForwardOrigin
 
@@ -42,11 +43,31 @@ data class MessageCardParts(
      * bez hlavičky má jméno nad sebou — přidat hlavičku jen kvůli jménu by z fotky udělalo kartu.
      */
     val hasHeader: Boolean get() = quote || origins.isNotEmpty()
+
+    /** Kreslí se médium jako karta — má popisek ([hasCaption]) nebo hlavičku? Jinak holé na ploše. */
+    fun isCard(hasCaption: Boolean): Boolean = hasCaption || hasHeader
 }
 
 /** Díly karty pro zprávu; [threadRootId] je kořen vlákna komentářů, jehož citace se nekreslí. */
 fun messageCardParts(message: ChatMessage, threadRootId: Long? = null): MessageCardParts =
     MessageCardParts(quote = message.showsQuote(threadRootId), origins = message.origins())
+
+/**
+ * Díly karty podle citace, která se nad zprávou opravdu kreslí ([quoted]: dohledaná citace, ne
+ * jen její id — dokud se nedočte, hlavička se nekreslí). Telefon, televize i hodinky; dřív si
+ * hlavičku skládal každý ručně z citace a značek původu.
+ */
+fun messageCardParts(message: ChatMessage, quoted: Boolean): MessageCardParts =
+    MessageCardParts(quote = quoted, origins = message.origins())
+
+/**
+ * Má médium pod sebou popisek? Text, nebo údaj, bez kterého by vypadalo jako obyčejná fotka:
+ * název a adresa místa (poloha s údaji), název a velikost souboru s velkým náhledem (jen
+ * samostatného, [inAlbum] = `false`), čí je příběh. „Upraveno" samo popisek nedělá.
+ */
+fun ChatMessage.hasMediaCaption(inAlbum: Boolean = false): Boolean =
+    text.isNotBlank() || (media as? MessageMedia.Location)?.hasDetails == true || media is MessageMedia.Story ||
+        (!inAlbum && media is MessageMedia.Document)
 
 /**
  * Ukáže se u zprávy jméno odesílatele — telefon, televize i hodinky.
@@ -59,3 +80,6 @@ fun messageCardParts(message: ChatMessage, threadRootId: Long? = null): MessageC
  * skrývaly jméno rovné názvu chatu.
  */
 fun ChatMessage.showsSenderName(joinsOlder: Boolean): Boolean = senderName != null && !isOutgoing && !joinsOlder
+
+/** Má poloha co napsat pod mapu — název a adresu místa, nebo stav živé polohy? */
+val MessageMedia.Location.hasDetails: Boolean get() = title != null || address != null || isLive

@@ -1,6 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
-import eu.tintera.plume.ui.model.hasOriginLabel
+import eu.tintera.plume.ui.model.messageCardParts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -59,7 +59,7 @@ internal data class WidgetMessageItem(
 
     @Composable
     override fun MessageBodyScope.Body() {
-        val hasHeader = message.hasOriginLabel || quoted != null
+        val hasHeader = messageCardParts(message, quoted = quoted != null).hasHeader
         val hasCaption = message.text.isNotBlank()
         Column(horizontalAlignment = if (message.isOutgoing) Alignment.End else Alignment.Start) {
             // Bez hlavičky stojí jméno nad kartou, odsazené i do strany (viz MediaMessageItem).

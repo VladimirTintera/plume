@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.messageCardParts
 import eu.tintera.plume.core.ui.compactCountText
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
@@ -175,7 +176,8 @@ internal fun MessageBubble(
     val keyboard = message.keyboard
     // Náhled odkazu (dřív na hodinkách vůbec nebyl, zpráva s odkazem byla jen text).
     val linkPreview = message.linkPreview
-    val hasHeader = quote != null || sender != null || origins.isNotEmpty()
+    // Hlavička karty (`messageCardParts` z ui-model, jako telefon a TV); hodinky do ní dávají i jméno.
+    val hasHeader = messageCardParts(message, quoted = quote != null).hasHeader || sender != null
     val hasBody = phoneOnly || linkPreview != null || document != null || location != null || contact != null || call != null || poll != null || voiceNote != null || showsText || keyboard != null
     val header: @Composable () -> Unit = {
         if (hasHeader) {

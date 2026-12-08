@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.hasDetails
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import eu.tintera.plume.core.ui.contextClickable

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.hasDetails
 import eu.tintera.plume.ui.model.quoteJumpTarget
 import eu.tintera.plume.features.conversation.flightContent
 import eu.tintera.plume.ui.model.hasOriginLabel

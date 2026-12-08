@@ -43,4 +43,14 @@ class MessageCardTest {
         assertFalse(testMessage(2).showsSenderName(joinsOlder = false))
         assertFalse(testMessage(3, outgoing = true).copy(senderName = "Já").showsSenderName(joinsOlder = false))
     }
+
+    @Test
+    fun kartaPodleNačtenéCitaceAPopisku() {
+        val photo = testMessage(1, text = "")
+        assertFalse(messageCardParts(photo, quoted = false).isCard(hasCaption = false))
+        assertTrue(messageCardParts(photo, quoted = true).isCard(hasCaption = false))
+        assertTrue(messageCardParts(photo, quoted = false).isCard(hasCaption = true))
+        assertFalse(photo.hasMediaCaption())
+        assertTrue(testMessage(2, text = "popisek").hasMediaCaption())
+    }
 }
