@@ -369,7 +369,7 @@ internal class ConversationLinks(
         scope.launch {
             repository.fullArticle(chatId, messageId)
                 .onSuccess { message ->
-                    state.update { it.copy(messages = it.mergedWith(listOf(message))) }
+                    state.update { it.withEdited(message) }
                 }
                 .onFailure { failure ->
                     logger.w(failure) { "Článek $messageId se nepodařilo dočíst." }

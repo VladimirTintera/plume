@@ -216,7 +216,7 @@ fun ConversationScreen(
     ConversationSnackbars(state, viewModel, snackbarHostState)
     ReplySuggestionsTurnedOffSnackbar(replies, snackbarHostState)
 
-    ConversationPaging(listState, viewModel, reachedEnd = state.reachedEnd)
+    ConversationPaging(listState, viewModel, reachedEnd = state.reachedEnd, loaded = state.messages.size)
 
     /**
      * Změřená výška pruhů nad seznamem (proti spamu a s připnutou zprávou); nula, když žádný

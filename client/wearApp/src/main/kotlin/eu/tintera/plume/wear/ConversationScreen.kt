@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.components.LoadNearEdges
 import androidx.compose.runtime.key
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
@@ -24,7 +25,6 @@ import androidx.wear.compose.material3.AlertDialog
 import androidx.compose.ui.platform.LocalContext
 import eu.tintera.plume.resources.wear_confirm_vote_failed
 import androidx.wear.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.ListHeader
@@ -97,7 +98,7 @@ import org.koin.core.qualifier.named
 private val logger = Logger.withTag("WearConversation")
 
 /** Kolik položek od začátku seznamu (nadpis, indikátor) spustí dočtení starších zpráv. */
-private const val NEAR_TOP_ITEMS = 2
+private const val NEAR_TOP_ITEMS = 3
 
 /**
  * Konverzace: posledních 30 zpráv, u začátku seznamu dočítá starší, nové doplňuje živě,
@@ -191,7 +192,7 @@ fun ConversationScreen(
     val openReply = rememberReplyInput { text ->
         scope.launch {
             conversations.send(chatId, text, replyToMessageId = null)
-                .onSuccess { model.upsert(it) }
+                .onSuccess { model.add(it) }
                 .onFailure {
                     logger.w(it) { "Odpověď z hodinek do chatu $chatId neodešla." }
                     fail(Res.string.wear_confirm_not_sent)
@@ -299,6 +300,22 @@ fun ConversationScreen(
     )
 }
 
+/**
+ * U začátku seznamu dočíst starší zprávy (sdílené pravidlo [LoadNearEdges], i telefon
+ * a televize; znovu i s každou dočtenou stránkou, [loaded]). Zprávy mají klíče, takže vložené
+ * nahoře seznam neposunou — uživatel zůstane na zprávě, kterou četl.
+ */
+@Composable
+private fun LoadOlderNearTop(state: TransformingLazyColumnState, loaded: Int, onNearTop: () -> Unit) {
+    LoadNearEdges(
+        ahead = NEAR_TOP_ITEMS,
+        visible = { state.layoutInfo.visibleItems.takeIf { it.isNotEmpty() }?.let { it.first().index..it.last().index } },
+        itemCount = { state.layoutInfo.totalItemsCount },
+        loaded = { loaded },
+        onNearStart = { onNearTop() },
+    )
+}
+
 @Composable
 private fun MessageList(
     header: ChatHeader,
@@ -332,12 +349,7 @@ private fun MessageList(
             history.onScrolledTo(lastId)
         }
     }
-    // U začátku seznamu dočíst starší zprávy. Zprávy mají klíče, takže vložené nahoře seznam
-    // neposunou — uživatel zůstane na zprávě, kterou četl.
-    LaunchedEffect(state) {
-        snapshotFlow { state.layoutInfo.visibleItems.firstOrNull()?.index }
-            .collect { first -> if (first != null && first <= NEAR_TOP_ITEMS) history.onNearTop() }
-    }
+    LoadOlderNearTop(state, loaded = messages.size, onNearTop = history.onNearTop)
     ScreenScaffold(
         scrollState = state,
         edgeButton = { EdgeButton(onClick = replies.onReply) { Text(stringResource(Res.string.wear_reply)) } },

@@ -190,12 +190,6 @@ internal class ConversationReactions(
     }
 
     private fun applyReactions(messageId: Long, reactions: List<MessageReaction>) {
-        state.update { current ->
-            current.copy(
-                messages = current.messages.map {
-                    if (it.id == messageId) it.copy(reactions = reactions) else it
-                },
-            )
-        }
+        state.update { current -> current.withChanged(messageId) { it.copy(reactions = reactions) } }
     }
 }

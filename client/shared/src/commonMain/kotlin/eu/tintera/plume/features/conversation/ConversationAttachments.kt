@@ -283,9 +283,8 @@ internal class ConversationAttachments(
                 .onSuccess { pending ->
                     reportUsed(chatId)
                     state.update { current ->
-                        // Potvrzení mohlo dorazit dřív než výsledek — viz `send`.
-                        val fresh = pending.filterNot { it.id in current.itemKeys.values }
-                        current.copy(messages = current.mergedWith(fresh))
+                        // Potvrzení mohlo dorazit dřív než výsledek — `withMessage` to pozná.
+                        pending.fold(current) { next, message -> next.withMessage(message) }
                     }
                 }
                 .onFailure { failure ->
@@ -533,9 +532,8 @@ internal class ConversationAttachments(
                 onSent = { pending ->
                     if (options.schedule == null) {
                         state.update { current ->
-                            // Potvrzení mohlo dorazit dřív než výsledek — viz `send`.
-                            val fresh = pending.filterNot { it.id in current.itemKeys.values }
-                            current.copy(messages = current.mergedWith(fresh))
+                            // Potvrzení mohlo dorazit dřív než výsledek — `withMessage` to pozná.
+                            pending.fold(current) { next, message -> next.withMessage(message) }
                         }
                     }
                 },

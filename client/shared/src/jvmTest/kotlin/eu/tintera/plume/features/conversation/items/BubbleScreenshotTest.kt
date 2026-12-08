@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.core.telegram.MessageTimeline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -89,8 +90,8 @@ class BubbleScreenshotTest {
     ) = assertScreenshot(name) {
         BothThemes {
             val state = ConversationState(
+                timeline = MessageTimeline(messages = messages.toList()),
                 info = info,
-                messages = messages.toList(),
                 // Builder čte přečtení ze stavu, ne z `ChatInfo`; dokud je `null`, odznaky se nekreslí.
                 lastReadOutboxMessageId = lastRead,
                 readReceiptFor = readReceipt,

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.MessageTimeline
 import eu.tintera.plume.core.telegram.GifItem
 import eu.tintera.plume.core.telegram.MediaReplacement
 import eu.tintera.plume.core.telegram.MessageActions
@@ -486,7 +487,7 @@ class ConversationComposerTest {
 
     @Test
     fun kdeSePsatNesmiNeniKamOdpovidat() = runTest {
-        val state = MutableStateFlow(ConversationState(messages = listOf(testMessage(1)), info = testChatInfo(canJoin = true)))
+        val state = MutableStateFlow(ConversationState(timeline = MessageTimeline(messages = listOf(testMessage(1))), info = testChatInfo(canJoin = true)))
         val composer = composer(state)
 
         composer.replyTo(1)

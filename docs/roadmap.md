@@ -1586,6 +1586,17 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   rozdělení dostane `MediaViewerScreen` pod 600), `ChatProfileScreen` (347), `ProfileInfo` (223),
   `TabContent` (136) a `appAccountModule` (110).
 
+### Jedna časová osa zpráv
+
+Hotové (viz „Jedna časová osa zpráv" v `docs/poznatky/konverzace-zobrazeni.md`). Zbývá:
+
+- **Odběry od TDLib na telefonu přes tentýž kód jako televize a hodinky.** Nová, upravená,
+  smazaná a potvrzená zpráva, reakce a přečtení protějškem si `ConversationViewModel` zakládá
+  sám, `LiveConversation` znovu. Každý odběr je už jen jedno volání `MessageTimeline`, ale
+  zakládání a pořadí (napřed odběr, pak historie) jsou dvakrát. Telefon k nim váže vlastní UI
+  (let zprávy, dock polohy, pruh připnutých, rozepsaná odpověď bota), takže by společný kód
+  musel nabízet háčky — vyplatí se, až se v odběrech objeví další chyba v jedné z kopií.
+
 ---
 
 ## Haptika

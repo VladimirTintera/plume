@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.MessageTimeline
 import eu.tintera.plume.core.accounts.AccountSlot
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.telegram.ChatInfo
@@ -23,7 +24,7 @@ internal val testLogger = Logger.withTag("Test")
 
 /** Stav konverzace se zprávami seřazenými od nejnovější, jak je drží ViewModel. */
 internal fun testState(vararg messages: ChatMessage) =
-    MutableStateFlow(ConversationState(messages = messages.sortedByDescending { it.id }))
+    MutableStateFlow(ConversationState(timeline = MessageTimeline(messages = messages.sortedByDescending { it.id })))
 
 /** Hlavička chatu; výchozí je soukromý chat, kam se smí psát. */
 internal fun testChatInfo(

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.MessageTimeline
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ForwardOptions
 import eu.tintera.plume.core.telegram.MessageActions
@@ -118,7 +119,7 @@ class ConversationMessageActionsTest {
         )
 
     private fun stateWith(info: eu.tintera.plume.core.telegram.ChatInfo?, vararg messages: ChatMessage) =
-        MutableStateFlow(ConversationState(messages = messages.sortedByDescending { it.id }, info = info))
+        MutableStateFlow(ConversationState(timeline = MessageTimeline(messages = messages.sortedByDescending { it.id }), info = info))
 
     /** Otevřená nabídka nad zprávou s danými právy. */
     private fun menu(messageId: Long, actions: MessageActions) = MessageMenu(

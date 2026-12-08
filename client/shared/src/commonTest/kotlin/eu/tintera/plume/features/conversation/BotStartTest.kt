@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.MessageTimeline
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.telegram.WriteAccess
 import eu.tintera.plume.core.telegram.ContentAccess
@@ -17,7 +18,7 @@ class BotStartTest {
 
     @Test
     fun prazdnyChatSBotemNabidneStart() {
-        assertTrue(showsBotStart(ConversationState(botIntro = bot, loading = false, reachedStart = true)))
+        assertTrue(showsBotStart(ConversationState(timeline = MessageTimeline(reachedStart = true), botIntro = bot, loading = false)))
     }
 
     @Test
@@ -29,7 +30,7 @@ class BotStartTest {
     @Test
     fun behemNacitaniSeStartNenabizi() {
         // Prázdná historie, která se ještě načítá, by se tvářila jako nespuštěný bot.
-        assertFalse(showsBotStart(ConversationState(botIntro = bot, loading = true, reachedStart = true)))
+        assertFalse(showsBotStart(ConversationState(timeline = MessageTimeline(reachedStart = true), botIntro = bot, loading = true)))
     }
 
     @Test
@@ -46,10 +47,10 @@ class BotStartTest {
 
     @Test
     fun profilBotaJenVPrazdnemNactenemChatu() {
-        assertTrue(showsBotIntro(ConversationState(botIntro = bot, reachedStart = true)))
+        assertTrue(showsBotIntro(ConversationState(timeline = MessageTimeline(reachedStart = true), botIntro = bot)))
         // Parametr z odkazu Start nabídne hned, profil až nad načtenou prázdnou historií.
         assertFalse(showsBotIntro(ConversationState(botIntro = bot, botStartParameter = "x")))
-        assertFalse(showsBotIntro(ConversationState(botIntro = null, reachedStart = true)))
+        assertFalse(showsBotIntro(ConversationState(timeline = MessageTimeline(reachedStart = true), botIntro = null)))
     }
 
     private val business = BusinessIntro(title = "Vítejte", message = "Odpovídáme do hodiny.")
@@ -57,33 +58,33 @@ class BotStartTest {
     /** Úvodní stránka firmy jen nad načtenou prázdnou historií, jako profil bota. */
     @Test
     fun uvodniStrankaFirmyJenVPrazdnemNactenemChatu() {
-        assertTrue(showsBusinessIntro(ConversationState(businessIntro = business, reachedStart = true)))
+        assertTrue(showsBusinessIntro(ConversationState(timeline = MessageTimeline(reachedStart = true), businessIntro = business)))
         assertFalse(showsBusinessIntro(ConversationState(businessIntro = business)))
-        assertFalse(showsBusinessIntro(ConversationState(businessIntro = business, loading = true, reachedStart = true)))
-        assertFalse(showsBusinessIntro(ConversationState(businessIntro = null, reachedStart = true)))
+        assertFalse(showsBusinessIntro(ConversationState(timeline = MessageTimeline(reachedStart = true), businessIntro = business, loading = true)))
+        assertFalse(showsBusinessIntro(ConversationState(timeline = MessageTimeline(reachedStart = true), businessIntro = null)))
     }
 
     /** Firma bez bota Start nenabízí; bot s úvodní stránkou firmy má přednost svou stránkou. */
     @Test
     fun firmaStartNenabiziABotMaPrednost() {
-        val firm = ConversationState(businessIntro = business, reachedStart = true)
+        val firm = ConversationState(timeline = MessageTimeline(reachedStart = true), businessIntro = business)
         assertFalse(showsBotStart(firm))
         assertTrue(showsIntroPage(firm))
 
-        val botFirm = ConversationState(botIntro = bot, businessIntro = business, reachedStart = true)
+        val botFirm = ConversationState(timeline = MessageTimeline(reachedStart = true), botIntro = bot, businessIntro = business)
         assertTrue(showsBotIntro(botFirm))
         assertFalse(showsBusinessIntro(botFirm))
     }
 
     private val person = testChatInfo().copy(isWithPerson = true)
-    private fun empty(info: ChatInfo = person) = ConversationState(info = info, reachedStart = true)
+    private fun empty(info: ChatInfo = person) = ConversationState(timeline = MessageTimeline(reachedStart = true), info = info)
 
     /** Samolepka na pozdrav: prázdný načtený chat s člověkem, kam se smí psát i posílat samolepky. */
     @Test
     fun pozdravJenVPrazdnemChatuSClovekem() {
         assertTrue(showsGreetingSticker(empty()))
         assertFalse(showsGreetingSticker(ConversationState(info = person)), "před načtením historie ne")
-        assertFalse(showsGreetingSticker(empty().copy(messages = listOf(testMessage(1)))), "chat se zprávami ne")
+        assertFalse(showsGreetingSticker(empty().withMessages(listOf(testMessage(1)))), "chat se zprávami ne")
         assertFalse(showsGreetingSticker(empty(testChatInfo())), "bot, Uložené zprávy, skupina ne")
     }
 

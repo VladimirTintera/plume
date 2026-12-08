@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.MessageTimeline
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.navigation.BotStartRequests
 import eu.tintera.plume.core.navigation.ContactOffers
@@ -171,7 +172,7 @@ class ConversationBotsTest {
         testMessage(1).copy(keyboard = BotKeyboard(rows = listOf(buttons.toList())))
 
     private fun stateWith(vararg messages: ChatMessage, group: Boolean = false) = MutableStateFlow(
-        ConversationState(messages = messages.sortedByDescending { it.id }, info = testChatInfo(isGroup = group)),
+        ConversationState(timeline = MessageTimeline(messages = messages.sortedByDescending { it.id }), info = testChatInfo(isGroup = group)),
     )
 
     @Test

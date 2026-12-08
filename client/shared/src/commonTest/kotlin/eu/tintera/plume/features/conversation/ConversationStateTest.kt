@@ -44,6 +44,9 @@ class ConversationStateTest {
 
     private fun ConversationState.keys() = messages.map { keyOf(it) }
 
+    /** Okno, které už sahá k přítomnosti (jako po dostránkování). */
+    private fun ConversationState.atPresent() = withTimeline(timeline.copy(reachedEnd = true))
+
     @Test
     fun obvyklePoradiNejdrivZpravaPotomPotvrzeni() {
         val state = ConversationState()
@@ -103,9 +106,9 @@ class ConversationStateTest {
         val sent = ConversationState()
             .withMessage(pending)
             .withSentMessage(oldId = tempId, message = confirmed)
-        // Úprava jde jako v aplikaci přes `mergedWith` (`editedMessages`), ne přes `withMessage`:
+        // Úprava jde jako v aplikaci přes `withEdited` (`editedMessages`), ne přes `withMessage`:
         // ta bere jen nové zprávy a existující nepřepisuje.
-        val state = sent.copy(messages = sent.mergedWith(listOf(confirmed.copy(text = "upraveno"))))
+        val state = sent.withEdited(confirmed.copy(text = "upraveno"))
 
         assertEquals(1, state.messages.size)
         assertEquals("upraveno", state.messages.single().text)
@@ -149,11 +152,11 @@ class ConversationStateTest {
     @Test
     fun strankaKNovejsimSePripojiAKonecSePoznaPodlePrazdne() {
         // TDLib vrací i výchozí zprávu (12) — ta se nezdvojí.
-        val next = window.withNewerPage(newestId = 12, page = listOf(at(12), at(13), at(14)))
+        val next = window.withNewerPage(window.timeline.newerPage()!!, page = listOf(at(12), at(13), at(14)))
         assertEquals(listOf(14L, 13L, 12L, 11L, 10L), next.messages.map { it.id })
         assertEquals(false, next.reachedEnd)
 
-        val end = next.withNewerPage(newestId = 14, page = listOf(at(14)))
+        val end = next.withNewerPage(next.timeline.newerPage()!!, page = listOf(at(14)))
         assertTrue(end.reachedEnd)
     }
 
@@ -162,39 +165,38 @@ class ConversationStateTest {
     fun opozdenaStrankaSeZahodi() {
         val moved = window.withWindow(listOf(at(50), at(51)))
 
-        assertEquals(moved, moved.withNewerPage(newestId = 12, page = listOf(at(13))))
-        assertEquals(moved, moved.withOlderPage(oldestId = 10, page = listOf(at(9))))
+        assertEquals(moved, moved.withNewerPage(window.timeline.newerPage()!!, page = listOf(at(13))))
+        assertEquals(moved, moved.withOlderPage(window.timeline.olderPage(), page = listOf(at(9))))
     }
 
     @Test
     fun strankaKeStarsimNavazePodOknem() {
-        val state = window.withOlderPage(oldestId = 10, page = listOf(at(9), at(8)))
+        val state = window.withOlderPage(window.timeline.olderPage(), page = listOf(at(9), at(8)))
         assertEquals(listOf(12L, 11L, 10L, 9L, 8L), state.messages.map { it.id })
-        assertTrue(window.withOlderPage(oldestId = 10, page = emptyList()).reachedStart)
+        assertTrue(window.withOlderPage(window.timeline.olderPage(), page = emptyList()).reachedStart)
     }
 
     /**
      * Smazání, nová zpráva, úprava a stránka historie jdou každé zvlášť. Co doběhlo až po
-     * smazání, nesmí smazanou zprávu vrátit (viz `mergedWith`).
+     * smazání, nesmí smazanou zprávu vrátit (viz `MessageTimeline`).
      */
     @Test
     fun smazanouZpravuNevratiPozdniUpdateAniStranka() {
-        val live = ConversationState().copy(reachedEnd = true).withWindow(listOf(at(10), at(11)))
-            .copy(reachedEnd = true)
-        val deleted = live.copy(messages = live.messages.filterNot { it.id == 11L }, deletedIds = setOf(11L))
+        val live = ConversationState().withWindow(listOf(at(10), at(11))).atPresent()
+        val deleted = live.withDeleted(listOf(11L))
 
         assertEquals(listOf(10L), deleted.withMessage(at(11)).messages.map { it.id })
-        assertEquals(listOf(10L), deleted.copy(messages = deleted.mergedWith(listOf(at(11)))).messages.map { it.id })
-        assertEquals(listOf(10L), deleted.withOlderPage(oldestId = 10, page = listOf(at(11))).messages.map { it.id })
+        assertEquals(listOf(10L), deleted.withEdited(at(11)).messages.map { it.id })
+        assertEquals(listOf(10L), deleted.withOlderPage(deleted.timeline.olderPage(), page = listOf(at(11))).messages.map { it.id })
         assertEquals(listOf(10L), deleted.withWindow(listOf(at(10), at(11))).messages.map { it.id })
     }
 
     /** Úprava (čte zprávu znovu) se zpracovala dřív než nová zpráva, ke které patří. */
     @Test
     fun pozdniNovaZpravaNeprepiseUpravu() {
-        val live = ConversationState().withWindow(listOf(at(10))).copy(reachedEnd = true)
+        val live = ConversationState().withWindow(listOf(at(10))).atPresent()
         val edited = at(11).copy(text = "upraveno", isEdited = true)
-        val afterEdit = live.copy(messages = live.mergedWith(listOf(edited)))
+        val afterEdit = live.withEdited(edited)
 
         val afterNew = afterEdit.withMessage(at(11))
         assertEquals("upraveno", afterNew.messages.first { it.id == 11L }.text)

@@ -117,7 +117,7 @@ class ConversationChatTranslationTest {
         val part = part(state, Translator(setOf("cs")), account)
         part.start()
         runCurrent()
-        state.value = state.value.copy(messages = listOf(testMessage(2, text = "en:Two"), testMessage(1, text = "en:One, edited")))
+        state.value = state.value.withMessages(listOf(testMessage(2, text = "en:Two"), testMessage(1, text = "en:One, edited")))
         runCurrent()
         val translations = state.value.chatTranslation!!.translations
         assertEquals("[cs] Two", translations.getValue(2).text)

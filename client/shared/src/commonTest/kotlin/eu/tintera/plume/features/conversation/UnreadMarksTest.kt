@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.MessageTimeline
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.PostStats
 import eu.tintera.plume.core.telegram.SendState
@@ -56,11 +57,11 @@ class UnreadMarksTest {
     @Test
     fun vlastniZpravaSNeprectenouReakciSeHlasi() {
         val state = ConversationState(
-            messages = listOf(
+            timeline = MessageTimeline(messages = listOf(
                 message(3, outgoing = true, unreadReactions = true),
                 message(2, outgoing = true),
                 message(1, outgoing = false),
-            ),
+            )),
         )
         assertEquals(listOf(3L, 1L), state.messagesToView(setOf(1L, 2L, 3L)))
     }
@@ -70,10 +71,10 @@ class UnreadMarksTest {
         // Hlasy ve vlastní anketě jsou taky na odchozí zprávě — bez hlášení by tlačítko
         // s anketou nezhaslo ani po doskočení na ni.
         val state = ConversationState(
-            messages = listOf(
+            timeline = MessageTimeline(messages = listOf(
                 message(3, outgoing = true, unreadPollVotes = true),
                 message(2, outgoing = true),
-            ),
+            )),
         )
         assertEquals(listOf(3L), state.messagesToView(setOf(2L, 3L)))
     }
@@ -81,10 +82,10 @@ class UnreadMarksTest {
     @Test
     fun neviditelnaZpravaSeNehlasi() {
         val state = ConversationState(
-            messages = listOf(
+            timeline = MessageTimeline(messages = listOf(
                 message(3, outgoing = true, unreadReactions = true),
                 message(1, outgoing = false),
-            ),
+            )),
         )
         assertEquals(listOf(1L), state.messagesToView(setOf(1L)))
     }
@@ -93,11 +94,11 @@ class UnreadMarksTest {
     fun albumSeHlasiCele() {
         // Album je jedna položka s klíčem nejstarší zprávy.
         val state = ConversationState(
-            messages = listOf(
+            timeline = MessageTimeline(messages = listOf(
                 message(12, outgoing = false, album = 7L),
                 message(11, outgoing = false, album = 7L),
                 message(10, outgoing = false, album = 7L),
-            ),
+            )),
         )
         assertEquals(listOf(12L, 11L, 10L), state.messagesToView(setOf(10L)))
     }
@@ -107,13 +108,13 @@ class UnreadMarksTest {
         // Téma s nepřečtenými, nad hranicí jen vlastní zprávy — bez jejich hlášení by se
         // hranice nepohnula a počet nepřečtených by zůstal napořád.
         val state = ConversationState(
-            unreadBoundaryId = 12,
-            messages = listOf(
+            timeline = MessageTimeline(messages = listOf(
                 message(14, outgoing = true),
                 message(13, outgoing = true),
                 message(12, outgoing = false),
                 message(11, outgoing = true),
-            ),
+            )),
+            unreadBoundaryId = 12,
         )
         assertEquals(listOf(14L, 13L, 12L), state.messagesToView(setOf(11L, 12L, 13L, 14L)))
     }
@@ -123,28 +124,28 @@ class UnreadMarksTest {
         // Ve vlastním kanálu jsou příspěvky odchozí. TDLib jim počty (i komentáře) obnoví jen
         // po zhlédnutí — bez hlášení zůstal po smazání komentáře starý počet.
         val state = ConversationState(
-            messages = listOf(
+            timeline = MessageTimeline(messages = listOf(
                 message(14, outgoing = true, postStats = PostStats(views = 1, forwards = 0, comments = 2)),
                 message(13, outgoing = true),
-            ),
+            )),
         )
         assertEquals(listOf(14L), state.messagesToView(setOf(13L, 14L)))
     }
 
     @Test
     fun bezHraniceSeVlastniZpravaNehlasi() {
-        val state = ConversationState(messages = listOf(message(14, outgoing = true), message(12, outgoing = false)))
+        val state = ConversationState(timeline = MessageTimeline(messages = listOf(message(14, outgoing = true), message(12, outgoing = false))))
         assertEquals(listOf(12L), state.messagesToView(setOf(12L, 14L)))
     }
 
     @Test
     fun zpravySNeprectenouReakciNeboHlasem() {
         val state = ConversationState(
-            messages = listOf(
+            timeline = MessageTimeline(messages = listOf(
                 message(3, outgoing = true, unreadReactions = true),
                 message(2, outgoing = true, unreadPollVotes = true),
                 message(1, outgoing = false),
-            ),
+            )),
         )
         assertEquals(setOf(3L, 2L), state.unreadMarkedIds())
     }

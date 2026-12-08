@@ -812,8 +812,14 @@ u spodní hrany (`loadNewer`, `offset = -PAGE_SIZE`), dokud stránka nepřinese 
   se dotáhnou obvyklým stránkováním; poslat z historie tedy znamená skočit dolů.
 - **Tlačítko „dolů" je v okně vidět vždy** a vede přes `jumpToLatest` (seznam znovu od nejnovější),
   ne rolováním — nejnovější zprávy v okně nejsou.
-- **Stránka se použije, jen když okno mezitím nikdo nevyměnil** (`withNewerPage` / `withOlderPage`
-  kontrolují krajní id). Pomalá stránka ze starého okna by se jinak vmíchala do nového.
+- **Stránka se použije, jen když okno mezitím nikdo nevyměnil** (`MessageTimeline.withNewerPage`
+  / `withOlderPage` porovnají číslo okna z dotazu, `PageRequest`). Pomalá stránka ze starého
+  okna by se jinak vmíchala do nového. **Dřív se porovnávalo id krajní zprávy a to nestačilo:**
+  po odeslání z okna zbyla v seznamu jen odesílaná zpráva, starší stránka se četla od ní
+  a potvrzení odeslání jí mezitím změnilo id. Stránka se zahodila a obrazovka, která dočítání
+  spouští jen změnou „blízko konce", ho znovu nespustila: v seznamu zůstala jediná zpráva.
+  Ověřeno na emulátoru v Uložených zprávách (i na `main` před sjednocením), test
+  `olderPageSurvivesConfirmationOfTheMessageItStartedFrom`.
 - **Dotažená stránka k přítomnosti není „nová zpráva"** (`NewestItem.live`): posune nejnovější
   klíč, ale nesmí ukotvit seznam dole (`requestScrollToItem(0)` by přeskočil všechno mezi) ani
   připsat odznak nových zpráv.

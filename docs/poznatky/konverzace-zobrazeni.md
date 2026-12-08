@@ -297,6 +297,37 @@ a postup přestavby: [docs/architektura-konverzace.md](../architektura-konverzac
   zpráva, takže bublina pod oznámením měla stažené nároží, jako by na něj navazovala. Našel to
   až test nad builderem — v kompozici to nikdo neověřoval.
 
+## Jedna časová osa zpráv
+
+Načtené zprávy otevřeného chatu, jejich čtení z TDLib a pravidlo, kdy dočíst, jsou JEDNY pro
+telefon, desktop, iOS, televizi i hodinky. Do prosince 2026 to byly dvě nezávislé kopie (telefon
+v `shared`, televize s hodinkami v `LiveConversation`) a televize nad svou psala ještě třetí (okno
+v historii, novější stránky). Opravy se psaly dvakrát a pokaždé jinak (smazaná zpráva vrácená
+pozdním updatem, pozdní nová zpráva přes úpravu) a chyby vznikaly jen v jedné kopii: feed
+vlastního kanálu na televizi skončil na 40. příspěvku, telefon po odeslání z okna v historii
+zůstal s jedinou zprávou (VladimirTintera/plume#414, VladimirTintera/plume#415).
+
+- **`MessageTimeline` (`core`) jsou pravidla zápisu** jako neměnná hodnota: stránky oběma směry,
+  okno kolem zprávy, nová, upravená, smazaná a potvrzená zpráva, klíče položek, `earlyEdits`.
+  Telefonní `ConversationState` ji nese jako `timeline` (`messages`, `reachedEnd`… jsou jen čtení,
+  zapisuje se `with…`), televize a hodinky přes `LiveConversation`. Testy `MessageTimelineTest`.
+- **`HistoryPages` (`core`) jen čte stránky** (starší s dočítáním neúplných stránek z lokální
+  databáze TDLib, novější, okno). Stránku zapíše vlastník stavu — telefon do `StateFlow`,
+  televize a hodinky do snapshotů Compose; proto je čtení oddělené od držáku stavu.
+- **`LoadNearEdges` (`:client:ui-components`) říká, kdy dočíst**: blízko okraje seznamu, a znovu
+  i s každou dočtenou stránkou (počet načtených zpráv). Pozici dává volající — obrácený
+  `LazyColumn` na telefonu, mřížka feedu na televizi, `TransformingLazyColumn` na hodinkách.
+  Dřív všichni spouštěli dočítání jen pohybem seznamu a telefon jen přechodem „není u okraje"
+  → „je u okraje": stránka bez nové položky nebo nepovedené čtení seznam usekly.
+- **Dotaz na stránku nese číslo okna** (`PageRequest`), stránka ze vyměněného okna se zahodí.
+  Porovnání podle id krajní zprávy nestačilo, viz „Stránka se použije, jen když okno mezitím
+  nikdo nevyměnil" v `konverzace-pohyb.md`.
+- **Vlastní doručená zpráva má `sendState = Sent`, ne `null`**; od které zprávy číst starší
+  stránku, vybírá `MessageTimeline.olderPage` (nejstarší s id od serveru).
+- **Odběry od TDLib si telefon zakládá sám** (`ConversationViewModel`), protože k nim váže vlastní
+  UI (let zprávy ze vstupního pole, dock polohy, pruh připnutých); každý je ale jedno volání
+  časové osy. Televize a hodinky je mají v `LiveConversation`.
+
 ## Obsah konverzace
 
 Hranice je [ConversationRepository]; na rozdíl od [ChatRepository] je **bezstavová**. Stránkovací
@@ -325,24 +356,26 @@ obrazovky, ne na aplikaci.
   `conversationItemMotion`, `StiffnessMedium` proti `StiffnessMediumLow` posunu). Se stejnou
   pružinou pro obojí starší bublina na konci přejela přes mazanou, dokud ještě byla vidět
   (záznam emulátoru).
-- **Smazaná zpráva se do seznamu nesmí vrátit, ať doběhne cokoli** (`ConversationState.deletedIds`,
-  `mergedWith` v `MessageMerge.kt`; na televizi a hodinkách totéž v `LiveConversation`).
+- **Smazaná zpráva se do seznamu nesmí vrátit, ať doběhne cokoli** (`MessageTimeline.deletedIds`
+  a `merged` v `core`, tytéž pro telefon i `LiveConversation` na televizi a hodinkách, viz „Jedna
+  časová osa zpráv").
   Smazání, nová zpráva, úprava a potvrzení odeslání jsou čtyři samostatné odběry bez pořadí mezi
   sebou. Úprava si zprávu dočítá (`getMessage`) a stránka historie je snímek z doby dotazu. Co
   z nich doběhlo po smazání, vložilo smazanou zprávu zpátky (úprava přes `merge` přidává i zprávu,
   která v seznamu není) a ta visela do znovuotevření chatu. Smazání před první stránkou
   `LiveConversation` dřív zahodila úplně (`messages?.…` nad `null`). Id se po smazání znovu
-  nepoužije, takže se smazaná id pamatují a **každý zápis do seznamu jde přes `mergedWith`**,
-  i nový. Testy `ConversationStateTest`, `LiveConversationTest`. Stejná past jako u smazaného chatu,
+  nepoužije, takže se smazaná id pamatují a **každý zápis do seznamu jde přes `merged`**,
+  i nový. Testy `MessageTimelineTest`, `ConversationStateTest`, `LiveConversationTest`. Stejná past jako u smazaného chatu,
   viz „Akce nad chatem" v `seznam-chatu.md`.
-  - **Nová zpráva nepřepíše, co už v seznamu je** (`mergedNew`; v `LiveConversation` totéž plus
-    `earlyEdits`). `updateNewMessage` je u zprávy PRVNÍ update — TDLib ho pošle jednou, při
+  - **Nová zpráva nepřepíše, co už v seznamu je** (`MessageTimeline.withNew`, i s `earlyEdits`). `updateNewMessage` je u zprávy PRVNÍ update — TDLib ho pošle jednou, při
     přidání do chatu (`on_get_message`, `need_update`), odeslaná a znovu odeslaná zpráva dostane
     nové id. Cokoli s tímtéž id už v seznamu je tedy novější: úprava, která se zpracovala dřív
     (odběry nemají pořadí), nebo stránka historie. Dřív nová zpráva úpravu přepsala původním
-    textem a ten zůstal do další úpravy. Na televizi a hodinkách úprava mění jen zprávy v seznamu,
-    takže úprava zprávy, která ještě nedorazila, počká v `earlyEdits` (posledních 32) a nová
-    zpráva si ji vezme. Sloučit odběry zpráv do jednoho proudu by šlo taky, ale znamenalo by to
+    textem a ten zůstal do další úpravy. Úprava mění jen zprávy v seznamu
+    (`MessageTimeline.withEdited`), takže úprava zprávy, která ještě nedorazila, počká
+    v `earlyEdits` (posledních 32) a nová zpráva si ji vezme. **Úprava zprávy mimo seznam se
+    nevkládá**: telefon ji do 8. 12. 2026 vkládal (`merge`), stará zpráva tak mohla skončit na
+    konci načteného seznamu a starší historie se pak dočítala od ní, přes díru. Sloučit odběry zpráv do jednoho proudu by šlo taky, ale znamenalo by to
     přestavět `ConversationViewModel` i `LiveConversation` kvůli pravidlu, které tohle pokryje.
 
 ## Médium bez bubliny
