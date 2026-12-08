@@ -389,6 +389,10 @@ oznámení od Telegramu. Stojí nahoře ve vlastním bloku (`chatGroups`, test
 `sponzorovanyChatJeNahoreZvlastNadPripnutymi`), místo času má štítek „Sponzor proxy" /
 „Oznámení" a dlouhý stisk otevře vlastní nabídku s vysvětlením (`SponsoredChatSheet`).
 
+- **Ukáže ho jen seznam na telefonu** (`shownChats(withSponsored = true)` z `ui-model`, testy
+  `ShownChatsTest`): ten ho umí označit a vysvětlit. Widget, dlaždice nedávných chatů, televize
+  ani hodinky ho vynechají — bez štítku by vypadal jako chat, který si uživatel vybral sám.
+  Televize a hodinky ho do prosince 2026 ukazovaly mezi chaty.
 - **Zdroj patří POZICI, ne chatu** (`FolderPosition.sponsor`), a TDLib ho posílá jen v hlavním
   seznamu. Kdo by ho hledal na `Chat`, nenajde nic.
 - **Od proxy smazat ani opustit nejde** — TDLib `delete_dialog_history` u sponzorovaného chatu

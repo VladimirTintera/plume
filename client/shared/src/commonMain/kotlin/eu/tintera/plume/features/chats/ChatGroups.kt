@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.ui.model.shownChats
 import eu.tintera.plume.core.telegram.ChatSummary
 
 /**
@@ -31,7 +32,8 @@ fun chatGroups(
     savedMessagesChatId: Long? = null,
     due: Set<Long> = emptySet(),
 ): List<List<ChatSummary>> {
-    val visible = chats.filter { it.id != savedMessagesChatId || it.isPinned }
+    // Uložené jen připnuté (otevírají se z menu), sponzorovaný ano — `shownChats` z ui-model.
+    val visible = shownChats(chats, savedMessagesChatId, savedMessagesElsewhere = true, withSponsored = true)
     // Sponzorovaný chat (proxy, oznámení) stojí nahoře zvlášť, nad připnutými, jako u oficiálních
     // klientů. Mezi vlastními chaty by se pletl s tím, co si uživatel do seznamu dal sám.
     val sponsored = visible.filter { it.sponsor != null }

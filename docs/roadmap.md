@@ -1608,8 +1608,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Zobrazené chaty**: telefon a widget vyřazují sponzorovaný chat a nepřipnuté Uložené
-  (`ChatGroups.kt:34`), dlaždice nedávných chatů, TV a hodinky ne.
 - **Hlášení poslechu** na hodinkách (`ConversationScreen.kt:217`) i u vlastní a poslechnuté zprávy;
   délka hlasovky na hodinkách uříznutá (`VoiceRecorder.kt`), telefon zaokrouhluje.
 - **Jméno ukládaného souboru**: lomítka čistí Android (`/` i `\`), iOS jen `/`, desktop
