@@ -99,6 +99,43 @@ class AppLockViewModelTest {
     }
 
     @Test
+    fun sestimistnyPinSeZadaAzDoSesteCislice() = runTest {
+        val store = FakeStore()
+        val s = Setup(this, store)
+        advanceUntilIdle()
+
+        s.vm.startSetup()
+        s.vm.onDigit(1)
+        s.vm.toggleNewPinLength()
+        // Přepnutí délky rozepsané číslice zahodí.
+        assertEquals(6, s.vm.uiState.value.newPinLength)
+        assertEquals("", s.vm.uiState.value.enteredPin)
+
+        listOf(1, 2, 3, 4).forEach(s.vm::onDigit)
+        advanceUntilIdle()
+        // Po čtvrté číslici se šestimístný PIN ještě neodesílá.
+        assertIs<AppLockFlow.EnterNewPin>(s.vm.uiState.value.flow)
+        s.vm.onDigit(5); s.vm.onDigit(6)
+        advanceUntilIdle()
+        assertEquals("123456", assertIs<AppLockFlow.ConfirmNewPin>(s.vm.uiState.value.flow).firstPin)
+        assertEquals(6, s.vm.expectedPinLength())
+
+        listOf(1, 2, 3, 4, 5, 6).forEach(s.vm::onDigit)
+        advanceUntilIdle()
+        assertEquals(6, s.vm.settings.value?.pinLength)
+
+        // Ověření při příštím vstupu do Nastavení čeká šest číslic, změna PINu nabídne zase šest.
+        val next = Setup(this, store)
+        runCurrent()
+        assertEquals(6, next.vm.expectedPinLength())
+        listOf(1, 2, 3, 4, 5, 6).forEach(next.vm::onDigit)
+        advanceUntilIdle()
+        assertTrue(next.vm.uiState.value.isVerified)
+        next.vm.startChangePin()
+        assertEquals(6, next.vm.uiState.value.newPinLength)
+    }
+
+    @Test
     fun neshodnyPinPriNastaveniHlasiChybu() = runTest {
         val s = Setup(this)
         advanceUntilIdle()

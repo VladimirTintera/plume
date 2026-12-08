@@ -33,7 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +46,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
-import eu.tintera.plume.core.lock.APP_LOCK_PIN_LENGTH
+import eu.tintera.plume.core.lock.DEFAULT_APP_LOCK_PIN_LENGTH
+import eu.tintera.plume.core.lock.LockClock
+import eu.tintera.plume.core.lock.SystemLockClock
+import kotlinx.coroutines.delay
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.backspace_24dp
 import eu.tintera.plume.resources.fingerprint_24dp
@@ -62,7 +67,7 @@ import kotlin.math.roundToInt
 fun PinDots(
     filledCount: Int,
     modifier: Modifier = Modifier,
-    length: Int = APP_LOCK_PIN_LENGTH,
+    length: Int = DEFAULT_APP_LOCK_PIN_LENGTH,
     errorTrigger: Int = 0,
     isError: Boolean = false,
 ) {
@@ -389,3 +394,24 @@ private val PIN_HEADER_HEIGHT = 140.dp
 
 /** Tlačítko pod klávesnicí (Zrušit). */
 private val PIN_FOOTER_HEIGHT = 48.dp
+
+/**
+ * Kolik celých vteřin ještě běží brzda pokusů o PIN, která skončí v [blockedUntil]
+ * ([LockClock.elapsedMillis]); 0 = žádná. Dokud běží, přepočítává se dvakrát za vteřinu.
+ * Odpočet sdílí obrazovka zámku, ověření PINu v Nastavení a brána zamčených chatů — dřív ho
+ * každá měla v kopii.
+ */
+@Composable
+fun rememberBlockRemainingSeconds(blockedUntil: Long): Long {
+    var now by remember { mutableLongStateOf(SystemLockClock.elapsedMillis()) }
+    LaunchedEffect(blockedUntil) {
+        while (blockedUntil > SystemLockClock.elapsedMillis()) {
+            now = SystemLockClock.elapsedMillis()
+            delay(BLOCK_TICK_MS)
+        }
+        now = SystemLockClock.elapsedMillis()
+    }
+    return if (blockedUntil > now) ((blockedUntil - now + 999) / 1000).coerceAtLeast(1) else 0
+}
+
+private const val BLOCK_TICK_MS = 500L

@@ -2144,8 +2144,8 @@ AI zůstala v Úložišti. Rozvrh a zdůvodnění jsou v historii tohoto souboru
   nastavení v Nastavení → Soukromí; `docs/poznatky/zamek-aplikace.md`).
 - ~~**Zámek aplikace: biometrie svázaná se seznamem otisků.**~~ — hotovo (klíč v Keystore se
   `setInvalidatedByBiometricEnrollment`, na iOS `evaluatedPolicyDomainState`;
-  `docs/poznatky/zamek-aplikace.md`, „Biometrie"). Zbývá ověřit iOS na zařízení a volitelný
-  šestimístný PIN.
+  `docs/poznatky/zamek-aplikace.md`, „Biometrie"). Zbývá ověřit iOS na zařízení.
+  ~~Volitelný šestimístný PIN~~ — hotovo (`docs/poznatky/zamek-aplikace.md`, „Obrazovka zámku a UI").
 - ~~**Automatické stahování médií**~~ — hotovo (Úložiště: úroveň pro Wi-Fi, mobilní data
   a roaming, spořič dat; `docs/poznatky/prohlizec-medii.md`, „Automatické stahování"). Zbývá
   ověřit spořič dat a roaming na telefonu a případně přednačítání videí (dnes se nepřednačítá nic).

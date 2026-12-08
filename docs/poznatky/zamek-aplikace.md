@@ -22,7 +22,12 @@ kdo drží odemčený telefon — ne před rootnutým zařízením, které umí 
 ## Záznam
 
 Všechno, co zámek ví, je **jeden záznam v `AppLockStore`** (Keystore / Keychain, viz
-`SecretStore`), ne v `AppSettings`: `v2;iterace;sůl;otisk;doba;biometrie;chyby;chybaV`.
+`SecretStore`), ne v `AppSettings`: `v2;iterace;sůl;otisk;doba;biometrie;chyby;chybaV;délka`.
+
+- **`délka` je počet číslic PINu (4 nebo 6) a je NEPOVINNÁ** — záznam z doby, kdy byl PIN vždycky
+  čtyřmístný, ji nenese a čte se jako čtyři. Nový formát `v3` kvůli ní nevznikl: neznámý formát
+  zahodí starší verze aplikace jako vypnutý zámek. Délka mimo nabízené (`APP_LOCK_PIN_LENGTHS`)
+  je poškozený záznam, ne PIN, který by nešel zadat.
 
 - **`chybaV` je čas poslední chyby v hodinách od startu systému**, ne konec brzdy v čase na zdi
   (to byl formát `v1`). Záznam `v1` se dál čte — jinak by update aplikace zámek tiše vypnul
@@ -35,8 +40,8 @@ Všechno, co zámek ví, je **jeden záznam v `AppLockStore`** (Keystore / Keych
   natrvalo — by uživatele dostala ven jen odhlášením, a to kvůli chybě v aplikaci.
 - **Otisk PINu je PBKDF2-HMAC-SHA256** (`PinHash.kt`, vlastní nad `hmacSha256` z Okio, ověřené
   vektory RFC 7914 v `PinHashTest`). Platformní implementace by znamenaly dvě kopie výpočtu, které
-  se musí shodovat bajt po bajtu. Čtyřmístný PIN má deset tisíc možností a pomalý výpočet z něj
-  silné heslo neudělá — hlavní ochrana je šifrování záznamu klíčem z Keystore a brzda pokusů;
+  se musí shodovat bajt po bajtu. Čtyřmístný PIN má deset tisíc možností, šestimístný milion,
+  a pomalý výpočet ani z jednoho silné heslo neudělá — hlavní ochrana je šifrování záznamu klíčem z Keystore a brzda pokusů;
   iterace (10 000) jsou pojistka pro případ, že by ven unikl záznam i s klíčem.
 - **Porovnání otisků je bez předčasného konce** (`constantTimeEquals`).
 
@@ -101,7 +106,14 @@ Všechno, co zámek ví, je **jeden záznam v `AppLockStore`** (Keystore / Keych
     do vyplněného čtyřlístku (`MaterialShapes.Clover4Leaf`) se zvětšením (scale pop 1.25f s pružinou)
     a rotací o 45°. Při chybě se tečky zatřesou (`Animatable` offset).
 - **Odpočet brzdy:** při zablokování po opakovaných chybách se číselník skryje a zobrazí se
-  odpočet do vypršení brzdy v reálném čase.
+  odpočet do vypršení brzdy v reálném čase. Počítá ho `rememberBlockRemainingSeconds`
+  (`core/ui/PinPad.kt`), společný pro obrazovku zámku, ověření v Nastavení a bránu zamčených chatů.
+- **Délka PINu (4 nebo 6) se volí při jeho nastavení**, tlačítkem pod tečkami („Použít šestimístný
+  PIN"), jako kód iPhonu. Jen v prvním kroku: opakování musí mít délku prvního zadání. Přepnutí
+  rozepsané číslice zahodí. Změna PINu nabídne napřed délku současného. PIN se dál odesílá sám po
+  poslední číslici — zámek délku zná ze záznamu (`AppLockState.Locked.pinLength`), tlačítko OK
+  není potřeba a nic by neschovalo (počet teček délku prozradí stejně). Texty kroků délku
+  nejmenují, ukazují ji tečky.
 
 ## Biometrie (`BiometricAuth`)
 
@@ -178,7 +190,8 @@ Všechno, co zámek ví, je **jeden záznam v `AppLockStore`** (Keystore / Keych
 - Umístění: **Nastavení → Soukromí → Zámek aplikace**.
 - Pokud je zámek již zapnutý, vstup do obrazovky vyžaduje ověření stávajícího PINu nebo biometrií.
 - Umožňuje:
-  - Zapnutí zámku se zadáním a potvrzením PINu (kontrola shody, chyba při neshodě).
+  - Zapnutí zámku se zadáním a potvrzením PINu (čtyř- nebo šestimístného; kontrola shody, chyba
+    při neshodě).
   - Změnu PINu (kroky zadat nový → potvrdit nový).
   - Volbu doby neaktivity (1 min, 5 min, 1 h, 5 h).
   - Zapnutí / vypnutí odemykání biometrií (pokud je na zařízení dostupná).
@@ -220,4 +233,7 @@ Všechno, co zámek ví, je **jeden záznam v `AppLockStore`** (Keystore / Keych
 
 Hotovo včetně UI, biometrie na Androidu i iOS, `FLAG_SECURE`, krytu v přepínači na iOS,
 obrazovky v Nastavení a unit testů (`AppLockTest`, `PinHashTest`, `AppLockViewModelTest`).
-Otevřené: volitelný šestimístný PIN; svázání biometrie se seznamem otisků na iOS ověřit na zařízení.
+Šestimístný PIN ověřený na emulátoru (Android): nastavení s přepnutím délky, studený start se
+šesti tečkami, čtyři číslice nic neodešlou, chybný a správný PIN, ověření v Nastavení, „Změnit PIN"
+nabídne šest. Otevřené: svázání biometrie se seznamem otisků na iOS ověřit na zařízení; šestimístný
+PIN na iOS (kód je společný).

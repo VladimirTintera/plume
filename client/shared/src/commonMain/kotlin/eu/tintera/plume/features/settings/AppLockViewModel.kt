@@ -4,7 +4,8 @@ import eu.tintera.plume.core.lock.BiometricResult
 import eu.tintera.plume.core.lock.BiometricAuth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import eu.tintera.plume.core.lock.APP_LOCK_PIN_LENGTH
+import eu.tintera.plume.core.lock.APP_LOCK_PIN_LENGTHS
+import eu.tintera.plume.core.lock.DEFAULT_APP_LOCK_PIN_LENGTH
 import eu.tintera.plume.core.lock.AppLock
 import eu.tintera.plume.core.lock.AppLockSettings
 import eu.tintera.plume.core.lock.PinResult
@@ -32,6 +33,8 @@ data class AppLockUiState(
     val errorMessage: String? = null,
     val blockedUntil: Long = 0,
     val isBusy: Boolean = false,
+    /** Délka nově zadávaného PINu; mění se jen v kroku [AppLockFlow.EnterNewPin]. */
+    val newPinLength: Int = DEFAULT_APP_LOCK_PIN_LENGTH,
 )
 
 class AppLockViewModel(
@@ -48,15 +51,39 @@ class AppLockViewModel(
             flow = AppLockFlow.EnterNewPin(isChanging = false),
             enteredPin = "",
             errorMessage = null,
+            newPinLength = DEFAULT_APP_LOCK_PIN_LENGTH,
         )
     }
 
+    /** Změna PINu nabídne napřed tutéž délku, jakou má současný. */
     fun startChangePin() {
         _uiState.value = _uiState.value.copy(
             flow = AppLockFlow.EnterNewPin(isChanging = true),
             enteredPin = "",
             errorMessage = null,
+            newPinLength = settings.value?.pinLength ?: DEFAULT_APP_LOCK_PIN_LENGTH,
         )
+    }
+
+    /**
+     * Přepne délku nového PINu (4 ↔ 6). Jen v kroku zadání, ne při opakování — tam délku určuje
+     * první zadání. Rozepsané číslice se zahodí: z poloviny šestimístného PINu čtyřmístný nevznikne.
+     */
+    fun toggleNewPinLength() {
+        val current = _uiState.value
+        if (current.isBusy || current.flow !is AppLockFlow.EnterNewPin) return
+        val next = APP_LOCK_PIN_LENGTHS.firstOrNull { it != current.newPinLength } ?: return
+        _uiState.value = current.copy(newPinLength = next, enteredPin = "", errorMessage = null)
+    }
+
+    /**
+     * Kolik číslic se právě zadává: nový PIN zvolenou délku, jeho opakování délku prvního zadání
+     * a ověření délku uloženého PINu.
+     */
+    fun expectedPinLength(state: AppLockUiState = _uiState.value): Int = when (val flow = state.flow) {
+        is AppLockFlow.EnterNewPin -> state.newPinLength
+        is AppLockFlow.ConfirmNewPin -> flow.firstPin.length
+        AppLockFlow.Idle -> settings.value?.pinLength ?: DEFAULT_APP_LOCK_PIN_LENGTH
     }
 
     fun cancelFlow() {
@@ -69,11 +96,12 @@ class AppLockViewModel(
 
     fun onDigit(digit: Int) {
         val current = _uiState.value
-        if (current.isBusy || current.enteredPin.length >= APP_LOCK_PIN_LENGTH) return
+        val length = expectedPinLength(current)
+        if (current.isBusy || current.enteredPin.length >= length) return
         val nextPin = current.enteredPin + digit
         _uiState.value = current.copy(enteredPin = nextPin, errorMessage = null)
 
-        if (nextPin.length == APP_LOCK_PIN_LENGTH) {
+        if (nextPin.length == length) {
             handleCompletePin(nextPin)
         }
     }

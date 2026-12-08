@@ -29,13 +29,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import eu.tintera.plume.core.lock.APP_LOCK_PIN_LENGTH
+import eu.tintera.plume.core.lock.DEFAULT_APP_LOCK_PIN_LENGTH
+import eu.tintera.plume.core.ui.rememberBlockRemainingSeconds
 import eu.tintera.plume.core.lock.AppLock
 import eu.tintera.plume.core.lock.AppLockState
 import eu.tintera.plume.core.lock.BiometricResult
 import eu.tintera.plume.core.lock.LockedChatsSession
 import eu.tintera.plume.core.lock.PinResult
-import eu.tintera.plume.core.lock.SystemLockClock
 import eu.tintera.plume.core.lock.rememberBiometricAuth
 import eu.tintera.plume.core.settings.AccountSettings
 import eu.tintera.plume.core.ui.IntroEmptyState
@@ -51,7 +51,6 @@ import eu.tintera.plume.resources.locked_chats_biometrics_prompt
 import eu.tintera.plume.resources.locked_chats_need_app_lock
 import eu.tintera.plume.resources.locked_chats_need_app_lock_title
 import eu.tintera.plume.resources.locked_chats_unlock_title
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -143,17 +142,9 @@ fun LockedChatsUnlock(onUnlocked: () -> Unit, modifier: Modifier = Modifier) {
     var busy by remember { mutableStateOf(false) }
     var errorTrigger by remember { mutableIntStateOf(0) }
     var blockedUntil by remember { mutableLongStateOf(0L) }
-    var now by remember { mutableLongStateOf(SystemLockClock.elapsedMillis()) }
     val promptTitle = stringResource(Res.string.locked_chats_biometrics_prompt)
-
-    LaunchedEffect(blockedUntil) {
-        while (blockedUntil > SystemLockClock.elapsedMillis()) {
-            now = SystemLockClock.elapsedMillis()
-            delay(500L)
-        }
-        now = SystemLockClock.elapsedMillis()
-    }
-    val isBlocked = blockedUntil > now
+    val remainingSeconds = rememberBlockRemainingSeconds(blockedUntil)
+    val isBlocked = remainingSeconds > 0
 
     val biometrics: (() -> Unit)? = if (lockSettings?.biometrics == true && biometricAuth.isSupported) {
         {
@@ -176,25 +167,28 @@ fun LockedChatsUnlock(onUnlocked: () -> Unit, modifier: Modifier = Modifier) {
         null
     }
 
+    val pinLength = lockSettings?.pinLength ?: DEFAULT_APP_LOCK_PIN_LENGTH
+
     // Biometrie se nabídne sama, jako na obrazovce zámku aplikace.
     LaunchedEffect(Unit) { biometrics?.invoke() }
 
     PinStep(
         title = stringResource(Res.string.locked_chats_unlock_title),
         errorText = when {
-            isBlocked -> stringResource(Res.string.app_lock_blocked, ((blockedUntil - now + 999) / 1000).coerceAtLeast(1))
+            isBlocked -> stringResource(Res.string.app_lock_blocked, remainingSeconds)
             revoked -> stringResource(Res.string.app_lock_biometrics_revoked)
             wrong -> stringResource(Res.string.app_lock_wrong_pin)
             else -> null
         },
         filledCount = pin.length,
+        length = pinLength,
         errorTrigger = errorTrigger,
         isError = isBlocked || wrong || revoked,
         onDigit = { digit ->
-            if (busy || pin.length >= APP_LOCK_PIN_LENGTH) return@PinStep
+            if (busy || pin.length >= pinLength) return@PinStep
             pin += digit
             wrong = false
-            if (pin.length == APP_LOCK_PIN_LENGTH) {
+            if (pin.length == pinLength) {
                 busy = true
                 val entered = pin
                 scope.launch {

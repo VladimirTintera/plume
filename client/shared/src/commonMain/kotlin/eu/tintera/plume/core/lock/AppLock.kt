@@ -29,13 +29,22 @@ sealed interface AppLockState {
 
     /**
      * Zamčeno. [blockedUntil] je okamžik v [LockClock.elapsedMillis], do kdy se nesmí zkoušet PIN,
-     * 0 = smí se hned; [biometrics] říká, jestli si uživatel zapnul odemykání otiskem nebo obličejem.
+     * 0 = smí se hned; [biometrics] říká, jestli si uživatel zapnul odemykání otiskem nebo obličejem;
+     * [pinLength] kolik teček kreslit a po kolika číslicích PIN odeslat.
      */
-    data class Locked(val blockedUntil: Long, val biometrics: Boolean) : AppLockState
+    data class Locked(
+        val blockedUntil: Long,
+        val biometrics: Boolean,
+        val pinLength: Int = DEFAULT_APP_LOCK_PIN_LENGTH,
+    ) : AppLockState
 }
 
 /** Nastavení zapnutého zámku, jak ho ukazuje obrazovka v Nastavení. */
-data class AppLockSettings(val timeoutSeconds: Int, val biometrics: Boolean)
+data class AppLockSettings(
+    val timeoutSeconds: Int,
+    val biometrics: Boolean,
+    val pinLength: Int = DEFAULT_APP_LOCK_PIN_LENGTH,
+)
 
 sealed interface PinResult {
     data object Success : PinResult
@@ -76,8 +85,15 @@ val APP_LOCK_TIMEOUTS: List<Int> = listOf(60, 5 * 60, 60 * 60, 5 * 60 * 60)
 
 const val DEFAULT_APP_LOCK_TIMEOUT: Int = 60
 
-/** Délka PINu. Pevná, takže se odesílá sám po poslední číslici. */
-const val APP_LOCK_PIN_LENGTH: Int = 4
+/**
+ * Délky PINu, ze kterých uživatel volí při nastavení (jako kód iPhonu). Délka je v záznamu
+ * ([LockConfig.pinLength]), takže zámek ví, kolik teček kreslit, a PIN se odešle sám po poslední
+ * číslici — bez tlačítka OK, které by délku prozradilo stejně.
+ */
+val APP_LOCK_PIN_LENGTHS: List<Int> = listOf(4, 6)
+
+/** Čtyři číslice: výchozí a délka všech PINů ze záznamu, který délku ještě nenesl. */
+const val DEFAULT_APP_LOCK_PIN_LENGTH: Int = 4
 
 /** Kolik chybných pokusů projde bez brzdy. */
 internal const val FREE_ATTEMPTS: Int = 5
@@ -244,7 +260,7 @@ class AppLock(
         _state.value = AppLockState.Unlocked
     }
 
-    /** Zapne zámek s novým PINem; aplikace zůstane odemčená. */
+    /** Zapne zámek s novým PINem (jeho délka je [AppLockSettings.pinLength]); aplikace zůstane odemčená. */
     suspend fun enable(pin: String): Boolean = mutex.withLock {
         val salt = store.generate()
         val next = LockConfig(
@@ -253,6 +269,7 @@ class AppLock(
             hash = hash(pin, salt, iterations),
             timeoutSeconds = DEFAULT_APP_LOCK_TIMEOUT,
             biometrics = false,
+            pinLength = pin.length,
         )
         save(next).also { if (it) _state.value = AppLockState.Unlocked }
     }
@@ -260,7 +277,16 @@ class AppLock(
     suspend fun changePin(pin: String): Boolean = mutex.withLock {
         val current = config ?: return@withLock false
         val salt = store.generate()
-        save(current.copy(iterations = iterations, salt = salt, hash = hash(pin, salt, iterations), failures = 0, failedAt = 0))
+        save(
+            current.copy(
+                iterations = iterations,
+                salt = salt,
+                hash = hash(pin, salt, iterations),
+                failures = 0,
+                failedAt = 0,
+                pinLength = pin.length,
+            ),
+        )
     }
 
     suspend fun setTimeout(seconds: Int): Boolean = mutex.withLock {
@@ -315,8 +341,8 @@ class AppLock(
     private suspend fun hash(pin: String, salt: ByteArray, iterations: Int): ByteArray =
         withContext(hashDispatcher) { pbkdf2Sha256(pin.encodeToByteArray(), salt, iterations) }
 
-    private fun LockConfig.settings() = AppLockSettings(timeoutSeconds, biometrics)
+    private fun LockConfig.settings() = AppLockSettings(timeoutSeconds, biometrics, pinLength)
 
     private fun LockConfig.lockedState() =
-        AppLockState.Locked(blockedUntil(this, clock.elapsedMillis()), biometrics)
+        AppLockState.Locked(blockedUntil(this, clock.elapsedMillis()), biometrics, pinLength)
 }

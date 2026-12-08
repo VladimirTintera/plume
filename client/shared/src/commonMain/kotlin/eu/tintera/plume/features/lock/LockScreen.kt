@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -37,12 +36,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import eu.tintera.plume.core.lock.APP_LOCK_PIN_LENGTH
 import eu.tintera.plume.core.lock.AppLock
 import eu.tintera.plume.core.lock.AppLockState
 import eu.tintera.plume.core.lock.PinResult
-import eu.tintera.plume.core.lock.SystemLockClock
 import eu.tintera.plume.core.lock.rememberBiometricAuth
+import eu.tintera.plume.core.ui.rememberBlockRemainingSeconds
 import eu.tintera.plume.core.ui.PinDots
 import eu.tintera.plume.core.ui.PinKeypad
 import eu.tintera.plume.core.ui.PinLayout
@@ -55,7 +53,6 @@ import eu.tintera.plume.resources.app_lock_blocked
 import eu.tintera.plume.resources.app_lock_enter_pin
 import eu.tintera.plume.resources.app_lock_wrong_pin
 import eu.tintera.plume.resources.lock_24dp
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -110,19 +107,8 @@ fun LockScreen(
     }
 
     // Odpočet brzdy pokusů
-    var now by remember { mutableLongStateOf(SystemLockClock.elapsedMillis()) }
-    val isBlocked = lockedState.blockedUntil > now
-    val remainingSeconds = if (isBlocked) {
-        ((lockedState.blockedUntil - now + 999) / 1000).coerceAtLeast(1)
-    } else 0
-
-    LaunchedEffect(lockedState.blockedUntil) {
-        while (lockedState.blockedUntil > SystemLockClock.elapsedMillis()) {
-            now = SystemLockClock.elapsedMillis()
-            delay(500L)
-        }
-        now = SystemLockClock.elapsedMillis()
-    }
+    val remainingSeconds = rememberBlockRemainingSeconds(lockedState.blockedUntil)
+    val isBlocked = remainingSeconds > 0
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -181,6 +167,7 @@ fun LockScreen(
 
                     PinDots(
                         filledCount = enteredPin.length,
+                        length = lockedState.pinLength,
                         errorTrigger = errorTrigger,
                         isError = isBlocked || errorMessage != null,
                     )
@@ -189,12 +176,12 @@ fun LockScreen(
             keypad = { keySize ->
                 PinKeypad(
                     onDigit = { digit ->
-                        if (isBlocked || isChecking || enteredPin.length >= APP_LOCK_PIN_LENGTH) return@PinKeypad
+                        if (isBlocked || isChecking || enteredPin.length >= lockedState.pinLength) return@PinKeypad
                         errorMessage = null
                         val next = enteredPin + digit
                         enteredPin = next
 
-                        if (next.length == APP_LOCK_PIN_LENGTH) {
+                        if (next.length == lockedState.pinLength) {
                             isChecking = true
                             scope.launch {
                                 when (val result = appLock.unlock(next)) {

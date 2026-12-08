@@ -339,6 +339,7 @@ Komponenty nad Material 3 pro `:client:shared`.
 - `PinDots` — Tečky znázorňující zadané číslice PINu v Material 3 Expressive stylu.
 - `PinKeypad` — Numerická klávesnice 3 × 4 pro zadávání PINu v Material 3 Expressive stylu.
 - `PinLayout` — Rozvržení obrazovky s PINem: [header] (nadpis, hláška, tečky) a pod ním klávesnice — na nízkém širokém okně vedle sebe. Sdílí ho zamykací obrazovka i zadávání PINu v Nastavení.
+- `rememberBlockRemainingSeconds` — Kolik celých vteřin ještě běží brzda pokusů o PIN, která skončí v [blockedUntil] ([LockClock.elapsedMillis]); 0 = žádná. Dokud běží, přepočítává se dvakrát za vteřinu. Odpočet sdílí obrazovka zámku, ověření PINu v Nastavení a brána…
 
 ### PlumeMaterialTheme.kt
 
