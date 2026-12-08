@@ -1,5 +1,7 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.mergeChatResults
+import eu.tintera.plume.ui.model.publicOnly
 import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
@@ -67,8 +69,11 @@ data class SearchResults(
     val global: List<ChatSummary>? = null,
     val messages: List<FoundMessage>? = null,
 ) {
+    /** Veřejné výsledky bez chatů, které jsou už mezi [chats] (`publicOnly` z ui-model, jako telefon). */
+    val globalOnly: List<ChatSummary>? get() = global?.let { publicOnly(it, chats.orEmpty()) }
+
     val loading: Boolean get() = chats == null || global == null || messages == null
-    val isEmpty: Boolean get() = chats.isNullOrEmpty() && global.isNullOrEmpty() && messages.isNullOrEmpty()
+    val isEmpty: Boolean get() = chats.isNullOrEmpty() && globalOnly.isNullOrEmpty() && messages.isNullOrEmpty()
 }
 
 /**
@@ -134,7 +139,7 @@ fun SearchPane(
                 val local = chats.searchChats(query).getOrNull().orEmpty()
                 update { it.copy(chats = local) }
                 val server = chats.searchChats(query, onServer = true).getOrNull().orEmpty()
-                update { it.copy(chats = (local + server).distinctBy { chat -> chat.id }) }
+                update { it.copy(chats = mergeChatResults(local, server)) }
             }
             launch {
                 val global = chats.searchPublicChats(query).getOrNull().orEmpty()
@@ -171,7 +176,7 @@ fun SearchPane(
                             results.chats?.takeIf { it.isNotEmpty() }?.let { found ->
                                 SearchSection(stringResource(Res.string.chats_search_section_chats), found.map { SearchItem.Chat(it, "chat") })
                             },
-                            results.global?.takeIf { it.isNotEmpty() }?.let { found ->
+                            results.globalOnly?.takeIf { it.isNotEmpty() }?.let { found ->
                                 SearchSection(stringResource(Res.string.chats_search_section_global), found.map { SearchItem.Chat(it, "global") })
                             },
                             results.messages?.takeIf { it.isNotEmpty() }?.let { found ->

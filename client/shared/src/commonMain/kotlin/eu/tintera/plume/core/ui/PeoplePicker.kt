@@ -24,7 +24,7 @@ internal fun peopleCandidates(
     val needle = foldDiacritics(query.trim())
     val shownContacts = contacts
         .filter(offered)
-        .filter { needle.isEmpty() || foldDiacritics(it.title).contains(needle, ignoreCase = true) }
+        .filter { needle.isEmpty() || matchesQuery(it.title, query) }
     if (needle.isEmpty()) return shownContacts to emptyList()
     val contactIds = contacts.mapTo(HashSet()) { it.id }
     val others = searchResults.filter { offered(it) && it.id !in contactIds }.distinctBy { it.id }

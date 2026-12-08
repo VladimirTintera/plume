@@ -1,5 +1,7 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.ui.matchesQuery
+import eu.tintera.plume.ui.model.mergeChatResults
 import eu.tintera.plume.ui.model.chatPreviewLine
 import androidx.compose.foundation.layout.Box
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
@@ -54,7 +56,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import java.text.Normalizer
 
 private val logger = Logger.withTag("WearSearch")
 
@@ -94,12 +95,13 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
             val people = async { loadContacts() }
             // Uložené zprávy TDLib najde jen pod jménem účtu, ne pod jejich názvem (ChatRepository).
             val saved = savedMessagesId
-                ?.takeIf { normalized(savedTitle).contains(normalized(text)) }
+                ?.takeIf { matchesQuery(savedTitle, text) }
                 ?.let { chats.summaries(listOf(it)) }
                 .orEmpty()
-            val found = (saved + local.await() + remote.await()).distinctBy { it.id }
+            val found = mergeChatResults(saved + local.await(), remote.await())
             val known = found.map { it.id }.toSet()
-            val newContacts = people.await().filter { it.id !in known && normalized(it.title).contains(normalized(text)) }
+            // Bez ohledu na diakritiku (`matchesQuery` z core, jako telefon): diktování háčky vynechá.
+            val newContacts = people.await().filter { it.id !in known && matchesQuery(it.title, text) }
             results = found.map { Found(it, isNewContact = false) } + newContacts.map { Found(it, isNewContact = true) }
         }
     }
@@ -179,10 +181,3 @@ private fun NoResults(text: String, modifier: Modifier) {
         Text(text, textAlign = TextAlign.Center)
     }
 }
-
-/**
- * Text pro porovnání bez ohledu na velikost písmen a diakritiku: diktování i klávesnice hodinek
- * háčky a čárky často vynechají („Kuchynka" má najít „Kuchyňka").
- */
-private fun normalized(text: String): String =
-    Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()

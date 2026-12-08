@@ -186,7 +186,7 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   jména — cesta k nové konverzaci bez hledání. Hledat znovu `EdgeButton` dole.
   - **Uložené zprávy se hledají podle přeloženého názvu zvlášť**: TDLib je najde jen pod jménem
     účtu (`ChatRepository.searchChats`).
-  - **Kontakty se porovnávají bez diakritiky a velikosti písmen** (`Normalizer` NFD): diktování
+  - **Kontakty se porovnávají bez diakritiky a velikosti písmen** (`matchesQuery` z `core`, jako telefon; dřív vlastní `Normalizer` NFD): diktování
     i klávesnice hodinek háčky často vynechají.
   - **Výsledek nahradí hledání v zásobníku** (`popUpTo(SEARCH) { inclusive = true }`): zpět
     z konverzace vede do seznamu chatů. Výsledky nejsou `rememberSaveable`, návrat do hledání

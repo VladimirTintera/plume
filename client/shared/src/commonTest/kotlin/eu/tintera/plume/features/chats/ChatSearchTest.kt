@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.ui.model.mergeChatResults
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.highlightRanges
 import eu.tintera.plume.core.telegram.MessageSearchFilter
