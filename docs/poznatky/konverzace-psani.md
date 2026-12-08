@@ -227,8 +227,9 @@ album. Bublina ukazuje průběh nahrávání.
   `InputMessageAudio`): v konverzaci s přehrávačem, názvem a interpretem. Údaje čte platforma ze
   značek souboru — Android `MediaMetadataRetriever` (podle typu obsahu `audio/*`), iOS
   `AVURLAsset.commonMetadata` (podle přípony přes `UTType`); obal alba jako JPEG do 320 px.
-  Soubor, který se jako skladba přečíst nedá, odejde jako soubor. Desktop zůstává u souboru (JVM
-  MP3 neumí). Totéž platí pro hudbu sdílenou z jiných aplikací.
+  Soubor, který se jako skladba přečíst nedá, odejde jako soubor. Desktop čte značky přes FFmpeg
+  (`docs/poznatky/desktop.md`, „Hudba odchází jako skladba"). Totéž platí pro hudbu sdílenou
+  z jiných aplikací.
   - **Skladba patří ke SOUBORŮM**, ne k fotkám: vybírá se sponkou „Soubor" a přidává se k nim.
     Jenže do alba ji TDLib pustí jen se skladbami („Documents and audio files can be only grouped
     in an album with messages of the same type"), takže **skladby mezi soubory odejdou jako soubory**

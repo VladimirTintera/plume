@@ -838,8 +838,8 @@ stejně jako záložky. Co zbývá:
   „Úprava zprávy"). ~~Výměna z vestavěné galerie~~ — hotovo (sheet s jednou položkou).
   ~~Výměna GIFu~~ — hotovo (GIFem z výběru).
 - ~~Hudba se posílá jako soubor~~ — hotovo (`docs/poznatky/konverzace-psani.md`, „Posílání příloh
-  a alb"). Zbývá desktop (značky by šly číst přes FFmpeg, který už desktop má kvůli zvuku) a ověřit
-  iOS na zařízení.
+  a alb"), i na desktopu přes FFmpeg (`docs/poznatky/desktop.md`, „Hudba odchází jako skladba";
+  v aplikaci neověřené). Zbývá ověřit iOS na zařízení.
 - ~~Ťuknutí na velké animované emoji s efektem pro oba (`clickAnimatedEmojiMessage`,
   `animatedEmojiMessageClickedUpdates`)~~ — hotovo i s hmatovým tepem
   (`docs/poznatky/emoji-samolepky-reakce.md`, „Efekt animovaného emoji pro oba"). Zbývá ověřit

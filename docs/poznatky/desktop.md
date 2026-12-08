@@ -1586,6 +1586,26 @@ hlasovky, MP3, AAC, FLAC…) a převede to na 48 kHz stereo 16 bitů, `SourceDat
   **Neověřené**: hudba a dock na skutečné skladbě, posun na delší nahrávce (jen testem),
   Windows a Linux (`javax.sound` tam jde přes jiné ovladače), zvuk videa.
 
+### Hudba odchází jako skladba (značky přes FFmpeg)
+
+Vybraná, přetažená nebo vložená hudba (`AUDIO_EXTENSIONS`: MP3, M4A, FLAC, Ogg, Opus, WAV…)
+odejde jako skladba s názvem, interpretem, délkou a obalem (`readAudioTags` v `core/audio/AudioTags.kt`,
+volá ho `prepareAttachment`), jako na Androidu (`MediaMetadataRetriever`) a iOS. Dřív desktop
+posílal hudbu jako soubor, protože JVM značky MP3 nečte.
+
+- **Značky se hledají v kontejneru, pak u zvukového proudu**: MP3 (ID3), M4A a FLAC je nesou
+  v kontejneru, Ogg u proudu. `av_dict_get` bez `AV_DICT_MATCH_CASE` hledá bez ohledu na velikost
+  písmen (Vorbis píše `TITLE`). Interpret je `artist`, jinak `album_artist`.
+- **Obal je proud s `AV_DISPOSITION_ATTACHED_PIC`** — FFmpeg z ID3 `APIC`, MP4 `covr` i FLAC
+  `PICTURE` udělá proud s jediným paketem, hotovým JPEG nebo PNG (`attached_pic`). Zmenší se na
+  320 px a uloží jako JPEG do dočasného souboru: desktop skladbu nekopíruje, vedle ní ukládat nejde.
+- **Co FFmpeg neotevře nebo nemá zvukový proud, odejde jako soubor** (výjimka se zaloguje).
+  Rozhoduje přípona: ostatní soubory FFmpeg ani neotevírá.
+- **Testy** (`AudioTagsTest`) skládají ID3v2.3 (UTF-16 název s diakritikou, interpret, obal
+  400 × 200) před dvousekundovou MP3 z `jvmTest/resources/audio`. **Neověřené v aplikaci**:
+  skutečné odeslání skladby z desktopu se nezkoušelo; od `prepareAttachment` dál (pás příloh,
+  `InputMessageAudio`) je to společný kód, který jede na Androidu.
+
 ## Video (FFmpeg)
 
 GIF je v Telegramu MP4 (H.264) a JVM vlastní dekodér nemá. `VideoPlayer` na desktopu proto
