@@ -246,8 +246,7 @@ fun appAccountModule() = module {
             conversations = get(),
             chats = get(),
             notifications = get(),
-            slot = get(),
-            sharedChats = get(),
+            onReadUpTo = { chatId, upTo -> get<SharedChats>().readUpTo(get(), chatId, upTo) },
         )
     }
 

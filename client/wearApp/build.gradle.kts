@@ -89,6 +89,8 @@ dependencies {
     testImplementation(projects.client.coreTesting)
 
     implementation(projects.client.core)
+    // Notifikace o zprávách — stav, pravidla a akce společné s telefonem.
+    implementation(projects.client.notifications)
     // Sdílené komponenty jako na telefonu a televizi (avatar…), docs/navrh-sdilene-ui.md.
     implementation(projects.client.uiComponents)
 

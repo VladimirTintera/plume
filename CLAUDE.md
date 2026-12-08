@@ -223,6 +223,9 @@ client/
   ui-model/    :client:ui-model   – pravidla UI bez Compose (iniciály, tón avataru…) nad doménou z core
   ui-components/ :client:ui-components – komponenty pro VŠECHNY klienty (avatar…) jen nad Compose
                                     foundation; bere je shared, tvApp i wearApp
+  notifications/ :client:notifications – notifikace o zprávách pro telefon, desktop, iOS a hodinky
+                                    (ne TV): stav a pravidla (`NotificationThreads`), akce a odpověď;
+                                    platforma jen kreslí (`NotificationSink`)
   video/       :client:video      – přehrávání videa pro telefon, desktop, iOS i TV: rozhraní
                                     (`VideoSink`, `VideoPositionStore`) a vždy platná logika
                                     (načítání, pozice, kvalita, storyboard, kapitoly); bez UI

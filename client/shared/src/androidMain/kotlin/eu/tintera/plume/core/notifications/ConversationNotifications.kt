@@ -12,12 +12,10 @@ import androidx.core.graphics.drawable.IconCompat
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.client.R
 import eu.tintera.plume.core.accounts.AccountSlot
-import eu.tintera.plume.core.notifications.NotificationPresenter.Conversation
 import eu.tintera.plume.core.share.bookmarkIcon
 import eu.tintera.plume.core.share.conversationShortcut
 import eu.tintera.plume.core.share.pushConversationShortcut
 import eu.tintera.plume.core.share.shortcutLabel
-import eu.tintera.plume.core.telegram.dismissUpTo
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.notification_self_name
 import org.jetbrains.compose.resources.getString
@@ -39,7 +37,7 @@ internal class ConversationNotifications(
 
     private val logger = Logger.withTag("Notifications")
 
-    suspend fun show(groupId: Int, conversation: Conversation, silent: Boolean) {
+    suspend fun show(groupId: Int, conversation: NotificationThread<LinePictures>, silent: Boolean) {
         // Od Androidu 13 je POST_NOTIFICATIONS běhové oprávnění. Bez kontroly by `notify`
         // tiše selhalo a nebylo by poznat proč.
         val granted = ContextCompat.checkSelfPermission(
@@ -52,10 +50,8 @@ internal class ConversationNotifications(
             return
         }
 
-        // Jméno odesílatele vyplňuje TDLib jen tam, kde není totožné s chatem — tedy ve
-        // skupinách. Jeho přítomnost je proto spolehlivější příznak skupiny než cokoli,
-        // co bychom dopočítávali z id chatu.
-        val isGroup = conversation.lines.any { !it.isOwn && it.sender != null }
+        // Skupina = řádky nesou odesílatele (`NotificationThread.isGroup`, i hodinky).
+        val isGroup = conversation.isGroup
 
         // S víc účty nese jméno konverzace i účet („Notifikator · VT2"). Podtext (`setSubText`)
         // konverzační notifikace nekreslí, ve skupině ani rozbalená, a jméno konverzace bere
@@ -85,15 +81,16 @@ internal class ConversationNotifications(
                     // Profilovka u řádku jen ve SKUPINĚ. V soukromém chatu je to tatáž fotka,
                     // kterou nese ikona konverzace — dvě stejné fotky v jedné notifikaci nad
                     // sebou nic nepřidají, jen zabírají místo.
-                    .setIcon(line.icon.takeIf { isGroup })
+                    .setIcon(line.pictures?.icon.takeIf { isGroup })
                     .build(),
             )
             // Fotka se ukáže přímo v řádku; text zůstává jako popisek a záloha pro čtenáře
             // notifikací, kteří obrázky nekreslí.
-            line.image?.let { message.setData(IMAGE_MIME_TYPE, it) }
+            val image = line.pictures?.image
+            image?.let { message.setData(IMAGE_MIME_TYPE, it) }
             style.addMessage(message)
             // Popisek jako řádek POD obrázkem, jako v bublině. Bez obrázku ho nese text řádku.
-            if (line.image != null && line.imageCaption != null) {
+            if (image != null && line.imageCaption != null) {
                 style.addMessage(line.imageCaption, line.timestampMs, message.person)
             }
         }
@@ -125,14 +122,11 @@ internal class ConversationNotifications(
                 // Zmeškaný hovor: zavolat zpátky je to, co uživatel nejspíš chce, proto první.
                 // Řídí se nejnovějším zmeškaným hovorem v notifikaci, i když po něm přišla
                 // zpráva („zavolej mi") — dokud ho TDLib neodebere, platí.
-                val callBack = conversation.lines.lastOrNull { it.callBack != null }?.callBack?.takeIf { callsSupported }
+                val callBack = conversation.callBack?.takeIf { callsSupported }
                 callBack?.let { actions.callBackAction(groupId, conversation.chatId, it)?.let(::addAction) }
                 if (conversation.canReply) {
-                    // Ve skupině odpověď cituje nejnovější zprávu z notifikace, jako oficiální
-                    // klient: bez citace by nebylo poznat, komu z více lidí se odpovídá.
-                    // V soukromém chatu je to jasné a citace by byla šum.
-                    val quoted = if (isGroup) conversation.lines.lastOrNull { !it.isOwn && it.messageId != null }?.messageId else null
-                    actions.replyAction(groupId, conversation.chatId, quoted, conversation.topicId)?.let(::addAction)
+                    // Ve skupině odpověď cituje nejnovější zprávu (`replyQuoteId`, i hodinky).
+                    actions.replyAction(groupId, conversation.chatId, conversation.replyQuoteId, conversation.topicId)?.let(::addAction)
                 }
                 // Pořadí akcí: (zavolat zpět,) odpověď, přečtení, ztlumení — od nejčastější.
                 // Android jich ukáže nejvýš tři, víc jich tedy být nesmí: se „Zavolat zpět"
@@ -141,7 +135,7 @@ internal class ConversationNotifications(
                     actions.markReadAction(
                         groupId = groupId,
                         chatId = conversation.chatId,
-                        messageId = conversation.lines.lastOrNull { !it.isOwn && it.messageId != null }?.messageId,
+                        messageId = conversation.newestMessageId,
                     ),
                 )
                 if (conversation.canMute && callBack == null) addAction(actions.muteAction(groupId, conversation.chatId))
@@ -163,7 +157,7 @@ internal class ConversationNotifications(
                     slot = slot,
                     groupId = groupId,
                     chatId = conversation.chatId,
-                    maxNotificationId = dismissUpTo(conversation.lines.map { it.notificationId }),
+                    maxNotificationId = conversation.maxNotificationId,
                 ),
             )
             .build()
@@ -178,7 +172,7 @@ internal class ConversationNotifications(
      * nabízí ji v Direct Share a Android Auto by ji přečetl nahlas. Bez bubliny a bez akcí
      * (Odpovědět i Přečteno by šlo bez PINu). Ťuknutí otevře chat přes bránu s PINem.
      */
-    private suspend fun showLocked(groupId: Int, conversation: Conversation, silent: Boolean, account: String?) {
+    private suspend fun showLocked(groupId: Int, conversation: NotificationThread<LinePictures>, silent: Boolean, account: String?) {
         val last = conversation.lines.lastOrNull() ?: return
         val built = NotificationCompat.Builder(context, soundChannelId(context, slot, conversation.channel, conversation.sound, account))
             .setSmallIcon(R.drawable.ic_notification)
@@ -206,7 +200,7 @@ internal class ConversationNotifications(
                     slot = slot,
                     groupId = groupId,
                     chatId = conversation.chatId,
-                    maxNotificationId = dismissUpTo(conversation.lines.map { it.notificationId }),
+                    maxNotificationId = conversation.maxNotificationId,
                 ),
             )
             .build()
@@ -217,7 +211,7 @@ internal class ConversationNotifications(
      * Bublina konverzace; `null` pod Androidem 11 a bez ikony. Ikona je fotka chatu, jako velký
      * kruh notifikace (`avatarBitmap`) — bez ní by všechny bubliny vypadaly stejně.
      */
-    private fun bubbleMetadata(groupId: Int, conversation: Conversation): NotificationCompat.BubbleMetadata? {
+    private fun bubbleMetadata(groupId: Int, conversation: NotificationThread<LinePictures>): NotificationCompat.BubbleMetadata? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         val icon = images.avatarBitmap(conversation.avatarPath)?.let(IconCompat::createWithAdaptiveBitmap)
             ?: IconCompat.createWithResource(context, R.drawable.ic_notification)
@@ -243,7 +237,7 @@ internal class ConversationNotifications(
      * `pushDynamicShortcut` sám hlídá systémový strop na počet zkratek a nejstarší odsouvá,
      * takže se tu nic nepočítá.
      */
-    private fun publishShortcut(conversation: Conversation, account: String?): String? {
+    private fun publishShortcut(conversation: NotificationThread<LinePictures>, account: String?): String? {
         // Tatáž zkratka slouží i sdílení (Direct Share), viz `conversationShortcut`. Z jejího
         // názvu bere Android jméno konverzace, takže v něm je i účet ([shortcutLabel]).
         val shortcut = conversationShortcut(

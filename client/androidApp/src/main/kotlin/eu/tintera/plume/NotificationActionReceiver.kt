@@ -1,5 +1,6 @@
 package eu.tintera.plume
 
+import eu.tintera.plume.core.notifications.replyFromNotification
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -125,6 +126,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
         }
     }
 
+    /** Odpověď z notifikace: společný postup s hodinkami (`replyFromNotification`). */
     private suspend fun reply(
         context: Context,
         koin: Koin,
@@ -135,24 +137,18 @@ class NotificationActionReceiver : BroadcastReceiver() {
         replyTo: Long?,
         topicId: Int?,
     ) {
-        val presenter = koin.get<NotificationPresenter>()
-        val actions = koin.get<NotificationActions>()
-        val started = TimeSource.Monotonic.markNow()
-        // Hned: dokud se notifikace nepřekreslí, točí se v ní kolečko.
-        presenter.showReply(groupId, text)
-
-        val reply = actions.send(chatId, text, replyTo, READY_TIMEOUT, topicId).getOrElse {
-            presenter.showReplyFailed(groupId, text)
-            return
-        }
-        when (actions.await(reply, BUDGET - started.elapsedNow())) {
-            ReplyState.Sent -> logger.d { "Odpověď z notifikace odešla za ${started.elapsedNow().inWholeMilliseconds} ms." }
-            ReplyState.Failed -> presenter.showReplyFailed(groupId, text)
-            ReplyState.Pending -> {
-                logger.i { "Odpověď se nestihla potvrdit, dočkám se v úloze." }
-                ReplyDeliveryWorker.enqueue(context, slot, reply, groupId, text)
-            }
-        }
+        koin.get<NotificationActions>().replyFromNotification(
+            threads = koin.get<NotificationPresenter>().threads,
+            groupId = groupId,
+            chatId = chatId,
+            text = text,
+            replyTo = replyTo,
+            topicId = topicId,
+            readyTimeout = READY_TIMEOUT,
+            budget = BUDGET,
+            // Co se nestihne v okně `goAsync`, dočká úloha WorkManageru.
+            onPending = { ReplyDeliveryWorker.enqueue(context, slot, it, groupId, text) },
+        )
     }
 
     /**
