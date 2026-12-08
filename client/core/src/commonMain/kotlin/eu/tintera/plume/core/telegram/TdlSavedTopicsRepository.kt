@@ -2,7 +2,6 @@ package eu.tintera.plume.core.telegram
 
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
-import dev.g000sha256.tdl.TdlResult
 import dev.g000sha256.tdl.toResult
 import dev.g000sha256.tdl.dto.Message
 import dev.g000sha256.tdl.dto.SavedMessagesTopic
@@ -63,24 +62,12 @@ class TdlSavedTopicsRepository(
     }
 
     override suspend fun load(): Result<Unit> {
-        // `loadSavedMessagesTopics` nevrací data, jen řekne TDLib, ať pošle další kus updaty.
-        // 404 = všechno načtené; do té doby se volá znovu (TDLib si pamatuje, kde skončil).
-        repeat(MAX_PAGES) {
-            when (val result = client.loadSavedMessagesTopics(limit = PAGE_SIZE)) {
-                is TdlResult.Failure -> {
-                    mutex.withLock { if (_topics.value == null) publish() }
-                    return if (result.code == NOT_FOUND) {
-                        Result.success(Unit)
-                    } else {
-                        logger.w { "loadSavedMessagesTopics selhalo: ${result.code} ${result.message}" }
-                        Result.failure(IllegalStateException(result.message))
-                    }
-                }
-                is TdlResult.Success -> Unit
-            }
-        }
+        // `loadSavedMessagesTopics` nevrací data, jen řekne TDLib, ať pošle další kus updaty —
+        // volá se do 404 (`loadUntilExhausted`, Paging.kt).
+        val result = loadUntilExhausted { client.loadSavedMessagesTopics(limit = PAGE_SIZE).failureOrNull() }
+            .onFailure { logger.w(it) { "loadSavedMessagesTopics selhalo." } }
         mutex.withLock { if (_topics.value == null) publish() }
-        return Result.success(Unit)
+        return result
     }
 
     override suspend fun setPinned(topicId: Long, pinned: Boolean): Result<Unit> =
@@ -123,8 +110,5 @@ class TdlSavedTopicsRepository(
 
     private companion object {
         const val PAGE_SIZE = 100
-        /** Pojistka proti věčné smyčce, kdyby TDLib 404 nikdy nevrátil. */
-        const val MAX_PAGES = 20
-        const val NOT_FOUND = 404
     }
 }

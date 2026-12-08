@@ -2,7 +2,6 @@ package eu.tintera.plume.core.telegram
 
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
-import dev.g000sha256.tdl.TdlResult
 import dev.g000sha256.tdl.toResult
 import dev.g000sha256.tdl.dto.DirectMessagesChatTopic
 import dev.g000sha256.tdl.dto.Message
@@ -70,18 +69,9 @@ class TdlDirectTopicsRepository(
 
     override suspend fun load(chatId: Long): Result<Unit> {
         // Jako u Uložených zpráv: `loadDirectMessagesChatTopics` data nevrací, jen řekne TDLib,
-        // ať pošle další kus updaty. 404 = všechno načtené.
-        var result = Result.success(Unit)
-        var pages = 0
-        while (pages++ < MAX_PAGES) {
-            val response = client.loadDirectMessagesChatTopics(chatId = chatId, limit = PAGE_SIZE)
-            if (response !is TdlResult.Failure) continue
-            if (response.code != NOT_FOUND) {
-                logger.w { "loadDirectMessagesChatTopics selhalo: ${response.code} ${response.message}" }
-                result = Result.failure(IllegalStateException(response.message))
-            }
-            break
-        }
+        // ať pošle další kus updaty — volá se do 404 (`loadUntilExhausted`, Paging.kt).
+        val result = loadUntilExhausted { client.loadDirectMessagesChatTopics(chatId = chatId, limit = PAGE_SIZE).failureOrNull() }
+            .onFailure { logger.w(it) { "loadDirectMessagesChatTopics selhalo." } }
         mutex.withLock {
             loaded += chatId
             publish()
@@ -135,8 +125,5 @@ class TdlDirectTopicsRepository(
 
     private companion object {
         const val PAGE_SIZE = 100
-        /** Pojistka proti věčné smyčce, kdyby TDLib 404 nikdy nevrátil. */
-        const val MAX_PAGES = 20
-        const val NOT_FOUND = 404
     }
 }

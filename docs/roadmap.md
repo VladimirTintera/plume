@@ -1613,10 +1613,6 @@ spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 **Dnes stejné, rozejdou se:**
 - Odpověď z notifikace na iOS jde bez tématu (`topicId = null`): push od Telegramu téma
   nenese, nebo ho `TelegramPush` nečte — ověřit na skutečném pushi ze skupiny s tématy.
-- Stránkovací smyčky v `core`: „čti do 404" čtyřikrát (`TdlSavedTopicsRepository`,
-  `TdlDirectTopicsRepository`, `TdlStoryRepository`, `TdlChatRepository`, stropy 20/20/50/žádný),
-  průchod historií dvakrát v `TdlChatMedia` a pravidlo „prázdná stránka = konec" třikrát jinak;
-  `searchChatMessages` po `nextFromMessageId` dvakrát (připnuté bez pojistky `next == from`).
 - Příprava příloh (`prepareFile`, náhledy) na Androidu a iOS; WAV a dělení na 30s kusy pro AI
   (`AudioClips.kt`, `DesktopAiPlatform.kt`); volné jméno „x (n)" (Android od 1, desktop od 2).
 - Hlavička karty zprávy: `MessageCardParts.hasHeader` v `ui-model` nikdo nevolá (hodinky

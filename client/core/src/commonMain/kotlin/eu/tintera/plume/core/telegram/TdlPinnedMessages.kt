@@ -50,12 +50,10 @@ internal class TdlPinnedMessages(
          */
         if (savedTopicId != null) return Result.success(PinnedMessages(messages = emptyList(), canUnpin = false))
         val isGroup = isGroup(chatId)
-        val found = mutableListOf<Message>()
-        var from = 0L
-        var pages = 0
-
-        do {
-            val page = client.searchChatMessages(
+        // Stránkování po `nextFromMessageId` (`searchPages`, Paging.kt): i s pojistkou proti
+        // pokračování, které se nehne — dřív tu chyběla.
+        val paged = searchPages(maxPages = MAX_PINNED_PAGES) { from ->
+            client.searchChatMessages(
                 chatId = chatId,
                 topicId = readTopic,
                 query = "",
@@ -64,13 +62,10 @@ internal class TdlPinnedMessages(
                 offset = 0,
                 limit = PINNED_PAGE_SIZE,
                 filter = SearchMessagesFilterPinned(),
-            ).toResult().getOrElse { return Result.failure(it) }
-
-            found += page.messages.filterNotNull()
-            from = page.nextFromMessageId
-            pages++
-            // Nula = dál už nic není.
-        } while (from != 0L && pages < MAX_PINNED_PAGES)
+            ).toResult().map { SearchPage(it.messages.filterNotNull(), it.nextFromMessageId) }
+        }
+        paged.failure?.let { return Result.failure(it) }
+        val found = paged.items
 
         val canUnpin = found.firstOrNull()
             ?.let { client.getMessageProperties(chatId = chatId, messageId = it.id).toResult().getOrNull() }

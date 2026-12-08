@@ -60,10 +60,9 @@ internal class TdlProfilePhotoHistory(private val holder: TelegramClientHolder) 
      * fotky. Když hledání selže, zůstane aspoň aktuální — prohlížeč pak ukáže jen ji.
      */
     private suspend fun groupPhotos(chatId: Long, current: ChatPhoto?): List<ChatPhoto> {
-        val found = listOfNotNull(current).toMutableList()
-        var from = 0L
-        do {
-            val page = client.searchChatMessages(
+        // Stránkování po `nextFromMessageId` (`searchPages`, Paging.kt); chyba nechá, co se našlo.
+        val messages = searchPages(maxPages = MAX_PROFILE_PHOTOS, maxItems = MAX_PROFILE_PHOTOS) { from ->
+            client.searchChatMessages(
                 chatId = chatId,
                 topicId = null,
                 query = "",
@@ -72,15 +71,9 @@ internal class TdlProfilePhotoHistory(private val holder: TelegramClientHolder) 
                 offset = 0,
                 limit = PROFILE_PHOTOS_PAGE,
                 filter = SearchMessagesFilterChatPhoto(),
-            ).toResult().getOrNull() ?: break
-            val messages = page.messages.filterNotNull()
-            found += messages.mapNotNull { (it.content as? MessageChatChangePhoto)?.photo }
-            // Nula = dál už nic není. Prázdná stránka nebo stejné pokračování taky — jinak by se
-            // smyčka dotazů točila donekonečna.
-            val next = page.nextFromMessageId
-            if (messages.isEmpty() || next == from) break
-            from = next
-        } while (from != 0L && found.size < MAX_PROFILE_PHOTOS)
+            ).toResult().map { SearchPage(it.messages.filterNotNull(), it.nextFromMessageId) }
+        }.items
+        val found = listOfNotNull(current) + messages.mapNotNull { (it.content as? MessageChatChangePhoto)?.photo }
         return found.sortedByDescending { it.addedDate }
     }
 
