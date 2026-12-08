@@ -1081,6 +1081,13 @@ snackbar s „Vrátit".
   ztlumené chaty ukládají, takže tečka od nich by byla signál, který nikdy nezhasne. Číslo
   u položky počítá všechny, ale v neutrální barvě, dokud není co ztlumeného; sytý odznak nad
   samými ztlumenými chaty je falešné volání.
+- **Počty v nabídce účtu (archiv, koncepty, záložky) jsou `UnreadBadge`**, ne vlastní `Badge`.
+  Vlastní kopie měly ztlumenou plochu `surfaceContainerHighest` — tutéž jako plocha nabídky
+  (`MenuColors`) — takže z odznaku bylo vidět jen holé číslo (na snímku z emulátoru odznak
+  i nabídka shodně RGB 225, 226, 237). Ztlumený `UnreadBadge` má `outlineVariant`, který je
+  o stupeň vedle plochy v obou motivech (ověřeno snímkem: světlý 176 / 225, tmavý 69 / 35).
+  Popis pro čtečku („1 chat s neodeslaným konceptem") nese parametr `contentDescription`;
+  strop „99+" platí i tady.
 - **Ikona na podkladu patří k hraně, ze které se tah odkrývá** (doleva tedy vpravo od popisku,
   doprava vlevo). S pevným pořadím se při tahu doleva odkryl jako první konec věty, ze kterého
   není poznat, co se stane.

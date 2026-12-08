@@ -1554,10 +1554,6 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   `FilterSplitButton`.
 - ~~**Nabídka ⋮ v horní liště**~~ je `OverflowMenuButton` v `core/ui` (14 kopií). Reklama ve videu
   (`VideoAdMenu`) drží stav otevření venku záměrně a zůstala.
-- **Odznaky počtu v nabídce účtu** (`AccountMenu`: archiv, koncepty, záložky) mají ztlumenou
-  plochu `surfaceContainerHighest` — tutéž jako plocha nabídky, takže je z odznaku vidět jen
-  číslo. Nejsou to nepřečtené zprávy chatu (`UnreadBadge` nesedí 1:1: popis pro čtečku nese
-  číslo, ne odznak), ale barvu ztlumeného stavu by měly vzít z něj.
 - ~~**ViewModely**~~ — hotovo: třídy `…Requests` stojí na `GlobalRequests` / `PerChatRequests`
   (`core/navigation/OneShotRequests.kt`), hláška ve snackbaru je `SnackbarMessage`. Zbylé
   dvojice v `clones.txt` (`act { busy → akce → hláška }`, `applyPhotoMarkup`, reklamy v hledání,
