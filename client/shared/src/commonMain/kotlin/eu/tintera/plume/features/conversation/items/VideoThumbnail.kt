@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,7 +77,7 @@ internal fun VideoThumbnail(
     shape: Shape? = null,
 ) {
     val spoilerStyle = rememberSpoilerBlurStyle()
-    val shouldBlur = isSelfDestruct || (video.hasSpoiler && !revealed)
+    val shouldBlur = isSelfDestruct || (video.hasSpoilerCover && !revealed)
     // Mizející a zakryté video se nestahuje: tlačítko by obešlo, co skrytí chrání.
     val download = LocalVideoDownload.current?.takeIf { !uploading && !isSelfDestruct && revealed && !video.isSecret }
     val file = rememberFileState(video.fileId.takeIf { download != null }, download = false)
@@ -118,7 +119,7 @@ internal fun VideoThumbnail(
                 )
             }
         }
-        if (!isSelfDestruct && video.hasSpoiler) {
+        if (!isSelfDestruct && video.hasSpoilerCover) {
             SpoilerOverlay(visible = !revealed, sensitive = video.isSensitive)
         }
         if (!isSelfDestruct && revealed && !video.isSecret) {

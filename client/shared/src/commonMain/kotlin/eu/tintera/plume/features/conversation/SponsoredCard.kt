@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.features.conversation.items.rememberMediaReveal
 
 import androidx.compose.foundation.layout.Arrangement
@@ -148,7 +149,7 @@ private fun SponsoredMedia(media: MessageMedia, messageId: Long, onClick: () -> 
     val shape = ShapeDefaults.Medium
     if (media is MessageMedia.Animation) {
         BoxWithConstraints {
-            val reveal = rememberMediaReveal(messageId, media.hasSpoiler)
+            val reveal = rememberMediaReveal(messageId, media.hasSpoilerCover)
             AnimationBubble(
                 animation = media,
                 shape = shape,

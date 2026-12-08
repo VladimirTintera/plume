@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.core.ui.MediaTileBadge
 import eu.tintera.plume.core.ui.LoadMoreAtEnd
 import androidx.compose.runtime.remember
@@ -244,7 +245,7 @@ private fun MediaTile(message: ChatMessage, media: MessageMedia, shape: Shape, o
     val video = media as? MessageMedia.Video
     val fileId = photo?.fileId ?: video?.thumbnailFileId
     val thumbnailFileId = photo?.thumbnailFileId ?: video?.thumbnailFileId
-    val hasSpoiler = photo?.hasSpoiler == true || video?.hasSpoiler == true
+    val hasSpoiler = photo.hasSpoilerCover || video.hasSpoilerCover
     val revealedSpoilers = koinInject<RevealedSpoilers>()
     val revealedIds by revealedSpoilers.revealed.collectAsState()
     val hidden = hasSpoiler && message.id !in revealedIds
@@ -368,7 +369,7 @@ private fun ClipTile(message: ChatMessage, shape: Shape, onOpen: () -> Unit) {
                     contentDescription = stringResource(
                         if (note != null) Res.string.profile_shared_video_note else Res.string.profile_shared_gif,
                     ),
-                    modifier = Modifier.fillMaxSize().spoilerBlur(gif?.hasSpoiler == true, revealed = false, spoilerStyle),
+                    modifier = Modifier.fillMaxSize().spoilerBlur(gif.hasSpoilerCover, revealed = false, spoilerStyle),
                 )
             } else {
                 Icon(painterResource(if (note != null) Res.drawable.videocam_24dp else Res.drawable.gif_box_24dp), contentDescription = null)

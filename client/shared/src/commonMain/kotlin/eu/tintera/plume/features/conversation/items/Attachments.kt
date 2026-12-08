@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.ui.model.isSelfDestruct
 import eu.tintera.plume.features.conversation.aspectRatio
 import eu.tintera.plume.features.media.LocalPhotoDescriptions
@@ -94,7 +95,7 @@ internal fun MessageAttachment(
     when (media) {
         is MessageMedia.Photo -> {
             val isSelfDestruct = media.isSelfDestruct
-            val reveal = rememberMediaReveal(messageId, media.hasSpoiler, selfDestruct = isSelfDestruct)
+            val reveal = rememberMediaReveal(messageId, media.hasSpoilerCover, selfDestruct = isSelfDestruct)
 
             if (reveal.expired) {
                 ExpiredMediaRow(
@@ -153,7 +154,7 @@ internal fun MessageAttachment(
                                 selfDestructType = media.selfDestructType,
                                 modifier = Modifier.align(Alignment.Center),
                             )
-                        } else if (media.hasSpoiler) {
+                        } else if (media.hasSpoilerCover) {
                             SpoilerOverlay(visible = !revealed, sensitive = media.isSensitive)
                         }
 
@@ -264,7 +265,7 @@ internal fun MessageAttachment(
         )
         is MessageMedia.Animation -> BoxWithConstraints {
             // Stejný rámeček jako fotka a video: GIF na výšku se zúží, místo aby přišel o kraje.
-            val reveal = rememberMediaReveal(messageId, media.hasSpoiler)
+            val reveal = rememberMediaReveal(messageId, media.hasSpoilerCover)
             AnimationBubble(
                 animation = media,
                 shape = pictureShape,
@@ -278,7 +279,7 @@ internal fun MessageAttachment(
 
         is MessageMedia.Video -> {
             val isSelfDestruct = media.isSelfDestruct
-            val reveal = rememberMediaReveal(messageId, media.hasSpoiler, selfDestruct = isSelfDestruct)
+            val reveal = rememberMediaReveal(messageId, media.hasSpoilerCover, selfDestruct = isSelfDestruct)
 
             if (reveal.expired) {
                 ExpiredMediaRow(

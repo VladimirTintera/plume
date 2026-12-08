@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.features.conversation.aspectRatio
 
 import eu.tintera.plume.features.media.LocalPhotoDescriptions
@@ -201,7 +202,7 @@ private fun AlbumTile(
 
     when (val media = cell.media) {
         is MessageMedia.Photo -> {
-            val reveal = rememberMediaReveal(messageId, media.hasSpoiler)
+            val reveal = rememberMediaReveal(messageId, media.hasSpoilerCover)
             val revealed = reveal.revealed
             val spoilerStyle = rememberSpoilerBlurStyle()
             Box(
@@ -217,9 +218,9 @@ private fun AlbumTile(
                     modifier = Modifier
                         .fillMaxSize()
                         .sharedNavElement(photoKey(messageId), shape = shape, besidePanes = true)
-                        .spoilerBlur(media.hasSpoiler, revealed, spoilerStyle),
+                        .spoilerBlur(media.hasSpoilerCover, revealed, spoilerStyle),
                 )
-                if (media.hasSpoiler) {
+                if (media.hasSpoilerCover) {
                     SpoilerOverlay(visible = !revealed, sensitive = media.isSensitive)
                 }
                 // Každá dlaždice nahrává sama za sebe, takže má i vlastní zrušení.
@@ -234,7 +235,7 @@ private fun AlbumTile(
         }
 
         is MessageMedia.Video -> {
-            val reveal = rememberMediaReveal(messageId, media.hasSpoiler)
+            val reveal = rememberMediaReveal(messageId, media.hasSpoilerCover)
             val revealed = reveal.revealed
             VideoThumbnail(
                 video = media,

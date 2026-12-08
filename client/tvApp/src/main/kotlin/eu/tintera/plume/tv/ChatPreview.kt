@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.showsUncovered
 import eu.tintera.plume.ui.model.isSelfDestruct
 import eu.tintera.plume.resources.sender_you
 import androidx.compose.animation.Crossfade

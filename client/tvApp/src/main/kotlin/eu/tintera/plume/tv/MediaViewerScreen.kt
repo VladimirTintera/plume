@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.showsUncovered
 import eu.tintera.plume.ui.model.isSelfDestruct
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler

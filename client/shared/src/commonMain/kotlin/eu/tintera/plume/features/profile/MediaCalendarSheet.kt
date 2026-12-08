@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import eu.tintera.plume.core.ui.SheetTitle
 import androidx.compose.foundation.background
@@ -156,7 +157,7 @@ private fun CalendarDay(date: LocalDate, media: CalendarDayMedia?, onPick: (mess
     }
     val photo = media.message.media as? MessageMedia.Photo
     val video = media.message.media as? MessageMedia.Video
-    val hidden = photo?.hasSpoiler == true || video?.hasSpoiler == true
+    val hidden = photo.hasSpoilerCover || video.hasSpoilerCover
     val thumbnail = (photo?.thumbnailFileId ?: video?.thumbnailFileId).takeUnless { hidden }
     val description = stringResource(
         Res.string.profile_calendar_day,
