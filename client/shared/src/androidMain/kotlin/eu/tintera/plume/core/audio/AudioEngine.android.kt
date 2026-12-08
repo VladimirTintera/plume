@@ -346,7 +346,7 @@ private fun platformAttributesFor(earpiece: Boolean, music: Boolean): android.me
         )
         .build()
 
-/** Přehrávání ticha se dá přeskakovat jen tady — Media3 to umí, AVAudioPlayer ani desktop ne. */
+/** Ticho přeskakuje Media3 (`skipSilenceEnabled`); AVAudioPlayer na iOS to neumí. */
 actual val skipSilenceSupported: Boolean = true
 
 /** Výstupy, u kterých nemá smysl přepínat do sluchátka telefonu. */

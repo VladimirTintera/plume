@@ -501,14 +501,29 @@ vypnuto): v hlasovkách i audiu se zkrátí pauzy, hlas se nezrychlí ani nezkre
     nesmí usnout (oprávnění `WAKE_LOCK` aplikace už má kvůli uchu).
 - **Volba je v Nastavení, ne u čipu rychlosti.** Volí se jednou a platí pro všechno, stejně jako
   rychlost; čip je jen u hrající hlasovky a druhý prvek vedle něj by bublinu přeplnil.
-- **Jen Android** (`skipSilenceSupported`): `AVAudioPlayer` na iOS to neumí a desktop (FFmpeg) zatím ne;
-  řádek v Nastavení tam chybí.
+- **Android a desktop** (`skipSilenceSupported`): `AVAudioPlayer` na iOS to neumí a řádek
+  v Nastavení tam chybí.
+- **Desktop krátí pauzy sám, nad PCM, které jde do linky** (`SilenceSkipper` v `jvmMain`,
+  testy `SilenceSkipperTest`). Stejná pravidla jako starší `SilenceSkippingAudioProcessor`
+  v Media3: ticho = vzorek pod 1024 (asi −30 dBFS) ve všech kanálech, pauza delší než 150 ms
+  se zkrátí na 20 ms na začátku a 20 ms na konci. Kratší pauza se drží stranou, dokud se neví,
+  jak bude dlouhá, a vrátí se celá.
+  - **Proč ne filtr FFmpegu (`silenceremove`)**: pozice na desktopu se počítá z odehraných
+    vzorků linky (`AudioEngine.positionMs`), a filtr neřekne, kolik a kde vyhodil. Posuvník by
+    zaostával za nahrávkou a po pauzách by ukazoval čím dál menší čas.
+  - **Vynechaný čas se přičte, až přehrávání dojde na místo střihu**: přehrávač si pamatuje
+    vzorek linky a počet vynechaných ms (`SkippedSilence`) a `positionMs` sečte ty mezi kotvou
+    a odehraným vzorkem. Přičíst ho hned při dekódování by pozici posunulo o buffer linky dřív.
+    Po posunu se seznam i stav krácení vynuluje (linka se vyprázdní).
+  - **Video zvuk nekrátí**: zvuk videa hraje tentýž `AudioEngine`, ale přeskakování zapíná jen
+    přehrávač hlasovek (`VoicePlayer`); obraz by se jinak rozešel se zvukem.
 - **Posuvník při přeskakování poskakuje** — pozice je čas v nahrávce, ne čas poslechu, takže přes
   zkrácenou pauzu přeskočí. Je to správně: délka i pozice dál odpovídají souboru.
 - **Ověřeno na emulátoru** (Android 17, 11minutová skladba od bota: 2 s tónu, 3 s ticha
   dokola): bez volby 21 s nahrávky za ~21 s, s volbou 40 s nahrávky za 20 s. Přepnutí za běhu
   zabralo bez restartu přehrávání. **Neověřeno**: skutečná řeč (zkrácení přirozených pauz),
-  hlasovka v Ogg/Opus přes ExoPlayer na Androidu 9 a starším (M4A), u ucha.
+  hlasovka v Ogg/Opus přes ExoPlayer na Androidu 9 a starším (M4A), u ucha. **Desktop** jen
+  testy nad PCM; v běžící aplikaci (posuvník, přepnutí za běhu) neověřený.
 
 ## Paměť pozice v dlouhé nahrávce
 

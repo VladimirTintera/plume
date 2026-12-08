@@ -85,7 +85,8 @@ expect class AudioEngine {
 
 /**
  * Umí platforma přeskakovat ticho ([AudioEngine.setSkipSilence])? Android ano (Media3
- * `skipSilenceEnabled`); iOS (`AVAudioPlayer`) ani desktop ne — tam se volba v Nastavení neukazuje.
+ * `skipSilenceEnabled`), desktop taky (`SilenceSkipper` nad PCM přehrávače); iOS (`AVAudioPlayer`)
+ * ne — tam se volba v Nastavení neukazuje.
  */
 expect val skipSilenceSupported: Boolean
 
