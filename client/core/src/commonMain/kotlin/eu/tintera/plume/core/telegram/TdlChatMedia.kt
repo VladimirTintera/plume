@@ -270,47 +270,40 @@ internal class TdlChatMedia(
         zone: TimeZone,
         includeFrom: Boolean,
     ): Result<HistoryCounts> = runCatching {
-        var from = fromMessageId
-        // Zpráva, od které se navazuje, je spočtená z předchozího úseku.
-        val seen = HashSet<Long>().apply { if (fromMessageId != 0L && !includeFrom) add(fromMessageId) }
         val timestamps = mutableListOf<Int>()
         var oldest: Pair<Long, Int>? = null
         var newest: Int? = null
         // Jestli stránka od [fromMessageId] obsahuje i ji samotnou, TDLib neslibuje; přečte se zvlášť.
+        // Zpráva, od které se navazuje, je spočtená z předchozího úseku — v průchodu se přeskočí.
         if (includeFrom && fromMessageId != 0L) {
             val first = client.getMessage(chatId = chatId, messageId = fromMessageId).toResult().getOrThrow()
-            seen += first.id
             timestamps += first.date
             oldest = first.id to first.date
             newest = first.date
         }
-        var idle = 0
-        var reachedEnd = false
-        while (timestamps.size < maxMessages) {
-            val page: List<Pair<Long, Int>> = if (savedTopicId != null || directTopicId != null) {
-                history(chatId = chatId, fromMessageId = from, limit = HISTORY_PAGE).getOrThrow().map { it.id to it.timestamp }
-            } else {
-                client.getChatHistory(chatId = chatId, fromMessageId = from, offset = 0, limit = HISTORY_PAGE, onlyLocal = onlyLocal)
-                    .toResult().getOrThrow().messages.filterNotNull().map { it.id to it.date }
-            }
-            // Stránka začíná zprávou [from] (nebo za ní) a TDLib smí vrátit méně, než se chtělo
-            // — co už bylo, se nepočítá znovu. Lokální databáze řekne „nic" hned a napořád; ze
-            // serveru se prázdná stránka zkusí ještě jednou, než se vezme jako začátek chatu.
-            val fresh = page.filter { seen.add(it.first) }
-            if (fresh.isEmpty()) {
-                if (onlyLocal || ++idle >= EMPTY_PAGE_ATTEMPTS) {
-                    reachedEnd = true
-                    break
+        // Průchod ke starším: `walkOlderHistory` (Paging.kt), totéž pravidlo jako [walkHistory].
+        val end = walkOlderHistory<Pair<Long, Int>>(
+            fromMessageId = fromMessageId,
+            skipFrom = true,
+            onlyLocal = onlyLocal,
+            maxMessages = maxMessages,
+            counted = timestamps.size,
+            idOf = { it.first },
+            page = { from ->
+                if (savedTopicId != null || directTopicId != null) {
+                    history(chatId = chatId, fromMessageId = from, limit = HISTORY_PAGE).getOrThrow().map { it.id to it.timestamp }
+                } else {
+                    client.getChatHistory(chatId = chatId, fromMessageId = from, offset = 0, limit = HISTORY_PAGE, onlyLocal = onlyLocal)
+                        .toResult().getOrThrow().messages.filterNotNull().map { it.id to it.date }
                 }
-                continue
-            }
-            idle = 0
-            timestamps += fresh.map { it.second }
-            if (newest == null) newest = fresh.maxBy { it.first }.second
-            val last = fresh.minBy { it.first }
-            oldest = last
-            from = last.first
-        }
+            },
+            onPage = { fresh ->
+                timestamps += fresh.map { it.second }
+                if (newest == null) newest = fresh.maxBy { it.first }.second
+                oldest = fresh.minBy { it.first }
+            },
+        )
+        val reachedEnd = end.reachedEnd
         HistoryCounts(
             days = countMessagesByDay(timestamps, zone),
             oldestMessageId = oldest?.first,
@@ -369,32 +362,20 @@ internal class TdlChatMedia(
         maxMessages: Int,
         map: suspend (Message) -> T?,
     ): HistoryWalk<T> {
-        var from = fromMessageId
-        val seen = HashSet<Long>().apply { if (fromMessageId != 0L) add(fromMessageId) }
         val items = mutableListOf<T>()
-        var oldest: Long? = null
-        var walked = 0
-        var idle = 0
-        var reachedEnd = false
-        while (walked < maxMessages) {
-            val page = client.getChatHistory(chatId = chatId, fromMessageId = from, offset = 0, limit = HISTORY_PAGE, onlyLocal = onlyLocal)
-                .toResult().getOrThrow().messages.filterNotNull()
-            val fresh = page.filter { seen.add(it.id) }
-            if (fresh.isEmpty()) {
-                if (onlyLocal || ++idle >= EMPTY_PAGE_ATTEMPTS) {
-                    reachedEnd = true
-                    break
-                }
-                continue
-            }
-            idle = 0
-            walked += fresh.size
-            fresh.forEach { message -> map(message)?.let(items::add) }
-            val last = fresh.minBy { it.id }
-            oldest = last.id
-            from = last.id
-        }
-        return HistoryWalk(items, oldest, reachedEnd)
+        val end = walkOlderHistory<Message>(
+            fromMessageId = fromMessageId,
+            skipFrom = true,
+            onlyLocal = onlyLocal,
+            maxMessages = maxMessages,
+            idOf = { it.id },
+            page = { from ->
+                client.getChatHistory(chatId = chatId, fromMessageId = from, offset = 0, limit = HISTORY_PAGE, onlyLocal = onlyLocal)
+                    .toResult().getOrThrow().messages.filterNotNull()
+            },
+            onPage = { fresh -> fresh.forEach { message -> map(message)?.let(items::add) } },
+        )
+        return HistoryWalk(items, end.oldestMessageId, end.reachedEnd)
     }
 
     private suspend fun countOf(chatId: Long, kind: SharedMediaKind): Int =
@@ -446,8 +427,6 @@ private const val HISTORY_PAGE = 100
 /** Stránka galerie přes všechny chaty (TDLib bere nejvýš 100). */
 private const val GALLERY_PAGE = 60
 
-/** Kolikrát prázdná stránka ze serveru, než se vezme jako začátek chatu. */
-private const val EMPTY_PAGE_ATTEMPTS = 2
 
 /**
  * Otisk zprávy pro statistiku chatu; servisní oznámení `null`. [savedMessages]: v Uložených

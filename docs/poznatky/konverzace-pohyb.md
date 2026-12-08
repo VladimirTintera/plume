@@ -866,6 +866,23 @@ u spodní hrany (`loadNewer`, `offset = -PAGE_SIZE`), dokud stránka nepřinese 
     `layoutInfo` z PŘEDCHOZÍHO rozvržení a emulátor má snímky po 14 i 46 ms, takže plynulá
     pružina vypadá trhaně — a skok, který dělá `animateItem` (ne rolování), v něm není vůbec.
 
+## Stránkování v core
+
+Smyčky nad TDLib jsou jednou v `core/telegram/Paging.kt` (testy `PagingTest`), repository je jen
+volají. Dřív si je psalo každé samo a rozcházely se:
+
+- **„Načti další kus" do 404** (`loadUntilExhausted`): `loadSavedMessagesTopics`,
+  `loadDirectMessagesChatTopics`, `loadActiveStories` data nevracejí, jen řeknou TDLib, ať pošle
+  další updaty; 404 = všechno načtené. Strop kol je pro všechny stejný (`MAX_LOAD_ROUNDS` 50),
+  dřív 20, 20 a 50. `loadChats` seznamu chatů je jedno kolo na požádání, ne smyčka.
+- **Hledání po `nextFromMessageId`** (`searchPages`): připnuté zprávy a historie fotek skupiny.
+  Konec je nula, prázdná stránka i pokračování, které se nehnulo (`next == from`) — tu pojistku
+  dřív měly jen fotky skupiny, připnuté by se na takové odpovědi točily do stropu stránek. Chyba
+  stránky nechá, co se posbíralo.
+- **Průchod historií ke starším** (`walkOlderHistory`): počty po dnech v kalendáři zpráv
+  a procházení médií. Bez duplicit (stránka začíná zprávou `from`), prázdná stránka ze serveru
+  se zkusí ještě jednou, z lokální databáze je konec hned.
+
 ## Hlášení přečtení a indexy
 
 - **Z viditelných položek se bere KLÍČ, ne index.** Index do `state.messages` nesedí: před

@@ -1,7 +1,6 @@
 package eu.tintera.plume.core.telegram
 
 import co.touchlab.kermit.Logger
-import dev.g000sha256.tdl.TdlThrowable
 import dev.g000sha256.tdl.dto.InputAudio
 import dev.g000sha256.tdl.dto.OptionValueInteger
 import dev.g000sha256.tdl.dto.CanPostStoryResult
@@ -125,14 +124,8 @@ class TdlStoryRepository(
      * 404 znamená „všechno načtené", ne chybu. Strop počtu kol je pojistka proti smyčce.
      */
     private suspend fun loadAll(list: StoryList) {
-        repeat(MAX_LOAD_ROUNDS) {
-            val result = client.loadActiveStories(storyList = list).toResult()
-            val failure = result.exceptionOrNull() ?: return@repeat
-            if (failure !is TdlThrowable || failure.code != NOT_FOUND) {
-                logger.w(failure) { "Příběhy se nepodařilo načíst (${list::class.simpleName})" }
-            }
-            return
-        }
+        loadUntilExhausted { client.loadActiveStories(storyList = list).failureOrNull() }
+            .onFailure { logger.w(it) { "Příběhy se nepodařilo načíst (${list::class.simpleName})" } }
     }
 
     private suspend fun apply(stories: ChatActiveStories) {
@@ -590,7 +583,6 @@ private const val STORY_ACTIVE_PERIOD = 86_400
 /** Reakcí na řádek pro `getStoryAvailableReactions` (5–25); řadí se podle něj `topReactions`. */
 private const val STORY_REACTION_ROW = 8
 
-private const val MAX_LOAD_ROUNDS = 50
 
 /** Stránka příběhů v profilu; TDLib si počet stejně volí sám. */
 private const val PROFILE_PAGE = 30
