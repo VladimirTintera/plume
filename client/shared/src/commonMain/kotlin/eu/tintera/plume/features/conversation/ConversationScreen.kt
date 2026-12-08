@@ -457,7 +457,7 @@ fun ConversationScreen(
     val listClip = rememberSharedElementClip()
     // Efekty, které přesahují zprávu (efekt zprávy, emoji, konfety): kreslí se nad Scaffoldem.
     val effectLayer = remember { EffectLayer() }
-    // Na desktopu přijme soubory přetažené kamkoli do konverzace, ne jen na pole (viz [ContentDropArea]).
+    // Přijme soubory přetažené kamkoli do konverzace, ne jen na pole (viz [ContentDropArea]).
     ContentDropArea(modifier) {
         // Zpět hledání zavře, z chatu se odchází až dalším. `NavigationBackHandler`, ne
         // `BackHandler` — ten by zabil predictive back.

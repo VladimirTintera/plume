@@ -38,34 +38,34 @@ sealed interface KeyboardContent {
  *
  * [acceptAnimations] a [acceptImages] se nabízejí klávesnici — co chat nepřijme, klávesnice
  * nenabídne. Bez obojího se nic neobaluje. Obsah se kopíruje do cache hned (oprávnění k URI od
- * klávesnice je dočasné), mimo hlavní vlákno; [onError] dostane hlášku, když se to nepovede.
+ * klávesnice je dočasné), mimo hlavní vlákno; `handlers.onError` dostane hlášku, když se to nepovede.
  *
- * **Totéž přijme přetažením** z jiné aplikace (rozdělená obrazovka na Foldu nebo tabletu):
- * obrázek a GIF stejnou cestou jako ze schránky, s [acceptFiles] i jiný soubor jako přílohu.
+ * **Přetažené soubory přijme celá [ContentDropArea] kolem** (Android na Foldu nebo tabletu
+ * v rozdělené obrazovce, desktop z Finderu nebo Průzkumníka); pole se u ní jen přihlásí se svými
+ * právy. Video ([acceptVideos]) jde jako video, ostatní soubory ([acceptFiles]) jako přílohy.
  * Na iOS zatím nic.
  *
  * **Desktop** klávesnici obsahu nemá: Cmd/Ctrl+V v poli vloží obrázek ze schránky (snímek
- * obrazovky) nebo zkopírované soubory, a přetažené soubory přijme celá [ContentDropArea] kolem.
+ * obrazovky) nebo zkopírované soubory.
  */
 @Composable
 expect fun KeyboardContentReceiver(
     acceptAnimations: Boolean,
     acceptImages: Boolean,
+    acceptVideos: Boolean,
     acceptFiles: Boolean,
-    onContent: (KeyboardContent) -> Unit,
-    onError: (UiText) -> Unit,
+    handlers: ContentHandlers,
     content: @Composable () -> Unit,
 )
 
 /**
- * Plocha, na kterou jde pustit soubory pro pole uvnitř ([KeyboardContentReceiver]) — na desktopu
- * celá konverzace, ne jen pole: z Finderu nebo Průzkumníka se táhne myší přes velké okno a trefovat
- * se do jednoho řádku by bylo pracné. Přijímá jen, dokud je pole složené, a podle JEHO práv; bez
- * pole (kanál jen ke čtení, výběr zpráv) přetažení odmítne. Během tažení kreslí výzvu přes celou
- * plochu ([ContentDropOverlay]).
+ * Plocha, na kterou jde pustit soubory pro pole uvnitř ([KeyboardContentReceiver]) — celá
+ * konverzace, ne jen pole: myší přes velké okno i prstem přes rozložený Fold se do jednoho řádku
+ * trefuje špatně. Přijímá jen, dokud je pole složené, a podle JEHO práv; bez pole (kanál jen ke
+ * čtení, výběr zpráv) přetažení odmítne. Během tažení kreslí výzvu přes celou plochu
+ * ([ContentDropOverlay]).
  *
- * Android a iOS jen skládají obsah: Android bere přetažení přímo na pole (na mobilu se táhne
- * prstem z vedlejší aplikace a pole je cíl dost velký), iOS zatím nic.
+ * iOS jen skládá obsah, přetažení zatím nebere.
  */
 @Composable
 expect fun ContentDropArea(

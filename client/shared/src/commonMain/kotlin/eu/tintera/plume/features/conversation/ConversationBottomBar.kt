@@ -62,7 +62,6 @@ import eu.tintera.plume.core.telegram.hashtagQueryAt
 import eu.tintera.plume.core.telegram.mentionInsertion
 import eu.tintera.plume.core.telegram.mentionQueryAt
 import eu.tintera.plume.core.ui.EmbeddedMediaSelection
-import eu.tintera.plume.core.ui.KeyboardContent
 import eu.tintera.plume.core.ui.PendingAttachments
 import eu.tintera.plume.core.ui.LocalSharedElementOcclusion
 import eu.tintera.plume.core.ui.SharedElementClip
@@ -147,10 +146,13 @@ internal fun ConversationBottomBar(
         onPicked = viewModel::addAttachments,
         onError = viewModel::reportError,
     )
-    // Co je vybrané, ale ještě se kopíruje — ze sponky, z galerie nad polem i sdílené z jiné
-    // aplikace. Nad polem za to stojí zástupné dlaždice a řádky.
+    // GIF, obrázek nebo soubor z klávesnice, schránky nebo přetažený do konverzace.
+    val keyboardContent = rememberContentHandlers(viewModel)
+    // Co je vybrané, ale ještě se kopíruje — ze sponky, z galerie nad polem, sdílené z jiné
+    // aplikace i přetažené. Nad polem za to stojí zástupné dlaždice a řádky.
     val pendingAttachments = attachmentPicker.pending + state.sharedPending +
-        PendingAttachments.media(mediaSelection.preparingCount)
+        PendingAttachments.media(mediaSelection.preparingCount) +
+        (keyboardContent.preparing?.pending ?: PendingAttachments.None)
     // Nová příloha při úpravě zprávy — jiný cíl než přílohy nad polem, proto vlastní výběr.
     val replacementPicker = rememberAttachmentPicker(
         onPicked = viewModel::replaceEditMedia,
@@ -799,18 +801,7 @@ internal fun ConversationBottomBar(
             onSuggestCaption = viewModel::suggestCaption,
         ),
         content = state.content,
-        keyboardContent = KeyboardContentHandlers(
-            onContent = { received ->
-                when (received) {
-                    // GIF odchází hned, jako samolepka; obrázek čeká nad polem jako z výběru.
-                    is KeyboardContent.Animation -> viewModel.sendAnimation(received.animation)
-                    is KeyboardContent.Image -> viewModel.addAttachments(listOf(received.photo))
-                    is KeyboardContent.File -> viewModel.addAttachments(listOf(received.document))
-                    is KeyboardContent.Attachments -> viewModel.addAttachments(received.attachments)
-                }
-            },
-            onFailed = viewModel::reportError,
-        ),
+        keyboardContent = keyboardContent,
     )
     }
     }

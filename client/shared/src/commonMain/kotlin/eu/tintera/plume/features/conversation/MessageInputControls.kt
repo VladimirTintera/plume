@@ -1,7 +1,9 @@
 package eu.tintera.plume.features.conversation
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
 import eu.tintera.plume.core.audio.VoicePlayback
 import eu.tintera.plume.core.audio.VoiceRecording
 import eu.tintera.plume.core.settings.ExpressionMode
@@ -15,8 +17,10 @@ import eu.tintera.plume.core.telegram.LinkPreview
 import eu.tintera.plume.core.telegram.LinkPreviewOptions
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.SendOptions
+import eu.tintera.plume.core.ui.ContentHandlers
 import eu.tintera.plume.core.ui.KeyboardContent
 import eu.tintera.plume.core.ui.PendingAttachments
+import eu.tintera.plume.core.ui.PreparingContent
 import eu.tintera.plume.core.ui.UiText
 
 /*
@@ -64,11 +68,27 @@ internal data class ExpressionButton(
     val onOpen: () -> Unit,
 )
 
-/** GIF, obrázek nebo soubor vložený z klávesnice (Gboard) nebo ze schránky, už zkopírovaný do cache. */
-internal data class KeyboardContentHandlers(
-    val onContent: (KeyboardContent) -> Unit = {},
-    val onFailed: (UiText) -> Unit = {},
-)
+/**
+ * Kam jde GIF, obrázek, video nebo soubor vložený z klávesnice (Gboard), ze schránky nebo
+ * přetažený do konverzace: GIF odchází hned, jako samolepka; ostatní čeká nad polem jako
+ * z výběru. Přetažené soubory se kopírují vteřiny a nad polem za ně zatím stojí zástupci
+ * ([ContentHandlers.preparing], obrazovka je přičte k ostatním připravovaným přílohám).
+ */
+@Composable
+internal fun rememberContentHandlers(viewModel: ConversationViewModel): ContentHandlers = remember(viewModel) {
+    ContentHandlers(
+        onContent = { received ->
+            when (received) {
+                is KeyboardContent.Animation -> viewModel.sendAnimation(received.animation)
+                is KeyboardContent.Image -> viewModel.addAttachments(listOf(received.photo))
+                is KeyboardContent.File -> viewModel.addAttachments(listOf(received.document))
+                is KeyboardContent.Attachments -> viewModel.addAttachments(received.attachments)
+            }
+        },
+        onError = viewModel::reportError,
+        preparing = PreparingContent(),
+    )
+}
 
 /** Odpověď, která se píše: citovaná zpráva v horním pruhu karty. */
 @Immutable

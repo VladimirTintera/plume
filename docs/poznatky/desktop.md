@@ -1283,9 +1283,11 @@ soubory; soubory z Finderu či Průzkumníka jde pustit kamkoli do konverzace
 (`KeyboardContent.jvm.kt`, testy `DroppedFilesTest`).
 
 - **Přetažení přijímá celá konverzace, ne pole** (`ContentDropArea` kolem obrazovky). Myší přes
-  velké okno se do jednoho řádku trefuje špatně a Telegram Desktop to má stejně. Během tažení je
-  přes konverzaci výzva (`ContentDropOverlay`). **O právech ale rozhoduje pole**: přihlásí se
-  u plochy (`LocalContentTargetSlot`), dokud je složené, se svými `accept*`. Bez pole (kanál jen
+  velké okno se do jednoho řádku trefuje špatně a Telegram Desktop to má stejně; od opravy
+  přetažení videa to tak má i Android na Foldu. Během tažení je přes konverzaci výzva
+  (`ContentDropOverlay`). **O právech ale rozhoduje pole**: přihlásí se u plochy
+  (`RegisterContentTarget`, společné s Androidem v `ContentTarget.kt`), dokud je složené, se
+  svými `accept*`. Bez pole (kanál jen
   ke čtení, výběr zpráv, úprava zprávy nic nepřijímá) plocha tažení odmítne — podmínky, kdy se pole
   ukazuje, se tak nemusely opisovat do obrazovky.
 - **Soubory jdou jedním kusem** (`KeyboardContent.Attachments`), ne po jednom jako na Androidu:

@@ -65,6 +65,8 @@ internal fun AnimationBubble(
     onReveal: () -> Unit = {},
     /** Ťuknutí na stažený GIF místo pozastavení — u reklamy otevře její odkaz. */
     onOpen: (() -> Unit)? = null,
+    /** Odesílaný GIF: přes něj průběh nahrávání s křížkem, jako u fotky a videa. */
+    file: FileTransfer = FileTransfer.None,
 ) {
     // Nad stropem automatického stahování (podle sítě) se čeká na ťuknutí. GIF, který už na
     // disku je, hraje i tak — jen se kvůli němu nic nestahuje.
@@ -114,8 +116,11 @@ internal fun AnimationBubble(
             if (!paused) VideoSurface(player, Modifier.fillMaxSize())
         }
 
-        // Symbol přehrání jen dokud GIF neběží: u hrajícího by překážel obrazu.
-        if (!hidden && (path == null || paused)) {
+        // Symbol přehrání jen dokud GIF neběží: u hrajícího by překážel obrazu. Při nahrávání
+        // je na jeho místě průběh — odesílaný GIF už leží na disku a hraje.
+        if (file.uploading) {
+            UploadIndicator(fileId = animation.fileId, onCancel = file.onCancelUpload)
+        } else if (!hidden && (path == null || paused)) {
             Surface(
                 shape = RoundedCornerShape(percent = 50),
                 color = Color.Black.copy(alpha = BADGE_ALPHA),

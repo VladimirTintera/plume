@@ -78,7 +78,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import eu.tintera.plume.core.ui.rememberSyncedTextFieldState
 import eu.tintera.plume.core.ui.ClipboardMediaKind
 import eu.tintera.plume.core.ui.ClipboardPasteSuggestion
-import eu.tintera.plume.core.ui.KeyboardContent
+import eu.tintera.plume.core.ui.ContentHandlers
 import eu.tintera.plume.core.ui.KeyboardContentReceiver
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.semantics.contentDescription
@@ -241,7 +241,7 @@ internal fun MessageInput(
      * (a bez jediné i sama sebe), mikrofon ustoupí odeslání, samolepky zůstanou na emoji.
      */
     content: ContentAccess = ContentAccess.All,
-    keyboardContent: KeyboardContentHandlers = KeyboardContentHandlers(),
+    keyboardContent: ContentHandlers = ContentHandlers.None,
     /** Nápovědy gest napoprvé; pole do nich hlásí, co právě dělá tlačítko odeslání. */
     gestureHints: GestureHints? = null,
     modifier: Modifier = Modifier,
@@ -508,7 +508,7 @@ internal fun MessageInput(
                       acceptAnimations = content.stickers,
                       acceptImages = content.photos,
                       onContent = keyboardContent.onContent,
-                      onError = keyboardContent.onFailed,
+                      onError = keyboardContent.onError,
                   ) { kind, pasteButton ->
                       ComposerHeader {
                           Text(
@@ -654,14 +654,14 @@ internal fun MessageInput(
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
             )
-            // Klávesnice nabízí GIFy a samolepky jen poli, které řekne, že je přijme.
+            // Klávesnice nabízí GIFy a samolepky jen poli, které řekne, že je přijme (přetažení taky).
             // Při úpravě zprávy ne — k upravovanému textu příloha nepatří, stejně jako sponka.
             KeyboardContentReceiver(
                 acceptAnimations = editing == null && content.stickers,
                 acceptImages = editing == null && content.photos,
+                acceptVideos = editing == null && content.videos,
                 acceptFiles = editing == null && content.documents,
-                onContent = keyboardContent.onContent,
-                onError = keyboardContent.onFailed,
+                handlers = keyboardContent,
             ) {
                 BasicTextField(
                     state = fieldState,

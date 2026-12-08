@@ -1,11 +1,8 @@
 package eu.tintera.plume.core.ui
 
 import eu.tintera.plume.core.share.foreignUriAllowed
-import android.content.ClipDescription
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.draganddrop.mimeTypes
 import androidx.compose.ui.draganddrop.DragAndDropTarget
@@ -23,6 +20,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.text.contextmenu.builder.item
 import androidx.compose.foundation.text.contextmenu.modifier.appendTextContextMenuComponents
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,11 +46,11 @@ import org.jetbrains.compose.resources.stringResource
 
 private val logger = Logger.withTag("KeyboardContent")
 
-private const val GIF = "image/gif"
+private const val GIF = GIF_TYPE
 private const val MP4 = "video/mp4"
 
 /** Statické obrázky, které umí `preparePhoto` dekódovat. WebP bývá samolepka z klávesnice. */
-private val IMAGE_TYPES = listOf("image/png", "image/jpeg", "image/webp")
+private val IMAGE_TYPES = STILL_IMAGE_TYPES
 
 /**
  * Obalí vstupní spojení pole: do `EditorInfo` doplní, co pole přijme, a `commitContent`
@@ -63,9 +61,9 @@ private val IMAGE_TYPES = listOf("image/png", "image/jpeg", "image/webp")
 actual fun KeyboardContentReceiver(
     acceptAnimations: Boolean,
     acceptImages: Boolean,
+    acceptVideos: Boolean,
     acceptFiles: Boolean,
-    onContent: (KeyboardContent) -> Unit,
-    onError: (UiText) -> Unit,
+    handlers: ContentHandlers,
     content: @Composable () -> Unit,
 ) {
     val mimeTypes = buildList {
@@ -74,8 +72,12 @@ actual fun KeyboardContentReceiver(
     }
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val received by rememberUpdatedState(onContent)
-    val failed by rememberUpdatedState(onError)
+    val received by rememberUpdatedState(handlers.onContent)
+    val failed by rememberUpdatedState(handlers.onError)
+    // Přetažení bere plocha kolem ([ContentDropArea]); pole se u ní jen přihlásí se svými právy.
+    RegisterContentTarget(
+        rememberUpdatedState(ContentTarget(acceptAnimations, acceptImages, acceptVideos, acceptFiles, handlers)),
+    )
 
     val interceptor = remember(mimeTypes) {
         PlatformTextInputInterceptor { request, nextHandler ->
@@ -101,29 +103,8 @@ actual fun KeyboardContentReceiver(
          * chat přijme. Builder běží při každém otevření nabídky, schránka se čte až tehdy — popis
          * (`primaryClipDescription`) systém nehlásí jako čtení schránky, obsah až po ťuknutí.
          */
-        val activity = LocalActivity.current
-        var dragOver by remember { mutableStateOf(false) }
-        val dropTarget = remember(mimeTypes, acceptFiles, activity) {
-            object : DragAndDropTarget {
-                override fun onEntered(event: DragAndDropEvent) { dragOver = true }
-                override fun onExited(event: DragAndDropEvent) { dragOver = false }
-                override fun onEnded(event: DragAndDropEvent) { dragOver = false }
-                override fun onDrop(event: DragAndDropEvent): Boolean {
-                    dragOver = false
-                    return drop(context, activity, scope, event.toAndroidDragEvent(), mimeTypes, acceptFiles, { received(it) }, { failed(it) })
-                }
-            }
-        }
-        val dropHighlight = MaterialTheme.colorScheme.primary.copy(alpha = DROP_HIGHLIGHT_ALPHA)
         Box(
-            Modifier
-                .dragAndDropTarget(
-                    shouldStartDragAndDrop = { event -> event.mimeTypes().any { accepts(it, mimeTypes, acceptFiles) } },
-                    target = dropTarget,
-                )
-                // Pole nad sebou drží přetahovaný obsah — tónem, ne rámečkem, který by měnil rozměr.
-                .drawBehind { if (dragOver) drawRect(dropHighlight) }
-                .appendTextContextMenuComponents {
+            Modifier.appendTextContextMenuComponents {
                 val type = clipboardType(context, mimeTypes) ?: return@appendTextContextMenuComponents
                 item(
                     key = PasteMediaKey,
@@ -151,37 +132,21 @@ actual fun ClipboardPasteSuggestion(
     container: @Composable (kind: ClipboardMediaKind, pasteButton: @Composable () -> Unit) -> Unit,
 ) = Unit
 
-/**
- * Přijme přetahovaný typ? Obrázky a GIFy podle [accepted], s [acceptFiles] jakýkoli soubor — jen
- * ne typy, které nese přetahovaný TEXT ([TEXT_DRAG_TYPES]): ten patří do pole jako text, a to umí
- * pole samo. Celou rodinu `text/…` vyřadit nejde, vyřadilo by i soubory `.xml` nebo `.csv`.
- */
-private fun accepts(type: String, accepted: List<String>, acceptFiles: Boolean): Boolean =
-    type in accepted || (acceptFiles && type !in TEXT_DRAG_TYPES)
-
-/** Typy přetahovaného textu: prostý text, HTML z prohlížeče, odkaz a intent (zástupce aplikace). */
-private val TEXT_DRAG_TYPES = setOf(
-    ClipDescription.MIMETYPE_TEXT_PLAIN,
-    ClipDescription.MIMETYPE_TEXT_HTML,
-    ClipDescription.MIMETYPE_TEXT_URILIST,
-    ClipDescription.MIMETYPE_TEXT_INTENT,
-)
+/** Přetažená položka: odkud, jak odejde a čím ji nad polem zastoupit, než se zkopíruje. */
+private class DroppedItem(val uri: Uri, val type: String, val kind: DropAs, val pending: PendingAttachments)
 
 /**
  * Obsah přetažený z jiné aplikace. Oprávnění ke čtení jejích URI dá systém až na vyžádání
  * (`requestDragAndDropPermissions`), a jen do jejich uvolnění — to proto čeká, až se všechno
- * zkopíruje. Každá položka podle SVÉHO typu: obrázek a GIF jako ze schránky, jiný soubor jako
- * příloha. Víc položek naráz (víc fotek) přibude nad polem všechny, jako z výběru.
+ * zkopíruje. Každá položka podle SVÉHO typu ([dropAs]); víc položek naráz přibude nad polem
+ * všechny, jako z výběru. Než se zkopírují, stojí za ně nad polem zástupci (`preparing`).
  */
 private fun drop(
     context: Context,
     activity: Activity?,
     scope: CoroutineScope,
     event: DragEvent,
-    accepted: List<String>,
-    acceptFiles: Boolean,
-    onContent: (KeyboardContent) -> Unit,
-    onError: (UiText) -> Unit,
+    target: ContentTarget,
 ): Boolean {
     val clip = event.clipData ?: return false
     val all = (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
@@ -189,36 +154,57 @@ private fun drop(
     val uris = all.filter { foreignUriAllowed(context, it) }
     if (uris.size < all.size) logger.w { "Přetažení odmítnuto u ${all.size - uris.size} souborů: soukromá data Plume." }
     if (uris.isEmpty()) return false
+    // Oprávnění PŘED prvním dotazem na URI: už jméno a typ čte cizí poskytovatel a bez něj
+    // `SecurityException` shodí aplikaci.
     val permissions = activity?.requestDragAndDropPermissions(event)
-    scope.launch {
-        uris.forEach { uri ->
-            val type = context.contentResolver.getType(uri)
-                ?: accepted.firstOrNull { clip.description.hasMimeType(it) }
-                ?: "application/octet-stream"
-            if (!accepts(type, accepted, acceptFiles)) return@forEach
-            val prepared = withContext(Dispatchers.IO) {
-                runCatching {
-                    when (type) {
-                        GIF, MP4 -> KeyboardContent.Animation(prepareAnimation(context, uri, isVideo = type == MP4))
-                        in accepted -> KeyboardContent.Image(preparePhoto(context, uri))
-                        else -> KeyboardContent.File(prepareDocument(context, uri))
-                    }
-                }
-            }
-            prepared
-                .onSuccess(onContent)
-                .onFailure {
-                    logger.w(it) { "Přetažený obsah ($type) se nepodařilo připravit." }
-                    onError(UiText(Res.string.attachment_prepare_failed))
-                }
-        }
+    val items = uris.mapNotNull { uri -> runCatching { droppedItem(context, uri, target) }.getOrNull() }
+    if (items.isEmpty()) {
         permissions?.release()
+        return false
+    }
+    val handlers = target.handlers
+    items.forEach { handlers.preparing?.add(it.pending) }
+    scope.launch {
+        // Zástupci se odebírají přesně jednou: stejné zástupce (dlaždice bez jména) má i souběžné
+        // přetažení a druhé odebrání by vzalo jeho.
+        val waiting = items.toMutableList()
+        try {
+            items.forEach { item ->
+                val prepared = withContext(Dispatchers.IO) { runCatching { prepareDropped(context, item) } }
+                waiting.remove(item)
+                handlers.preparing?.remove(item.pending)
+                prepared
+                    .onSuccess(handlers.onContent)
+                    .onFailure {
+                        logger.w(it) { "Přetažený obsah (${item.type}) se nepodařilo připravit." }
+                        handlers.onError(UiText(Res.string.attachment_prepare_failed))
+                    }
+            }
+        } finally {
+            // Zrušená plocha (odchod z chatu) nesmí nechat zástupce viset ani oprávnění držet.
+            waiting.forEach { handlers.preparing?.remove(it.pending) }
+            permissions?.release()
+        }
     }
     return true
 }
 
-/** Tón přes pole, nad kterým se drží přetahovaný obsah. */
-private const val DROP_HIGHLIGHT_ALPHA = 0.12f
+private fun droppedItem(context: Context, uri: Uri, target: ContentTarget): DroppedItem? {
+    val type = context.contentResolver.getType(uri) ?: "application/octet-stream"
+    val name = displayName(context, uri)
+    val kind = target.dropAs(type, name) ?: return null
+    val pending = PendingAttachment(media = kind != DropAs.File, name = name.takeIf { kind == DropAs.File })
+    return DroppedItem(uri, type, kind, PendingAttachments(listOf(pending)))
+}
+
+private fun prepareDropped(context: Context, item: DroppedItem): KeyboardContent = when (item.kind) {
+    DropAs.Animation -> KeyboardContent.Animation(prepareAnimation(context, item.uri, isVideo = false))
+    DropAs.Photo -> KeyboardContent.Image(preparePhoto(context, item.uri))
+    // Video, které jako video přečíst nejde, odejde aspoň jako soubor (`prepareFile`).
+    DropAs.Video, DropAs.File -> KeyboardContent.Attachments(
+        listOf(prepareFile(context, item.uri, videos = item.kind == DropAs.Video)),
+    )
+}
 
 /** Klíč položky „Vložit GIF / obrázek" v kontextové nabídce pole. */
 private object PasteMediaKey
@@ -329,7 +315,42 @@ private fun prepare(
     }
 }
 
-/** Android bere přetažení přímo na pole ([KeyboardContentReceiver]); plocha kolem jen skládá obsah. */
+/**
+ * Přetažení z jiné aplikace (rozdělená obrazovka na Foldu nebo tabletu) přijme celá konverzace,
+ * ne jen pole — prstem přes rozloženou plochu se do jednoho řádku trefuje špatně, Telegram
+ * i desktop Plume berou celou plochu. O právech rozhoduje přihlášené pole ([RegisterContentTarget]).
+ */
 @Composable
-actual fun ContentDropArea(modifier: Modifier, content: @Composable BoxScope.() -> Unit) =
-    Box(modifier, content = content)
+actual fun ContentDropArea(modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+    val slot = remember { ContentTargetSlot() }
+    val context = LocalContext.current.applicationContext
+    val activity = LocalActivity.current
+    val scope = rememberCoroutineScope()
+    var dragOver by remember { mutableStateOf(false) }
+    val dropTarget = remember(slot, activity) {
+        object : DragAndDropTarget {
+            override fun onEntered(event: DragAndDropEvent) { dragOver = true }
+            override fun onExited(event: DragAndDropEvent) { dragOver = false }
+            override fun onEnded(event: DragAndDropEvent) { dragOver = false }
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                dragOver = false
+                val target = slot.target?.value ?: return false
+                return drop(context, activity, scope, event.toAndroidDragEvent(), target)
+            }
+        }
+    }
+    CompositionLocalProvider(LocalContentTargetSlot provides slot) {
+        Box(
+            modifier.dragAndDropTarget(
+                shouldStartDragAndDrop = { event ->
+                    val target = slot.target?.value
+                    target != null && event.mimeTypes().any { target.accepts(it) }
+                },
+                target = dropTarget,
+            ),
+        ) {
+            content()
+            ContentDropOverlay(visible = dragOver, modifier = Modifier.matchParentSize())
+        }
+    }
+}

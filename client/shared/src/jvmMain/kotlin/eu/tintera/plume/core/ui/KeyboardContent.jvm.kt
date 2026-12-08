@@ -7,16 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropEvent
@@ -67,26 +64,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private val logger = Logger.withTag("KeyboardContent")
 
-/** Co pole právě přijme a komu to předat. Plocha ([ContentDropArea]) ho čte až při puštění. */
-private class ContentTarget(
-    val acceptAnimations: Boolean,
-    val acceptImages: Boolean,
-    val acceptFiles: Boolean,
-    val onContent: (KeyboardContent) -> Unit,
-    val onError: (UiText) -> Unit,
-    /** Fokus pro pole — psaní mimo pole ho sem vrátí ([ContentDropArea]). */
-    val focus: FocusRequester,
-) {
-    val acceptsAny: Boolean get() = acceptAnimations || acceptImages || acceptFiles
-}
-
-/** Pole přihlášené u plochy kolem; `null`, dokud žádné složené není. */
-private class ContentTargetSlot {
-    var target: State<ContentTarget>? by mutableStateOf(null)
-}
-
-private val LocalContentTargetSlot = staticCompositionLocalOf<ContentTargetSlot?> { null }
-
 /**
  * Desktop: Cmd+V (macOS), Ctrl+V nebo Shift+Insert v poli vloží zkopírované SOUBORY (Finder,
  * Průzkumník) jako přílohy a OBRÁZEK ze schránky (snímek obrazovky, „Kopírovat obrázek"
@@ -104,20 +81,16 @@ private val LocalContentTargetSlot = staticCompositionLocalOf<ContentTargetSlot?
 actual fun KeyboardContentReceiver(
     acceptAnimations: Boolean,
     acceptImages: Boolean,
+    acceptVideos: Boolean,
     acceptFiles: Boolean,
-    onContent: (KeyboardContent) -> Unit,
-    onError: (UiText) -> Unit,
+    handlers: ContentHandlers,
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
-    val target = rememberUpdatedState(ContentTarget(acceptAnimations, acceptImages, acceptFiles, onContent, onError, focus))
-    val slot = LocalContentTargetSlot.current
-    DisposableEffect(slot, target) {
-        slot?.target = target
-        onDispose { if (slot != null && slot.target === target) slot.target = null }
-    }
+    val target = rememberUpdatedState(ContentTarget(acceptAnimations, acceptImages, acceptVideos, acceptFiles, handlers, focus))
+    RegisterContentTarget(target)
     val pasteImage = stringResource(Res.string.paste_image)
     val pasteAsAttachment = stringResource(Res.string.paste_as_attachment)
     /*
@@ -261,10 +234,10 @@ private fun paste(scope: CoroutineScope, paste: ClipboardPaste, target: ContentT
             // Ze schránky se čte na vlákně UI, jako vždy v AWT; mimo něj jde jen zmenšení a zápis.
             val image = runCatching { paste.clip.getTransferData(DataFlavor.imageFlavor) as Image }
             image.mapCatching { withContext(Dispatchers.IO) { preparePastedImage(it) } }
-                .onSuccess { target.onContent(KeyboardContent.Image(it)) }
+                .onSuccess { target.handlers.onContent(KeyboardContent.Image(it)) }
                 .onFailure {
                     logger.w(it) { "Obrázek ze schránky se nepodařilo připravit." }
-                    target.onError(UiText(Res.string.attachment_prepare_failed))
+                    target.handlers.onError(UiText(Res.string.attachment_prepare_failed))
                 }
         }
     }
@@ -282,10 +255,10 @@ private fun receiveFiles(scope: CoroutineScope, files: List<File>, target: Conte
         withContext(Dispatchers.IO) {
             runCatching { prepareFiles(files, acceptAnimations = target.acceptAnimations, acceptImages = target.acceptImages) }
         }
-            .onSuccess(target.onContent)
+            .onSuccess(target.handlers.onContent)
             .onFailure {
                 logger.w(it) { "Soubory (${files.size}) se nepodařilo připravit." }
-                target.onError(UiText(Res.string.attachment_prepare_failed))
+                target.handlers.onError(UiText(Res.string.attachment_prepare_failed))
             }
     }
 }

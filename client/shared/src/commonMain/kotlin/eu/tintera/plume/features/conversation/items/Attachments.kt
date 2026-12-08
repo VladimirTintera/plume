@@ -264,15 +264,15 @@ internal fun MessageAttachment(
         )
         is MessageMedia.Animation -> BoxWithConstraints {
             // Stejný rámeček jako fotka a video: GIF na výšku se zúží, místo aby přišel o kraje.
-            val frame = photoFrame(maxWidth, aspectRatio(media.width, media.height), fillWidth)
             val reveal = rememberMediaReveal(messageId, media.hasSpoiler)
             AnimationBubble(
                 animation = media,
                 shape = pictureShape,
                 onRequestMenu = onRequestMenu,
-                modifier = Modifier.size(frame),
+                modifier = Modifier.size(photoFrame(maxWidth, aspectRatio(media.width, media.height), fillWidth)),
                 revealed = reveal.revealed,
                 onReveal = reveal::reveal,
+                file = file,
             )
         }
 

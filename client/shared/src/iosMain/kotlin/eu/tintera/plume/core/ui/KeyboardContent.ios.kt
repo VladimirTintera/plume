@@ -80,9 +80,9 @@ private val IMAGE_TYPES = listOf("public.png", "public.jpeg", "public.heic", "or
 actual fun KeyboardContentReceiver(
     acceptAnimations: Boolean,
     acceptImages: Boolean,
+    acceptVideos: Boolean,
     acceptFiles: Boolean,
-    onContent: (KeyboardContent) -> Unit,
-    onError: (UiText) -> Unit,
+    handlers: ContentHandlers,
     content: @Composable () -> Unit,
 ) {
     val types = buildList {
@@ -90,8 +90,8 @@ actual fun KeyboardContentReceiver(
         if (acceptImages) addAll(IMAGE_TYPES)
     }
     val scope = rememberCoroutineScope()
-    val received by rememberUpdatedState(onContent)
-    val failed by rememberUpdatedState(onError)
+    val received by rememberUpdatedState(handlers.onContent)
+    val failed by rememberUpdatedState(handlers.onError)
     val pasteGif = stringResource(Res.string.paste_gif)
     val pasteImage = stringResource(Res.string.paste_image)
 

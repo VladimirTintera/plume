@@ -281,6 +281,12 @@ Co chybí, zhruba podle důležitosti:
 - ~~**Desktopové chování**~~ — hotovo: nabídka „Chaty" se zkratkami v liště macOS
   (`docs/poznatky/navigace.md`, „Klávesové zkratky"), pamatovaná velikost okna, ikona
   v oznamovací oblasti a jedna instance (`docs/poznatky/desktop.md`).
+- **Přetažené nebo vložené video odejde jako soubor.** `prepareFiles` v `KeyboardContent.jvm.kt`
+  dělá album jen z fotek, všechno ostatní je soubor; Android od opravy přetažení na Foldu
+  pošle video z rodiny MP4 jako video (`ContentTarget.dropAs`, `docs/poznatky/konverzace-psani.md`,
+  „Přetažení z jiné aplikace"). Desktop by potřeboval rozměry, délku a náhled videa z FFmpegu
+  (jako výběr souboru) a totéž rozhodnutí přes `dropAs`; zástupce nad polem během přípravy
+  (`ContentHandlers.preparing`) tam taky není.
 
 ## Sdílené UI pro všechny klienty
 
