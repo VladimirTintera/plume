@@ -1532,12 +1532,12 @@ class ConversationViewModel(
             _state.update { it.copy(loading = true) }
 
             // Nula znamená „od nejnovější"; jinak navazujeme pod nejstarší už načtenou zprávou.
-            val from = _state.value.timeline.olderFrom
+            val request = _state.value.timeline.olderPage()
 
-            repository.history(chatId = chatId, fromMessageId = from)
+            repository.history(chatId = chatId, fromMessageId = request.from)
                 .onSuccess { page ->
                     _state.update { state ->
-                        state.withOlderPage(oldestId = from, page = page).copy(loading = false, error = null)
+                        state.withOlderPage(request, page).copy(loading = false, error = null)
                     }
                     resolveMissingQuotes()
                 }
@@ -1565,13 +1565,13 @@ class ConversationViewModel(
             loadMutex.withLock {
                 val state = _state.value
                 if (state.loading || state.reachedEnd) return@withLock
-                val newestId = state.messages.firstOrNull()?.id ?: return@withLock
+                val request = state.timeline.newerPage() ?: return@withLock
                 _state.update { it.copy(loading = true) }
 
                 // `fromMessageId` je ve výsledku taky, proto o jednu víc; `withNewerPage` ji odfiltruje.
-                repository.history(chatId = chatId, fromMessageId = newestId, limit = PAGE_SIZE + 1, offset = -PAGE_SIZE)
+                repository.history(chatId = chatId, fromMessageId = request.from, limit = PAGE_SIZE + 1, offset = -PAGE_SIZE)
                     .onSuccess { page ->
-                        _state.update { it.withNewerPage(newestId, page).copy(loading = false, error = null) }
+                        _state.update { it.withNewerPage(request, page).copy(loading = false, error = null) }
                         resolveMissingQuotes()
                     }
                     .onFailure { failure ->

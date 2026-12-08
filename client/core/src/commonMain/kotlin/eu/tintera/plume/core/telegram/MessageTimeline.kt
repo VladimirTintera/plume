@@ -40,16 +40,16 @@ data class MessageTimeline(
     fun keyOf(message: ChatMessage): Long = itemKeys[message.id] ?: message.id
 
     /**
-     * Od které zprávy číst starší stránku: nejstarší načtená s id od serveru, 0 = od nejnovější.
+     * Dotaz na starší stránku: od nejstarší načtené zprávy s id od serveru, 0 = od nejnovější.
      *
      * **Vlastní doručená zpráva má `sendState = Sent`, ne `null`** — `null` mají jen cizí.
      * `LiveConversation` hledal zprávu s `null`, a chat, kde byla celá první stránka vlastní
      * (vlastní kanál, Uložené zprávy), se tak za ni nikdy nedočetl.
      */
-    val olderFrom: Long get() = messages.lastOrNull { it.sendState.isConfirmed }?.id ?: 0L
+    fun olderPage(): PageRequest = PageRequest(window, messages.lastOrNull { it.sendState.isConfirmed }?.id ?: 0L)
 
-    /** Od které zprávy číst novější stránku (okno v historii); `null` = není od čeho. */
-    val newerFrom: Long? get() = messages.firstOrNull()?.id
+    /** Dotaz na novější stránku (okno v historii); `null` = není od čeho. */
+    fun newerPage(): PageRequest? = messages.firstOrNull()?.id?.let { PageRequest(window, it) }
 
     /**
      * Zpráva z odběru nových zpráv, nebo rozepsaná zpráva z výsledku odeslání.
@@ -134,22 +134,28 @@ data class MessageTimeline(
         copy(messages = merged(page, base = emptyList()), reachedStart = page.isEmpty(), reachedEnd = true, window = window + 1)
 
     /**
-     * Stránka novějších zpráv nad [newestId]. Jen když okno mezitím nikdo nevyměnil (skok jinam,
-     * odeslání zprávy) — jinak by se do nového seznamu vmíchala stránka ze starého. Stránka bez
-     * novějších zpráv znamená, že okno došlo k přítomnosti.
+     * Stránka novějších zpráv na dotaz [request] ([newerPage]). Stránka bez novějších zpráv
+     * znamená, že okno došlo k přítomnosti.
+     *
+     * **Zahodí se jen stránka ze VYMĚNĚNÉHO okna** (skok jinam, odeslání z okna; [window]) —
+     * jinak by se do nového seznamu vmíchala stránka ze starého. Dřív se to poznávalo podle id
+     * krajní zprávy, a to bylo málo: potvrzení odeslání zprávě id změní. Po odeslání z okna
+     * zbyla v seznamu jen odesílaná zpráva, starší stránka se četla od ní, server mezitím
+     * zprávu potvrdil — stránka se zahodila a obrazovka, která dočítání nespustila znovu,
+     * zůstala s jedinou zprávou (ověřeno na emulátoru, i před sjednocením).
      */
-    fun withNewerPage(newestId: Long, page: List<ChatMessage>): MessageTimeline {
-        if (reachedEnd || messages.firstOrNull()?.id != newestId) return this
-        val newer = page.filter { it.id > newestId }
+    fun withNewerPage(request: PageRequest, page: List<ChatMessage>): MessageTimeline {
+        if (reachedEnd || request.window != window) return this
+        val newer = page.filter { it.id > request.from }
         return copy(messages = merged(newer), reachedEnd = newer.isEmpty())
     }
 
     /**
-     * Stránka starších zpráv pod [oldestId] ([olderFrom] z doby dotazu); stejná pojistka jako
+     * Stránka starších zpráv na dotaz [request] ([olderPage]); stejná pojistka jako
      * [withNewerPage]. Prázdná stránka = začátek chatu: TDLib žádný příznak nedává.
      */
-    fun withOlderPage(oldestId: Long, page: List<ChatMessage>): MessageTimeline {
-        if (olderFrom != oldestId) return this
+    fun withOlderPage(request: PageRequest, page: List<ChatMessage>): MessageTimeline {
+        if (request.window != window) return this
         return copy(messages = merged(page), reachedStart = page.isEmpty())
     }
 
@@ -167,6 +173,12 @@ data class MessageTimeline(
         return byId.values.sortedByDescending { it.id }
     }
 }
+
+/**
+ * Dotaz na stránku historie: od zprávy [from] (0 = od nejnovější), v okně [window]. Odpověď na
+ * dotaz z jiného okna se zahodí ([MessageTimeline.withOlderPage]).
+ */
+data class PageRequest(val window: Int, val from: Long)
 
 /** Zpráva má id od serveru: cizí, nebo vlastní doručená (ne odesílaná ani neodeslaná s dočasným id). */
 internal val SendState?.isConfirmed: Boolean get() = this == null || this == SendState.Sent

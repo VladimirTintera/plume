@@ -149,11 +149,11 @@ class ConversationStateTest {
     @Test
     fun strankaKNovejsimSePripojiAKonecSePoznaPodlePrazdne() {
         // TDLib vrací i výchozí zprávu (12) — ta se nezdvojí.
-        val next = window.withNewerPage(newestId = 12, page = listOf(at(12), at(13), at(14)))
+        val next = window.withNewerPage(window.timeline.newerPage()!!, page = listOf(at(12), at(13), at(14)))
         assertEquals(listOf(14L, 13L, 12L, 11L, 10L), next.messages.map { it.id })
         assertEquals(false, next.reachedEnd)
 
-        val end = next.withNewerPage(newestId = 14, page = listOf(at(14)))
+        val end = next.withNewerPage(next.timeline.newerPage()!!, page = listOf(at(14)))
         assertTrue(end.reachedEnd)
     }
 
@@ -162,15 +162,15 @@ class ConversationStateTest {
     fun opozdenaStrankaSeZahodi() {
         val moved = window.withWindow(listOf(at(50), at(51)))
 
-        assertEquals(moved, moved.withNewerPage(newestId = 12, page = listOf(at(13))))
-        assertEquals(moved, moved.withOlderPage(oldestId = 10, page = listOf(at(9))))
+        assertEquals(moved, moved.withNewerPage(window.timeline.newerPage()!!, page = listOf(at(13))))
+        assertEquals(moved, moved.withOlderPage(window.timeline.olderPage(), page = listOf(at(9))))
     }
 
     @Test
     fun strankaKeStarsimNavazePodOknem() {
-        val state = window.withOlderPage(oldestId = 10, page = listOf(at(9), at(8)))
+        val state = window.withOlderPage(window.timeline.olderPage(), page = listOf(at(9), at(8)))
         assertEquals(listOf(12L, 11L, 10L, 9L, 8L), state.messages.map { it.id })
-        assertTrue(window.withOlderPage(oldestId = 10, page = emptyList()).reachedStart)
+        assertTrue(window.withOlderPage(window.timeline.olderPage(), page = emptyList()).reachedStart)
     }
 
     /**
@@ -185,7 +185,7 @@ class ConversationStateTest {
 
         assertEquals(listOf(10L), deleted.withMessage(at(11)).messages.map { it.id })
         assertEquals(listOf(10L), deleted.withEdited(at(11)).messages.map { it.id })
-        assertEquals(listOf(10L), deleted.withOlderPage(oldestId = 10, page = listOf(at(11))).messages.map { it.id })
+        assertEquals(listOf(10L), deleted.withOlderPage(deleted.timeline.olderPage(), page = listOf(at(11))).messages.map { it.id })
         assertEquals(listOf(10L), deleted.withWindow(listOf(at(10), at(11))).messages.map { it.id })
     }
 

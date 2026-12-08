@@ -4,6 +4,7 @@ import eu.tintera.plume.core.telegram.PendingBotMessage
 import eu.tintera.plume.core.telegram.MessageSenderChoice
 import eu.tintera.plume.core.telegram.MediaReplacement
 import eu.tintera.plume.core.telegram.MessageTimeline
+import eu.tintera.plume.core.telegram.PageRequest
 import eu.tintera.plume.core.telegram.PendingChecklistMark
 import eu.tintera.plume.core.telegram.ReplyQuote
 import eu.tintera.plume.core.telegram.BotCommandItem
@@ -520,12 +521,12 @@ data class ConversationState(
     fun withWindow(page: List<ChatMessage>): ConversationState = withTimeline(timeline.withWindow(page))
 
     /** Stránka novějších zpráv, viz [MessageTimeline.withNewerPage]. */
-    fun withNewerPage(newestId: Long, page: List<ChatMessage>): ConversationState =
-        withTimeline(timeline.withNewerPage(newestId, page))
+    fun withNewerPage(request: PageRequest, page: List<ChatMessage>): ConversationState =
+        withTimeline(timeline.withNewerPage(request, page))
 
     /** Stránka starších zpráv, viz [MessageTimeline.withOlderPage]. */
-    fun withOlderPage(oldestId: Long, page: List<ChatMessage>): ConversationState =
-        withTimeline(timeline.withOlderPage(oldestId, page))
+    fun withOlderPage(request: PageRequest, page: List<ChatMessage>): ConversationState =
+        withTimeline(timeline.withOlderPage(request, page))
 
     /** Potvrzení (nebo selhání) odeslání, viz [MessageTimeline.withSent]. */
     fun withSentMessage(oldId: Long, message: ChatMessage): ConversationState =

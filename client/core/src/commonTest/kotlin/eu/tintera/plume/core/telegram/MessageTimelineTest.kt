@@ -30,18 +30,19 @@ class MessageTimelineTest {
     fun olderPagesStartBelowTheOldestConfirmedMessage() {
         // Vlastní kanál, Uložené zprávy: celá stránka jsou vlastní doručené zprávy (`Sent`).
         val own = MessageTimeline().withLatest(listOf(testMessage(5, outgoing = true), testMessage(6, outgoing = true)))
-        assertEquals(5L, own.olderFrom)
-        assertEquals(0L, MessageTimeline().olderFrom)
+        assertEquals(5L, own.olderPage().from)
+        assertEquals(0L, MessageTimeline().olderPage().from)
         // Odesílaná zpráva má dočasné id, od ní se číst nedá.
-        assertEquals(0L, MessageTimeline().withNew(sending(99)).olderFrom)
+        assertEquals(0L, MessageTimeline().withNew(sending(99)).olderPage().from)
     }
 
     @Test
     fun olderPageAppendsAndEmptyPageMeansStart() {
-        val older = latest.withOlderPage(oldestId = 10, page = listOf(testMessage(9), testMessage(8)))
+        assertEquals(10L, latest.olderPage().from)
+        val older = latest.withOlderPage(latest.olderPage(), listOf(testMessage(9), testMessage(8)))
         assertEquals(listOf(11L, 10L, 9L, 8L), ids(older))
         assertFalse(older.reachedStart)
-        assertTrue(older.withOlderPage(oldestId = 8, page = emptyList()).reachedStart)
+        assertTrue(older.withOlderPage(older.olderPage(), emptyList()).reachedStart)
     }
 
     @Test
@@ -55,18 +56,36 @@ class MessageTimelineTest {
     @Test
     fun newerPageAppendsAndEndIsAPageWithNothingNewer() {
         // TDLib vrací i výchozí zprávu (12) — ta se nezdvojí.
-        val next = window.withNewerPage(newestId = 12, page = listOf(testMessage(12), testMessage(13)))
+        val request = window.newerPage()!!
+        assertEquals(12L, request.from)
+        val next = window.withNewerPage(request, listOf(testMessage(12), testMessage(13)))
         assertEquals(listOf(13L, 12L, 11L, 10L), ids(next))
         assertFalse(next.reachedEnd)
-        assertTrue(next.withNewerPage(newestId = 13, page = listOf(testMessage(13))).reachedEnd)
+        assertTrue(next.withNewerPage(next.newerPage()!!, listOf(testMessage(13))).reachedEnd)
     }
 
     /** Stránka ze starého okna se do nového nevmíchá (mezitím skok jinam nebo odeslání). */
     @Test
     fun pageFromReplacedWindowIsDropped() {
         val moved = window.withWindow(listOf(testMessage(50), testMessage(51)))
-        assertSame(moved, moved.withNewerPage(newestId = 12, page = listOf(testMessage(13))))
-        assertSame(moved, moved.withOlderPage(oldestId = 10, page = listOf(testMessage(9))))
+        assertSame(moved, moved.withNewerPage(window.newerPage()!!, listOf(testMessage(13))))
+        assertSame(moved, moved.withOlderPage(window.olderPage(), listOf(testMessage(9))))
+    }
+
+    /**
+     * Odeslání z okna nechá v seznamu jen odesílanou zprávu a starší stránka se čte od nejnovější.
+     * Potvrzení odeslání zprávě mezitím změní id — stránka se přesto použije, okno je pořád totéž.
+     * Dřív se zahodila (pojistka podle id krajní zprávy) a seznam zůstal s jedinou zprávou.
+     */
+    @Test
+    fun olderPageSurvivesConfirmationOfTheMessageItStartedFrom() {
+        val sent = window.withNew(sending(99))
+        val request = sent.olderPage()
+        val confirmed = sent.withSent(oldId = 99, message = testMessage(20, outgoing = true))
+
+        val paged = confirmed.withOlderPage(request, listOf(testMessage(20, outgoing = true), testMessage(12), testMessage(11)))
+        assertEquals(listOf(20L, 12L, 11L), ids(paged))
+        assertEquals(listOf(99L, 12L, 11L), paged.messages.map(paged::keyOf))
     }
 
     @Test
@@ -121,7 +140,7 @@ class MessageTimelineTest {
     fun editOfMessageOutsideTheListLeavesTheListAlone() {
         val timeline = latest.withEdited(testMessage(3, text = "stará úprava"))
         assertEquals(listOf(11L, 10L), ids(timeline))
-        assertEquals(10L, timeline.olderFrom)
+        assertEquals(10L, timeline.olderPage().from)
     }
 
     @Test
@@ -139,7 +158,7 @@ class MessageTimelineTest {
 
         assertEquals(listOf(10L), ids(deleted.withNew(testMessage(11))))
         assertEquals(listOf(10L), ids(deleted.withEdited(testMessage(11))))
-        assertEquals(listOf(10L), ids(deleted.withOlderPage(oldestId = 10, page = listOf(testMessage(11)))))
+        assertEquals(listOf(10L), ids(deleted.withOlderPage(deleted.olderPage(), listOf(testMessage(11)))))
         assertEquals(listOf(10L), ids(deleted.withWindow(listOf(testMessage(10), testMessage(11)))))
         assertEquals(listOf(10L), ids(deleted.withSent(oldId = 99, message = testMessage(11))))
     }
