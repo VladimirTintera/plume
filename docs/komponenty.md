@@ -108,6 +108,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `ContentDropOverlay` — Výzva přes celou [ContentDropArea], dokud se nad ní drží přetahované soubory. Závoj přes konverzaci a uprostřed karta `primaryContainer` s obrysem `primary` — plocha, do které se „pouští", ne jen tón přes obsah, aby bylo jasné, že pustit…
 
+### ContentTarget.kt
+
+- `RegisterContentTarget` — Přihlásí pole u plochy kolem ([ContentDropArea]), dokud je složené. O tom, co plocha přijme, tak rozhoduje pole se svými právy; bez pole (kanál jen ke čtení, výběr zpráv) plocha odmítne.
+
 ### ContextClickable.kt
 
 - `Modifier.contextClickable` — `combinedClickable`, u kterého pravé tlačítko myši udělá totéž co podržení ([onLongClick]). **Holé `combinedClickable` se v aplikaci nepoužívá** — hlídá to `verifyContextClickable`.
@@ -257,7 +261,7 @@ Komponenty nad Material 3 pro `:client:shared`.
 ### KeyboardContent.kt
 
 - `ClipboardPasteSuggestion` — Návrh vložit obrázek nebo GIF ze schránky tlačítkem, které kreslí SYSTÉM — na iOS `UIPasteControl`. Jen tak se vložení obejde bez dotazu „Povolit vložení?": iOS ho neklade, když uživatel ťukne na jeho vlastní tlačítko, kdežto položka…
-- `ContentDropArea` — Plocha, na kterou jde pustit soubory pro pole uvnitř ([KeyboardContentReceiver]) — na desktopu celá konverzace, ne jen pole: z Finderu nebo Průzkumníka se táhne myší přes velké okno a trefovat se do jednoho řádku by bylo pracné. Přijímá…
+- `ContentDropArea` — Plocha, na kterou jde pustit soubory pro pole uvnitř ([KeyboardContentReceiver]) — celá konverzace, ne jen pole: myší přes velké okno i prstem přes rozložený Fold se do jednoho řádku trefuje špatně. Přijímá jen, dokud je pole složené, a…
 - `KeyboardContentReceiver` — Řekne klávesnici, že pole v [content] přijme obrázky a GIFy, a vložený obsah připraví k odeslání. Totéž platí pro obrázek nebo GIF ve schránce: kontextová nabídka pole dostane položku „Vložit GIF / obrázek" (systémové „Vložit" umí jen…
 
 ### KeyboardShortcuts.kt

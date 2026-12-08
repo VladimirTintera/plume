@@ -331,8 +331,9 @@ a indikátorem místo ikony.
   nad polem sama.
 - **Řádek „Připravuji soubory…" zbyl jen pro vykreslovanou úpravu fotky** (`markupBusy`), kde
   počet nic neříká.
-- **Neumí:** vložení z klávesnice, schránky a přetažení — připravují se uvnitř a ohlásí se až
-  hotové. Zástupce tam nemá kdo ohlásit.
+- **Přetažení na Androidu zástupce má** (`ContentHandlers.preparing`, viz „Přetažení z jiné
+  aplikace"). **Neumí:** vložení z klávesnice a ze schránky — připravují se uvnitř a ohlásí se
+  až hotové; jde o malé obrázky a GIFy, kopie trvá zlomek vteřiny.
 - **Ověřeno na emulátoru** (Plume_Galerie_Fold, složený, Notifikátor): sponka „Soubor" s videem
   190 MB, PDF 419 MB a binárkou 734 MB → hned dlaždice a dva řádky „Preparing the file…",
   odeslání zašedlé, po ~3 s na jejich místě video a dva soubory. Galerie a Direct Share jen
@@ -664,32 +665,55 @@ kontextu), stejně jako ořez profilové fotky (`SquarePhoto`).
 
 ## Přetažení z jiné aplikace (Android)
 
-Na Foldu nebo tabletu v rozdělené obrazovce jde obrázek, GIF i soubor přetáhnout z jiné aplikace
-rovnou na vstupní pole (`KeyboardContentReceiver`, `Modifier.dragAndDropTarget`). Obrázek a GIF
-jdou stejnou přípravou jako vložení ze schránky (`prepare` → nad polem jako fotka z výběru, GIF
-odchází hned), jiný soubor jako příloha (`KeyboardContent.File` → `addAttachments`). Pole nad
-sebou drží přetahovaný obsah tónem `primary` (ne rámečkem, který by měnil rozměr).
+Na Foldu nebo tabletu v rozdělené obrazovce jde obrázek, GIF, video i soubor přetáhnout z jiné
+aplikace **kamkoli do konverzace** (`ContentDropArea` kolem obrazovky, jako na desktopu). Během
+tažení je přes konverzaci výzva (`ContentDropOverlay`). O právech rozhoduje pole: přihlásí se
+u plochy (`RegisterContentTarget`) se svými `accept*`, takže bez pole (kanál jen ke čtení, výběr
+zpráv, úprava zprávy) plocha tažení odmítne.
 
+- **Dřív se bralo jen na pole a MP4 odešlo jako GIF.** Pole přijímá `video/mp4` jako animaci,
+  protože Gboard posílá GIFy jako MP4 bez zvuku (`commitContent`), a přetažení šlo stejným
+  seznamem typů. Přetažené video tak odešlo hned, bez zvuku, bez popisku a bez jakékoli
+  známky nahrávání (bublina GIFu průběh neukazovala). Trefovat se prstem do jednoho řádku přes
+  rozložený Fold bylo navíc zbytečně těžké.
+- **Jak položka odejde, rozhoduje `ContentTarget.dropAs`** (`commonMain`, testy
+  `ContentTargetTest`): GIF jako animace hned, statický obrázek (PNG, JPEG, WebP) jako fotka nad
+  polem, video z rodiny MP4 (`isFileVideo`) jako VIDEO nad polem (`prepareFile`, stejně jako
+  sponka „Soubor") a cokoli jiného jako soubor. Co chat jako médium nepřijme (bez práva na
+  videa), spadne na soubor, když jsou soubory dovolené. Cesta GIFu z klávesnice zůstává.
+- **Během kopírování stojí nad polem zástupci** (`ContentHandlers.preparing`, `PreparingContent`)
+  a odeslání čeká, jako u sponky. Video ze Souborů má stovky MB a kopie trvá vteřiny; dřív se
+  do té doby nedělo nic vidět. Zástupce se odebírá PŘESNĚ jednou — dlaždice bez jména jsou si
+  rovné a druhé odebrání by vzalo zástupce souběžného přetažení.
+- **Bublina odesílaného GIFu má průběh nahrávání s křížkem** (`AnimationBubble`, `file`), jako
+  fotka a video; symbol přehrání na jeho místě není, odesílaný GIF už leží na disku a hraje.
 - **Oprávnění ke čtení cizích URI dá systém až na vyžádání** (`requestDragAndDropPermissions`)
-  a jen do `release()` — to proto čeká, až se zkopírují všechny přetažené položky.
-- **Přijímá se podle práv chatu**: obrázky `photos`, GIFy `stickers`, soubory `documents`, při
-  úpravě zprávy nic (jako vložení ze schránky).
+  a jen do `release()` — to proto čeká, až se zkopírují všechny přetažené položky. **Vyžádat ho
+  je potřeba PŘED prvním dotazem na URI**, i před jménem a typem: `displayName` bez něj vyhodí
+  `SecurityException` („requires that you obtain access using ACTION_OPEN_DOCUMENT") a ta
+  z `onDrop` shodí aplikaci (stalo se při ověřování).
 - **Přetažený TEXT si pole bere samo** — proto se nepřijímají typy, které nese text
   (`text/plain`, `text/html`, `text/uri-list`, intent). Celou rodinu `text/…` vyřadit nejde:
   soubory `.xml` a `.csv` jsou `text/xml` a `text/csv` a po prvním pokusu se kvůli tomu
-  nepřijaly.
+  nepřijaly. Pole leží uvnitř plochy; tažení textu převezme ono, plocha ho odmítne.
 - **Typ položky se bere z `contentResolver.getType`**, ne jen z popisu klipu — víc položek může
   mít různé typy. Víc položek naráz (víc fotek) přibude nad polem všechny.
-- **Android na pole, desktop na celou konverzaci** (`ContentDropArea`, viz „Vložení ze schránky
-  a přetažení souborů" v `docs/poznatky/desktop.md`). Na iOS by to chtělo `UIDropInteraction`
-  nad polem; zatím nic.
-- **Ověření na emulátoru (Fold rozložený):** rozdělená obrazovka jde přes přehled aplikací
-  (`input keyevent 187`, ikona dlaždice → Split screen → druhá aplikace); `am start
-  --windowingMode 6` ani příznak `FLAG_ACTIVITY_LAUNCH_ADJACENT` ji nevyrobily. V aplikaci
-  Soubory se táhne až VYBRANÁ položka (první podržení jen vybere), pak `adb shell input
-  draganddrop <x1> <y1> <x2> <y2> 3000`. Že drop dorazil, ukáže logcat `Reporting drop result:
-  true`. Ověřeno: PNG (nad polem jako fotka s popiskem) i `u.xml` (příloha souboru). Displej
-  rozloženého Foldu má id `4619827259835644672` (`screencap -d`).
+- **Desktop přetažené video zatím posílá jako soubor** (`prepareFiles`), viz `docs/roadmap.md`,
+  „Desktop". Na iOS by to chtělo `UIDropInteraction`; zatím nic.
+- **Ověření na emulátoru (Fold rozložený):** rozdělená obrazovka přes přehled aplikací
+  (`input keyevent 187`, ťuknutí na název aplikace nad kartou → Split screen → druhá karta);
+  `am start --windowingMode 6` ani příznak `FLAG_ACTIVITY_LAUNCH_ADJACENT` ji nevyrobily.
+  V aplikaci Soubory se táhne až VYBRANÁ položka (první podržení jen vybere: `input swipe x y x y
+  900`), pak `adb shell input draganddrop <x1> <y1> <x2> <y2> 3000`. Že drop dorazil, ukáže
+  logcat `Reporting drop result: true`. Displej rozloženého Foldu má id `4619827259835644672`
+  (`screencap -d`). Testovací video se zvukem vyrobí `ffmpeg -f lavfi -i testsrc2 -f lavfi -i
+  sine …`; na zástupce je potřeba velký soubor (426 MB: `-qp 0` a `-stream_loop`), malý se
+  zkopíruje dřív, než ho snímek zachytí.
+- **Ověřeno 8. 12. 2026** (Plume_Galerie_Fold, Notifikátor): výzva přes celou konverzaci,
+  MP4 30 MB nad polem jako video 0:30 s popiskem, po odeslání kroužek nahrávání a doručené
+  video s popiskem; 426 MB → zástupce s indikátorem a zašedlé odeslání, pak video 1:40; GIF
+  → odešel hned, během nahrávání kroužek s křížkem. Dřív ověřené PNG (fotka) a `u.xml` (soubor)
+  jdou toutéž cestou. Desktop a iOS jen přeložené.
 
 ## Práva psát
 

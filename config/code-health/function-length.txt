@@ -44,7 +44,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Check
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ClearHistorySheet.kt ClearHistorySheet 108
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ComposerStartSlot.kt ComposerStartSlot 107
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationBars.kt ConversationBars 223
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationBottomBar.kt ConversationBottomBar 598
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationBottomBar.kt ConversationBottomBar 590
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationContent.kt ConversationContent 201
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationDialogs.kt ConversationDialogs 502
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationMenu.kt ConversationMenuContent 175
