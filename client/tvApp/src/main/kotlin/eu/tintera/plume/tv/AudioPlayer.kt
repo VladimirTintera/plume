@@ -1,5 +1,11 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.audio.AUDIO_POSITION_SAVE_INTERVAL_MS
+import eu.tintera.plume.core.audio.ListeningTracker
+import eu.tintera.plume.core.audio.audioStart
+import eu.tintera.plume.video.VideoPositionList
+import eu.tintera.plume.video.recordAudio
+import kotlin.time.TimeSource
 import eu.tintera.plume.ui.model.voiceChain
 import androidx.media3.common.util.UnstableApi
 import androidx.annotation.OptIn
@@ -47,6 +53,9 @@ import org.koin.compose.koinInject
 
 private val logger = Logger.withTag("TvAudio")
 
+/** Počátek hodin pro poslech a ukládání pozice; záleží jen na rozdílech. */
+private val monotonicStart = TimeSource.Monotonic.markNow()
+
 /** Skladba nebo hlasovka k přehrání: zpráva, soubor a co ukázat v docku. */
 @Immutable
 data class AudioItem(
@@ -60,46 +69,53 @@ data class AudioItem(
     val coverFileId: Int?,
     /** Příchozí hlasovka, kterou ještě nikdo nepustil — po spuštění se nahlásí jako poslechnutá. */
     val unlistened: Boolean,
+    /** Trvalé id souboru — klíč pamatované pozice dlouhé nahrávky (`recordAudio`). */
+    val resumeKey: String? = null,
 )
 
 /**
  * Fronta přehrávače pro zprávu [start]: u hlasovky ona a za ní hlasovky, které po ní dohrají
  * (`voiceChain` z `ui-model`, totéž pravidlo jako na telefonu — dřív televize přehrála všechny
  * načtené hlasovky po sobě, i vlastní, poslechnuté a jednorázové); u skladby skladby ze zpráv od
- * nejstarší. Hlasovky a hudba se nemíchají.
+ * nejstarší — sousedy z celého chatu pak přehrávač dohledá sám ([TvAudioPlayer]). Hlasovky
+ * a hudba se nemíchají.
  */
 fun audioItems(chatId: Long, messages: List<ChatMessage>, start: ChatMessage): List<AudioItem> {
     val voice = start.media is MessageMedia.VoiceNote
     val source = if (voice) voiceChain(messages, start.id) else messages
-    return source.mapNotNull { message ->
-        when (val media = message.media) {
-            is MessageMedia.VoiceNote -> if (!voice) null else AudioItem(
-                chatId = chatId,
-                messageId = message.id,
-                fileId = media.fileId,
-                voice = true,
-                // Prázdný = hlasovka bez jména odesílatele; dock pak ukáže „Hlasová zpráva".
-                title = message.senderName.orEmpty(),
-                performer = null,
-                durationSeconds = media.durationSeconds,
-                coverFileId = null,
-                unlistened = !message.isOutgoing && !media.isListened,
-            )
-            is MessageMedia.Audio -> if (voice) null else AudioItem(
-                chatId = chatId,
-                messageId = message.id,
-                fileId = media.fileId,
-                voice = false,
-                title = media.title.ifBlank { media.fileName },
-                performer = media.performer,
-                durationSeconds = media.durationSeconds,
-                coverFileId = media.coverFileId,
-                unlistened = false,
-            )
-            else -> null
-        }
-    }
+    return source.mapNotNull { message -> audioItemOf(chatId, message, voice) }
 }
+
+/** Položka fronty ze zprávy [message] — hlasovka ([voice]), nebo skladba; jinak `null`. */
+fun audioItemOf(chatId: Long, message: ChatMessage, voice: Boolean): AudioItem? =
+    when (val media = message.media) {
+        is MessageMedia.VoiceNote -> if (!voice) null else AudioItem(
+            chatId = chatId,
+            messageId = message.id,
+            fileId = media.fileId,
+            voice = true,
+            // Prázdný = hlasovka bez jména odesílatele; dock pak ukáže „Hlasová zpráva".
+            title = message.senderName.orEmpty(),
+            performer = null,
+            durationSeconds = media.durationSeconds,
+            coverFileId = null,
+            unlistened = !message.isOutgoing && !media.isListened,
+            resumeKey = media.fileKey,
+        )
+        is MessageMedia.Audio -> if (voice) null else AudioItem(
+            chatId = chatId,
+            messageId = message.id,
+            fileId = media.fileId,
+            voice = false,
+            title = media.title.ifBlank { media.fileName },
+            performer = media.performer,
+            durationSeconds = media.durationSeconds,
+            coverFileId = media.coverFileId,
+            unlistened = false,
+            resumeKey = media.fileKey,
+        )
+        else -> null
+    }
 
 /**
  * Přehrávač hlasovek a hudby pro celou aplikaci: jeden, aby hrál dál při přechodu mezi chaty
@@ -121,6 +137,8 @@ class TvAudioPlayer(
     private val files: FileRepository,
     private val conversations: ConversationRepository,
     private val scope: CoroutineScope,
+    /** Pamatované pozice (společné s videem a telefonem): dlouhá nahrávka pokračuje, kde skončila. */
+    private val positions: VideoPositionList,
 ) {
     // Přetáčení z ovladače (MEDIA_FAST_FORWARD / REWIND přes `MediaSession`) o tentýž krok
     // jako šipky na bublině skladby ([seekBy]).
@@ -179,6 +197,18 @@ class TvAudioPlayer(
 
     private var loadJob: Job? = null
 
+    /**
+     * Hlášení poslechu skladby (`listenToAudio`), tatáž třída jako na telefonu (`ListeningTracker`
+     * z `core`): kolik skladba opravdu hrála, nahlášené po jejím konci, přepnutí nebo zastavení.
+     */
+    private val listening = ListeningTracker<Int>(now = { monotonicStart.elapsedNow() }) { fileId, seconds ->
+        logger.d { "Poslech skladby $fileId: $seconds s" }
+        scope.launch {
+            conversations.listenToAudio(fileId, seconds)
+                .onFailure { logger.w(it) { "listenToAudio($fileId, $seconds s) z televize selhalo." } }
+        }
+    }
+
     /** Soubor, který se pro přehrávání stahuje; při přepnutí jinam se stahování zruší. */
     private var downloadingFileId: Int? = null
 
@@ -186,12 +216,16 @@ class TvAudioPlayer(
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
+                listening.update(current?.takeIf { !it.voice }?.fileId, isPlaying)
+                if (!isPlaying) savePosition()
             }
 
             override fun onPlaybackStateChanged(state: Int) {
                 player.duration.takeIf { it != C.TIME_UNSET && it > 0 }?.let { durationMs = it }
                 // Dohraná položka pustí další z fronty (hlasovky po sobě, jako na telefonu).
                 if (state == Player.STATE_ENDED) {
+                    // Dohraná nahrávka se zapomene (pozice na konci, `recordAudio`).
+                    current?.resumeKey?.let { positions.recordAudio(it, durationMs, durationMs) }
                     if (index < queue.lastIndex) select(index + 1) else stop()
                 }
             }
@@ -202,8 +236,14 @@ class TvAudioPlayer(
             }
         })
         scope.launch {
+            var savedAt = monotonicStart.elapsedNow()
             while (true) {
                 positionMs = player.currentPosition.coerceAtLeast(0)
+                // Za přehrávání se pozice ukládá průběžně, jako na telefonu (zabitý proces).
+                if (playing && (monotonicStart.elapsedNow() - savedAt).inWholeMilliseconds >= AUDIO_POSITION_SAVE_INTERVAL_MS) {
+                    savePosition()
+                    savedAt = monotonicStart.elapsedNow()
+                }
                 delay(250)
             }
         }
@@ -249,6 +289,8 @@ class TvAudioPlayer(
     }
 
     fun stop() {
+        savePosition()
+        listening.update(null, playing = false)
         loadJob?.cancel()
         abandonDownload()
         player.stop()
@@ -261,6 +303,8 @@ class TvAudioPlayer(
     @OptIn(UnstableApi::class)
     private fun select(newIndex: Int) {
         val item = queue.getOrNull(newIndex) ?: return
+        savePosition()
+        listening.update(null, playing = false)
         index = newIndex
         durationMs = item.durationSeconds * 1000L
         positionMs = 0
@@ -308,12 +352,40 @@ class TvAudioPlayer(
                 }
             }
             player.prepare()
+            // Dlouhá nahrávka pokračuje z pamatované pozice (`audioStart`, jako na telefonu).
+            val start = audioStart(0L, item.resumeKey?.let(positions::of)?.positionMs, item.durationSeconds * 1000L)
+            if (start.startMs > 0) player.seekTo(start.startMs)
             player.play()
+            if (!item.voice) loadNeighbors(item)
             if (item.unlistened) {
                 conversations.openContent(item.chatId, item.messageId)
                     .onFailure { logger.w(it) { "Poslechnutí hlasovky ${item.messageId} se nenahlásilo." } }
             }
         }
+    }
+
+    /**
+     * Sousední skladby z CELÉHO chatu (`musicNeighbors`, jako fronta hudby na telefonu), ne jen
+     * z načtené historie — fronta jinak skončila na okraji toho, co obrazovka zrovna měla.
+     */
+    private fun loadNeighbors(item: AudioItem) {
+        scope.launch {
+            val neighbors = conversations.musicNeighbors(item.chatId, item.messageId)
+                .onFailure { logger.w(it) { "Sousední skladby ke zprávě ${item.messageId} se nenačetly." } }
+                .getOrNull() ?: return@launch
+            if (current?.messageId != item.messageId || current?.chatId != item.chatId) return@launch
+            val previous = neighbors.previous?.let { audioItemOf(item.chatId, it, voice = false) }
+            val next = neighbors.next?.let { audioItemOf(item.chatId, it, voice = false) }
+            queue = listOfNotNull(previous, current, next)
+            index = if (previous != null) 1 else 0
+        }
+    }
+
+    /** Uloží pozici hrající dlouhé nahrávky, nebo ji zapomene (`recordAudio`, jako telefon). */
+    private fun savePosition() {
+        val key = current?.resumeKey ?: return
+        if (loading || durationMs <= 0) return
+        positions.recordAudio(key, player.currentPosition.coerceAtLeast(0), durationMs)
     }
 
     /**
@@ -370,8 +442,9 @@ fun rememberTvAudioPlayer(): TvAudioPlayer {
     val context = LocalContext.current
     val files = koinInject<FileRepository>()
     val conversations = koinInject<ConversationRepository>()
+    val positions = koinInject<TvVideoPositions>()
     val scope = rememberCoroutineScope()
-    val player = remember { TvAudioPlayer(context.applicationContext, files, conversations, scope) }
+    val player = remember { TvAudioPlayer(context.applicationContext, files, conversations, scope, positions) }
     DisposableEffect(player) { onDispose { player.release() } }
     return player
 }

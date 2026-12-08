@@ -357,7 +357,7 @@ jako tlačítko, název, interpret, lišta průběhu s posunem, čas a čip rych
 - **Po dohrání hraje další novější skladba v chatu** — playlist, bez ohledu na „poslechnuto",
   které u hudby není. Hlasovky a skladby se mezi sebou neřetězí.
 - **Poslech se hlásí TDLib** (`listenToAudio`, kontrakt jako metriky zobrazení): `MusicQueue`
-  podává stav fronty `ListeningTracker`u, ten sčítá jen čas, kdy skladba opravdu zněla (pauza,
+  podává stav fronty `ListeningTracker`u (v `core`, bere ho i televize), ten sčítá jen čas, kdy skladba opravdu zněla (pauza,
   stahování a hledání se nepočítají), a nahlásí ho, když skladba skončí, uživatel pustí jinou,
   nebo hudbu zastaví. Pod vteřinu se nehlásí (omylem ťuknutá skladba). Uživatel z toho nic
   nevidí; selhání se jen zaloguje. Hlasovky ne — ty mají „poslechnuto" přes otevření obsahu.
@@ -542,6 +542,8 @@ viz „Video" v `prohlizec-medii.md`): jeden seznam v `AppSettings`, klíč je t
 - **Práh je delší než u videa** (10 min proti 2): dvouminutová hlasovka se pustí znovu celá,
   k přednášce nebo podcastu se člověk vrací. Seznam je společný, proto se pamatovaná pozice při
   spuštění ověřuje znovu s prahem pro zvuk (`audioStart`, testy `AudioResumeTest`).
+- **Zápis je jedno pravidlo pro telefon i televizi** (`recordAudio` z `:client:video` nad
+  seznamem pozic, `audioStart` v `core`); televize si dřív pozici zvuku nepamatovala.
 - **Zapisuje přehrávač, ne obrazovka** (`VoicePlayer`, parametr `resumeKey`): při pauze,
   zastavení (i přepnutí na jiný zvuk), posunu pozastavené nahrávky a každých 10 s za přehrávání
   (zabitý proces). Jen u načteného zvuku — zastavení během stahování by zapsalo nulu a pozici
