@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.voiceChain
 import androidx.media3.common.util.UnstableApi
 import androidx.annotation.OptIn
 import android.content.Context
@@ -62,11 +63,15 @@ data class AudioItem(
 )
 
 /**
- * Hlasovky, nebo skladby (podle druhu [first]) ze zpráv od nejstarší, v pořadí přehrávání.
- * Hlasovky a hudba se nemíchají: po hlasovce hraje další hlasovka, po skladbě další skladba.
+ * Fronta přehrávače pro zprávu [start]: u hlasovky ona a za ní hlasovky, které po ní dohrají
+ * (`voiceChain` z `ui-model`, totéž pravidlo jako na telefonu — dřív televize přehrála všechny
+ * načtené hlasovky po sobě, i vlastní, poslechnuté a jednorázové); u skladby skladby ze zpráv od
+ * nejstarší. Hlasovky a hudba se nemíchají.
  */
-fun audioItems(chatId: Long, messages: List<ChatMessage>, voice: Boolean): List<AudioItem> =
-    messages.mapNotNull { message ->
+fun audioItems(chatId: Long, messages: List<ChatMessage>, start: ChatMessage): List<AudioItem> {
+    val voice = start.media is MessageMedia.VoiceNote
+    val source = if (voice) voiceChain(messages, start.id) else messages
+    return source.mapNotNull { message ->
         when (val media = message.media) {
             is MessageMedia.VoiceNote -> if (!voice) null else AudioItem(
                 chatId = chatId,
@@ -94,6 +99,7 @@ fun audioItems(chatId: Long, messages: List<ChatMessage>, voice: Boolean): List<
             else -> null
         }
     }
+}
 
 /**
  * Přehrávač hlasovek a hudby pro celou aplikaci: jeden, aby hrál dál při přechodu mezi chaty

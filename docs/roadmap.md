@@ -1586,6 +1586,83 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   rozdělení dostane `MediaViewerScreen` pod 600), `ChatProfileScreen` (347), `ProfileInfo` (223),
   `TabContent` (136) a `appAccountModule` (110).
 
+### Logika napsaná víckrát
+
+Pravidlo „platforma dodává jen UI" (CLAUDE.md). Audit 8. 12. 2026 (telefon `shared` a jeho
+`actual`, televize, hodinky, `core`) našel tyto kopie; u každé patří pravidlo do `core`
+nebo `ui-model` a klienti ho jen volají. Hotové se odtud mažou (první kolo: dočítání seznamu
+chatů na hodinkách, spoiler v náhledu chatu, fronta hlasovek na televizi a mazání alba
+na hodinkách — `LoadNearEdges`, `chatPreviewLine`, `nextChainedVoice`, `albumMemberIds`).
+
+**Směr: `core` rozdělit na moduly podle funkcí** (návrh uživatele 8. 12. 2026). Funkce, kterou
+nemají všichni klienti, je vlastní modul nad `core` a závisí na něm jen klient, který ji má —
+např. **notifikace** jsou na telefonu a hodinkách, na televizi ne, takže `:client:notifications`
+(skládání řádků, tiché hodiny, akce, odpověď) by bral telefon i hodinky a televize vůbec. Další
+kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplikace. Začít notifikacemi
+spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
+
+**Kopie se rozešly (uživatel to pozná):**
+- **Notifikace na hodinkách** (`WearNotifications.kt`, `WearNotificationReceiver.kt`) proti telefonu
+  (`NotificationPresenter.android.kt`, `NotificationActions.kt` ve `shared`): nepoznají náhradu
+  dočasné notifikace z pushe (dvojí vibrace), prázdnou ruší hned, odhrnutí nemá delete-intent
+  (zprávy se vrátí), po smrti procesu neobnoví řádky, ticho podle `all { isSilent }` místo
+  nejnovější, odpověď i v kanálu, bez citace a bez `topicId`. Skládání řádků a akce do `core`.
+- **Počty nepřečtených**: odznak složky počítá na TV (`ChatListScreen.kt:256`) a hodinkách
+  (`FoldersScreen.kt:68`) i ztlumené chaty, telefon ne (`ChatFolderTabs.kt:48`); celkový počet
+  počítá jinak dlaždice hodinek (`UnreadCount.kt`), widget (`WidgetChats.kt:55`, jen zobrazené
+  chaty) a ikona iOS.
+- **Rozkoukaná videa** na TV (`tvApp/ContinueWatching.kt`) nevyřazují zamčené chaty jako telefon
+  (`ContinueWatchingViewModel.kt`); dohledání zpráv je doslovná kopie. Zamčené chaty jsou
+  v `AccountSettings` ve `shared` — musí se dostat do `core`.
+- **Hlavní zpráva alba** (reakce, odpověď, nabídka, doručení): telefon `MessageRows.kt:41`
+  (s popiskem), TV `album.first()` (`tv/ConversationScreen.kt:245`); reakce alba v `messageMeta`
+  z první zprávy s reakcemi.
+- **Citace z jiného chatu / příběhu a smazaná citace** jen na telefonu
+  (`ConversationItems.kt:198`); TV a hodinky (`LiveConversation.quote`, ruční kopie
+  `wear/ConversationScreen.kt:410`) ji vynechají.
+- **Síť pro automatickou kvalitu videa**: telefon bere výpadek (`None`) jako mobilní data
+  (`AutoDownloadPolicy.kt`) a přepne kvalitu i zruší stahování, TV drží poslední síť
+  (`VideoQualityPicker.kt:93`).
+- **Export chatu ve sdílení**: iOS (`ShareTargets.ios.kt:293`) ořízne na 100 dřív, než export
+  pozná; Android (`ShareIntake.android.kt:72`) napřed pozná, pak bere 300.
+- **Tlačítko bota se zpětným voláním**: hodinky (`wear/ConversationScreen.kt:169`, `BotButtons.kt`)
+  pustí během čekání stisk u jiné zprávy a odkaz od bota otevřou bez potvrzení; telefon
+  `ConversationBots.kt:154`.
+- **Hudba na TV**: sousední skladby jen z načtené historie (`audioItems`), telefon z celého chatu
+  (`musicNeighbors`); TV nehlásí `listenToAudio` a nepamatuje pozici dlouhého zvuku.
+- **Hledání chatů**: TV nevyřazuje veřejné výsledky, které už jsou mezi chaty (`globalOnly`),
+  hodinky mají vlastní `normalized()` vedle `foldDiacritics`, slučování výsledků je třikrát.
+- **Chyba hesla** na TV (`LoginScreens.kt:118`) a hodinkách (`:295`) ignoruje `FLOOD_WAIT`
+  (telefon `userMessage()`); „odhlášený" účet má tři definice (`UnreadCount.kt:112`,
+  `ChatsWidgetUpdater.kt:113`, `AppLock.kt:184`).
+- **Zobrazené chaty**: telefon a widget vyřazují sponzorovaný chat a nepřipnuté Uložené
+  (`ChatGroups.kt:34`), dlaždice nedávných chatů, TV a hodinky ne.
+- **Hlášení poslechu** na hodinkách (`ConversationScreen.kt:217`) i u vlastní a poslechnuté zprávy;
+  délka hlasovky na hodinkách uříznutá (`VoiceRecorder.kt`), telefon zaokrouhluje.
+- **Jméno ukládaného souboru**: lomítka čistí Android (`/` i `\`), iOS jen `/`, desktop
+  (`Files.jvm.kt`, přes `savedFileName`) vůbec — ověřit, jestli TDLib jméno čistí; jinak by
+  `../` uložilo soubor mimo Stažené. Jedna `safeFileName()` v `core`.
+
+**Dnes stejné, rozejdou se:**
+- Zakrytí média (spoiler, citlivé, mizející): `tvApp/HiddenMedia.kt`, `wear/MessagePhoto.kt`,
+  telefon na pěti místech (`Filmstrip.kt`, `Attachments.kt`, `QuotedMessage.kt`,
+  `PinnedMessagesBar.kt`, `ConversationItems.kt`). Jedna funkce nad `MessageMedia` v `ui-model`.
+- Synchronizace pozic videa: `TvPositionSync` (`VideoPositions.kt:110`) a `CloudSync.kt`.
+- Odpověď z notifikace a tiché hodiny: Android, iOS a desktop každý zvlášť (čekání 5 s / 30 s,
+  iOS bez `topicId`, nejnovější zpráva `last()` / podle času).
+- Stránkovací smyčky v `core`: „čti do 404" čtyřikrát (`TdlSavedTopicsRepository`,
+  `TdlDirectTopicsRepository`, `TdlStoryRepository`, `TdlChatRepository`, stropy 20/20/50/žádný),
+  průchod historií dvakrát v `TdlChatMedia` a pravidlo „prázdná stránka = konec" třikrát jinak;
+  `searchChatMessages` po `nextFromMessageId` dvakrát (připnuté bez pojistky `next == from`).
+- Příprava příloh (`prepareFile`, náhledy) na Androidu a iOS; WAV a dělení na 30s kusy pro AI
+  (`AudioClips.kt`, `DesktopAiPlatform.kt`); volné jméno „x (n)" (Android od 1, desktop od 2).
+- Hlavička karty zprávy: `MessageCardParts.hasHeader` v `ui-model` nikdo nevolá (hodinky
+  `MessageBubble.kt:178`, TV `MessageRow.kt:313`); adresa mapy na hodinkách ručně
+  (`MapsUrl.kt` je ve `shared`); `isTelegramLink` ve `WidgetBridge.kt` zastiňuje ui-model.
+- Rychlost přehrávání: TV vlastní stupně bez paměti, telefon `VoiceSpeed` se synchronizací.
+- Dialog před žádostí o notifikace třikrát, průběh stahování aktualizace dvakrát, `openInBrowser`
+  čistí sledovací parametry jen na desktopu, `localizedCountryName` na desktopu bez `runCatching`.
+
 ### Jedna časová osa zpráv
 
 Hotové (viz „Jedna časová osa zpráv" v `docs/poznatky/konverzace-zobrazeni.md`). Zbývá:

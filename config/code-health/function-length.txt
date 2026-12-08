@@ -24,7 +24,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AccountMenu.
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ArchiveScreen.kt ArchiveScreen 156
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt ChatActionsSheet 218
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListActionsHost.kt ChatActionsHost 156
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListContent.kt ChatListContent 210
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListContent.kt ChatListContent 206
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt ChatListScreen 468
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt ChatRow 242
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt SwipeableChat 140
@@ -122,7 +122,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/widget/WidgetFrame
 client/shared/src/jvmMain/kotlin/eu/tintera/plume/app/shell/DesktopChatWindowHost.kt ChatWindowFrame 123
 client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/video/Video.jvm.kt decode 123
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ConversationScreen.kt MessageList 119
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ForwardDialog.kt ForwardDialog 139
+client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ForwardDialog.kt ForwardDialog 135
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MediaViewerScreen.kt MediaViewerScreen 144
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageInteractions.kt TextInputDialog 118
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageRow.kt MessageRow 254

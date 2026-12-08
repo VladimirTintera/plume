@@ -5,6 +5,12 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
 
 ## Hlasovky
 
+- **Co hraje po dohrání hlasovky, je `nextChainedVoice` z `ui-model`** — telefon, desktop, iOS
+  i televize (`voiceChain` skládá frontu dopředu): nejbližší novější hlasovka, a jen příchozí,
+  neposlechnutá a ne jednorázová. Televize dřív přehrála všechny načtené hlasovky po sobě,
+  i vlastní, poslechnuté a jednorázové — a jednorázovou tím spotřebovala, přestože ji sama
+  otevřít nedovolí; telefon jednorázovou v řetězu taky pustil. Pravidlo „mizející zpráva"
+  (`isSelfDestruct`) je proto taky v `ui-model`.
 Přehrávají se přímo v bublině: tlačítko, waveform s průběhem (ťuknutí a tažení posouvá), čas,
 tečka u neposlechnuté a u hrající čip rychlosti.
 

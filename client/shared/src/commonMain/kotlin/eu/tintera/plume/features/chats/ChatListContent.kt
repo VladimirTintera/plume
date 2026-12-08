@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.ui.components.visibleIndices
+import eu.tintera.plume.ui.components.LoadNearEdges
 import eu.tintera.plume.core.ui.ReorderHint
 import eu.tintera.plume.core.ui.reorderItems
 import eu.tintera.plume.core.ui.rememberPinnedReorderDrag
@@ -20,7 +22,6 @@ import eu.tintera.plume.resources.error_24dp
 import eu.tintera.plume.resources.empty_state_error_title
 import androidx.compose.material3.ButtonDefaults
 import kotlinx.coroutines.flow.map
-import androidx.compose.runtime.derivedStateOf
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -56,7 +57,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -135,19 +135,16 @@ internal fun ChatListContent(
         onBackCompleted = viewModel::closeSelection,
     )
 
-    // Dotažení dalších chatů, jakmile se uživatel blíží ke konci. TDLib pak pošle updaty a seznam
-    // se doplní sám — proto se tu nečeká na návratovou hodnotu.
-    val shouldLoadMore by remember {
-        derivedStateOf {
-            val info = listState.layoutInfo
-            val last = info.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
-            last >= info.totalItemsCount - LOAD_MORE_THRESHOLD
-        }
-    }
-    LaunchedEffect(listState) {
-        snapshotFlow { shouldLoadMore }
-            .collect { if (it) viewModel.loadMore() }
-    }
+    // Dotažení dalších chatů u konce seznamu (sdílené pravidlo `LoadNearEdges`, i televize
+    // a hodinky). TDLib pak pošle updaty a seznam se doplní sám; s každou dávkou se konec
+    // vyhodnotí znovu, takže krátká dávka seznam neusekne.
+    LoadNearEdges(
+        ahead = LOAD_MORE_THRESHOLD,
+        visible = { listState.layoutInfo.visibleIndices() },
+        itemCount = { listState.layoutInfo.totalItemsCount },
+        loaded = { listState.layoutInfo.totalItemsCount },
+        onNearEnd = { viewModel.loadMore() },
+    )
 
 
     val snoozes by viewModel.snoozeState.collectAsStateWithLifecycle()

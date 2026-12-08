@@ -1,10 +1,12 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.chatPreviewLine
+import eu.tintera.plume.ui.components.visibleIndices
+import eu.tintera.plume.ui.components.LoadNearEdges
 import androidx.compose.foundation.background
 import eu.tintera.plume.ui.model.UNREAD_BADGE_MAX
 import eu.tintera.plume.ui.model.unreadBadgeText
 import eu.tintera.plume.ui.components.RollingNumber
-import eu.tintera.plume.ui.model.maskSpoilers
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.components.avatarShape
@@ -38,9 +40,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -398,11 +398,15 @@ private fun ChatList(
         val index = chats.indexOfFirst { it.id == id }
         if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index + header }) listState.scrollToItem(index + header)
     }
-    // Dočítání: když se fokus blíží konci načtené části, požádá se o další stránku.
-    val loaded by rememberUpdatedState(chats.size + header)
-    LaunchedEffect(folder, listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-            .collect { last -> if (last != null && last >= loaded - LOAD_AHEAD) repository.loadMore(folder) }
+    // Dočítání u konce načtené části (sdílené pravidlo `LoadNearEdges`, i telefon a hodinky).
+    key(folder) {
+        LoadNearEdges(
+            ahead = LOAD_AHEAD,
+            visible = { listState.layoutInfo.visibleIndices() },
+            itemCount = { chats.size + header },
+            loaded = { chats.size },
+            onNearEnd = { repository.loadMore(folder) },
+        )
     }
     LazyColumn(
         state = listState,
@@ -483,7 +487,7 @@ private fun ChatRow(
         },
         supportingContent = {
             // Spoiler v poslední zprávě zamaskovaný — řádek kreslí holý text.
-            val text = typing?.activity?.label() ?: chat.lastMessagePreview?.resolve()?.let { maskSpoilers(it, chat.lastMessagePreviewEntities) }
+            val text = typing?.activity?.label() ?: chat.lastMessagePreview?.resolve()?.let { chatPreviewLine(it, chat.lastMessagePreviewEntities) }
             if (text != null) Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
         trailingContent = {

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.core.ui.noticeTileShape
 import eu.tintera.plume.core.ui.NoticeCardRow
 import eu.tintera.plume.core.ui.NoticeTone
@@ -58,7 +59,7 @@ fun AwaitingReplyCard(
                     title = chat.title,
                     avatarFileId = chat.avatarFileId,
                     // Jednořádkový náhled: zalomení by ho useklo hned na začátku.
-                    subtitle = chat.lastMessagePreview?.resolve()?.replace('\n', ' '),
+                    subtitle = chat.lastMessagePreview?.resolve()?.let { chatPreviewLine(it, chat.lastMessagePreviewEntities) },
                     shape = noticeTileShape(index, shown.size),
                     onClick = { onOpen(chat) },
                 )

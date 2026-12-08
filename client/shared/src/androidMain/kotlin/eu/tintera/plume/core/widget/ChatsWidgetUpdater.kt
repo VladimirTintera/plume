@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.widget
 
+import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.telegram.ChatKind
 import kotlinx.coroutines.flow.flow
@@ -160,7 +161,7 @@ class ChatsWidgetUpdater(
                                         title = if (saved) savedTitle else chat.title,
                                         // Text se překládá teď, v jazyce platném při zápisu; po změně
                                         // jazyka ho přepíše další změna seznamu.
-                                        preview = if (input.showPreviews) chat.lastMessagePreview?.resolveNow() else null,
+                                        preview = if (input.showPreviews) chat.lastMessagePreview?.resolveNow()?.let { chatPreviewLine(it, chat.lastMessagePreviewEntities) } else null,
                                         unread = chat.unreadCount,
                                         muted = chat.isMuted,
                                         timestamp = chat.lastMessageTimestamp,

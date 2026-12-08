@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.isSelfDestruct
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -208,7 +209,7 @@ fun mediaOpenAction(
         album.all { it.isSelfDestruct } -> null
         media is MessageMedia.VoiceNote || media is MessageMedia.Audio -> {
             {
-                val items = audioItems(chatId, allMessages, voice = media is MessageMedia.VoiceNote)
+                val items = audioItems(chatId, allMessages, start = first)
                 actions.playAudio(items, items.indexOfFirst { it.messageId == first.id }.coerceAtLeast(0))
             }
         }

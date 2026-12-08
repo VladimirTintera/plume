@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.lockedchats
 
+import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.UnreadBadge
 import androidx.compose.foundation.clickable
@@ -152,7 +153,7 @@ private fun LockedChatRow(chat: ChatSummary, onClick: () -> Unit, onUnlock: () -
             )
             chat.lastMessagePreview?.let { preview ->
                 Text(
-                    preview.resolve(),
+                    chatPreviewLine(preview.resolve(), chat.lastMessagePreviewEntities),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (chat.hasUnread) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

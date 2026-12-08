@@ -81,6 +81,21 @@ fun groupAlbums(messages: List<ChatMessage>): List<List<ChatMessage>> {
 }
 
 /**
+ * Zprávy, za které stojí zpráva [messageId] z [messages]: u alba všechny jeho zprávy (stejné
+ * `mediaAlbumId`), jinak jen ona. **Mazat i přeposílat se má album celé** — jinak by v bublině
+ * zůstal zbytek mřížky. Telefon, televize i hodinky (hodinky dřív mazaly jen jednu fotku alba);
+ * [messages] dodá klient — načtená historie, nebo okolí zprávy ([ALBUM_MAX_SIZE]).
+ */
+fun albumMemberIds(messages: List<ChatMessage>, messageId: Long): List<Long> {
+    val album = messages.firstOrNull { it.id == messageId }?.mediaAlbumId ?: return listOf(messageId)
+    if (album == 0L) return listOf(messageId)
+    return messages.filter { it.mediaAlbumId == album }.map { it.id }.ifEmpty { listOf(messageId) }
+}
+
+/** Kolik zpráv nejvýš má album (Telegram); okolí zprávy o tolika na obě strany ho pokryje celé. */
+const val ALBUM_MAX_SIZE: Int = 10
+
+/**
  * Strop odznaku nepřečtených na telefonu, desktopu, televizi a ve widgetu: čtyřmístné číslo by
  * odznak roztáhlo přes čas v řádku a do pruhu témat se nevejde. Hodinky mají vlastní, menší.
  */

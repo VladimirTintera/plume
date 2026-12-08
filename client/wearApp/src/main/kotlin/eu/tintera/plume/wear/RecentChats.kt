@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.chatPreviewLine
 import android.content.Context
 import eu.tintera.plume.ui.components.decodeSampledBitmap
 import eu.tintera.plume.ui.components.avatarPhotoBitmap
@@ -167,8 +168,8 @@ class RecentChatsPublisher(
         id = id,
         title = title,
         unread = unreadCount,
-        // Dlaždice má na náhled jeden řádek; zalomení z víceřádkové zprávy by ho uťalo hned za prvním.
-        preview = lastMessagePreview?.resolveNow()?.replace(Regex("\\s+"), " ")?.trim(),
+        // Dlaždice má na náhled jeden řádek (`chatPreviewLine`: zalomení, spoiler).
+        preview = lastMessagePreview?.resolveNow()?.let { chatPreviewLine(it, lastMessagePreviewEntities).trim() },
         // Uložené zprávy mají záložku, fotka účtu se pro ně nestahuje.
         avatarPath = avatarFileId?.takeUnless { saved }?.let { avatar(it, kind) },
         savedMessages = saved,

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.model.albumMemberIds
 import eu.tintera.plume.core.telegram.PendingBotMessage
 import eu.tintera.plume.core.telegram.MessageSenderChoice
 import eu.tintera.plume.core.telegram.MediaReplacement
@@ -481,11 +482,7 @@ data class ConversationState(
     }
 
     /** Id všech načtených zpráv alba, do kterého zpráva patří; u samostatné zprávy jen ona. */
-    fun albumMemberIds(messageId: Long): List<Long> {
-        val album = messages.firstOrNull { it.id == messageId }?.mediaAlbumId ?: return listOf(messageId)
-        if (album == 0L) return listOf(messageId)
-        return messages.filter { it.mediaAlbumId == album }.map { it.id }
-    }
+    fun albumMemberIds(messageId: Long): List<Long> = albumMemberIds(messages, messageId)
 
     /** Stabilní klíč položky zprávy; přežije změnu id po odeslání. */
     fun keyOf(message: ChatMessage): Long = itemKeys[message.id] ?: message.id

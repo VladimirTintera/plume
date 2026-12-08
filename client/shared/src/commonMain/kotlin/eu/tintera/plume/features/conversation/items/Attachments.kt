@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.isSelfDestruct
 import eu.tintera.plume.features.conversation.aspectRatio
 import eu.tintera.plume.features.media.LocalPhotoDescriptions
 import androidx.compose.material3.ShapeDefaults
@@ -92,7 +93,7 @@ internal fun MessageAttachment(
 
     when (media) {
         is MessageMedia.Photo -> {
-            val isSelfDestruct = media.isSecret || media.selfDestructType != null
+            val isSelfDestruct = media.isSelfDestruct
             val reveal = rememberMediaReveal(messageId, media.hasSpoiler, selfDestruct = isSelfDestruct)
 
             if (reveal.expired) {
@@ -276,7 +277,7 @@ internal fun MessageAttachment(
         }
 
         is MessageMedia.Video -> {
-            val isSelfDestruct = media.isSecret || media.selfDestructType != null
+            val isSelfDestruct = media.isSelfDestruct
             val reveal = rememberMediaReveal(messageId, media.hasSpoiler, selfDestruct = isSelfDestruct)
 
             if (reveal.expired) {

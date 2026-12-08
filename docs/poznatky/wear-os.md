@@ -151,6 +151,12 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 
 ## Seznam chatů
 
+- **Seznam chatů dočítá u konce** (sdílené `LoadNearEdges`, jako telefon a televize). Hodinky
+  dřív volaly `loadMore` jen při otevření složky a hlavní seznam, archiv i složky končily na
+  první stránce (30 chatů). Ověřeno na `Plume_Wear`: seznam dojel do roku 2019 a log hlásí
+  „Složka Main je celá načtená". Mazání alba bere celé album (`albumMemberIds` z `ui-model`
+  nad okolím zprávy z `HistoryPages.around`); na zařízení neověřené (hodinky mažou jen vlastní
+  zprávy, testovací album poslal bot).
 - `ChatRepository.chats()` jako na telefonu; repository seznam po přihlášení načte sama.
   Karta: fotka chatu a název, náhled poslední zprávy (`UiText.resolve()`), v rohu odznak
   nepřečtených, a když nic nečeká, čas poslední zprávy (dnes hodina, jinak datum).

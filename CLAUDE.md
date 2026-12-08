@@ -248,6 +248,19 @@ iosApp/        – Xcode projekt; framework `ComposeApp` produkuje :client:share
 na tenké vstupní body nad jednou sdílenou KMP knihovnou. Platformní `expect`/`actual` zůstávají
 v `:client:shared`, ne v app modulech.
 
+**Platforma dodává jen UI — logika je jedna pro všechny.** Telefon a desktop/iOS (`shared`
+a jeho `actual`), televize i hodinky kreslí každý po svém, ale každé pravidlo (co se načte
+a kdy, co se zobrazí a co skryje, co se smaže, co hraje dál, kdy upozornit…) je JEDNOU ve
+vrstvě pod `shared` — `:client:core`, `:client:ui-model`, `:client:ui-components` — a klienti
+ho jen volají. Ve `shared` logika pro ostatní klienty být nemůže: televize a hodinky na něm
+nezávisí, a tak si ji napsaly znovu. Platforma smí do společné logiky jen doplnit specialitu
+(parametr, háček), ne napsat vlastní verzi. Audit z 8. 12. 2026 takových kopií našel desítky
+a rozešlé měly každá jinou chybu (feed kanálu na TV, hodinky nedočítaly seznam chatů, spoiler
+v náhledu ve widgetu); co zbývá, je v `docs/roadmap.md`, „Logika napsaná víckrát". Nová funkce
+= logika rovnou do sdílené vrstvy, i když ji zatím používá jen jedna platforma. Funkce, kterou
+nemají všichni klienti (notifikace jsou na telefonu a hodinkách, ne na televizi), patří do
+vlastního modulu nad `core`, na kterém závisí jen klienti, kteří ji mají (směr v `docs/roadmap.md`).
+
 **Co mají dvě platformy, je v `:client:ui-*`, ne v kopii** (telefon, TV i hodinky — každá má
 jinou Material knihovnu, proto sdílené komponenty Material ani Coil nevidí). Barvy jim dává
 `LocalPlumeColors` z tématu platformy, obrázky `FileImageLoader`; na telefonu vzniká Material
