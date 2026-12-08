@@ -35,6 +35,18 @@ class LiveConversationTest {
     }
 
     @Test
+    fun pagesPastPageOfOwnMessages() = runTest {
+        // Vlastní kanál nebo Uložené zprávy: celá stránka jsou vlastní doručené zprávy (`Sent`).
+        val repo = FakeConversations((1L..6L).map { testMessage(it, outgoing = true) })
+        val live = LiveConversation(CHAT, repo, pageSize = 3, logTag = "Test")
+        live.subscribe(backgroundScope)
+
+        live.loadLatest()
+        live.loadOlder()
+        assertEquals((1L..6L).toList(), live.messages?.map { it.id })
+    }
+
+    @Test
     fun liveMessagesRespectAcceptsNew() = runTest {
         var accepts = true
         val repo = FakeConversations(listOf(testMessage(1)))

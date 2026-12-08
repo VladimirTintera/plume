@@ -165,11 +165,15 @@ class LiveConversation(
      * Dočte stránku starších zpráv od nejstarší načtené (odeslaná, ještě nepotvrzená zpráva má
      * dočasné id, od ní se nečte); prázdná stránka = začátek chatu.
      *
+     * **Potvrzená vlastní zpráva má `sendState = Sent`, ne `null`** — `null` mají jen cizí. Dokud
+     * se hledala zpráva s `null`, chat, kde je celá první stránka vlastní (vlastní kanál, Uložené
+     * zprávy), se za ni nikdy nedočetl: zprávu nenašel a vrátil se bez jediného volání.
+     *
      * Příznak [loadingOlder] se vrací i při zrušení (`finally`): zrušené dočítání uprostřed
      * čtení by ho jinak nechalo nastavené a starší historie by se už nikdy nedočetla.
      */
     suspend fun loadOlder() {
-        val oldest = messages?.firstOrNull { it.sendState == null }?.id ?: return
+        val oldest = messages?.firstOrNull { it.sendState.isConfirmed }?.id ?: return
         if (loadingOlder || historyEnd) return
         loadingOlder = true
         try {
@@ -236,3 +240,6 @@ class LiveConversation(
 
 /** Kolik úprav zpráv, které ještě nedorazily, si [LiveConversation] pamatuje. */
 private const val EARLY_EDITS = 32
+
+/** Zpráva má id od serveru: přijatá, nebo vlastní doručená (ne odesílaná ani neodeslaná s dočasným id). */
+private val SendState?.isConfirmed: Boolean get() = this == null || this == SendState.Sent

@@ -32,7 +32,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -221,14 +220,13 @@ private fun MessageList(
     }
     // Dočítání starší historie, když se fokus blíží nejstarší načtené zprávě (horní okraj),
     // a novější, když je načtené okno uprostřed historie a fokus se blíží spodku.
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-            .collect { last -> if (last != null && last >= entries.size - LOAD_AHEAD) state.loadOlder() }
-    }
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index }
-            .collect { first -> if (first != null && first <= LOAD_AHEAD) state.loadNewer() }
-    }
+    PageHistoryNearEdges(
+        state = state,
+        ahead = LOAD_AHEAD,
+        itemCount = entries.size,
+        lastVisible = { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index },
+        firstVisible = { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.index },
+    )
     // Dole je tlačítko psaní (pak stačí malá mezera) nebo nic (bezpečný okraj a místo pro dock).
     val bottomPadding = if (state.canWrite) 8.dp else SAFE_VERTICAL + audioDockInset()
     // Zpráva vyšší než seznam se šipkou napřed odroluje (TallItemScroll).
