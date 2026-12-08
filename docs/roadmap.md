@@ -1586,6 +1586,30 @@ našel, co stojí za úklid napřed (každý bod jeden PR, po něm `./gradlew up
   rozdělení dostane `MediaViewerScreen` pod 600), `ChatProfileScreen` (347), `ProfileInfo` (223),
   `TabContent` (136) a `appAccountModule` (110).
 
+### Jedna časová osa zpráv
+
+Zprávy otevřeného chatu načítaly a udržovaly dvě nezávislé kopie: telefon, desktop a iOS
+(`ConversationViewModel` + `ConversationState` ve `shared`) a televize s hodinkami
+(`LiveConversation` v `core`); televize nad tím navíc v `tvApp/ConversationState` znovu psala
+okno v historii a novější stránky. Opravy se psaly dvakrát a pokaždé jinak (smazaná zpráva
+vrácená pozdním updatem, pozdní nová zpráva přes úpravu) a chyba z 8. 12. 2026 (feed vlastního
+kanálu na TV skončil na 40. příspěvku) byla jen v jedné kopii. Cíl: jedna časová osa v `core`,
+nad ní všechny platformy; platformám zůstane jen to, KDY dočíst (podle druhu seznamu).
+
+1. ~~**Pravidla zápisu jako neměnná hodnota v `core`**~~ — `MessageTimeline` (stránky oběma
+   směry, okno, nová, upravená, smazaná a potvrzená zpráva, klíče položek) s testy
+   `MessageTimelineTest`. Telefon ji bere přes dočasný most (`ConversationState.timeline`
+   a `withTimeline`). Úprava zprávy mimo seznam se už nevkládá (telefon ji vkládal a dočítání
+   pak pokračovalo od ní), drží se jako `earlyEdits` jako na televizi.
+2. **Jeden načítač nad ní** — výběr zprávy, od které číst, dočítání neúplných stránek (dnes jen
+   `LiveConversation`), zámek, konec historie a odběry od TDLib. `LiveConversation` jako jeho
+   obal pro televizi a hodinky; `tvApp/ConversationState` přijde o vlastní okno a `loadNewer`.
+3. **Telefon na tentýž načítač** — `ConversationState` ponese `MessageTimeline` přímo (most
+   zmizí) a ViewModel si nechá jen UI (cíl posunu, výběr, vstupní pole). Samostatný PR,
+   `ConversationViewModel` má 2 430 řádků.
+4. **Kdy dočíst** jako sdílené pravidlo „blízko okraje, nebo přibyly zprávy" (televize má
+   `PageHistoryNearEdges`), pro telefon, televizi i hodinky (`ScalingLazyColumn`).
+
 ---
 
 ## Haptika

@@ -103,9 +103,9 @@ class ConversationStateTest {
         val sent = ConversationState()
             .withMessage(pending)
             .withSentMessage(oldId = tempId, message = confirmed)
-        // Úprava jde jako v aplikaci přes `mergedWith` (`editedMessages`), ne přes `withMessage`:
+        // Úprava jde jako v aplikaci přes `withEdited` (`editedMessages`), ne přes `withMessage`:
         // ta bere jen nové zprávy a existující nepřepisuje.
-        val state = sent.copy(messages = sent.mergedWith(listOf(confirmed.copy(text = "upraveno"))))
+        val state = sent.withEdited(confirmed.copy(text = "upraveno"))
 
         assertEquals(1, state.messages.size)
         assertEquals("upraveno", state.messages.single().text)
@@ -175,16 +175,16 @@ class ConversationStateTest {
 
     /**
      * Smazání, nová zpráva, úprava a stránka historie jdou každé zvlášť. Co doběhlo až po
-     * smazání, nesmí smazanou zprávu vrátit (viz `mergedWith`).
+     * smazání, nesmí smazanou zprávu vrátit (viz `MessageTimeline`).
      */
     @Test
     fun smazanouZpravuNevratiPozdniUpdateAniStranka() {
         val live = ConversationState().copy(reachedEnd = true).withWindow(listOf(at(10), at(11)))
             .copy(reachedEnd = true)
-        val deleted = live.copy(messages = live.messages.filterNot { it.id == 11L }, deletedIds = setOf(11L))
+        val deleted = live.withDeleted(listOf(11L))
 
         assertEquals(listOf(10L), deleted.withMessage(at(11)).messages.map { it.id })
-        assertEquals(listOf(10L), deleted.copy(messages = deleted.mergedWith(listOf(at(11)))).messages.map { it.id })
+        assertEquals(listOf(10L), deleted.withEdited(at(11)).messages.map { it.id })
         assertEquals(listOf(10L), deleted.withOlderPage(oldestId = 10, page = listOf(at(11))).messages.map { it.id })
         assertEquals(listOf(10L), deleted.withWindow(listOf(at(10), at(11))).messages.map { it.id })
     }
@@ -194,7 +194,7 @@ class ConversationStateTest {
     fun pozdniNovaZpravaNeprepiseUpravu() {
         val live = ConversationState().withWindow(listOf(at(10))).copy(reachedEnd = true)
         val edited = at(11).copy(text = "upraveno", isEdited = true)
-        val afterEdit = live.copy(messages = live.mergedWith(listOf(edited)))
+        val afterEdit = live.withEdited(edited)
 
         val afterNew = afterEdit.withMessage(at(11))
         assertEquals("upraveno", afterNew.messages.first { it.id == 11L }.text)

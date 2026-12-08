@@ -325,24 +325,26 @@ obrazovky, ne na aplikaci.
   `conversationItemMotion`, `StiffnessMedium` proti `StiffnessMediumLow` posunu). Se stejnou
   pružinou pro obojí starší bublina na konci přejela přes mazanou, dokud ještě byla vidět
   (záznam emulátoru).
-- **Smazaná zpráva se do seznamu nesmí vrátit, ať doběhne cokoli** (`ConversationState.deletedIds`,
-  `mergedWith` v `MessageMerge.kt`; na televizi a hodinkách totéž v `LiveConversation`).
+- **Smazaná zpráva se do seznamu nesmí vrátit, ať doběhne cokoli** (`MessageTimeline.deletedIds`
+  a `merged` v `core`; televize a hodinky to mají zatím ještě v `LiveConversation`, viz „Jedna
+  časová osa zpráv" v `docs/roadmap.md`).
   Smazání, nová zpráva, úprava a potvrzení odeslání jsou čtyři samostatné odběry bez pořadí mezi
   sebou. Úprava si zprávu dočítá (`getMessage`) a stránka historie je snímek z doby dotazu. Co
   z nich doběhlo po smazání, vložilo smazanou zprávu zpátky (úprava přes `merge` přidává i zprávu,
   která v seznamu není) a ta visela do znovuotevření chatu. Smazání před první stránkou
   `LiveConversation` dřív zahodila úplně (`messages?.…` nad `null`). Id se po smazání znovu
-  nepoužije, takže se smazaná id pamatují a **každý zápis do seznamu jde přes `mergedWith`**,
-  i nový. Testy `ConversationStateTest`, `LiveConversationTest`. Stejná past jako u smazaného chatu,
+  nepoužije, takže se smazaná id pamatují a **každý zápis do seznamu jde přes `merged`**,
+  i nový. Testy `MessageTimelineTest`, `ConversationStateTest`, `LiveConversationTest`. Stejná past jako u smazaného chatu,
   viz „Akce nad chatem" v `seznam-chatu.md`.
-  - **Nová zpráva nepřepíše, co už v seznamu je** (`mergedNew`; v `LiveConversation` totéž plus
-    `earlyEdits`). `updateNewMessage` je u zprávy PRVNÍ update — TDLib ho pošle jednou, při
+  - **Nová zpráva nepřepíše, co už v seznamu je** (`MessageTimeline.withNew`, i s `earlyEdits`). `updateNewMessage` je u zprávy PRVNÍ update — TDLib ho pošle jednou, při
     přidání do chatu (`on_get_message`, `need_update`), odeslaná a znovu odeslaná zpráva dostane
     nové id. Cokoli s tímtéž id už v seznamu je tedy novější: úprava, která se zpracovala dřív
     (odběry nemají pořadí), nebo stránka historie. Dřív nová zpráva úpravu přepsala původním
-    textem a ten zůstal do další úpravy. Na televizi a hodinkách úprava mění jen zprávy v seznamu,
-    takže úprava zprávy, která ještě nedorazila, počká v `earlyEdits` (posledních 32) a nová
-    zpráva si ji vezme. Sloučit odběry zpráv do jednoho proudu by šlo taky, ale znamenalo by to
+    textem a ten zůstal do další úpravy. Úprava mění jen zprávy v seznamu
+    (`MessageTimeline.withEdited`), takže úprava zprávy, která ještě nedorazila, počká
+    v `earlyEdits` (posledních 32) a nová zpráva si ji vezme. **Úprava zprávy mimo seznam se
+    nevkládá**: telefon ji do 8. 12. 2026 vkládal (`merge`), stará zpráva tak mohla skončit na
+    konci načteného seznamu a starší historie se pak dočítala od ní, přes díru. Sloučit odběry zpráv do jednoho proudu by šlo taky, ale znamenalo by to
     přestavět `ConversationViewModel` i `LiveConversation` kvůli pravidlu, které tohle pokryje.
 
 ## Médium bez bubliny

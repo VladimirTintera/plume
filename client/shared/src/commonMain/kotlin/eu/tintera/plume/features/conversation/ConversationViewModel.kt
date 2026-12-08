@@ -1532,7 +1532,7 @@ class ConversationViewModel(
             _state.update { it.copy(loading = true) }
 
             // Nula znamená „od nejnovější"; jinak navazujeme pod nejstarší už načtenou zprávou.
-            val from = _state.value.messages.lastOrNull()?.id ?: 0L
+            val from = _state.value.timeline.olderFrom
 
             repository.history(chatId = chatId, fromMessageId = from)
                 .onSuccess { page ->
@@ -1869,8 +1869,7 @@ class ConversationViewModel(
         viewModelScope.launch {
             repository.editedMessages(chatId).collect { message ->
                 _state.update {
-                    it.copy(
-                        messages = it.mergedWith(listOf(message)),
+                    it.withEdited(message).copy(
                         // Upravená připnutá zpráva se musí přepsat i v pruhu, jinak by ukazoval starý text.
                         pinned = it.pinned.map { pinned -> if (pinned.id == message.id) message else pinned },
                         // Každý posun živé polohy je úprava zprávy — i v docku, i když zpráva
@@ -2078,10 +2077,7 @@ class ConversationViewModel(
             repository.deletedMessages(chatId).collect { ids ->
                 val removed = ids.toSet()
                 _state.update { state ->
-                    state.copy(
-                        messages = state.messages.filterNot { it.id in removed },
-                        deletedIds = state.deletedIds + removed,
-                        itemKeys = state.itemKeys - removed,
+                    state.withDeleted(removed).copy(
                         liveLocations = state.liveLocations.filterNot { it.id in removed },
                     )
                 }

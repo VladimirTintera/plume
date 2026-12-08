@@ -3,6 +3,7 @@ package eu.tintera.plume.features.conversation
 import eu.tintera.plume.core.telegram.PendingBotMessage
 import eu.tintera.plume.core.telegram.MessageSenderChoice
 import eu.tintera.plume.core.telegram.MediaReplacement
+import eu.tintera.plume.core.telegram.MessageTimeline
 import eu.tintera.plume.core.telegram.PendingChecklistMark
 import eu.tintera.plume.core.telegram.ReplyQuote
 import eu.tintera.plume.core.telegram.BotCommandItem
@@ -357,8 +358,10 @@ data class ConversationState(
      * jiné — bublina by problikla. Ostatní zprávy tu nejsou a klíčem je jim rovnou id.
      */
     val itemKeys: Map<Long, Long> = emptyMap(),
-    /** Smazané zprávy; pozdě zpracovaný update ani stránka historie je nevrátí ([mergedWith]). */
+    /** Smazané zprávy; pozdě zpracovaný update ani stránka historie je nevrátí ([MessageTimeline]). */
     val deletedIds: Set<Long> = emptySet(),
+    /** Úpravy zpráv, které v seznamu ještě nejsou ([MessageTimeline.earlyEdits]). */
+    val earlyEdits: Map<Long, ChatMessage> = emptyMap(),
     val loading: Boolean = false,
     val reachedStart: Boolean = false,
     /**
@@ -480,72 +483,56 @@ data class ConversationState(
     fun keyOf(message: ChatMessage): Long = itemKeys[message.id] ?: message.id
 
     /**
-     * Zpráva, která dorazila updatem nebo se vrátila z odeslání.
-     *
-     * **Rozepsanou zprávu, kterou už nahradilo potvrzení odeslání, ZAHODÍ.** Potvrzení totiž
-     * nemusí dorazit až po ní: `newMessages` a `sentMessageUpdates` jsou dva samostatné odběry
-     * a jejich pořadí není ničím zaručené. Když se prohodí, vrátila by se do seznamu dočasná
-     * verze zprávy, která už v něm je pod novým id — a protože si podle [itemKeys] obě drží
-     * TENTÝŽ klíč, `LazyColumn` na to spadl („Key … was already used").
-     *
-     * Ověřuje se to proti HODNOTÁM [itemKeys], tedy dočasným id potvrzených zpráv. Klíče jsou
-     * nová id a těch se dotaz netýká.
+     * Seznam zpráv jako [MessageTimeline] z `core` — pravidla zápisu, společná pro všechny
+     * klienty, jsou tam a ne tady. Dočasný most: stav zatím nese pole seznamu jednotlivě
+     * (čte je přes sto míst) a do časové osy se skládá při každém zápisu; až ji ponese přímo,
+     * most zmizí (`docs/roadmap.md`, „Jedna časová osa zpráv").
      */
-    fun withMessage(message: ChatMessage): ConversationState = when {
-        message.id in itemKeys.values -> this
-        reachedEnd -> copy(messages = mergedNew(message))
-        /*
-         * Okno je v minulosti (viz [reachedEnd]). Cizí nová zpráva by za oknem udělala díru,
-         * takže se jen zahodí — dorazí se stránkováním k novějším. Vlastní ODESÍLANÁ zpráva ale
-         * znamená, že uživatel chce být dole: seznam začne znovu od ní, starší se dotáhnou
-         * obvyklým stránkováním a obrazovka odroluje dolů.
-         */
-        message.isOutgoing && message.sendState == SendState.Sending -> copy(
-            messages = listOf(message),
-            reachedStart = false,
-            reachedEnd = true,
-            window = window + 1,
-            scrollTarget = ScrollTarget(message.id, ScrollAnchor.Bottom),
-        )
-        else -> this
-    }
+    val timeline: MessageTimeline
+        get() = MessageTimeline(messages, itemKeys, deletedIds, earlyEdits, reachedStart, reachedEnd, window)
 
-    /**
-     * Okno kolem zprávy (skok do historie). Nahradí, co bylo načtené — mezi starým a novým
-     * oknem by jinak zůstala díra. O obou koncích se neví nic, zjistí se stránkováním.
-     */
-    fun withWindow(page: List<ChatMessage>): ConversationState =
-        copy(messages = mergedWith(page, base = emptyList()), reachedStart = false, reachedEnd = false, window = window + 1)
-
-    /**
-     * Stránka novějších zpráv nad [newestId]. Jen když okno mezitím nikdo nevyměnil (skok jinam,
-     * odeslání zprávy) — jinak by se do nového seznamu vmíchala stránka ze starého. Stránka bez
-     * novějších zpráv znamená, že okno došlo k přítomnosti.
-     */
-    fun withNewerPage(newestId: Long, page: List<ChatMessage>): ConversationState {
-        if (reachedEnd || messages.firstOrNull()?.id != newestId) return this
-        val newer = page.filter { it.id > newestId }
-        return copy(messages = mergedWith(newer), reachedEnd = newer.isEmpty())
-    }
-
-    /** Stránka starších zpráv pod [oldestId]; stejná pojistka jako [withNewerPage]. */
-    fun withOlderPage(oldestId: Long, page: List<ChatMessage>): ConversationState {
-        if ((messages.lastOrNull()?.id ?: 0L) != oldestId) return this
-        return copy(messages = mergedWith(page), reachedStart = page.isEmpty())
-    }
-
-    /**
-     * Potvrzení (nebo selhání) odeslání. TDLib zprávě ZMĚNÍ id, takže ji nestačí aktualizovat —
-     * původní se musí ze seznamu odebrat, jinak by tam byla dvakrát.
-     *
-     * Klíč položky ale zůstává PŮVODNÍ. Změna klíče znamená pro `LazyColumn` jinou položku: stará
-     * by odprchla, nová naskočila a z potvrzení doručení by byl problik celé bubliny — navíc
-     * uprostřed letu ze vstupního pole, jehož cíl by zmizel.
-     */
-    fun withSentMessage(oldId: Long, message: ChatMessage): ConversationState = copy(
-        messages = mergedWith(listOf(message), base = messages.filterNot { it.id == oldId }),
-        itemKeys = itemKeys - oldId + (message.id to (itemKeys[oldId] ?: oldId)),
+    /** Stav s jinou časovou osou ([timeline]). */
+    fun withTimeline(timeline: MessageTimeline): ConversationState = copy(
+        messages = timeline.messages,
+        itemKeys = timeline.itemKeys,
+        deletedIds = timeline.deletedIds,
+        earlyEdits = timeline.earlyEdits,
+        reachedStart = timeline.reachedStart,
+        reachedEnd = timeline.reachedEnd,
+        window = timeline.window,
     )
+
+    /**
+     * Zpráva, která dorazila updatem nebo se vrátila z odeslání ([MessageTimeline.withNew]).
+     * Když vlastní odesílaná zpráva vrátila seznam z okna v historii k přítomnosti, obrazovka
+     * sjede dolů na ni.
+     */
+    fun withMessage(message: ChatMessage): ConversationState {
+        val next = timeline.withNew(message)
+        val state = withTimeline(next)
+        return if (next.window != window) state.copy(scrollTarget = ScrollTarget(message.id, ScrollAnchor.Bottom)) else state
+    }
+
+    /** Upravená nebo znovu přečtená zpráva ([MessageTimeline.withEdited]). */
+    fun withEdited(message: ChatMessage): ConversationState = withTimeline(timeline.withEdited(message))
+
+    /** Okno kolem zprávy (skok do historie), viz [MessageTimeline.withWindow]. */
+    fun withWindow(page: List<ChatMessage>): ConversationState = withTimeline(timeline.withWindow(page))
+
+    /** Stránka novějších zpráv, viz [MessageTimeline.withNewerPage]. */
+    fun withNewerPage(newestId: Long, page: List<ChatMessage>): ConversationState =
+        withTimeline(timeline.withNewerPage(newestId, page))
+
+    /** Stránka starších zpráv, viz [MessageTimeline.withOlderPage]. */
+    fun withOlderPage(oldestId: Long, page: List<ChatMessage>): ConversationState =
+        withTimeline(timeline.withOlderPage(oldestId, page))
+
+    /** Potvrzení (nebo selhání) odeslání, viz [MessageTimeline.withSent]. */
+    fun withSentMessage(oldId: Long, message: ChatMessage): ConversationState =
+        withTimeline(timeline.withSent(oldId, message))
+
+    /** Smazané zprávy, viz [MessageTimeline.withDeleted]. */
+    fun withDeleted(ids: Collection<Long>): ConversationState = withTimeline(timeline.withDeleted(ids))
 }
 
 /** Tlačítko bota určené pozicí v klávesnici zprávy. */

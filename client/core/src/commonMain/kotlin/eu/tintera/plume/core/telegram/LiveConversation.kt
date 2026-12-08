@@ -240,6 +240,3 @@ class LiveConversation(
 
 /** Kolik úprav zpráv, které ještě nedorazily, si [LiveConversation] pamatuje. */
 private const val EARLY_EDITS = 32
-
-/** Zpráva má id od serveru: přijatá, nebo vlastní doručená (ne odesílaná ani neodeslaná s dočasným id). */
-private val SendState?.isConfirmed: Boolean get() = this == null || this == SendState.Sent
