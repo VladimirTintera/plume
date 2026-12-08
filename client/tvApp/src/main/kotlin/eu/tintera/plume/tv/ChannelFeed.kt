@@ -3,6 +3,8 @@ package eu.tintera.plume.tv
 import eu.tintera.plume.ui.model.isSelfDestruct
 import eu.tintera.plume.ui.components.visibleIndices
 import android.view.KeyEvent as AndroidKeyEvent
+import eu.tintera.plume.ui.model.albumPrimary
+import eu.tintera.plume.ui.model.albumReactionMessage
 import eu.tintera.plume.ui.model.groupAlbums
 import eu.tintera.plume.ui.model.hasSpoiler
 import eu.tintera.plume.ui.model.maskSpoilers
@@ -117,17 +119,15 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
- * Příspěvek kanálu: jedna zpráva, nebo album (víc zpráv se stejným `mediaAlbumId`). Popisek
- * alba nese jen jedna z jeho zpráv, a počty (zhlédnutí, komentáře) jen ta, ke které server
- * diskusi přivázal — proto se hledají napříč albem.
+ * Příspěvek kanálu: jedna zpráva, nebo album (stejné `mediaAlbumId`). Popisek nese hlavní zpráva
+ * alba (`albumPrimary`), počty jen ta, ke které server přivázal diskusi — hledají se napříč albem.
  */
 class ChannelPost(val messages: List<ChatMessage>) {
     val id: Long get() = messages.first().id
     val timestamp: Int get() = messages.first().timestamp
-    val text: String get() = messages.firstOrNull { it.text.isNotBlank() }?.text.orEmpty()
-
-    /** Formátování [text] (entity té zprávy alba, která text nese). */
-    val entities get() = messages.firstOrNull { it.text.isNotBlank() }?.entities.orEmpty()
+    val text: String get() = albumPrimary(messages).text
+    /** Formátování [text] (entity hlavní zprávy alba, `albumPrimary`). */
+    val entities get() = albumPrimary(messages).entities
     val media: List<MessageMedia> get() = mediaMessages.mapNotNull { it.media }
 
     /** Zprávy příspěvku s fotkou nebo videem (k médiu je potřeba id kvůli odkrytí spoileru). */
@@ -484,7 +484,7 @@ private fun PostFooter(post: ChannelPost) {
             val text = compactCountText(count)
             FooterStat(Res.drawable.mode_comment_24dp, text, pluralStringResource(Res.plurals.post_comments_count, count, text), muted)
         }
-        post.messages.flatMap { it.reactions }
+        albumReactionMessage(post.messages).reactions
             .sortedByDescending { it.count }
             .take(MAX_REACTIONS)
             .forEach { reaction -> ReactionText(reaction.emoji, reaction.count, muted, style) }
@@ -722,9 +722,9 @@ private fun CommentListContent(
                         albumPick = pick,
                         transcript = interactions.transcripts.of(album.first()),
                         onOpen = mediaOpenAction(thread.chatId, album, comments, actions, pick = pick),
-                        onLongPress = { interactions.actionsFor = album.first() },
+                        onLongPress = { interactions.actionsFor = albumPrimary(album) },
                         // Odpověď kořeni (příspěvku) se necituje — komentáře mu odpovídají všechny.
-                        quote = album.first().replyToMessageId?.takeIf { it != thread.rootMessageId }?.let(state::quote),
+                        quote = albumPrimary(album).replyToMessageId?.takeIf { it != thread.rootMessageId }?.let(state::quote),
                         modifier = tall.item(album.first().id)
                             .then(if (album.first().id == newestFirst.first().first().id) Modifier.focusRequester(newest) else Modifier),
                     )

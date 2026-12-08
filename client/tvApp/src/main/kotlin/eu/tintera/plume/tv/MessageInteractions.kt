@@ -257,7 +257,7 @@ private fun MessageActionsDialog(
                 LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     shown.forEachIndexed { index, emoji ->
-                        val chosen = message.reactions.any { it.emoji == emoji && it.isChosen }
+                        val chosen = state.reactionMessage(message).reactions.any { it.emoji == emoji && it.isChosen }
                         Surface(
                             onClick = {
                                 scope.launch { state.toggleReaction(message, emoji) }
@@ -289,7 +289,7 @@ private fun MessageActionsDialog(
                 }
                 // Kdo reagoval: jen u zprávy s reakcemi. V kanálu to server neprozradí (dialog
                 // to pak řekne), ve skupině a v soukromém chatu ano.
-                if (message.reactions.isNotEmpty()) {
+                if (state.reactionMessage(message).reactions.isNotEmpty()) {
                     Button(onClick = onReactors) { Text(stringResource(Res.string.reactions_title)) }
                 }
                 if (transcript != null) {

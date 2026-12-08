@@ -1,6 +1,7 @@
 package eu.tintera.plume.tv
 
 import eu.tintera.plume.ui.model.conversationPlacements
+import eu.tintera.plume.ui.model.albumPrimary
 import eu.tintera.plume.ui.model.groupAlbums
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +37,10 @@ internal sealed interface Entry {
         /** Navazuje na starší / novější zprávu téhož bloku (`conversationPlacements`). */
         val joinsOlder: Boolean = false,
         val joinsNewer: Boolean = false,
-    ) : Entry
+    ) : Entry {
+        /** Popisek, reakce, odpověď a nabídka patří hlavní zprávě alba (`albumPrimary`, jako telefon). */
+        val primary: ChatMessage get() = albumPrimary(album)
+    }
 }
 
 /** Sousední zprávy téhož alba v jedné bublině (`groupAlbums` z :client:ui-model, jako telefon). */

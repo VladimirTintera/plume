@@ -251,6 +251,12 @@ Seřazeno podle toho, jak moc to bolí.
 **Chyby** — opraveno, poučení v `docs/poznatky/konverzace-pohyb.md` („Hlášení přečtení a indexy" a „Odesílání
 a scrollování" u duplicitního klíče po potvrzení odeslání).
 
+- **Prohlížeč médií ukazuje a posílá reakce po fotkách, i u alba** (`MediaViewerViewModel.toggleReaction`,
+  `ViewerItem.reactions`). Server reakci alba drží na nejstarší zprávě (`albumReactionMessage`,
+  „Reakce na album" v `docs/poznatky/emoji-samolepky-reakce.md`), takže reakce dané v prohlížeči
+  na druhou a další fotku po potvrzení serverem u té fotky zmizí a objeví se u první. `ViewerItem`
+  nenese `mediaAlbumId`; přidat ho a reagovat přes `reactionTargetId` jako konverzace.
+
 - ~~**Po přepnutí jazyka aplikace zůstanou servisní zprávy (a další „náš" text) ve starém
   jazyce.**~~ — opraveno: převedené zprávy nesou `UiText` a překládají se až v UI (`CLAUDE.md`,
   „Jazyky"); náhradní název souboru a štítky médií v článku jsou vědomá výjimka (tamtéž).

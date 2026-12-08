@@ -3,6 +3,7 @@ package eu.tintera.plume.wear
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.ui.model.conversationPlacements
+import eu.tintera.plume.ui.model.albumPrimary
 import eu.tintera.plume.ui.model.groupAlbums
 import java.time.Instant
 import java.time.ZoneId
@@ -77,7 +78,8 @@ fun conversationEntries(messages: List<ChatMessage>, zone: ZoneId = ZoneId.syste
             if (placement.startsTimeGap) add(ConversationEntry.Time(first.timestamp, first.id))
             add(
                 ConversationEntry.Message(
-                    message = group.firstOrNull { it.text.isNotBlank() } ?: first,
+                    // Hlavní zpráva alba (popisek, reakce, nabídka) — `albumPrimary`, jako telefon a TV.
+                    message = albumPrimary(group),
                     joinsPrevious = placement.joinsOlder,
                     joinsNext = placement.joinsNewer,
                     readBadge = placement.readBadge,

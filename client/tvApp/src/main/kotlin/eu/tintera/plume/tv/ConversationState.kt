@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.reactionTargetId
 import eu.tintera.plume.ui.model.albumMemberIds
 import eu.tintera.plume.ui.components.LoadNearEdges
 import androidx.compose.runtime.Composable
@@ -161,12 +162,23 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
      * u téhle zprávy: celý seznam z doby před reakcí by zahodil, co mezitím přišlo.
      */
     suspend fun toggleReaction(message: ChatMessage, emoji: String) {
-        val chosen = message.reactions.any { it.emoji == emoji && it.isChosen }
-        applyReaction(message.id, emoji, add = !chosen)
-        conversations.setReaction(chatId, message.id, emoji, add = !chosen).onFailure {
-            logger.w(it) { "Reakce na zprávu ${message.id} se z televize neposlala." }
-            applyReaction(message.id, emoji, add = chosen)
+        val target = reactionMessage(message)
+        val chosen = target.reactions.any { it.emoji == emoji && it.isChosen }
+        applyReaction(target.id, emoji, add = !chosen)
+        conversations.setReaction(chatId, target.id, emoji, add = !chosen).onFailure {
+            logger.w(it) { "Reakce na zprávu ${target.id} se z televize neposlala." }
+            applyReaction(target.id, emoji, add = chosen)
         }
+    }
+
+    /**
+     * Zpráva, která u [message] nese reakce: u alba jeho nejstarší (`reactionTargetId`
+     * z `ui-model`, tam je drží server), jinak ona sama — v aktuální podobě ze seznamu.
+     */
+    fun reactionMessage(message: ChatMessage): ChatMessage {
+        val all = live.messages.orEmpty()
+        val id = reactionTargetId(all, message.id)
+        return all.firstOrNull { it.id == id } ?: message
     }
 
     private fun applyReaction(messageId: Long, emoji: String, add: Boolean) {
@@ -235,7 +247,7 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
 
     /** Kdo na zprávu [messageId] reagoval a čím (jedna stránka od nejnovější reakce). */
     suspend fun reactionDetails(messageId: Long): Result<List<ReactionDetail>> =
-        conversations.reactionDetails(chatId, messageId)
+        conversations.reactionDetails(chatId, reactionTargetId(live.messages.orEmpty(), messageId))
             .onFailure { logger.w(it) { "Kdo reagoval na zprávu $messageId, se na televizi nenačetlo." } }
 
     /** Emoji, která jdou u zprávy [messageId] dát. */

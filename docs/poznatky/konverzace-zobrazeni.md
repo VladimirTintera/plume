@@ -541,9 +541,12 @@ s videi dohromady, dokumenty a audio jen se stejným typem). Konverzace je kresl
   alba tvoří jeden řádek. Na řádcích stojí sousedé (předěly dne, seskupení bublin, profilovky)
   i index v `LazyColumn` — skok na zprávu proto hledá řádek, který ji obsahuje.
 - **Klíč alba je klíč jeho NEJSTARŠÍ zprávy.** Novější fotky dorážejí za ní a klíč se nezmění.
-- **Popisek, reakce, odpověď a nabídka patří zprávě s popiskem** (`primary`), bez popisku
-  nejstarší. Čas bubliny je čas nejnovější fotky a stav doručení „nejhorší" z alba — album je
-  odeslané, až když jsou odeslané všechny jeho zprávy.
+- **Popisek, odpověď a nabídka patří zprávě s popiskem** (`albumPrimary` z `ui-model`, totéž
+  televize a hodinky), bez popisku nejstarší. **Reakce patří NEJSTARŠÍ zprávě**
+  (`albumReactionMessage`, `reactionTargetId`): server je tam přesune, ať se reaguje na
+  kteroukoli — viz „Reakce na album" v `emoji-samolepky-reakce.md`. Čas bubliny je čas
+  nejnovější fotky a stav doručení „nejhorší" z alba — album je odeslané, až když jsou odeslané
+  všechny jeho zprávy.
 - **Jen „Odpovědět" z nabídky míří na PODRŽENOU fotku** (`MessageMenu.pressedMessageId`,
   `replyTarget`, test `odpovedMiriNaPodrzenouFotkuAlba`). Nabídka se otevírá pro zprávu
   s popiskem, takže odpověď na třetí fotku citovala popisek alba. Dlaždice proto hlásí, na

@@ -3,6 +3,7 @@ package eu.tintera.plume.wear
 import eu.tintera.plume.core.telegram.HistoryPages
 import eu.tintera.plume.ui.model.ALBUM_MAX_SIZE
 import eu.tintera.plume.ui.model.albumMemberIds
+import eu.tintera.plume.ui.model.albumReactionMessage
 import androidx.compose.foundation.layout.Arrangement
 import eu.tintera.plume.ui.model.summaryText
 import androidx.compose.foundation.layout.BoxScope
@@ -116,7 +117,7 @@ fun MessageMenuScreen(chatId: Long, messageId: Long, onDone: () -> Unit) {
                 .filter { customEmojiIdOf(it) == null }
                 .take(MAX_REACTIONS)
         }
-        loaded = message.await().let { MenuData(it, actions.await(), reactions.await(), albumIdsOf(conversations, chatId, messageId, it)) }
+        loaded = message.await().let { MenuData(messageId, it, actions.await(), reactions.await(), albumOf(conversations, chatId, messageId, it)) }
     }
 
     val openReply = rememberReplyInput { text ->
@@ -137,7 +138,7 @@ fun MessageMenuScreen(chatId: Long, messageId: Long, onDone: () -> Unit) {
     }
     val message = data.message
     val preview = message?.summaryText()?.resolve().orEmpty()
-    val chosen = message?.reactions?.filter { it.isChosen }?.map { it.emoji }?.toSet().orEmpty()
+    val chosen = data.reactionTarget?.reactions?.filter { it.isChosen }?.map { it.emoji }?.toSet().orEmpty()
     val canDelete = message?.isOutgoing == true && (data.actions.canDeleteForAll || data.actions.canDeleteForSelf)
 
     val state = rememberTransformingLazyColumnState()
@@ -167,7 +168,7 @@ fun MessageMenuScreen(chatId: Long, messageId: Long, onDone: () -> Unit) {
             }
             val onReact: (String) -> Unit = { emoji ->
                 scope.launch {
-                    conversations.setReaction(chatId, messageId, emoji, add = emoji !in chosen)
+                    conversations.setReaction(chatId, data.reactionTarget?.id ?: messageId, emoji, add = emoji !in chosen)
                         .onFailure { logger.w(it) { "Reakce $emoji na zprávu $messageId neprošla." } }
                     onDone()
                 }
@@ -236,17 +237,32 @@ fun MessageMenuScreen(chatId: Long, messageId: Long, onDone: () -> Unit) {
 }
 
 /**
- * Zprávy, které se smažou se zprávou [messageId]: u alba celé album (`albumMemberIds`
- * z `ui-model`, jako telefon a televize — dřív hodinky mazaly jen jednu fotku). Nabídka seznam
+ * Album zprávy [messageId] (`albumMemberIds` z `ui-model`, jako telefon a televize): maže se
+ * celé (dřív hodinky mazaly jen jednu fotku) a reakce nese jeho nejstarší zpráva. Nabídka seznam
  * zpráv konverzace nemá, tak se dočte okolí zprávy; album má nejvýš [ALBUM_MAX_SIZE] zpráv.
  */
-private suspend fun albumIdsOf(conversations: ConversationRepository, chatId: Long, messageId: Long, message: ChatMessage?): List<Long> {
-    if (message == null || message.mediaAlbumId == 0L) return listOf(messageId)
-    val around = HistoryPages(chatId, conversations, pageSize = 2 * ALBUM_MAX_SIZE).around(messageId).getOrDefault(emptyList())
-    return albumMemberIds(around + message, messageId)
+private suspend fun albumOf(conversations: ConversationRepository, chatId: Long, messageId: Long, message: ChatMessage?): List<ChatMessage> {
+    if (message == null || message.mediaAlbumId == 0L) return listOfNotNull(message)
+    val around = (HistoryPages(chatId, conversations, pageSize = 2 * ALBUM_MAX_SIZE).around(messageId).getOrDefault(emptyList()) + message)
+        .distinctBy { it.id }
+    val ids = albumMemberIds(around, messageId).toSet()
+    return around.filter { it.id in ids }
 }
 
-private class MenuData(val message: ChatMessage?, val actions: MessageActions, val reactions: List<String>, val albumIds: List<Long>)
+/** [album]: zprávy alba (u samostatné zprávy ona sama, bez načtené zprávy prázdné). */
+private class MenuData(
+    val messageId: Long,
+    val message: ChatMessage?,
+    val actions: MessageActions,
+    val reactions: List<String>,
+    val album: List<ChatMessage>,
+) {
+    /** Smaže se celé album (`albumMemberIds`), bez načtené zprávy aspoň ona. */
+    val albumIds: List<Long> get() = album.map { it.id }.ifEmpty { listOf(messageId) }
+
+    /** Kam jde reakce: u alba jeho nejstarší zpráva (`albumReactionMessage`, tam je drží server). */
+    val reactionTarget: ChatMessage? get() = album.takeIf { it.isNotEmpty() }?.let(::albumReactionMessage) ?: message
+}
 
 /**
  * Řádek mřížky reakcí: kulatá tlačítka, daná plná. Dřív byla každá reakce celým řádkem přes
