@@ -30,6 +30,9 @@ import kotlin.math.sqrt
  *   výstupu je při rychlosti 1,5 o půl vzorku delší kus nahrávky.
  * - **Do linky se píše jen tolik, kolik se vejde** (`available()`): zastavená linka by jinak
  *   zápis zablokovala a vlákno by nevzalo další povel (posun, uvolnění).
+ * - **Přeskakování ticha** ([SilenceSkipper]) zkracuje pauzy v PCM, které jde do linky. Kolik
+ *   vzorků kde vypadlo, si přehrávač pamatuje ([skips]) a pozici o ně posune, až přehrávání
+ *   dojde na místo střihu — jinak by posuvník zaostával za nahrávkou.
  * - **Sluchátko u ucha a přerušení jiným zvukem** desktop nezná; `onInterrupted` se nevolá.
  */
 actual class AudioEngine {
@@ -56,6 +59,18 @@ actual class AudioEngine {
     @Volatile private var anchorMs = 0L
     @Volatile private var anchorFrame = 0L
     @Volatile private var speed = 1f
+
+    @Volatile private var skipSilence = false
+    private val skipper = SilenceSkipper()
+
+    /** Vzorků zapsaných do linky; v čase linky (`longFramePosition`) — po vyprázdnění se srovná. */
+    private var writtenFrames = 0L
+
+    /** Kde v čase linky se vyhodilo ticho a kolik ms nahrávky; čte hlavní vlákno ([positionMs]). */
+    private val skips = mutableListOf<SkippedSilence>()
+
+    /** Dekodér skončil a [SilenceSkipper.finish] už vydal, co držel. */
+    private var drained = false
 
     actual suspend fun load(path: String, music: Boolean): Long = load(FfmpegInput.File(path))
 
@@ -107,7 +122,10 @@ actual class AudioEngine {
         }
     }
 
-    actual fun setSkipSilence(enabled: Boolean) = Unit
+    /** Platí od dalšího kousku zvuku; co přehrávač zrovna drží, dohraje beze změny. */
+    actual fun setSkipSilence(enabled: Boolean) {
+        skipSilence = enabled
+    }
 
     actual suspend fun setEarpiece(enabled: Boolean) = Unit
 
@@ -116,8 +134,10 @@ actual class AudioEngine {
     actual val positionMs: Long
         get() {
             val output = line ?: return 0
-            val played = output.longFramePosition - anchorFrame
-            val position = anchorMs + (played * speed * 1000 / FfmpegAudioDecoder.OUTPUT_RATE).toLong()
+            val now = output.longFramePosition
+            val played = now - anchorFrame
+            val skipped = synchronized(skips) { skips.filter { it.frame in anchorFrame..now }.sumOf { it.ms } }
+            val position = anchorMs + (played * speed * 1000 / FfmpegAudioDecoder.OUTPUT_RATE).toLong() + skipped
             return if (durationMs > 0) position.coerceIn(0, durationMs) else position.coerceAtLeast(0)
         }
 
@@ -141,6 +161,35 @@ actual class AudioEngine {
     private fun anchor(positionMs: Long) {
         anchorFrame = line?.longFramePosition ?: 0
         anchorMs = positionMs
+        // Vynechané ticho před kotvou už je v [anchorMs].
+        synchronized(skips) { skips.removeAll { it.frame < anchorFrame } }
+    }
+
+    /**
+     * Další kousek pro linku: z dekodéru, s přeskakováním ticha zkrácený. Prázdný = ticho se
+     * zatím drží, `null` = konec nahrávky.
+     */
+    private fun nextChunk(decoder: FfmpegAudioDecoder): ByteArray? {
+        if (drained) return null
+        val raw = decoder.read()
+        if (!skipSilence) {
+            // Vypnuto uprostřed pauzy: držené ticho se zahodí, příště se začíná načisto.
+            skipper.reset()
+            if (raw == null) drained = true
+            return raw
+        }
+        val processed = if (raw != null) skipper.process(raw) else skipper.finish().also { drained = true }
+        if (processed.skips.isNotEmpty()) {
+            synchronized(skips) {
+                processed.skips.forEach { skip ->
+                    skips += SkippedSilence(
+                        frame = writtenFrames + skip.atFrame,
+                        ms = (skip.droppedFrames * speed * 1000 / FfmpegAudioDecoder.OUTPUT_RATE).toLong(),
+                    )
+                }
+            }
+        }
+        return if (raw == null && processed.bytes.isEmpty()) null else processed.bytes
     }
 
     private fun run() {
@@ -162,6 +211,11 @@ actual class AudioEngine {
                     output.flush()
                     pending = null
                     finished = false
+                    drained = false
+                    // Co bylo v lince, se zahodilo: další zapsaný vzorek zazní hned.
+                    writtenFrames = output.longFramePosition
+                    skipper.reset()
+                    synchronized(skips) { skips.clear() }
                     anchor(seek)
                 }
                 if (newSpeed != null && newSpeed != speed) {
@@ -174,7 +228,8 @@ actual class AudioEngine {
                     synchronized(lock) { lock.wait(IDLE_WAIT_MS) }
                     continue
                 }
-                val chunk = pending ?: decoder.read()
+                val chunk = pending ?: nextChunk(decoder)
+                if (chunk != null && chunk.isEmpty()) continue
                 if (chunk == null) {
                     // Konec souboru: dohrát, co je v lince, a teprve pak ohlásit konec.
                     if (output.available() < output.bufferSize) {
@@ -198,6 +253,7 @@ actual class AudioEngine {
                 val count = minOf(free, chunk.size - offset)
                 if (muted) chunk.fill(0, offset, offset + count)
                 output.write(chunk, offset, count)
+                writtenFrames += count / FfmpegAudioDecoder.OUTPUT_FRAME_BYTES
                 offset += count
                 if (offset >= chunk.size) pending = null
             }
@@ -230,8 +286,11 @@ actual class AudioEngine {
     }
 }
 
-/** Přeskakování ticha desktop neumí (Android ho má z Media3). */
-actual val skipSilenceSupported: Boolean = false
+/** Ticho přeskakuje [SilenceSkipper] nad PCM přehrávače (Android to má z Media3). */
+actual val skipSilenceSupported: Boolean = true
+
+/** Vynechané ticho: [ms] nahrávky, které chybí od vzorku [frame] linky dál. */
+private class SkippedSilence(val frame: Long, val ms: Long)
 
 /**
  * Nahrávání hlasovky na desktopu: PCM z mikrofonu (`TargetDataLine`, 48 kHz mono 16 bitů) do

@@ -229,7 +229,8 @@ Co chybí, zhruba podle důležitosti:
   v přihlášené aplikaci). Zbývá Linux; GPU na Windows s Intel UHD nejde, jede procesor.
 - **Zvuk**: ~~přehrávání hlasovek (Opus) a hudby~~ — hotovo přes FFmpeg a `javax.sound`
   (`docs/poznatky/desktop.md`, „Zvuk"), ~~nahrávání hlasovek~~ — hotovo (`javax.sound`
-  a `libopus` z FFmpegu). Zbývá přeskakování ticha, ovládání hudby ze systému (Now Playing na
+  a `libopus` z FFmpegu), ~~přeskakování ticha~~ (`docs/poznatky/zvuk.md`, „Přeskakování ticha").
+  Zbývá ovládání hudby ze systému (Now Playing na
   macOS, MPRIS na Linuxu) a nahrávání do Telegramu už během nahrávání (kóduje se až na konci).
 - **Video**: ~~ztlumené (GIFy, tichá smyčka kolečka)~~, ~~se zvukem (prohlížeč, kolečko,
   příběhy)~~, ~~streamování rozestavěného souboru~~, ~~celá obrazovka a klávesy~~ a ~~obraz

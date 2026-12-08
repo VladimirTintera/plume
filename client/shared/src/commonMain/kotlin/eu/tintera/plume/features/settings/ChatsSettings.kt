@@ -277,7 +277,7 @@ private fun MessageContextRow() {
  * Přeskakování ticha v hlasovkách a audiu (`AppSettings.skipSilence`). V Nastavení, ne u čipu
  * rychlosti v bublině: volí se jednou a platí pro všechno, jako rychlost — a čip je jen u hrající
  * hlasovky, takže druhý prvek vedle něj by v bublině jen překážel. Jen kde to platforma umí
- * ([skipSilenceSupported]); na iOS a desktopu řádek chybí.
+ * ([skipSilenceSupported]); na iOS řádek chybí.
  */
 @Composable
 private fun SkipSilenceRow() {
