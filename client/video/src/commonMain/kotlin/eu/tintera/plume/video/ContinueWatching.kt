@@ -1,0 +1,147 @@
+package eu.tintera.plume.video
+
+import androidx.compose.runtime.Immutable
+import eu.tintera.plume.core.telegram.ChatRepository
+import eu.tintera.plume.core.telegram.ConversationRepository
+import eu.tintera.plume.core.telegram.MessageMedia
+import eu.tintera.plume.core.video.RemovedPosition
+import eu.tintera.plume.core.video.VideoPosition
+import eu.tintera.plume.core.video.VideoSource
+import eu.tintera.plume.core.video.withRestored
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.mapLatest
+
+/**
+ * Seznam pamatovaných pozic, nad kterým stojí [ContinueWatching]: telefon je drží v nastavení,
+ * televize v `SharedPreferences`. Platforma dodá jen čtení a zápis celého seznamu; co se do něj
+ * zapíše, rozhodují společná pravidla (`withPosition`, [ContinueWatching.remove]).
+ */
+interface VideoPositionList : VideoPositionStore {
+    val all: StateFlow<List<VideoPosition>>
+
+    /** Atomická změna celého seznamu (přehrávač, synchronizace a odebrání se nesmí přepsat). */
+    fun update(transform: (List<VideoPosition>) -> List<VideoPosition>)
+}
+
+/** Rozkoukané video, jak ho ukáže seznam: pozice, zpráva s videem a chat. */
+@Immutable
+data class WatchingItem(
+    val position: VideoPosition,
+    val source: VideoSource,
+    val chatTitle: String,
+    val isOutgoing: Boolean,
+    val senderName: String?,
+    val video: MessageMedia.Video,
+    /** Text zprávy (popisek videa) — televize ho předá přehrávači. */
+    val caption: String,
+) {
+    val chatId: Long get() = source.chatId
+    val messageId: Long get() = source.messageId
+
+    /** Uložené zprávy: název chatu je jméno účtu, řádek ukáže „Uložené zprávy" jako jinde. */
+    val isSavedMessages: Boolean get() = source.chatId == source.accountId
+
+    /** Klíč seznamu: soubor je v seznamu nejvýš jednou. */
+    val key: String get() = position.key
+}
+
+/**
+ * Rozkoukaná videa přihlášeného účtu — jedno pravidlo pro telefon (menu účtu → Rozkoukaná videa)
+ * i televizi (záložka Rozkoukaná videa): pamatované pozice ([VideoPositionList]), které vědí, ze
+ * které zprávy video hrálo ([VideoSource]).
+ *
+ * - **Jen videa tohoto účtu a bez zamčených chatů** ([positions]). Pozice jsou společné pro celou
+ *   aplikaci (klíč je soubor), seznam ale patří účtu: zpráva se otevírá v jeho chatu. Účet je id
+ *   Uložených zpráv, jako u záložek. Dokud účet nebo sada zamčených chatů není známá, je seznam
+ *   prázdný — zamčený chat nesmí ani probliknout.
+ * - **Zpráva se načte jednou a pamatuje se** ([items]): pozice se za přehrávání zapisuje každých
+ *   pár vteřin a seznam by jinak pokaždé znovu četl všechny zprávy. Napřed se načtou chaty —
+ *   video rozkoukané na druhém zařízení může být z chatu, který tohle ještě nenačetlo, a
+ *   `getMessage` by bez něj selhal.
+ * - **Zpráva, která už není** (smazaná, chat opuštěný) **nebo v ní není video, se tiše
+ *   nevykreslí**; pozice zůstává, dokud ji nevytlačí novější (jako proužek v bublině).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ContinueWatching(
+    private val store: VideoPositionList,
+    private val chats: ChatRepository,
+    private val conversations: ConversationRepository,
+    /** Zamčené chaty: jejich videa seznam neukáže. `null` = sada se ještě čte. */
+    locked: Flow<Set<Long>?> = flowOf(emptySet()),
+) {
+
+    /** Nejnověji sledované první; jen videa ze zpráv tohoto účtu, bez zamčených chatů. */
+    val positions: Flow<List<VideoPosition>> = combine(store.all, chats.savedMessagesChatId, locked) { list, account, hidden ->
+        if (account == null || hidden == null) {
+            emptyList()
+        } else {
+            list.filter { position ->
+                val source = position.source
+                source != null && source.accountId == account && source.chatId !in hidden
+            }
+        }
+    }
+
+    /**
+     * Rozkoukaná videa i se zprávami, nejnověji sledovaná první. Načtené zprávy si pamatuje každý
+     * odběr zvlášť (obrazovka, ViewModel), ne třída: ta žije s účtem a zprávy by v ní zastaraly.
+     */
+    fun items(): Flow<List<WatchingItem>> = flow {
+        // Načtené zprávy; `null` = zpráva není nebo v ní video není.
+        val loaded = mutableMapOf<VideoSource, WatchingItem?>()
+        emitAll(positions.mapLatest { list -> resolve(list, loaded) })
+    }
+
+    /** Zdroj pro zápis pozice; `null`, dokud účet není znám (pozice se zapíše i tak, jen bez něj). */
+    fun sourceFor(chatId: Long, messageId: Long): VideoSource? =
+        chats.savedMessagesChatId.value?.let { account -> VideoSource(account, chatId, messageId) }
+
+    /** Zapomene pozici (Odebrat); vrací ji i s pořadím kvůli „Vrátit". */
+    fun remove(key: String): RemovedPosition? {
+        var removed: RemovedPosition? = null
+        store.update { list ->
+            val index = list.indexOfFirst { it.key == key }
+            if (index < 0) {
+                list
+            } else {
+                removed = RemovedPosition(list[index], index)
+                list.filterNot { it.key == key }
+            }
+        }
+        return removed
+    }
+
+    /** Vrátí odebranou pozici na její místo — jen když se mezitím nezapsala nová. */
+    fun restore(removed: RemovedPosition) = store.update { it.withRestored(removed) }
+
+    private suspend fun resolve(positions: List<VideoPosition>, loaded: MutableMap<VideoSource, WatchingItem?>): List<WatchingItem> {
+        val missing = positions.mapNotNull { it.source }.filterNot { it in loaded }
+        if (missing.isNotEmpty()) {
+            val titles = chats.summaries(missing.map { it.chatId }.distinct()).associate { it.id to it.title }
+            missing.forEach { source ->
+                val message = conversations.message(source.chatId, source.messageId).getOrNull()
+                val video = message?.media as? MessageMedia.Video
+                loaded[source] = if (message != null && video != null) {
+                    WatchingItem(
+                        position = VideoPosition("", 0, 0),
+                        source = source,
+                        chatTitle = titles[source.chatId].orEmpty(),
+                        isOutgoing = message.isOutgoing,
+                        senderName = message.senderName,
+                        video = video,
+                        caption = message.text,
+                    )
+                } else {
+                    null
+                }
+            }
+        }
+        return positions.mapNotNull { position -> position.source?.let(loaded::get)?.copy(position = position) }
+    }
+}

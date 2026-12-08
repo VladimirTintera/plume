@@ -2,6 +2,7 @@ package eu.tintera.plume.tv
 
 import android.app.Application
 import android.content.Context
+import eu.tintera.plume.core.accounts.LockedChats
 import eu.tintera.plume.core.accounts.defaultAccount
 import eu.tintera.plume.core.connectivity.AppForeground
 import eu.tintera.plume.core.di.APP_SCOPE
@@ -16,7 +17,9 @@ import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ConnectionController
 import eu.tintera.plume.core.telegram.StorageRepository
 import eu.tintera.plume.core.telegram.TelegramSession
+import eu.tintera.plume.video.ContinueWatching
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
@@ -46,6 +49,16 @@ class TvApplication : Application() {
                                 single { storageCleaner(androidContext(), get(), get(named(APP_SCOPE))) }
                                 // Stahování se zastaví dřív, než dojde místo (TDLib by na plném disku spadl).
                                 single<DownloadSpace> { AndroidDownloadSpace(androidContext(), get(), reserveBytes = DOWNLOAD_RESERVE_BYTES) }
+                                // Rozkoukaná videa: společná pravidla s telefonem (`:client:video`). Zamčené
+                                // chaty televize nemá (zamyká se v zařízení), `LockedChats` by je dodal.
+                                single {
+                                    ContinueWatching(
+                                        store = get<TvVideoPositions>(),
+                                        chats = get(),
+                                        conversations = get(),
+                                        locked = getOrNull<LockedChats>()?.locked(get()) ?: flowOf(emptySet()),
+                                    )
+                                }
                             },
                         )
                     },

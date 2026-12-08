@@ -1,6 +1,6 @@
 package eu.tintera.plume.core.video
 
-import eu.tintera.plume.video.VideoPositionStore
+import eu.tintera.plume.video.VideoPositionList
 import eu.tintera.plume.core.settings.AppSettings
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.StateFlow
@@ -10,9 +10,11 @@ import kotlinx.coroutines.flow.StateFlow
  * je soubor. Zvuk a video sdílí jeden seznam: klíč je soubor, takže se nepotkají, a druhý seznam
  * by byl táž věc podruhé.
  */
-class VideoPositions(private val settings: AppSettings) : VideoPositionStore {
+class VideoPositions(private val settings: AppSettings) : VideoPositionList {
 
-    val all: StateFlow<List<VideoPosition>> get() = settings.videoPositions
+    override val all: StateFlow<List<VideoPosition>> get() = settings.videoPositions
+
+    override fun update(transform: (List<VideoPosition>) -> List<VideoPosition>) = settings.updateVideoPositions(transform)
 
     override fun of(key: String): VideoPosition? = settings.videoPositions.value.firstOrNull { it.key == key }
 
@@ -30,19 +32,5 @@ class VideoPositions(private val settings: AppSettings) : VideoPositionStore {
     ) {
         val now = Clock.System.now().toEpochMilliseconds()
         settings.updateVideoPositions { it.withPosition(key, positionMs, durationMs, minDurationMs, source, now) }
-    }
-
-    /** Zapomene pozici (Rozkoukaná videa → Odebrat); vrací ji i s pořadím kvůli „Vrátit". */
-    fun remove(key: String): RemovedPosition? {
-        val list = settings.videoPositions.value
-        val index = list.indexOfFirst { it.key == key }
-        if (index < 0) return null
-        settings.updateVideoPositions { current -> current.filterNot { it.key == key } }
-        return RemovedPosition(list[index], index)
-    }
-
-    /** Vrátí odebranou pozici na její místo — jen když se mezitím nezapsala nová. */
-    fun restore(removed: RemovedPosition) {
-        settings.updateVideoPositions { it.withRestored(removed) }
     }
 }

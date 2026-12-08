@@ -1602,9 +1602,6 @@ kandidáti: hovory, AI v zařízení, přehrávání médií, sdílení do aplik
 spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 
 **Kopie se rozešly (uživatel to pozná):**
-- **Rozkoukaná videa** na TV (`tvApp/ContinueWatching.kt`) nevyřazují zamčené chaty jako telefon
-  (`ContinueWatchingViewModel.kt`); dohledání zpráv je doslovná kopie. Zamčené chaty jsou
-  v `AccountSettings` ve `shared` — musí se dostat do `core`.
 - **Hlavní zpráva alba** (reakce, odpověď, nabídka, doručení): telefon `MessageRows.kt:41`
   (s popiskem), TV `album.first()` (`tv/ConversationScreen.kt:245`); reakce alba v `messageMeta`
   z první zprávy s reakcemi.

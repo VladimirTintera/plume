@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.watching
 
 import eu.tintera.plume.core.ui.ReadingListBody
+import eu.tintera.plume.video.WatchingItem
 import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

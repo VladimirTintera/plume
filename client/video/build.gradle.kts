@@ -52,6 +52,7 @@ kotlin {
             implementation(libs.media3.exoplayer)
         }
         commonTest.dependencies {
+            implementation(projects.client.coreTesting)
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
         }

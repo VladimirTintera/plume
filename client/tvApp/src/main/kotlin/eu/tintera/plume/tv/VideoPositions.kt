@@ -1,6 +1,6 @@
 package eu.tintera.plume.tv
 
-import eu.tintera.plume.video.VideoPositionStore
+import eu.tintera.plume.video.VideoPositionList
 import android.content.Context
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.settings.sync.CloudRemoteGroup
@@ -52,11 +52,11 @@ import kotlinx.serialization.json.Json
  * do sto kB DataStore nepotřebuje. Zápis jde přes [update], ať se dva zápisy (přehrávač
  * a synchronizace) nepřepíšou.
  */
-class TvVideoPositions(context: Context) : VideoPositionStore {
+class TvVideoPositions(context: Context) : VideoPositionList {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val state = MutableStateFlow(read())
 
-    val all: StateFlow<List<VideoPosition>> = state.asStateFlow()
+    override val all: StateFlow<List<VideoPosition>> = state.asStateFlow()
 
     override fun of(key: String): VideoPosition? = state.value.firstOrNull { it.key == key }
 
@@ -66,10 +66,8 @@ class TvVideoPositions(context: Context) : VideoPositionStore {
         update { it.withPosition(key, positionMs, durationMs, source = source, at = now) }
     }
 
-    fun remove(key: String) = update { list -> list.filterNot { it.key == key } }
-
     @Synchronized
-    fun update(transform: (List<VideoPosition>) -> List<VideoPosition>) {
+    override fun update(transform: (List<VideoPosition>) -> List<VideoPosition>) {
         val updated = transform(state.value)
         if (updated == state.value) return
         state.value = updated
