@@ -16,8 +16,7 @@ class ViewerKeyTest {
         meta: Boolean = false,
         rtl: Boolean = false,
         video: Boolean = false,
-        seek: Boolean = false,
-    ) = viewerKey(key, char, ctrl, alt, shift, meta, rtl, video, seek)
+    ) = viewerKey(key, char, ctrl, alt, shift, meta, rtl, video)
 
     @Test
     fun sipkyListuji() {
@@ -127,14 +126,10 @@ class ViewerKeyTest {
         assertNull(key(Key.Delete, shift = true))
     }
 
-    /** Hrající video na celé obrazovce: šipky posouvají, doleva zpět i v RTL. */
+    /** U videa šipky listují, posun dělá [videoKey] (`VideoKeyTest`), který se ptá napřed. */
     @Test
-    fun sipkyPosouvajiVideo() {
-        assertEquals(ViewerKey.SeekBack, key(Key.DirectionLeft, video = true, seek = true))
-        assertEquals(ViewerKey.SeekForward, key(Key.DirectionRight, video = true, seek = true))
-        assertEquals(ViewerKey.SeekBack, key(Key.DirectionLeft, rtl = true, video = true, seek = true))
+    fun sipkyUVideaListuji() {
         assertEquals(ViewerKey.Previous, key(Key.DirectionLeft, video = true))
-        assertNull(key(Key.DirectionLeft, alt = true, video = true, seek = true))
     }
 
     /** Ctrl+C i ⌘C kopírují, podle klávesy; s Alt, Shift nebo oběma modifikátory nic. */

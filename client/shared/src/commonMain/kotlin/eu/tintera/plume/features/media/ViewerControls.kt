@@ -56,7 +56,7 @@ internal enum class ViewerKey {
     /** F: celá obrazovka okna (desktop), jinde celá obrazovka prohlížeče. */
     ToggleFullscreen,
     // Jen u videa:
-    PlayPause, SeekBack, SeekForward, ToggleMute,
+    PlayPause, ToggleMute,
     /** Ctrl+C (⌘C): médium do schránky. */
     Copy,
     /** Ctrl+S (⌘S): uložit do galerie (na desktopu do Stažených). */
@@ -77,9 +77,9 @@ internal enum class ViewerKey {
  *   (dřívější/pozdější), v RTL se neobrací — na rozdíl od šipek to nejsou směry na obrazovce.
  * - **F přepne celou obrazovku** u fotky i videa. Písmena podle klávesy, ne znaku — na každém
  *   rozložení jsou tam, kde je uživatel čeká.
- * - **U videa ([video]) jako na YouTube**: mezerník pauza a přehrávání, M ztlumení. Šipky
- *   posouvají ([seekWithArrows]), kde by tah nelistoval — hrající video na celé obrazovce;
- *   doleva je zpět i v RTL, jako na časové ose přehrávače.
+ * - **U videa ([video]) jako na YouTube**: mezerník pauza a přehrávání, M ztlumení. Posun
+ *   (šipky tam, kde tah nelistuje, J/L, číslice) a rychlost obsluhuje [videoKey] dřív než tahle
+ *   funkce.
  * - **Ctrl+C / Ctrl+S kopírují a ukládají**, i s ⌘ — podle klávesy, ne znaku (na azbuce je
  *   tam „с"). Jsou to jediné zkratky tady, které macOS bere přes ⌘.
  * - **Delete smaže**, na macOS i ⌘⌫ (tamní klávesa „delete" je Backspace a Finder maže takhle).
@@ -94,7 +94,6 @@ internal fun viewerKey(
     meta: Boolean,
     rtl: Boolean,
     video: Boolean = false,
-    seekWithArrows: Boolean = false,
 ): ViewerKey? {
     val command = (ctrl != meta) && !alt && !shift
     if (command && key == Key.C) return ViewerKey.Copy
@@ -103,8 +102,6 @@ internal fun viewerKey(
     if (alt || meta) return null
     val plain = !ctrl && !shift
     return when {
-        plain && seekWithArrows && key == Key.DirectionLeft -> ViewerKey.SeekBack
-        plain && seekWithArrows && key == Key.DirectionRight -> ViewerKey.SeekForward
         plain && key == Key.DirectionLeft -> if (rtl) ViewerKey.Next else ViewerKey.Previous
         plain && key == Key.DirectionRight -> if (rtl) ViewerKey.Previous else ViewerKey.Next
         plain && key == Key.PageUp -> ViewerKey.Previous

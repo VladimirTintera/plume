@@ -447,6 +447,18 @@ dva prsty, takže myš měla jen dvojklik na 2,5×. Teď:
   (hrající video na celé obrazovce, zamčené, okno přes celou obrazovku), doleva zpět i v RTL;
   jinak listují. Povely jdou stránce jako `Flow<VideoCommand>` a bere si je jen vybraná stránka
   na celé obrazovce, stejně jako kroky přiblížení.
+- **J/L o 10 s, číslice 0–9 na desetiny délky, `<` / `>` rychlost** (`videoKey` a
+  `rememberVideoKeys` ve `VideoKeys.kt`, testy `VideoKeyTest`). Ptá se napřed, před `viewerKey`,
+  a s ním i posun šipkami. Číslice podle ZNAKU, když nějaký je: česká klávesnice má nad písmeny
+  „+ěščřžýáíé" a číslice až se Shiftem, takže podle klávesy by „+" (klávesa 1) skočilo na 10 %
+  místo přiblížení; podle klávesy jen bez znaku (numerická klávesnice). `<` a `>` jen podle znaku.
+  Ctrl+0 dál vrací přiblížení. Skok na desetinu je `VideoCommand.Seek` s `toFraction` — posun se
+  dopočítá na stránce, kde je délka i pozice. Rychlost jde rovnou do nastavení (`setVideoSpeed`),
+  stránka ho sleduje jako po čipu; na krajích (1×, 2×) se netočí dokola.
+  Krok po snímku (`,` / `.`) a hlasitost (↑/↓) chtějí nové schopnosti přehrávače na všech
+  platformách a zatím nejsou. **Ověřeno na emulátoru** (klávesy přes `adb`, minutové video
+  `testsrc` s počítadlem vteřin v obraze): 5 → 0:30, L +10 s, 2× J −20 s, 0 na začátek, 7 → 0:42,
+  `>` 1,5× a 2× a dál nic, `<` zpět na 1×. Na desktopu neověřené (tentýž společný kód).
 - **Celá obrazovka okna (desktop)**: tlačítko vlevo od zámku v pravém horním rohu videa, F a dvojklik
   (myší se dvojklikem neposouvá, skok o 10 s zůstává prstu na telefonu). Patří prohlížeči
   (`windowFullscreenOn`), platí i pro další video. **Esc ji ukončí dřív, než zavře prohlížeč**

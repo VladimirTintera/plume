@@ -237,8 +237,8 @@ Co chybí, zhruba podle důležitosti:
   v obraze~~ (okénko navrchu, změna velikosti, návrat do prohlížeče) — hotovo přes FFmpeg
   z JavaCPP a `javax.sound` (`docs/poznatky/desktop.md`, „Video (FFmpeg)"). Zbývá:
   - **Hlasitost**: posuvník v liště a šipky ↑/↓ (jako YouTube). Dnes je jen ztlumení.
-  - **Další klávesy**: J/L ±10 s, `,`/`.` po snímku u pozastaveného videa, 0–9 skok na
-    procenta, `<`/`>` rychlost.
+  - **Další klávesy**: ~~J/L ±10 s, 0–9 skok na procenta, `<`/`>` rychlost~~ — hotovo
+    (`docs/poznatky/prohlizec-medii.md`). Zbývá `,`/`.` po snímku u pozastaveného videa.
   - **Klávesy médií** (přehrát / pozastavit na klávesnici) pro video i hudbu — spolu
     s ovládáním hudby ze systému (Now Playing, MPRIS) výš u Zvuku.
   - **Pozice z okénka obrazu v obraze se neukládá**: pamatuje se místo, kde se odešlo

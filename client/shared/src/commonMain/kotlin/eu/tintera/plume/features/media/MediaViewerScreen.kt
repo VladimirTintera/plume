@@ -627,6 +627,7 @@ private fun ViewerContent(
     val zoomSteps = remember { MutableSharedFlow<ZoomStep>(extraBufferCapacity = 4) }
     // Klávesy pro vybrané video (mezerník, šipky); vyřizuje je stránka, která má přehrávač.
     val videoCommands = remember { MutableSharedFlow<VideoCommand>(extraBufferCapacity = 4) }
+    val videoKeys = rememberVideoKeys(videoCommands)
     val currentIsVideo = current?.media is MessageMedia.Video
     val mouse = remember { MouseActivity() }
     val keyFocus = remember { FocusRequester() }
@@ -655,6 +656,8 @@ private fun ViewerContent(
             .fillMaxSize()
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                // Šipky posouvají tam, kde by se ani tahem nelistovalo.
+                if (currentIsVideo && videoKeys(event, windowFullscreenOn || !pagerScroll)) return@onPreviewKeyEvent true
                 val action = viewerKey(
                     key = event.key,
                     char = event.utf16CodePoint.takeIf { it > 0 }?.toChar(),
@@ -664,8 +667,6 @@ private fun ViewerContent(
                     meta = event.isMetaPressed,
                     rtl = rtl,
                     video = currentIsVideo,
-                    // Šipky posouvají tam, kde by se ani tahem nelistovalo.
-                    seekWithArrows = currentIsVideo && (windowFullscreenOn || !pagerScroll),
                 ) ?: return@onPreviewKeyEvent false
                 when (action) {
                     ViewerKey.Previous -> goToPage(pagerState.currentPage - 1)
@@ -678,8 +679,6 @@ private fun ViewerContent(
                     ViewerKey.ZoomReset -> zoomSteps.tryEmit(ZoomStep.Reset)
                     // V galerii video nehraje; mezerník ho pustí jako ťuknutí (na celou obrazovku).
                     ViewerKey.PlayPause -> if (immersive) videoCommands.tryEmit(VideoCommand.PlayPause) else enterImmersive()
-                    ViewerKey.SeekBack -> videoCommands.tryEmit(VideoCommand.Seek(-KEY_SEEK_STEP_MS))
-                    ViewerKey.SeekForward -> videoCommands.tryEmit(VideoCommand.Seek(KEY_SEEK_STEP_MS))
                     ViewerKey.ToggleMute -> videoMuted = !videoMuted
                     // Kde okno přes celou obrazovku nejde (telefon), fotka aspoň přepne režim prohlížeče.
                     ViewerKey.ToggleFullscreen -> {
@@ -1085,8 +1084,6 @@ internal const val DISMISS_THRESHOLD = 0.18f
 /** Jak rychle při zavíracím tahu prosvítá obsah pod prohlížečem. */
 internal const val DISMISS_FADE = 2.5f
 
-/** Posun videa šipkou; jako YouTube (dvojí ťuknutí skáče o 10 s, šipka jemněji). */
-private const val KEY_SEEK_STEP_MS = 5_000L
 
 internal val TOP_BAR_HEIGHT = 64.dp
 internal val BOTTOM_BAR_HEIGHT: Dp = 72.dp

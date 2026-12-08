@@ -775,7 +775,7 @@ internal fun VideoPage(
                     // Pozastavené ukáže ovládání, ať je vidět, kde video stojí.
                     if (!playing) controlsVisible = true
                 }
-                is VideoCommand.Seek -> if (!failed) seekBy(command.deltaMs)
+                is VideoCommand.Seek -> if (!failed) seekBy(command.deltaFrom(player.positionMs, durationMs))
             }
         }
     }
@@ -1473,13 +1473,6 @@ internal data class VideoQualitySelection(
     val choice: VideoQualityChoice,
     val onChoose: (VideoQualityChoice) -> Unit,
 )
-
-/** Povel z klávesnice pro vybrané video; prohlížeč ho posílá stránce, která má přehrávač. */
-internal sealed interface VideoCommand {
-    data object PlayPause : VideoCommand
-
-    data class Seek(val deltaMs: Long) : VideoCommand
-}
 
 /**
  * Horní lišta videa na celé obrazovce: vlevo šipka zpět a titulek, vpravo akce (otočení, celá
