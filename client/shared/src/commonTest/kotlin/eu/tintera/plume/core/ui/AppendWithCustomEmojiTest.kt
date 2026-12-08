@@ -34,12 +34,25 @@ class AppendWithCustomEmojiTest {
     }
 
     @Test
-    fun emojiVeSpoileruZustaneZnakem() {
+    fun spoilerSeVNahleduNedaPrecist() {
+        val message = "Vrah je zahradník"
+        val spoiler = MessageEntity(8, 9, MessageEntityType.Spoiler)
+        val built = buildAnnotatedString {
+            append("Jana: ")
+            appendWithCustomEmoji(message, listOf(spoiler))
+        }
+
+        assertEquals("Jana: Vrah je ▒▒▒▒▒▒▒▒▒", built.text)
+    }
+
+    @Test
+    fun emojiVeSpoileruZustaneZakryte() {
         val spoiler = MessageEntity(0, text.length, MessageEntityType.Spoiler)
         var ids = emptySet<Long>()
         val built = buildAnnotatedString { ids = appendWithCustomEmoji(text, listOf(spoiler, emoji)) }
 
         assertEquals(emptySet(), ids)
         assertEquals(emptyList(), built.getStringAnnotations(INLINE_CONTENT_TAG, 0, built.length))
+        assertEquals("▒▒▒▒ ▒▒", built.text)
     }
 }

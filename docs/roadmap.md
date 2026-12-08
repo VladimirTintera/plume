@@ -298,10 +298,6 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
   naráz (2–3); změřit na skutečném boxu, ne na emulátoru.
 - [ ] **Snímkové testy zpráv s médii** — fotka, video, hlasovka; `FileImageLoader` s pevnými obrázky.
 - [ ] **Snímkové testy televize a hodinek** (Robolectric + Roborazzi) — až se pilot osvědčí.
-- [ ] **Nálezy z průzkumu (neověřené):** na
-  telefonu může v náhledu chatu prosvítat text spoileru (TV ho maskuje); `rememberStoryboard`
-  (`StoryboardPreview.kt`) na telefonu možná drží náhled předchozího videa (`produceState`
-  s `value != null`).
 
 ---
 

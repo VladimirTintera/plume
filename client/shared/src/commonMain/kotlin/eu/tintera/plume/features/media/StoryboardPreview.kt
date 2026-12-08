@@ -6,8 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,23 +46,29 @@ internal class LoadedStoryboard(
  * Stáhne a přečte storyboard, až má smysl ([load] — video hraje na celé obrazovce). Sousední
  * stránky a galerie nic nestahují. Mapa a obrázek jsou dva soubory; dokud nejsou oba, je `null`
  * a posuvník je bez náhledu jako dřív.
+ *
+ * **Stav patří jednomu storyboardu** (`remember(storyboard)`), ne volání: `produceState` při
+ * změně klíčů jen znovu spustí producenta a hodnotu nevynuluje, takže jiné video na témže místě
+ * by s `value != null` dál ukazovalo snímky toho předchozího. Prohlížeč to dnes nespustí (stránka
+ * pageru patří jedné zprávě), past by ale sklapla prvnímu místu, které video vymění na místě.
  */
 @Composable
 internal fun rememberStoryboard(storyboard: VideoStoryboard?, load: Boolean): LoadedStoryboard? {
     val repository = koinInject<FileRepository>()
-    val loaded by produceState<LoadedStoryboard?>(null, storyboard, load) {
-        if (storyboard == null || !load || value != null) return@produceState
+    val loaded = remember(storyboard) { mutableStateOf<LoadedStoryboard?>(null) }
+    LaunchedEffect(storyboard, load) {
+        if (storyboard == null || !load || loaded.value != null) return@LaunchedEffect
         val mapPath = repository.file(storyboard.mapFileId).filterIsInstance<FileState.Ready>().first().path
         val frames = withContext(Dispatchers.Default) {
             runCatching { FileSystem.SYSTEM.read(mapPath.toPath()) { readUtf8() } }
                 .map(::parseStoryboardMap)
                 .getOrDefault(emptyList())
         }
-        if (frames.isEmpty()) return@produceState
+        if (frames.isEmpty()) return@LaunchedEffect
         val imagePath = repository.file(storyboard.imageFileId).filterIsInstance<FileState.Ready>().first().path
-        value = LoadedStoryboard(frames, imagePath, storyboard.tileWidth, storyboard.tileHeight)
+        loaded.value = LoadedStoryboard(frames, imagePath, storyboard.tileWidth, storyboard.tileHeight)
     }
-    return loaded
+    return loaded.value
 }
 
 /**

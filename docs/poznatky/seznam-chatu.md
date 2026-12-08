@@ -859,6 +859,11 @@ Náhled poslední zprávy říká, kdo ji napsal („Jana: …", „Vy: …"), u
 - **Obrázek je inline obsah textu, ne prvek vedle něj** — stojí za jménem a zkracuje se s textem.
   Bere se nejmenší varianta fotky, jejíž KRATŠÍ strana zaplní čtvereček (`listThumbnailSize`):
   oříznutí na čtverec bere kratší stranu a varianta `s` má u fotky 16 : 9 jen 56 px.
+- **Spoiler v textu náhledu je zamaskovaný** (`▒` za každý znak kromě mezer, `maskSpoilers`
+  uvnitř `appendWithCustomEmoji`). Řádek kreslí obyčejný `Text`, který spoiler odkrýt neumí, a do
+  prosince 2026 se tak v seznamu chatů (i v seznamu témat) dal přečíst skrytý text poslední
+  zprávy; televize maskovala odjakživa. Maska je ve společné funkci, ne v řádku, ať ji nemine
+  další místo s náhledem. Ověřeno na emulátoru zprávou od testovacího bota (MarkdownV2 `||…||`).
 - **Mizející, tajné a omezené médium obrázek nemá**, spoiler a citlivý obsah jen rozmazaný
   `minithumbnail` a nic se nestahuje — seznam je vidět bez otevření chatu. Stejné pravidlo jako
   citace v konverzaci (`quoteThumbnail`). GIF, jehož náhled je MPEG-4 (Coil ho neotevře, viz

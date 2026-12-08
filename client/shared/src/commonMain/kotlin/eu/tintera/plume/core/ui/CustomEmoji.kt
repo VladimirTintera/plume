@@ -35,6 +35,7 @@ import eu.tintera.plume.core.telegram.CustomEmoji
 import eu.tintera.plume.core.telegram.CustomEmojiRepository
 import eu.tintera.plume.core.telegram.MessageEntity
 import eu.tintera.plume.ui.components.REDUCED_STICKER_FRAME_RATE
+import eu.tintera.plume.ui.model.maskSpoilers
 import org.koin.compose.koinInject
 
 /**
@@ -121,11 +122,15 @@ private val EMOJI_STATUS_SIZE = 20.dp
  * emoji; `Text` k nim potřebuje [customEmojiInlineContent].
  *
  * Offsety [entities] platí pro [text], ne pro celý řetězec — posunou se o to, co už v něm je.
- * Emoji v zakrytém spoileru zůstane náhradním znakem, jako v [RichText].
+ *
+ * **Spoiler je zamaskovaný** ([maskSpoilers], i s vlastním emoji v něm): obyčejný `Text` ho odkrýt
+ * neumí, takže by ho bylo možné přečíst. Tak se dřív dal v seznamu chatů (a v seznamu témat)
+ * přečíst skrytý text poslední zprávy, zatímco televize ho maskovala. Maska délku nemění, offsety
+ * emoji sedí dál.
  */
 fun AnnotatedString.Builder.appendWithCustomEmoji(text: String, entities: List<MessageEntity>): Set<Long> {
     val start = length
-    append(text)
+    append(maskSpoilers(text, entities))
     return customEmojiRanges(text, entities, spoilersRevealed = false)
         .onEach { (range, id) ->
             addStringAnnotation(INLINE_CONTENT_TAG, customEmojiKey(id), start + range.first, start + range.last + 1)
