@@ -6,9 +6,6 @@ import com.android.build.api.instrumentation.ClassData
 import com.android.build.api.instrumentation.InstrumentationParameters
 import com.android.build.api.instrumentation.InstrumentationScope
 import com.android.build.api.variant.AndroidComponentsExtension
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -16,15 +13,11 @@ import org.gradle.api.artifacts.transform.InputArtifact
 import org.gradle.api.artifacts.transform.TransformAction
 import org.gradle.api.artifacts.transform.TransformOutputs
 import org.gradle.api.artifacts.transform.TransformParameters
-import org.gradle.api.artifacts.type.ArtifactTypeDefinition
-import org.gradle.api.attributes.Attribute
 import org.gradle.api.file.FileSystemLocation
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
-import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
@@ -154,18 +147,7 @@ abstract class ComposeTextFieldGuardFactory : AsmClassVisitorFactory<Instrumenta
  */
 class ComposeTextFieldDesktopPlugin : Plugin<Project> {
     override fun apply(project: Project) {
-        val patched = Attribute.of("eu.tintera.plume.composeTextFieldPatched", Boolean::class.javaObjectType)
-        project.dependencies.apply {
-            attributesSchema { attribute(patched) }
-            artifactTypes.getByName("jar") { attributes.attribute(patched, false) }
-            registerTransform(ComposeTextFieldJarTransform::class.java) {
-                from.attribute(patched, false).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
-                to.attribute(patched, true).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
-            }
-        }
-        project.pluginManager.withPlugin("java") {
-            project.configurations.named("runtimeClasspath") { attributes.attribute(patched, true) }
-        }
+        project.registerJarPatch("eu.tintera.plume.composeTextFieldPatched", ComposeTextFieldJarTransform::class.java)
     }
 }
 
@@ -178,44 +160,13 @@ abstract class ComposeTextFieldJarTransform : TransformAction<TransformParameter
     abstract val inputArtifact: Provider<FileSystemLocation>
 
     override fun transform(outputs: TransformOutputs) {
-        val input = inputArtifact.get().asFile
-        // `foundation-desktop`, ne `foundation-layout-desktop` ani jiný jar.
-        if (!input.name.matches(Regex("foundation-desktop-\\d.*\\.jar"))) {
-            outputs.file(input)
-            return
-        }
-        val output = outputs.file(input.nameWithoutExtension + "-plume.jar")
-        var done = false
-        ZipFile(input).use { zip ->
-            ZipOutputStream(output.outputStream().buffered()).use { out ->
-                for (entry in zip.entries()) {
-                    if (entry.isDirectory) continue
-                    var bytes = zip.getInputStream(entry).use { it.readBytes() }
-                    if (entry.name == PATCHED_CLASS) {
-                        bytes = guardStartCursorJob(bytes)
-                        done = true
-                    }
-                    out.putNextEntry(ZipEntry(entry.name))
-                    out.write(bytes)
-                    out.closeEntry()
-                }
-            }
-        }
-        if (!done) {
-            throw GradleException(
-                "${input.name} nemá $PATCHED_CLASS — zkontroluj, jestli Compose nezměnil textové pole " +
-                    "nebo chybu neopravil (ComposeTextField.kt).",
-            )
-        }
-    }
-
-    /** Vloží stráž na začátek `startCursorJob()`; bez metody build spadne. */
-    private fun guardStartCursorJob(bytes: ByteArray): ByteArray {
-        val reader = ClassReader(bytes)
-        // Writer z readeru a bez COMPUTE_*: COMPUTE_FRAMES by pro ostatní metody potřeboval
-        // načítat cizí třídy. Reader bez EXPAND_FRAMES, takže stráž vkládá komprimovaný rámec.
-        val writer = ClassWriter(reader, 0)
-        reader.accept(StartCursorJobGuardVisitor(writer, expandedFrames = false), 0)
-        return writer.toByteArray()
+        patchJarClass(
+            input = inputArtifact.get().asFile,
+            outputs = outputs,
+            // `foundation-desktop`, ne `foundation-layout-desktop` ani jiný jar.
+            jar = Regex("foundation-desktop-\\d.*\\.jar"),
+            classEntry = PATCHED_CLASS,
+            missing = "zkontroluj, jestli Compose nezměnil textové pole nebo chybu neopravil (ComposeTextField.kt).",
+        ) { bytes -> rewriteClass(bytes) { StartCursorJobGuardVisitor(it, expandedFrames = false) } }
     }
 }

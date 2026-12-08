@@ -1077,6 +1077,41 @@ ukončení (`td::Session::~Session` v `DiagnosticReports`) — skutečná chyba 
 - **Ověřeno na Macu** ladicím během: bez opravy okno spadlo při prvním tahu, s opravou dva tahy
   (i s fokusem v poli) a přepínání 1400 ↔ 360 px bez výjimky.
 
+## Ořez tvarem s různými rohy
+
+**Zvýraznění pod myší u řádků na kraji bloku mělo ostré rohy** (Compose 1.13.0, Windows):
+první chat skupiny (nahoře 20 dp, dole 4 dp) dostal při najetí šedý obdélník přes celé své
+místo, takže v horních rozích trčel přes zaoblení. `ChatRow` přitom má `clip(shape)` před
+`contextClickable(indication = ripple())` správně — a připnutý chat sám v bloku (všechny rohy
+20 dp) se ořezával dobře.
+
+- **Neořeže se zaoblený obdélník s RŮZNÝMI rohy.** Stejné rohy dostane vrstva jako zaoblený
+  obdélník (`setRoundRectOutline`), různé jako cestu: `GraphicsLayer.setOutline` (top-level
+  funkce v `ui-graphics`) předá `Outline.Rounded.roundRectPath`, tedy `Path().addRoundRect(…)`.
+  Skia z takové cesty pozná zaoblený obdélník (`SkPath.isRRect`) a vrstva skiko v okně podle
+  ní neořízne vůbec nic. Pozadí `Surface` se kreslí tvarem samo (`drawOutline`), proto řádek
+  zaoblený vypadal a přetékalo jen to, co se uvnitř ořezu kreslí přes celou plochu (vlnka,
+  zvýraznění pod myší). Týká se to každého `Modifier.clip` a `graphicsLayer { clip = true }`
+  s různými rohy — řádky bloků v seznamu chatů i v Nastavení (`GroupedColumn`), bubliny.
+- **Táž cesta poskládaná z oblouků ořezává správně.** Ověřeno pokusem v ladicím běhu: tvar,
+  který vrací `Outline.Generic` z `addRoundRect`, přetékal stejně, z `lineTo` + `arcTo` ne;
+  `CutCornerShape` (cesta z úseček) ořezával odjakživa.
+- **Opravu dělá přepis jaru `ui-graphics-desktop`** (`plume.compose-clip-desktop`,
+  `build-logic/…/ComposeClip.kt`, společný základ přepisů v `JarClassPatch.kt`): `setOutline`
+  místo interního getteru volá `roundRectClipPath` z `:client:shared` (`core/ui/RoundRectClipPath.kt`),
+  který vrátí cestu z oblouků (rohy zmenšené tak, aby se na stranu vešly, jako to dělá Skia),
+  pro stejné rohy `null` jako dřív. Build spadne, když `setOutline` getter nevolá. Že vložení
+  zabralo: `javap -c` nad `ui-graphics-desktop-*-plume.jar` z classpath běžícího procesu.
+- **V testu na JVM se chyba neukáže.** `runComposeUiTest` se skutečným `ChatRow` (i se sdílenými
+  prvky, Haze a `LazyColumn`) ořezával správně a oprava se proto ověřuje v ladicím běhu: úzké
+  okno, najetí na první chat bloku, roh nahoře musí zůstat barvy stránky. Test hlídá jen tvar
+  cesty (`RoundRectClipPathTest`, mimo jiné že ji Skia za zaoblený obdélník nepovažuje).
+- **Jak se na to přišlo** (pro příště, kdyby se to vrátilo): `indication = null` zvýraznění
+  zrušilo úplně, takže ho kreslil ripple řádku; `CutCornerShape` místo tvaru bloku ho oříznul;
+  vypnutí container transformu, sdílených prvků, Haze i softwarové vykreslování
+  (`-Dskiko.renderApi=SOFTWARE`) nezměnily nic.
+- **iOS** je taky skiko a přepis tam nejde (klib). Jestli se tam chyba projevuje, ověřené není.
+
 ## Plynulá změna velikosti okna a fonty JRE
 
 - **Tah za okraj okna překresluje synchronně** (Compose 1.13, Skiko):

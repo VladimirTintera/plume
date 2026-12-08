@@ -58,6 +58,10 @@ gradlePlugin {
             id = "plume.compose-text-field-desktop"
             implementationClass = "eu.tintera.plume.gradle.ComposeTextFieldDesktopPlugin"
         }
+        register("composeClipDesktop") {
+            id = "plume.compose-clip-desktop"
+            implementationClass = "eu.tintera.plume.gradle.ComposeClipDesktopPlugin"
+        }
         register("composeTextFieldAndroid") {
             id = "plume.compose-text-field-android"
             implementationClass = "eu.tintera.plume.gradle.ComposeTextFieldAndroidPlugin"
