@@ -1,32 +1,15 @@
 package eu.tintera.plume.core.telegram
 
-/**
- * Rozepsaná zmínka u kurzoru: `ahoj @ja|` → zavináč na pozici [start], dotaz „ja".
- *
- * [start] je index zavináče; napovězená zmínka nahradí text od něj po kurzor.
- */
-data class MentionQuery(val start: Int, val query: String)
+/** Rozepsaná zmínka u kurzoru: `ahoj @ja|` → zavináč na pozici `start`, dotaz „ja". */
+typealias MentionQuery = TriggerWord
 
 /**
- * [MentionQuery] u kurzoru, nebo `null`, když se u něj zmínka nepíše.
- *
- * Zmínka začíná zavináčem na začátku textu nebo po mezeře / zalomení — „jana@firma.cz" zmínka
- * není. Mezi zavináčem a kurzorem smí být jen písmena, číslice a podtržítko: po mezeře už
- * uživatel píše větu dál. Písmena i s diakritikou, protože se hledá i podle jména („@Jiří").
- * Samotný zavináč (prázdný dotaz) je zmínka taky — nabídnou se členové, se kterými se píše nejvíc.
+ * [MentionQuery] u kurzoru, nebo `null`, když se u něj zmínka nepíše — pravidla
+ * [triggerWordAt] („jana@firma.cz" zmínka není). Písmena i s diakritikou, protože se hledá
+ * i podle jména („@Jiří"). Samotný zavináč je zmínka taky: nabídnou se členové, se kterými se
+ * píše nejvíc.
  */
-fun mentionQueryAt(text: String, cursor: Int): MentionQuery? {
-    if (cursor < 1 || cursor > text.length) return null
-    var at = cursor - 1
-    while (at >= 0 && text[at].isMentionChar()) at--
-    if (at < 0 || text[at] != '@') return null
-    if (at > 0 && !text[at - 1].isWhitespace()) return null
-    val query = text.substring(at + 1, cursor)
-    if (query.length > MAX_MENTION_QUERY) return null
-    return MentionQuery(at, query)
-}
-
-private fun Char.isMentionChar(): Boolean = isLetterOrDigit() || this == '_'
+fun mentionQueryAt(text: String, cursor: Int): MentionQuery? = triggerWordAt(text, cursor, '@', MAX_MENTION_QUERY)
 
 /** Delší „jméno" už zmínka není; uživatelské jméno má nejvýš 32 znaků. */
 private const val MAX_MENTION_QUERY = 32
@@ -79,8 +62,8 @@ fun nameMentionEntities(
             val index = text.indexOf(mention.name, from)
             if (index < 0) break
             val range = index until index + mention.name.length
-            val wholeWord = (index == 0 || !text[index - 1].isMentionChar()) &&
-                (range.last + 1 >= text.length || !text[range.last + 1].isMentionChar())
+            val wholeWord = (index == 0 || !text[index - 1].isTriggerWordChar()) &&
+                (range.last + 1 >= text.length || !text[range.last + 1].isTriggerWordChar())
             if (wholeWord && taken.none { it.first <= range.last && range.first <= it.last }) {
                 found += NameMentionEntity(index, mention.name.length, mention.userId)
                 taken += range
@@ -94,18 +77,15 @@ fun nameMentionEntities(
 }
 
 /**
- * Text pole po výběru [candidate] z napovídání a kam patří kurzor.
- *
- * Nahradí se úsek od zavináče po kurzor ([query]); za zmínku přijde mezera, ať se dá psát dál.
- * Mezera, která za kurzorem už je, se nezdvojuje.
+ * Text pole po výběru [candidate] z napovídání a kam patří kurzor: `@jmeno`, a bez uživatelského
+ * jména křestní jméno; mezera za ním ([replaceTriggerWord]).
  */
-fun mentionInsertion(text: String, cursor: Int, query: MentionQuery, candidate: MentionCandidate): Pair<String, Int> {
-    val inserted = candidate.username?.let(::usernameMention) ?: candidate.firstName
-    val rest = text.substring(cursor)
-    val separator = if (rest.startsWith(" ")) "" else " "
-    val result = text.substring(0, query.start) + inserted + separator + rest
-    return result to query.start + inserted.length + 1
-}
+fun mentionInsertion(text: String, cursor: Int, query: MentionQuery, candidate: MentionCandidate): Pair<String, Int> =
+    replaceTriggerWord(
+        text, cursor, query,
+        inserted = candidate.username?.let(::usernameMention) ?: candidate.firstName,
+        spaceAfter = true,
+    )
 
 /**
  * Hodí se kandidát k rozepsanému `@…`? Uživatelské jméno nebo některé slovo jména začíná

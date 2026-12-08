@@ -1,5 +1,9 @@
 package eu.tintera.plume.core.shortcuts
 
+import eu.tintera.plume.core.telegram.TriggerWord
+import eu.tintera.plume.core.telegram.isTriggerWordChar
+import eu.tintera.plume.core.telegram.replaceTriggerWord
+import eu.tintera.plume.core.telegram.triggerWordAt
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
@@ -15,24 +19,14 @@ import kotlin.random.Random
 @Serializable
 data class TextShortcut(val id: String, val name: String, val text: String, val order: Int = 0)
 
-/** Rozepsaná zkratka u kurzoru: `ahoj /adr|` → lomítko na [start], dotaz „adr". */
-data class ShortcutQuery(val start: Int, val query: String)
+/** Rozepsaná zkratka u kurzoru: `ahoj /adr|` → lomítko na pozici `start`, dotaz „adr". */
+typealias ShortcutQuery = TriggerWord
 
 /**
- * [ShortcutQuery] u kurzoru, nebo `null`. Stejná pravidla jako hashtag (`hashtagQueryAt`):
- * `/` na začátku textu nebo po mezeře (cesta „a/b" zkratka není), mezi ním a kurzorem jen
- * písmena, číslice a podtržítko. Samotné `/` je dotaz taky.
+ * [ShortcutQuery] u kurzoru, nebo `null` — pravidla [triggerWordAt] (cesta „a/b" zkratka
+ * není). Samotné `/` je dotaz taky.
  */
-fun shortcutQueryAt(text: String, cursor: Int): ShortcutQuery? {
-    if (cursor < 1 || cursor > text.length) return null
-    var slash = cursor - 1
-    while (slash >= 0 && text[slash].isShortcutChar()) slash--
-    if (slash < 0 || text[slash] != '/') return null
-    if (slash > 0 && !text[slash - 1].isWhitespace()) return null
-    val query = text.substring(slash + 1, cursor)
-    if (query.length > MAX_SHORTCUT_NAME) return null
-    return ShortcutQuery(slash, query)
-}
+fun shortcutQueryAt(text: String, cursor: Int): ShortcutQuery? = triggerWordAt(text, cursor, '/', MAX_SHORTCUT_NAME)
 
 /**
  * Zkratky, které začínají dotazem (bez ohledu na velikost písmen), v pořadí seznamu; přesná
@@ -48,14 +42,12 @@ fun matchingShortcuts(shortcuts: List<TextShortcut>, query: String): List<TextSh
  * Text pole po výběru [shortcut] a kam patří kurzor: úsek od `/` po kurzor nahradí text
  * zkratky. Mezera se za něj nepřidává — zkratka bývá celá věta nebo adresa, ne slovo.
  */
-fun shortcutInsertion(text: String, cursor: Int, query: ShortcutQuery, shortcut: TextShortcut): Pair<String, Int> {
-    val result = text.substring(0, query.start) + shortcut.text + text.substring(cursor)
-    return result to query.start + shortcut.text.length
-}
+fun shortcutInsertion(text: String, cursor: Int, query: ShortcutQuery, shortcut: TextShortcut): Pair<String, Int> =
+    replaceTriggerWord(text, cursor, query, shortcut.text, spaceAfter = false)
 
 /** Název, jak se píše za lomítko: malá písmena, číslice a podtržítko, nejvýš [MAX_SHORTCUT_NAME]. */
 fun shortcutName(raw: String): String =
-    raw.trim().removePrefix("/").lowercase().filter { it.isShortcutChar() }.take(MAX_SHORTCUT_NAME)
+    raw.trim().removePrefix("/").lowercase().filter { it.isTriggerWordChar() }.take(MAX_SHORTCUT_NAME)
 
 /** Předpona zkratky ve vstupním poli. */
 const val SHORTCUT_PREFIX = "/"
@@ -65,8 +57,6 @@ fun shortcutText(name: String): String = SHORTCUT_PREFIX + name
 
 /** Nové id zkratky (šestnáctkové číslo, jako u štítků). */
 fun newShortcutId(): String = Random.nextLong().toULong().toString(16)
-
-private fun Char.isShortcutChar(): Boolean = isLetterOrDigit() || this == '_'
 
 const val MAX_SHORTCUT_NAME = 32
 
