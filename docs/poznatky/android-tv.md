@@ -1002,9 +1002,11 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   Balíček je stejný, telefon importy neměnil.
 - **Uložené v `SharedPreferences`** (`TvVideoPositions`), ne v DataStore — televize stojí jen
   na `core` a jeden seznam do sto kB DataStore nepotřebuje.
-- **Synchronizace s telefonem a desktopem** (`TvPositionSync`): tatáž skupina
-  `plume_positions` v úložišti bota `@PlumeSyncBot`, týž formát a totéž trojcestné sloučení
-  jako `CloudSync` (`docs/poznatky/nastaveni.md`, „Synchronizace nastavení"). Formát, sloučení
+- **Synchronizace s telefonem a desktopem** (`CloudSyncEngine` z `core` se skupinou
+  `VideoPositionsSync` z `:client:video`, zakládá ji `TvApplication`, log `TvPositionSync`):
+  TENTÝŽ mechanismus jako `CloudSync` na telefonu (`docs/poznatky/nastaveni.md`, „Synchronizace
+  nastavení"), skupina `plume_positions` v úložišti bota `@PlumeSyncBot`. Do prosince 2026 to
+  byla vlastní kopie (`TvPositionSync`). Formát, sloučení
   a čtení i zápis skupin jsou proto v `core` (`core/settings/sync/CloudGroups.kt`, `CloudStore.kt`);
   ve `shared` zůstaly jen skupiny, které televize nemá (záložky, barvy chatů, štítky, zkratky,
   volby). Televize čte a píše JEN svou skupinu — každá skupina má v úložišti vlastní klíče,

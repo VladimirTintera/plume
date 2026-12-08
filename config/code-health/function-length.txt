@@ -17,7 +17,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ChatPicker.kt ChatP
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/PhotoCropOverlay.kt PhotoCrop 127
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/RichText.kt RichText 140
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/VideoTrimBar.kt VideoTrimBar 115
-client/shared/src/commonMain/kotlin/eu/tintera/plume/di/AppModule.kt appAccountModule 109
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/auth/AuthScreen.kt AuthScreen 290
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/calls/CallScreen.kt CallScreen 327
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AccountMenu.kt AccountMenu 159

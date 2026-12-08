@@ -1186,9 +1186,15 @@ vyšlo, je níž.
   volba, kterou má jen ono, se pošle ostatním.
 - **Formát je v `core`, data ve `shared`**: skupiny, sloučení (`merge3`), kusy a čtení i zápis
   skupin (`readGroups`, `writeGroup`) jsou v `core/settings/sync/CloudGroups.kt` a `CloudStore`
-  taky v `core`, protože rozkoukaná videa synchronizuje i televize (`TvPositionSync`, jen skupina
-  `plume_positions`, viz „Rozkoukaná videa" v `android-tv.md`). Ve `shared` (`CloudSyncData.kt`)
-  zůstaly funkce skupin, které zná jen aplikace telefonu. Změna formátu pozic se tím týká obou.
+  taky v `core`, protože rozkoukaná videa synchronizuje i televize (jen skupina `plume_positions`,
+  viz „Rozkoukaná videa" v `android-tv.md`). Ve `shared` (`CloudSyncData.kt`) zůstaly funkce
+  skupin, které zná jen aplikace telefonu. Změna formátu pozic se tím týká obou.
+- **Mechanismus je jeden pro telefon i televizi** (`CloudSyncEngine` v `core`): kdy synchronizovat
+  (po `Ready`, po návratu do popředí, po místní změně s prodlevou 15 s, každých 15 minut), zámek,
+  čtení, `merge3`, zápis a základ sloučení. Platforma dodá jen skupiny (`SyncedGroup`: místní
+  položky, jak sloučené zapsat, kdo vyhraje); pozice videa jsou `VideoPositionsSync` v
+  `:client:video`, sdílené oběma. `CloudSync` na telefonu je jen seznam skupin nad ním. Do
+  prosince 2026 měla televize vlastní kopii a telefon po návratu do popředí nesynchronizoval.
 - **Za účet**: úložiště má každý účet své a `CloudSync` běží v kontejneru účtu. Volby jdou přes
   všechny účty; rozkoukaná videa, záložky a barvy chatů jen ty, které k účtu patří
   (`source.accountId`, `MessageBookmark.accountId`, `StoredChatColor.accountId`) — do úložiště

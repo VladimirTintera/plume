@@ -1,5 +1,7 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.settings.sync.CloudSyncEngine
+import eu.tintera.plume.video.VideoPositionsSync
 import android.app.Application
 import android.content.Context
 import eu.tintera.plume.core.accounts.LockedChats
@@ -84,14 +86,19 @@ class TvApplication : Application() {
         // Hlášení sítě a popředí: spojení, které systém v pozadí zabil, se po návratu obnoví.
         koin.get<ConnectionController>().start()
 
-        // Rozkoukaná videa s telefonem přes úložiště bota (jako `CloudSync` na telefonu).
-        TvPositionSync(
-            positions = koin.get(),
+        // Rozkoukaná videa s telefonem přes úložiště bota: tentýž `CloudSyncEngine` jako `CloudSync`
+        // na telefonu, jen se skupinou pozic (ostatní skupiny televize nemá a nepřepisuje).
+        val positions = koin.get<TvVideoPositions>()
+        CloudSyncEngine(
+            groups = listOf(VideoPositionsSync(positions)),
             store = BotCloudStore(webApps = koin.get(), chats = koin.get()),
+            loadBase = { positions.syncBase },
+            saveBase = { positions.syncBase = it },
             accountId = koin.get<ChatRepository>().savedMessagesChatId,
             authStage = koin.get<TelegramSession>().authStage,
             foreground = koin.getOrNull<AppForeground>()?.isForeground,
             scope = koin.get(named(APP_SCOPE)),
+            logTag = "TvPositionSync",
         ).start()
 
         koin.get<AutoStorageCleaner>().start(koin.get())

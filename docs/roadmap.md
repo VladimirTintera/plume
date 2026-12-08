@@ -1611,7 +1611,6 @@ spolu s opravou notifikací na hodinkách (níž), ať se nestaví dvakrát.
 `VladimirTintera/plume`, poučení v `docs/poznatky/` u jednotlivých oblastí).
 
 **Dnes stejné, rozejdou se:**
-- Synchronizace pozic videa: `TvPositionSync` (`VideoPositions.kt:110`) a `CloudSync.kt`.
 - Odpověď z notifikace na iOS jde bez tématu (`topicId = null`): push od Telegramu téma
   nenese, nebo ho `TelegramPush` nečte — ověřit na skutečném pushi ze skupiny s tématy.
 - Stránkovací smyčky v `core`: „čti do 404" čtyřikrát (`TdlSavedTopicsRepository`,

@@ -1,5 +1,6 @@
 package eu.tintera.plume.di
 
+import org.koin.core.scope.Scope
 import eu.tintera.plume.core.connectivity.AppForeground
 import eu.tintera.plume.core.accounts.LockedChats
 import eu.tintera.plume.core.lock.LockedChatsSession
@@ -290,16 +291,7 @@ fun appAccountModule() = module {
     single { SponsoredLinkRequests() }
     single { InlineQueryRequests() }
     // Nastavení, rozkoukaná videa a záložky mezi zařízeními přes úložiště @PlumeSyncBot.
-    single {
-        CloudSync(
-            settings = get(),
-            account = get(),
-            store = BotCloudStore(webApps = get(), chats = get()),
-            accountId = get<ChatRepository>().savedMessagesChatId,
-            authStage = get<TelegramSession>().authStage,
-            scope = get(named(APP_SCOPE)),
-        )
-    }
+    single { cloudSync() }
     single {
         AutoDownloadSync(
             settings = get(),
@@ -345,3 +337,18 @@ fun appAccountModule() = module {
         accountExtrasViewModels(),
     )
 }
+
+/**
+ * Synchronizace přes úložiště bota pro účet kontejneru (`CloudSync` nad `CloudSyncEngine`, jako
+ * televize). I po návratu do popředí: druhé zařízení mezitím pokračovalo.
+ */
+private fun Scope.cloudSync() = CloudSync(
+    settings = get(),
+    account = get(),
+    store = BotCloudStore(webApps = get(), chats = get()),
+    accountId = get<ChatRepository>().savedMessagesChatId,
+    authStage = get<TelegramSession>().authStage,
+    scope = get(named(APP_SCOPE)),
+    positions = get<VideoPositions>(),
+    foreground = get<AppForeground>().isForeground,
+)
