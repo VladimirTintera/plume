@@ -1,6 +1,9 @@
 package eu.tintera.plume.tv
 
 import eu.tintera.plume.core.audio.VoiceSpeed
+import android.media.AudioManager
+import eu.tintera.plume.video.VideoAudioFocus
+import eu.tintera.plume.video.useVideoAudioFocus
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
@@ -14,8 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
-import androidx.media3.common.AudioAttributes
-import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -85,6 +86,7 @@ class TvVideoPlayback(private val context: Context) {
     /** Videa z fronty, která už hrála (nejnovější na konci): Předchozí se vrací po nich. */
     private val history = mutableStateListOf<VideoRequest>()
     private var session: MediaSession? = null
+    private var audioFocus: VideoAudioFocus? = null
 
     val isOpen: Boolean get() = current != null
     val fullScreen: Boolean get() = current != null && !minimized
@@ -151,6 +153,8 @@ class TvVideoPlayback(private val context: Context) {
         history.clear()
         session?.release()
         session = null
+        audioFocus?.release()
+        audioFocus = null
         player?.release()
         player = null
         playing = false
@@ -179,11 +183,9 @@ class TvVideoPlayback(private val context: Context) {
             .setSeekForwardIncrementMs(VIDEO_SEEK_STEP_MS)
             .build()
             .apply {
-                // Fokus zvuku řeší ExoPlayer: hudba z jiné aplikace se ztiší, hovor video zastaví.
-                setAudioAttributes(
-                    AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
-                    /* handleAudioFocus = */ true,
-                )
+                // Fokus zvuku jen na dobu přehrávání (`VideoAudioFocus`, společný s telefonem):
+                // hudba se pozastaví a po pauze nebo konci videa se rozehraje, hovor video zastaví.
+                audioFocus = useVideoAudioFocus(context.getSystemService(AudioManager::class.java))
                 playWhenReady = true
                 setPlaybackSpeed(speed.rate)
                 addListener(object : Player.Listener {

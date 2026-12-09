@@ -59,7 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.common.AudioAttributes
+import android.media.AudioManager
+import eu.tintera.plume.video.useVideoAudioFocus
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -555,15 +556,10 @@ private fun TimedProgress(ready: Boolean, paused: Boolean, onProgress: (Float) -
 private fun StoryVideo(video: MessageMedia.Video, paused: Boolean, onProgress: (Float) -> Unit, onFinished: () -> Unit) {
     val context = LocalContext.current
     val files = koinInject<FileRepository>()
-    val player = remember {
-        ExoPlayer.Builder(context).build().apply {
-            setAudioAttributes(
-                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
-                /* handleAudioFocus = */ true,
-            )
-        }
-    }
-    DisposableEffect(player) { onDispose { player.release() } }
+    val player = remember { ExoPlayer.Builder(context).build() }
+    // Fokus zvuku jen na dobu přehrávání (`VideoAudioFocus`): hudba se po příběhu rozehraje.
+    val audioFocus = remember(player) { player.useVideoAudioFocus(context.getSystemService(AudioManager::class.java)) }
+    DisposableEffect(player) { onDispose { audioFocus?.release(); player.release() } }
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(video.fileId) {
         val state = files.file(video.fileId).first { it is FileState.Ready || it is FileState.Failed }

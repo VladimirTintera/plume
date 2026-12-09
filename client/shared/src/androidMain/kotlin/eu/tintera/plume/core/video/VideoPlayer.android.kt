@@ -4,7 +4,8 @@ import eu.tintera.plume.video.VideoDecoder
 import eu.tintera.plume.video.mediaCodecVideoDecoder
 import eu.tintera.plume.video.setVideoFile
 import eu.tintera.plume.video.setVideoStream
-import android.media.AudioFocusRequest
+import eu.tintera.plume.video.VideoAudioFocus
+import eu.tintera.plume.video.useVideoAudioFocus
 import android.media.AudioManager
 import android.graphics.Color
 import android.view.View
@@ -14,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -31,7 +31,9 @@ import androidx.media3.common.VideoSize
  */
 actual class VideoPlayer(internal val exo: ExoPlayer, audioManager: AudioManager?) {
 
-    private val focus = audioManager?.let { VideoAudioFocus(it, exo) }
+    // Fokus drží [VideoAudioFocus] (`:client:video`, společný s televizí), ne ExoPlayer — ten si
+    // říká o trvalý a drží ho i v pauze.
+    private val focus = exo.useVideoAudioFocus(audioManager)
 
     /** Ztlumený obsah (GIF, tichá smyčka) o fokus nežádá vůbec, viz [load]. */
     private var muted = false
@@ -46,6 +48,7 @@ actual class VideoPlayer(internal val exo: ExoPlayer, audioManager: AudioManager
          * nemá co ztišit hudbu uživatele.
          */
         this.muted = muted
+        focus?.silent = muted
         /*
          * Vytažená sluchátka video POZASTAVÍ (`ACTION_AUDIO_BECOMING_NOISY`), jinak by hrálo dál
          * nahlas z reproduktoru. Ztlumený obsah ne: GIF v bublině by se po vytažení sluchátek
@@ -67,6 +70,7 @@ actual class VideoPlayer(internal val exo: ExoPlayer, audioManager: AudioManager
         exo.repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         exo.volume = if (muted) 0f else 1f
         this.muted = muted
+        focus?.silent = muted
         exo.setHandleAudioBecomingNoisy(!muted)
         // Zdroj nad rozestavěným souborem je společný s televizí (`:client:video`).
         exo.setVideoStream(source)
@@ -134,125 +138,17 @@ actual class VideoPlayer(internal val exo: ExoPlayer, audioManager: AudioManager
 private fun VideoSize.displayAspectRatio(): Float? =
     if (width > 0 && height > 0) width * pixelWidthHeightRatio / height else null
 
-/** Zvuk videa: běžné médium, takže ztlumí hudbu a ustoupí hovoru. */
-private val audioAttributes = AudioAttributes.Builder()
-    .setUsage(C.USAGE_MEDIA)
-    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-    .build()
-
 @Composable
 actual fun rememberVideoPlayer(audioFocus: Boolean): VideoPlayer {
     val context = LocalContext.current
     val player = remember {
         VideoPlayer(
-            ExoPlayer.Builder(context.applicationContext)
-                // Fokus drží [VideoAudioFocus], ne ExoPlayer — ten si říká o trvalý a drží ho i v pauze.
-                .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ false)
-                .build(),
+            ExoPlayer.Builder(context.applicationContext).build(),
             context.getSystemService(AudioManager::class.java).takeIf { audioFocus },
         )
     }
     DisposableEffect(player) { onDispose { player.release() } }
     return player
-}
-
-/**
- * Audio focus videa: na dobu přehrávání, ne natrvalo.
- *
- * - **`GAIN_TRANSIENT`, ne `GAIN`.** ExoPlayer (`handleAudioFocus`) si u médií bere trvalý fokus
- *   a drží ho i v pauze: hudební aplikace (Spotify, YouTube Music) dostala trvalou ztrátu, zastavila
- *   se a sama se už nerozjela. S přechodným fokusem hudbu jen pozastaví a po jeho vrácení ji pustí
- *   zpátky — jako přehrávač ve Files od Google.
- * - **Fokus se vrací, jakmile video nehraje** (pauza, konec, zhasnutý displej, chyba): hlídá se
- *   `playWhenReady` a stav přehrávače, ne jednotlivá místa, odkud se pauzuje (sluchátka pauzují
- *   uvnitř ExoPlayeru).
- * - **O fokus přijdeme hovorem nebo jinou aplikací**: video se pozastaví, a byla-li ztráta jen
- *   přechodná (hovor), po vrácení fokusu pokračuje. Při tom se fokus NEVRACÍ — jinak by o něm
- *   systém zapomněl a po hovoru by nepřišel zpátky.
- * - **Ztišení pod navigací dělá systém sám** (od API 26, `setWillPauseWhenDucked(false)`).
- */
-private class VideoAudioFocus(private val audio: AudioManager, private val exo: ExoPlayer) {
-    /** Žádost je v systému (je co vracet), i když fokus zrovna drží někdo jiný. */
-    private var held = false
-
-    /** Fokus máme teď my. Po přechodné ztrátě je žádost dál v systému, ale fokus ne. */
-    private var owning = false
-    private var pausedByLoss = false
-
-    private val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-        .setAudioAttributes(
-            android.media.AudioAttributes.Builder()
-                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE)
-                .build(),
-        )
-        .setWillPauseWhenDucked(false)
-        .setOnAudioFocusChangeListener { change ->
-            when (change) {
-                AudioManager.AUDIOFOCUS_LOSS -> {
-                    owning = false
-                    pausedByLoss = false
-                    exo.pause()
-                }
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                    owning = false
-                    if (exo.playWhenReady) {
-                        pausedByLoss = true
-                        exo.pause()
-                    }
-                }
-                AudioManager.AUDIOFOCUS_GAIN -> {
-                    owning = true
-                    if (pausedByLoss) {
-                        pausedByLoss = false
-                        exo.play()
-                    }
-                }
-            }
-        }
-        .build()
-
-    private val listener = object : Player.Listener {
-        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = abandonIfIdle()
-
-        override fun onPlaybackStateChanged(playbackState: Int) = abandonIfIdle()
-    }
-
-    init {
-        exo.addListener(listener)
-    }
-
-    /** `false`, když fokus systém nedal (hovor). */
-    fun request(): Boolean {
-        pausedByLoss = false
-        // Jen „žádost je v systému" nestačí: po přechodné ztrátě by video hrálo přes hudbu,
-        // která fokus mezitím drží. Opakovaná žádost téhož `AudioFocusRequest` je v pořádku.
-        if (owning) return true
-        val granted = audio.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        held = held || granted
-        owning = granted
-        return granted
-    }
-
-    fun release() {
-        exo.removeListener(listener)
-        pausedByLoss = false
-        abandon()
-    }
-
-    private fun abandonIfIdle() {
-        // Pauza kvůli přechodné ztrátě fokus drží, jinak by po hovoru nepřišel zpátky.
-        if (pausedByLoss) return
-        val playing = exo.playWhenReady && exo.playbackState != Player.STATE_ENDED && exo.playbackState != Player.STATE_IDLE
-        if (!playing) abandon()
-    }
-
-    private fun abandon() {
-        owning = false
-        if (!held) return
-        held = false
-        audio.abandonAudioFocusRequest(request)
-    }
 }
 
 /**

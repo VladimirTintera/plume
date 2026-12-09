@@ -325,7 +325,8 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 - **Obraz** v `PlayerView` bez vlastního ovládání (jen povrch a poměr stran), ovládání v Compose. OK / Přehrát-Pozastavit přepíná, šipky vlevo a vpravo
   (i přetáčení na ovladači) přetáčejí po 10 s (viz „Přetáčení s náhledem snímku"), Zpět zavře. Ovládání se po 4 s přehrávání schová,
   vrátí se s každým stiskem; první OK při schovaném ovládání ho jen ukáže, jako u systémových
-  přehrávačů. Fokus zvuku a „sluchátka vytažena" řeší ExoPlayer (`handleAudioFocus`).
+  přehrávačů. „Sluchátka vytažena" řeší ExoPlayer, fokus zvuku `VideoAudioFocus` z `:client:video`
+  (viz „Fokus zvuku videa" níž).
 - **Tlačítka médií na ovladači přepínají vždycky**, i se schovaným ovládáním: klávesa se
   v `onPreviewKeyEvent` spotřebuje a `MediaSession` ji už nedostane, takže pravidlo „první stisk
   jen ukáže ovládání" (správné pro OK) by pauzu z ovladače napoprvé spolklo.
@@ -398,6 +399,32 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   a OK na dohraném videu nic neudělalo (`dumpsys media_session` zůstal `STOPPED`) — tentýž
   příznak jako na Shieldu. S opravou `requestFocus` vrátil `false` a OK video pustilo znovu
   (`PLAYING`). Zpět dál vrací fokus na zprávu s videem. **Na Shieldu neověřené.**
+
+## Fokus zvuku videa
+
+Video ve zprávě i příběh drží audio focus jen po dobu přehrávání (`VideoAudioFocus`
+z `:client:video`, tatáž třída jako na telefonu, viz „Audio focus videa je přechodný"
+v `prohlizec-medii.md`). Po pauze, konci nebo zavření videa se hudba sama rozehraje.
+
+- **Dřív to televize nedělala**: přehrávače nechávaly fokus ExoPlayeru (`handleAudioFocus = true`),
+  který si u médií bere TRVALÝ fokus. Hudební aplikace dostala `AUDIOFOCUS_LOSS` a po videu už
+  nenaskočila — a stejně dopadla i hudba v docku Plume (ExoPlayer po trvalé ztrátě nepokračuje).
+- **Hudba v docku fokus dál řeší přes ExoPlayer** (`TvAudioPlayer`, trvalý `GAIN` — je to hudba).
+  Po přechodné ztrátě kvůli videu se rozehraje sama; na telefonu ne (`AudioEngine` po ztrátě
+  vědomě nepokračuje, viz `zvuk.md`). Rozdíl je záměrný: na televizi se video pouští uprostřed
+  poslechu a návrat hudby je očekávaný, ovladač nemá po ruce dock jako telefon.
+- **Fokus hlídá stav přehrávače, ne `play()`**: na televizi video pouští i `MediaSession`
+  (tlačítka ovladače, karta „Právě hraje") a další video z fronty, žádné z nich přes metodu
+  aplikace nejde.
+- **Mezi dvěma videy z fronty se fokus na chvíli vrátí** (stav `IDLE`, než se načte další zdroj):
+  hudba jiné aplikace může krátce naskočit. U souboru, který se teprve stahuje, to trvá déle.
+  Vědomě: `IDLE` nejde odlišit od zastaveného přehrávače.
+- **Ověřeno na emulátoru `Plume_TV_Play`** (`dumpsys audio`, „Audio Focus stack" a stav stop):
+  skladba v docku `GAIN`; puštěné video → hudba `LOSS_TRANSIENT` a stojí, video `GAIN_TRANSIENT`;
+  pauza videa tlačítkem médií → fokus videa pryč, hudba `GAIN` a její stopa `started`; znovu
+  video → hudba zase stojí; zavření videa → hudba hraje dál (dock 0:27). **Neověřeno**: hudba jiné
+  aplikace (na emulátoru žádná není; rozhoduje ta aplikace, Spotify a YT Music to dělají), příběh
+  s videem (test účet příběhy mít nemůže).
 
 ## Stream, který se nerozběhne
 
@@ -1574,8 +1601,8 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
 - **Dock dole uprostřed** (`AudioDock`): co hraje, průběh, čas a že je ve frontě další. Není
   zaostřitelný — ovládá se tlačítky médií a OK na bublině; další cíl fokusu by na televizi
   jen překážel. Seznamy mají, dokud je dock vidět, spodní odsazení navíc (`audioDockInset`),
-  jinak by zakryl poslední řádky. Při videu se dock schová a hudbu pozastaví fokus zvuku
-  (`handleAudioFocus` u obou přehrávačů).
+  jinak by zakryl poslední řádky. Při videu se dock schová a hudbu pozastaví fokus zvuku;
+  po pauze nebo konci videa se rozehraje sama (viz „Fokus zvuku videa").
 - **Přetáčení: šipky vlevo a vpravo na zaostřené hrající bublině** (`TvAudioPlayer.seekBy`),
   hlasovka o 5 s, skladba o 10 s; pod obsahem bubliny je pak nápověda „◀ ▶ přetáčení".
   Jinde šipka do strany v konverzaci nic nedělá (zprávy jsou pod sebou), takže ji nikomu
