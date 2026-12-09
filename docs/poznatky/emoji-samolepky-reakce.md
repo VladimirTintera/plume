@@ -1394,7 +1394,9 @@ poli má proto ikonu smajlíka). Emoji se **vkládá do rozepsaného textu** na 
   `ChatMessage.newReactions` z `Message.unreadReactions`, živě přes `unreadMarkChanges`): čip
   dvakrát povyskočí (`NEW_REACTION_PULSE_SCALE`) a ve skupině vedle čipů na pár vteřin vyjede
   pilulka s tvářemi a jmény těch, kdo reagovali (`ReactorsLabel`, „Jana, Petr a 2 další").
-  V soukromém chatu jméno nic nepřidá — reagovat mohl jen protějšek.
+  V soukromém chatu jméno nic nepřidá — reagovat mohl jen protějšek. Kdy se jména píšou
+  (`namesReactors`) a kdy se seznam reagujících vůbec nabízí (`showsReactors`, v kanálu ne),
+  jsou pravidla v `ui-model/ReactorRules.kt` (testy `ReactorRulesTest`); bere je i televize.
 - **Zvýraznění se musí PODRŽET** (`rememberReactionHighlight`, 4 s). Zobrazená zpráva se hlásí
   jako zhlédnutá po 400 ms, TDLib reakce přečte a `newReactions` zmizí — bez podržení by
   zvýraznění zhaslo dřív, než si ho kdo všimne. Stav patří složené položce, takže po

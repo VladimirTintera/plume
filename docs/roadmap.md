@@ -1610,9 +1610,8 @@ desktop, iOS, televize) a `:client:calls` (telefon, desktop, iOS; `docs/poznatky
 `VladimirTintera/plume`, poučení v `docs/poznatky/` u jednotlivých oblastí).
 
 **Audit televize a hodinek 9. 12. 2026.** Hlášení přečtení, právo psát, úprava zprávy, odznaky a lem příběhů v řádku chatu, další skladba po dohrání a hledání chatů jsou sjednocené
-(`viewedMessageIds`, `canWriteTo`, `editToSend`, `unreadSignals`, `storyRingStateIn`, `musicAfter`, `ChatSearch` a `showsSavedMessages` v `ui-model`; drobnosti z prosince: `MessageActions.canDelete`, `CallOutcome.icon`, `asRelativeTime`, `isSignedOut`, `hasUnread`, `showsUncovered`, `awaitsListening`, `fileSizeText`; `articleSegments` pro čtečku Instant View; karta odkazu ze dvou částí (`linkCardParts`); reakce na příběh hned (`toggleReaction`); poznatky v `konverzace-pohyb.md`, `konverzace-psani.md` a `hledani-a-zakladani-chatu.md`).
-Zbývá — rozešlé (uživatel pozná):
-- Drobnosti: „Kdo reagoval" v kanálu.
+(`viewedMessageIds`, `canWriteTo`, `editToSend`, `unreadSignals`, `storyRingStateIn`, `musicAfter`, `ChatSearch` a `showsSavedMessages` v `ui-model`; drobnosti z prosince: `MessageActions.canDelete`, `CallOutcome.icon`, `asRelativeTime`, `isSignedOut`, `hasUnread`, `showsUncovered`, `awaitsListening`, `fileSizeText`; `articleSegments` pro čtečku Instant View; karta odkazu ze dvou částí (`linkCardParts`); reakce na příběh hned (`toggleReaction`); kdo reagoval (`showsReactors`, `namesReactors`); poznatky v `konverzace-pohyb.md`, `konverzace-psani.md` a `hledani-a-zakladani-chatu.md`).
+Rozešlé kopie, které uživatel pozná, z auditu už nezbývají (poslední sjednocené v prosinci 2026).
 
 Dnes stejné na víc místech: minimální délka hlasovky (hodinky a `shared`), „předchozí po 3 s
 znovu" (třikrát), délka fotky v příběhu, pomocníci přepisu, pravidlo

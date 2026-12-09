@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.namesReactors
+import eu.tintera.plume.ui.model.showsReactors
 import eu.tintera.plume.ui.model.isSelfDestruct
 import eu.tintera.plume.features.conversation.withTranslations
 import eu.tintera.plume.core.ai.VOICE_SUMMARY_MIN_SECONDS
@@ -162,8 +164,9 @@ private fun buildItems(state: ConversationState): List<ConversationItem> {
                 badge = delivery?.takeIf { it != Delivery.Read || placement.readBadge },
                 highlighted = state.highlightedMessageId?.let(row::contains) == true,
                 searchFocused = state.search?.current?.let(row::contains) == true,
-                reactionsOpenable = info?.isChannel != true,
-                namesReactors = info?.isGroup == true && !info.isChannel && !info.isDirectMessages,
+                // Pravidla `showsReactors` / `namesReactors` z :client:ui-model, totéž co televize.
+                reactionsOpenable = info.showsReactors,
+                namesReactors = info.namesReactors,
                 flight = state.flight?.takeIf { it.itemKey == key },
                 menu = state.messageMenu?.takeIf { it.messageId == message.id },
                 menuActions = menuActions(
