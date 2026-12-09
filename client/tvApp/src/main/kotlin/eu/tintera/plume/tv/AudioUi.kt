@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.awaitsListening
 import androidx.compose.animation.AnimatedVisibility
 import eu.tintera.plume.core.audio.resampleWaveform
 import eu.tintera.plume.ui.components.Waveform
@@ -84,8 +85,8 @@ fun AudioBubbleContent(
                     Spacer(Modifier.width(16.dp))
                     val seconds = if (current != null) (audio.positionMs / 1000).toInt() else media.durationSeconds
                     Text(seconds.asDuration(), style = MaterialTheme.typography.labelLarge.tabular(), color = contentColor)
-                    // Nepřehraná příchozí hlasovka má tečku, jako na telefonu.
-                    if (!message.isOutgoing && !media.isListened && current == null) {
+                    // Nepřehraná příchozí hlasovka má tečku, jako na telefonu (`awaitsListening`).
+                    if (message.awaitsListening && current == null) {
                         Spacer(Modifier.width(8.dp))
                         Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
                     }

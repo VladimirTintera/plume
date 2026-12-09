@@ -339,9 +339,6 @@ internal fun mergedChatGroups(sources: List<MergeSource>, preferred: Map<Long, I
     return buckets.filter { it.isNotEmpty() }
 }
 
-/** Má chat co číst: nepřečtené zprávy, nebo ruční příznak. */
-private val ChatSummary.hasUnread: Boolean get() = unreadCount > 0 || isMarkedAsUnread
-
 /**
  * Podle čeho se výskyt chatu spojí s výskytem v jiném účtu ([mergedChatGroups]); `null` = nespojuje
  * se. Uložené zprávy mají v každém účtu jiné id, proto společný klíč; ostatní spojuje id chatu.

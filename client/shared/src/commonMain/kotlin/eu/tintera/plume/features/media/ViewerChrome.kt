@@ -320,7 +320,7 @@ internal fun viewerMenuGroups(
     val copy = { itemActions.onCopy(messageId) }.takeIf { canSave && itemActions.canCopy(item) }
     val copyAction = copy?.let { MenuAction(copyLabel(item), Res.drawable.content_copy_24dp, onClick = it) }
     val canForward = actions?.canForward == true
-    val canDelete = actions != null && (actions.canDeleteForSelf || actions.canDeleteForAll)
+    val canDelete = actions?.canDelete == true
     val own = state.ownProfilePhotos
     val canSetMain = own && messageId != state.items.lastOrNull()?.messageId
     val reportable = messageId in state.reportablePhotos

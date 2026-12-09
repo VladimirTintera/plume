@@ -164,7 +164,7 @@ data class MessageSelection(
 
     val canCopy: Boolean get() = ready && withText.isNotEmpty() && rights.values.all { it.canCopy }
 
-    val canDelete: Boolean get() = ready && rights.values.all { it.canDeleteForSelf || it.canDeleteForAll }
+    val canDelete: Boolean get() = ready && rights.values.all { it.canDelete }
 
     /** Nahlásit jde jen výběr, u kterého server nahlášení dovolí VŠEM zprávám (`canReportChat`). */
     val canReport: Boolean get() = ready && rights.values.all { it.canReport }

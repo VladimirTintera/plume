@@ -739,7 +739,7 @@ sealed interface MessageMenuAction : MessageAction {
     data object Delete : MessageMenuAction {
         override fun presentation(menu: MessageMenu) =
             MenuPresentation(Res.drawable.delete_24dp, Res.string.menu_delete, destructive = true)
-                .takeIf { menu.actions.canDeleteForSelf || menu.actions.canDeleteForAll }
+                .takeIf { menu.actions.canDelete }
     }
 }
 

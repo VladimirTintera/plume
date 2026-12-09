@@ -699,7 +699,7 @@ private fun ViewerContent(
                         val item = current?.takeIf { !state.isSelfDestruct } ?: return@onPreviewKeyEvent false
                         val allowed = state.actions[item.messageId]
                         when {
-                            allowed != null && (allowed.canDeleteForSelf || allowed.canDeleteForAll) -> actions.onDelete(item.messageId)
+                            allowed?.canDelete == true -> actions.onDelete(item.messageId)
                             state.ownProfilePhotos -> profilePhotoActions.onDelete(item.messageId)
                             else -> return@onPreviewKeyEvent false
                         }

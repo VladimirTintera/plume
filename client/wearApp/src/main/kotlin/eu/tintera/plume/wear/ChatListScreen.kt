@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.ui.asRelativeTime
 import eu.tintera.plume.ui.model.shownChats
 import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.ui.components.LoadNearEdges
@@ -57,9 +58,6 @@ import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.remember
-import eu.tintera.plume.core.ui.asDate
-import eu.tintera.plume.core.ui.asTimeOfDay
-import eu.tintera.plume.core.ui.isSameDayAs
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chats_load_failed
@@ -78,7 +76,6 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import kotlin.time.Clock
 
 /**
  * Seznam chatů jedné složky. Hlavní seznam repository po přihlášení načítá sama a drží živý
@@ -196,9 +193,10 @@ private fun ChatCard(
     modifier: Modifier,
     transformation: SurfaceTransformation,
 ) {
-    // V rohu odznak nepřečtených, a když nic nečeká, čas poslední zprávy (dnes hodina, jinak datum).
-    val time = chat.lastMessageTimestamp?.let { if (it.isSameDayAs(nowSeconds())) it.asTimeOfDay() else it.asDate() }
-    val unread = chat.unreadCount > 0 || chat.isMarkedAsUnread
+    // V rohu odznak nepřečtených, a když nic nečeká, čas poslední zprávy jako v seznamu chatů na
+    // telefonu a televizi (`asRelativeTime`: dnes hodina, pak „včera", den v týdnu, datum).
+    val time = chat.lastMessageTimestamp?.asRelativeTime()
+    val unread = chat.hasUnread
     TitleCard(
         onClick = onClick,
         // Podržení: přečteno, ztlumit, archivovat bez otevírání chatu (ChatActionsScreen).
@@ -280,8 +278,6 @@ private val PIN_SIZE = 12.dp
 
 /** Víc se do rohu karty nevejde a přesné číslo nad sto na hodinkách nikdo nečte. */
 private const val MAX_BADGE = 99
-
-internal fun nowSeconds(): Int = Clock.System.now().epochSeconds.toInt()
 
 /** Kolik chatů před koncem seznamu se dočítá další stránka. */
 private const val LOAD_AHEAD_CHATS = 5

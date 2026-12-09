@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.showsUncovered
 import android.content.Context
 import android.service.dreams.DreamService
 import androidx.compose.animation.Crossfade
@@ -228,7 +229,8 @@ private suspend fun loadDreamPhotos(conversations: ConversationRepository, chatI
     for (round in 0 until MAX_PAGES) {
         val page = conversations.sharedMedia(chatId, SharedMediaKind.Media, fromMessageId = from).getOrNull() ?: break
         photos += page.messages.mapNotNull { message ->
-            (message.media as? MessageMedia.Photo)?.takeIf { !it.hasSpoiler && !it.isSensitive && !it.isSecret && it.selfDestructType == null }
+            // `showsUncovered` z ui-model: bez spoileru, citlivého obsahu a mizejících, jako náhledy.
+            (message.media as? MessageMedia.Photo)?.takeIf { it.showsUncovered }
         }
         if (page.reachedEnd || photos.size >= MAX_PHOTOS) break
         from = page.nextFromMessageId

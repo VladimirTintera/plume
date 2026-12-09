@@ -46,7 +46,7 @@ actual class NotificationPresenter(private val chats: ChatRepository, private va
         val ready = chats.chats(ChatFolder.Main).filterIsInstance<ChatListState.Ready>()
 
         scope.launch {
-            ready.map { state -> state.chats.filter { it.unreadCount == 0 && !it.isMarkedAsUnread }.map { it.id }.toSet() }
+            ready.map { state -> state.chats.filter { !it.hasUnread }.map { it.id }.toSet() }
                 .distinctUntilChanged()
                 // Seznam se při startu skládá po dávkách; stačí se podívat, až se usadí.
                 .debounce(SETTLE_MS)

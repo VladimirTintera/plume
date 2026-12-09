@@ -1,5 +1,10 @@
 package eu.tintera.plume.core.telegram
 
+import org.jetbrains.compose.resources.DrawableResource
+import eu.tintera.plume.resources.call_missed_outgoing_24dp
+import eu.tintera.plume.resources.call_missed_24dp
+import eu.tintera.plume.resources.call_received_24dp
+import eu.tintera.plume.resources.call_made_24dp
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.call_cancelled
 import eu.tintera.plume.resources.call_declined
@@ -79,6 +84,19 @@ fun callOutcome(isOutgoing: Boolean, end: CallEnd): CallOutcome = when (end) {
 
 /** Hovor se nepodařil — kreslí se chybovou barvou. Zrušený odchozí ne: to je jen „nedovolal jsem se". */
 val CallOutcome.isFailure: Boolean get() = this == CallOutcome.Missed || this == CallOutcome.Declined
+
+/**
+ * Ikona hovoru: šipka ven u odchozího, dovnitř u příchozího; zalomená, když se nikdo nedovolal —
+ * u zrušeného odchozího zalomená ven. Bublina, historie hovorů, televize i hodinky; televize
+ * a hodinky dřív kreslily zrušený hovor jako obyčejný odchozí.
+ */
+val CallOutcome.icon: DrawableResource
+    get() = when (this) {
+        CallOutcome.Outgoing -> Res.drawable.call_made_24dp
+        CallOutcome.Incoming -> Res.drawable.call_received_24dp
+        CallOutcome.Missed, CallOutcome.Declined -> Res.drawable.call_missed_24dp
+        CallOutcome.Cancelled -> Res.drawable.call_missed_outgoing_24dp
+    }
 
 /**
  * Název zprávy o hovoru: v bublině, v náhledu seznamu chatů, v citaci i v notifikaci.

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.core.telegram.icon
 import androidx.compose.foundation.background
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import eu.tintera.plume.core.telegram.CallOutcome
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.isFailure
 import eu.tintera.plume.core.telegram.title
@@ -27,10 +27,6 @@ import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.call_made_24dp
-import eu.tintera.plume.resources.call_missed_24dp
-import eu.tintera.plume.resources.call_missed_outgoing_24dp
-import eu.tintera.plume.resources.call_received_24dp
 import eu.tintera.plume.core.ui.contextClickable
 import eu.tintera.plume.resources.call_back
 import org.jetbrains.compose.resources.painterResource
@@ -86,7 +82,7 @@ internal fun CallRow(call: MessageMedia.Call, accent: Color, onCallBack: (() -> 
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painter = painterResource(call.outcome.icon()),
+                painter = painterResource(call.outcome.icon),
                 contentDescription = null,
                 tint = iconTint,
             )
@@ -104,14 +100,6 @@ internal fun CallRow(call: MessageMedia.Call, accent: Color, onCallBack: (() -> 
             }
         }
     }
-}
-
-/** Šipka ven u odchozího, dovnitř u příchozího; zalomená, když se nikdo nedovolal. */
-internal fun CallOutcome.icon() = when (this) {
-    CallOutcome.Outgoing -> Res.drawable.call_made_24dp
-    CallOutcome.Incoming -> Res.drawable.call_received_24dp
-    CallOutcome.Missed, CallOutcome.Declined -> Res.drawable.call_missed_24dp
-    CallOutcome.Cancelled -> Res.drawable.call_missed_outgoing_24dp
 }
 
 /** Jako kolečko u souboru — oba řádky stojí v konverzaci vedle sebe. */

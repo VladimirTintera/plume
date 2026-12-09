@@ -279,7 +279,7 @@ private fun MessageActionsDialog(
                 if (allowed?.canForward == true) {
                     Button(onClick = onForward) { Text(stringResource(Res.string.menu_forward)) }
                 }
-                if (allowed != null && (allowed.canDeleteForAll || allowed.canDeleteForSelf)) {
+                if (allowed?.canDelete == true) {
                     Button(onClick = { onDelete(allowed) }) { Text(stringResource(Res.string.menu_delete)) }
                 }
                 if (onJumpToQuote != null) {
