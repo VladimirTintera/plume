@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.ui.asRelativeTime
 import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.ui.model.MediaCover
 import eu.tintera.plume.ui.model.isSelfDestruct
@@ -91,10 +92,7 @@ import eu.tintera.plume.core.telegram.CommentThread
 import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.RevealedSpoilers
-import eu.tintera.plume.core.ui.asDate
-import eu.tintera.plume.core.ui.asTimeOfDay
 import eu.tintera.plume.core.ui.compactCountText
-import eu.tintera.plume.core.ui.isSameDayAs
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.tv_loading
@@ -403,7 +401,7 @@ private fun PostMeta(post: ChannelPost, modifier: Modifier) {
     val muted = LocalContentColor.current.copy(alpha = 0.7f)
     val style = MaterialTheme.typography.labelMedium.tabular()
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        val time = post.timestamp.let { if (it.isSameDayAs(nowSeconds())) it.asTimeOfDay() else it.asDate() }
+        val time = post.timestamp.asRelativeTime()
         Text(time, style = style, color = muted, maxLines = 1)
         if (stats != null && stats.views > 0) {
             val views = compactCountText(stats.views)
@@ -475,7 +473,7 @@ private fun PostFooter(post: ChannelPost) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        val time = post.timestamp.let { if (it.isSameDayAs(nowSeconds())) it.asTimeOfDay() else it.asDate() }
+        val time = post.timestamp.asRelativeTime()
         Text(time, style = style, color = muted)
         if (stats != null && stats.views > 0) {
             val views = compactCountText(stats.views)

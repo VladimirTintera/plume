@@ -110,7 +110,7 @@ fun unreadElsewhere(unmutedUnreadChats: Int, chats: List<ChatSummary>, currentCh
 }
 
 /** Pravidlo `unreadUnmutedCount` z TDLib: nepřečtené zprávy nebo ruční příznak, ne ztlumený. */
-private fun ChatSummary.countsAsUnread(): Boolean = !isMuted && (unreadCount > 0 || isMarkedAsUnread)
+private fun ChatSummary.countsAsUnread(): Boolean = !isMuted && hasUnread
 
 /** Tolik se vejde do nabídky pod šipkou i na nízkém displeji bez posouvání. */
 const val SWITCHER_MAX_CHATS = 6

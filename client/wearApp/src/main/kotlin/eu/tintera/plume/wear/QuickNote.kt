@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.telegram.isSignedOut
 import eu.tintera.plume.core.telegram.sendPlainText
 import android.content.Context
 import android.content.Intent
@@ -83,7 +84,8 @@ private fun QuickNoteScreen(onFinish: () -> Unit) {
             val ready = withTimeoutOrNull(READY_TIMEOUT) { session.authStage.first { it == AuthStage.Ready } } != null
             val savedId = if (ready) withTimeoutOrNull(READY_TIMEOUT) { chats.savedMessagesChatId.filterNotNull().first() } else null
             stage = when {
-                !ready -> NoteStage.SignedOut
+                // Nepřipojené hodinky nejsou odhlášené: bez spojení je to chyba, ne výzva k přihlášení.
+                !ready -> if (session.authStage.value.isSignedOut) NoteStage.SignedOut else NoteStage.Failed
                 savedId == null -> NoteStage.Failed
                 else -> conversations.sendPlainText(savedId, text, replyToMessageId = null)
                     .onFailure { logger.w(it) { "Poznámka z hodinek se do Uložených neuložila." } }
@@ -94,7 +96,8 @@ private fun QuickNoteScreen(onFinish: () -> Unit) {
     val title = stringResource(Res.string.saved_messages)
     LaunchedEffect(Unit) {
         val known = session.authStage.value
-        if (known != AuthStage.Ready && known != AuthStage.Connecting) stage = NoteStage.SignedOut else openInput(title)
+        // `isSignedOut` z core, jako dlaždice a komplikace: chyba TDLib odhlášení není.
+        if (known.isSignedOut) stage = NoteStage.SignedOut else openInput(title)
     }
 
     when (stage) {

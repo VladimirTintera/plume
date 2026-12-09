@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.telegram.icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,9 +25,6 @@ import eu.tintera.plume.core.telegram.isFailure
 import eu.tintera.plume.core.telegram.title
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.call_made_24dp
-import eu.tintera.plume.resources.call_missed_24dp
-import eu.tintera.plume.resources.call_received_24dp
 import eu.tintera.plume.resources.content_live_location
 import eu.tintera.plume.resources.content_location
 import eu.tintera.plume.resources.forward_24dp
@@ -167,13 +165,9 @@ private fun TvAttachmentRow(media: MessageMedia, content: Color, playing: Boolea
             }
         }
         is MessageMedia.Call -> {
-            val icon = when (media.outcome) {
-                CallOutcome.Outgoing, CallOutcome.Cancelled -> Res.drawable.call_made_24dp
-                CallOutcome.Incoming -> Res.drawable.call_received_24dp
-                CallOutcome.Missed, CallOutcome.Declined -> Res.drawable.call_missed_24dp
-            }
             AttachmentRow(
-                icon,
+                // Ikona podle výsledku (`CallOutcome.icon` z core, jako telefon a hodinky).
+                media.outcome.icon,
                 stringResource(media.outcome.title(media.isVideo, media.isGroup, media.isActive)),
                 media.durationSeconds.takeIf { it > 0 }?.let(::formatDuration),
                 content,

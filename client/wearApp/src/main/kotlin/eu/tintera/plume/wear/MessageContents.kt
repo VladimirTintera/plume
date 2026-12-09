@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.telegram.icon
 import eu.tintera.plume.core.location.mapsUrl
 import eu.tintera.plume.ui.model.siteLabel
 import eu.tintera.plume.core.telegram.LinkPreview
@@ -21,9 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.wear.compose.material3.Icon
 import eu.tintera.plume.resources.location_on_filled_24dp
 import eu.tintera.plume.resources.content_location
-import eu.tintera.plume.resources.call_made_24dp
-import eu.tintera.plume.resources.call_missed_24dp
-import eu.tintera.plume.resources.call_received_24dp
 import eu.tintera.plume.core.telegram.CallOutcome
 import eu.tintera.plume.core.telegram.isFailure
 import eu.tintera.plume.core.telegram.title
@@ -131,11 +129,8 @@ internal fun MessageContact(contact: MessageMedia.Contact, outgoing: Boolean) {
 @Composable
 internal fun MessageCall(call: MessageMedia.Call, outgoing: Boolean) {
     val color = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-    val icon = when (call.outcome) {
-        CallOutcome.Outgoing, CallOutcome.Cancelled -> Res.drawable.call_made_24dp
-        CallOutcome.Incoming -> Res.drawable.call_received_24dp
-        CallOutcome.Missed, CallOutcome.Declined -> Res.drawable.call_missed_24dp
-    }
+    // Ikona podle výsledku (`CallOutcome.icon` z core, jako telefon a televize).
+    val icon = call.outcome.icon
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             painterResource(icon),

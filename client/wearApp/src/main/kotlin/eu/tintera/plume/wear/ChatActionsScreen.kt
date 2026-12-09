@@ -93,7 +93,7 @@ fun ChatActionsScreen(chatId: Long, onDone: () -> Unit) {
     // zařízení. Zavírat odsud ne: po archivaci by se tak couvlo dvakrát, i ze seznamu chatů.
     if (chat == null) return
     val isSaved = chat.id == savedMessagesId
-    val unread = chat.unreadCount > 0 || chat.isMarkedAsUnread
+    val unread = chat.hasUnread
     val title = chatTitle(chat.id, chat.title)
 
     val state = rememberTransformingLazyColumnState()

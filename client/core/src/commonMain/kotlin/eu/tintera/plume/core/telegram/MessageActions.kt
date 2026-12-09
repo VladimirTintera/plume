@@ -69,6 +69,13 @@ data class MessageActions(
     /** Na zprávu jde odpovědět v jiném chatu (`canBeRepliedInAnotherChat`); chráněný obsah ne. */
     val canReplyElsewhere: Boolean = false,
 ) {
+    /**
+     * Zprávu jde smazat aspoň u sebe. Jediné pravidlo pro nabídku nad zprávou na telefonu,
+     * televizi i hodinkách a pro prohlížeč médií — vlastní, nebo cizí, rozhoduje server
+     * (správce skupiny smaže i cizí). Hodinky dřív mazaly jen vlastní (`isOutgoing`).
+     */
+    val canDelete: Boolean get() = canDeleteForSelf || canDeleteForAll
+
     companion object {
         /**
          * Co se nabídne, když se příznaky nepodaří zjistit.

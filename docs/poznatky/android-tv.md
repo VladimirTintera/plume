@@ -702,7 +702,8 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   „Automatické stahování" v `prohlizec-medii.md`.
 - **Ruční volba: tlačítko Kvalita v řadě akcí** (šipka dolů, viz „Řada akcí přehrávače"),
   a dál i šipka nahoru při vidět ovládání. Obojí otevře dialog (Automaticky s tím, co by
-  vybrala, pak kvality od nejlepší s velikostí); tlačítko je jen u videa s víc kvalitami a nese
+  vybrala, pak kvality od nejlepší s velikostí — `fileSizeText` jako všude v aplikaci, desetinná
+  čárka podle jazyka aplikace, ne systému jako u Android `Formatter`); tlačítko je jen u videa s víc kvalitami a nese
   hrající kvalitu. Dřívější pilulku s kvalitou v liště nahradila nápověda „Další možnosti".
   První stisk šipky nahoru při schovaném ovládání ho jen ukáže, jako OK.
 - **Volbu drží `TvVideoPlayback`**, ne stav videa: má platit pro další videa z fronty, dokud je
@@ -1224,8 +1225,8 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   po fotce po 10 s, prolnutí a pomalé přiblížení (efekt Kena Burnse), vpravo dole hodiny a datum
   na ztmavení zespodu. Bez přihlášení jen hodiny. Neinteraktivní: první stisk spořič ukončí.
 - **Fotky přes `sharedMedia(Media)`** z `core`, nejvýš 200 (10 stránek), v náhodném pořadí.
-  **Bez spoileru, citlivého obsahu a mizejících fotek** — spořič běží v obýváku pro každého, kdo
-  se dívá. Ze všech chatů naráz (`galleryMedia`) se vědomě nebere: na televizi by se ukazovalo
+  **Bez spoileru, citlivého obsahu a mizejících fotek** (`showsUncovered` z `ui-model`, totéž
+  pravidlo jako náhledy; dřív ruční podmínka) — spořič běží v obýváku pro každého, kdo se dívá. Ze všech chatů naráz (`galleryMedia`) se vědomě nebere: na televizi by se ukazovalo
   cokoli, co kdo do kterého chatu poslal.
 - **`DreamService` není `LifecycleOwner` ani `SavedStateRegistryOwner`**, které `ComposeView`
   hledá ve stromu oken (bez nich spadne při připojení). Spořič je proto dává sám a vede jejich
@@ -1841,6 +1842,10 @@ Do Play z téhož tagu jako telefon a hodinky, track `tv:internal`, za repo prom
   Poloha, kontakt a hovor jsou řádek s ikonou v bublině (`TvAttachmentRow`, `AttachmentRow`):
   poloha s názvem místa a adresou (bez adresy souřadnice s tečkou), kontakt s avatarem, jménem
   a číslem, hovor s ikonou podle výsledku (zmeškaný a odmítnutý v chybové barvě) a délkou.
+  Ikona je `CallOutcome.icon` z core, totéž co bublina a historie hovorů na telefonu a hodinky:
+  zrušený odchozí má zalomenou šipku ven, dřív ho televize i hodinky kreslily jako obyčejný
+  odchozí. Ověřeno 9. 12. 2026 na `Plume_TV_Play` v chatu s Pixel 7 Pro (zrušený, příchozí,
+  odchozí a odmítnutý hovor).
 - **Samolepka TGS hraje, WebP je obrázek** (`fileId`), videosamolepka zatím náhledem
   (`thumbnailFileId`); do stažení emoji. Animace a kdy hraje viz „Animované samolepky a emoji".
   **Citlivou samolepku televize odkrýt neumí**, ta zůstává v bublině s řádkem „ukáže jen telefon".

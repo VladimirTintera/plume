@@ -1,6 +1,6 @@
 package eu.tintera.plume.tv
 
-import android.text.format.Formatter
+import eu.tintera.plume.core.ui.fileSizeText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.tv.material3.Icon
@@ -109,7 +108,6 @@ fun qualityLabel(quality: VideoQuality): String = stringResource(Res.string.medi
  */
 @Composable
 fun VideoQualityDialog(quality: PlayedQuality, onChoose: (VideoQualityChoice) -> Unit, onDismiss: () -> Unit) {
-    val context = LocalContext.current
     Dialog(onDismissRequest = onDismiss, properties = WideDialog) {
         DialogPanel {
             Text(stringResource(Res.string.tv_video_quality_title), style = MaterialTheme.typography.titleLarge)
@@ -127,7 +125,8 @@ fun VideoQualityDialog(quality: PlayedQuality, onChoose: (VideoQualityChoice) ->
                 )
                 for (option in quality.options) {
                     val checked = !autoChosen && option == quality.playing
-                    val size = option.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) }
+                    // Velikost jako všude v aplikaci (`fileSizeText`: desetinná čárka podle jazyka aplikace).
+                    val size = option.sizeBytes.takeIf { it > 0 }?.let { fileSizeText(it) }
                     val supporting = when {
                         option.isOriginal && size != null ->
                             stringResource(Res.string.media_quality_with_size, stringResource(Res.string.media_quality_original), size)

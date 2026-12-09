@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.ui.asRelativeTime
 import androidx.media3.common.util.UnstableApi
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.avatarShape
@@ -82,9 +83,6 @@ import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.StoryListKind
 import eu.tintera.plume.core.telegram.StoryRepository
-import eu.tintera.plume.core.ui.asDate
-import eu.tintera.plume.core.ui.asTimeOfDay
-import eu.tintera.plume.core.ui.isSameDayAs
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chevron_left_24dp
 import eu.tintera.plume.resources.chevron_right_24dp
@@ -652,7 +650,7 @@ private fun StoryHeader(poster: ActiveStories, index: Int, progress: Float, post
             Text(title, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (postedAt > 0) {
                 Spacer(Modifier.width(8.dp))
-                val time = if (postedAt.isSameDayAs(nowSeconds())) postedAt.asTimeOfDay() else postedAt.asDate()
+                val time = postedAt.asRelativeTime()
                 Text(time, style = MaterialTheme.typography.labelMedium.tabular(), color = Color.White.copy(alpha = 0.75f))
             }
         }

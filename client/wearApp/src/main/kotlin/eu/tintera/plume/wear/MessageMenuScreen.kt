@@ -140,7 +140,7 @@ fun MessageMenuScreen(chatId: Long, messageId: Long, onDone: () -> Unit) {
     val message = data.message
     val preview = message?.summaryText()?.resolve().orEmpty()
     val chosen = data.reactionTarget?.reactions?.filter { it.isChosen }?.map { it.emoji }?.toSet().orEmpty()
-    val canDelete = message?.isOutgoing == true && (data.actions.canDeleteForAll || data.actions.canDeleteForSelf)
+    val canDelete = message != null && data.actions.canDelete
 
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()

@@ -155,11 +155,13 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   dřív volaly `loadMore` jen při otevření složky a hlavní seznam, archiv i složky končily na
   první stránce (30 chatů). Ověřeno na `Plume_Wear`: seznam dojel do roku 2019 a log hlásí
   „Složka Main je celá načtená". Mazání alba bere celé album (`albumMemberIds` z `ui-model`
-  nad okolím zprávy z `HistoryPages.around`); na zařízení neověřené (hodinky mažou jen vlastní
-  zprávy, testovací album poslal bot).
+  nad okolím zprávy z `HistoryPages.around`); na zařízení neověřené (testovací album poslal bot).
 - `ChatRepository.chats()` jako na telefonu; repository seznam po přihlášení načte sama.
   Karta: fotka chatu a název, náhled poslední zprávy (`UiText.resolve()`), v rohu odznak
-  nepřečtených, a když nic nečeká, čas poslední zprávy (dnes hodina, jinak datum).
+  nepřečtených, a když nic nečeká, čas poslední zprávy (`asRelativeTime` jako telefon a televize:
+  dnes hodina, pak „včera", den v týdnu, datum). Dřív „dnes hodina, jinak datum" — chat ze
+  včerejška měl datum, na telefonu „včera". Nepřečtený je podle `ChatSummary.hasUnread`.
+  Ověřeno 9. 12. 2026 na emulátoru: dnešní chaty „17:27", starší „20/10".
 - **Odznak nepřečtených** (`UnreadBadge`): vyplněná pilulka s počtem v `primary`, nad 99 „99+"
   (`unreadBadgeText` z `:client:ui-model`); počet se přetáčí jako na telefonu (`RollingNumber`
   z `:client:ui-components`).
@@ -379,8 +381,10 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   prázdný, aby se pod animací nekreslil dvakrát. Hodinky animace nekreslí, takže znak berou
   z přílohy (i u `Dice`) a kreslí ho velkým písmem — bez toho byla odpověď prázdná bublina.
 - **Nabídka nad zprávou** (`MessageMenuScreen`, cesta `message/{chatId}/{messageId}`, zpět
-  tahem): ťuknutí na bublinu ukáže začátek zprávy, mřížku reakcí, „Odpovědět na zprávu" a u
-  vlastní zprávy „Smazat". Dřív otevíralo rovnou výběr reakce a odpovědět konkrétní zprávě (ve
+  tahem): ťuknutí na bublinu ukáže začátek zprávy, mřížku reakcí, „Odpovědět na zprávu"
+  a „Smazat", kde to server dovolí (`MessageActions.canDelete`, jako telefon a televize — správce
+  skupiny smaže i cizí zprávu; dřív hodinky mazaly jen vlastní, `isOutgoing`; na zařízení
+  s cizí zprávou neověřené). Dřív otevíralo rovnou výběr reakce a odpovědět konkrétní zprávě (ve
   skupině konkrétnímu člověku) nešlo. Co nabídnout, říká server (`messageActions`: `canReply`,
   `canDeleteForAll` / `canDeleteForSelf`; bez příznaků `MessageActions.Fallback`, mazání pak
   není). Po akci se nabídka zavře, nezdar hlásí potvrzovací dialog.
@@ -835,6 +839,8 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 - **Diktování se otevře hned, na TDLib se čeká až s hotovým textem** (15 s): po studeném startu
   by čekání na spojení zdrželo právě chvíli, kdy si uživatel chce něco rychle zapsat. Odhlášené
   hodinky to poznají předem, pokud už stav znají, a ukážou „Nejdřív se přihlaste".
+  **Odhlášení je `isSignedOut` z core**, jako u dlaždice a komplikace: chyba TDLib (`Failed`) ani
+  nedočkané spojení odhlášení nejsou — dřív obojí ukázalo „Nejdřív se přihlaste", teď chybu.
 - **Téma a kostra jsou sdílené s aplikací** (`WearTheme` ve `WearApp.kt`: barvy z ciferníku,
   `AppScaffold`).
 - Ověřeno na emulátoru 2026-10-25: dlaždice přidaná ladicím příkazem (viz „Dlaždice

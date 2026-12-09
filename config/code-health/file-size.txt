@@ -37,5 +37,5 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolde
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesViewModel.kt 832
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppScreen.kt 632
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppViewModel.kt 778
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ChannelFeed.kt 751
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt 689
+client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ChannelFeed.kt 749
+client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt 687

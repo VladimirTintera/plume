@@ -1610,18 +1610,13 @@ desktop, iOS, televize) a `:client:calls` (telefon, desktop, iOS; `docs/poznatky
 `VladimirTintera/plume`, poučení v `docs/poznatky/` u jednotlivých oblastí).
 
 **Audit televize a hodinek 9. 12. 2026.** Hlášení přečtení, právo psát, úprava zprávy, odznaky a lem příběhů v řádku chatu, další skladba po dohrání a hledání chatů jsou sjednocené
-(`viewedMessageIds`, `canWriteTo`, `editToSend`, `unreadSignals`, `storyRingStateIn`, `musicAfter`, `ChatSearch` a `showsSavedMessages` v `ui-model`; poznatky v `konverzace-pohyb.md`, `konverzace-psani.md` a `hledani-a-zakladani-chatu.md`).
+(`viewedMessageIds`, `canWriteTo`, `editToSend`, `unreadSignals`, `storyRingStateIn`, `musicAfter`, `ChatSearch` a `showsSavedMessages` v `ui-model`; drobnosti z prosince: `MessageActions.canDelete`, `CallOutcome.icon`, `asRelativeTime`, `isSignedOut`, `hasUnread`, `showsUncovered`, `awaitsListening`, `fileSizeText`; poznatky v `konverzace-pohyb.md`, `konverzace-psani.md` a `hledani-a-zakladani-chatu.md`).
 Zbývá — rozešlé (uživatel pozná):
 - **Instant View na televizi**: kopie `articleSegments` bez koláží a kontroly kotev.
-- **Hodinky**: smazat jen vlastní zprávu (`isOutgoing`), čas v seznamu chatů „dnes hodina,
-  jinak datum" místo `asRelativeTime` (totéž v příbězích a feedu na televizi), rychlá poznámka
-  s vlastní definicí odhlášení místo `isSignedOut`.
-- Drobnosti: reakce na příběh na televizi až po serveru, velikost souboru ve výběru kvality přes
-  Android `Formatter`, ikona zrušeného hovoru (televize i hodinky), „Kdo reagoval" v kanálu.
+- Drobnosti: reakce na příběh na televizi až po serveru, „Kdo reagoval" v kanálu.
 
-Dnes stejné na víc místech: `unreadCount > 0 || isMarkedAsUnread` místo `ChatSummary.hasUnread`,
-minimální délka hlasovky (hodinky a `shared`), „předchozí po 3 s znovu" (třikrát), délka fotky
-v příběhu, ruční `showsUncovered` a `awaitsListening` na televizi, pomocníci přepisu, pravidlo
+Dnes stejné na víc místech: minimální délka hlasovky (hodinky a `shared`), „předchozí po 3 s
+znovu" (třikrát), délka fotky v příběhu, pomocníci přepisu, pravidlo
 mazání v úložišti, klíč pozice videa (bez `!isSecret`, patří do `:client:video`), přeposlání
 víc chatům (`ForwardViewModel.send`). Jen na televizi, patří níž: model feedu kanálu, kanál
 jako pořad, fronta prohlížeče médií, náhled chatu, `meaningfulFileName`, `telegramLinkOf`.
