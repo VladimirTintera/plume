@@ -1,10 +1,10 @@
-package eu.tintera.plume.features.conversation.items
+package eu.tintera.plume.ui.model
 
 import eu.tintera.plume.core.telegram.ArticleMedia
 import eu.tintera.plume.core.telegram.MessageEntity
 
-/** Kus článku v bublině: text, nebo médium na jeho místě. */
-internal sealed interface ArticleSegment {
+/** Kus článku v bublině a ve čtečce Instant View: text, nebo médium na jeho místě. */
+sealed interface ArticleSegment {
 
     /**
      * Úsek textu s entitami posunutými na jeho začátek. [offset] je, kde v celém textu zprávy
@@ -17,7 +17,9 @@ internal sealed interface ArticleSegment {
 }
 
 /**
- * Text článku rozdělený v místech médií.
+ * Text článku rozdělený v místech médií — bublina článku a čtečka Instant View na telefonu
+ * i čtečka na televizi. Televize měla vlastní kopii, která koláž nespojovala do jednoho úseku
+ * a neověřovala kotvy (médium s kotvou mimo text by usekl text nebo shodil `substring`).
  *
  * Text zprávy zůstává JEDEN řetězec (hledání, kopírování, výběr textu a citace z nabídky
  * pracují nad ním) a média v něm stojí jako „[Fotka] popisek". Bublina místo slova nakreslí
@@ -32,7 +34,7 @@ internal sealed interface ArticleSegment {
  * - **Média jedné koláže jdou do jednoho úseku** (mřížka), jen když mezi nimi není nic než
  *   konec řádku. Médium koláže s vlastním popiskem mřížku přeruší — popisek by v ní neměl kde být.
  */
-internal fun articleSegments(
+fun articleSegments(
     text: String,
     entities: List<MessageEntity>,
     media: List<ArticleMedia>,

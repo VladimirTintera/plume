@@ -57,8 +57,8 @@ import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.RichText
 import eu.tintera.plume.core.ui.grouped
-import eu.tintera.plume.features.conversation.items.ArticleSegment
-import eu.tintera.plume.features.conversation.items.articleSegments
+import eu.tintera.plume.ui.model.ArticleSegment
+import eu.tintera.plume.ui.model.articleSegments
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.instant_view_failed
 import eu.tintera.plume.resources.instant_view_full_page
