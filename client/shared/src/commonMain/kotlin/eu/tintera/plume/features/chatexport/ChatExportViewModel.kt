@@ -24,6 +24,7 @@ import eu.tintera.plume.resources.chat_export_html_reply
 import eu.tintera.plume.resources.chat_export_html_skipped
 import eu.tintera.plume.resources.chat_export_html_subtitle
 import eu.tintera.plume.resources.chat_export_messages
+import eu.tintera.plume.resources.clear_history_period_range
 import eu.tintera.plume.resources.date_day_month_year
 import eu.tintera.plume.resources.saved_messages
 import eu.tintera.plume.resources.summary_me
@@ -42,8 +43,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import okio.FileSystem
 import okio.Path
@@ -58,6 +62,10 @@ enum class ExportBlock { ProtectedContent, SecretChat }
 
 enum class ExportPhase { Ready, Walking, Packing, Done, Failed }
 
+/** Období exportu, oba dny včetně, jako MÍSTNÍ data; v exportu `null` = celá historie. */
+@Immutable
+data class ExportRange(val first: LocalDate, val last: LocalDate)
+
 /** Hotový archiv v dočasné složce; uloží ho „Uložit jako…" (nebo sdílení na iOS). */
 @Immutable
 data class ExportResult(val path: String, val fileName: String, val sizeBytes: Long)
@@ -68,6 +76,8 @@ data class ChatExportState(
     val block: ExportBlock? = null,
     val infoLoaded: Boolean = false,
     val includePhotos: Boolean = true,
+    /** Jen zprávy z těchto dnů; `null` = celá historie. */
+    val range: ExportRange? = null,
     val phase: ExportPhase = ExportPhase.Ready,
     /** Kolik zpráv prošlo do exportu. */
     val messages: Int = 0,
@@ -85,6 +95,9 @@ data class ChatExportState(
  *
  * - **Historie se prochází od nejnovější** (`history` po stránkách, smí na server) až do prázdné
  *   stránky. Zprávy se drží v paměti jako [ExportMessage] — oba soubory je chtějí od nejstarší.
+ * - **Období ([ExportRange])** začne první zprávou po jeho konci (`firstMessageFrom`, jako skok
+ *   na datum), takže se novější historie neprochází, a skončí stránkou, která sahá před jeho
+ *   začátek. Dny jsou místní: od půlnoci prvního do půlnoci po posledním.
  * - **Co se vynášet nesmí, se vynechá**: chat s ochranou obsahu nejde vůbec (stejně jako se z něj
  *   nesmí kopírovat), tajný chat taky ne, a ze zbytku zprávy bez `canBeSaved` a mizející média.
  *   Kolik jich chybí, řekne obrazovka i hlavička HTML.
@@ -133,10 +146,16 @@ class ChatExportViewModel(
     }
 
     fun setIncludePhotos(include: Boolean) {
-        if (_state.value.phase == ExportPhase.Ready || _state.value.phase == ExportPhase.Done || _state.value.phase == ExportPhase.Failed) {
-            _state.update { it.copy(includePhotos = include) }
-        }
+        if (editable) _state.update { it.copy(includePhotos = include) }
     }
+
+    /** Období exportu; `null` = celá historie. Hotový archiv zůstává, nový vznikne až dalším exportem. */
+    fun setRange(range: ExportRange?) {
+        if (editable) _state.update { it.copy(range = range?.let { r -> if (r.last < r.first) ExportRange(r.last, r.first) else r }) }
+    }
+
+    private val editable: Boolean
+        get() = _state.value.phase.let { it == ExportPhase.Ready || it == ExportPhase.Done || it == ExportPhase.Failed }
 
     fun start() {
         val current = _state.value
@@ -144,7 +163,7 @@ class ChatExportViewModel(
         job?.cancel()
         _state.update { it.copy(phase = ExportPhase.Walking, messages = 0, photos = 0, skipped = 0, result = null, failure = null) }
         job = viewModelScope.launch {
-            runCatching { export(current.includePhotos) }
+            runCatching { export(current.includePhotos, current.range) }
                 .onSuccess { result -> _state.update { it.copy(phase = ExportPhase.Done, result = result) } }
                 .onFailure { error ->
                     if (error is CancellationException) throw error
@@ -168,7 +187,7 @@ class ChatExportViewModel(
         runCatching { cleanUp() }
     }
 
-    private suspend fun export(includePhotos: Boolean): ExportResult {
+    private suspend fun export(includePhotos: Boolean, range: ExportRange?): ExportResult {
         val chat = info ?: repository.chatInfo(chatId).getOrThrow().also { info = it }
         val account = accounts.account.first()
         val me = account?.displayName?.takeIf { it.isNotBlank() } ?: resolve(UiText(Res.string.summary_me))
@@ -180,13 +199,16 @@ class ChatExportViewModel(
         }
 
         val collected = ArrayList<ExportMessage>()
-        var from = 0L
+        val bounds = range?.let { it.first.atStartOfDayIn(zone).epochSeconds.toInt() until it.last.plus(DatePeriod(days = 1)).atStartOfDayIn(zone).epochSeconds.toInt() }
+        // S obdobím od první zprávy po jeho konci; žádná taková není = od nejnovější.
+        var from = bounds?.let { repository.firstMessageFrom(chatId, it.last + 1).getOrThrow() } ?: 0L
         while (true) {
             val page = repository.history(chatId, fromMessageId = from, limit = PAGE).getOrThrow()
             // Stránka může začínat zprávou `from` (TDLib ji vrací jen někdy); konec je, když nic nového.
             val fresh = page.filter { from == 0L || it.id < from }
             if (fresh.isEmpty()) break
             for (message in fresh) {
+                if (bounds != null && message.timestamp !in bounds) continue
                 if (!message.canBeSaved || message.selfDestructType != null) {
                     _state.update { it.copy(skipped = it.skipped + 1) }
                     continue
@@ -194,6 +216,8 @@ class ChatExportViewModel(
                 collected += prepare(message, chat, me, account?.id, work, includePhotos)
                 _state.update { it.copy(messages = collected.size) }
             }
+            // Stránka sahá před začátek období: starší historie už do exportu nepatří.
+            if (bounds != null && fresh.minOf { it.timestamp } < bounds.first) break
             from = fresh.minOf { it.id }
         }
 
@@ -202,10 +226,10 @@ class ChatExportViewModel(
         // Uložené zprávy mají v TDLib za název jméno účtu; export je pojmenuje jako hlavička konverzace.
         val title = if (chat.isSavedMessages) resolve(UiText(Res.string.saved_messages)) else chat.title
         val exportChat = ExportChat(chat.id, title, chat.exportType())
-        val texts = htmlTexts(title, chronological.size, _state.value.skipped)
+        val texts = htmlTexts(title, chronological.size, _state.value.skipped, range)
         val dayHeadings = dayHeadings(chronological)
         val times = chronological.associate { it.id to it.date.asTimeOfDay(zone) }
-        val fileName = archiveName(title, now(), zone)
+        val fileName = archiveName(title, now(), zone, range)
         return withContext(io) {
             fileSystem.sink(work / JSON_FILE).buffer().use { sink ->
                 sink.writeUtf8(exportJsonHeader(exportChat))
@@ -269,12 +293,17 @@ class ChatExportViewModel(
         }?.also { _state.update { it.copy(photos = it.photos + 1) } }
     }
 
-    private suspend fun htmlTexts(title: String, messages: Int, skipped: Int): ExportHtmlTexts {
+    private suspend fun htmlTexts(title: String, messages: Int, skipped: Int, range: ExportRange?): ExportHtmlTexts {
         val today = now().toInt().let { seconds -> dayText(seconds) }
         val count = resolve(UiText(Res.plurals.chat_export_messages, messages, messages))
+        val period = when {
+            range == null -> ""
+            range.first == range.last -> " · " + dayText(range.first)
+            else -> " · " + resolve(UiText(Res.string.clear_history_period_range, dayText(range.first), dayText(range.last)))
+        }
         return ExportHtmlTexts(
             title = title,
-            subtitle = resolve(UiText(Res.string.chat_export_html_subtitle, today, count)),
+            subtitle = resolve(UiText(Res.string.chat_export_html_subtitle, today, count)) + period,
             edited = resolve(UiText(Res.string.chat_export_html_edited)),
             forwardedFrom = resolve(UiText(Res.string.chat_export_html_forwarded)),
             replyTo = resolve(UiText(Res.string.chat_export_html_reply)),
@@ -295,10 +324,10 @@ class ChatExportViewModel(
         return result
     }
 
-    private suspend fun dayText(seconds: Int): String {
-        val date = Instant.fromEpochSeconds(seconds.toLong()).toLocalDateTime(zone).date
-        return resolve(UiText(Res.string.date_day_month_year, date.day, UiText(date.month.name()), date.year))
-    }
+    private suspend fun dayText(seconds: Int): String = dayText(Instant.fromEpochSeconds(seconds.toLong()).toLocalDateTime(zone).date)
+
+    private suspend fun dayText(date: LocalDate): String =
+        resolve(UiText(Res.string.date_day_month_year, date.day, UiText(date.month.name()), date.year))
 
     private fun cleanUp() {
         runCatching { if (fileSystem.exists(workRoot)) fileSystem.deleteRecursively(workRoot) }
@@ -324,11 +353,13 @@ private fun ChatInfo.exportType(): ExportChatType = when {
 
 /**
  * Jméno archivu: název chatu bez znaků, které systémy souborů nesnesou, a datum exportu —
- * `Jana Nováková 2026-11-29.zip`. Bez „Plume" na začátku: u testovacích chatů „Plume test…"
- * by se zdvojilo a jméno aplikace v souboru nikomu nepomůže.
+ * `Jana Nováková 2026-11-29.zip`, s obdobím [range] jeho dny (`… 2026-11-01 - 2026-11-29.zip`).
+ * Bez „Plume" na začátku: u testovacích chatů „Plume test…" by se zdvojilo a jméno aplikace
+ * v souboru nikomu nepomůže.
  */
-internal fun archiveName(title: String, nowSeconds: Long, zone: TimeZone): String {
-    val date = exportDate(nowSeconds.toInt(), zone).substringBefore('T')
+internal fun archiveName(title: String, nowSeconds: Long, zone: TimeZone, range: ExportRange? = null): String {
+    val date = range?.let { if (it.first == it.last) "${it.first}" else "${it.first} - ${it.last}" }
+        ?: exportDate(nowSeconds.toInt(), zone).substringBefore('T')
     val safe = title.map { char -> if (char in FORBIDDEN || char.code < 32) ' ' else char }.joinToString("")
         .replace(Regex("\\s+"), " ")
         .trim()

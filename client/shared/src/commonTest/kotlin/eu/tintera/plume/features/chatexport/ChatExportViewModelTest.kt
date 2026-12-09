@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import okio.FileSystem
 import okio.Path
@@ -64,6 +65,9 @@ class ChatExportViewModelTest {
             val page = if (fromMessageId == 0L) newest else newest.filter { it.id <= fromMessageId }
             return Result.success(page.take(2))
         }
+
+        override suspend fun firstMessageFrom(chatId: Long, epochSeconds: Int): Result<Long?> =
+            Result.success(all.filter { it.timestamp >= epochSeconds }.minByOrNull { it.timestamp }?.id)
     }
 
     private inner class Files(private val photo: Path) : UnimplementedFileRepository() {
@@ -82,9 +86,9 @@ class ChatExportViewModelTest {
         override suspend fun contactLink(): Result<ContactLink> = Result.failure(UnsupportedOperationException())
     }
 
-    private fun viewModel(info: ChatInfo, messages: List<ChatMessage>, photo: Path) = ChatExportViewModel(
+    private fun viewModel(info: ChatInfo, messages: List<ChatMessage>, photo: Path, repository: Repository = Repository(info, messages)) = ChatExportViewModel(
         chatId = info.id,
-        repository = Repository(info, messages),
+        repository = repository,
         files = Files(photo),
         accounts = Accounts(),
         fileSystem = fs,
@@ -148,5 +152,34 @@ class ChatExportViewModelTest {
         advanceUntilIdle()
         assertEquals(ExportPhase.Ready, model.state.value.phase)
         assertTrue(!fs.exists(root / "work"))
+    }
+
+    @Test
+    fun exportsOnlyTheChosenDays() = runTest(main) {
+        // Zpráva N v poledne N. listopadu 2023 (UTC); období 3.–4. listopadu.
+        val messages = (1L..6L).map { day -> testMessage(day, text = "den $day").copy(timestamp = NOV_1_2023 + ((day - 1) * DAY + DAY / 2).toInt()) }
+        val repository = Repository(testChatInfo(), messages)
+        val model = viewModel(testChatInfo(), messages, root / "none", repository)
+        advanceUntilIdle()
+        model.setRange(ExportRange(LocalDate(2023, 11, 4), LocalDate(2023, 11, 3)))
+        model.start()
+        advanceUntilIdle()
+
+        val state = model.state.value
+        assertEquals(ExportPhase.Done, state.phase)
+        assertEquals(ExportRange(LocalDate(2023, 11, 3), LocalDate(2023, 11, 4)), state.range, "obrácený výběr se srovná")
+        assertEquals(2, state.messages)
+        val result = assertNotNull(state.result)
+        assertEquals("Test 2023-11-03 - 2023-11-04.zip", result.fileName)
+        val json = fs.read(result.path.toPath().parent!! / "result.json") { readUtf8() }
+        assertTrue("den 3" in json && "den 4" in json && "den 2" !in json && "den 5" !in json)
+        // Novější historie se neprochází (začíná se zprávou po období) a po stránce před ním konec.
+        assertEquals(5L, repository.requests.first())
+        assertTrue(repository.requests.none { it == 0L })
+    }
+
+    private companion object {
+        const val NOV_1_2023 = 1_698_796_800
+        const val DAY = 86_400L
     }
 }

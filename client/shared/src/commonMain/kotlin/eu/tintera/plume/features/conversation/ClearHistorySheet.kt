@@ -8,21 +8,13 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.DateRangePickerDefaults
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.ClearHistoryRights
+import eu.tintera.plume.core.ui.DayRangeDialog
 import eu.tintera.plume.core.ui.GROUP_ITEM_SPACING
 import eu.tintera.plume.core.ui.MediumButton
 import eu.tintera.plume.core.ui.SheetTitle
@@ -51,12 +44,9 @@ import eu.tintera.plume.resources.clear_history_period_pick
 import eu.tintera.plume.resources.clear_history_period_range
 import eu.tintera.plume.resources.clear_history_pick_title
 import eu.tintera.plume.resources.clear_history_title
-import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.resources.menu_select
-import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
@@ -218,77 +208,21 @@ private fun ClearOption(
     ) { Text(title) }
 }
 
-/**
- * Rozsah dnů k vymazání. Jako u skoku na datum ([JumpToDateDialog]) počítá kalendář v UTC,
- * takže se dny čtou přes UTC a teprve pak se vezme jejich MÍSTNÍ půlnoc; konec je poslední
- * vteřina posledního dne. Budoucí dny vybrat nejde. Jediný den = začátek i konec stejný.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Rozsah dnů k vymazání ([DayRangeDialog]): MÍSTNÍ půlnoc prvního dne až poslední vteřina posledního. */
 @Composable
 private fun ClearHistoryRangeDialog(onPick: (Int, Int) -> Unit, onDismiss: () -> Unit) {
     val zone = remember { TimeZone.currentSystemDefault() }
-    val today = remember { Clock.System.now().toLocalDateTime(zone).date }
-    val state = rememberDateRangePickerState(
-        selectableDates = remember(today) {
-            object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    utcTimeMillis <= today.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
-
-                override fun isSelectableYear(year: Int): Boolean = year <= today.year
-            }
+    DayRangeDialog(
+        title = stringResource(Res.string.clear_history_pick_title),
+        confirmLabel = stringResource(Res.string.menu_select),
+        onPick = { first, last ->
+            onPick(
+                first.atStartOfDayIn(zone).epochSeconds.toInt(),
+                (last.plus(DatePeriod(days = 1)).atStartOfDayIn(zone).epochSeconds - 1).toInt(),
+            )
         },
+        onDismiss = onDismiss,
     )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val start = state.selectedStartDateMillis ?: return@TextButton
-                    val end = state.selectedEndDateMillis ?: start
-                    val first = utcDay(start)
-                    val last = utcDay(end)
-                    onPick(
-                        first.atStartOfDayIn(zone).epochSeconds.toInt(),
-                        (last.plus(DatePeriod(days = 1)).atStartOfDayIn(zone).epochSeconds - 1).toInt(),
-                    )
-                },
-                enabled = state.selectedStartDateMillis != null,
-                shapes = ButtonDefaults.shapes(),
-            ) { Text(stringResource(Res.string.menu_select)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.common_cancel)) }
-        },
-    ) {
-        DateRangePicker(
-            state = state,
-            /*
-             * Výchozí hlavička rozsahu („Datum zahájení – Datum ukončení") je `headlineLarge`
-             * stavěná na celou obrazovku; v dialogu se zalomila po písmenech. Menší písmo
-             * a bez přepínače na zadání textem se vejde.
-             */
-            headline = {
-                ProvideTextStyle(MaterialTheme.typography.titleLarge) {
-                    DateRangePickerDefaults.DateRangePickerHeadline(
-                        selectedStartDateMillis = state.selectedStartDateMillis,
-                        selectedEndDateMillis = state.selectedEndDateMillis,
-                        displayMode = state.displayMode,
-                        dateFormatter = remember { DatePickerDefaults.dateFormatter() },
-                        modifier = Modifier.padding(start = 24.dp, end = 12.dp, bottom = 12.dp),
-                    )
-                }
-            },
-            showModeToggle = false,
-            title = {
-                Text(
-                    stringResource(Res.string.clear_history_pick_title),
-                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp),
-                )
-            },
-            // Rozsahový kalendář roluje měsíce sám; bez omezení výšky by vytlačil tlačítka z dialogu.
-            modifier = Modifier.weight(1f),
-        )
-    }
 }
 
 /** Poslední sekunda místního dne, který začíná v [dayStart] — konec rozsahu je včetně. */
@@ -298,4 +232,3 @@ private fun dayEnd(dayStart: Int): Int {
     return (day.plus(DatePeriod(days = 1)).atStartOfDayIn(zone).epochSeconds - 1).toInt()
 }
 
-private fun utcDay(millis: Long): LocalDate = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.UTC).date

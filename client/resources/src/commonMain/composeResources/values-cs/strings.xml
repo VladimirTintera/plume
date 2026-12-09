@@ -5442,9 +5442,13 @@
         <item quantity="other">%1$d chatů</item>
     </plurals>
     <string name="chat_export_title">Exportovat chat</string>
-    <string name="chat_export_intro">Uloží celou historii do archivu ZIP: chat.html ke čtení v prohlížeči a result.json ve formátu Telegram Desktopu.</string>
+    <string name="chat_export_intro">Uloží historii chatu, celou nebo za vybrané dny, do archivu ZIP: chat.html ke čtení v prohlížeči a result.json ve formátu Telegram Desktopu.</string>
     <string name="chat_export_photos">Přibalit fotky</string>
     <string name="chat_export_photos_hint">Videa, hlasovky a soubory jsou jen popsané.</string>
+    <string name="chat_export_period">Období</string>
+    <string name="chat_export_period_all">Celá historie</string>
+    <string name="chat_export_period_days">Vybrané dny…</string>
+    <string name="chat_export_period_pick">Dny k exportu</string>
     <string name="chat_export_start">Exportovat</string>
     <string name="chat_export_walking">Procházím historii…</string>
     <string name="chat_export_packing">Balím archiv…</string>
