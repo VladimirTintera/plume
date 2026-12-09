@@ -1496,6 +1496,14 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   s telefonem. Ověřeno na emulátoru 2026-12-08 (testovací účet, skladby a jedenáctiminutový
   „podcast" od bota): pozice 2:18 v `video_positions`, po přepnutí `Poslech skladby …: 18 s`
   v logu, `MEDIA_NEXT` ze skladby 3 pustil podcast od 2:18.
+- **Po dohrání skladby, za kterou ve frontě nic není, se televize zeptá na další z chatu**
+  (`musicAfter` z `core`, test `MusicNextTest`; `advanceAfterFinished` v `TvAudioPlayer`),
+  jako telefon (`MusicQueue.skipToNext`). Sousedé se dohledávají až po spuštění skladby a dřív
+  televize frontu po dohrání prostě ukončila — krátká skladba, která dohrála dřív, než sousedé
+  dorazili, zastavila hudbu, i když v chatu další byla. Ověřeno 9. 12. 2026 na `Plume_TV` třemi
+  17s skladbami od testovacího bota: hrály 1 → 2 → 3 a po poslední hudba skončila. Samotný
+  případ „sousedé ještě nedorazili" na emulátoru vyvolat nejde (dotaz je rychlejší než
+  skladba), pokrývá ho test.
 
 - **Jeden přehrávač zvuku pro celou aplikaci** (`TvAudioPlayer`, žije v `TvNavigation` a dává se
   dál přes `LocalAudioPlayer`): hraje dál při přechodu mezi chaty a seznamem, dva zvuky se
