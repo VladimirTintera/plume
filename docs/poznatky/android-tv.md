@@ -1126,7 +1126,14 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   (`StoryRepository.reply`). Jen u cizího příběhu, který je k dispozici; vpravo dole je pak
   nápověda „Podržením OK reagovat nebo odpovědět". Vlastní reakce se ukáže odznakem na kartě
   hned při volbě a při chybě se vrátí (`toggleReaction` z core, jako telefon; dřív až po odpovědi
-  serveru, viz „Reakce a odpověď" v `pribehy.md`), „Odpověď odeslána" a chyby (reakce, odpověď) krátkým oznámením dole.
+  serveru, viz „Reakce a odpověď" v `pribehy.md`; ověřeno sondou, viz níž), „Odpověď odeslána" a chyby (reakce, odpověď) krátkým oznámením dole.
+- **Okamžitá reakce ověřená 9. 12. 2026 dočasnou sondou** na `Plume_TV_Play` (necommituje se:
+  obal `StoryRepository` podstrčil příběh od Notifikátora bez obsahu a `react` čekal 4 s, druhé
+  volání selhalo): 👍 a ❤ na kartě hned po volbě v dialogu, ještě během čekání; po nezdaru
+  odznak zmizel a dole „Reakci se nepodařilo uložit". Testovací účty skutečný příběh zveřejnit
+  nesmějí (Premium, viz „Ověření" v `pribehy.md`). **Zavře-li se prohlížeč dřív, než server
+  odpoví, čekání se zruší** (rozsah prohlížeče): požadavek už odešel, jen se po nezdaru reakce
+  nevrátí — prohlížeč stejně není vidět. Tak to bylo i před sjednocením.
 - **Krátké OK pozastavuje až při puštění (KeyUp)**, podržené (`repeatCount > 0`) otevře
   nabídku. Na KeyDown by podržení příběh napřed pozastavilo. Puštění podrženého OK dojde do okna
   dialogu, ne prohlížeči, proto se příznak „podrženo" (`longPressed`) nuluje se zavřením nabídky —
