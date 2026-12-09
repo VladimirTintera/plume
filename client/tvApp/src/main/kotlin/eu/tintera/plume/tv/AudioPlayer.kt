@@ -1,5 +1,7 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.telegram.MusicNeighbors
+import eu.tintera.plume.core.telegram.musicAfter
 import eu.tintera.plume.ui.model.awaitsListening
 import eu.tintera.plume.core.audio.AUDIO_POSITION_SAVE_INTERVAL_MS
 import eu.tintera.plume.core.audio.ListeningTracker
@@ -210,6 +212,9 @@ class TvAudioPlayer(
         }
     }
 
+    /** Sousedé hrající skladby z celého chatu, jakmile dorazí ([loadNeighbors]); `null` = ještě ne. */
+    private var neighbors: Pair<AudioItem, MusicNeighbors>? = null
+
     /** Soubor, který se pro přehrávání stahuje; při přepnutí jinam se stahování zruší. */
     private var downloadingFileId: Int? = null
 
@@ -227,7 +232,7 @@ class TvAudioPlayer(
                 if (state == Player.STATE_ENDED) {
                     // Dohraná nahrávka se zapomene (pozice na konci, `recordAudio`).
                     current?.resumeKey?.let { positions.recordAudio(it, durationMs, durationMs) }
-                    if (index < queue.lastIndex) select(index + 1) else stop()
+                    advanceAfterFinished()
                 }
             }
 
@@ -379,6 +384,28 @@ class TvAudioPlayer(
             val next = neighbors.next?.let { audioItemOf(item.chatId, it, voice = false) }
             queue = listOfNotNull(previous, current, next)
             index = if (previous != null) 1 else 0
+            this@TvAudioPlayer.neighbors = item to neighbors
+        }
+    }
+
+    /**
+     * Po dohrání další položka z fronty. Skladba, za kterou ve frontě nic není, se zeptá na další
+     * z chatu (`musicAfter` z core, jako fronta hudby na telefonu): sousedé se dohledávají až po
+     * spuštění, a když krátká skladba dohrála dřív, hudba skončila, i když v chatu další byla.
+     */
+    private fun advanceAfterFinished() {
+        val finished = current
+        if (index < queue.lastIndex) return select(index + 1)
+        if (finished == null || finished.voice) return stop()
+        scope.launch {
+            val known = neighbors?.takeIf { it.first == finished }?.second
+            val next = conversations.musicAfter(finished.chatId, finished.messageId, known)
+                ?.let { audioItemOf(finished.chatId, it, voice = false) }
+            // Mezitím mohl uživatel pustit něco jiného.
+            if (current != finished || player.playbackState != Player.STATE_ENDED) return@launch
+            if (next == null) return@launch stop()
+            queue = queue + next
+            select(queue.lastIndex)
         }
     }
 

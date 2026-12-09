@@ -383,6 +383,9 @@ obrazovky, sluchátek a hodinek. Na Androidu přes Media3 MediaSession, na iOS p
   `SearchMessagesFilterAudio`), ne v načtené historii. Konverzace i záložka Hudba v profilu
   pouštějí skladby přes ni. `onCleared` konverzace zastavuje jen hlasovku
   (`stop(chatId, keepMusic = true)`).
+- **Co hraje po dohrání, když sousedé ještě nedorazili, je `musicAfter` v `core`** — počká na
+  `musicNeighbors`. Společné s televizí (`TvAudioPlayer`), která frontu dřív v tu chvíli
+  ukončila.
 - **Fronta je v procesu jedna, přes všechny účty** (`docs/navrh-vice-uctu.md`, krok 13):
   skladba nese účet a repository bere fronta z něj. Kdo frontu volá mimo konverzaci, předá slot
   (`toggle(slot, …)`, `togglePlaylist(slot, …)`), konverzace dostává `forAccount(slot)`. Služba

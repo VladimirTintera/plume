@@ -7,6 +7,7 @@ import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.MusicNeighbors
+import eu.tintera.plume.core.telegram.musicAfter
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
 import kotlin.time.TimeSource
@@ -284,15 +285,13 @@ class MusicQueue(
         val playing = current.value ?: return
         if (finishedKey != null) current.value = playing.copy(advancing = true)
         scope.launch {
+            // Neznámé sousedy dohledá a počká na ně `musicAfter` z core, jako na televizi.
             val next = if (playing.neighborsKnown) {
                 playing.next
             } else {
-                val conversations = repositories(playing.slot)?.conversations
-                conversations?.musicNeighbors(playing.key.chatId, playing.key.messageId)
-                    ?.onFailure { logger.w(it) { "Další skladbu nejde najít." } }
-                    ?.getOrNull()
-                    ?.queueTracks()
-                    ?.second
+                repositories(playing.slot)?.conversations
+                    ?.musicAfter(playing.key.chatId, playing.key.messageId)
+                    ?.let { message -> (message.media as? MessageMedia.Audio)?.let { QueueTrack(message.id, it) } }
             }
             // Mezitím mohl uživatel pustit něco jiného.
             if (current.value?.key != playing.key) return@launch
