@@ -384,11 +384,11 @@ data class EventLogRoute(override val slot: AccountSlot, override val chatId: Lo
 data class ChatStatisticsRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
 
 /**
- * Statistika chatu spočtená aplikací z historie (kdo kolik píše, kdy, odpovědi) — z ⋮ konverzace,
- * taky jako detailový panel. Jiná věc než [ChatStatisticsRoute] (statistiky od serveru pro správce).
+ * Statistika chatu spočtená aplikací z historie, z ⋮ konverzace nebo profilu ([fromProfile]: skok do konverzace zavře
+ * i profil). Jiná věc než [ChatStatisticsRoute] (statistiky od serveru pro správce).
  */
 @Serializable
-data class ChatInsightsRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
+data class ChatInsightsRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false, val fromProfile: Boolean = false) : ChatBranchRoute
 
 /** Místa v chatu (polohy z historie, přehledová mapa) — z ⋮ konverzace, taky jako detailový panel. */
 @Serializable

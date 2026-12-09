@@ -25,6 +25,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import eu.tintera.plume.core.ui.toggle
 import eu.tintera.plume.resources.edit_24dp
 import eu.tintera.plume.resources.profile_edit
+import eu.tintera.plume.resources.chat_insights_title
+import eu.tintera.plume.resources.bar_chart_24dp
+import eu.tintera.plume.core.ui.MenuAction
 import androidx.compose.foundation.clickable
 import eu.tintera.plume.ui.components.avatarShape
 import androidx.compose.foundation.layout.Arrangement
@@ -447,12 +450,16 @@ internal fun ProfileEditButton(profile: ChatProfile, onEdit: () -> Unit, onEditC
  * Nahoře v liště, ne jako další dlaždice: dlaždice (Ztlumit, Hledat) jsou to, kvůli čemu se do
  * profilu chodí; tohle se dělá jednou za čas. Vedle konverzace s týmž chatem je tytéž akce
  * nabízí její ⋮ a profil ho nemá (`besideOwnConversation`).
+ *
+ * Statistika chatu ([onOpenInsights]) má skupinu hned za běžnými akcemi: není to akce nad
+ * chatem, ale pohled na jeho historii — v ⋮ konverzace stojí vedle kalendáře zpráv.
  */
 @Composable
-internal fun ProfileMenuButton(groups: ChatActionGroups) {
+internal fun ProfileMenuButton(groups: ChatActionGroups, onOpenInsights: () -> Unit) {
     if (groups.isEmpty) return
+    val insights = MenuAction(stringResource(Res.string.chat_insights_title), Res.drawable.bar_chart_24dp, onClick = onOpenInsights)
     OverflowMenuButton(
-        groups = listOf(groups.main) + groups.secondary + listOf(groups.block),
+        groups = listOf(groups.main, listOf(insights)) + groups.secondary + listOf(groups.block),
     )
 }
 
