@@ -157,7 +157,8 @@ zmínky, hashtagy, příkazy, spoiler, vlastní emoji, datum.
 - **Média stojí v textu jako slovo, a bublina místo něj nakreslí médium.** Text zůstává
   „[Fotka] popisek" (kopírování, náhled, hledání, přepis pro AI), a TENTÝŽ průchod stromem zapíše
   kotvu (`ArticleMedia`: úsek slova, pořadí, `MessageMedia`). Bublina článek s médii kreslí po
-  úsecích (`articleSegments`, testy `ArticleSegmentsTest`): text, fotka / video / GIF, text…
+  úsecích (`articleSegments` v `ui-model`, testy `ArticleSegmentsTest`; bere ho i čtečka na
+  televizi): text, fotka / video / GIF, text…
   Entity se do úseků ořežou a posunou, zvýraznění hledání se počítá nad úsekem. Popisek média je
   kurzívou — pod fotkou by jinak splynul s textem.
 - **Koláž a prezentace jsou mřížka alba** (`ArticleMedia.group`, `AlbumGrid` s `AlbumCell`).

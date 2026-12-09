@@ -1,5 +1,14 @@
 package eu.tintera.plume.tv
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import eu.tintera.plume.core.telegram.ArticleMedia
+import eu.tintera.plume.ui.model.articleSegments
+import eu.tintera.plume.ui.model.ArticleSegment
 import eu.tintera.plume.ui.model.hostOf
 import eu.tintera.plume.ui.model.siteLabel
 import android.view.KeyEvent as AndroidKeyEvent
@@ -154,7 +163,10 @@ private fun Article(page: InstantViewPage) {
                 Text(it, style = MaterialTheme.typography.headlineMedium)
             }
             Spacer(Modifier.height(20.dp))
-            ArticleBody(page)
+            // Stránka psaná zprava doleva (arabsky, hebrejsky) se tak i sází, jako na telefonu.
+            CompositionLocalProvider(LocalLayoutDirection provides if (page.isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current) {
+                Column { ArticleBody(page) }
+            }
             if (page.isPartial) {
                 Spacer(Modifier.height(20.dp))
                 Text(stringResource(Res.string.tv_instant_view_partial), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
@@ -164,67 +176,80 @@ private fun Article(page: InstantViewPage) {
 }
 
 /**
- * Text článku rozdělený v místech médií (`Article.media`: úsek textu, který médium v článku
- * zastupuje, se nahradí obrázkem). Entity se do každého kusu ořežou a posunou.
+ * Text článku po úsecích (`articleSegments` z :client:ui-model, totéž rozdělení jako bublina
+ * článku a čtečka na telefonu): text s formátováním, a kde v článku stojí médium, obrázek.
+ * Média jedné koláže jsou jeden úsek a stojí vedle sebe po [COLLAGE_COLUMNS]. Dřív měla
+ * televize vlastní kopii rozdělení: koláž kreslila jako fotky pod sebou a kotvu mimo text
+ * neověřovala.
  */
 @Composable
 private fun ArticleBody(page: InstantViewPage) {
     val body = page.body
     val content = MaterialTheme.colorScheme.onSurface
     val accent = MaterialTheme.colorScheme.primary
-    val media = body.article?.media.orEmpty().sortedBy { it.start }
-    var cursor = 0
-    for (item in media) {
-        if (item.start < cursor) continue
-        ArticleText(body.text, body.entities, cursor, item.start, content, accent)
-        ArticleMedia(item.media, item.caption)
-        cursor = item.end.coerceAtMost(body.text.length)
+    val segments = remember(page) { articleSegments(body.text, body.entities, body.article?.media.orEmpty()) }
+    for (segment in segments) {
+        when (segment) {
+            is ArticleSegment.Text -> ArticleText(segment.text, segment.entities, content, accent)
+            is ArticleSegment.Media -> ArticleMediaBlock(segment.media)
+        }
     }
-    ArticleText(body.text, body.entities, cursor, body.text.length, content, accent)
 }
 
 @Composable
-private fun ArticleText(text: String, entities: List<MessageEntity>, start: Int, end: Int, content: Color, accent: Color) {
-    val piece = text.substring(start, end).trim('\n')
-    if (piece.isBlank()) return
-    // Offset ořezaných řádků na začátku se musí odečíst i z entit.
-    val lead = text.substring(start, end).indexOf(piece)
-    val shift = start + lead
-    val sliced = entities.mapNotNull { entity ->
-        val from = maxOf(entity.offset, shift)
-        val to = minOf(entity.offset + entity.length, shift + piece.length)
-        if (to > from) entity.copy(offset = from - shift, length = to - from) else null
-    }
-    val rich = rememberRichText(piece, sliced, content, accent, spoilersRevealed = true)
+private fun ArticleText(text: String, entities: List<MessageEntity>, content: Color, accent: Color) {
+    val rich = rememberRichText(text, entities, content, accent, spoilersRevealed = true)
     Text(rich, style = MaterialTheme.typography.bodyLarge, inlineContent = rememberCustomEmojiContent(rich))
     Spacer(Modifier.height(16.dp))
 }
 
+/** Samostatné médium přes šířku sloupce, koláž v řadách vedle sebe (nižší, ať se řada vejde). */
 @Composable
-private fun ArticleMedia(media: MessageMedia, caption: String) {
-    val fileId = when (media) {
-        is MessageMedia.Photo -> media.fileId
-        is MessageMedia.Video -> media.thumbnailFileId
-        else -> null
-    } ?: return
-    val px = with(LocalDensity.current) { ARTICLE_MEDIA_HEIGHT.roundToPx() }
-    rememberImage(fileId, px)?.let {
-        Image(
-            it,
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxWidth().heightIn(max = ARTICLE_MEDIA_HEIGHT).clip(RoundedCornerShape(12.dp)),
-        )
-    }
-    if (caption.isNotBlank()) {
-        Spacer(Modifier.height(6.dp))
-        Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun ArticleMediaBlock(items: List<ArticleMedia>) {
+    if (items.size == 1) {
+        ArticleMediaItem(items.single(), ARTICLE_MEDIA_HEIGHT, Modifier.fillMaxWidth())
+    } else {
+        items.chunked(COLLAGE_COLUMNS).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                row.forEach { ArticleMediaItem(it, COLLAGE_MEDIA_HEIGHT, Modifier.weight(1f)) }
+                // Neúplná poslední řada: buňky stejně široké jako v plných řadách.
+                repeat(COLLAGE_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
     }
     Spacer(Modifier.height(16.dp))
 }
 
+@Composable
+private fun ArticleMediaItem(item: ArticleMedia, height: Dp, modifier: Modifier) {
+    val fileId = when (val media = item.media) {
+        is MessageMedia.Photo -> media.fileId
+        is MessageMedia.Video -> media.thumbnailFileId
+        else -> null
+    } ?: return
+    val px = with(LocalDensity.current) { height.roundToPx() }
+    Column(modifier) {
+        rememberImage(fileId, px)?.let {
+            Image(
+                it,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().heightIn(max = height).clip(RoundedCornerShape(12.dp)),
+            )
+        }
+        if (item.caption.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(item.caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
 
 /** Šířka sloupce na čtení (jako `ContentWidth.Reading` na telefonu). */
 private val ARTICLE_WIDTH = 900.dp
 private val ARTICLE_MEDIA_HEIGHT = 420.dp
+private val COLLAGE_MEDIA_HEIGHT = 260.dp
+
+/** Kolik médií koláže stojí v řadě vedle sebe. */
+private const val COLLAGE_COLUMNS = 3
 private val ARTICLE_SCROLL_STEP = 240.dp

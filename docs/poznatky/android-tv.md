@@ -271,13 +271,19 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   Telegram, citace). Stránku dává `InstantViewRepository` z `core` jako text s entitami
   a médii (`MessageBody` + `Article.media`), tentýž převod jako u článku ve zprávě.
 - **Čtečka**: sloupec na čtení (900 dp) uprostřed, nadpis, text s formátováním
-  (`rememberRichText`) rozdělený v místech médií (úsek textu, který médium zastupuje, se
-  nahradí obrázkem; entity se do každého kusu ořežou a posunou), fotky a náhledy videí.
+  (`rememberRichText`) rozdělený v místech médií **sdíleným `articleSegments` z `ui-model`**
+  (totéž jako bublina článku a čtečka na telefonu, viz „Články" v `typy-zprav.md`), fotky
+  a náhledy videí. Média jedné koláže stojí vedle sebe po třech, nižší než samostatná fotka.
+  Stránka psaná zprava doleva se tak i sází (`isRtl`, jako telefon). Dřív měla televize vlastní
+  kopii rozdělení: koláž byla fotky pod sebou, kotva mimo text se neověřovala a RTL chybělo.
   Šipky nahoru a dolů rolují, Zpět zavře a fokus se vrátí na zprávu. Média se jen ukazují —
   ovladačem by se mezi nimi v textu nedalo vybírat. Neúplný článek končí větou, že zbytek je
   na webu; stránka bez Instant View hláškou.
 - Ověřeno na emulátoru s `telegra.ph/api` od testovacího bota: karta s výzvou, čtečka
-  s formátováním, rolování, návrat Zpět. Článek s obrázky ověřený není.
+  s formátováním, rolování, návrat Zpět. **Článek s obrázky ověřen 9. 12. 2026** na
+  `Plume_TV_Play` (`telegram.org/blog/700-million-and-premium` v Uložených): text s tučnými
+  úseky a citací, obrázky v místech, kde v článku stojí. Koláž a RTL na zařízení neověřené
+  (kryje je `ArticleSegmentsTest`).
 
 ## Video
 
