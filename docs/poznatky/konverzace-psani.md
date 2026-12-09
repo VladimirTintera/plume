@@ -754,6 +754,15 @@ Ztlumit / Zapnout zvuk, omezená skupina a chat, ve kterém uživatel není, vě
     dotazu na server, bez chyby v logu). Protějšek, který nové chaty omezuje, zprávy
     zpoplatnil nebo smazal účet, na účtu není — věty pokrývá jen test stavu
     (`ConversationChatActionsTest`).
+- **„Smí se psát" je jedno pravidlo pro všechny klienty** (`canWriteTo` a `contentAccessOf`
+  v `core/telegram/ChatWriteRights.kt`, věta proč `readOnlyReason` v `:client:ui-model`, test
+  `ChatWriteRightsTest`). Telefon ho měl ve `ConversationState`, televize vlastní
+  (`writeAccess == Allowed`, bez „Přidat se" a blokování, a do příchodu hlavičky `false`)
+  a hodinky žádné: v kanálu nabízely Odpovědět, hlasovku, samolepku i polohu a ťuknutí
+  skončilo chybou. Hlavičku a zablokování drží pro televizi a hodinky `LiveConversation`
+  (`info`, `peerBlocked` ze `spamActions` a `blockChanges`, `canWrite`, `content`); hodinky
+  podle druhů obsahu schovají i hlasovku a samolepku a místo tlačítek ukážou větu proč
+  (v kanálu nic, jako telefon nabízí místo věty ztlumení).
 - **Swipe na odpověď se v chatu jen pro čtení nekoná** (`ConversationState.canWrite`); nabídka
   nad zprávou se řídí `canBeReplied` od serveru jako dřív.
 - **Video kolečka mají vlastní právo** (`ContentAccess.videoNotes` z `canSendVideoNotes`), bez

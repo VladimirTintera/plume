@@ -282,8 +282,8 @@ private fun PostList(
         snapshotFlow { gridState.isScrollInProgress }.first { !it }
         with(density) { gridState.revealItem(index, above = CARD_GAP.toPx(), below = SAFE_VERTICAL.toPx()) }
     }
-    // Starší u konce feedu, novější u začátku, když je načtené okno uprostřed historie.
-    LoadHistoryNearEdges(state, LOAD_AHEAD, posts.size, visible = { gridState.layoutInfo.visibleIndices() })
+    // Starší u konce feedu, novější u začátku (okno v historii); zhlédnuté příspěvky se hlásí.
+    HistoryListEffects(state, LOAD_AHEAD, posts.size, { gridState.layoutInfo.visibleIndices() }, { gridState.layoutInfo.visibleItemsInfo.map { it.key } })
     // Mřížka tří karet 16 : 9 přes šířku v bezpečných okrajích (3 × 268 dp + 2 × 20 dp = 844 dp),
     // jako Rozkoukaná videa. Nahoře místo na zvětšení zaostřené karty (1,1 = 7,5 dp na každou stranu).
     LazyVerticalGrid(
@@ -699,7 +699,7 @@ private fun CommentListContent(
         else -> {
             // Alba v komentářích jako jedna bublina, jako v konverzaci.
             val newestFirst = remember(comments) { albums(comments).asReversed() }
-            LoadHistoryNearEdges(state, LOAD_AHEAD, newestFirst.size, visible = { listState.layoutInfo.visibleIndices() }, newer = false)
+            HistoryListEffects(state, LOAD_AHEAD, newestFirst.size, { listState.layoutInfo.visibleIndices() }, { listState.layoutInfo.visibleItemsInfo.map { it.key } }, newer = false)
             // Jako konverzace: nejnovější dole, šipkou nahoru ke starším. Šipka zleva z textu
             // příspěvku by podle polohy padla na kterýkoli komentář; `focusRestorer` pošle fokus
             // na naposledy zaostřený, napoprvé na nejnovější.

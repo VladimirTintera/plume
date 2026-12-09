@@ -20,6 +20,8 @@ import eu.tintera.plume.core.telegram.ChatActivity
 import eu.tintera.plume.core.telegram.ChatAppearance
 import eu.tintera.plume.core.telegram.ChatInfo
 import eu.tintera.plume.core.telegram.ContentAccess
+import eu.tintera.plume.core.telegram.canWriteTo
+import eu.tintera.plume.core.telegram.contentAccessOf
 import eu.tintera.plume.core.navigation.BotStartRequests
 import eu.tintera.plume.core.telegram.BotIntro
 import eu.tintera.plume.core.telegram.BusinessIntro
@@ -404,11 +406,12 @@ data class ConversationState(
      * Pravidlo je [selfDestructAllowed]; dokud hlavička chatu nedorazí, nesmí se nic.
      */
     /**
-     * Do chatu se smí psát: vstupní pole, odpověď swipem. Dokud hlavička nedorazí, bere se, že ano.
-     * Zablokovanému protějšku ne — místo pole je „Odblokovat" ([showsUnblock]).
+     * Do chatu se smí psát: vstupní pole, odpověď swipem. Pravidlo je `canWriteTo` z `core`,
+     * společné s televizí a hodinkami (dokud hlavička nedorazí, ano; zablokovanému protějšku ne —
+     * místo pole je „Odblokovat", [showsUnblock]).
      */
     val canWrite: Boolean
-        get() = !peerBlocked && (info == null || (!info.canJoin && info.writeAccess == WriteAccess.Allowed))
+        get() = canWriteTo(info, peerBlocked)
 
     /**
      * Protějšek soukromého (i tajného) chatu je zablokovaný. Stav nese [spam] — čte se při
@@ -429,7 +432,7 @@ data class ConversationState(
      * by problikla a zmizela, je horší než ikona, po které přijde chyba jednou za čas.
      */
     val content: ContentAccess
-        get() = info?.content ?: ContentAccess.All
+        get() = contentAccessOf(info)
 
     fun canSelfDestruct(attachmentCount: Int = attachments.size): Boolean =
         info != null && selfDestructAllowed(!info.isGroup, info.isSavedMessages, attachmentCount)

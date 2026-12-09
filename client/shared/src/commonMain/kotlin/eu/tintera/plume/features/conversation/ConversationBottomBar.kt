@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.model.readOnlyReason
 import eu.tintera.plume.core.navigation.ChatTarget
 import eu.tintera.plume.core.telegram.transcribeOffer
 import eu.tintera.plume.core.telegram.TranscribeOffer
@@ -78,14 +79,6 @@ import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.conversation_bot_start
 import eu.tintera.plume.resources.conversation_camera_permission
 import eu.tintera.plume.resources.conversation_microphone_permission
-import eu.tintera.plume.resources.conversation_not_member
-import eu.tintera.plume.resources.conversation_secret_closed
-import eu.tintera.plume.resources.conversation_premium_only
-import eu.tintera.plume.resources.conversation_deleted_account
-import eu.tintera.plume.resources.conversation_paid_messages
-import eu.tintera.plume.resources.conversation_secret_pending
-import eu.tintera.plume.resources.conversation_topic_closed
-import eu.tintera.plume.resources.conversation_write_restricted
 import eu.tintera.plume.resources.saved_topic_open_chat
 import eu.tintera.plume.resources.saved_topic_read_only
 import eu.tintera.plume.resources.service_upgraded_open_new
@@ -285,39 +278,6 @@ internal fun ConversationBottomBar(
             )
             return@Box
         }
-        WriteAccess.Restricted -> {
-            ReadOnlyNote(Res.string.conversation_write_restricted, barGlass)
-            return@Box
-        }
-        WriteAccess.NotMember -> {
-            ReadOnlyNote(Res.string.conversation_not_member, barGlass)
-            return@Box
-        }
-        WriteAccess.TopicClosed -> {
-            ReadOnlyNote(Res.string.conversation_topic_closed, barGlass)
-            return@Box
-        }
-        WriteAccess.SecretPending -> {
-            ReadOnlyNote(Res.string.conversation_secret_pending, barGlass)
-            return@Box
-        }
-        WriteAccess.SecretClosed -> {
-            ReadOnlyNote(Res.string.conversation_secret_closed, barGlass)
-            return@Box
-        }
-        // Protějšek zprávy nepřijímá (`canSendMessageToUser`): věta místo chyby po odeslání.
-        WriteAccess.PremiumOnly -> {
-            ReadOnlyNote(Res.string.conversation_premium_only, barGlass)
-            return@Box
-        }
-        WriteAccess.DeletedAccount -> {
-            ReadOnlyNote(Res.string.conversation_deleted_account, barGlass)
-            return@Box
-        }
-        WriteAccess.PaidMessages -> {
-            ReadOnlyNote(Res.string.conversation_paid_messages, barGlass)
-            return@Box
-        }
         // Téma Uložených zpráv uložené odjinud: odeslat do něj TDLib nedovolí. Zdrojový
         // chat aspoň jde otevřít — tam se odpovídá; bez známého chatu jen proč.
         WriteAccess.SavedTopic -> {
@@ -332,6 +292,13 @@ internal fun ConversationBottomBar(
             } else {
                 ReadOnlyNote(Res.string.saved_topic_read_only, barGlass)
             }
+            return@Box
+        }
+        // Ostatní důvody větou ze společné tabulky (`readOnlyReason` z ui-model, jako hodinky).
+        WriteAccess.Restricted, WriteAccess.NotMember, WriteAccess.TopicClosed, WriteAccess.SecretPending,
+        WriteAccess.SecretClosed, WriteAccess.PremiumOnly, WriteAccess.DeletedAccount, WriteAccess.PaidMessages,
+        -> {
+            readOnlyReason(state.info?.writeAccess)?.let { ReadOnlyNote(it, barGlass) }
             return@Box
         }
         WriteAccess.Allowed, null -> Unit

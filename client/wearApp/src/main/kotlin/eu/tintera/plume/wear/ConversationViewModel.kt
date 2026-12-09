@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.telegram.ChatMessage
+import eu.tintera.plume.core.telegram.ContentAccess
 import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.telegram.LiveConversation
 import eu.tintera.plume.core.telegram.ChatRepository
@@ -24,6 +25,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import eu.tintera.plume.ui.model.readOnlyReason
+import org.jetbrains.compose.resources.StringResource
 
 private val logger = Logger.withTag("WearConversation")
 
@@ -43,7 +46,8 @@ private const val PAGE = 30
  * ViewModel patří položce navigace a žije, dokud je konverzace v zásobníku.
  *
  * Otevřený chat se TDLib ohlásí (`openChat`) při vzniku a zavře (`closeChat`) až při zániku —
- * i během výběru reakce je chat pořád otevřený. Zobrazené a příchozí zprávy se hlásí jako přečtené.
+ * i během výběru reakce je chat pořád otevřený. Přečtené se hlásí jen to, co je na displeji
+ * ([markViewed], pravidlo z `core` jako na telefonu) — dřív celá načtená stránka.
  */
 class ConversationViewModel(
     private val chatId: Long,
@@ -55,7 +59,7 @@ class ConversationViewModel(
     private val speech: SpeechToText,
 ) : ViewModel() {
 
-    private val live = LiveConversation(chatId, conversations, pageSize = PAGE, logTag = "WearConversation")
+    private val live = LiveConversation(chatId, conversations, pageSize = PAGE, logTag = "WearConversation", chats = chats)
 
     val messages: List<ChatMessage>? get() = live.messages
     val failed: Boolean get() = live.failed
@@ -65,6 +69,18 @@ class ConversationViewModel(
 
     /** Citované zprávy, které v načtené historii nejsou (dočtené z TDLib); `null` = zpráva neexistuje. */
     val quoted: Map<Long, ChatMessage?> get() = live.quoted
+
+    /**
+     * Smí se do chatu psát (`canWriteTo` z `core`, jako telefon a televize). Dřív hodinky
+     * nabízely Odpovědět, hlasovku i samolepku i v kanálu, kam psát nejde.
+     */
+    val canWrite: Boolean get() = live.canWrite
+
+    /** Které druhy obsahu chat přijme (hlasovky, samolepky), `contentAccessOf` z `core`. */
+    val content: ContentAccess get() = live.content
+
+    /** Proč psát nejde (`readOnlyReason` z ui-model); `null`, když jde, nebo je to kanál. */
+    val readOnlyNote: StringResource? get() = if (live.canWrite) null else readOnlyReason(live.info?.writeAccess)
 
     /** Do které vlastní zprávy protějšek přečetl; `null`, dokud ho neznáme (viz [LiveConversation]). */
     val lastReadOutboxId: Long? get() = live.lastReadOutboxId
@@ -165,6 +181,14 @@ class ConversationViewModel(
         }
         text.trim().takeIf { it.isNotEmpty() }
     }.onFailure { logger.w(it) { "Přepis zprávy $messageId na hodinkách se nepovedl." } }.getOrNull()
+
+    /**
+     * Ohlásí zhlédnuté zprávy z viditelných položek (`ReportViewed` na obrazovce). Klíč položky
+     * je na hodinkách id zprávy (u alba nejstarší), ne `itemKeys` jako na televizi.
+     */
+    fun markViewed(visibleKeys: Set<Long>) {
+        viewModelScope.launch { live.markViewed(visibleKeys) { it.id } }
+    }
 
     /** Zpráva odeslaná z hodinek (dočasné id), viz [LiveConversation.add]. */
     fun add(message: ChatMessage) = live.add(message)

@@ -222,7 +222,7 @@ private fun MessageList(
     }
     // Dočítání starší historie, když se fokus blíží nejstarší načtené zprávě (horní okraj),
     // a novější, když je načtené okno uprostřed historie a fokus se blíží spodku.
-    LoadHistoryNearEdges(state, LOAD_AHEAD, entries.size, visible = { listState.layoutInfo.visibleIndices() })
+    HistoryListEffects(state, LOAD_AHEAD, entries.size, { listState.layoutInfo.visibleIndices() }, { listState.layoutInfo.visibleItemsInfo.map { it.key } })
     // Dole je tlačítko psaní (pak stačí malá mezera) nebo nic (bezpečný okraj a místo pro dock).
     val bottomPadding = if (state.canWrite) 8.dp else SAFE_VERTICAL + audioDockInset()
     // Zpráva vyšší než seznam se šipkou napřed odroluje (TallItemScroll).

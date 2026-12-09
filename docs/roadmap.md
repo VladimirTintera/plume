@@ -1609,6 +1609,36 @@ desktop, iOS, televize) a `:client:calls` (telefon, desktop, iOS; `docs/poznatky
 **Kopie se rozešly (uživatel to pozná):** všechny opravené v prosinci 2026 (PR #419–#432 ve
 `VladimirTintera/plume`, poučení v `docs/poznatky/` u jednotlivých oblastí).
 
+**Audit televize a hodinek 9. 12. 2026.** Hlášení přečtení a právo psát jsou sjednocené
+(`viewedMessageIds`, `canWriteTo`; poznatky v `konverzace-pohyb.md` a `konverzace-psani.md`).
+Zbývá — rozešlé (uživatel pozná):
+- **Úprava zprávy na televizi** (`tv/ConversationState.edit`, `MessageInteractions`): médium bez
+  popisku nejde doplnit, bez vlastních emoji, bez čištění odkazů (`UrlCleaner`, i při odeslání).
+  Telefon: `composerEdit`/`editKind`, `sendEdit`.
+- **Odpovědět na televizi** podle `canWrite` chatu, telefon podle `actions.canReply` od serveru.
+- **Odznak nepřečtených na televizi** jen počet; telefon (`UnreadBadgeRow`) i zmínky, reakce
+  a hlasy v anketě.
+- **Lem příběhů na televizi** bez `quiet` u skrytých autorů (`Stories.kt`, `storyRingState`).
+- **Hudba na televizi**: po krátké skladbě konec, fronta nečeká na sousedy (`AudioPlayer`
+  vs. `MusicQueue.skipToNext`).
+- **Hledání chatů**: řízení (`ChatSearch`) je ve `shared`, televize (hledání i přeposlání)
+  a hodinky ho skládají znovu — bez nedávno hledaných, `#tag` hledá chaty, zprávy bez stránek;
+  Uložené zprávy v hledání telefon porovnává s diakritikou (`SearchResults.kt`, v composable),
+  hodinky `matchesQuery`.
+- **Instant View na televizi**: kopie `articleSegments` bez koláží a kontroly kotev.
+- **Hodinky**: smazat jen vlastní zprávu (`isOutgoing`), čas v seznamu chatů „dnes hodina,
+  jinak datum" místo `asRelativeTime` (totéž v příbězích a feedu na televizi), rychlá poznámka
+  s vlastní definicí odhlášení místo `isSignedOut`.
+- Drobnosti: reakce na příběh na televizi až po serveru, velikost souboru ve výběru kvality přes
+  Android `Formatter`, ikona zrušeného hovoru (televize i hodinky), „Kdo reagoval" v kanálu.
+
+Dnes stejné na víc místech: `unreadCount > 0 || isMarkedAsUnread` místo `ChatSummary.hasUnread`,
+minimální délka hlasovky (hodinky a `shared`), „předchozí po 3 s znovu" (třikrát), délka fotky
+v příběhu, ruční `showsUncovered` a `awaitsListening` na televizi, pomocníci přepisu, pravidlo
+mazání v úložišti, klíč pozice videa (bez `!isSecret`, patří do `:client:video`), přeposlání
+víc chatům (`ForwardViewModel.send`). Jen na televizi, patří níž: model feedu kanálu, kanál
+jako pořad, fronta prohlížeče médií, náhled chatu, `meaningfulFileName`, `telegramLinkOf`.
+
 **Dnes stejné, rozejdou se:**
 - Odpověď z notifikace na iOS jde bez tématu (`topicId = null`): push od Telegramu téma
   nenese, nebo ho `TelegramPush` nečte — ověřit na skutečném pushi ze skupiny s tématy.
