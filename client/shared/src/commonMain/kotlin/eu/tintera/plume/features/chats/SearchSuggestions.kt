@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.ui.model.ChatSearchState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import eu.tintera.plume.resources.chats_search_remove_recent

@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ChatSummary
-import eu.tintera.plume.features.chats.ChatSearch
-import eu.tintera.plume.features.chats.pickerChats
+import eu.tintera.plume.ui.model.ChatSearch
+import eu.tintera.plume.ui.model.pickerChats
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

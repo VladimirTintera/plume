@@ -1,17 +1,15 @@
-package eu.tintera.plume.features.chats
-
-import eu.tintera.plume.ui.model.mergeChatResults
-import eu.tintera.plume.ui.model.publicOnly
-import eu.tintera.plume.core.accounts.isSharedHistoryChat
-import eu.tintera.plume.core.accounts.AccountSlot
+package eu.tintera.plume.ui.model
 
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.core.accounts.AccountSlot
+import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.FoundMessage
 import eu.tintera.plume.core.telegram.MessageSearchFilter
 import eu.tintera.plume.core.telegram.SponsoredSearchChat
+import eu.tintera.plume.core.ui.matchesQuery
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
@@ -27,7 +25,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Hledání chatů podle názvu a uživatelského jména. Sdílí ho hledání v seznamu chatů,
- * přeposílání i sdílení ze systému — všechno je „najdi chat".
+ * přeposílání i sdílení ze systému — všechno je „najdi chat" — na telefonu, televizi
+ * i hodinkách. Dřív si ho televize (hledání i přeposlání) a hodinky skládaly z dotazů na
+ * `ChatRepository` znovu a chyběly jim historie hledání, `#tag` jako hledání zpráv a další
+ * stránky nalezených zpráv.
  *
  * **Hledá se ve VŠECH známých chatech, ne jen v načteném seznamu**: archiv, chaty mimo složky
  * i ty, které lokálně ještě nejsou. Nejdřív lokální databáze (výsledek je hned), pak server;
@@ -45,7 +46,8 @@ import kotlinx.coroutines.launch
  * o ně volající požádá ([setSuggestionsWanted]). Výběr pro přeposílání má pod prázdným hledáním
  * celý seznam chatů a návrhy by tam byly navíc.
  *
- * Běží v rozsahu volajícího (`viewModelScope`); bez dotazu nedělá nic.
+ * Běží v rozsahu volajícího (`viewModelScope`, na televizi rozsah navigace, aby výsledky
+ * přežily otevření chatu); bez dotazu nedělá nic.
  */
 class ChatSearch(
     private val repository: ChatRepository,
@@ -199,6 +201,15 @@ class ChatSearch(
     /** Hledání je otevřené a má pod prázdným dotazem ukázat návrhy. */
     fun setSuggestionsWanted(wanted: Boolean) {
         suggestionsWanted.value = wanted
+    }
+
+    /**
+     * Návrhy se přečtou znovu, je-li dotaz prázdný; s dotazem nedělá nic (výsledky zůstanou bez
+     * nového hledání). Televize drží hledání i přes otevření chatu z výsledků, takže by se historie
+     * hledání ([recordFound]) bez toho ukázala až po změně dotazu. Telefon hledání zakládá znovu.
+     */
+    fun refreshSuggestions() {
+        if (query.value.isBlank() && filter.value.content == null) suggestionsVersion.value++
     }
 
     /** Další stránka zpráv; volá se, když se seznam blíží ke konci. */
@@ -358,71 +369,16 @@ fun pickerChats(query: String, list: ChatListState, search: ChatSearchState): Pi
 data class PickerChats(val chats: List<ChatSummary>, val loading: Boolean)
 
 /**
- * Hledání přes víc účtů (režim Všechny účty): výsledky hledání každého účtu ([sources], v pořadí
- * účtů) v jednom stavu, každý chat se slotem svého účtu ([ChatSummary.slot]). Návrhy pod
- * prázdným dotazem (lidé, historie, hashtagy, doporučené kanály) a reklamy jsou z hledání účtu
- * obrazovky ([screen]); patří jednomu účtu a míchat je nemá smysl.
+ * Patří mezi výsledky řádek Uložených zpráv? TDLib je najde jen pod jménem účtu, ne pod jejich
+ * názvem, takže řádek přidává klient sám, když dotaz [query] odpovídá názvu [savedTitle]
+ * ([matchesQuery]: bez ohledu na diakritiku, „ulozene" najde „Uložené zprávy").
  *
- * - **Vlastní chaty** účet po účtu; chat, který má víc účtů, je jednou jako ve společném seznamu
- *   (`mergeKey`: společná skupina nebo kanál, soukromý chat; ne obyčejná skupina ani chat
- *   s vlastním účtem). Stojí na místě prvního výskytu, otevře se účtem z [preferred] (kterým se do
- *   něj psalo naposledy), jinak tím prvním, a účty nese [ChatSearchState.resultAccounts].
- * - **Veřejné chaty** jen jednou: kanál najdou oba účty a otevřít ho jde kterýmkoli, bere se
- *   účet, který je v pořadí první.
- * - **Zprávy** podle data, nejnovější nahoře, napříč účty. Zpráva ve společné skupině nebo kanálu
- *   ([isSharedHistoryChat]) je jednou — najdou ji oba účty pod týmž id.
- * - **Uložené zprávy** ([savedMessages], id podle účtu) mezi vlastními chaty nejsou: TDLib je
- *   najde pod jménem účtu, takže by hledání „Jan" vrátilo Uložené zprávy každého Janova účtu.
- *   Řádek Uložených zpráv přidává hledání samo, jako u jednoho účtu. Vyřazuje je merge, ne
- *   obrazovka — ta zná jen id účtu obrazovky a pod ním je v ostatních účtech chat s ním.
+ * Prázdný dotaz odpovídá vždy — výběr chatu má Uložené zprávy první i bez hledání. Zúžení
+ * hledaných zpráv [filter] (období, druh obsahu, jiný druh chatu než soukromý) chaty, a tím
+ * i Uložené zprávy, vynechá. Telefon (výsledky hledání, výběr chatu), televize i hodinky.
  */
-fun mergedSearchState(
-    screen: ChatSearchState,
-    sources: List<Pair<AccountSlot, ChatSearchState>>,
-    savedMessages: Map<AccountSlot, Long> = emptyMap(),
-    preferred: Map<Long, AccountSlot> = emptyMap(),
-): ChatSearchState {
-    val first = sources.firstOrNull()?.second ?: return screen
-    val global = LinkedHashMap<Long, ChatSummary>()
-    sources.forEach { (slot, state) -> state.global.forEach { chat -> global.getOrPut(chat.id) { chat.copy(slot = slot) } } }
+fun showsSavedMessages(query: String, savedTitle: String, filter: MessageSearchFilter = MessageSearchFilter()): Boolean =
+    filter.period == null && filter.content == null &&
+        (filter.chatKind == null || filter.chatKind == ChatKind.Private) &&
+        matchesQuery(savedTitle, query)
 
-    // Vlastní chaty: výskyty téhož chatu v různých účtech pod jedním klíčem, v pořadí účtů.
-    val ownIds = savedMessages.values.toSet()
-    val ownIdsKnown = sources.all { savedMessages[it.first] != null }
-    val instances = LinkedHashMap<String, MutableList<ChatSummary>>()
-    sources.forEach { (slot, state) ->
-        state.results.filter { it.id != savedMessages[slot] }.forEach { chat ->
-            val key = mergeKey(chat, savedMessages[slot], ownIds, ownIdsKnown) ?: "${slot.id}:${chat.id}"
-            instances.getOrPut(key) { mutableListOf() } += chat.copy(slot = slot)
-        }
-    }
-    val results = mutableListOf<ChatSummary>()
-    val resultAccounts = mutableMapOf<Pair<AccountSlot, Long>, List<AccountSlot>>()
-    instances.values.forEach { found ->
-        val opener = found.firstOrNull { it.slot == preferred[it.id] } ?: found.first()
-        results += opener
-        val slot = opener.slot
-        if (found.size > 1 && slot != null) {
-            resultAccounts[slot to opener.id] = listOf(slot) + found.filter { it !== opener }.mapNotNull { it.slot }
-        }
-    }
-
-    return screen.copy(
-        query = first.query,
-        filter = first.filter,
-        results = results,
-        resultAccounts = resultAccounts,
-        searching = sources.any { it.second.searching },
-        global = global.values.toList(),
-        messages = sources
-            .flatMap { (slot, state) -> state.messages.map { found -> found.copy(chat = found.chat.copy(slot = slot)) } }
-            .sortedByDescending { it.date }
-            // Táž zpráva ve společné skupině z obou účtů: stačí jednou (první účet v pořadí).
-            .distinctBy { found ->
-                if (isSharedHistoryChat(found.chat.id)) "${found.chat.id}:${found.messageId}" else "${found.chat.slot?.id}:${found.chat.id}:${found.messageId}"
-            },
-        // Další stránka je, má-li ji kterýkoli účet; dotažení jde všem a kdo nemá, nic neudělá.
-        messagesNextOffset = sources.firstNotNullOfOrNull { it.second.messagesNextOffset },
-        messagesLoading = sources.any { it.second.messagesLoading },
-    )
-}

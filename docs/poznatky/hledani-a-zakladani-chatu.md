@@ -5,7 +5,29 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
 
 ## Hledání chatů
 
-`ChatSearch` (`features/chats`) — sdílí ho hlavička seznamu chatů, přeposílání i sdílení.
+`ChatSearch` (`:client:ui-model`) — sdílí ho hlavička seznamu chatů, přeposílání i sdílení na
+telefonu, hledání a přeposlání na televizi a hledání na hodinkách.
+
+- **Jedno řízení hledání pro všechny klienty** (prosinec 2026). `ChatSearch` býval ve `shared`
+  (`features/chats`), takže si ho televize (hledání i dialog přeposlání) a hodinky skládaly
+  z dotazů na `ChatRepository` znovu — a chyběla jim historie hledání (televize ji četla, ale
+  nezapisovala), `#tag` jako hledání zpráv (televize hledala chaty se slovem v názvu), další
+  stránky nalezených zpráv (televize skončila po první stránce o 30 zprávách) a lidé
+  a doporučené kanály v návrzích. Přesun šel bez úprav: třída stála jen na `core` a pravidlech
+  z `ui-model`. Ve `shared` zůstalo jen sloučení výsledků víc účtů (`mergedSearchState`
+  v `MergedSearch.kt`), které televize ani hodinky nemají. Testy `ChatSearchSuggestionsTest`
+  a `ChatSearchSponsoredTest` jsou v `ui-model`, `ChatSearchTest` zůstal ve `shared` (zkouší
+  i výřez textu nalezené zprávy, který je ve `shared`).
+- **Řádek Uložených zpráv řídí `showsSavedMessages`** (`ui-model`, testy
+  `SavedMessagesSearchTest`). TDLib je najde jen pod jménem účtu, takže řádek přidává klient,
+  když dotaz odpovídá názvu. Dřív tři pravidla: telefon `contains(ignoreCase)` (s diakritikou —
+  „ulozene" Uložené zprávy nenašlo), hodinky `matchesQuery`, televize v přeposlání zase
+  `contains` a v hledání vůbec. Teď všude `matchesQuery`; zúžení zpráv (období, druh obsahu,
+  skupiny a kanály) řádek schová, prázdný dotaz ho nechá (výběr chatu má Uložené první).
+- **Televize drží hledání přes otevření chatu** (rozsah navigace, aby po návratu stály
+  výsledky i fokus), takže by historie zapsaná ťuknutím na výsledek byla vidět až po změně
+  dotazu: `refreshSuggestions()` přečte návrhy znovu, jen když je dotaz prázdný — s dotazem
+  by nové čtení spustilo i nové hledání. Telefon hledání při každém otevření zakládá znovu.
 
 - **Hledání v seznamu chatů má vlastní ViewModel** (`ChatSearchViewModel`, kontejner účtu):
   `ChatSearch(everywhere = true, sponsored = true)`, hlášení sponzorovaných chatů a hledání

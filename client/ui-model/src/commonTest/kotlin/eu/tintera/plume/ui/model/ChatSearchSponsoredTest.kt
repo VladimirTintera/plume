@@ -1,4 +1,4 @@
-package eu.tintera.plume.features.chats
+package eu.tintera.plume.ui.model
 
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.ChatSummary

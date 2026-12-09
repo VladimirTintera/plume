@@ -17,8 +17,8 @@ import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.files.MediaSharer
 import eu.tintera.plume.core.ui.TextClipboard
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.features.chats.ChatSearch
-import eu.tintera.plume.features.chats.pickerChats
+import eu.tintera.plume.ui.model.ChatSearch
+import eu.tintera.plume.ui.model.pickerChats
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chat_folder_delete_failed
 import eu.tintera.plume.resources.chat_folder_load_failed

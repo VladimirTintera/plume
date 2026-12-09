@@ -1,7 +1,10 @@
 package eu.tintera.plume.tv
 
-import eu.tintera.plume.ui.model.mergeChatResults
-import eu.tintera.plume.ui.model.publicOnly
+import eu.tintera.plume.ui.model.ChatSearch
+import eu.tintera.plume.ui.model.ChatSearchState
+import eu.tintera.plume.ui.model.showsSavedMessages
+import eu.tintera.plume.ui.components.LoadNearEdges
+import eu.tintera.plume.ui.components.visibleIndices
 import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
@@ -21,9 +24,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,62 +51,64 @@ import eu.tintera.plume.core.ui.asRelativeTime
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chats_search_empty
+import eu.tintera.plume.resources.chats_search_people
 import eu.tintera.plume.resources.chats_search_recent
+import eu.tintera.plume.resources.chats_search_recommended
 import eu.tintera.plume.resources.chats_search_section_chats
 import eu.tintera.plume.resources.chats_search_section_global
 import eu.tintera.plume.resources.chats_search_section_messages
+import eu.tintera.plume.resources.saved_messages
 import eu.tintera.plume.resources.search_24dp
 import eu.tintera.plume.resources.tv_loading
 import eu.tintera.plume.resources.tv_search_hint
 import eu.tintera.plume.resources.tv_search_prompt
 import eu.tintera.plume.resources.tv_search_start
 import eu.tintera.plume.resources.tv_search_voice
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-
-/** Výsledky hledání po částech; každá přijde, jak doběhne její dotaz. */
-@Immutable
-data class SearchResults(
-    val chats: List<ChatSummary>? = null,
-    val global: List<ChatSummary>? = null,
-    val messages: List<FoundMessage>? = null,
-) {
-    /** Veřejné výsledky bez chatů, které jsou už mezi [chats] (`publicOnly` z ui-model, jako telefon). */
-    val globalOnly: List<ChatSummary>? get() = global?.let { publicOnly(it, chats.orEmpty()) }
-
-    val loading: Boolean get() = chats == null || global == null || messages == null
-    val isEmpty: Boolean get() = chats.isNullOrEmpty() && globalOnly.isNullOrEmpty() && messages.isNullOrEmpty()
-}
 
 /**
  * Stav hledání drží navigace, ne obrazovka: z výsledku se otevírá chat, seznam (a s ním
  * obrazovka hledání) odchází z kompozice a po návratu musí stát dotaz, výsledky i fokus na
  * položce, ze které uživatel odešel — bez nového dotazu na server.
+ *
+ * Hledání samo je [ChatSearch] z :client:ui-model, totéž jako na telefonu (hledání v seznamu
+ * chatů s veřejnými chaty a zprávami, bez reklam): běží v rozsahu navigace, takže výsledky
+ * otevření chatu přežijí.
  */
 @Stable
-class TvSearchState {
+class TvSearchState(val chatSearch: ChatSearch) {
     var query by mutableStateOf("")
-    var results by mutableStateOf<SearchResults?>(null)
-
-    /** Pro který dotaz [results] jsou; jiný dotaz se hledá znovu. */
-    var resultsFor by mutableStateOf<String?>(null)
+        private set
 
     /** Klíč položky, ze které se naposledy otevíral chat. */
     var lastKey by mutableStateOf<String?>(null)
 
     /** Roste s každým stiskem tlačítka hledání na ovladači: obrazovka pak spustí hlasové zadání. */
     var voiceRequests by mutableIntStateOf(0)
+
+    fun updateQuery(text: String) {
+        query = text
+        chatSearch.setQuery(text)
+    }
+}
+
+/** Stav hledání v rozsahu navigace (přežije otevření chatu z výsledků). */
+@Composable
+fun rememberTvSearchState(): TvSearchState {
+    val chats = koinInject<ChatRepository>()
+    val scope = rememberCoroutineScope()
+    return remember(chats) { TvSearchState(ChatSearch(chats, scope, everywhere = true)) }
 }
 
 /**
  * Hledání: pole nahoře (systémová klávesnice televize, na Google TV i s diktováním), vedle
- * tlačítko hlasového zadání, pod ním výsledky — chaty, veřejné chaty a zprávy napříč chaty,
- * stejné dotazy jako hledání na telefonu (`searchChats`, `searchPublicChats`, `searchMessages`
- * z `core`). Vpravo náhled zaostřeného chatu jako v seznamu chatů. Bez dotazu nedávno nalezené
- * chaty (`recentlyFoundChats`, historii vede TDLib).
+ * tlačítko hlasového zadání, pod ním výsledky — chaty, veřejné chaty a zprávy napříč chaty
+ * (další stránky u konce seznamu), řízené sdíleným [ChatSearch] jako na telefonu; `#tag` hledá
+ * jen zprávy. Vpravo náhled zaostřeného chatu jako v seznamu chatů. Bez dotazu návrhy: lidé,
+ * se kterými se nejčastěji píše, nedávno hledané chaty (otevření chatu z výsledků se do historie
+ * zapíše, jako na telefonu) a doporučené kanály. Uložené zprávy TDLib pod jejich názvem nenajde,
+ * řádek přidává [showsSavedMessages].
  *
  * Zpráva otevře svůj chat rovnou na sobě (okno historie kolem ní, `ConversationState.jumpTo`).
  */
@@ -118,77 +125,52 @@ fun SearchPane(
     onOpenMessage: (chatId: Long, messageId: Long) -> Unit,
 ) {
     val chats = koinInject<ChatRepository>()
-    var recent by remember { mutableStateOf<List<ChatSummary>?>(null) }
-    LaunchedEffect(Unit) { recent = chats.recentlyFoundChats().getOrNull().orEmpty() }
-
+    val search = state.chatSearch
+    LaunchedEffect(search) {
+        search.setSuggestionsWanted(true)
+        // Historie hledání se mohla změnit otevřením chatu z výsledků.
+        search.refreshSuggestions()
+    }
+    val found by search.state.collectAsState()
+    val savedMessagesId = LocalSavedMessagesChatId.current
+    val savedTitle = stringResource(Res.string.saved_messages)
+    val savedChat by produceState<ChatSummary?>(null, savedMessagesId) {
+        value = savedMessagesId?.let { chats.summaries(listOf(it)).firstOrNull() }
+    }
     val query = state.query.trim()
-    LaunchedEffect(query) {
-        if (query.isEmpty() || query == state.resultsFor) return@LaunchedEffect
-        // Prodleva: dotaz se netrhá s každým písmenem z klávesnice.
-        delay(SEARCH_DEBOUNCE_MS)
-        state.resultsFor = query
-        state.results = SearchResults()
-        // Část výsledku se zapíše, jen když dotaz pořád platí: volání TDLib nemusí na zrušení
-        // reagovat a výsledek staršího dotazu by jinak přepsal novější.
-        fun update(change: (SearchResults) -> SearchResults) {
-            if (state.resultsFor == query) state.results = change(state.results ?: SearchResults())
-        }
-        coroutineScope {
-            launch {
-                // Napřed lokálně (hned), pak i ze serveru, který zná chaty, jež lokálně nejsou.
-                val local = chats.searchChats(query).getOrNull().orEmpty()
-                update { it.copy(chats = local) }
-                val server = chats.searchChats(query, onServer = true).getOrNull().orEmpty()
-                update { it.copy(chats = mergeChatResults(local, server)) }
-            }
-            launch {
-                val global = chats.searchPublicChats(query).getOrNull().orEmpty()
-                update { it.copy(global = global) }
-            }
-            launch {
-                val messages = chats.searchMessages(query).getOrNull()?.messages.orEmpty()
-                update { it.copy(messages = messages) }
-            }
-        }
+    val openChat = { chatId: Long ->
+        search.recordFound(chatId)
+        onOpen(chatId)
     }
 
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxHeight().fillMaxWidth(SEARCH_LIST_FRACTION)) {
                 ScreenSearchField(state, Modifier.padding(start = SAFE_HORIZONTAL, end = 12.dp, top = 8.dp, bottom = 12.dp))
-                val results = state.results.takeIf { query.isNotEmpty() && state.resultsFor == query }
+                // Výsledky patří k dotazu, na který se hledalo; starší se pod novým neukazují.
+                val current = found.query == query
+                val sections = if (query.isEmpty()) {
+                    suggestionSections(found)
+                } else if (current) {
+                    val saved = savedChat?.takeIf { showsSavedMessages(query, savedTitle) }
+                    resultSections(found, saved, savedMessagesId)
+                } else {
+                    emptyList()
+                }
                 when {
-                    query.isEmpty() && recent.isNullOrEmpty() ->
-                        MessageScreen(stringResource(Res.string.tv_search_start), Res.drawable.search_24dp)
-                    query.isEmpty() -> SearchList(
-                        sections = listOf(SearchSection(stringResource(Res.string.chats_search_recent), recent.orEmpty().map { SearchItem.Chat(it, "recent") })),
+                    sections.isNotEmpty() -> SearchList(
+                        sections = sections,
                         state = state,
                         takeFocus = takeFocus,
                         onFocusChat = onFocusChat,
-                        onOpen = onOpen,
+                        onOpen = openChat,
                         onOpenMessage = onOpenMessage,
+                        // Další stránka zpráv u konce seznamu (zprávy jsou poslední část).
+                        onNearEnd = if (query.isNotEmpty() && current) search::loadMoreMessages else null,
                     )
-                    results == null || (results.isEmpty && results.loading) ->
-                        LoadingScreen(stringResource(Res.string.tv_loading))
-                    results.isEmpty -> MessageScreen(stringResource(Res.string.chats_search_empty), Res.drawable.search_24dp)
-                    else -> SearchList(
-                        sections = listOfNotNull(
-                            results.chats?.takeIf { it.isNotEmpty() }?.let { found ->
-                                SearchSection(stringResource(Res.string.chats_search_section_chats), found.map { SearchItem.Chat(it, "chat") })
-                            },
-                            results.globalOnly?.takeIf { it.isNotEmpty() }?.let { found ->
-                                SearchSection(stringResource(Res.string.chats_search_section_global), found.map { SearchItem.Chat(it, "global") })
-                            },
-                            results.messages?.takeIf { it.isNotEmpty() }?.let { found ->
-                                SearchSection(stringResource(Res.string.chats_search_section_messages), found.map { SearchItem.Message(it) })
-                            },
-                        ),
-                        state = state,
-                        takeFocus = takeFocus,
-                        onFocusChat = onFocusChat,
-                        onOpen = onOpen,
-                        onOpenMessage = onOpenMessage,
-                    )
+                    query.isEmpty() -> MessageScreen(stringResource(Res.string.tv_search_start), Res.drawable.search_24dp)
+                    !current || !found.settled -> LoadingScreen(stringResource(Res.string.tv_loading))
+                    else -> MessageScreen(stringResource(Res.string.chats_search_empty), Res.drawable.search_24dp)
                 }
             }
             ChatPreview(
@@ -203,6 +185,30 @@ fun SearchPane(
     }
 }
 
+/** Návrhy pod prázdným dotazem, v pořadí telefonu (hledané hashtagy televize nekreslí). */
+@Composable
+private fun suggestionSections(found: ChatSearchState): List<SearchSection> = listOfNotNull(
+    section(stringResource(Res.string.chats_search_people), found.top) { SearchItem.Chat(it, "top") },
+    section(stringResource(Res.string.chats_search_recent), found.recent) { SearchItem.Chat(it, "recent") },
+    section(stringResource(Res.string.chats_search_recommended), found.recommended) { SearchItem.Chat(it, "recommended") },
+)
+
+/**
+ * Výsledky k dotazu. Uložené zprávy ([saved]) první; pod id [savedMessagesId] je TDLib najde jen
+ * podle jména účtu, takže z jejích výsledků jdou pryč (jako na telefonu).
+ */
+@Composable
+private fun resultSections(found: ChatSearchState, saved: ChatSummary?, savedMessagesId: Long?): List<SearchSection> = listOfNotNull(
+    section(stringResource(Res.string.chats_search_section_chats), listOfNotNull(saved) + found.results.filter { it.id != savedMessagesId }) {
+        SearchItem.Chat(it, "chat")
+    },
+    section(stringResource(Res.string.chats_search_section_global), found.globalOnly) { SearchItem.Chat(it, "global") },
+    section(stringResource(Res.string.chats_search_section_messages), found.messages) { SearchItem.Message(it) },
+)
+
+private fun <T> section(title: String, items: List<T>, item: (T) -> SearchItem): SearchSection? =
+    items.takeIf { it.isNotEmpty() }?.let { SearchSection(title, it.map(item)) }
+
 /**
  * Pole hledání ([SearchField]) nad stavem obrazovky. Tlačítko hledání na ovladači
  * (KEYCODE_SEARCH) rovnou spustí hlasové zadání; fokus jde na mikrofon: obrazovka, odkud se
@@ -211,7 +217,7 @@ fun SearchPane(
  */
 @Composable
 private fun ScreenSearchField(state: TvSearchState, modifier: Modifier) {
-    val voice = rememberVoiceInput(stringResource(Res.string.tv_search_prompt)) { state.query = it }
+    val voice = rememberVoiceInput(stringResource(Res.string.tv_search_prompt)) { state.updateQuery(it) }
     val micFocus = remember { FocusRequester() }
     LaunchedEffect(state.voiceRequests) {
         if (state.voiceRequests == 0 || voice == null) return@LaunchedEffect
@@ -220,7 +226,7 @@ private fun ScreenSearchField(state: TvSearchState, modifier: Modifier) {
     }
     SearchField(
         query = state.query,
-        onQuery = { state.query = it },
+        onQuery = state::updateQuery,
         hint = stringResource(Res.string.tv_search_hint),
         voice = voice,
         voiceLabel = stringResource(Res.string.tv_search_voice),
@@ -254,6 +260,7 @@ private fun SearchList(
     onFocusChat: (ChatSummary) -> Unit,
     onOpen: (Long) -> Unit,
     onOpenMessage: (chatId: Long, messageId: Long) -> Unit,
+    onNearEnd: (() -> Unit)?,
 ) {
     val savedMessagesId = LocalSavedMessagesChatId.current
     val returnFocus = remember { FocusRequester() }
@@ -271,6 +278,9 @@ private fun SearchList(
     LaunchedEffect(keys.firstOrNull()) {
         if (!listFocused && returnKey == null) listState.scrollToItem(0)
     }
+    // Dočítání u konce (sdílené `LoadNearEdges`, jako v seznamu chatů a přeposlání).
+    LoadNearEdges(LOAD_AHEAD, { listState.layoutInfo.visibleIndices() }, { listState.layoutInfo.totalItemsCount }, { keys.size },
+        onNearEnd = onNearEnd?.let { load -> { load() } })
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(start = SAFE_HORIZONTAL - 12.dp, end = 12.dp, bottom = SAFE_VERTICAL + audioDockInset()),
@@ -337,5 +347,5 @@ private val SEARCH_AVATAR = 40.dp
 /** Podíl šířky pro pole a výsledky; zbytek je náhled zaostřeného chatu (jako v seznamu chatů). */
 private const val SEARCH_LIST_FRACTION = 0.44f
 
-/** Jak dlouho se po posledním písmenu čeká, než se hledá. */
-private const val SEARCH_DEBOUNCE_MS = 400L
+/** Kolik položek před koncem výsledků se žádá o další stránku zpráv. */
+private const val LOAD_AHEAD = 5

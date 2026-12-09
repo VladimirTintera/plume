@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.ui.model.ChatSearch
+import eu.tintera.plume.ui.model.ChatSearchState
 import eu.tintera.plume.core.accounts.AccountSlot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

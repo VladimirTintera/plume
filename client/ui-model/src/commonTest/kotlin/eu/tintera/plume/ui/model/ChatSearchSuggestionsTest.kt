@@ -1,5 +1,6 @@
-package eu.tintera.plume.features.chats
+package eu.tintera.plume.ui.model
 
+import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.FakeChatRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,6 +41,45 @@ class ChatSearchSuggestionsTest {
             tags.clear()
             return Result.success(Unit)
         }
+
+        var recentReads = 0
+        override suspend fun recentlyFoundChats(): Result<List<ChatSummary>> {
+            recentReads++
+            return Result.success(emptyList())
+        }
+
+        var searches = 0
+        override suspend fun searchChats(query: String, onServer: Boolean): Result<List<ChatSummary>> {
+            searches++
+            return Result.success(emptyList())
+        }
+    }
+
+    /**
+     * Televize drží hledání přes otevření chatu: po návratu se návrhy pod prázdným dotazem
+     * přečtou znovu (historie se mezitím změnila), s dotazem se nehledá znovu.
+     */
+    @Test
+    fun obnovaNavrhuJenBezDotazu() = runTest {
+        val repository = Repository()
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        val search = ChatSearch(repository, scope)
+        search.setSuggestionsWanted(true)
+        advanceUntilIdle()
+        assertEquals(1, repository.recentReads)
+
+        search.refreshSuggestions()
+        advanceUntilIdle()
+        assertEquals(2, repository.recentReads)
+
+        search.setQuery("jana")
+        advanceUntilIdle()
+        val searches = repository.searches
+        search.refreshSuggestions()
+        advanceUntilIdle()
+        assertEquals(searches, repository.searches)
+        assertEquals(2, repository.recentReads)
+        scope.cancel()
     }
 
     /** Hledané hashtagy jsou v návrzích hlavního hledání; odebraný zmizí po novém čtení. */

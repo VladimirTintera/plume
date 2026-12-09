@@ -67,7 +67,7 @@ fun TvNavigation(openChat: Long? = null, onChatOpened: () -> Unit = {}) {
     var openedAt by rememberSaveable { mutableStateOf<Long?>(null) }
     var lastOpened by rememberSaveable { mutableStateOf<Long?>(null) }
     var section by rememberSaveable { mutableStateOf(ListSection.Chats) }
-    val search = remember { TvSearchState() }
+    val search = rememberTvSearchState()
     var storiesOf by remember { mutableStateOf<Long?>(null) }
     var lastStories by remember { mutableStateOf<Long?>(null) }
     val listStates = remember { mutableMapOf<ChatFolder, LazyListState>() }

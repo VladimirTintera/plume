@@ -9,7 +9,7 @@ import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.peopleCandidates
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.features.chats.ChatSearch
+import eu.tintera.plume.ui.model.ChatSearch
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.new_chat_load_failed
 import eu.tintera.plume.resources.settings_blocked_failed

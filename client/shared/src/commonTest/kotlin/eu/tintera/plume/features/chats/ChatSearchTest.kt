@@ -1,6 +1,11 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.ui.model.ChatSearchState
+import eu.tintera.plume.ui.model.isHashtagQuery
 import eu.tintera.plume.ui.model.mergeChatResults
+import eu.tintera.plume.ui.model.mergeFoundMessages
+import eu.tintera.plume.ui.model.pickerChats
+import eu.tintera.plume.ui.model.searchesPublicPosts
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.highlightRanges
 import eu.tintera.plume.core.telegram.MessageSearchFilter

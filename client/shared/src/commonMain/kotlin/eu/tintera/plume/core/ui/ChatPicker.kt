@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.ui
 
+import eu.tintera.plume.ui.model.showsSavedMessages
 import androidx.compose.runtime.Immutable
 import eu.tintera.plume.ui.components.isSavedMessages
 import androidx.compose.material3.IconButtonDefaults
@@ -321,7 +322,7 @@ fun ChatPicker(
             }
 
             val savedTitle = stringResource(Res.string.saved_messages)
-            val showSaved = savedMessagesChatId != null && savedTitle.contains(search.query.trim(), ignoreCase = true)
+            val showSaved = savedMessagesChatId != null && showsSavedMessages(search.query, savedTitle)
             // Uložené zprávy kreslí karta nahoře, takže mezi ostatními řádky být nesmí.
             val blocks = sections
                 .map { section -> section.copy(chats = section.chats.filter { it.id != savedMessagesChatId }) }

@@ -180,12 +180,17 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
   nahoře. Ověřeno na emulátoru 2026-10-25: první chat vidět hned, ozubené kolo → Nastavení.
 - **Hledání a nová konverzace** (`SearchScreen`, cesta `search`, lupa jako první ikona v řadě
   nad nadpisem hlavního seznamu): rovnou diktování (`rememberReplyInput` bez rychlých odpovědí),
-  pak chaty podle názvu (`searchChats` lokálně i na serveru — i archivované a chaty mimo složky)
-  a kontakty, se kterými se ještě nepsalo (podtitul „Kontakt"; `contacts()` jim soukromý chat
+  pak chaty podle názvu (sdílený `ChatSearch` z `ui-model` jako výběr chatu na telefonu: lokálně
+  i na serveru — i archivované a chaty mimo složky) a kontakty, se kterými se ještě nepsalo (podtitul „Kontakt"; `contacts()` jim soukromý chat
   zajistí, takže jde psát komukoli z adresáře). Zavření diktování bez textu ukáže kontakty podle
   jména — cesta k nové konverzaci bez hledání. Hledat znovu `EdgeButton` dole.
-  - **Uložené zprávy se hledají podle přeloženého názvu zvlášť**: TDLib je najde jen pod jménem
-    účtu (`ChatRepository.searchChats`).
+  - **Uložené zprávy se hledají podle přeloženého názvu zvlášť** (`showsSavedMessages`, jako
+    telefon a televize): TDLib je najde jen pod jménem účtu (`ChatRepository.searchChats`).
+  - **Výsledky nečekají na server ani na kontakty.** Bez spojení neodpoví ani hledání na serveru,
+    ani `contacts()` (ověřeno na emulátoru bez sítě: kontakty zůstaly `null`), a stará verze, která
+    čekala na obojí, se točila donekonečna i nad Uloženými zprávami. Lokální chaty se ukážou hned,
+    serverové a nové kontakty se připojí za ně; kolečko jen, dokud není co ukázat. Ověřeno
+    9. 12. 2026 na `Plume_Wear` bez sítě: „saved" → Uložené zprávy, „mart" → tři chaty.
   - **Kontakty se porovnávají bez diakritiky a velikosti písmen** (`matchesQuery` z `core`, jako telefon; dřív vlastní `Normalizer` NFD): diktování
     i klávesnice hodinek háčky často vynechají.
   - **Výsledek nahradí hledání v zásobníku** (`popUpTo(SEARCH) { inclusive = true }`): zpět

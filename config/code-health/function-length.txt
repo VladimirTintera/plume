@@ -33,7 +33,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CollapsedCha
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt CreateChatScreen 128
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/DraftsSheet.kt DraftsSheet 120
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/MessageSearchFilters.kt MessageSearchFilters 120
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/SearchResults.kt SearchResults 232
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/SearchResults.kt SearchResults 230
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityScreen.kt CommunityScreen 166
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/AttachmentModeSheet.kt AttachmentModeSheet 162
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/AudioContent.kt AudioContent 101
@@ -121,7 +121,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/widget/WidgetFrame
 client/shared/src/jvmMain/kotlin/eu/tintera/plume/app/shell/DesktopChatWindowHost.kt ChatWindowFrame 123
 client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/video/Video.jvm.kt decode 123
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ConversationScreen.kt MessageList 119
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ForwardDialog.kt ForwardDialog 135
+client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ForwardDialog.kt ForwardDialog 125
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MediaViewerScreen.kt MediaViewerScreen 144
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageRow.kt MessageRow 254
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt StoriesViewerScreen 210
