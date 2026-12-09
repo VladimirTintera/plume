@@ -2037,8 +2037,8 @@ a `iosApp/`). Velikost: S = malé, M = střední, L = velké.
   Premium. Překládat jen zprávy v okně, ne celou historii; ukázat, že jde o strojový překlad.
 - ~~**Export chatu**~~ — hotovo: ZIP s `chat.html`, `result.json` jako Telegram Desktop a fotkami
   (`docs/poznatky/konverzace-akce.md`, „Export chatu"). Zbývá: videa, hlasovky a soubory do archivu
-  (dnes jen popsané), výběr období, průběžný zápis místo držení historie v paměti u obřích chatů,
-  `action` u servisních zpráv, ověřit na iOS, desktopu a ve velkém chatu.
+  (dnes jen popsané), průběžný zápis místo držení historie v paměti u obřích chatů, `action`
+  u servisních zpráv, ověřit na iOS, desktopu a ve velkém chatu. ~~Výběr období~~ — hotovo.
 - ~~**Zamčené a skryté chaty**~~ — hotovo (`docs/poznatky/zamcene-chaty.md`). Zbývá:
   - **iOS: začernit alert z APNs** v rozšíření notifikací (`NotificationService.swift`) —
     chce sadu zamčených zrcadlenou do App Group. Až budou notifikace na iOS živé.

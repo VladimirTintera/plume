@@ -19,6 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -33,7 +36,10 @@ import eu.tintera.plume.core.adaptive.ContentWidth
 import eu.tintera.plume.core.files.MediaSharer
 import eu.tintera.plume.core.files.rememberSaveAs
 import eu.tintera.plume.core.files.saveAsSupported
+import eu.tintera.plume.core.ui.ChoiceRow
+import eu.tintera.plume.core.ui.DayRangeDialog
 import eu.tintera.plume.core.ui.GroupedColumn
+import eu.tintera.plume.core.ui.asDate
 import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.MediumButton
 import eu.tintera.plume.core.ui.SwitchListItem
@@ -49,6 +55,10 @@ import eu.tintera.plume.resources.chat_export_intro
 import eu.tintera.plume.resources.chat_export_messages
 import eu.tintera.plume.resources.chat_export_packing
 import eu.tintera.plume.resources.chat_export_pair
+import eu.tintera.plume.resources.chat_export_period
+import eu.tintera.plume.resources.chat_export_period_all
+import eu.tintera.plume.resources.chat_export_period_days
+import eu.tintera.plume.resources.chat_export_period_pick
 import eu.tintera.plume.resources.chat_export_photos
 import eu.tintera.plume.resources.chat_export_photos_count
 import eu.tintera.plume.resources.chat_export_photos_hint
@@ -62,10 +72,14 @@ import eu.tintera.plume.resources.chat_export_skipped
 import eu.tintera.plume.resources.chat_export_start
 import eu.tintera.plume.resources.chat_export_title
 import eu.tintera.plume.resources.chat_export_walking
+import eu.tintera.plume.resources.clear_history_period_range
 import eu.tintera.plume.resources.common_cancel
+import eu.tintera.plume.resources.menu_select
 import eu.tintera.plume.resources.download_24dp
 import eu.tintera.plume.resources.lock_24dp
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -151,6 +165,7 @@ private fun ExportContent(state: ChatExportState, viewModel: ChatExportViewModel
             enabled = !running,
             onCheckedChange = viewModel::setIncludePhotos,
         )
+        PeriodRow(state.range, enabled = !running, onRange = viewModel::setRange)
     }
     when (state.phase) {
         ExportPhase.Ready, ExportPhase.Failed -> {
@@ -223,6 +238,49 @@ private fun Done(state: ChatExportState, result: ExportResult, save: (ExportResu
         TextButton(onClick = onAgain, shapes = ButtonDefaults.shapes(), modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text(stringResource(Res.string.chat_export_again))
         }
+    }
+}
+
+private enum class ExportPeriod { Whole, Days }
+
+/**
+ * Období exportu: celá historie, nebo vybrané dny ([DayRangeDialog]). Volba dnů otevře kalendář
+ * pokaždé, i když už dny vybrané jsou — tak se rozsah mění; zavřený kalendář nic nezmění.
+ */
+@Composable
+private fun PeriodRow(range: ExportRange?, enabled: Boolean, onRange: (ExportRange?) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val zone = remember { TimeZone.currentSystemDefault() }
+    ChoiceRow(
+        headline = stringResource(Res.string.chat_export_period),
+        options = ExportPeriod.entries,
+        selected = if (range == null) ExportPeriod.Whole else ExportPeriod.Days,
+        label = { option ->
+            when {
+                option == ExportPeriod.Whole -> stringResource(Res.string.chat_export_period_all)
+                range == null -> stringResource(Res.string.chat_export_period_days)
+                // Jediný den jedním datem, ne „9. prosince – 9. prosince".
+                range.first == range.last -> range.first.atStartOfDayIn(zone).epochSeconds.toInt().asDate()
+                else -> stringResource(
+                    Res.string.clear_history_period_range,
+                    range.first.atStartOfDayIn(zone).epochSeconds.toInt().asDate(),
+                    range.last.atStartOfDayIn(zone).epochSeconds.toInt().asDate(),
+                )
+            }
+        },
+        onSelect = { option -> if (option == ExportPeriod.Whole) onRange(null) else picking = true },
+        enabled = enabled,
+    )
+    if (picking) {
+        DayRangeDialog(
+            title = stringResource(Res.string.chat_export_period_pick),
+            confirmLabel = stringResource(Res.string.menu_select),
+            onPick = { first, last ->
+                picking = false
+                onRange(ExportRange(first, last))
+            },
+            onDismiss = { picking = false },
+        )
     }
 }
 

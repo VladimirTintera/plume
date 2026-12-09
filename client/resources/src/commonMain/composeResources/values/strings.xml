@@ -5241,9 +5241,13 @@
         <item quantity="other">%1$d chats</item>
     </plurals>
     <string name="chat_export_title">Export chat</string>
-    <string name="chat_export_intro">Saves the whole history to a ZIP archive: chat.html to read in a browser and result.json in the Telegram Desktop format.</string>
+    <string name="chat_export_intro">Saves the chat history, whole or for chosen days, to a ZIP archive: chat.html to read in a browser and result.json in the Telegram Desktop format.</string>
     <string name="chat_export_photos">Include photos</string>
     <string name="chat_export_photos_hint">Videos, voice messages and files are only described.</string>
+    <string name="chat_export_period">Period</string>
+    <string name="chat_export_period_all">Whole history</string>
+    <string name="chat_export_period_days">Selected days…</string>
+    <string name="chat_export_period_pick">Days to export</string>
     <string name="chat_export_start">Export</string>
     <string name="chat_export_walking">Going through the history…</string>
     <string name="chat_export_packing">Packing the archive…</string>

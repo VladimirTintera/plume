@@ -780,6 +780,18 @@ jsou jen popsané (`"file": "(File not included…)"` jako u Desktopu bez médi�
 - **Historie se prochází od nejnovější** (`history` po stotinách, smí na server) až do prázdné
   stránky a drží se v paměti jako `ExportMessage` — oba soubory chtějí zprávy od nejstarší.
   U chatu se statisíci zpráv to bude znát; strop zatím není.
+- **Období** (řádek „Období": celá historie, nebo „Vybrané dny…" v kalendáři; `ExportRange`,
+  test `exportsOnlyTheChosenDays`). Průchod začne PRVNÍ ZPRÁVOU PO KONCI období
+  (`firstMessageFrom`, jako skok na datum) — novější historie se vůbec neprochází, u starého
+  měsíce v živém chatu by to byly tisíce zpráv navíc — a skončí stránkou, která sahá před jeho
+  začátek; zprávy mimo období na krajních stránkách se přeskočí. Dny jsou místní (od půlnoci
+  prvního do půlnoci po posledním), obrácený výběr se srovná. Archiv nese dny místo data
+  exportu (`Notifikator 2026-12-08 - 2026-12-09.zip`, jediný den jedním datem), hlavička HTML
+  období za počtem zpráv. **Kalendář je `DayRangeDialog`** (`core/ui`), týž jako u vymazání
+  historie za vybrané dny — dřív byl jen tam a export by byl jeho druhou kopií (filtr období
+  v hledání zpráv má třetí, staršího střihu). Ověřeno na emulátoru `Plume_Fold` (anglicky,
+  chat s Notifikátorem): 9. 12. dalo 4 zprávy, 8.–9. 12. 16 zpráv a 2 fotky, `result.json`
+  jen z těch dnů, `testzip` bez chyb; kalendář vymazání historie se otevírá a zruší jako dřív.
 - **ZIP je vlastní a v common kódu** nad okio (`Deflater` okio funguje i na iOS, ověřeno
   překladem pro `iosSimulatorArm64`; `java.util.zip` tam není). Každá položka se čte dvakrát
   (CRC a velikost do hlavičky, pak data), takže archiv nemá datový popisovač, se kterým si

@@ -136,6 +136,10 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 - `DarkSystemBars` — Světlé ikony systémových lišt po dobu, kdy je obrazovka na tmavém podkladu bez ohledu na motiv (prohlížeč médií, náhled přílohy, ořez fotky, tmavá hlavička mini aplikace).
 
+### DayRangeDialog.kt
+
+- `DayRangeDialog` — **Výběr rozsahu dnů v minulosti** (vymazání historie za vybrané dny, export chatu za období): kalendář M3 v dialogu, budoucí dny vybrat nejde, jediný den = začátek i konec stejný. [onPick] dostane první a poslední den včetně jako MÍSTNÍ…
+
 ### DirectMessagesMark.kt
 
 - `DirectMessagesMark` — Obálka před názvem chatu přímých zpráv kanálu. Chat nese název kanálu, takže by bez ní v seznamu vypadal jako tentýž kanál podruhé. Stejné místo a velikost jako zámek tajného chatu.
