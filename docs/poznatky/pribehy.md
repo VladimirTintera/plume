@@ -595,6 +595,11 @@ sledováním (`LiveStoryState.messages`), takže chat žije přesně tak dlouho 
 
 ## Ověření
 
+- **Od prosince 2026 testovací účty příběh zveřejnit nesmějí.** 9. 12. 2026 odpověděl server
+  na „Nový příběh" u …029 (`Plume_A11`) i …527 (`Plume_Barvy`) „Zveřejňovat příběhy z tohoto
+  účtu jde jen s Telegram Premium" (`canPostStory` → Premium potřeba), ne limitem. Cizí příběh,
+  na kterém by šla ověřit reakce nebo odpověď na televizi (`Plume_TV_Play`, …527), tak testovací
+  účty samy nevyrobí; zbývá příběh z účtu, který zveřejňovat smí, nebo dočasná sonda.
 - **Free účet smí zveřejnit JEDEN příběh za 24 hodin.** Další pokus v oficiální aplikaci
   ukáže „Limit Reached" s tlačítkem „Increase Limit", které vede rovnou na nákup Premium přes
   Google Play — ťukat naslepo se tam nesmí. Dílky lemu se proto dvěma testovacími účty vyrobit
