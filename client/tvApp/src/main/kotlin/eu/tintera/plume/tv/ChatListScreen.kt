@@ -1,15 +1,12 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.unreadSignals
 import eu.tintera.plume.ui.model.shownChats
 import eu.tintera.plume.core.telegram.ArchiveUnread
 import eu.tintera.plume.ui.model.folderUnreadBadge
 import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.ui.components.visibleIndices
 import eu.tintera.plume.ui.components.LoadNearEdges
-import androidx.compose.foundation.background
-import eu.tintera.plume.ui.model.UNREAD_BADGE_MAX
-import eu.tintera.plume.ui.model.unreadBadgeText
-import eu.tintera.plume.ui.components.RollingNumber
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.components.avatarShape
@@ -29,12 +26,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -432,6 +427,7 @@ private fun ChatList(
         items(chats, key = { it.id }) { chat ->
             ChatRow(
                 chat = chat,
+                folder = folder,
                 savedMessagesId = savedMessagesId,
                 repository = repository,
                 onClick = { onOpen(chat.id) },
@@ -451,6 +447,7 @@ private fun ChatList(
 @Composable
 private fun ChatRow(
     chat: ChatSummary,
+    folder: ChatFolder,
     savedMessagesId: Long?,
     repository: ChatRepository,
     onClick: () -> Unit,
@@ -463,7 +460,8 @@ private fun ChatRow(
     // Celé „26. listopadu" bralo místo názvu chatu a při větším písmu systému z něj zbylo
     // „Short Drama BL | …".
     val time = chat.lastMessageTimestamp?.asRelativeTime()
-    val unread = chat.unreadCount > 0 || chat.isMarkedAsUnread
+    // Počet, zmínka, reakce a hlas v anketě: pravidlo `unreadSignals` z ui-model, jako telefon.
+    val unread = chat.unreadSignals()
     var focused by remember { mutableStateOf(false) }
     ListItem(
         selected = false,
@@ -478,7 +476,7 @@ private fun ChatRow(
                 size = AVATAR_SIZE,
                 savedMessages = chat.id == savedMessagesId,
                 shape = shape,
-                modifier = Modifier.storyRing(chat.id, shape, savedMessages = chat.id == savedMessagesId, onInverse = focused),
+                modifier = Modifier.storyRing(chat.id, shape, savedMessages = chat.id == savedMessagesId, onInverse = focused, folder = folder),
             )
         },
         headlineContent = {
@@ -502,52 +500,10 @@ private fun ChatRow(
         trailingContent = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 time?.let { Text(it, style = MaterialTheme.typography.labelMedium.tabular(), maxLines = 1) }
-                if (unread) UnreadBadge(chat.unreadCount, muted = chat.isMuted, onInverse = focused)
+                UnreadBadgeRow(unread, onInverse = focused)
             }
         },
     )
-}
-
-/**
- * Odznak nepřečtených: vyplněná pilulka s počtem, jako na telefonu. Ztlumený chat má odznak
- * tlumený, ručně označený jako nepřečtený bez počtu je jen tečka.
- *
- * **Na zaostřeném řádku ([onInverse]) `primaryContainer`, ne `primary`.** Zaostřený řádek má
- * plochu `inverseSurface` (světlou) a `primary` je v tmavém schématu taky světlý tón: odznak
- * s řádkem skoro splýval (kontrast kolem 1,4) a tečka bez počtu by zmizela. Tmavý
- * `primaryContainer` je táž barva jako avatar vedle.
- */
-@Composable
-private fun UnreadBadge(count: Int, muted: Boolean, onInverse: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    val container = when {
-        muted -> colors.surfaceVariant
-        onInverse -> colors.primaryContainer
-        else -> colors.primary
-    }
-    val content = when {
-        muted -> colors.onSurfaceVariant
-        onInverse -> colors.onPrimaryContainer
-        else -> colors.onPrimary
-    }
-    Box(
-        Modifier
-            .heightIn(min = BADGE_SIZE)
-            .widthIn(min = BADGE_SIZE)
-            .background(container, CircleShape)
-            .padding(horizontal = 6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (count > 0) {
-            // Přetáčí se jako na telefonu (RollingNumber z :client:ui-components), strop 999+.
-            RollingNumber(
-                count,
-                style = MaterialTheme.typography.labelMedium.tabular(),
-                color = content,
-                format = { unreadBadgeText(it, maxCount = UNREAD_BADGE_MAX) },
-            )
-        }
-    }
 }
 
 /** Tabulkové číslice: časy a počty stojí ve sloupci a mění se na místě. */
@@ -556,7 +512,6 @@ internal fun androidx.compose.ui.text.TextStyle.tabular() = copy(fontFeatureSett
 /** Podíl šířky pro seznam; zbytek je náhled zaostřeného chatu. */
 private const val LIST_FRACTION = 0.44f
 private val AVATAR_SIZE = 40.dp
-private val BADGE_SIZE = 22.dp
 
 /** Kolik řádků před koncem načtené části se dočítá další stránka. */
 private const val LOAD_AHEAD = 10

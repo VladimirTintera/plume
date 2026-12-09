@@ -1609,12 +1609,9 @@ desktop, iOS, televize) a `:client:calls` (telefon, desktop, iOS; `docs/poznatky
 **Kopie se rozešly (uživatel to pozná):** všechny opravené v prosinci 2026 (PR #419–#432 ve
 `VladimirTintera/plume`, poučení v `docs/poznatky/` u jednotlivých oblastí).
 
-**Audit televize a hodinek 9. 12. 2026.** Hlášení přečtení, právo psát a úprava zprávy jsou sjednocené
-(`viewedMessageIds`, `canWriteTo`, `editToSend`; poznatky v `konverzace-pohyb.md` a `konverzace-psani.md`).
+**Audit televize a hodinek 9. 12. 2026.** Hlášení přečtení, právo psát, úprava zprávy, odznaky a lem příběhů v řádku chatu jsou sjednocené
+(`viewedMessageIds`, `canWriteTo`, `editToSend`, `unreadSignals`, `storyRingStateIn`; poznatky v `konverzace-pohyb.md` a `konverzace-psani.md`).
 Zbývá — rozešlé (uživatel pozná):
-- **Odznak nepřečtených na televizi** jen počet; telefon (`UnreadBadgeRow`) i zmínky, reakce
-  a hlasy v anketě.
-- **Lem příběhů na televizi** bez `quiet` u skrytých autorů (`Stories.kt`, `storyRingState`).
 - **Hudba na televizi**: po krátké skladbě konec, fronta nečeká na sousedy (`AudioPlayer`
   vs. `MusicQueue.skipToNext`).
 - **Hledání chatů**: řízení (`ChatSearch`) je ve `shared`, televize (hledání i přeposlání)

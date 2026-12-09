@@ -1,6 +1,7 @@
 package eu.tintera.plume.ui.components
 
 import eu.tintera.plume.core.telegram.ActiveStories
+import eu.tintera.plume.core.telegram.ChatFolder
 import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.StoryListKind
 import eu.tintera.plume.core.telegram.StoryRef
@@ -24,5 +25,13 @@ class StoryRingStateTest {
     fun skrytýAutorJeTichý() {
         val ring = stories(maxRead = 0, StoryRef(1, 0, isForCloseFriends = true)).storyRingState(quiet = true)
         assertEquals(StoryRingState(total = 1, unread = 0, closeFriends = false), ring)
+    }
+
+    @Test
+    fun skrytýAutorJeTichýJenMimoArchiv() {
+        val hidden = stories(maxRead = 0, StoryRef(1, 0)).copy(list = StoryListKind.Archive)
+        assertEquals(0, hidden.storyRingStateIn(ChatFolder.Main).unread)
+        assertEquals(1, hidden.storyRingStateIn(ChatFolder.Archive).unread)
+        assertEquals(1, stories(maxRead = 0, StoryRef(1, 0)).storyRingStateIn(ChatFolder.Main).unread)
     }
 }
