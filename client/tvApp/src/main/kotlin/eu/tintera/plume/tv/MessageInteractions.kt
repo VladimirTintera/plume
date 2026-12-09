@@ -1,5 +1,8 @@
 package eu.tintera.plume.tv
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import eu.tintera.plume.core.telegram.editsCaption
 import eu.tintera.plume.core.ui.compactCountText
 import eu.tintera.plume.ui.model.quoteLine
 import eu.tintera.plume.ui.model.quoteAuthor
@@ -10,8 +13,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
-import eu.tintera.plume.ui.model.summaryText
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,35 +30,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -70,26 +57,17 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.MessageActions
-import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.MessageReaction
 import eu.tintera.plume.core.telegram.TranscribeOffer
 import eu.tintera.plume.core.telegram.customEmojiIdOf
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.common_cancel
-import eu.tintera.plume.resources.content_audio
-import eu.tintera.plume.resources.content_file
-import eu.tintera.plume.resources.content_gif
-import eu.tintera.plume.resources.content_video_note
-import eu.tintera.plume.resources.conversation_voice_message
 import eu.tintera.plume.resources.delete_message_for_all
 import eu.tintera.plume.resources.delete_message_for_self
 import eu.tintera.plume.resources.delete_message_title
 import eu.tintera.plume.resources.edit_24dp
 import eu.tintera.plume.resources.format_quote_24dp
-import eu.tintera.plume.resources.media_photo
-import eu.tintera.plume.resources.media_sticker
-import eu.tintera.plume.resources.media_video
 import eu.tintera.plume.resources.menu_delete
 import eu.tintera.plume.resources.menu_edit
 import eu.tintera.plume.resources.menu_forward
@@ -99,8 +77,6 @@ import eu.tintera.plume.resources.transcript_show
 import eu.tintera.plume.resources.tv_action_reply
 import eu.tintera.plume.resources.tv_action_show_quote
 import eu.tintera.plume.resources.tv_compose_title
-import eu.tintera.plume.resources.tv_compose_voice
-import eu.tintera.plume.resources.tv_compose_voice_prompt
 import eu.tintera.plume.resources.tv_delete_failed
 import eu.tintera.plume.resources.tv_delete_for_all
 import eu.tintera.plume.resources.tv_delete_for_me
@@ -276,15 +252,18 @@ private fun MessageActionsDialog(
                 Spacer(Modifier.height(20.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (state.canWrite) {
+                val allowed = actions
+                // Odpovědět podle serveru (`canReply`), jako na telefonu — ne podle práva psát do
+                // chatu: na zprávu v kanálu s komentáři odpovědět nejde, i když psát do chatu ano.
+                val canReply = allowed?.canReply == true
+                if (canReply) {
                     val reply = remember { FocusRequester() }
                     if (shown != null && shown.isEmpty()) LaunchedEffect(Unit) { runCatching { reply.requestFocus() } }
                     Button(onClick = onReply, modifier = Modifier.focusRequester(reply)) {
                         Text(stringResource(Res.string.tv_action_reply))
                     }
                 }
-                val allowed = actions
-                if (allowed?.canEdit == true && message.text.isNotBlank() && state.canEditKeepingFormat(message)) {
+                if (allowed != null && state.canEdit(message, allowed)) {
                     Button(onClick = onEdit) { Text(stringResource(Res.string.menu_edit)) }
                 }
                 // Kdo reagoval: jen u zprávy s reakcemi. V kanálu to server neprozradí (dialog
@@ -306,7 +285,7 @@ private fun MessageActionsDialog(
                 if (onJumpToQuote != null) {
                     // Bez reakcí i odpovědi (kanál bez reakcí) by fokus v nabídce nebyl nikde.
                     val showQuote = remember { FocusRequester() }
-                    if (shown != null && shown.isEmpty() && !state.canWrite) LaunchedEffect(Unit) { runCatching { showQuote.requestFocus() } }
+                    if (shown != null && shown.isEmpty() && allowed != null && !canReply) LaunchedEffect(Unit) { runCatching { showQuote.requestFocus() } }
                     Button(onClick = onJumpToQuote, modifier = Modifier.focusRequester(showQuote)) {
                         Text(stringResource(Res.string.tv_action_show_quote))
                     }
@@ -342,153 +321,17 @@ private fun ReplyDialog(
         hint = stringResource(Res.string.tv_reply_hint),
         sendLabel = stringResource(if (editing != null) Res.string.tv_edit_save else Res.string.tv_reply_send),
         failedText = stringResource(if (editing != null) Res.string.tv_edit_failed else Res.string.tv_send_failed),
+        // Prázdný popisek přílohy ho odebere; prázdný text zprávy server odmítne (`editToSend`).
+        allowEmpty = editing?.editsCaption == true,
         onSend = { text ->
             if (editing != null) {
-                if (text == editing.text) Result.success(Unit) else state.edit(editing, text)
+                state.edit(editing, text)
             } else {
                 state.send(text, replyTo?.id)
             }
         },
         onDismiss = onDismiss,
     )
-}
-
-/**
- * Dialog s polem pro text: nadpis, [header] (citace), pole s mikrofonem a tlačítko. Pole dostane
- * fokus hned, takže naskočí systémová klávesnice televize (na Google TV i s diktováním
- * z ovladače); OK na klávesnici rovnou odešle. [onSend] dostane oříznutý text; po úspěchu se
- * dialog zavře, po chybě ukáže [failedText] a zůstane.
- */
-@Composable
-internal fun TextInputDialog(
-    title: String,
-    header: (@Composable () -> Unit)?,
-    initial: String,
-    hint: String,
-    sendLabel: String,
-    failedText: String,
-    onSend: suspend (String) -> Result<Unit>,
-    onDismiss: () -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    // Kurzor na konec předvyplněného textu: s holým řetězcem stál na začátku a dopsat
-    // k upravované zprávě slovo chtělo napřed dojet šipkami na konec (ověřeno na emulátoru).
-    var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
-    val text = value.text
-    var sending by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    val send = {
-        if (text.isNotBlank() && !sending) {
-            sending = true
-            failed = false
-            scope.launch {
-                onSend(text.trim()).onSuccess { onDismiss() }.onFailure { failed = true }
-                sending = false
-            }
-        }
-    }
-    val field = remember { FocusRequester() }
-    val sendButton = remember { FocusRequester() }
-    val mic = remember { FocusRequester() }
-    // Nadiktovaný text se PŘIPOJÍ za napsaný (u úpravy za text zprávy), kurzor na konec; fokus
-    // zpátky do pole, ať jde rovnou odeslat klávesnicí nebo dopsat.
-    val voice = rememberVoiceInput(stringResource(Res.string.tv_compose_voice_prompt)) { spoken ->
-        val joined = if (value.text.isBlank()) spoken else value.text.trimEnd() + " " + spoken
-        value = TextFieldValue(joined, TextRange(joined.length))
-        failed = false
-        runCatching { field.requestFocus() }
-    }
-    LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
-    Dialog(onDismissRequest = onDismiss, properties = WideDialog) {
-        DialogPanel {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            if (header != null) {
-                Spacer(Modifier.height(12.dp))
-                header()
-            }
-            Spacer(Modifier.height(20.dp))
-            var focused by remember { mutableStateOf(false) }
-            val colors = MaterialTheme.colorScheme
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (voice != null) {
-                    MicButton(
-                        voice,
-                        stringResource(Res.string.tv_compose_voice),
-                        Modifier.focusRequester(mic).onPreviewKeyEvent { event ->
-                            // Z mikrofonu dolů na Odeslat, ne do prázdna vedle pole.
-                            if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown) {
-                                runCatching { sendButton.requestFocus() }
-                                true
-                            } else {
-                                false
-                            }
-                        },
-                    )
-                }
-                BasicTextField(
-                    value = value,
-                    onValueChange = {
-                        value = it
-                        failed = false
-                    },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { send() }),
-                    textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.onSurface),
-                    cursorBrush = SolidColor(colors.primary),
-                    // Jednořádkové: víceřádkové pole si šipku dolů bere na pohyb kurzoru a z pole se
-                    // ovladačem nedalo odejít na Odeslat (ověřeno na emulátoru). I tak se šipka dolů
-                    // posílá výslovně — v jednořádkovém poli ji Compose na všech verzích nepustí.
-                    singleLine = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(field)
-                        .onFocusChanged { focused = it.isFocused }
-                        .onPreviewKeyEvent { event ->
-                            when {
-                                event.type != KeyEventType.KeyDown -> false
-                                event.key == Key.DirectionDown -> {
-                                    runCatching { sendButton.requestFocus() }
-                                    true
-                                }
-                                // Šipku vlevo pole bere na posun kurzoru; na začátku textu z něj
-                                // odejde na mikrofon (jako v hledání).
-                                event.key == Key.DirectionLeft && voice != null && value.selection.collapsed && value.selection.start == 0 -> {
-                                    runCatching { mic.requestFocus() }
-                                    true
-                                }
-                                else -> false
-                            }
-                        },
-                    decorationBox = { inner ->
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 56.dp)
-                                .background(colors.surfaceVariant, RoundedCornerShape(16.dp))
-                                .border(if (focused) 3.dp else 1.dp, if (focused) colors.primary else colors.border, RoundedCornerShape(16.dp))
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
-                            // Na střed: minimální výška (56 dp) je víc než řádek s odsazením a text
-                            // u horní hrany seděl o 4,5 dp nad středem pole (změřeno na emulátoru).
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            if (text.isEmpty()) {
-                                Text(hint, style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
-                            }
-                            inner()
-                        }
-                    },
-                )
-            }
-            if (failed) {
-                Spacer(Modifier.height(8.dp))
-                Text(failedText, style = MaterialTheme.typography.bodyMedium, color = colors.error)
-            }
-            Spacer(Modifier.height(20.dp))
-            Button(onClick = send, enabled = text.isNotBlank() && !sending, modifier = Modifier.focusRequester(sendButton)) {
-                Text(sendLabel)
-            }
-        }
-    }
 }
 
 /**

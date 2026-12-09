@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.telegram.sendPlainText
 import eu.tintera.plume.ui.model.awaitsListening
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -170,7 +171,7 @@ fun ConversationScreen(
 
     val openReply = rememberReplyInput { text ->
         scope.launch {
-            conversations.send(chatId, text, replyToMessageId = null)
+            conversations.sendPlainText(chatId, text, replyToMessageId = null)
                 .onSuccess { model.add(it) }
                 .onFailure {
                     logger.w(it) { "Odpověď z hodinek do chatu $chatId neodešla." }

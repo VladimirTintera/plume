@@ -1026,6 +1026,9 @@ změnilo; přeškrtnutý zvon sám by šel přehlédnout.
 „Upravit" v nabídce nad zprávou přepne vstupní pole do úpravy: karta místo citace ukazuje původní
 text, tlačítko je fajfka a potvrzení volá `editMessageText`.
 
+- **Pravidla úpravy jsou v `core`** (`core/telegram/MessageEditing.kt`: `composerEdit`,
+  `editKind`, `editToSend`, `saveEdit`), společná s televizí; telefon k nim přidává jen pole,
+  náhled odkazu a výměnu přílohy.
 - **Nenabízí se u zpráv, jejichž obsah pole neunese** (`composerEdit`, `composedFormatsOf`).
   Ruční formátování (tučné, kurzíva, podtržení, přeškrtnutí, spoiler, kód i blok kódu s jazykem,
   citace i sbalitelná) i odkaz s vlastním popiskem pole nese (viz „Formátování při psaní");

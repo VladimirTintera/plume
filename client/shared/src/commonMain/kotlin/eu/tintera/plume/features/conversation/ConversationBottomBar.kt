@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.editsCaption
 import eu.tintera.plume.ui.model.readOnlyReason
 import eu.tintera.plume.core.navigation.ChatTarget
 import eu.tintera.plume.core.telegram.transcribeOffer
@@ -296,8 +297,7 @@ internal fun ConversationBottomBar(
         }
         // Ostatní důvody větou ze společné tabulky (`readOnlyReason` z ui-model, jako hodinky).
         WriteAccess.Restricted, WriteAccess.NotMember, WriteAccess.TopicClosed, WriteAccess.SecretPending,
-        WriteAccess.SecretClosed, WriteAccess.PremiumOnly, WriteAccess.DeletedAccount, WriteAccess.PaidMessages,
-        -> {
+        WriteAccess.SecretClosed, WriteAccess.PremiumOnly, WriteAccess.DeletedAccount, WriteAccess.PaidMessages -> {
             readOnlyReason(state.info?.writeAccess)?.let { ReadOnlyNote(it, barGlass) }
             return@Box
         }
@@ -620,7 +620,7 @@ internal fun ConversationBottomBar(
             preview = composerLinkPreview(
                 preview = state.linkPreview,
                 options = state.linkPreviewOptions,
-                editingCaption = state.editing?.editKind() == ComposerEdit.Caption,
+                editingCaption = state.editing?.editsCaption == true,
                 hasAttachments = state.attachments.isNotEmpty(),
             ),
             links = state.linkPreviewLinks,

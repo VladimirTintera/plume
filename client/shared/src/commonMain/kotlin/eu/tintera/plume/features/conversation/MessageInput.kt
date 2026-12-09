@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.editsCaption
 import eu.tintera.plume.resources.caption_suggesting
 import eu.tintera.plume.resources.caption_suggest
 import androidx.compose.foundation.layout.width
@@ -38,7 +39,6 @@ import eu.tintera.plume.resources.conversation_record_video_note
 import eu.tintera.plume.resources.conversation_send_video_note
 import eu.tintera.plume.resources.videocam_24dp
 import eu.tintera.plume.core.telegram.codeBlockAt
-import eu.tintera.plume.core.telegram.ComposedText
 import eu.tintera.plume.core.telegram.linkAt
 import androidx.compose.ui.composed
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -165,7 +165,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.settings.ExpressionMode
 import eu.tintera.plume.core.settings.GestureHint
-import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.LinkPreview
 import androidx.compose.ui.layout.ContentScale
 import eu.tintera.plume.core.ui.RemoteImage
@@ -173,7 +172,6 @@ import eu.tintera.plume.resources.link_preview_remove
 import eu.tintera.plume.resources.link_preview_options
 import eu.tintera.plume.resources.tune_24dp
 import eu.tintera.plume.resources.link_24dp
-import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.strongestAccentOn
 import eu.tintera.plume.core.ui.tintedSurface
@@ -704,7 +702,7 @@ internal fun MessageInput(
                                 return@onPreviewKeyEvent false
                             }
                             val sendable = !voiceActive && !attachments.preparing &&
-                                (draft.text.isNotBlank() || withAttachments || editing?.message?.editKind() == ComposerEdit.Caption)
+                                (draft.text.isNotBlank() || withAttachments || editing?.message?.editsCaption == true)
                             if (event.type == KeyEventType.KeyDown && sendable) {
                                 send.onSend(composer.sending, SendOptions())
                                 draft = TextFieldValue()
@@ -874,7 +872,7 @@ internal fun MessageInput(
              * Prázdný POPISEK je platná úprava — tím se popisek odebere —, takže tlačítko musí jít
              * zmáčknout i s prázdným polem. U textu zprávy ne: prázdnou zprávu server odmítne.
              */
-            val removableCaption = editing?.message?.editKind() == ComposerEdit.Caption
+            val removableCaption = editing?.message?.editsCaption == true
             val kind = when {
                 editing != null -> SendButtonKind.Save
                 voiceActive -> SendButtonKind.SendVoice

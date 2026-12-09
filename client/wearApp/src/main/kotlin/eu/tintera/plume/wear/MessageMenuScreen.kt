@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.telegram.sendPlainText
 import eu.tintera.plume.core.telegram.HistoryPages
 import eu.tintera.plume.ui.model.ALBUM_MAX_SIZE
 import eu.tintera.plume.ui.model.albumMemberIds
@@ -122,7 +123,7 @@ fun MessageMenuScreen(chatId: Long, messageId: Long, onDone: () -> Unit) {
 
     val openReply = rememberReplyInput { text ->
         scope.launch {
-            conversations.send(chatId, text, replyToMessageId = messageId)
+            conversations.sendPlainText(chatId, text, replyToMessageId = messageId)
                 .onSuccess { onDone() }
                 .onFailure {
                     logger.w(it) { "Odpověď na zprávu $messageId z hodinek neodešla." }

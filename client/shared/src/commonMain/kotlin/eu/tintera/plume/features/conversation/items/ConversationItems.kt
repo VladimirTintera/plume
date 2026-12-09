@@ -27,7 +27,7 @@ import eu.tintera.plume.resources.content_expired_video
 import eu.tintera.plume.features.conversation.ConversationState
 import eu.tintera.plume.features.conversation.copyableText
 import eu.tintera.plume.features.conversation.groupAlbums
-import eu.tintera.plume.features.conversation.composerEdit
+import eu.tintera.plume.core.telegram.composerEdit
 import eu.tintera.plume.features.conversation.rowPlacements
 
 /**
