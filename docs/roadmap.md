@@ -2106,8 +2106,8 @@ technicky by šly, ale jdou proti tomu, co druhá strana čeká, když zprávu s
     fáze 3.
 - ~~**Statistika chatu**~~ — hotovo (⋮ v konverzaci → Statistika chatu;
   `docs/poznatky/profil-chatu.md`, „Statistika chatu"). Zbývá: ověřit ve velké skupině (strop
-  průchodu, rychlost) a česky; vstup i z profilu chatu; ťuknutí na nejrušnější den nebo měsíc
-  jako skok do konverzace.
+  průchodu, rychlost) a česky; vstup i z profilu chatu. ~~Ťuknutí na nejrušnější den nebo
+  měsíc jako skok do konverzace~~ — hotovo (i nejdelší série).
 - ~~**„Před rokem"**~~ — hotovo jako pruh nad konverzací se skokem na ten den, i před víc lety
   (`docs/poznatky/konverzace-pohyb.md`, „Před rokem"). Zbývá ověřit v soukromém chatu, ve
   skupině a česky.

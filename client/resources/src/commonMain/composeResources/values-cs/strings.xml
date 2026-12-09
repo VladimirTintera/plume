@@ -5141,6 +5141,7 @@
     <string name="chat_insights_when">Kdy se píše</string>
     <string name="chat_insights_peak">Nejvíc %1$s kolem %2$s</string>
     <string name="chat_insights_by_month">Zprávy po měsících</string>
+    <string name="chat_insights_show_in_chat">Zobrazit v chatu</string>
     <string name="chat_insights_series_messages">Zprávy</string>
     <string name="chat_insights_reactions">Nejčastější reakce</string>
     <string name="chat_insights_content">Za celou historii</string>

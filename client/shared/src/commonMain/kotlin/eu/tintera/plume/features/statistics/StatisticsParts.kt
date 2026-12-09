@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.statistics
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,10 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.StatValue
@@ -31,8 +34,18 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import eu.tintera.plume.core.ui.GroupTitle
 
-/** Jeden údaj přehledu: velké číslo, co to je, a změna proti předchozímu období. */
-internal data class StatTile(val label: String, val value: String, val growth: String? = null)
+/**
+ * Jeden údaj přehledu: velké číslo, co to je, a změna proti předchozímu období. S [onClick]
+ * jde údaj ťuknout ([clickLabel] říká čtečce, co ťuknutí udělá) a spodní řádek je v barvě
+ * akcentu, ať je vidět, že vede dál.
+ */
+internal data class StatTile(
+    val label: String,
+    val value: String,
+    val growth: String? = null,
+    val onClick: (() -> Unit)? = null,
+    val clickLabel: String? = null,
+)
 
 /** Údaje přehledu ve dvou sloupcích, v jednom bloku. */
 @Composable
@@ -57,7 +70,13 @@ internal fun StatTiles(tiles: List<StatTile>, modifier: Modifier = Modifier) {
 
 @Composable
 private fun TileCell(tile: StatTile, modifier: Modifier) {
-    Column(modifier) {
+    val click = tile.onClick
+    val clickable = if (click != null) {
+        Modifier.clip(ShapeDefaults.Small).clickable(onClickLabel = tile.clickLabel, role = Role.Button, onClick = click)
+    } else {
+        Modifier
+    }
+    Column(modifier.then(clickable)) {
         Text(tile.value, style = MaterialTheme.typography.titleLargeEmphasized.tabularNumbers(), maxLines = 1)
         Text(
             tile.label,
@@ -70,7 +89,7 @@ private fun TileCell(tile: StatTile, modifier: Modifier) {
             Text(
                 growth,
                 style = MaterialTheme.typography.labelMedium.tabularNumbers(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (click != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 2.dp),
             )
         }

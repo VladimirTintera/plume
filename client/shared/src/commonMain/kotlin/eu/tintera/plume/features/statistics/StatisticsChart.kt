@@ -13,15 +13,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +54,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.takeOrElse
 import eu.tintera.plume.core.telegram.StatChart
 import eu.tintera.plume.core.telegram.StatChartKind
 import eu.tintera.plume.core.telegram.StatGraph
@@ -129,10 +134,17 @@ internal fun StatGraphCard(entry: StatGraphEntry, modifier: Modifier = Modifier)
 /**
  * Karta grafu, který nespočítal server, ale aplikace (statistika chatu): stejný vzhled a výběr
  * bodu jako [StatGraphCard], jen s vlastním nadpisem. [monthly]: body jsou začátky měsíců
- * a popisují se měsícem a rokem, ne dnem.
+ * a popisují se měsícem a rokem, ne dnem. [pointAction] dá vybranému bodu tlačítko vedle
+ * hodnoty (jen graf s jednou řadou).
  */
 @Composable
-internal fun StatChartCard(title: String, chart: StatChart, monthly: Boolean, modifier: Modifier = Modifier) {
+internal fun StatChartCard(
+    title: String,
+    chart: StatChart,
+    monthly: Boolean,
+    modifier: Modifier = Modifier,
+    pointAction: ChartPointAction? = null,
+) {
     Column(
         modifier
             .fillMaxWidth()
@@ -141,9 +153,12 @@ internal fun StatChartCard(title: String, chart: StatChart, monthly: Boolean, mo
             .padding(16.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium)
-        ChartContent(chart, kind = null, monthly = monthly)
+        ChartContent(chart, kind = null, monthly = monthly, pointAction = pointAction)
     }
 }
+
+/** Tlačítko u vybraného bodu grafu: [label] a co se stane s indexem bodu ([onClick]). */
+internal class ChartPointAction(val label: String, val onClick: (Int) -> Unit)
 
 /** Graf stojí za kreslení: je hotový a není samá nula, nebo se teprve počítá. */
 internal fun StatGraph.isWorthShowing(): Boolean = when (this) {
@@ -154,7 +169,7 @@ internal fun StatGraph.isWorthShowing(): Boolean = when (this) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChartContent(raw: StatChart, kind: StatGraphKind?, monthly: Boolean = false) {
+private fun ChartContent(raw: StatChart, kind: StatGraphKind?, monthly: Boolean = false, pointAction: ChartPointAction? = null) {
     val otherName = stringResource(Res.string.statistics_other)
     val chart = remember(raw, otherName) { raw.folded(MAX_SERIES, otherName) }
     val colors = seriesColors(chart.series.size)
@@ -203,7 +218,7 @@ private fun ChartContent(raw: StatChart, kind: StatGraphKind?, monthly: Boolean 
             }
         }
     } else {
-        Text(valueText(chart, 0, pick ?: chart.x.lastIndex), style = MaterialTheme.typography.titleLarge.tabularNumbers())
+        SingleValue(valueText(chart, 0, pick ?: chart.x.lastIndex), pick, pointAction)
     }
 
     val onTap: (Int) -> Unit = { index -> selected = if (selected == index) null else index }
@@ -241,6 +256,26 @@ private fun ChartContent(raw: StatChart, kind: StatGraphKind?, monthly: Boolean 
         Text(first, style = MaterialTheme.typography.labelSmall.tabularNumbers(), color = muted)
         Spacer(Modifier.weight(1f))
         Text(last, style = MaterialTheme.typography.labelSmall.tabularNumbers(), color = muted)
+    }
+}
+
+/**
+ * Hodnota jediné řady velkým písmem; s [action] a vybraným bodem vedle ní tlačítko. Řádek má
+ * s akcí výšku tlačítka vždycky — kdyby vyrostl až s výběrem, graf pod ním by poskočil.
+ */
+@Composable
+private fun SingleValue(value: String, pick: Int?, action: ChartPointAction?) {
+    val style = MaterialTheme.typography.titleLarge.tabularNumbers()
+    if (action == null) {
+        Text(value, style = style)
+        return
+    }
+    val minHeight = LocalMinimumInteractiveComponentSize.current.takeOrElse { 0.dp }.coerceAtLeast(ButtonDefaults.MinHeight)
+    Row(Modifier.fillMaxWidth().heightIn(min = minHeight), verticalAlignment = Alignment.CenterVertically) {
+        Text(value, style = style, modifier = Modifier.weight(1f))
+        if (pick != null) {
+            TextButton(onClick = { action.onClick(pick) }, shapes = ButtonDefaults.shapes()) { Text(action.label) }
+        }
     }
 }
 

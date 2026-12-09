@@ -11,6 +11,7 @@ import eu.tintera.plume.core.telegram.SenderInfo
 import eu.tintera.plume.core.telegram.SharedMediaCounts
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.UiText
+import eu.tintera.plume.features.conversation.ConversationJumpRequests
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chat_insights_failed
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock
@@ -62,12 +64,19 @@ data class ChatInsightsState(
 class ChatInsightsViewModel(
     val chatId: Long,
     private val repository: ConversationRepository,
+    private val jumpRequests: ConversationJumpRequests,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val today: () -> LocalDate = { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date },
     private val computeContext: CoroutineContext = Dispatchers.Default,
 ) : ViewModel() {
 
     private val logger = Logger.withTag("ChatInsights")
+
+    /**
+     * Konverzace vedle (nebo pod panelem) skočí na první zprávu dne [day] v místním čase —
+     * stejně jako z kalendáře zpráv. U měsíce v grafu je to jeho první den.
+     */
+    fun jumpToDay(day: LocalDate) = jumpRequests.requestDay(chatId, day.atStartOfDayIn(zone()).epochSeconds.toInt())
 
     private val _state = MutableStateFlow(ChatInsightsState())
     val state: StateFlow<ChatInsightsState> = _state.asStateFlow()
