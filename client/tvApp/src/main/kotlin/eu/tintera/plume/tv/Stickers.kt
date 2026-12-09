@@ -21,6 +21,12 @@ import eu.tintera.plume.ui.components.REDUCED_STICKER_FRAME_RATE
 import eu.tintera.plume.ui.components.TgsSticker
 import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import eu.tintera.plume.ui.components.DiceLayers
+import eu.tintera.plume.ui.model.DiceThrows
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 
 /*
  * Animované samolepky a emoji na televizi (viz „Animované samolepky" v docs/poznatky/android-tv.md).
@@ -74,6 +80,39 @@ internal fun TvAnimatedEmoji(emoji: MessageMedia.AnimatedEmoji, size: Dp, playin
         placeholder = { StickerStill(null, emoji.emoji, size) },
     )
 }
+
+/**
+ * Hod kostkou, šipkami, míčem nebo automatem jako animace — sdílené [DiceLayers], tytéž vrstvy
+ * a přehrání jako na telefonu. Čerstvý hod ([throwNow]) se přehraje jednou, hod z historie
+ * ukáže rovnou výsledek; hraje i mimo fokus (je krátký a jednorázový, výsledek se má ukázat).
+ * Konfety po výhře televize nemá.
+ */
+@Composable
+internal fun TvDice(dice: MessageMedia.Dice, size: Dp, throwNow: Boolean, modifier: Modifier = Modifier) {
+    DiceLayers(
+        dice = dice,
+        throwNow = throwNow,
+        layerPath = { fileId -> rememberFilePath(fileId) },
+        modifier = modifier.size(size).semantics { contentDescription = dice.label },
+        maxFrameRate = TV_STICKER_FRAME_RATE,
+        placeholder = {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(dice.emoji, style = MaterialTheme.typography.displayMedium)
+            }
+        },
+    )
+}
+
+/**
+ * Hody kostkou otevřené konverzace ([DiceThrows] z `ui-model`, jako telefon); `null` mimo ni
+ * (komentáře kanálu) = hod se ukáže rovnou výsledkem.
+ */
+internal val LocalDiceThrows = staticCompositionLocalOf<DiceThrows?> { null }
+
+/** Hody kostkou konverzace [chatId] od chvíle, kdy se otevřela. */
+@Composable
+internal fun rememberDiceThrows(chatId: Long): DiceThrows =
+    remember(chatId) { DiceThrows(openedAt = System.currentTimeMillis() / 1000) }
 
 /** Statická podoba samolepky: obrázek [fileId] zmenšený na [size], bez něj (nebo do stažení) [emoji]. */
 @Composable

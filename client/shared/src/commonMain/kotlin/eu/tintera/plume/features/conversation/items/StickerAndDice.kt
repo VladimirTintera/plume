@@ -23,7 +23,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,10 +38,12 @@ import eu.tintera.plume.core.ui.label
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.media_sticker
 import org.jetbrains.compose.resources.stringResource
-import eu.tintera.plume.ui.components.StickerPlayback
 import eu.tintera.plume.core.ui.VideoSticker
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import eu.tintera.plume.core.ui.rememberFileState
+import eu.tintera.plume.core.telegram.FileState
+import eu.tintera.plume.ui.components.DiceLayers
 
 /**
  * Samolepka.
@@ -127,50 +128,23 @@ internal fun StickerImage(
 }
 
 /**
- * Hod kostkou, šipkami, míčem nebo automatem.
- *
- * Vrstvy animace se kreslí přes sebe (automat jich má pět) a výsledek je v nich nakreslený:
- * poslední snímek ukazuje, co padlo. Proto se hod z historie ukazuje rovnou posledním snímkem
- * a přehraje se jen ten, který přišel před očima ([throwNow]) — a jen jednou; kdyby hrál ve
- * smyčce jako samolepka, házelo by se pořád dokola a výsledek by byl vidět jen na okamžik.
- *
- * Dokud výsledek nedorazil (vlastní hod čeká na server), točí se úvodní animace ve smyčce.
- * Hotovo je, až doběhnou VŠECHNY vrstvy — válce automatu nekončí naráz.
+ * Hod kostkou, šipkami, míčem nebo automatem: vrstvy a jejich přehrání jsou sdílené
+ * ([DiceLayers] z `:client:ui-components`, bere ho i televize), telefon přidává konfety po
+ * výhře vlastního hodu.
  */
 @Composable
 internal fun DiceImage(dice: MessageMedia.Dice, throwNow: Boolean, celebrate: Boolean, seed: Long) {
-    var thrown by remember { mutableStateOf(!throwNow) }
-    val finishedLayers = remember(dice.layers) { mutableSetOf<Int>() }
-    val playback = when {
-        dice.rolling -> StickerPlayback.Loop
-        thrown -> StickerPlayback.LastFrame
-        else -> StickerPlayback.Once
-    }
-    // Oslava výhry na snímku, který poslal server (míč propadne košem, šipka zasáhne střed).
-    // U automatu se hlásí poslední vrstva — pravý válec, ten dotočí poslední.
     var celebrating by remember { mutableStateOf(false) }
-    val winFrame = dice.successFrame.takeIf { celebrate && it > 0 } ?: 0
     Box(Modifier.size(DICE_SIZE).semantics { contentDescription = dice.label }) {
-        dice.layers.forEachIndexed { index, fileId ->
-            key(fileId) {
-                AnimatedSticker(
-                    fileId = fileId,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    playback = playback,
-                    onFinished = {
-                        finishedLayers += fileId
-                        if (finishedLayers.size == dice.layers.size) thrown = true
-                    },
-                    markerFrame = if (index == dice.layers.lastIndex) winFrame else 0,
-                    onMarker = { celebrating = true },
-                    placeholder = {
-                        // Znak drží místo jen pod spodní vrstvou; nad ní by se zdvojil.
-                        if (index == 0) Text(text = dice.emoji, style = MaterialTheme.typography.displayLarge)
-                    },
-                )
-            }
-        }
+        DiceLayers(
+            dice = dice,
+            throwNow = throwNow,
+            layerPath = { fileId -> (rememberFileState(fileId) as? FileState.Ready)?.path },
+            modifier = Modifier.fillMaxSize(),
+            celebrate = celebrate,
+            onWin = { celebrating = true },
+            placeholder = { Text(text = dice.emoji, style = MaterialTheme.typography.displayLarge) },
+        )
         // Konfety přesahují zprávu; kreslí je vrstva nad konverzací, ze středu kostky.
         if (celebrating) {
             PlayEffect {

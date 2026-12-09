@@ -96,7 +96,8 @@ internal fun ChatMessage.phoneOnlyOnTv(): Boolean {
         is MessageMedia.VoiceNote, is MessageMedia.Audio -> false
         // Kreslí se mimo bublinu (karta se snímkem, kolečko), sem nepřijdou.
         is MessageMedia.Photo, is MessageMedia.Video, is MessageMedia.VideoNote -> false
-        // Animované emoji se kreslí jako samolepka (i v bublině), kostka zatím znakem („🎲 6").
+        // Animované emoji se kreslí jako samolepka (i v bublině), hod kostkou animací bez bubliny
+        // (v bublině s citací, bez animace a se sázkou znakem „🎲 6").
         is MessageMedia.AnimatedEmoji, is MessageMedia.Dice -> false
         // Řádek s ikonou v bublině (`TvAttachmentRow`); samolepka i bez bubliny.
         is MessageMedia.Location, is MessageMedia.Contact, is MessageMedia.Call -> false

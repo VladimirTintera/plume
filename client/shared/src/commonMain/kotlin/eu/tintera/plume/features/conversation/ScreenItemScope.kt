@@ -49,6 +49,7 @@ import eu.tintera.plume.features.conversation.items.MessageAction
 import eu.tintera.plume.features.conversation.items.MessageMenuAction
 import kotlin.time.Clock
 import eu.tintera.plume.ui.model.doneTranscript
+import eu.tintera.plume.ui.model.DiceThrows
 
 /**
  * [ConversationItemScope] nad ViewModelem obrazovky, rozdělený do týchž skupin jako rozhraní.
@@ -172,7 +173,7 @@ internal class ScreenItemScope(
     /** Kdy se konverzace otevřela; starší zprávy jsou historie, ne příchod. */
     private val openedAt = Clock.System.now().epochSeconds
     private val arrived = HashSet<Long>()
-    private val diceThrown = HashSet<Long>()
+    private val diceThrows = DiceThrows(openedAt)
     private val effectsPlayed = HashSet<Long>()
     private val unreadBoundaryState = derivedStateOf { state.value.unreadBoundaryId }
 
@@ -202,8 +203,7 @@ internal class ScreenItemScope(
         override fun claimArrival(key: Long, timestamp: Int): Boolean =
             timestamp >= openedAt - ARRIVAL_TOLERANCE_SECONDS && arrived.add(key) && key != state.value.pendingReplacedBy
 
-        override fun claimDiceThrow(key: Long, timestamp: Int): Boolean =
-            timestamp >= openedAt - ARRIVAL_TOLERANCE_SECONDS && diceThrown.add(key)
+        override fun claimDiceThrow(key: Long, timestamp: Int): Boolean = diceThrows.claim(key, timestamp)
 
         override fun claimEffect(key: Long, message: ChatMessage, unreadBoundary: Long?): Boolean =
             effectAutoplays(message.timestamp, openedAt, message.isOutgoing, message.id, unreadBoundary) &&

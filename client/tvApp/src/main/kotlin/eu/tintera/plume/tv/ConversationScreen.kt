@@ -59,6 +59,7 @@ import eu.tintera.plume.resources.tv_compose_button
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import eu.tintera.plume.ui.model.telegramLinkOf
+import androidx.compose.runtime.CompositionLocalProvider
 
 /**
  * Konverzace jen ke čtení: hlavička s chatem, pod ní zprávy od nejstarší po nejnovější (dole),
@@ -85,7 +86,10 @@ fun ConversationScreen(chatId: Long, playerOpen: Boolean, playingMessage: Long?,
                 state.failed -> MessageScreen(stringResource(Res.string.tv_conversation_failed), Res.drawable.cloud_off_24dp, error = true)
                 messages == null -> LoadingScreen(stringResource(Res.string.tv_loading))
                 messages.isEmpty() -> MessageScreen(stringResource(Res.string.tv_conversation_empty), Res.drawable.chat_bubble_24dp)
-                else -> MessageList(chatId, state, messages, title, playerOpen, playingMessage, actions, interactions)
+                // Hody kostkou: přehraje se jen čerstvý a jednou (`DiceThrows`, Stickers.kt).
+                else -> CompositionLocalProvider(LocalDiceThrows provides rememberDiceThrows(chatId)) {
+                    MessageList(chatId, state, messages, title, playerOpen, playingMessage, actions, interactions)
+                }
             }
         }
         if (state.canWrite && messages != null) {
