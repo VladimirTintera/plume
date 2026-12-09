@@ -437,10 +437,9 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
     nová zpráva v otevřené konverzaci, chat s příchozí zprávou „mizející" nad horní okraj seznamu,
     starý náhled vpravo, fokus po odeslání. Byla to kotva `LazyColumn` podle klíče a změna id
     odeslané zprávy ve vrstvě TV, ne `core` (`docs/poznatky/android-tv.md`, „Živé změny").
-    **Znovu rozbité (nalezeno 9. 12. 2026 na `Plume_TV_Play`):** nová zpráva v otevřené
-    konverzaci se neukáže, dokud se chat neotevře znovu — seznam jen poskočí o kus a šipka dolů
-    na ni nevede. Viděno dvakrát: přeposlání do otevřených Uložených a hod kostkou od
-    Notifikátora (`sendDice`). Ověřit, jestli nejde o kotvu seznamu, nebo o odběr nových zpráv.
+    Nová zpráva pod zaostřenou zprávou vyšší než seznam zůstávala schovaná (nalezeno a opraveno
+    9. 12. 2026): fokus ji dorovnal do spodního odsazení a podmínka „konec je vidět" chtěla posun
+    nula (`docs/poznatky/android-tv.md`, „Živé změny").
 
 15. ~~**Metadata zprávy mimo bublinu**~~ — hotovo (28. 11. 2026): v bublině jen obsah, čas vedle
     zaostřené zprávy (místo vyhrazené, výška řádku se nemění), reakce čipem telefonu, „upraveno"

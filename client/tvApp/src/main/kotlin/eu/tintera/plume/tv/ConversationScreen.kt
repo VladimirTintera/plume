@@ -172,14 +172,16 @@ private fun MessageList(
         if (previous == newestKey || state.hasNewer) return@LaunchedEffect
         // Po snímku je rozložení nové: dosavadní nejnovější zpráva drží místo u spodního okraje
         // (kotva), jen už není první. `visibleItemsInfo` by počítal i novou zprávu, která zasahuje
-        // do spodního odsazení.
+        // do spodního odsazení. Konec byl vidět i s posunem do odsazení: zaostřenou zprávu vyšší
+        // než seznam fokus dorovná ke hraně seznamu, ne odsazení (posun 16 px), a s podmínkou
+        // „posun nula" nová zpráva pod ní zůstala schovaná (ověřeno na emulátoru).
         withFrameNanos { }
         // Po odeslání odsud už seznam na konec jede (`sentCount`). Druhý posun by ten první
         // přerušil a fokus vyžádaný po něm by zprávu dorovnal jen ke spodní hraně, do odsazení
         // (prstenec fokusu useknutý, ověřeno na emulátoru).
         if (listState.isScrollInProgress) return@LaunchedEffect
         val previousIndex = entries.indexOfFirst { it.key == previous }
-        if (previousIndex > 0 && listState.firstVisibleItemIndex == previousIndex && listState.firstVisibleItemScrollOffset == 0) {
+        if (previousIndex > 0 && listState.firstVisibleItemIndex == previousIndex && listState.firstVisibleItemScrollOffset <= -listState.layoutInfo.viewportStartOffset) {
             runCatching { listState.animateScrollToItem(0) }
         }
     }

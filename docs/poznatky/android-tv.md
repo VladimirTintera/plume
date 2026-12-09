@@ -1773,6 +1773,13 @@ byla zpráva na místě), telefon tím netrpí.
   odsazení seznamu (`contentPadding`), takže „první viditelná" byla už ta nová a podmínka
   nesepnula. Rozhoduje `firstVisibleItemIndex` po jednom snímku (`withFrameNanos`): dosavadní
   první položka drží místo, jen má o jedno vyšší index.
+- **Konec byl vidět i s posunem do spodního odsazení.** Zprávu vyšší než seznam fokus dorovná ke
+  hraně seznamu, ne k odsazení: nejnovější zpráva pak měla `firstVisibleItemScrollOffset` 16 px
+  (právě `contentPadding` dole, `viewportStartOffset` −16) a podmínka „posun nula" nesepnula —
+  nová zpráva pod vysokou (odkaz s náhledem, přeposlaná zpráva s hlavičkou) zůstala schovaná
+  a šipka dolů k ní došla až po odrolování vysoké zprávy (nalezeno 9. 12. 2026, „znovu rozbité"
+  v roadmapě). Podmínka proto pouští posun do `-viewportStartOffset`. Kdo čte horní část vysoké
+  zprávy, má posun větší a nová zpráva ho neodroluje.
 - **Zaostřený chat, který přeskládání odneslo z obrazu, se do něj vrátí** — fokus je na televizi
   jediný kurzor a jinak by zůstal mimo obrazovku.
 - **TDLib po potvrzení odeslané zprávě ZMĚNÍ id.** S klíčem položky podle id zmizela položka
@@ -1792,6 +1799,8 @@ byla zpráva na místě), telefon tím netrpí.
   API do jeho chatu a do skupiny triáže při fokusu níž v seznamu, náhled zaostřeného chatu,
   příchozí zpráva v otevřené konverzaci, dvě vlastní zprávy z dialogu psaní (fokus na nové
   i po potvrzení serverem), reakce a šipka dolů, nová zpráva při čtení starší historie.
+  Zpráva pod zaostřenou vyšší, než je seznam, ověřena 9. 12. 2026 (dřív zůstala schovaná, po
+  opravě se ukáže hned; čtení starší historie dál stojí, snímek před a po shodný).
 
 ## Past: `produceState` hodnotu při změně klíče nevynuluje
 
