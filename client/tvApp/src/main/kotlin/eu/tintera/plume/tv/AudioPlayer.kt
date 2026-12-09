@@ -132,7 +132,9 @@ fun audioItemOf(chatId: Long, message: ChatMessage, voice: Boolean): AudioItem? 
  * hraje: má pár desítek kB a stáhne se dřív, než by se stream rozběhl. Dokud se čeká, dock
  * ukazuje čekání.
  *
- * Fokus zvuku řeší ExoPlayer (`handleAudioFocus`): spuštěné video hudbu pozastaví samo.
+ * Fokus zvuku řeší ExoPlayer (`handleAudioFocus`, trvalý — je to hudba). Video si bere jen
+ * přechodný (`VideoAudioFocus` z `:client:video`), takže hudbu pozastaví a po pauze nebo konci
+ * videa ji ExoPlayer rozehraje sám.
  */
 @Stable
 class TvAudioPlayer(

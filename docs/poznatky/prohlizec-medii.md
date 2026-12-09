@@ -797,7 +797,7 @@ FFmpeg (`docs/poznatky/desktop.md`, „Video (FFmpeg)").
   žije s kompozicí bloku, takže odscrollovaný GIF dekodér vrátí. `LazyColumn` skládá i kousek za
   viewportem, takže pár GIFů hraje mimo obrazovku — proti sledování skutečné viditelnosti je to
   levnější a rozdíl je neznatelný.
-- **Ztlumený obsah NEŽÁDÁ o audio focus** (Android: `VideoAudioFocus` se při `muted` nevolá) a nepřepíná
+- **Ztlumený obsah NEŽÁDÁ o audio focus** (Android: `VideoAudioFocus.silent` při `muted`) a nepřepíná
   kategorii `AVAudioSession` (iOS). Ztlumený GIF nemá co ztišit hudbu, která uživateli hraje —
   a ExoPlayer si o fokus řekne i při nulové hlasitosti.
 - **Smyčku `AVPlayer` neumí sám.** Řeší ji pozorovatel `AVPlayerItemDidPlayToEndTimeNotification`,
@@ -1476,13 +1476,19 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
   i chvíle po něm (`PIP_DISMISS_WINDOW`, 2 s) — uživatel tím video zavřel. Ověřeno na Foldu:
   `input keyevent 26` → fokus vrácen (video stojí), `keyevent 224` + `wm dismiss-keyguard` →
   fokus zpátky a snímky jdou dál. **Zavření okénka PiP ověřené NENÍ.**
-- **Audio focus videa je přechodný a v pauze se vrací** (`VideoAudioFocus` v
-  `VideoPlayer.android.kt`), aby se hudba jiné aplikace po pauze videa sama rozjela (Files od
-  Google to tak dělá):
+- **Audio focus videa je přechodný a v pauze se vrací** (`VideoAudioFocus` v `:client:video`,
+  androidMain — společný pro telefon a televizi), aby se hudba jiné aplikace po pauze videa sama
+  rozjela (Files od Google to tak dělá):
   - **ExoPlayer (`handleAudioFocus`) bral u médií TRVALÝ fokus (`GAIN`) a držel ho i v pauze.**
     Hudební aplikace dostala trvalou ztrátu, zastavila se a sama už nenavázala. Teď
     `GAIN_TRANSIENT`, vrací se, jakmile video nehraje (`playWhenReady` / stav přehrávače —
-    pauzu po vytažení sluchátek dělá ExoPlayer uvnitř), a při uvolnění přehrávače.
+    pauzu po vytažení sluchátek dělá ExoPlayer uvnitř), a při uvolnění přehrávače. **O fokus si
+    říká i sám, když přehrávač začne hrát** (posluchač `playWhenReady` a stavu), ne jen v `play()`
+    telefonu: na televizi pouští video i `MediaSession` (tlačítka ovladače, karta „Právě hraje")
+    a automatické spuštění dalšího videa z fronty, a žádné z nich přes `play()` nejde.
+  - **Ztlumený obsah se pozná podle příznaku `silent`, ne podle hlasitosti přehrávače**: ztlumení
+    za běhu (`setMuted`) fokus pustit nemá (viz „Rychlost a ztlumení"), kdežto GIF o něj nežádá
+    vůbec. Hlasitost by ty dva případy nerozlišila.
   - **Ztráta fokusu**: trvalá video pozastaví; přechodná (hovor) pozastaví a po vrácení fokusu
     pokračuje — a žádost se přitom NEVRACÍ, jinak by o ní systém zapomněl. **„Žádost je v systému"
     a „fokus máme" jsou dva stavy** (`held`, `owning`): s jedním příznakem si video po přechodné
@@ -1491,8 +1497,9 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
   - **Fokus nedostaneme jen za hovoru** — `play()` pak video nepustí.
   - **iOS**: pauza, konec a uvolnění relaci deaktivují s `NotifyOthersOnDeactivation`; hraje-li
     v aplikaci jiný zvuk (hlasovka), systém deaktivaci odmítne. Jen přeložené.
-  - **Hudba v Plume (dock přehrávače) se tím NEŘÍDÍ**: video ji při spuštění dál zastaví
-    (`voicePlayer.stop()`), po pauze se sama nevrátí.
+  - **Hudba v Plume (dock přehrávače) se tím na telefonu NEŘÍDÍ**: video ji při spuštění dál
+    zastaví (`voicePlayer.stop()`), po pauze se sama nevrátí. Na televizi ano (`TvAudioPlayer`
+    nechává fokus ExoPlayeru), viz „Fokus zvuku videa" v `android-tv.md`.
   - **Ověřeno na Foldu** (`dumpsys audio`, „Audio Focus stack"): za přehrávání `GAIN_TRANSIENT`
     od Plume, po pauze i zhasnutí pryč, po přehrání zpátky; tón v YouTube Music se spuštěním
     videa zastavil. **Že se hudba po pauze rozjede, ověřené NENÍ**: YouTube Music místní soubor
