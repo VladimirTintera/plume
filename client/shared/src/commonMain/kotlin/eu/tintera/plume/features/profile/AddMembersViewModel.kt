@@ -13,7 +13,7 @@ import eu.tintera.plume.core.telegram.ProfileRepository
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.peopleCandidates
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.features.chats.ChatSearch
+import eu.tintera.plume.ui.model.ChatSearch
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.add_members_failed
 import eu.tintera.plume.resources.add_members_invite_failed

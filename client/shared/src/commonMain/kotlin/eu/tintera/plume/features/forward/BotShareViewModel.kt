@@ -10,8 +10,8 @@ import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.features.chats.ChatSearch
-import eu.tintera.plume.features.chats.pickerChats
+import eu.tintera.plume.ui.model.ChatSearch
+import eu.tintera.plume.ui.model.pickerChats
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.bot_share_chat_not_allowed
 import eu.tintera.plume.resources.bot_share_failed

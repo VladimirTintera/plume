@@ -1136,18 +1136,30 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   pak sekce). Lišta s hlavními cíli (`NavigationDrawer`), se kterou počítala roadmapa, by kvůli
   dvěma cílům vzala šířku seznamu. Co ukazuje obrazovka pod záložkami, nese `ListSection`
   (Chaty, Rozkoukaná videa, Hledání); složka zůstává zvlášť.
-- **Tytéž dotazy jako na telefonu** z `core`: `searchChats` napřed lokálně a pak i na serveru,
-  `searchPublicChats` (globální výsledky) a `searchMessages` napříč chaty. Bez dotazu nedávno
-  nalezené chaty (`recentlyFoundChats`). Vpravo náhled zaostřeného výsledku jako v seznamu chatů.
+- **Hledání řídí sdílený `ChatSearch`** (`ui-model`, `everywhere = true`, bez reklam), totéž
+  jako na telefonu: chaty lokálně a pak ze serveru, globální výsledky, zprávy napříč chaty
+  s dalšími stránkami u konce seznamu (`LoadNearEdges`), `#tag` hledá jen zprávy. Bez dotazu
+  návrhy: Lidé, Nedávno hledané (otevření chatu z výsledků se zapíše, `recordFound`) a doporučené
+  kanály; hledané hashtagy televize nekreslí. Uložené zprávy podle `showsSavedMessages` (i bez
+  diakritiky). Vpravo náhled zaostřeného výsledku jako v seznamu chatů. Dřív si televize dotazy
+  skládala sama a skončila po první stránce zpráv (viz „Hledání chatů" v
+  `hledani-a-zakladani-chatu.md`). **Dialog přeposlání** hledá přes `ChatSearch` jen chaty
+  a seznam bere z `pickerChats`, jako výběr chatu na telefonu.
+- **Ověřeno 9. 12. 2026** na `Plume_TV_Play` (testovací účet): návrhy (Lidé, po otevření
+  Notifikátoru z výsledků i Nedávno hledané), „ulozene" → Uložené zprávy, „test" → chaty,
+  globální výsledky a zprávy hluboko za první stránkou, „#test" → Nic nenalezeno (žádné zprávy
+  se štítkem, chaty se slovem „test" už ne), návrat z chatu s dotazem, výsledky i fokusem,
+  přeposlání s hledáním „ulo" a „plume" (bez odeslání). **Rychlá série šipek** (70 stisků
+  naráz přes adb) nechala fokus na položce pod okrajem seznamu; po jednom stisku se seznam
+  posouvá správně.
 - **Části výsledků chodí, jak doběhnou dotazy, a chaty bývají až po globálních.** Seznam drží
   první viditelnou položku podle klíče, takže chaty i s nadpisem zůstaly nad horním okrajem a
   vypadalo to, že vlastní chat nenašel (ověřeno na emulátoru). Dokud v seznamu není fokus, drží
-  se na začátku. **A výsledek se zapíše, jen když dotaz pořád platí**: volání TDLib nemusí na
-  zrušení korutiny reagovat a výsledek staršího dotazu („Notifik" při psaní po částech) by
-  přepsal novější.
-- **Stav hledání drží navigace** (`TvSearchState`): z výsledku se otevírá chat, seznam i s
-  hledáním odchází z kompozice a po návratu musí stát dotaz, výsledky i fokus na položce, ze
-  které se odcházelo — bez nového dotazu.
+  se na začátku. Výsledky se ukazují jen k dotazu, na který se hledalo (`ChatSearchState.query`).
+- **Stav hledání drží navigace** (`TvSearchState`, `rememberTvSearchState` i s `ChatSearch`
+  v rozsahu navigace): z výsledku se otevírá chat, seznam i s hledáním odchází z kompozice a po
+  návratu musí stát dotaz, výsledky i fokus na položce, ze které se odcházelo — bez nového
+  dotazu. Návrhy se po návratu přečtou znovu (`refreshSuggestions`, jen bez dotazu).
 - **Šipku vlevo si pole bere na posun kurzoru**, takže se z něj na mikrofon nedalo dostat. Na
   začátku textu šipka vlevo z pole odejde (`TextFieldValue` kvůli kurzoru); šipka dolů se posílá
   výslovně jako v okně odpovědi.

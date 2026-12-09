@@ -1,7 +1,8 @@
 package eu.tintera.plume.wear
 
 import eu.tintera.plume.core.ui.matchesQuery
-import eu.tintera.plume.ui.model.mergeChatResults
+import eu.tintera.plume.ui.model.ChatSearch
+import eu.tintera.plume.ui.model.showsSavedMessages
 import eu.tintera.plume.ui.model.chatPreviewLine
 import androidx.compose.foundation.layout.Box
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
@@ -16,6 +17,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +54,6 @@ import eu.tintera.plume.resources.wear_search_contact
 import eu.tintera.plume.resources.wear_search_contacts
 import eu.tintera.plume.resources.wear_search_label
 import eu.tintera.plume.resources.wear_search_none
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -64,8 +66,9 @@ private class Found(val chat: ChatSummary, val isNewContact: Boolean)
 
 /**
  * Hledání chatu a nová konverzace: rovnou se otevře diktování (klávesnice taky jde), pak
- * výsledky — chaty podle názvu (lokálně i na serveru, i archivované, `searchChats`) a kontakty,
- * se kterými se ještě nepsalo. Ťuknutí otevře konverzaci; kontakty mají soukromý chat zajištěný
+ * výsledky — chaty podle názvu (lokálně i na serveru, i archivované; sdílený [ChatSearch] jako
+ * výběr chatu na telefonu, Uložené zprávy podle [showsSavedMessages]) a kontakty, se kterými se
+ * ještě nepsalo. Ťuknutí otevře konverzaci; kontakty mají soukromý chat zajištěný
  * (`contacts`), takže se dá psát i komukoli z adresáře, kdo v seznamu chatů není.
  *
  * Zavření diktování bez textu ukáže kontakty podle jména — to je cesta k nové konverzaci bez
@@ -76,10 +79,15 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
     val chats = koinInject<ChatRepository>()
     val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf<String?>(null) }
-    var results by remember { mutableStateOf<List<Found>?>(null) }
     var contacts by remember { mutableStateOf<List<ChatSummary>?>(null) }
     val savedMessagesId = LocalSavedMessagesChatId.current
     val savedTitle = stringResource(Res.string.saved_messages)
+    val chatSearch = remember(chats) { ChatSearch(chats, scope) }
+    val found by chatSearch.state.collectAsState()
+    // Uložené zprávy TDLib najde jen pod jménem účtu, ne pod jejich názvem (ChatRepository).
+    val savedChat by produceState<ChatSummary?>(null, savedMessagesId) {
+        value = savedMessagesId?.let { chats.summaries(listOf(it)).firstOrNull() }
+    }
 
     suspend fun loadContacts(): List<ChatSummary> = contacts ?: chats.contacts()
         .onFailure { logger.w(it) { "Kontakty se na hodinkách nenačetly." } }
@@ -88,22 +96,25 @@ fun SearchScreen(onOpen: (Long) -> Unit) {
 
     fun search(text: String) {
         query = text
-        results = null
-        scope.launch {
-            val local = async { chats.searchChats(text).getOrDefault(emptyList()) }
-            val remote = async { chats.searchChats(text, onServer = true).getOrDefault(emptyList()) }
-            val people = async { loadContacts() }
-            // Uložené zprávy TDLib najde jen pod jménem účtu, ne pod jejich názvem (ChatRepository).
-            val saved = savedMessagesId
-                ?.takeIf { matchesQuery(savedTitle, text) }
-                ?.let { chats.summaries(listOf(it)) }
-                .orEmpty()
-            val found = mergeChatResults(saved + local.await(), remote.await())
-            val known = found.map { it.id }.toSet()
-            // Bez ohledu na diakritiku (`matchesQuery` z core, jako telefon): diktování háčky vynechá.
-            val newContacts = people.await().filter { it.id !in known && matchesQuery(it.title, text) }
-            results = found.map { Found(it, isNewContact = false) } + newContacts.map { Found(it, isNewContact = true) }
-        }
+        chatSearch.setQuery(text)
+        scope.launch { loadContacts() }
+    }
+    // Dotaz přežije otočení i návrat (`rememberSaveable`), hledání ne: znovu se spustí.
+    LaunchedEffect(chatSearch) { query?.let(::search) }
+
+    // Výsledky: lokální chaty hned, ze serveru se připojí za ně; pak kontakty, se kterými se
+    // ještě nepsalo, až se načtou. Kolečko jen dokud hledání nepatří k dotazu, nebo dokud není
+    // co ukázat a server ani kontakty ještě neodpověděly. Bez spojení neodpoví vůbec (obojí
+    // čeká na server, ověřeno na emulátoru bez sítě) — čekání na ně schovávalo i Uložené zprávy.
+    val results = query?.let { text ->
+        if (found.query != text.trim()) return@let null
+        val saved = savedChat?.takeIf { showsSavedMessages(text, savedTitle) }
+        val chatsFound = listOfNotNull(saved) + found.results.filter { it.id != savedMessagesId }
+        val known = chatsFound.mapTo(HashSet()) { it.id }
+        // Bez ohledu na diakritiku (`matchesQuery` z core, jako telefon): diktování háčky vynechá.
+        val newContacts = contacts.orEmpty().filter { it.id !in known && matchesQuery(it.title, text) }
+        if (chatsFound.isEmpty() && newContacts.isEmpty() && (!found.settled || contacts == null)) return@let null
+        chatsFound.map { Found(it, isNewContact = false) } + newContacts.map { Found(it, isNewContact = true) }
     }
 
     val openInput = rememberReplyInput(

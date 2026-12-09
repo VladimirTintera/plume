@@ -40,6 +40,8 @@ kotlin {
             api(projects.client.core)
             // Atomický součet po účtech (`UnreadTotals`), čekání na bota (`BotCallbacks`); bez Compose.
             implementation(libs.kotlinx.coroutines.core)
+            // Záznam selhání hledání chatů (`ChatSearch`).
+            implementation(libs.kermit)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

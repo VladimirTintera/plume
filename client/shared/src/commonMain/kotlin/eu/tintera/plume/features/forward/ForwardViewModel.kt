@@ -9,8 +9,8 @@ import eu.tintera.plume.core.telegram.ForwardCapabilities
 import eu.tintera.plume.core.telegram.ForwardOptions
 import eu.tintera.plume.core.telegram.SendOptions
 import eu.tintera.plume.core.ui.UiText
-import eu.tintera.plume.features.chats.ChatSearch
-import eu.tintera.plume.features.chats.pickerChats
+import eu.tintera.plume.ui.model.ChatSearch
+import eu.tintera.plume.ui.model.pickerChats
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.forward_failed
 import eu.tintera.plume.resources.forward_failed_partial

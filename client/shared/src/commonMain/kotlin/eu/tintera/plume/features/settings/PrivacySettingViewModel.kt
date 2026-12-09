@@ -18,7 +18,7 @@ import eu.tintera.plume.core.telegram.privacyChoiceOf
 import eu.tintera.plume.core.telegram.privacyRulesOf
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.foldDiacritics
-import eu.tintera.plume.features.chats.ChatSearch
+import eu.tintera.plume.ui.model.ChatSearch
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.privacy_save_failed
 import kotlinx.coroutines.flow.MutableStateFlow

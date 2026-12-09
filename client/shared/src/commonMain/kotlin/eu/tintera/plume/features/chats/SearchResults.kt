@@ -1,5 +1,9 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.ui.model.ChatSearchState
+import eu.tintera.plume.ui.model.isHashtagQuery
+import eu.tintera.plume.ui.model.searchesPublicPosts
+import eu.tintera.plume.ui.model.showsSavedMessages
 import androidx.compose.foundation.lazy.LazyListScope
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.runtime.getValue
@@ -100,9 +104,7 @@ internal fun SearchResults(
     }
 
     val savedTitle = stringResource(Res.string.saved_messages)
-    val showSaved = savedMessagesChatId != null && trimmed.isNotEmpty() && savedTitle.contains(trimmed, ignoreCase = true) &&
-        search.filter.period == null && search.filter.content == null &&
-        (search.filter.chatKind == null || search.filter.chatKind == ChatKind.Private)
+    val showSaved = savedMessagesChatId != null && trimmed.isNotEmpty() && showsSavedMessages(trimmed, savedTitle, search.filter)
     // Výsledky patří k dotazu, na který TDLib odpovídal. Dokud nedorazí nové, ukazují se
     // staré jen pro tentýž dotaz — jinak by pod „jana" chvíli visely výsledky pro „ja".
     val current = search.query == trimmed

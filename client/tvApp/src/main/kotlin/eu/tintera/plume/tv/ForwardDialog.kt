@@ -1,6 +1,8 @@
 package eu.tintera.plume.tv
 
-import eu.tintera.plume.ui.model.mergeChatResults
+import eu.tintera.plume.ui.model.ChatSearch
+import eu.tintera.plume.ui.model.pickerChats
+import eu.tintera.plume.ui.model.showsSavedMessages
 import eu.tintera.plume.ui.components.visibleIndices
 import eu.tintera.plume.ui.components.LoadNearEdges
 import android.widget.Toast
@@ -20,7 +22,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,10 +40,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import eu.tintera.plume.core.telegram.ChatFolder
 import eu.tintera.plume.core.telegram.ChatKind
-import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ChatRepository
-import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.forward_empty
@@ -54,7 +54,6 @@ import eu.tintera.plume.resources.tv_forward_done_many
 import eu.tintera.plume.resources.tv_forward_hint_many
 import eu.tintera.plume.resources.tv_forward_send_many
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
@@ -82,6 +81,9 @@ internal fun ForwardDialog(state: ConversationState, message: ChatMessage, chatT
     val chats = koinInject<ChatRepository>()
     val savedMessagesId by chats.savedMessagesChatId.collectAsState()
     val list by remember { chats.chats(ChatFolder.Main) }.collectAsState()
+    // Hledání cíle: sdílené s telefonem (jen chaty, lokálně a pak ze serveru, i archiv).
+    val searchScope = rememberCoroutineScope()
+    val search = remember(chats) { ChatSearch(chats, searchScope) }
     val context = LocalContext.current
     var sending by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -151,7 +153,7 @@ internal fun ForwardDialog(state: ConversationState, message: ChatMessage, chatT
             // Hledání: pole s mikrofonem nad seznamem. S dotazem se místo seznamu chatů ukážou
             // nalezené (napřed lokálně, pak i ze serveru), Uložené zprávy jen když odpovídají.
             var query by remember { mutableStateOf("") }
-            ForwardSearchField(query, onQuery = { query = it })
+            ForwardSearchField(query, onQuery = { query = it; search.setQuery(it) })
             Spacer(Modifier.height(12.dp))
             if (selected.isNotEmpty()) {
                 Button(onClick = forwardSelected, modifier = Modifier.fillMaxWidth()) {
@@ -159,24 +161,14 @@ internal fun ForwardDialog(state: ConversationState, message: ChatMessage, chatT
                 }
                 Spacer(Modifier.height(12.dp))
             }
-            val found by produceState<List<ChatSummary>?>(null, query) {
-                value = null
-                val text = query.trim()
-                if (text.isEmpty()) return@produceState
-                delay(SEARCH_DEBOUNCE_MS)
-                val local = chats.searchChats(text).getOrNull().orEmpty()
-                value = local
-                val server = chats.searchChats(text, onServer = true).getOrNull().orEmpty()
-                value = mergeChatResults(local, server)
-            }
+            // Bez dotazu celý seznam chatů, s dotazem výsledky (`pickerChats`, jako výběr chatu
+            // na telefonu); Uložené zprávy první, když odpovídají (`showsSavedMessages`).
+            val found by search.state.collectAsState()
             val searching = query.isNotBlank()
-            val showSaved = !searching || savedTitle.contains(query.trim(), ignoreCase = true)
-            val targets = if (searching) {
-                found.orEmpty().filter { it.id != savedMessagesId }
-            } else {
-                (list as? ChatListState.Ready)?.chats.orEmpty().filter { it.id != savedMessagesId }
-            }
-            if (searching && found != null && targets.isEmpty() && !showSaved) {
+            val picker = pickerChats(query, list, found)
+            val showSaved = showsSavedMessages(query, savedTitle)
+            val targets = picker.chats.filter { it.id != savedMessagesId }
+            if (searching && !picker.loading && targets.isEmpty() && !showSaved) {
                 Text(stringResource(Res.string.forward_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             val listState = rememberLazyListState()
@@ -271,9 +263,6 @@ private fun ForwardTarget(
 
 /** Klíč Uložených zpráv ve výběru cílů: jejich id TDLib nemusí znát, dokud se neotevřou. */
 private const val SAVED_KEY = Long.MIN_VALUE
-
-/** Jak dlouho se po posledním písmenu čeká, než se hledá (psaní ovladačem je pomalé). */
-private const val SEARCH_DEBOUNCE_MS = 300L
 
 /** Kolik řádků před koncem načtené části se žádá o další. */
 private const val LOAD_AHEAD = 5
