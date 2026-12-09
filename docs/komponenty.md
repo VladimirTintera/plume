@@ -673,6 +673,10 @@ Jen nad Compose foundation, bere je telefon, TV i hodinky (barvy z `LocalPlumeCo
 
 - `DeliveryIcon` — Ikona stavu doručení — hodiny, fajfka, dvojitá fajfka, vykřičník — na telefonu i hodinkách. Stavy rozlišuje TVAR, ne barva: akcent na tónované bublině kontrast nezaručuje (CLAUDE.md). Jen selhání, které uživatel musí zaregistrovat, má…
 
+### DiceLayers.kt
+
+- `DiceLayers` — Hod kostkou, šipkami, míčem nebo automatem: vrstvy animace `.tgs` přes sebe (automat jich má pět) přes sdílený [TgsSticker]. Telefon i televize; platforma dodá cestu ke staženému souboru vrstvy ([layerPath]), znak pod spodní vrstvou…
+
 ### FileImageLoader.kt
 
 - `rememberPainter` — Obrázek souboru [fileId] zmenšený aspoň na [sizePx] (kratší strana), `null`, dokud není stažený a dekódovaný. Stažení spustí sám. Při změně [fileId] vrátí hned `null`, ne obrázek předchozího souboru (recyklované položky seznamu).

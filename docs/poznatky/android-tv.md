@@ -1907,8 +1907,16 @@ Do Play z téhož tagu jako telefon a hodinky, track `tv:internal`, za repo prom
   **Citlivou samolepku televize odkrýt neumí**, ta zůstává v bublině s řádkem „ukáže jen telefon".
 - **Animované emoji** (zpráva z jednoho emoji s animací `.tgs`) se kreslí jako samolepka: bez
   bubliny (128 dp, telefon má 112 proti 160 u samolepky), v bublině 140 dp. Dřív byl v bublině
-  jen znak. **Kostka zůstává znakem v bublině** („🎲 6") — vrstvy, jednorázový hod a konfety
-  jsou v `features/conversation/items` a přesunout by se musely taky.
+  jen znak.
+- **Hod kostkou** (🎲 🎯 🏀 ⚽ 🎳 🎰) **je animace bez bubliny** (`TvDice` v `Stickers.kt`, 180 dp
+  jako samolepka) nad sdíleným `DiceLayers` z `:client:ui-components` — tytéž vrstvy a přehrání
+  jako na telefonu. Čerstvý hod (do 5 s od otevření konverzace) se přehraje jednou, hod
+  z historie ukáže rovnou výsledek (`DiceThrows` z `ui-model`, jedna instance na otevřenou
+  konverzaci přes `LocalDiceThrows`; komentáře kanálu ji nemají, tam jen výsledek). Na rozdíl
+  od samolepek hraje i mimo fokus: je krátký a jednorázový a výsledek se má ukázat. Konfety po
+  výhře televize nemá, kostka se sázkou (pilulka s vkladem) a v bublině s citací zůstává
+  znakem („🎲 6"). Ověřeno 9. 12. 2026 na `Plume_TV_Play` hody 🎲 a 🏀 od Notifikátora
+  (`sendDice`): z historie výsledek, po otevření do 5 s hod a pak stojí na výsledku.
 - **Pod nakresleným řádkem se popis přílohy nepíše znovu** jako text (`drawnRow`), jinak by pod
   kontaktem stálo ještě „Kontakt: Jana".
 - Ověřeno 28. 11. 2026 na `Plume_TV` v Notifikátorovi (samolepka WebP a kontakt od testovacího

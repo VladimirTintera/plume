@@ -233,11 +233,13 @@ internal fun MessageRow(
         // a velký náhled souboru jdou do bubliny s popisem.
         MessageKind.BareMedia -> if (visual) TvLayout.Visual else TvLayout.Bubble
         // Samolepka a animované emoji bez bubliny jako na telefonu; citlivou samolepku televize
-        // odkrýt neumí, ta jde do bubliny s řádkem „ukáže jen telefon". Kostka zatím jako znak
+        // odkrýt neumí, ta jde do bubliny s řádkem „ukáže jen telefon". Hod kostkou jako animace
+        // (`DiceLayers`); bez animace a se sázkou (pilulku s vkladem televize nekreslí) znakem
         // v bublině („🎲 6").
         MessageKind.Sticker -> when (val media = message.media) {
             is MessageMedia.Sticker -> if (media.isSensitive) TvLayout.Bubble else TvLayout.Sticker
             is MessageMedia.AnimatedEmoji -> TvLayout.Sticker
+            is MessageMedia.Dice -> if (media.layers.isNotEmpty() && media.stake == null) TvLayout.Sticker else TvLayout.Bubble
             else -> TvLayout.Bubble
         }
         // Karta odkazu ze dvou částí jako na telefonu (LinkCard.kt).
@@ -287,11 +289,7 @@ internal fun MessageRow(
                     if (sender != null) {
                         Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.primary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                     }
-                    when (val media = message.media) {
-                        is MessageMedia.Sticker -> TvSticker(media, STICKER_SIZE, playing = focused, modifier = ring)
-                        is MessageMedia.AnimatedEmoji -> TvAnimatedEmoji(media, ANIMATED_EMOJI_SIZE, playing = focused, modifier = ring)
-                        else -> error("rozložení samolepky jen pro samolepku a animované emoji")
-                    }
+                    BareSticker(message, playing = focused, modifier = ring)
                 }
             }
         }
@@ -536,3 +534,22 @@ private val TRANSCRIPT_CARD_WIDTH = 420.dp
 
 /** Ikona doručení pod bublinou — větší než na telefonu (16 dp), čte se ze tří metrů. */
 private val DELIVERY_SIZE = 20.dp
+
+/**
+ * Samolepka, animované emoji nebo hod kostkou bez bubliny (rozvržení `TvLayout.Sticker`).
+ * Animace samolepky hraje jen na zaostřené zprávě ([playing]); hod se rozhoduje jednou za život
+ * řádku ([LocalDiceThrows]) — po odjetí a návratu je vidět výsledek.
+ */
+@Composable
+private fun BareSticker(message: ChatMessage, playing: Boolean, modifier: Modifier) {
+    when (val media = message.media) {
+        is MessageMedia.Sticker -> TvSticker(media, STICKER_SIZE, playing = playing, modifier = modifier)
+        is MessageMedia.AnimatedEmoji -> TvAnimatedEmoji(media, ANIMATED_EMOJI_SIZE, playing = playing, modifier = modifier)
+        is MessageMedia.Dice -> {
+            val throws = LocalDiceThrows.current
+            val throwNow = remember(message.id) { throws?.claim(message.id, message.timestamp) == true }
+            TvDice(media, STICKER_SIZE, throwNow, modifier = modifier)
+        }
+        else -> error("rozložení samolepky jen pro samolepku, animované emoji a hod")
+    }
+}

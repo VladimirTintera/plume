@@ -299,8 +299,8 @@ s jiným chováním; sjednocují se do malých modulů `:client:ui-*`.
   karty zprávy, „ukáže jen telefon", alba a náhled odkazu na hodinkách, samolepky, emoji a jméno
   odesílatele na televizi, testy převodu a snímkové testy bublin telefonu;
   `docs/navrh-sdilene-ui.md`, `docs/poznatky/sdilene-ui.md`).
-- [ ] **Kostka na televizi jako animace** — vrstvy a jednorázový hod z telefonu (`DiceImage`)
-  přesunout do `ui-components`; dnes znak „🎲 6" v bublině.
+- ~~**Kostka na televizi jako animace**~~ — hotovo (`DiceLayers` v `ui-components`,
+  `DiceThrows` v `ui-model`; konfety a pilulka sázky zůstaly telefonu).
 - [ ] **Videosamolepky na televizi** — `WebmSticker` z `shared` (jen Android) s nižším limitem
   naráz (2–3); změřit na skutečném boxu, ne na emulátoru.
 - [ ] **Snímkové testy zpráv s médii** — fotka, video, hlasovka; `FileImageLoader` s pevnými obrázky.
@@ -437,6 +437,10 @@ Skladba obrazovky je podle návodů Google pro TV. Jak je to poskládané a co s
     nová zpráva v otevřené konverzaci, chat s příchozí zprávou „mizející" nad horní okraj seznamu,
     starý náhled vpravo, fokus po odeslání. Byla to kotva `LazyColumn` podle klíče a změna id
     odeslané zprávy ve vrstvě TV, ne `core` (`docs/poznatky/android-tv.md`, „Živé změny").
+    **Znovu rozbité (nalezeno 9. 12. 2026 na `Plume_TV_Play`):** nová zpráva v otevřené
+    konverzaci se neukáže, dokud se chat neotevře znovu — seznam jen poskočí o kus a šipka dolů
+    na ni nevede. Viděno dvakrát: přeposlání do otevřených Uložených a hod kostkou od
+    Notifikátora (`sendDice`). Ověřit, jestli nejde o kotvu seznamu, nebo o odběr nových zpráv.
 
 15. ~~**Metadata zprávy mimo bublinu**~~ — hotovo (28. 11. 2026): v bublině jen obsah, čas vedle
     zaostřené zprávy (místo vyhrazené, výška řádku se nemění), reakce čipem telefonu, „upraveno"

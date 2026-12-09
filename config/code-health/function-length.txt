@@ -123,7 +123,7 @@ client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/video/Video.jvm.kt decode
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ConversationScreen.kt MessageList 119
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ForwardDialog.kt ForwardDialog 121
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MediaViewerScreen.kt MediaViewerScreen 144
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageRow.kt MessageRow 252
+client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageRow.kt MessageRow 249
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt StoriesViewerScreen 207
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/TextInputDialog.kt TextInputDialog 117
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/TvNavigation.kt TvNavigation 178

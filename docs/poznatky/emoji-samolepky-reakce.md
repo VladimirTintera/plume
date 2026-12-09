@@ -47,7 +47,9 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
 
 Kostka, šipky, míč, koš, kuželky i automat (`MessageDice`) jsou příloha `MessageMedia.Dice`
 a kreslí se bez bubliny jako samolepka (`DiceImage` v `StickerAndDice.kt`, převod `toDiceMedia`,
-testy `DiceMediaTest`).
+testy `DiceMediaTest`). Vrstvy a jejich přehrání jsou sdílené s televizí (`DiceLayers`
+v `:client:ui-components`, které hody se přehrají, říká `DiceThrows` v `ui-model`); telefon
+k nim přidává konfety a pilulku sázky.
 
 - **Animaci posílá Telegram, výsledek je v ní NAKRESLENÝ.** `finalState` končí snímkem s tím,
   co padlo; `value` je jen číslo pro text. Proto se nekreslí žádné vlastní číslo navrch.
