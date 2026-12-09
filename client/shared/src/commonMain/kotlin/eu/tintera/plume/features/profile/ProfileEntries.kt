@@ -13,6 +13,7 @@ import eu.tintera.plume.features.conversation.ConversationJumpRequests
 import eu.tintera.plume.features.conversation.ConversationSearchRequests
 import org.koin.compose.koinInject
 import eu.tintera.plume.core.navigation.ChatInsightsRoute
+import eu.tintera.plume.core.navigation.ChatPlacesRoute
 import eu.tintera.plume.core.navigation.ChatStatisticsRoute
 import eu.tintera.plume.core.navigation.ChatsEntryScope
 import eu.tintera.plume.core.navigation.EditChatRoute
@@ -78,7 +79,10 @@ internal fun ChatsEntryScope.ChatProfileEntry(route: ChatProfileRoute) {
             },
             onOpenBookmarks = { openSheet(BookmarksRoute(slot, route.chatId, archive = route.archive)) },
             onOpenCommunity = { communityId -> openCommunity(slot, communityId) },
-            onOpenInsights = { open(ChatInsightsRoute(slot, route.chatId, archive = route.archive, fromProfile = true)) },
+            history = ProfileHistoryActions(
+                onOpenInsights = { open(ChatInsightsRoute(slot, route.chatId, archive = route.archive, fromProfile = true)) },
+                onOpenPlaces = { open(ChatPlacesRoute(slot, route.chatId, archive = route.archive, fromProfile = true)) },
+            ),
             paneRoot = sideBySide && standsOnDetail(route),
             besideOwnConversation = sideBySide && standsOnOwnConversation(route),
         )

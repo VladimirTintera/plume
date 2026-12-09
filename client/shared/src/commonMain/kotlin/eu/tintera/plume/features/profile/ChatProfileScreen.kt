@@ -102,8 +102,8 @@ fun ChatProfileScreen(
     onOpenBookmarks: () -> Unit = {},
     /** Detail komunity, do které skupina nebo kanál patří (nebo kterou z profilu právě založil). */
     onOpenCommunity: (communityId: Long) -> Unit = {},
-    /** ⋮ → Statistika chatu (`ChatInsightsRoute`); vedle vlastní konverzace ji nabízí její ⋮. */
-    onOpenInsights: () -> Unit = {},
+    /** ⋮ → Statistika a Místa v chatu; vedle vlastní konverzace je nabízí její ⋮. */
+    history: ProfileHistoryActions = ProfileHistoryActions(),
     /**
      * Příběhy: [storyIds] z mřížky v profilu otevřené na [startStoryId], prázdné = aktivní
      * příběhy (ťuknutí na avatar s lemem).
@@ -285,7 +285,7 @@ fun ChatProfileScreen(
                                     // Profil člena jde otevřít z jeho zprávy ve skupině, bez
                                     // konverzace s ním — hovor je proto i v nabídce.
                                     onCall = rememberStartCall(profile.userId),
-                                ) { groups -> ProfileMenuButton(groups, onOpenInsights) }
+                                ) { groups -> ProfileMenuButton(groups, history) }
                             }
                             PaneBandActions()
                             WindowControlsEndSpace()

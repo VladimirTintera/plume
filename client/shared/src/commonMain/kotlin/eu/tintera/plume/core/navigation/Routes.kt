@@ -390,9 +390,9 @@ data class ChatStatisticsRoute(override val slot: AccountSlot, override val chat
 @Serializable
 data class ChatInsightsRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false, val fromProfile: Boolean = false) : ChatBranchRoute
 
-/** Místa v chatu (polohy z historie, přehledová mapa) — z ⋮ konverzace, taky jako detailový panel. */
+/** Místa v chatu (polohy z historie, přehledová mapa) z ⋮ konverzace nebo profilu ([fromProfile] jako u statistiky). */
 @Serializable
-data class ChatPlacesRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false) : ChatBranchRoute
+data class ChatPlacesRoute(override val slot: AccountSlot, override val chatId: Long, override val archive: Boolean = false, val fromProfile: Boolean = false) : ChatBranchRoute
 
 /** Export chatu do archivu ZIP (HTML, JSON jako Telegram Desktop, fotky) — z ⋮ konverzace → Další. */
 @Serializable
