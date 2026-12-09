@@ -885,6 +885,29 @@ volají. Dřív si je psalo každé samo a rozcházely se:
 
 ## Hlášení přečtení a indexy
 
+- **Jedno pravidlo pro telefon, televizi i hodinky** (`viewedMessageIds` a `unreadMarkedIds`
+  v `core/telegram/ViewedMessages.kt`, načasování `ReportViewed` v `:client:ui-components`).
+  Televize a hodinky (`LiveConversation`) dřív hlásily jako přečtenou CELOU načtenou stránku —
+  při otevření, dočtení starší i novější historie a skoku na zprávu, a každou novou příchozí
+  zprávu hned. Otevření chatu na televizi tak přečetlo až 40 zpráv, které uživatel neviděl,
+  a vlastní zprávy nad hranicí v tématu a počty příspěvků se nehlásily vůbec. Teď
+  `LiveConversation` sama nic nehlásí; obrazovka dá klíče viditelných položek
+  (`HistoryListEffects` na televizi v konverzaci, feedu kanálu i komentářích, `ReportViewed`
+  na hodinkách) a `markViewed` vybere zprávy stejně jako telefon. Hranice nepřečtených
+  (`unreadBoundaryOf`) se zachytí jednou z hlavičky chatu, jako na telefonu.
+  - **Klíč položky se liší podle klienta**: telefon a televize mají u odeslané zprávy dočasné
+    id (`MessageTimeline.itemKeys`), hodinky id zprávy — proto `markViewed(keyOf)`.
+  - **Diskrétní čtení televize a hodinky nemají** (nastavení je v `AppSettings` ve `shared`);
+    hlásí tedy vždy, jen už ne víc, než je vidět.
+  - **Ověřeno 9. 12. 2026 na emulátorech** `Plume_TV` (Google TV, API 36), `Plume_Wear`
+    (Wear OS, API 36) a telefonu, počet nepřečtených čtený na třetím zařízení (Fold) v chatu
+    s testovacím botem: otevření chatu přečte, co je vidět; na televizi zpráva, která přišla
+    pod viditelnou část seznamu (televize při příchozí zprávě neodroluje), zůstala nepřečtená,
+    dokud se k ní nedojelo šipkami. Hodinky při nové zprávě sjedou dolů samy, takže ji hned
+    ukážou i přečtou.
+  - **Při ověřování nesmí mít chat otevřený jiné zařízení téhož účtu** — přečte nové zprávy
+    samo a počet na kontrolním zařízení lže (první pokus na hodinkách přečetla televize).
+
 - **Z viditelných položek se bere KLÍČ, ne index.** Index do `state.messages` nesedí: před
   zprávami stojí sponzorované položky, takže v kanálu s reklamou byl výběr posunutý o jejich
   počet a za přečtené se hlásily zprávy, které uživatel neviděl. Klíč zpráv je rovnou jejich id.

@@ -701,6 +701,10 @@ Jen nad Compose foundation, bere je telefon, TV i hodinky (barvy z `LocalPlumeCo
 
 - `RenderedSticker` — Samolepka `.tgs` kreslená MIMO hlavní vlákno.
 
+### ReportViewed.kt
+
+- `ReportViewed` — Hlášení zhlédnutých zpráv z líného seznamu — JEDNO načasování pro konverzaci na telefonu, televizi i hodinkách (feed kanálu a komentáře na televizi taky). Co z viditelného se hlásí, rozhoduje `viewedMessageIds` z `core`; tady je jen KDY.
+
 ### RollingNumber.kt
 
 - `RollingNumber` — Číslo, které se při změně PŘETOČÍ jako počítadlo — telefon, televize i hodinky (odznak nepřečtených, počty v menu). Přetočí se jen číslice, které se změnily, a když číslo roste, přijíždějí zdola, když klesá, shora (CLAUDE.md, „Material 3 /…

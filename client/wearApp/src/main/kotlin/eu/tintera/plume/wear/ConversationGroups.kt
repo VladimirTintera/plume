@@ -2,6 +2,7 @@ package eu.tintera.plume.wear
 
 import eu.tintera.plume.ui.model.BotButtonRef
 import eu.tintera.plume.core.telegram.ChatKind
+import org.jetbrains.compose.resources.StringResource
 import eu.tintera.plume.core.telegram.SpeechTranscript
 import eu.tintera.plume.core.telegram.BotButton
 import eu.tintera.plume.core.telegram.title
@@ -27,6 +28,8 @@ internal data class HistoryScroll(
     /** Nejnovější zpráva, na kterou už seznam sjel; `null` = ještě nikam (otevření konverzace). */
     val scrolledToId: Long?,
     val onScrolledTo: (Long?) -> Unit,
+    /** Zprávy na displeji po chvíli klidu (klíče položek) — hlášení přečtení. */
+    val onViewed: (Set<Long>) -> Unit,
 )
 
 /** Hlasovky v konverzaci: přehrávač, přepisy z hodinek a co s nimi jde udělat. */
@@ -50,12 +53,32 @@ internal data class VoiceNoteState(
     val onTranscribe: () -> Unit,
 )
 
-/** Čím na konverzaci odpovědět: text (tlačítko dole), hlasovka, samolepka a poloha. */
+/**
+ * Čím na konverzaci odpovědět: text (tlačítko dole), hlasovka, samolepka a poloha. `null` = do
+ * chatu tohle poslat nejde (`canWriteTo` a `contentAccessOf` z `core`, jako na telefonu);
+ * [readOnlyNote] říká proč, místo tlačítek.
+ */
 internal data class ReplyActions(
-    val onReply: () -> Unit,
-    val onRecord: () -> Unit,
-    val onSticker: () -> Unit,
-    val onLocation: () -> Unit,
+    val onReply: (() -> Unit)?,
+    val onRecord: (() -> Unit)?,
+    val onSticker: (() -> Unit)?,
+    val onLocation: (() -> Unit)?,
+    val readOnlyNote: StringResource? = null,
+)
+
+/** Akce odpovědi podle práv chatu: co do chatu poslat nejde, se nenabídne (`canWriteTo`, `contentAccessOf`). */
+internal fun replyActions(
+    model: ConversationViewModel,
+    onReply: () -> Unit,
+    onRecord: () -> Unit,
+    onSticker: () -> Unit,
+    onLocation: () -> Unit,
+) = ReplyActions(
+    onReply = onReply.takeIf { model.canWrite },
+    onRecord = onRecord.takeIf { model.canWrite && model.content.voiceNotes },
+    onSticker = onSticker.takeIf { model.canWrite && model.content.stickers },
+    onLocation = onLocation.takeIf { model.canWrite },
+    readOnlyNote = model.readOnlyNote,
 )
 
 /** Tlačítka bota pod zprávami: které čeká na odpověď, co bot odpověděl a ťuknutí na ně. */

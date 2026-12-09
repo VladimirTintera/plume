@@ -6,6 +6,8 @@ import eu.tintera.plume.core.accounts.SharedChats
 import eu.tintera.plume.core.accounts.isSharedHistoryChat
 import kotlin.time.Duration
 import eu.tintera.plume.core.accounts.AccountSlot
+import eu.tintera.plume.core.telegram.unreadBoundaryOf
+import eu.tintera.plume.core.telegram.withAccess
 import eu.tintera.plume.core.telegram.HistoryPages
 import eu.tintera.plume.core.telegram.GifRepository
 import kotlinx.coroutines.flow.Flow
@@ -1394,8 +1396,7 @@ class ConversationViewModel(
                          * by uživateli utíkal pod rukama — a to je jediné místo, podle kterého
                          * pozná, kde přestal.
                          */
-                        unreadBoundaryId = info.lastReadInboxMessageId
-                            .takeIf { id -> info.unreadCount > 0 && id != 0L },
+                        unreadBoundaryId = unreadBoundaryOf(info),
                         // Koncept z minula (nebo z jiného zařízení) se vrátí do pole.
                         inputFill = info.draftText?.let { text ->
                             InputFill(text, onlyIfEmpty = true, formats = info.draftFormats)
@@ -1971,11 +1972,7 @@ class ConversationViewModel(
             repository.accessUpdates(chatId).collect { access ->
                 _state.update {
                     it.copy(
-                        info = it.info?.copy(
-                            canJoin = access.canJoin,
-                            writeAccess = access.writeAccess,
-                            content = access.content,
-                        ),
+                        info = it.info?.withAccess(access),
                     )
                 }
             }

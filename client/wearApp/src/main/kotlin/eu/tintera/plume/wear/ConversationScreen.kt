@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import eu.tintera.plume.ui.model.replyQuote
 import eu.tintera.plume.ui.components.LoadNearEdges
+import eu.tintera.plume.ui.components.ReportViewed
+import eu.tintera.plume.core.telegram.unreadMarkedIds
 import androidx.compose.runtime.key
 import androidx.lifecycle.viewmodel.compose.viewModel
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
@@ -101,8 +103,8 @@ private const val NEAR_TOP_ITEMS = 3
 
 /**
  * Konverzace: posledních 30 zpráv, u začátku seznamu dočítá starší, nové doplňuje živě,
- * nejnovější je dole a na ni se seznam postaví. Odpověď má nad textem citaci. Otevřený chat se TDLib ohlásí (`openChat`) a zobrazené zprávy se hlásí jako přečtené —
- * jako na telefonu, kdo ji na hodinkách viděl, ten ji četl.
+ * nejnovější je dole a na ni se seznam postaví. Odpověď má nad textem citaci. Otevřený chat se TDLib ohlásí (`openChat`) a zprávy na displeji se hlásí jako přečtené
+ * (`ReportViewed`, `viewedMessageIds`) — jako na telefonu, kdo ji na hodinkách viděl, ten ji četl.
  *
  * - **Odpověď** tlačítkem dole (`EdgeButton`): systémové zadávání hodinek — diktování, klávesnice,
  *   emoji a nabídnuté rychlé odpovědi (`RemoteInput` s volbami). Odeslaná zpráva se ukáže hned
@@ -220,6 +222,7 @@ fun ConversationScreen(
                 onNearTop = model::loadOlder,
                 scrolledToId = model.scrolledToId,
                 onScrolledTo = { model.scrolledToId = it },
+                onViewed = model::markViewed,
             ),
             voice = VoiceNotes(
                 playback = playback,
@@ -228,12 +231,7 @@ fun ConversationScreen(
                 onPlay = onPlay,
                 onTranscribe = model::transcribe,
             ),
-            replies = ReplyActions(
-                onReply = onReply,
-                onRecord = onRecord,
-                onSticker = onSticker,
-                onLocation = onLocation,
-            ),
+            replies = replyActions(model, onReply, onRecord, onSticker, onLocation),
             bot = BotKeyboardState(
                 pressing = pressing,
                 note = bot.note,
@@ -268,18 +266,26 @@ fun ConversationScreen(
 }
 
 /**
- * U začátku seznamu dočíst starší zprávy (sdílené pravidlo [LoadNearEdges], i telefon
- * a televize; znovu i s každou dočtenou stránkou, [loaded]). Zprávy mají klíče, takže vložené
- * nahoře seznam neposunou — uživatel zůstane na zprávě, kterou četl.
+ * Efekty seznamu podle toho, co je na displeji — obojí sdílené s telefonem a televizí:
+ *
+ * - U začátku seznamu dočíst starší zprávy ([LoadNearEdges]; znovu i s každou dočtenou stránkou).
+ *   Zprávy mají klíče, takže vložené nahoře seznam neposunou — uživatel zůstane na zprávě,
+ *   kterou četl.
+ * - Přečtené hlásit jen to, co je na displeji ([ReportViewed], výběr `viewedMessageIds` z core).
  */
 @Composable
-private fun LoadOlderNearTop(state: TransformingLazyColumnState, loaded: Int, onNearTop: () -> Unit) {
+private fun HistoryListEffects(state: TransformingLazyColumnState, messages: List<ChatMessage>, history: HistoryScroll) {
     LoadNearEdges(
         ahead = NEAR_TOP_ITEMS,
         visible = { state.visibleIndices() },
         itemCount = { state.layoutInfo.totalItemsCount },
-        loaded = { loaded },
-        onNearStart = { onNearTop() },
+        loaded = { messages.size },
+        onNearStart = { history.onNearTop() },
+    )
+    ReportViewed(
+        visibleKeys = { state.layoutInfo.visibleItems.map { it.key } },
+        trigger = { unreadMarkedIds(messages) },
+        onViewed = history.onViewed,
     )
 }
 
@@ -316,10 +322,11 @@ private fun MessageList(
             history.onScrolledTo(lastId)
         }
     }
-    LoadOlderNearTop(state, loaded = messages.size, onNearTop = history.onNearTop)
+    HistoryListEffects(state, messages, history)
+    val onReply = replies.onReply
     ScreenScaffold(
         scrollState = state,
-        edgeButton = { EdgeButton(onClick = replies.onReply) { Text(stringResource(Res.string.wear_reply)) } },
+        edgeButton = { if (onReply != null) EdgeButton(onClick = onReply) { Text(stringResource(Res.string.wear_reply)) } },
     ) { contentPadding ->
         // Mezi bublinami jednoho bloku jen 2 dp; začátek bloku a předěl si přidají vlastní mezeru
         // (GROUP_GAP), takže mezi bloky zůstane výchozí odstup seznamu.
@@ -401,16 +408,16 @@ private fun MessageList(
             // Hlasovka, samolepka a poloha jako řada ikon nad Odpovědět (IconActionRow): tři
             // tlačítka přes celou šířku zabrala spodek displeje a nejnovější zpráva byla vidět
             // jen kouskem.
-            item {
-                IconActionRow(
-                    listOf(
-                        IconAction(Res.drawable.mic_24dp, Res.string.wear_voice_record, replies.onRecord),
-                        IconAction(Res.drawable.sticker_24dp, Res.string.wear_sticker_button, replies.onSticker),
-                        IconAction(Res.drawable.location_on_24dp, Res.string.wear_location_button, replies.onLocation),
-                    ),
-                    Modifier.transformedItem(this, spec).padding(top = GROUP_GAP),
-                )
+            val sendActions = listOfNotNull(
+                replies.onRecord?.let { IconAction(Res.drawable.mic_24dp, Res.string.wear_voice_record, it) },
+                replies.onSticker?.let { IconAction(Res.drawable.sticker_24dp, Res.string.wear_sticker_button, it) },
+                replies.onLocation?.let { IconAction(Res.drawable.location_on_24dp, Res.string.wear_location_button, it) },
+            )
+            if (sendActions.isNotEmpty()) {
+                item { IconActionRow(sendActions, Modifier.transformedItem(this, spec).padding(top = GROUP_GAP)) }
             }
+            // Proč psát nejde (omezená skupina, tajný chat…), místo tlačítek; v kanálu nic.
+            replies.readOnlyNote?.let { note -> item { CenteredNote(stringResource(note), Modifier.transformedItem(this, spec)) } }
         }
     }
 }

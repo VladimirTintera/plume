@@ -4,6 +4,7 @@ import eu.tintera.plume.ui.model.reactionTargetId
 import eu.tintera.plume.ui.model.replyQuote
 import eu.tintera.plume.ui.model.albumMemberIds
 import eu.tintera.plume.ui.components.LoadNearEdges
+import eu.tintera.plume.ui.components.ReportViewed
 import androidx.compose.runtime.Composable
 import eu.tintera.plume.ui.model.toggled
 import androidx.compose.runtime.DisposableEffect
@@ -12,18 +13,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.di.APP_SCOPE
 import eu.tintera.plume.core.telegram.ChatMessage
+import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.telegram.LiveConversation
 import eu.tintera.plume.core.telegram.MessageActions
 import eu.tintera.plume.core.telegram.ReactionDetail
-import eu.tintera.plume.core.telegram.WriteAccess
 import eu.tintera.plume.core.telegram.afterEdit
 import eu.tintera.plume.core.telegram.composedFormatsOf
 import eu.tintera.plume.core.telegram.ThreadConversationRepository
+import eu.tintera.plume.core.telegram.unreadMarkedIds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -42,13 +45,13 @@ private const val PAGE = 40
  * a z kompozice odchází jen zavřením. ViewModel by žil v úložišti aktivity i po zavření chatu
  * a chat by se TDLib nikdy neodhlásil (`closeChat`).
  */
-class ConversationState(val chatId: Long, private val conversations: ConversationRepository) {
+class ConversationState(val chatId: Long, private val conversations: ConversationRepository, chats: ChatRepository? = null) {
     private val live = LiveConversation(
         chatId = chatId,
         conversations = conversations,
         pageSize = PAGE,
         logTag = "TvConversation",
-        onChatInfo = { canWrite = it.writeAccess == WriteAccess.Allowed },
+        chats = chats,
     )
 
     val messages: List<ChatMessage>? get() = live.messages
@@ -56,9 +59,11 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     /** Citované zprávy, které v načtené historii nejsou (dočtené z TDLib); `null` = zpráva neexistuje. */
     val quoted: Map<Long, ChatMessage?> get() = live.quoted
 
-    /** Smí se do chatu psát (odpovídat)? Kanál ne, diskusní skupina a soukromý chat ano. */
-    var canWrite by mutableStateOf(false)
-        private set
+    /**
+     * Smí se do chatu psát (odpovídat)? Pravidlo `canWriteTo` z `core`, jako telefon a hodinky —
+     * dřív jen `writeAccess == Allowed`, bez „Přidat se" a zablokovaného protějšku.
+     */
+    val canWrite: Boolean get() = live.canWrite
 
     /** Nenačetla se historie: první stránka, nebo okno kolem zprávy, na kterou se chat otevřel. */
     val failed: Boolean get() = live.failed || windowFailed
@@ -135,6 +140,12 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
         }
         jump = JumpRequest(messageId, ++jumps)
     }
+
+    /**
+     * Ohlásí zhlédnuté zprávy z viditelných položek [visibleKeys] (klíče položek, [keyOf]);
+     * volá `ReportViewed` na obrazovce, výběr je `viewedMessageIds` z `core`, jako na telefonu.
+     */
+    suspend fun markViewed(visibleKeys: Set<Long>) = live.markViewed(visibleKeys)
 
     /** Dočte novější zprávy (jen v okně uprostřed historie, [hasNewer]). */
     suspend fun loadNewer() = live.loadNewer()
@@ -262,12 +273,25 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
 }
 
 /**
- * Dočítání historie [state] u okrajů seznamu (sdílené pravidlo [LoadNearEdges], i telefon
- * a hodinky): starší u konce seznamu (nejnovější je na televizi vždy na začátku), novější
- * u začátku, když je načtené okno uprostřed historie ([newer] = seznam to umí).
+ * Efekty seznamu zpráv [state] podle toho, co je na obrazovce — obojí sdílené s telefonem
+ * a hodinkami:
+ *
+ * - **dočítání** u okrajů ([LoadNearEdges], [visible] = indexy viditelných položek): starší
+ *   u konce seznamu (nejnovější je na televizi vždy na začátku), novější u začátku, když je
+ *   načtené okno uprostřed historie ([newer] = seznam to umí);
+ * - **hlášení přečtení** ([ReportViewed], [visibleKeys] = klíče viditelných položek, výběr
+ *   `viewedMessageIds` z `core`). Dřív televize hlásila celou načtenou stránku: otevření chatu
+ *   přečetlo až [PAGE] zpráv, které nikdo neviděl.
  */
 @Composable
-fun LoadHistoryNearEdges(state: ConversationState, ahead: Int, itemCount: Int, visible: () -> IntRange?, newer: Boolean = true) {
+fun HistoryListEffects(
+    state: ConversationState,
+    ahead: Int,
+    itemCount: Int,
+    visible: () -> IntRange?,
+    visibleKeys: () -> List<Any?>,
+    newer: Boolean = true,
+) {
     LoadNearEdges(
         ahead = ahead,
         visible = visible,
@@ -275,6 +299,13 @@ fun LoadHistoryNearEdges(state: ConversationState, ahead: Int, itemCount: Int, v
         loaded = { state.messages?.size ?: 0 },
         onNearStart = if (newer) ({ state.loadNewer() }) else null,
         onNearEnd = { state.loadOlder() },
+    )
+    val scope = rememberCoroutineScope()
+    ReportViewed(
+        visibleKeys = visibleKeys,
+        // Nepřečtená reakce u zprávy, která už je vidět, se ohlásí i bez pohybu seznamu.
+        trigger = { state.messages?.let(::unreadMarkedIds) },
+        onViewed = { keys -> scope.launch { state.markViewed(keys) } },
     )
 }
 
@@ -289,11 +320,13 @@ data class JumpRequest(val messageId: Long, val serial: Int)
 @Composable
 fun rememberConversationState(chatId: Long, threadRootId: Long? = null, startAt: Long? = null): ConversationState {
     val base = koinInject<ConversationRepository>()
+    val chats = koinInject<ChatRepository>()
     val conversations = remember(base, threadRootId) {
         threadRootId?.let { ThreadConversationRepository(base, it) } ?: base
     }
     val appScope = koinInject<CoroutineScope>(named(APP_SCOPE))
-    val state = remember(chatId, threadRootId) { ConversationState(chatId, conversations) }
+    // Blokování se hlídá jen v celém chatu; vlákno komentářů je diskusní skupina.
+    val state = remember(chatId, threadRootId) { ConversationState(chatId, conversations, chats.takeIf { threadRootId == null }) }
     LaunchedEffect(state) { state.run(startAt) }
     // Zavření v aplikačním scope: scope kompozice je v tu chvíli už zrušený.
     DisposableEffect(chatId) { onDispose { appScope.launch { conversations.closeChat(chatId) } } }

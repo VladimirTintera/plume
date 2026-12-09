@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /**
@@ -23,14 +24,17 @@ import kotlinx.coroutines.launch
  * Stav je ve snapshotech Compose, takže ho obrazovka čte přímo. Volá se z jednoho vlákna
  * (hlavního), zápisy do [timeline] proto nesoupeří.
  *
- * - [onChatInfo] — údaje o chatu (práva psát).
+ * **Přečtené hlásí obrazovka podle toho, co je vidět** ([markViewed]), ne načtení stránky —
+ * dřív se hlásila celá stránka (při otevření až 40 zpráv), viz `viewedMessageIds`.
+ *
+ * - [chats] — zablokování protějšku pro [canWrite]; bez něj se blokování nehlídá.
  */
 class LiveConversation(
     val chatId: Long,
     private val conversations: ConversationRepository,
     private val pageSize: Int,
     logTag: String,
-    private val onChatInfo: (ChatInfo) -> Unit = {},
+    private val chats: ChatRepository? = null,
 ) {
     private val logger = Logger.withTag(logTag)
     private val pages = HistoryPages(chatId, conversations, pageSize)
@@ -75,6 +79,23 @@ class LiveConversation(
     var lastReadOutboxId by mutableStateOf<Long?>(null)
         private set
 
+    /** Hlavička chatu (práva psát, druhy obsahu); `null`, dokud nedorazí. */
+    var info by mutableStateOf<ChatInfo?>(null)
+        private set
+
+    /** Protějšek je zablokovaný (soukromý chat); hlídá se jen s [chats]. */
+    var peerBlocked by mutableStateOf(false)
+        private set
+
+    /** Hranice nepřečtených při otevření ([unreadBoundaryOf]), pro [markViewed]. */
+    private var unreadBoundaryId: Long? = null
+
+    /** Smí se do chatu psát — `canWriteTo`, totéž pravidlo jako telefon. */
+    val canWrite: Boolean get() = canWriteTo(info, peerBlocked)
+
+    /** Které druhy obsahu chat přijme — `contentAccessOf`, totéž pravidlo jako telefon. */
+    val content: ContentAccess get() = contentAccessOf(info)
+
     private fun update(next: MessageTimeline, loaded: Boolean = messages != null) {
         timeline = next
         if (loaded) messages = next.messages.asReversed().toList()
@@ -91,11 +112,8 @@ class LiveConversation(
     suspend fun subscribe(scope: CoroutineScope) {
         conversations.openChat(chatId)
         scope.launch {
-            conversations.newMessages(chatId).collect { message ->
-                update(timeline.withNew(message))
-                // Do okna v historii cizí zpráva nepatří (nepřidá se), takže se ani nečte.
-                if (!message.isOutgoing && timeline.messages.any { it.id == message.id }) conversations.markRead(chatId, listOf(message.id))
-            }
+            // Přečtení nové zprávy ohlásí obrazovka, až ji uvidí ([markViewed]).
+            conversations.newMessages(chatId).collect { message -> update(timeline.withNew(message)) }
         }
         scope.launch { conversations.editedMessages(chatId).collect { update(timeline.withEdited(it)) } }
         scope.launch { conversations.deletedMessages(chatId).collect { update(timeline.withDeleted(it)) } }
@@ -121,9 +139,22 @@ class LiveConversation(
             conversations.chatInfo(chatId)
                 .onSuccess {
                     advanceReadOutbox(it.lastReadOutboxMessageId)
-                    onChatInfo(it)
+                    // Hranice JEDNOU při otevření, jako na telefonu (`unreadBoundaryOf`).
+                    if (info == null) unreadBoundaryId = unreadBoundaryOf(it)
+                    info = it
                 }
                 .onFailure { logger.w(it) { "Údaje chatu $chatId se nenačetly." } }
+        }
+        // Práva psát se mění za běhu (a odpověď serveru přichází až po otevření), jako na telefonu.
+        scope.launch { conversations.accessUpdates(chatId).collect { access -> info = info?.withAccess(access) } }
+        chats?.let { repository ->
+            scope.launch {
+                repository.spamActions(chatId).onSuccess { actions -> peerBlocked = actions.isBlocked }
+            }
+            // Zablokování odjinud (telefon, jiné zařízení) změní [canWrite] hned.
+            scope.launch {
+                repository.blockChanges().filter { it.chatId == chatId }.collect { peerBlocked = it.blocked }
+            }
         }
         // Citace odpovědi bere zprávu z načtené historie; co v ní není, dočte jednou z TDLib.
         scope.launch {
@@ -133,14 +164,13 @@ class LiveConversation(
 
     /**
      * První stránka od nejnovější zprávy, sloučená s tím, co mezitím přišlo živě (je to stránka
-     * „starších" od prázdného seznamu); načtené se hlásí jako přečtené. Nenačtená = [failed].
+     * „starších" od prázdného seznamu). Nenačtená = [failed].
      */
     suspend fun loadLatest() {
         val request = timeline.olderPage()
         pages.older(request.from)
             .onSuccess { loaded ->
                 update(timeline.withOlderPage(request, loaded), loaded = true)
-                if (loaded.isNotEmpty()) conversations.markRead(chatId, loaded.map { it.id })
             }
             .onFailure {
                 logger.w(it) { "Historie chatu $chatId se nenačetla." }
@@ -170,7 +200,7 @@ class LiveConversation(
     /**
      * Dočte stránku novějších zpráv za nejnovější načtenou (jen v okně uprostřed historie,
      * [hasNewer]). Nic nového = okno došlo k přítomnosti a od té chvíle se přidávají i živé nové
-     * zprávy. Dočtené se hlásí jako přečtené.
+     * zprávy.
      */
     suspend fun loadNewer() {
         if (!hasNewer || loadingNewer) return
@@ -180,8 +210,6 @@ class LiveConversation(
             pages.newer(request.from)
                 .onSuccess { page ->
                     update(timeline.withNewerPage(request, page))
-                    val newer = page.filter { it.id > request.from }
-                    if (newer.isNotEmpty()) conversations.markRead(chatId, newer.map { it.id })
                 }
                 .onFailure { logger.w(it) { "Novější historie chatu $chatId se nenačetla." } }
         } finally {
@@ -199,7 +227,6 @@ class LiveConversation(
             .onFailure { logger.w(it) { "Okno historie chatu $chatId kolem zprávy $messageId se nenačetlo." } }
             .getOrNull() ?: return false
         update(timeline.withWindow(window), loaded = true)
-        if (window.isNotEmpty()) conversations.markRead(chatId, window.map { it.id })
         return true
     }
 
@@ -214,6 +241,16 @@ class LiveConversation(
 
     /** Smazané zprávy zmizí hned, ne až s updatem od TDLib. */
     fun delete(ids: Collection<Long>) = update(timeline.withDeleted(ids))
+
+    /**
+     * Ohlásí zhlédnuté zprávy z viditelných položek [visibleKeys] (`ReportViewed` na obrazovce):
+     * výběr dělá `viewedMessageIds`, totéž pravidlo jako telefon. [keyOf] převádí zprávu na klíč
+     * položky — výchozí je [MessageTimeline.itemKeys] (odeslaná zpráva si drží dočasné id).
+     */
+    suspend fun markViewed(visibleKeys: Set<Long>, keyOf: (ChatMessage) -> Long = { timeline.itemKeys[it.id] ?: it.id }) {
+        val ids = viewedMessageIds(messages.orEmpty(), visibleKeys, unreadBoundaryId, keyOf)
+        if (ids.isNotEmpty()) conversations.markRead(chatId, ids)
+    }
 
     /** Citovaná zpráva [id]: z načtené historie, nebo dočtená. */
     fun quote(id: Long): ChatMessage? = messages?.firstOrNull { it.id == id } ?: quoted[id]

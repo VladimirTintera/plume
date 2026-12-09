@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.components.ReportViewed
 import eu.tintera.plume.ui.components.LoadNearEdges
 import eu.tintera.plume.ui.components.visibleIndices
 import eu.tintera.plume.core.accounts.AccountSwitchSnackbar
@@ -428,34 +429,19 @@ internal fun ConversationViewReporting(
     }
 
     /*
-     * Hlášení přečtení.
+     * Hlášení přečtení: načasování je `ReportViewed` (klíče, ne indexy; odpočet nezávislý na
+     * zprávách), výběr zpráv `viewedMessageIds` z `core` — obojí společné s televizí a hodinkami.
      *
-     * Bere se **klíč položky, ne její index**. Index do `state.messages` nesedí: před zprávami
-     * stojí sponzorované položky, takže v kanálu s reklamou byl výběr posunutý o jejich počet
-     * a hlásily se za přečtené zprávy, které uživatel neviděl. Klíč zpráv je rovnou jejich id,
-     * takže se nemá co rozejít, ani až seznam další položku přibere.
-     *
-     * Odpočet čeká, až se scrollování uklidní — jinak by při rychlém průletu odešla jedna žádost
-     * na každý snímek. Efekt proto **nesmí záviset na `state.messages`**: s ním se restartoval
-     * při každé nové zprávě a odpočet začínal znovu od nuly.
-     *
-     * Hlásí se ZMĚNA, a proto se vedle viditelných položek čtou i zprávy s nepřečtenou reakcí
-     * nebo hlasem v anketě (`unreadMarkedIds`). Reakce na zprávu, která už je vidět, viditelné
-     * položky nezmění — bez toho by zůstala nepřečtená a tlačítko „❤" by viselo nad zprávou,
-     * na kterou se uživatel právě dívá, dokud by nezaroloval.
-     *
-     * Ze stejného důvodu `readRecheck`: po skoku na první nepřečtenou se podržené hlášení
-     * zahodí, a když se viditelné položky skokem nezmění (předěl má jiný klíč než zprávy, takže
-     * ho výběr vynechá), nepřečtené by zůstalo napořád — téma otevřené z notifikace.
+     * Hlásí se i ZMĚNA bez pohybu seznamu: nepřečtená reakce nebo hlas u zprávy, která už je
+     * vidět (`unreadMarkedIds`), a `readRecheck` — po skoku na první nepřečtenou se podržené
+     * hlášení zahodí, a když se viditelné položky skokem nezmění (předěl má jiný klíč než
+     * zprávy), nepřečtené by zůstalo napořád (téma otevřené z notifikace).
      */
-    LaunchedEffect(listState) {
-        snapshotFlow {
-            val state = stateHolder.value
-            Triple(listState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? Long }, state.unreadMarkedIds(), state.readRecheck)
-        }
-            .debounce(READ_DEBOUNCE_MS)
-            .collect { (keys, _, _) -> viewModel.markRead(keys) }
-    }
+    ReportViewed(
+        visibleKeys = { listState.layoutInfo.visibleItemsInfo.map { it.key } },
+        trigger = { stateHolder.value.let { it.unreadMarkedIds() to it.readRecheck } },
+        onViewed = { keys -> viewModel.markRead(keys.toList()) },
+    )
 
     /*
      * Kde uživatel stojí, pro přepnutí účtu ve spojené společné skupině
@@ -584,7 +570,6 @@ private class NewestItem {
 
 private const val LOAD_MORE_THRESHOLD = 5
 
-private const val READ_DEBOUNCE_MS = 400L
 
 /**
  * Jak často se metrikám zobrazení připíše čas, když se seznam nehýbe. Zmizení se tak nahlásí

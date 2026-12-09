@@ -22,7 +22,10 @@ class LiveConversationTest {
 
         live.loadLatest()
         assertEquals(listOf(3L, 4L, 5L), live.messages?.map { it.id })
-        assertEquals(listOf(5L, 4L, 3L), repo.read)
+        // Načtení stránky nic nečte — přečtené hlásí obrazovka podle toho, co je vidět.
+        assertEquals(emptyList(), repo.read)
+        live.markViewed(setOf(4L, 5L))
+        assertEquals(listOf(4L, 5L), repo.read)
 
         live.loadOlder()
         assertEquals(listOf(1L, 2L, 3L, 4L, 5L), live.messages?.map { it.id })
@@ -190,6 +193,7 @@ class LiveConversationTest {
         override fun interactionUpdates(chatId: Long): Flow<MessageInteractions> = emptyFlow()
         override fun sentMessageUpdates(chatId: Long): Flow<SentMessageUpdate> = sent
         override fun readOutboxUpdates(chatId: Long): Flow<Long> = emptyFlow()
+        override fun accessUpdates(chatId: Long): Flow<ChatAccess> = emptyFlow()
         override suspend fun chatInfo(chatId: Long): Result<ChatInfo> = Result.failure(UnsupportedOperationException())
         override suspend fun markRead(chatId: Long, messageIds: List<Long>): Result<Unit> {
             read += messageIds
