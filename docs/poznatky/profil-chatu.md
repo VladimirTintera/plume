@@ -920,7 +920,7 @@ obsahu za celou historii. Výpočet `features/chatinsights/ChatInsights.kt`, sta
   tlačítko, které by řádek zvětšilo až s výběrem, by graf pod ním posunulo.
   Ověřeno na desktopu (Windows 11, česky): den vedle konverzace, měsíc z grafu (listopad
   skočil na první zprávu 2. listopadu) a série v úzkém okně, kde se panel zavřel.
-- **Z profilu se po skoku zavře i profil** (`ChatInsightsRoute.fromProfile`, `ChatInsightsEntry`),
+- **Z profilu se po skoku zavře i profil** (`ChatInsightsRoute.fromProfile`, `jumpOverProfile`),
   ne jen statistika: na telefonu by se po zavření panelu ukázal profil, ne konverzace, která
   skočila. Vedle profilu člena otevřeného ze skupiny navíc stojí konverzace JINÉHO chatu — skok
   by proběhl v neviditelné konverzaci. Proto stejně jako zpráva z profilu
@@ -928,7 +928,10 @@ obsahu za celou historii. Výpočet `features/chatinsights/ChatInsights.kt`, sta
   V ⋮ profilu má statistika vlastní skupinu za běžnými akcemi (`ProfileMenuButton`); vedle
   vlastní konverzace profil ⋮ nemá a statistiku nabízí ⋮ konverzace. Ověřeno na desktopu
   (Windows 11, úzké okno): profil kanálu → ⋮ → Statistika → nejrušnější den skočil na první
-  zprávu pátku 4. prosince a zpět z konverzace vedlo do seznamu chatů.
+  zprávu pátku 4. prosince a zpět z konverzace vedlo do seznamu chatů. Totéž platí pro Místa
+  v chatu (`ChatPlacesRoute.fromProfile`): obě položky jsou v ⋮ profilu v jedné skupině
+  (`ProfileHistoryActions`) a zavření nad profilem je jedna funkce `jumpOverProfile`
+  (`core/navigation/PanelOverProfile.kt`) pro oba panely.
 - **Týden × hodina je v místním čase zařízení.** Na emulátoru s jiným pásmem vyšla zpráva
   odeslaná ve 22:07 SEČ jako 17:00 — správně.
 - **Ověřeno na emulátoru** (anglicky) ve skupině „Plume test triaze" a v chatu s Notifikátorem:

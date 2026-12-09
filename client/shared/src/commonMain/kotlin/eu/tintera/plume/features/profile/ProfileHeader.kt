@@ -27,6 +27,8 @@ import eu.tintera.plume.resources.edit_24dp
 import eu.tintera.plume.resources.profile_edit
 import eu.tintera.plume.resources.chat_insights_title
 import eu.tintera.plume.resources.bar_chart_24dp
+import eu.tintera.plume.resources.chat_places_title
+import eu.tintera.plume.resources.location_on_24dp
 import eu.tintera.plume.core.ui.MenuAction
 import androidx.compose.foundation.clickable
 import eu.tintera.plume.ui.components.avatarShape
@@ -451,17 +453,23 @@ internal fun ProfileEditButton(profile: ChatProfile, onEdit: () -> Unit, onEditC
  * profilu chodí; tohle se dělá jednou za čas. Vedle konverzace s týmž chatem je tytéž akce
  * nabízí její ⋮ a profil ho nemá (`besideOwnConversation`).
  *
- * Statistika chatu ([onOpenInsights]) má skupinu hned za běžnými akcemi: není to akce nad
- * chatem, ale pohled na jeho historii — v ⋮ konverzace stojí vedle kalendáře zpráv.
+ * Statistika a místa v chatu ([history]) mají skupinu hned za běžnými akcemi: nejsou to akce
+ * nad chatem, ale pohledy na jeho historii — v ⋮ konverzace stojí vedle kalendáře zpráv.
  */
 @Composable
-internal fun ProfileMenuButton(groups: ChatActionGroups, onOpenInsights: () -> Unit) {
+internal fun ProfileMenuButton(groups: ChatActionGroups, history: ProfileHistoryActions) {
     if (groups.isEmpty) return
-    val insights = MenuAction(stringResource(Res.string.chat_insights_title), Res.drawable.bar_chart_24dp, onClick = onOpenInsights)
+    val views = listOf(
+        MenuAction(stringResource(Res.string.chat_insights_title), Res.drawable.bar_chart_24dp, onClick = history.onOpenInsights),
+        MenuAction(stringResource(Res.string.chat_places_title), Res.drawable.location_on_24dp, onClick = history.onOpenPlaces),
+    )
     OverflowMenuButton(
-        groups = listOf(groups.main, listOf(insights)) + groups.secondary + listOf(groups.block),
+        groups = listOf(groups.main, views) + groups.secondary + listOf(groups.block),
     )
 }
+
+/** Pohledy na historii chatu z ⋮ profilu (`ChatInsightsRoute`, `ChatPlacesRoute`), otevírá je shell. */
+data class ProfileHistoryActions(val onOpenInsights: () -> Unit = {}, val onOpenPlaces: () -> Unit = {})
 
 /** Lem příběhů kolem velkého avataru v hlavičce — o něco výraznější než v seznamu. */
 private val HEADER_RING_GAP = 4.dp

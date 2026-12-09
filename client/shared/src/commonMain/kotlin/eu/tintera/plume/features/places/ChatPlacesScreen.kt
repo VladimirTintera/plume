@@ -83,7 +83,8 @@ import kotlin.math.roundToInt
 /**
  * **Místa v chatu**: přehledová mapa se špendlíkem za každé místo (když se vejdou do jednoho
  * výřezu) a pod ní seznam — malá mapa, název nebo adresa, kdo a kdy. Ťuknutí na řádek otevře
- * mapy telefonu, ikona vedle skočí na zprávu v konverzaci.
+ * mapy telefonu, ikona vedle skočí na zprávu v konverzaci. Po skoku se volá [onJumped]; bez něj
+ * se panel zavře, jen když stojí sám.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -91,6 +92,7 @@ fun ChatPlacesScreen(
     viewModel: ChatPlacesViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onJumped: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val urlOpener = koinInject<UrlOpener>()
@@ -132,7 +134,7 @@ fun ChatPlacesScreen(
                     onOpenMap = { location -> urlOpener.open(mapsUrl(location.latitude, location.longitude)) },
                     onShowInChat = {
                         viewModel.jumpToMessage(message.id)
-                        if (!sideBySide) onBack()
+                        if (onJumped != null) onJumped() else if (!sideBySide) onBack()
                     },
                 )
             }

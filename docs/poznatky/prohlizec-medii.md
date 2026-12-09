@@ -605,6 +605,11 @@ výřez `MapFit.kt`, testy `MapFitTest`, `ChatPlacesViewModelTest`.
   nevydá (do 400 bodů se vejde zhruba město). Místo mapy pak stojí věta a zůstává seznam.
 - **Skok na zprávu panel zavře, když stojí sám** (`LocalPanesSideBySide`, jako kalendář) —
   na telefonu by se konverzace posunula pod ním a nebylo by to vidět.
+- **Vstup i z ⋮ profilu** vedle statistiky chatu; odtud skok zavře i profil (`fromProfile`,
+  `jumpOverProfile`, viz „Statistika chatu" v `profil-chatu.md`). Ze sdílených médií ne —
+  polohy mezi nimi nejsou (TDLib na ně filtr nemá). Ověřeno na emulátoru `Plume_Fold`: složený
+  přes profil (místa i profil zmizely, konverzace na zprávě s místem, zpět do seznamu chatů),
+  rozložený z ⋮ konverzace (panel zůstal vedle a konverzace skočila).
 - **Ověřeno na emulátoru** se třemi místy v Praze od testovacího bota (`sendVenue`,
   `sendLocation`): špendlíky na přehledu sedí (Hrad, Staroměstské a Václavské náměstí), seznam
   s náhledy a adresami, skok do konverzace zavřel panel a najel na zprávu. Body daleko od sebe

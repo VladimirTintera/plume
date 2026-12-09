@@ -2113,8 +2113,9 @@ technicky by šly, ale jdou proti tomu, co druhá strana čeká, když zprávu s
   skupině a česky.
 - ~~**Mapa poloh v chatu**~~ — hotovo (⋮ v konverzaci → Místa v chatu: přehledová mapa se
   špendlíky a seznam; `docs/poznatky/prohlizec-medii.md`, „Místa v chatu"). Zbývá: místa daleko
-  od sebe na jedné mapě (chtělo by mapové SDK, nebo skládat víc obrázků); vstup i ze sdílených
-  médií v profilu; ověřit na iOS.
+  od sebe na jedné mapě (chtělo by mapové SDK, nebo skládat víc obrázků); ověřit na iOS.
+  ~~Vstup i z profilu~~ — hotovo z ⋮ profilu vedle statistiky (sdílená média polohy nemají,
+  TDLib na ně filtr nemá).
 
 **Napříč chaty**
 
