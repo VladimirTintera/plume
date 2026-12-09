@@ -1124,8 +1124,9 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   rychlá řada kreslí jen jako znak), vybraná podbarvená a znovu ji sundá; pod ní Odpovědět, když
   autor odpovědi dovolí (`canBeReplied`). Odpověď je zpráva do chatu s autorem s citací příběhu
   (`StoryRepository.reply`). Jen u cizího příběhu, který je k dispozici; vpravo dole je pak
-  nápověda „Podržením OK reagovat nebo odpovědět". Vlastní reakce se ukáže odznakem na kartě,
-  „Odpověď odeslána" a chyby (reakce, odpověď) krátkým oznámením dole.
+  nápověda „Podržením OK reagovat nebo odpovědět". Vlastní reakce se ukáže odznakem na kartě
+  hned při volbě a při chybě se vrátí (`toggleReaction` z core, jako telefon; dřív až po odpovědi
+  serveru, viz „Reakce a odpověď" v `pribehy.md`), „Odpověď odeslána" a chyby (reakce, odpověď) krátkým oznámením dole.
 - **Krátké OK pozastavuje až při puštění (KeyUp)**, podržené (`repeatCount > 0`) otevře
   nabídku. Na KeyDown by podržení příběh napřed pozastavilo. Puštění podrženého OK dojde do okna
   dialogu, ne prohlížeči, proto se příznak „podrženo" (`longPressed`) nuluje se zavřením nabídky —

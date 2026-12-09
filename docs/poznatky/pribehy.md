@@ -392,6 +392,11 @@ Lišta pod cizím příběhem (`StoryReplyBar`): pole „Odpovědět…", „+" 
   emoji; reakce, které chtějí Premium, se bez něj vynechají (jako u zprávy). Dokud nedorazí nebo
   když selže, je tam výběr rychlé reakce jako dřív (`QuickReaction.choices`). Ověřeno na
   příběhu kanálu: nabídka ❤ 👍 🔥 … v pořadí od serveru, jiném než rychlá reakce (bez reakce).
+- **Přepnutí reakce je jedno pro telefon i televizi** (`toggleReaction` / `toggleStoryReaction`
+  v `core/stories/StoryReactions.kt`, testy `StoryReactionsTest`): táž reakce podruhé ji sundá,
+  jiná vymění, na příběhu se ukáže HNED (ještě v témže volání, ne až v korutině — telefonní
+  `StoriesViewModelTest` to hlídá) a při nezdaru se vrátí. Televize do prosince 2026 čekala na
+  odpověď serveru a odznak reakce se ukázal až po ní.
 - **Reakce se přepne hned a při chybě vrátí** (jako u zprávy) — `setStoryReaction` s `null`
   sundává. Velké emoji přes příběh potvrdí reakci i bez pohledu na lištu.
 - **Odpověď je zpráva do soukromého chatu s autorem** (`sendMessage` s

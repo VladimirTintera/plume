@@ -34,8 +34,8 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatSc
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatViewModel.kt 871
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt 873
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/ChatFolderEditScreen.kt 765
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesViewModel.kt 832
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesViewModel.kt 821
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppScreen.kt 632
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppViewModel.kt 778
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ChannelFeed.kt 749
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt 687
+client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt 686

@@ -124,7 +124,7 @@ client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ConversationScreen.kt MessageLi
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ForwardDialog.kt ForwardDialog 125
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MediaViewerScreen.kt MediaViewerScreen 144
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageRow.kt MessageRow 252
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt StoriesViewerScreen 210
+client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt StoriesViewerScreen 207
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/TextInputDialog.kt TextInputDialog 117
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/TvNavigation.kt TvNavigation 178
 client/ui-components/src/commonMain/kotlin/eu/tintera/plume/ui/components/MessageText.kt buildMessageText 111
