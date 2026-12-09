@@ -763,6 +763,10 @@ Ztlumit / Zapnout zvuk, omezená skupina a chat, ve kterém uživatel není, vě
   (`info`, `peerBlocked` ze `spamActions` a `blockChanges`, `canWrite`, `content`); hodinky
   podle druhů obsahu schovají i hlasovku a samolepku a místo tlačítek ukážou větu proč
   (v kanálu nic, jako telefon nabízí místo věty ztlumení).
+  - **Ověřeno 9. 12. 2026 na emulátoru `Plume_Wear`**: v kanálu (GFN status) za posledním
+    příspěvkem není řada hlasovka / samolepka / poloha ani Odpovědět, v chatu s botem všechny
+    čtyři. Věta proč (omezená skupina, tajný chat) a televize v chatu, kam psát nejde, ověřené
+    nejsou — takový chat na testovacím účtu není; pokrývá je `ChatWriteRightsTest`.
 - **Swipe na odpověď se v chatu jen pro čtení nekoná** (`ConversationState.canWrite`); nabídka
   nad zprávou se řídí `canBeReplied` od serveru jako dřív.
 - **Video kolečka mají vlastní právo** (`ContentAccess.videoNotes` z `canSendVideoNotes`), bez
