@@ -63,6 +63,14 @@ val DEFAULT_CLEAR_CATEGORIES: Set<StorageCategory> =
 
 data class CategoryUsage(val category: StorageCategory, val bytes: Long, val count: Int)
 
+/**
+ * Kolik místa uvolní vyčištění [categories]: součet jejich velikostí, ne celé zabrané místo
+ * (výchozí výběr nechává samolepky a avatary). Číslo v tlačítku potvrzení na telefonu
+ * i televizi — celé úložiště, jeden chat i výběr v dialogu.
+ */
+fun List<CategoryUsage>.clearableBytes(categories: Set<StorageCategory> = DEFAULT_CLEAR_CATEGORIES): Long =
+    filter { it.category in categories }.sumOf { it.bytes }
+
 data class ChatStorage(
     /** [OTHER_CHATS] = soubory chatů mimo nejzabranější a soubory, které k chatu nepatří. */
     val chatId: Long,

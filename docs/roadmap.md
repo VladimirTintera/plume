@@ -1613,10 +1613,13 @@ desktop, iOS, televize) a `:client:calls` (telefon, desktop, iOS; `docs/poznatky
 (`viewedMessageIds`, `canWriteTo`, `editToSend`, `unreadSignals`, `storyRingStateIn`, `musicAfter`, `ChatSearch` a `showsSavedMessages` v `ui-model`; drobnosti z prosince: `MessageActions.canDelete`, `CallOutcome.icon`, `asRelativeTime`, `isSignedOut`, `hasUnread`, `showsUncovered`, `awaitsListening`, `fileSizeText`; `articleSegments` pro čtečku Instant View; karta odkazu ze dvou částí (`linkCardParts`); reakce na příběh hned (`toggleReaction`); kdo reagoval (`showsReactors`, `namesReactors`); poznatky v `konverzace-pohyb.md`, `konverzace-psani.md` a `hledani-a-zakladani-chatu.md`).
 Rozešlé kopie, které uživatel pozná, z auditu už nezbývají (poslední sjednocené v prosinci 2026).
 
-Dnes stejné na víc místech: minimální délka hlasovky (hodinky a `shared`), „předchozí po 3 s
-znovu" (třikrát), délka fotky v příběhu, pomocníci přepisu, pravidlo
-mazání v úložišti, klíč pozice videa (bez `!isSecret`, patří do `:client:video`), přeposlání
-víc chatům (`ForwardViewModel.send`). Jen na televizi, patří níž: model feedu kanálu, kanál
+Pravidla napsaná víckrát (stejná, ale kopie) jsou taky jednou: minimální délka nahrávky
+(`MIN_RECORDING_MS`), „předchozí po 3 s znovu" (`restartsInsteadOfPrevious`), délka fotky
+v příběhu (`STORY_PHOTO_DURATION_MS`), přepis záznamu (`speechTranscript`, `doneTranscript`),
+klíč pozice videa (`positionKey` v `:client:video`, televize si dřív pamatovala i mizející
+video), přeposlání víc chatům (`sendToEach`) a v úložišti součet uvolněného místa
+(`clearableBytes`) a „je čas na úklid" (`cleanupIntervalElapsed`, automatický úklid hodinek
+a televize po posunu hodin zpátky čekal). Jen na televizi, patří níž: model feedu kanálu, kanál
 jako pořad, fronta prohlížeče médií, náhled chatu, `meaningfulFileName`, `telegramLinkOf`.
 
 **Dnes stejné, rozejdou se:**

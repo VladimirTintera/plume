@@ -91,6 +91,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import eu.tintera.plume.ui.model.speechDurationSeconds
 
 /**
  * Co je nad zprávou otevřené: nabídka (podržení OK, [actionsFor]), psaní odpovědi ([replyTo])

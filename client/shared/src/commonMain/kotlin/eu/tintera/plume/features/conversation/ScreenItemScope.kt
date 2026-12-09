@@ -48,6 +48,7 @@ import eu.tintera.plume.features.conversation.items.MenuAnchor
 import eu.tintera.plume.features.conversation.items.MessageAction
 import eu.tintera.plume.features.conversation.items.MessageMenuAction
 import kotlin.time.Clock
+import eu.tintera.plume.ui.model.doneTranscript
 
 /**
  * [ConversationItemScope] nad ViewModelem obrazovky, rozdělený do týchž skupin jako rozhraní.

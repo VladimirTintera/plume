@@ -56,6 +56,7 @@ import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.components.icon
 import eu.tintera.plume.ui.components.label
 import org.jetbrains.compose.resources.stringResource
+import eu.tintera.plume.core.telegram.clearableBytes
 
 /** Co se po potvrzení smaže; [bytes] je velikost, kterou ukáže tlačítko. */
 @Immutable
@@ -146,12 +147,11 @@ private fun ChatStorageRow(chat: ChatStorage, onClear: (ClearTarget) -> Unit) {
     val others = chat.chatId == OTHER_CHATS
     val title = if (others) stringResource(Res.string.storage_other_chats) else chatTitle(chat.chatId, chat.title)
     // „Ostatní" smazat nejde: optimizeStorage s chatem 0 maže soubory MIMO chaty (nastaveni.md).
-    val clearable = chat.categories.filter { it.category in DEFAULT_CLEAR_CATEGORIES }
-    val bytes = clearable.sumOf { it.bytes }
+    val bytes = chat.categories.clearableBytes()
     ListItem(
         selected = false,
         onClick = {
-            if (!others && bytes > 0) onClear(ClearTarget.Chat(chat.chatId, title, bytes, clearable.map { it.category }.toSet()))
+            if (!others && bytes > 0) onClear(ClearTarget.Chat(chat.chatId, title, bytes, chat.categories.map { it.category }.toSet() intersect DEFAULT_CLEAR_CATEGORIES))
         },
         leadingContent = {
             if (others) {

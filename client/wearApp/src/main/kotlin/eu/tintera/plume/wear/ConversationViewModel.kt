@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import eu.tintera.plume.ui.model.readOnlyReason
 import org.jetbrains.compose.resources.StringResource
+import eu.tintera.plume.ui.model.speechTranscript
 
 private val logger = Logger.withTag("WearConversation")
 
@@ -155,7 +156,7 @@ class ConversationViewModel(
             return null
         }
         val result = withTimeoutOrNull(SERVER_TIMEOUT) {
-            snapshotFlow { (messages?.firstOrNull { it.id == messageId }?.media as? MessageMedia.VoiceNote)?.transcript }
+            snapshotFlow { messages?.firstOrNull { it.id == messageId }?.speechTranscript() }
                 .first { it is SpeechTranscript.Done || it is SpeechTranscript.Failed }
         }
         return (result as? SpeechTranscript.Done)?.text

@@ -12,7 +12,6 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ChatRepository
-import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.SpeechTranscript
 import eu.tintera.plume.core.telegram.TranscribeOffer
 import eu.tintera.plume.core.telegram.transcribeOffer
@@ -28,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import eu.tintera.plume.ui.model.speechTranscript
 
 /** Co se u záznamu ukazuje pod ním: přepis, nebo proč přepis nejde. */
 sealed interface TranscriptRequest {
@@ -79,20 +79,6 @@ class Transcripts {
             scope.launch { state.recognizeSpeech(message.id).onFailure { requests[message.id] = TranscriptRequest.StartFailed } }
         }
     }
-}
-
-/** Přepis hlasovky nebo kolečka ve zprávě; `null` u jiných zpráv a bez přepisu. */
-fun ChatMessage.speechTranscript(): SpeechTranscript? = when (val media = media) {
-    is MessageMedia.VoiceNote -> media.transcript
-    is MessageMedia.VideoNote -> media.transcript
-    else -> null
-}
-
-/** Délka záznamu, který jde přepsat (hlasovka, kolečko); `null` u jiných zpráv. */
-fun ChatMessage.speechDurationSeconds(): Int? = when (val media = media) {
-    is MessageMedia.VoiceNote -> media.durationSeconds
-    is MessageMedia.VideoNote -> media.durationSeconds
-    else -> null
 }
 
 /**

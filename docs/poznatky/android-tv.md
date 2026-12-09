@@ -860,7 +860,9 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   Dvě kopie téhož úklidu by se rozešly. Čistič je v kontejneru účtu jeden na proces
   (`accountModules` v `TvApplication`): souběžné `optimizeStorage` TDLib ruší.
 - **Kontroluje se po přihlášení a pak každých 10 minut, dokud proces běží** (úklid podle času
-  nejvýš jednou za 24 h). Televize nechává aplikaci v paměti celé dny — jen po startu procesu by
+  nejvýš jednou za 24 h; „je čas?" je `cleanupIntervalElapsed`, totéž co úklid podle voleb na
+  telefonu — dřív se tu počítal holý rozdíl a po posunu hodin zpátky by úklid čekal, než je
+  hodiny dorovnají). Televize nechává aplikaci v paměti celé dny — jen po startu procesu by
   úklid neproběhl nikdy. Kontrola je jen čtení času a volného místa (`StatFs`).
 - **Úklid jednou denně úložiště neuhlídal** (Shield TV Pro, 5. 12. 2026: úložiště plné, video
   shazovalo aplikaci). Dvě příčiny ze zdroje TDLib (`FileGcWorker.cpp`):

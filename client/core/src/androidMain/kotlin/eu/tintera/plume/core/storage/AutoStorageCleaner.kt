@@ -80,8 +80,8 @@ class AutoStorageCleaner(
     private suspend fun runIfDue() = mutex.withLock {
         val free = runCatching(freeBytes).getOrNull()
         val low = lowSpaceBytes != null && free != null && free < lowSpaceBytes
-        val last = prefs().getLong(KEY_LAST, 0L)
-        if (!low && now() - last < intervalSeconds) return@withLock
+        val last = prefs().getLong(KEY_LAST, 0L).takeIf { it > 0 }
+        if (!low && !cleanupIntervalElapsed(last, now(), intervalSeconds)) return@withLock
         val result = if (low) {
             repository.cleanUp(
                 olderThanSeconds = keepSeconds,

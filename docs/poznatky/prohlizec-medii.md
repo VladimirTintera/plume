@@ -1705,7 +1705,9 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
     literál, kdyby ho některý jazyk chtěl jinak. Ověřeno na Foldu: „✓ 0:23 / 1:02:08" po 23 s
     sledování a návratu do konverzace.
   - **Mizející médium a tajný chat se nepamatují**: první se podruhé neotevře, po druhém nemá
-    v zařízení zůstat stopa.
+    v zařízení zůstat stopa. Klíč pozice videa i s tímhle pravidlem je jednou
+    (`MessageMedia.Video.positionKey` v `:client:video`): televize brala holé `fileKey`
+    a pamatovala si i mizející video, telefon měl podmínku vlastní.
   - **Televize má totéž** (data a pravidla z `core/video/VideoPosition.kt`, synchronizace
     s telefonem přes úložiště bota): `android-tv.md`, „Rozkoukaná videa".
   - **Rozkoukaná videa** (menu účtu, `ContinueWatchingRoute`, `features/watching`, třída účtu

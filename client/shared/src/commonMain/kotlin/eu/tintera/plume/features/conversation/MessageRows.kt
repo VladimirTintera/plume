@@ -17,6 +17,7 @@ import eu.tintera.plume.core.telegram.MessageEntityType
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.SendFailure
 import eu.tintera.plume.core.telegram.SendState
+import eu.tintera.plume.ui.model.speechTranscript
 
 /**
  * Jedna položka seznamu konverzace: samostatná zpráva, nebo celé album.
@@ -125,19 +126,6 @@ internal const val COLLAPSED_QUOTE_LINES = 3
  * Animované emoji má prázdný text (kreslí se jako příloha), ale zkopírovat se má pořád jeho znak —
  * dřív, když bylo textovou zprávou, to šlo. Hod kostkou totéž, i s výsledkem.
  */
-/**
- * Hotový přepis hlasovky nebo kolečka: od serveru ve zprávě, jinak z telefonu ([local],
- * `LocalTranscripts` — ten zpráva nenese). `null`, dokud hotový není, a u jiné zprávy.
- */
-internal fun ChatMessage.doneTranscript(local: SpeechTranscript?): String? {
-    val server = when (val media = media) {
-        is MessageMedia.VoiceNote -> media.transcript
-        is MessageMedia.VideoNote -> media.transcript
-        else -> return null
-    }
-    return ((server as? SpeechTranscript.Done) ?: (local as? SpeechTranscript.Done))?.text?.takeIf { it.isNotBlank() }
-}
-
 internal fun ChatMessage.copyableText(): String = text.ifBlank {
     when (val media = media) {
         is MessageMedia.AnimatedEmoji -> media.emoji
@@ -145,8 +133,7 @@ internal fun ChatMessage.copyableText(): String = text.ifBlank {
         // Kontakt kopíruje jméno a číslo — to jediné, co z karty jde odnést jinam.
         is MessageMedia.Contact -> listOf(media.name, media.phone).filter { it.isNotBlank() }.joinToString("\n")
         // Hotový přepis hlasovky a kolečka je text — jde zkopírovat, vybrat i přeložit.
-        is MessageMedia.VoiceNote -> (media.transcript as? SpeechTranscript.Done)?.text.orEmpty()
-        is MessageMedia.VideoNote -> (media.transcript as? SpeechTranscript.Done)?.text.orEmpty()
+        is MessageMedia.VoiceNote, is MessageMedia.VideoNote -> (speechTranscript() as? SpeechTranscript.Done)?.text.orEmpty()
         else -> ""
     }
 }

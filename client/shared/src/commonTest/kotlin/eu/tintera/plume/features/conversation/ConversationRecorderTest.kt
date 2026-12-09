@@ -1,7 +1,6 @@
 package eu.tintera.plume.features.conversation
 
 import eu.tintera.plume.core.accounts.AccountSlot
-import eu.tintera.plume.core.audio.MIN_DURATION_MS
 import eu.tintera.plume.core.audio.MediaCapture
 import eu.tintera.plume.core.audio.VoiceKey
 import eu.tintera.plume.core.audio.VoicePlayback
@@ -37,6 +36,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import eu.tintera.plume.ui.model.MIN_RECORDING_MS
 
 /**
  * Nahrávání hlasovky v konverzaci ([ConversationRecorder]).
@@ -263,7 +263,7 @@ class ConversationRecorderTest {
     @Test
     fun delsiNahravkaOdejde() = recording { recorder, _ ->
         recorder.startRecording()
-        delay(MIN_DURATION_MS + 100)
+        delay(MIN_RECORDING_MS + 100)
 
         recorder.sendRecording()
         delay(300)
@@ -276,7 +276,7 @@ class ConversationRecorderTest {
     @Test
     fun nahledSeDaPoslechnoutAPotomOdeslat() = recording { recorder, _ ->
         recorder.startRecording()
-        delay(MIN_DURATION_MS + 100)
+        delay(MIN_RECORDING_MS + 100)
 
         recorder.stopRecordingForPreview()
         delay(300)
@@ -293,7 +293,7 @@ class ConversationRecorderTest {
     @Test
     fun kosUNahleduSmazeSoubor() = recording { recorder, _ ->
         recorder.startRecording()
-        delay(MIN_DURATION_MS + 100)
+        delay(MIN_RECORDING_MS + 100)
         recorder.stopRecordingForPreview()
         delay(300)
         val path = assertNotNull(recorder.voicePreview.value?.voice).path.toPath()
@@ -333,7 +333,7 @@ class ConversationRecorderTest {
     fun predemNahranaHlasovkaOdejdePodleId() = recording { recorder, _ ->
         capture.live = true
         recorder.startRecording()
-        delay(MIN_DURATION_MS + 100)
+        delay(MIN_RECORDING_MS + 100)
 
         recorder.sendRecording()
         delay(300)
@@ -346,7 +346,7 @@ class ConversationRecorderTest {
     @Test
     fun bezZivehoSouboruSeNahravaAzHotova() = recording { recorder, _ ->
         recorder.startRecording()
-        delay(MIN_DURATION_MS + 100)
+        delay(MIN_RECORDING_MS + 100)
 
         recorder.sendRecording()
         delay(300)
@@ -360,7 +360,7 @@ class ConversationRecorderTest {
     fun pauzaPredemNahraneZahodi() = recording { recorder, _ ->
         capture.live = true
         recorder.startRecording()
-        delay(MIN_DURATION_MS + 100)
+        delay(MIN_RECORDING_MS + 100)
 
         recorder.pauseRecording()
         recorder.sendRecording()
@@ -398,7 +398,7 @@ class ConversationRecorderTest {
     fun zahozenyNahledZahodiPredemNahrane() = recording { recorder, _ ->
         capture.live = true
         recorder.startRecording()
-        delay(MIN_DURATION_MS + 100)
+        delay(MIN_RECORDING_MS + 100)
 
         recorder.stopRecordingForPreview()
         delay(300)
@@ -411,7 +411,7 @@ class ConversationRecorderTest {
 
     private suspend fun CoroutineScope.preview(recorder: ConversationRecorder): VoicePreview {
         recorder.startRecording()
-        delay(MIN_DURATION_MS + 100)
+        delay(MIN_RECORDING_MS + 100)
         recorder.stopRecordingForPreview()
         delay(300)
         return assertNotNull(recorder.voicePreview.value)

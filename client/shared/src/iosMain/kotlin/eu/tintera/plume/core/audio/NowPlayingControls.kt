@@ -19,6 +19,7 @@ import platform.MediaPlayer.MPRemoteCommandCenter
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusCommandFailed
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
 import platform.UIKit.UIImage
+import eu.tintera.plume.ui.model.restartsInsteadOfPrevious
 
 /**
  * Hudba na zamykací obrazovce a v Ovládacím centru: `MPNowPlayingInfoCenter` (co hraje)
@@ -46,7 +47,7 @@ class NowPlayingControls(private val queue: MusicQueue, private val scope: Corou
         center.nextTrackCommand.handle { queue.skipToNext() }
         // Jako na Androidu (Media3): po třech vteřinách skladby „předchozí" skočí na její začátek.
         center.previousTrackCommand.handle {
-            if (queue.positionMs > RESTART_THRESHOLD_MS || queue.nowPlaying.value?.previous == null) {
+            if (restartsInsteadOfPrevious(queue.positionMs, hasPrevious = queue.nowPlaying.value?.previous != null)) {
                 queue.seekTo(0)
             } else {
                 queue.skipToPrevious()
@@ -117,4 +118,3 @@ class NowPlayingControls(private val queue: MusicQueue, private val scope: Corou
 }
 
 private const val REFRESH_MS = 5_000L
-private const val RESTART_THRESHOLD_MS = 3_000L

@@ -45,6 +45,7 @@ import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.story_live_unsupported
 import eu.tintera.plume.resources.story_unavailable
 import org.jetbrains.compose.resources.stringResource
+import eu.tintera.plume.core.stories.STORY_PHOTO_DURATION_MS
 
 /**
  * Popisek příběhu dole přes obraz. Dlouhý se usekne na [CAPTION_LINES] řádků a **ťuknutím se
@@ -95,7 +96,7 @@ internal fun StoryCaption(caption: String, expanded: Boolean, onExpandedChange: 
 }
 
 /**
- * Obsah příběhu a jeho průběh. Fotka běží [PHOTO_DURATION_MS] od chvíle, kdy je stažená; video
+ * Obsah příběhu a jeho průběh. Fotka běží [STORY_PHOTO_DURATION_MS] od chvíle, kdy je stažená; video
  * tak dlouho, jak hraje. Kde video přehrát nejde (desktop), stojí náhled po délku videa.
  */
 @Composable
@@ -218,11 +219,11 @@ internal fun BoxScope.StoryContent(
                         if (!ready) return@LaunchedEffect
                         var elapsed = 0L
                         var last = withFrameMillis { it }
-                        while (elapsed < PHOTO_DURATION_MS) {
+                        while (elapsed < STORY_PHOTO_DURATION_MS) {
                             val now = withFrameMillis { it }
                             if (!currentPaused && !screenReader) elapsed += now - last
                             last = now
-                            onProgress(elapsed.toFloat() / PHOTO_DURATION_MS)
+                            onProgress(elapsed.toFloat() / STORY_PHOTO_DURATION_MS)
                         }
                         finish()
                     }
@@ -232,8 +233,6 @@ internal fun BoxScope.StoryContent(
     }
 }
 
-/** Jak dlouho stojí fotka, než se jde dál. */
-private const val PHOTO_DURATION_MS = 6_000L
 
 /** Rozbalený popisek: kolik výšky příběhu smí zabrat, než se začne posouvat. */
 private const val EXPANDED_CAPTION_HEIGHT = 0.5f

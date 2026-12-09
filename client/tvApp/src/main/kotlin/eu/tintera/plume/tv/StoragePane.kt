@@ -30,7 +30,6 @@ import androidx.tv.material3.Text
 import eu.tintera.plume.core.storage.AutoStorageCleaner
 import eu.tintera.plume.core.storage.StorageOverview
 import eu.tintera.plume.core.storage.StorageOverviewState
-import eu.tintera.plume.core.telegram.DEFAULT_CLEAR_CATEGORIES
 import eu.tintera.plume.core.telegram.KnownImagePaths
 import eu.tintera.plume.core.telegram.StorageRepository
 import eu.tintera.plume.core.ui.fileSizeText
@@ -55,6 +54,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import eu.tintera.plume.core.telegram.clearableBytes
 
 /**
  * Úložiště v záložce Nastavení: vlevo souhrn (stažené soubory, volné místo v televizi, automatický
@@ -146,8 +146,7 @@ private fun StorageSummary(
         Text(stringResource(Res.string.storage_clear_body), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(Res.string.tv_storage_auto), style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.size(4.dp))
-        // Jen média ([DEFAULT_CLEAR_CATEGORIES]), proto součet jejich velikostí, ne celé zabrané místo.
-        val bytes = usage?.categories?.filter { it.category in DEFAULT_CLEAR_CATEGORIES }?.sumOf { it.bytes }
+        val bytes = usage?.categories?.clearableBytes()
         Button(
             onClick = { if (bytes != null && bytes > 0) onClearAll(ClearTarget.All(bytes)) },
             enabled = !state.clearing,

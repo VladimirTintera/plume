@@ -68,3 +68,9 @@ val ChatMessage.awaitsListening: Boolean
  * Telefon i hodinky; hodinky dřív uřízly (1,9 s → 1 s) a na stejnou nahrávku ukázaly jinou délku.
  */
 fun voiceDurationSeconds(elapsedMs: Long): Int = ((elapsedMs + 500) / 1000).toInt()
+
+/**
+ * Kratší nahrávka (hlasovka, kolečko) se zahodí: je to skoro jistě omylem ťuknuté tlačítko.
+ * Telefon, desktop i hodinky; dřív měl každý vlastní konstantu.
+ */
+const val MIN_RECORDING_MS = 1_000L

@@ -117,6 +117,7 @@ import eu.tintera.plume.resources.tv_story_hold_hint
 import eu.tintera.plume.resources.tv_story_reply_title
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
+import eu.tintera.plume.core.stories.STORY_PHOTO_DURATION_MS
 
 /** Autoři s příběhy v hlavním seznamu, v pořadí TDLib (nezhlédnuté a vlastní napřed posouvá server). */
 @Composable
@@ -532,16 +533,16 @@ private fun StoryPage(
     }
 }
 
-/** Fotka a věta: [STORY_PHOTO_MS] od chvíle, kdy je obsah na obrazovce ([ready]); pauza čas zastaví. */
+/** Fotka a věta: [STORY_PHOTO_DURATION_MS] od chvíle, kdy je obsah na obrazovce ([ready]); pauza čas zastaví. */
 @Composable
 private fun TimedProgress(ready: Boolean, paused: Boolean, onProgress: (Float) -> Unit, onFinished: () -> Unit) {
     var elapsed by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(ready, paused) {
         if (!ready || paused) return@LaunchedEffect
-        while (elapsed < STORY_PHOTO_MS) {
+        while (elapsed < STORY_PHOTO_DURATION_MS) {
             delay(TICK_MS)
             elapsed += TICK_MS
-            onProgress(elapsed / STORY_PHOTO_MS)
+            onProgress(elapsed / STORY_PHOTO_DURATION_MS)
         }
         onFinished()
     }
@@ -676,6 +677,4 @@ private val EDGE_HINT_SPACE = 72.dp
 /** Výška, na kterou se fotka příběhu dekóduje (karta je skoro na výšku obrazovky). */
 private val STORY_PHOTO_HEIGHT: Dp = 540.dp
 
-/** Jak dlouho stojí fotka (a věta u příběhu, který nejde ukázat), jako na telefonu. */
-private const val STORY_PHOTO_MS = 6_000f
 private const val TICK_MS = 50L

@@ -107,6 +107,5 @@ fun cleanupDue(keep: KeepMedia, limit: CacheLimit = CacheLimit.None, lastRunAt: 
         keep.seconds != null -> CLEANUP_INTERVAL_SECONDS
         else -> return false
     }
-    if (lastRunAt == null || lastRunAt > now) return true
-    return now - lastRunAt >= interval
+    return cleanupIntervalElapsed(lastRunAt, now, interval)
 }
