@@ -127,9 +127,9 @@ import kotlin.math.roundToInt
  * rychle kdo odpovídá a kdo začíná, kdy se píše (týden × hodina), zprávy po měsících, reakce
  * a počty obsahu za celou historii. Nahoře je, z čeho je spočtená, a „Načíst starší".
  *
- * Nejrušnější den, nejdelší série a vybraný měsíc v grafu vedou do konverzace na ten den. Vedle
- * konverzace panel zůstane a konverzace se posune; stojí-li sám (telefon), skok by proběhl pod
- * ním — zavře se, jako kalendář zpráv a místa v chatu.
+ * Nejrušnější den, nejdelší série a vybraný měsíc v grafu vedou do konverzace na ten den. Po
+ * skoku se volá [onJumped]; bez něj se panel zavře, jen když stojí sám (telefon, úzké okno) —
+ * vedle konverzace zůstane a konverzace se posune, jako u kalendáře zpráv a míst v chatu.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -137,12 +137,16 @@ fun ChatInsightsScreen(
     viewModel: ChatInsightsViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onJumped: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val sideBySide = LocalPanesSideBySide.current
     val jumpToDay: (LocalDate) -> Unit = { day ->
         viewModel.jumpToDay(day)
-        if (!sideBySide) onBack()
+        when {
+            onJumped != null -> onJumped()
+            !sideBySide -> onBack()
+        }
     }
     ChatDataPage(
         title = stringResource(Res.string.chat_insights_title),
