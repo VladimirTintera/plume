@@ -6,6 +6,8 @@ import eu.tintera.plume.core.telegram.MessageStatsPage
 import eu.tintera.plume.core.telegram.SenderInfo
 import eu.tintera.plume.core.telegram.SharedMediaCounts
 import eu.tintera.plume.core.telegram.UnimplementedConversationRepository
+import eu.tintera.plume.features.conversation.ConversationJumpRequests
+import eu.tintera.plume.features.conversation.JumpTarget
 import eu.tintera.plume.features.conversation.testChatInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,9 +61,12 @@ class ChatInsightsViewModelTest {
         override suspend fun chatInfo(chatId: Long) = Result.success(testChatInfo())
     }
 
+    private val jumps = ConversationJumpRequests()
+
     private fun viewModel(repository: FakeRepository) = ChatInsightsViewModel(
         chatId = 1,
         repository = repository,
+        jumpRequests = jumps,
         zone = { TimeZone.UTC },
         today = { LocalDate(2026, 11, 27) },
         computeContext = dispatcher,
@@ -115,5 +120,12 @@ class ChatInsightsViewModelTest {
         model.load()
         advanceUntilIdle()
         assertEquals(10, model.state.value.insights?.messageCount)
+    }
+
+    @Test
+    fun skokNaDenJdeDoKonverzaceNaZacatekDne() = runTest(dispatcher) {
+        val model = viewModel(FakeRepository(count = 1))
+        model.jumpToDay(LocalDate(2026, 11, 3))
+        assertEquals(1L to JumpTarget.Day(1_793_664_000), assertNotNull(jumps.request.value))
     }
 }

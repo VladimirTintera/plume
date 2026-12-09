@@ -910,6 +910,16 @@ obsahu za celou historii. Výpočet `features/chatinsights/ChatInsights.kt`, sta
   takže 40 a 5 zpráv dalo 88 % a 11 %.
 - **Graf po měsících je karta grafu ze statistik kanálu** (`StatChartCard`, osa po měsících
   `XLabel.Month`) s výběrem bodu; body jsou začátky měsíců v UTC, protože karta popisuje v UTC.
+- **Nejrušnější den, nejdelší série a měsíc v grafu vedou do konverzace.** Dlaždice jdou
+  ťuknout (datum pod nimi je v barvě akcentu), série skočí na svůj první den; vybraný sloupec
+  grafu má vedle hodnoty „Zobrazit v chatu" (`ChartPointAction` u `StatChartCard`) a skočí na
+  první den měsíce. Skok jde přes `ConversationJumpRequests.requestDay` jako z kalendáře zpráv:
+  začátek dne v MÍSTNÍM čase (body grafu jsou v UTC jen kvůli popiskům karty) a konverzace pak
+  hledá první zprávu od té chvíle (`firstMessageFrom`). Vedle konverzace panel zůstane, sám
+  (telefon) se po skoku zavře. Řádek hodnoty grafu má s akcí výšku tlačítka i bez výběru —
+  tlačítko, které by řádek zvětšilo až s výběrem, by graf pod ním posunulo.
+  Ověřeno na desktopu (Windows 11, česky): den vedle konverzace, měsíc z grafu (listopad
+  skočil na první zprávu 2. listopadu) a série v úzkém okně, kde se panel zavřel.
 - **Týden × hodina je v místním čase zařízení.** Na emulátoru s jiným pásmem vyšla zpráva
   odeslaná ve 22:07 SEČ jako 17:00 — správně.
 - **Ověřeno na emulátoru** (anglicky) ve skupině „Plume test triaze" a v chatu s Notifikátorem:

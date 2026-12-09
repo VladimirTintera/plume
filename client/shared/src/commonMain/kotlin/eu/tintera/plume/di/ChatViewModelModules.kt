@@ -107,7 +107,7 @@ internal fun chatManagementViewModels() = module {
     }
 
     viewModel { parameters ->
-        ChatInsightsViewModel(chatId = parameters.get(), repository = get())
+        ChatInsightsViewModel(chatId = parameters.get(), repository = get(), jumpRequests = get())
     }
 
     viewModel { parameters ->

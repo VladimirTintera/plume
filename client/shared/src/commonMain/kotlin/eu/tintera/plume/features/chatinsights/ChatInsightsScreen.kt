@@ -47,6 +47,7 @@ import eu.tintera.plume.core.telegram.StatSeries
 import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.core.ui.GROUP_CORNER
 import eu.tintera.plume.core.ui.IntroEmptyState
+import eu.tintera.plume.core.ui.LocalPanesSideBySide
 import eu.tintera.plume.core.ui.asDate
 import eu.tintera.plume.core.ui.compactCountText
 import eu.tintera.plume.core.ui.groupRow
@@ -56,6 +57,7 @@ import eu.tintera.plume.core.ui.shortName
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.features.statistics.HistoryScanHeader
 import eu.tintera.plume.features.statistics.ChatDataPage
+import eu.tintera.plume.features.statistics.ChartPointAction
 import eu.tintera.plume.features.statistics.HistoryScanTexts
 import eu.tintera.plume.features.statistics.SEPARATOR
 import eu.tintera.plume.features.statistics.StatChartCard
@@ -101,6 +103,7 @@ import eu.tintera.plume.resources.chat_insights_reply_time_you
 import eu.tintera.plume.resources.chat_insights_scanning
 import eu.tintera.plume.resources.chat_insights_senders
 import eu.tintera.plume.resources.chat_insights_series_messages
+import eu.tintera.plume.resources.chat_insights_show_in_chat
 import eu.tintera.plume.resources.chat_insights_starts_them
 import eu.tintera.plume.resources.chat_insights_starts_you
 import eu.tintera.plume.resources.chat_insights_title
@@ -123,6 +126,10 @@ import kotlin.math.roundToInt
  * **Statistika chatu** — co Telegram nepočítá: přehled, kdo kolik píše, v soukromém chatu jak
  * rychle kdo odpovídá a kdo začíná, kdy se píše (týden × hodina), zprávy po měsících, reakce
  * a počty obsahu za celou historii. Nahoře je, z čeho je spočtená, a „Načíst starší".
+ *
+ * Nejrušnější den, nejdelší série a vybraný měsíc v grafu vedou do konverzace na ten den. Vedle
+ * konverzace panel zůstane a konverzace se posune; stojí-li sám (telefon), skok by proběhl pod
+ * ním — zavře se, jako kalendář zpráv a místa v chatu.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -132,6 +139,11 @@ fun ChatInsightsScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sideBySide = LocalPanesSideBySide.current
+    val jumpToDay: (LocalDate) -> Unit = { day ->
+        viewModel.jumpToDay(day)
+        if (!sideBySide) onBack()
+    }
     ChatDataPage(
         title = stringResource(Res.string.chat_insights_title),
         chatId = viewModel.chatId,
@@ -154,13 +166,13 @@ fun ChatInsightsScreen(
     ) { insights ->
         item(key = "scope") { ScopeHeader(state, insights, viewModel::loadOlder) }
         item(key = "overview-title") { StatSectionTitle(stringResource(Res.string.chat_insights_overview)) }
-        item(key = "overview") { StatTiles(overviewTiles(insights), Modifier.padding(horizontal = 16.dp)) }
+        item(key = "overview") { StatTiles(overviewTiles(insights, jumpToDay), Modifier.padding(horizontal = 16.dp)) }
         senderItems(insights, state)
         insights.replies?.let { replies -> replyItems(replies, partnerName(insights, state)) }
         item(key = "when-title") { StatSectionTitle(stringResource(Res.string.chat_insights_when)) }
         item(key = "when") { WeekHeatmap(insights, Modifier.padding(horizontal = 16.dp)) }
         if (insights.months.size >= 2) {
-            item(key = "months") { MonthChart(insights, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) }
+            item(key = "months") { MonthChart(insights, jumpToDay, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) }
         }
         if (insights.reactions.isNotEmpty()) {
             item(key = "reactions-title") { StatSectionTitle(stringResource(Res.string.chat_insights_reactions)) }
@@ -200,7 +212,8 @@ private fun ScopeHeader(state: ChatInsightsState, insights: ChatInsights, onLoad
 }
 
 @Composable
-private fun overviewTiles(insights: ChatInsights): List<StatTile> = buildList {
+private fun overviewTiles(insights: ChatInsights, onJumpToDay: (LocalDate) -> Unit): List<StatTile> = buildList {
+    val showInChat = stringResource(Res.string.chat_insights_show_in_chat)
     add(StatTile(stringResource(Res.string.chat_insights_messages), compactCountText(insights.messageCount)))
     add(StatTile(stringResource(Res.string.chat_insights_active_days), compactCountText(insights.activeDays)))
     if (insights.activeDays > 0) {
@@ -208,7 +221,15 @@ private fun overviewTiles(insights: ChatInsights): List<StatTile> = buildList {
         add(StatTile(stringResource(Res.string.chat_insights_per_day), decimalText(perDay)))
     }
     insights.busiestDay?.let { day ->
-        add(StatTile(stringResource(Res.string.chat_insights_busiest_day), compactCountText(day.messages), growth = day.day.asDateText()))
+        add(
+            StatTile(
+                stringResource(Res.string.chat_insights_busiest_day),
+                compactCountText(day.messages),
+                growth = day.day.asDateText(),
+                onClick = { onJumpToDay(day.day) },
+                clickLabel = showInChat,
+            ),
+        )
     }
     insights.longestStreak?.let { streak ->
         add(
@@ -216,6 +237,8 @@ private fun overviewTiles(insights: ChatInsights): List<StatTile> = buildList {
                 stringResource(Res.string.chat_insights_longest_streak),
                 pluralStringResource(Res.plurals.chat_insights_days, streak.days, streak.days),
                 growth = stringResource(Res.string.chat_insights_range, streak.start.asDateText(), streak.end.asDateText()),
+                onClick = { onJumpToDay(streak.start) },
+                clickLabel = showInChat,
             ),
         )
     }
@@ -403,9 +426,12 @@ private fun WeekHeatmap(insights: ChatInsights, modifier: Modifier = Modifier) {
     }
 }
 
-/** Zprávy po měsících sloupcovým grafem ze statistik kanálu (výběr bodu, popisky). */
+/**
+ * Zprávy po měsících sloupcovým grafem ze statistik kanálu (výběr bodu, popisky); vybraný měsíc
+ * má tlačítko do konverzace na jeho první den.
+ */
 @Composable
-private fun MonthChart(insights: ChatInsights, modifier: Modifier = Modifier) {
+private fun MonthChart(insights: ChatInsights, onJumpToDay: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     val seriesName = stringResource(Res.string.chat_insights_series_messages)
     val chart = remember(insights.months, seriesName) {
         StatChart(
@@ -418,7 +444,14 @@ private fun MonthChart(insights: ChatInsights, modifier: Modifier = Modifier) {
             separateScales = false,
         )
     }
-    StatChartCard(stringResource(Res.string.chat_insights_by_month), chart, monthly = true, modifier = modifier)
+    val showInChat = stringResource(Res.string.chat_insights_show_in_chat)
+    val action = remember(insights.months, showInChat, onJumpToDay) {
+        ChartPointAction(showInChat) { index ->
+            val month = insights.months[index].month
+            onJumpToDay(LocalDate(month.year, month.month, 1))
+        }
+    }
+    StatChartCard(stringResource(Res.string.chat_insights_by_month), chart, monthly = true, modifier = modifier, pointAction = action)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

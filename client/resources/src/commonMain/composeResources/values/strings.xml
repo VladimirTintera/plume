@@ -4958,6 +4958,7 @@
     <string name="chat_insights_when">When people write</string>
     <string name="chat_insights_peak">Busiest %1$s around %2$s</string>
     <string name="chat_insights_by_month">Messages by month</string>
+    <string name="chat_insights_show_in_chat">Show in chat</string>
     <string name="chat_insights_series_messages">Messages</string>
     <string name="chat_insights_reactions">Most used reactions</string>
     <string name="chat_insights_content">Whole history</string>
