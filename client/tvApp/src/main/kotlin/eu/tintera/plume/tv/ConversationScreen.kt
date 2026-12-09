@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.model.showsReactors
 import eu.tintera.plume.ui.model.quoteJumpTarget
 import eu.tintera.plume.ui.components.visibleIndices
 import eu.tintera.plume.core.telegram.title
@@ -74,7 +75,7 @@ fun ConversationScreen(chatId: Long, playerOpen: Boolean, playingMessage: Long?,
     val title = chatTitle(chatId, info?.title.orEmpty())
 
     val interactions = remember { MessageInteractions() }
-    MessageInteractionDialogs(state, interactions, title)
+    MessageInteractionDialogs(state, interactions, title, showsReactors = info.showsReactors)
     Column(Modifier.fillMaxSize()) {
         ChatHeader(chatId, info)
         val messages = state.messages

@@ -128,7 +128,13 @@ class TranscriptAction(val shown: Boolean, val onToggle: () -> Unit)
  * vrátí do hlavního okna na zprávu, ze které se nabídka otevřela.
  */
 @Composable
-fun MessageInteractionDialogs(state: ConversationState, interactions: MessageInteractions, chatTitle: String) {
+fun MessageInteractionDialogs(
+    state: ConversationState,
+    interactions: MessageInteractions,
+    chatTitle: String,
+    /** Nabízí se „Kdo reagoval" (`showsReactors` z ui-model: v kanálu ne, reakce jsou anonymní). */
+    showsReactors: Boolean = true,
+) {
     // Scope obrazovky, ne nabídky: nabídka se po výběru reakce hned zavře a s ní by skončila
     // i rozběhnutá reakce — požadavek by se zrušil a vrácení při chybě by neproběhlo.
     val scope = rememberCoroutineScope()
@@ -163,9 +169,13 @@ fun MessageInteractionDialogs(state: ConversationState, interactions: MessageInt
                 interactions.actionsFor = null
                 interactions.forwarding = message
             },
-            onReactors = {
-                interactions.actionsFor = null
-                interactions.reactors = message
+            onReactors = if (showsReactors) {
+                {
+                    interactions.actionsFor = null
+                    interactions.reactors = message
+                }
+            } else {
+                null
             },
             transcript = offer?.takeIf { it != TranscribeOffer.Hidden }?.let {
                 TranscriptAction(shown = interactions.transcripts.of(message) != null) {
@@ -212,7 +222,8 @@ private fun MessageActionsDialog(
     onEdit: () -> Unit,
     onDelete: (MessageActions) -> Unit,
     onForward: () -> Unit,
-    onReactors: () -> Unit,
+    /** Kdo reagoval; `null` = nenabízí se (kanál). */
+    onReactors: (() -> Unit)?,
     /** Přepsat do textu / skrýt přepis; `null` = zpráva není záznam nebo se přepis nenabízí. */
     transcript: TranscriptAction?,
     onDismiss: () -> Unit,
@@ -266,9 +277,9 @@ private fun MessageActionsDialog(
                 if (allowed != null && state.canEdit(message, allowed)) {
                     Button(onClick = onEdit) { Text(stringResource(Res.string.menu_edit)) }
                 }
-                // Kdo reagoval: jen u zprávy s reakcemi. V kanálu to server neprozradí (dialog
-                // to pak řekne), ve skupině a v soukromém chatu ano.
-                if (state.reactionMessage(message).reactions.isNotEmpty()) {
+                // Kdo reagoval: jen u zprávy s reakcemi a mimo kanál (tam to server neprozradí,
+                // `showsReactors`, jako telefon), ve skupině a v soukromém chatu ano.
+                if (onReactors != null && state.reactionMessage(message).reactions.isNotEmpty()) {
                     Button(onClick = onReactors) { Text(stringResource(Res.string.reactions_title)) }
                 }
                 if (transcript != null) {

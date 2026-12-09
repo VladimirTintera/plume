@@ -1387,8 +1387,14 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
 - **Kdo reagoval: tlačítko „Reakce" v nabídce u zprávy s reakcemi** otevře `ReactorsDialog`
   (`reactionDetails` z `core`, jedna stránka od nejnovější): avatar, jméno („Vy" u vlastní)
   a emoji, vlastní emoji obrázkem jako v čipech. Řádky jsou zaostřitelné jen kvůli rolování.
-  V kanálu server seznam nedá (reakce jsou anonymní) — dialog to řekne větou; tlačítko se
-  neschovává, zpráva sama neví, v jakém chatu leží.
+  **V kanálu se tlačítko nenabízí** (`showsReactors` z `ui-model`, totéž pravidlo jako ťuknutí
+  na čipy na telefonu): reakce jsou tam anonymní a server seznam nedá. Dřív se tlačítko
+  neschovávalo a dialog pak řekl, že seznam není; prakticky se to ale ukázat nedalo, protože
+  kanál televize otevírá jako feed (`ChatScreen` v `TvNavigation.kt`) a nabídka nad zprávou je
+  jen v konverzaci a v komentářích (diskusní skupina). Konverzace s kanálem vznikne jen, když
+  se nenačtou informace o chatu — pak se tlačítko nabídne (`null` = nabízí se) a dialog řekne
+  obecnou větou, že seznam není. Ověřeno 9. 12. 2026: v Notifikátorovi se tlačítko ukáže až se
+  zprávou s reakcí.
 - **Citace zprávy bez textu říká, co to je** („Fotka", jméno souboru, „Hlasová zpráva"…,
   `summaryText` / `describeText` z `:client:ui-model`, stejný řádek jako telefon a hodinky; dřív
   vlastní `mediaLabel` se „Soubor" místo jména a „nepodporováno" u polohy, kontaktu a ankety). `description` mají jen popisné a servisní zprávy, takže citace fotky nebo alba
