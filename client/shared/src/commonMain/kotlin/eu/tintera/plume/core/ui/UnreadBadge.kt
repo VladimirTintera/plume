@@ -16,19 +16,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.alternate_email_24dp
-import eu.tintera.plume.resources.ballot_24dp
-import eu.tintera.plume.resources.chats_awaiting_reply
-import eu.tintera.plume.resources.chats_unread_mention
-import eu.tintera.plume.resources.chats_unread_poll_vote
-import eu.tintera.plume.resources.chats_unread_reaction
-import eu.tintera.plume.resources.favorite_filled_24dp
-import eu.tintera.plume.resources.reply_24dp
 import eu.tintera.plume.ui.model.UNREAD_BADGE_MAX
+import eu.tintera.plume.ui.model.UnreadMark
+import eu.tintera.plume.ui.model.UnreadSignals
+import eu.tintera.plume.ui.model.unreadSignals
 import eu.tintera.plume.ui.model.unreadBadgeText
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -82,14 +74,6 @@ fun UnreadBadge(
     }
 }
 
-/** Proč je v chatu nebo tématu něco nepřečteného, i když to počet neřekne. Pořadí = pořadí v řadě. */
-enum class UnreadMark(internal val icon: DrawableResource, internal val label: StringResource) {
-    PollVote(Res.drawable.ballot_24dp, Res.string.chats_unread_poll_vote),
-    Reaction(Res.drawable.favorite_filled_24dp, Res.string.chats_unread_reaction),
-    Mention(Res.drawable.alternate_email_24dp, Res.string.chats_unread_mention),
-    AwaitingReply(Res.drawable.reply_24dp, Res.string.chats_awaiting_reply),
-}
-
 /**
  * Kulatý odznak s ikonou ([UnreadMark]), velký jako [UnreadBadge] s jednou číslicí. Číslo nenese
  * (kolik jich je, řekne tlačítko v konverzaci) — jde o to, ŽE nějaké jsou. Čtečce popis.
@@ -113,46 +97,38 @@ fun UnreadMarkBadge(
 }
 
 /**
- * Odznaky vpravo v řádku chatu nebo tématu: hlasování v anketě, reakce, zmínka, čeká na odpověď
- * a počet nepřečtených — v tomhle pořadí, počet u kraje. Bez ničeho nekreslí nic (ručně
- * označený chat bez počtu tečku v řadě nemá, na rozdíl od [UnreadBadge] s nulou).
+ * Odznaky vpravo v řádku chatu nebo tématu: značky a počet nepřečtených ([UnreadSignals] —
+ * co ukázat, v jakém pořadí a co ztlumit, rozhoduje `unreadSignals` z ui-model, společné
+ * s televizí). Bez ničeho nekreslí nic: ručně označený chat bez počtu tečku v řadě nemá (nese
+ * ho tučný název), na rozdíl od [UnreadBadge] s nulou.
  *
- * Zmínka a reakce mají vlastní odznak, protože se v počtu ztratí: „@" ve skupině se stovkou
- * nepřečtených je to jediné, kvůli čemu ji uživatel otevře. „Čeká na odpověď" stojí hned
- * u počtu: týká se právě těch nepřečtených zpráv. Tvar ikonového odznaku, ne štítek s textem —
- * řádek nemá kam růst a slovní štítek by se pral s časem i náhledem.
- *
- * Ztlumený chat ([countMuted]) má neutrální jen počet: zprávy v něm jsou, ale ztlumení říká, že
- * nevolají. Zmínka a reakce míří na uživatele a TDLib na ně upozorní i ve ztlumeném chatu, takže
- * akcent drží. [quiet] ztlumí všechno — odložený chat se má do té doby neozývat vůbec.
+ * Tvar ikonového odznaku, ne štítek s textem — řádek nemá kam růst a slovní štítek by se pral
+ * s časem i náhledem.
  */
 @Composable
-fun UnreadBadgeRow(
-    count: Int,
-    modifier: Modifier = Modifier,
-    pollVote: Boolean = false,
-    reaction: Boolean = false,
-    mention: Boolean = false,
-    awaitingReply: Boolean = false,
-    countMuted: Boolean = false,
-    quiet: Boolean = false,
-    accent: ColorScheme? = null,
-) {
-    if (!pollVote && !reaction && !mention && !awaitingReply && count == 0) return
+fun UnreadBadgeRow(signals: UnreadSignals, modifier: Modifier = Modifier, accent: ColorScheme? = null) {
+    if (signals.isEmpty) return
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (pollVote) UnreadMarkBadge(UnreadMark.PollVote, muted = quiet, accent = accent)
-        if (reaction) UnreadMarkBadge(UnreadMark.Reaction, muted = quiet, accent = accent)
-        if (mention) UnreadMarkBadge(UnreadMark.Mention, muted = quiet, accent = accent)
-        if (awaitingReply) UnreadMarkBadge(UnreadMark.AwaitingReply, muted = quiet, accent = accent)
-        if (count > 0) UnreadBadge(count, muted = quiet || countMuted, accent = accent)
+        signals.marks.forEach { UnreadMarkBadge(it, muted = signals.marksMuted, accent = accent) }
+        if (signals.count > 0) UnreadBadge(signals.count, muted = signals.countMuted, accent = accent)
     }
 }
 
-/** [UnreadBadgeRow] nad počty chatu ze seznamu: ztlumený chat má neutrální jen počet. */
+/** [UnreadBadgeRow] z počtů (téma fóra). */
+@Composable
+fun UnreadBadgeRow(
+    count: Int,
+    modifier: Modifier = Modifier,
+    reaction: Boolean = false,
+    mention: Boolean = false,
+    countMuted: Boolean = false,
+) = UnreadBadgeRow(unreadSignals(count, reaction = reaction, mention = mention, countMuted = countMuted), modifier)
+
+/** [UnreadBadgeRow] nad počty chatu ze seznamu (`ChatSummary.unreadSignals`). */
 @Composable
 fun UnreadBadgeRow(
     chat: ChatSummary,
@@ -160,17 +136,7 @@ fun UnreadBadgeRow(
     awaitingReply: Boolean = false,
     quiet: Boolean = false,
     accent: ColorScheme? = null,
-) = UnreadBadgeRow(
-    count = chat.unreadCount,
-    modifier = modifier,
-    pollVote = chat.unreadPollVoteCount > 0,
-    reaction = chat.unreadReactionCount > 0,
-    mention = chat.unreadMentionCount > 0,
-    awaitingReply = awaitingReply,
-    countMuted = chat.isMuted,
-    quiet = quiet,
-    accent = accent,
-)
+) = UnreadBadgeRow(chat.unreadSignals(awaitingReply = awaitingReply, quiet = quiet), modifier, accent)
 
 @Composable
 private fun unreadBadgeColors(muted: Boolean, accent: ColorScheme?): Pair<Color, Color> {

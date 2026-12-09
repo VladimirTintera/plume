@@ -1,5 +1,6 @@
 package eu.tintera.plume.ui.components
 
+import eu.tintera.plume.core.telegram.ChatFolder
 import androidx.compose.runtime.Immutable
 import eu.tintera.plume.core.telegram.ActiveStories
 import androidx.compose.ui.Modifier
@@ -35,6 +36,14 @@ fun ActiveStories.storyRingState(quiet: Boolean = false): StoryRingState = Story
     unread = if (quiet) 0 else unreadCount,
     closeFriends = !quiet && hasUnreadForCloseFriends,
 )
+
+/**
+ * Lem v seznamu chatů složky [folder] — JEDNO pravidlo pro telefon a televizi: skrytý autor
+ * (příběhy přesunuté do archivu) se mimo archiv nehlásí ([storyRingState] s `quiet`). Televize
+ * dřív kreslila u skrytého autora v hlavním seznamu hlasitý lem nezhlédnutých.
+ */
+fun ActiveStories.storyRingStateIn(folder: ChatFolder): StoryRingState =
+    storyRingState(quiet = isHidden && folder != ChatFolder.Archive)
 
 /**
  * Lem kolem avataru, který autor má příběhy. **Jde po tvaru avataru** (kruh, sušenka, čtverec),

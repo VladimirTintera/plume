@@ -101,6 +101,14 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
   odznak nepřečtených v `primary` (v tmavém schématu taky světlý tón) se zaostřeným řádkem
   skoro splýval, a tečka bez počtu by zmizela. Zaostřený řádek mu proto dává `primaryContainer`,
   jako má avatar vedle. Totéž řeší lem příběhů (`storyRing(onInverse)`).
+- **Odznaky v řádku chatu mají tatáž pravidla jako telefon** (`unreadSignals` z `ui-model`,
+  test `UnreadSignalsTest`; kreslí `UnreadBadges.kt`): před počtem kulaté značky hlasu
+  v anketě, reakce a zmínky (`UnreadMark` s ikonou a popisem pro čtečku), ztlumený chat tlumí
+  jen počet. Dřív televize ukazovala jen počet a zmínku ve skupině se stovkou nepřečtených
+  nebylo poznat. Ručně označený chat bez počtu je dál tečka (`markedOnly`) — telefon ho nese
+  tučným názvem, řádek na televizi tučné písmo nemá. Ověřeno 9. 12. 2026 na `Plume_TV`:
+  reakce testovacího bota na vlastní zprávu ukázala srdíčko vedle „1", čitelné i na
+  zaostřeném řádku.
 - **Bezpečné okraje 58 dp po stranách a 28 dp nahoře a dole** (`SAFE_HORIZONTAL`,
   `SAFE_VERTICAL`; 5 % z 960 × 540 dp). Návod má na téže stránce i 48 / 27 dp; drží se
   přísnější varianta. Pozadí okraje nerespektuje (Google: „fill the full screen").
@@ -1089,6 +1097,10 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   avataru (`drawWithCache` před ořezem), takže řádek s lemem i bez něj má stejnou výšku. Jen ukazatel — OK na řádku
   otevře chat, příběhy se otevírají z řady nad seznamem. Uložené zprávy lem nemají (záložka
   místo fotky účtu, „Moje příběhy" jsou v řadě).
+- **Skrytý autor (příběhy v archivu) se mimo archiv nehlásí** (`storyRingStateIn(folder)`
+  z `:client:ui-components`, jako telefon): lem tenký a šedý. Dřív televize kreslila
+  i u skrytého autora hlasitý lem nezhlédnutých. Na emulátoru neověřeno (skrytého autora
+  s aktivním příběhem účet nemá), pokrývá `StoryRingStateTest`.
 - **Na zaostřeném řádku (inverzní plocha, v tmavém motivu světlá) je lem `inversePrimary`**:
   `primary` tam skoro nebylo vidět. Fokus předává řádek (`onInverse`); odvodit ho
   z `LocalContentColor` uvnitř avataru na emulátoru nefungovalo — ani přesná shoda

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.ui.components.storyRingStateIn
 import eu.tintera.plume.ui.components.visibleIndices
 import eu.tintera.plume.ui.components.LoadNearEdges
 import eu.tintera.plume.core.ui.ReorderHint
@@ -64,8 +65,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.ui.components.storyRingState
-import eu.tintera.plume.core.telegram.ChatFolder
 import eu.tintera.plume.resources.chats_reorder_hint
 import eu.tintera.plume.core.ui.label
 import eu.tintera.plume.core.ui.resolve
@@ -429,11 +428,8 @@ internal fun LazyItemScope.ChatListItem(
                     chat.lastMessageId != null && rows.awaitingReply[chat.id] == chat.lastMessageId,
                 accounts = accounts ?: listOfNotNull(rows.account?.let(::BadgeAccount)),
                 labels = rows.labels[chat.id].orEmpty(),
-                stories = rows.storyRings[chat.id]?.let {
-                    // Skrytý autor se mimo archiv nehlásí: lem jen tenký a šedý,
-                    // jako by bylo zhlédnuté — příběhy jdou otevřít, ale nevolají.
-                    it.storyRingState(quiet = it.isHidden && rows.viewModel.folder != ChatFolder.Archive)
-                },
+                // Skrytý autor se mimo archiv nehlásí (`storyRingStateIn`, jako televize).
+                stories = rows.storyRings[chat.id]?.storyRingStateIn(rows.viewModel.folder),
             ),
             shape = shape,
             interactionSource = interaction,
