@@ -58,6 +58,7 @@ import eu.tintera.plume.resources.tv_loading
 import eu.tintera.plume.resources.tv_compose_button
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import eu.tintera.plume.ui.model.telegramLinkOf
 
 /**
  * Konverzace jen ke čtení: hlavička s chatem, pod ní zprávy od nejstarší po nejnovější (dole),

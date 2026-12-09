@@ -45,6 +45,7 @@ import eu.tintera.plume.resources.tv_seek_confirm_hint
 import eu.tintera.plume.resources.tv_video_downloading_whole
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import eu.tintera.plume.ui.model.meaningfulFileName
 
 /**
  * Stav obrazovky přehrávače, který platí pro celé sledování (ne pro jedno video): co je otevřené

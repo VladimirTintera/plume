@@ -116,8 +116,8 @@ Fáze 3: pravidla, která měl každý klient po svém, jsou jednou v `ui-model`
   z `ChatRepository.savedMessagesChatId`.
 - **Jak se pravidlo kreslí, zůstává na platformě** (hodinky dál píšou „Odesílá se" slovem místo
   času, fajfku kreslí jen u odeslané a přečtené).
-- **Ještě v kopiích:** alba (`groupAlbums` vs. `albums` / `channelPosts` na TV, vázané na typy
-  řádků telefonu), odkazy Telegramu (`isTelegramLink` vs. `isTelegramUrl`, liší se schématem)
+- **Ještě v kopiích:** alba (`groupAlbums` vs. `albums`, vázané na typy řádků telefonu; feed
+  kanálu `channelPosts` už stojí na `groupAlbums` v `ui-model`), odkazy Telegramu (`isTelegramLink` vs. `isTelegramUrl`, liší se schématem)
   a texty ankety — patří k jejich komponentám (fáze 4).
 
 ## Kreslené komponenty (fáze 4)

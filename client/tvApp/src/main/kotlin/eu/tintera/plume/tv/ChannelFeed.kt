@@ -8,7 +8,6 @@ import eu.tintera.plume.ui.components.visibleIndices
 import android.view.KeyEvent as AndroidKeyEvent
 import eu.tintera.plume.ui.model.albumPrimary
 import eu.tintera.plume.ui.model.albumReactionMessage
-import eu.tintera.plume.ui.model.groupAlbums
 import eu.tintera.plume.ui.model.hasSpoiler
 import eu.tintera.plume.ui.model.maskSpoilers
 import androidx.activity.compose.BackHandler
@@ -50,13 +49,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -117,34 +114,12 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-
-/**
- * Příspěvek kanálu: jedna zpráva, nebo album (stejné `mediaAlbumId`). Popisek nese hlavní zpráva
- * alba (`albumPrimary`), počty jen ta, ke které server přivázal diskusi — hledají se napříč albem.
- */
-class ChannelPost(val messages: List<ChatMessage>) {
-    val id: Long get() = messages.first().id
-    val timestamp: Int get() = messages.first().timestamp
-    val text: String get() = albumPrimary(messages).text
-    /** Formátování [text] (entity hlavní zprávy alba, `albumPrimary`). */
-    val entities get() = albumPrimary(messages).entities
-    val media: List<MessageMedia> get() = mediaMessages.mapNotNull { it.media }
-
-    /** Zprávy příspěvku s fotkou nebo videem (k médiu je potřeba id kvůli odkrytí spoileru). */
-    val mediaMessages: List<ChatMessage> get() = messages.filter { it.media is MessageMedia.Photo || it.media is MessageMedia.Video }
-    val statsMessage: ChatMessage get() = messages.firstOrNull { it.postStats?.comments != null } ?: messages.last()
-
-    /** Obrázek náhledu odkazu (ne profilovka cíle odkazu na Telegram) pro kartu příspěvku bez média. */
-    val previewPhoto: MessageMedia.Photo? get() = messages.firstNotNullOfOrNull { it.linkPreview }?.takeUnless { it.roundPhoto }?.photo
-
-    /** Popis obsahu pro příspěvek bez textu (anketa, soubor…), jak ho kreslí konverzace. */
-    val description get() = messages.firstNotNullOfOrNull { it.description }
-}
-
-/** Zprávy (od nejstarší) složené do příspěvků od NEJNOVĚJŠÍHO; servisní zprávy feed vynechá. */
-fun channelPosts(messages: List<ChatMessage>): List<ChannelPost> =
-    // Alba jako na telefonu (`groupAlbums` z :client:ui-model), od nejnovějšího příspěvku.
-    groupAlbums(messages.filterNot { it.isService }).asReversed().map(::ChannelPost)
+import eu.tintera.plume.ui.model.telegramLinkOf
+import eu.tintera.plume.ui.model.channelPosts
+import eu.tintera.plume.ui.model.ChannelPost
+import eu.tintera.plume.ui.model.QueueOrder
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /**
  * Kanál jako feed: příspěvky od nejnovějšího jako mřížka karet ([PostCard]), po řádcích zleva

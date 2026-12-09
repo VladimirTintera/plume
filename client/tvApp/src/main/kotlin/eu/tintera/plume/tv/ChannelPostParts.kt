@@ -37,6 +37,7 @@ import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.ui.model.describeText
 import eu.tintera.plume.ui.model.origins
 import org.jetbrains.compose.resources.painterResource
+import eu.tintera.plume.ui.model.ChannelPost
 
 // Díly příspěvku kanálu, které nese bublina konverzace: citace, značky původu a přílohy jiné
 // než fotka a video. Karta i detail příspěvku je dřív nekreslily — přeposlaný příspěvek vypadal

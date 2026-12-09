@@ -1,6 +1,5 @@
 package eu.tintera.plume.tv
 
-import eu.tintera.plume.ui.model.showsUncovered
 import eu.tintera.plume.ui.model.isSelfDestruct
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
@@ -26,12 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -65,6 +62,12 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import eu.tintera.plume.ui.model.videoQueue
+import eu.tintera.plume.ui.model.isViewerMedia
+import eu.tintera.plume.ui.model.telegramLinkOf
+import eu.tintera.plume.ui.model.QueueOrder
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /** Položka prohlížeče: fotka nebo video jedné zprávy chatu [chatId] a její popisek. */
 @Immutable
@@ -103,9 +106,6 @@ data class VideoRequest(
     }
 }
 
-/** Směr fronty videí v čase: k novějším zprávám, nebo ke starším. */
-enum class QueueOrder { Newer, Older }
-
 /**
  * [MediaActions], které ke každému puštěnému videu přidají doplnění fronty [more]
  * ([VideoRequest.more]). Obrazovka si je složí jednou a podává je dál místo původních.
@@ -119,23 +119,9 @@ fun MediaActions.withMoreVideos(more: (VideoRequest) -> List<VideoRequest>): Med
     openArticle = openArticle,
 )
 
-/**
- * Videa ze zpráv [messages] v daném pořadí jako fronta pro přehrávač (nejvýš [MAX_VIDEO_QUEUE]).
- * Jen videa, která se dají přehrát (ne mizející ani tajná) a smí se pustit sama: video se
- * spoilerem nebo citlivým obsahem by se po předchozím ukázalo bez odkrytí ([showsUncovered]).
- */
+/** Videa ze zpráv [messages] jako fronta přehrávače — které smí do fronty, říká [videoQueue] z ui-model. */
 fun videoQueue(chatId: Long, messages: List<ChatMessage>): List<VideoRequest> =
-    messages.asSequence()
-        .mapNotNull { message ->
-            val video = message.media as? MessageMedia.Video ?: return@mapNotNull null
-            if (message.isSelfDestruct || !video.showsUncovered) return@mapNotNull null
-            VideoRequest(chatId, message.id, video, message.text)
-        }
-        .take(MAX_VIDEO_QUEUE)
-        .toList()
-
-/** Kolik videí dopředu fronta nese (televize se dívá v kuse, ale ne celou historii). */
-private const val MAX_VIDEO_QUEUE = 50
+    videoQueue(messages) { message, video -> VideoRequest(chatId, message.id, video, message.text) }
 
 /**
  * Co jde s médiem ve zprávě udělat: pustit video ([playVideo]), nebo otevřít prohlížeč fotek
@@ -174,12 +160,7 @@ class AlbumPick {
  * ano, prohlížeč ho zakryje až do OK.
  */
 fun viewerItems(chatId: Long, messages: List<ChatMessage>): List<ViewerItem> = messages.mapNotNull { message ->
-    val media = message.media
-    if ((media is MessageMedia.Photo || media is MessageMedia.Video) && !message.isSelfDestruct) {
-        ViewerItem(chatId, message.id, media, message.text)
-    } else {
-        null
-    }
+    message.media?.takeIf { message.isViewerMedia }?.let { ViewerItem(chatId, message.id, it, message.text) }
 }
 
 /**
@@ -223,7 +204,7 @@ fun mediaOpenAction(
                 actions.playVideo(VideoRequest(chatId, first.id, media, first.text, queue, order = order))
             }
         }
-        album.any { (it.media is MessageMedia.Photo || it.media is MessageMedia.Video) && !it.isSelfDestruct } -> {
+        album.any { it.isViewerMedia } -> {
             {
                 val items = viewerItems(chatId, allMessages)
                 val target = album.getOrNull(pick?.index ?: 0)?.id ?: first.id

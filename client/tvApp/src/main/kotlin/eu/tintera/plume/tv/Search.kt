@@ -66,6 +66,7 @@ import eu.tintera.plume.resources.tv_search_start
 import eu.tintera.plume.resources.tv_search_voice
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import eu.tintera.plume.ui.model.ChatPreviewData
 
 /**
  * Stav hledání drží navigace, ne obrazovka: z výsledku se otevírá chat, seznam (a s ním

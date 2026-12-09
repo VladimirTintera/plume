@@ -1619,8 +1619,10 @@ v příběhu (`STORY_PHOTO_DURATION_MS`), přepis záznamu (`speechTranscript`, 
 klíč pozice videa (`positionKey` v `:client:video`, televize si dřív pamatovala i mizející
 video), přeposlání víc chatům (`sendToEach`) a v úložišti součet uvolněného místa
 (`clearableBytes`) a „je čas na úklid" (`cleanupIntervalElapsed`, automatický úklid hodinek
-a televize po posunu hodin zpátky čekal). Jen na televizi, patří níž: model feedu kanálu, kanál
-jako pořad, fronta prohlížeče médií, náhled chatu, `meaningfulFileName`, `telegramLinkOf`.
+a televize po posunu hodin zpátky čekal). Pravidla, která měla jen televize, jsou v `ui-model`
+taky: feed kanálu (`ChannelPost`, `channelPosts`), kanál jako pořad (`channelShow`), fronta
+videí a prohlížeče (`videoQueue`, `isViewerMedia`), náhled chatu (`chatPreviewOf`),
+`meaningfulFileName` a `telegramLinkOf`; televize si z nich skládá jen své typy přehrávače.
 
 **Dnes stejné, rozejdou se:**
 - Odpověď z notifikace na iOS jde bez tématu (`topicId = null`): push od Telegramu téma

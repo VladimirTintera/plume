@@ -71,7 +71,8 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
   (dnešní, včerejší, „út", „so", „17. 11."); výsledky hledání jen přeložené (táž funkce).
 - **Z immersive listu si seznam bere náhled**: vpravo zaostřený chat (`ChatPreview`), jeho
   poslední fotka nebo video přes pozadí celé obrazovky (prolíná se i pod záložky) a poslední
-  zprávy. Obraz je zarovnaný doprava nahoru (Google: hlavní motiv vpravo nahoře) a zleva
+  zprávy (co z historie náhled ukáže, říká `chatPreviewOf` v `:client:ui-model`; televize
+  jen načítá historii a kreslí). Obraz je zarovnaný doprava nahoru (Google: hlavní motiv vpravo nahoře) a zleva
   a zespodu ho kryje přechod do plochy, takže text zůstává čitelný. Načítá se se zpožděním
   300 ms (`getChatHistory`, 20 zpráv) — rychlé projíždění šipkou nemá číst historii každého
   řádku. `getChatHistory` chat neotevírá ani nehlásí přečtení. **Historie se dočítá po
@@ -189,7 +190,7 @@ Podle [TV components](https://developer.android.com/design/ui/tv/guides/componen
   zmínky jen označené (`markInertEntities`), klikat v textu ovladačem nejde. Od 28. 11. 2026
   spoiler jako na telefonu: zakrytý plnou plochou v barvě textu, odkrytý s jemným podkladem. Dřív byl všechno holý
   text. V bublině konverzace, v popisku média a v detailu příspěvku kanálu.
-- **Odkaz na Telegram otevře OK na zprávě** (`telegramLinkOf`: první `t.me/…`, `telegram.me/…`,
+- **Odkaz na Telegram otevře OK na zprávě** (`telegramLinkOf` v `:client:ui-model`: první `t.me/…`, `telegram.me/…`,
   `tg://…` nebo `@zmínka` v textu — co je odkaz na Telegram, rozhoduje `isTelegramLink`
   z `:client:ui-model` jako na telefonu; `MediaActions.openLink`). Pořadí OK: médium, odkaz, skok na
   citovanou zprávu — v odpovědi s odkazem je odkaz to nové. Cíl rozhodne `resolveLink`: chat
@@ -676,7 +677,7 @@ v `prohlizec-medii.md`). Po pauze, konci nebo zavření videa se hudba sama roze
 - **`VideoRequest` nese jen id**, takže si přehrávač chat a zprávu dočte
   (`ConversationRepository.chatInfo` a `message`), jako řada Rozkoukaná videa. Bez chatu se
   hlavička neukáže, bez zprávy je jen bez data.
-- **Název souboru jen jako náhrada popisku** (`meaningfulFileName`, testy
+- **Název souboru jen jako náhrada popisku** (`meaningfulFileName` v `:client:ui-model`, testy
   `MeaningfulFileNameTest`): u videa bez popisku stojí dole místo něj, ale jen když o videu něco
   říká. Telegram ho u videí většinou nenese, a když ano, bývá vygenerovaný (`video.mp4`,
   `VID_20261129_183512`, `WhatsApp Video … at 18.35.12`, `PXL_…TS.mp4`, hash) — takový se
@@ -989,8 +990,10 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   ho zruší a udělá, co dělá vždycky (šipka vlevo skočí zpět). Tlačítko „další" na ovladači pustí
   další video kdykoli. Ovládání během odpočtu ustoupí kartě — jinak ji překrývalo.
 - **Směr v konverzaci podle toho, jak se čte**: novější zprávy (`mediaOpenAction` z `allMessages`).
-  Ve frontě jsou jen videa, která přehrávač pustí (ne mizející a tajná), nejvýš 50.
-- **Směr v kanálu podle místa startu** (`channelShow` v `ChannelShow.kt`, testy `ChannelShowTest`).
+  Ve frontě jsou jen videa, která přehrávač pustí (ne mizející a tajná), nejvýš 50 (`videoQueue`
+  v `:client:ui-model`; televize z položek dělá jen své `VideoRequest`).
+- **Směr v kanálu podle místa startu** (`channelShow` v `:client:ui-model`, testy `ChannelFeedTest`;
+  `ChannelShow.kt` jen skládá `VideoRequest` a dočítá feed, testy `ChannelShowTest`).
   Feed jde od nejnovějšího, takže „další" znamená buď o kartu níž (starší), nebo dál v čase
   (novější), a dokud pořad jel vždy dolů, sledoval se seriál pozpátku: z dílu 1 naskočil díl 0.
   Teď: z nejnovějšího videa kanálu (nad příspěvkem žádné přehratelné video a feed dočtený
@@ -1715,7 +1718,7 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   a komentáře", `ChatHeader(trailing)`) — na kartu do třetiny šířky se věta nevejde a měnila by
   výšku řady. Jen u příspěvku, který je jedno video (album a fotka otevírají detail). Ověřeno
   27. 11. 2026 na videu v kanálu Pavla Durova: přehrání z karty, Zpět s fokusem na kartě.
-- **Album je jeden příspěvek** (`channelPosts` nad `groupAlbums` z `:client:ui-model`: po sobě
+- **Album je jeden příspěvek** (`ChannelPost` a `channelPosts` v `:client:ui-model` nad `groupAlbums`: po sobě
   jdoucí zprávy se stejným `mediaAlbumId`). Popisek nese jen jedna ze zpráv alba a počty (zhlédnutí, komentáře) jen ta,
   ke které server přivázal diskusi — hledají se proto napříč albem (`statsMessage`).
 - **Detail příspěvku** (`PostDetail`): vlevo médium a celý text, vpravo komentáře. Text se roluje

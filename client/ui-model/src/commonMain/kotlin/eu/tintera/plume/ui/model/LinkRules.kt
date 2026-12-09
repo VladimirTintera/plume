@@ -1,6 +1,8 @@
 package eu.tintera.plume.ui.model
 
 import eu.tintera.plume.core.telegram.LinkPreview
+import eu.tintera.plume.core.telegram.MessageEntityType
+import eu.tintera.plume.core.telegram.MessageEntity
 
 /**
  * Vypadá text jako odkaz na Telegram? Hrubé síto pro přečtený QR kód: co odkaz doopravdy
@@ -42,4 +44,20 @@ fun hostOf(url: String): String? {
     val authority = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
     val host = authority.substringAfterLast('@').substringBefore(':').removePrefix("www.")
     return host.takeIf { it.isNotBlank() && '.' in it }
+}
+
+/**
+ * První odkaz na Telegram v textu zprávy ([entities]): `t.me/…`, `telegram.me/…`, `tg://…`
+ * nebo zmínka `@jméno` (jako `https://t.me/jméno`). `null`, když žádný není.
+ *
+ * Odkazy na web se vynechávají schválně: televize je otevřít neumí (prohlížeč na ní obvykle
+ * není), a kdyby OK na příspěvku s webovým odkazem jen ohlásilo „neotevřu", vzalo by příspěvku
+ * skok na citovanou zprávu, který OK dělalo dřív.
+ */
+fun telegramLinkOf(entities: List<MessageEntity>): String? = entities.firstNotNullOfOrNull { entity ->
+    when (val type = entity.type) {
+        is MessageEntityType.Link -> type.url.takeIf(::isTelegramLink)
+        is MessageEntityType.Mention -> "https://t.me/${type.username}"
+        else -> null
+    }
 }
