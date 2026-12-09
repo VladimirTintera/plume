@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.MIN_RECORDING_MS
 import eu.tintera.plume.ui.model.voiceDurationSeconds
 import android.content.Context
 import android.media.MediaRecorder
@@ -90,6 +91,3 @@ class VoiceRecorder(private val context: Context) {
         file = null
     }
 }
-
-/** Kratší nahrávka nestojí za odeslání (jako dřív: aspoň celá vteřina). */
-private const val MIN_RECORDING_MS = 1_000L

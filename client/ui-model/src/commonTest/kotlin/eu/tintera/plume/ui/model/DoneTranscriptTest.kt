@@ -1,4 +1,4 @@
-package eu.tintera.plume.features.conversation
+package eu.tintera.plume.ui.model
 
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.MessageMedia
@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** Hotový přepis záznamu: ze serveru ve zprávě, jinak z telefonu ([doneTranscript]). */
+/** Hotový přepis záznamu: ze serveru ve zprávě, jinak ze zařízení ([doneTranscript]). */
 class DoneTranscriptTest {
 
     private fun voice(transcript: SpeechTranscript? = null) = ChatMessage(

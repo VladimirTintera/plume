@@ -130,6 +130,7 @@ import eu.tintera.plume.ui.components.icon
 import eu.tintera.plume.ui.components.label
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.core.ui.TitledGroup
+import eu.tintera.plume.core.telegram.clearableBytes
 
 /**
  * Sekce „Úložiště": automatické stahování podle sítě, kolik zabírají stažené soubory a databáze,
@@ -490,7 +491,7 @@ private fun ClearDialog(
     var selected by remember(categories) {
         mutableStateOf(categories.map { it.category }.filter { it in DEFAULT_CLEAR_CATEGORIES }.toSet())
     }
-    val selectedBytes = categories.filter { it.category in selected }.sumOf { it.bytes }
+    val selectedBytes = categories.clearableBytes(selected)
     ConfirmDialog(
         title = title,
         text = stringResource(Res.string.storage_clear_body),

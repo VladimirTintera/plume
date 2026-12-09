@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import eu.tintera.plume.ui.model.restartsInsteadOfPrevious
 
 private val logger = Logger.withTag("TvAudio")
 
@@ -291,7 +292,7 @@ class TvAudioPlayer(
 
     fun previous() {
         // Jako všude: po pár vteřinách přehrávání vrací na začátek, jinak na předchozí položku.
-        if (player.currentPosition > RESTART_THRESHOLD_MS || index == 0) player.seekTo(0) else select(index - 1)
+        if (restartsInsteadOfPrevious(player.currentPosition, hasPrevious = index > 0)) player.seekTo(0) else select(index - 1)
     }
 
     fun stop() {
@@ -458,8 +459,6 @@ private val QUEUE_COMMANDS = intArrayOf(
     Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
 )
 
-/** Po kolika ms přehrávání vrací „předchozí" na začátek položky místo na předchozí. */
-private const val RESTART_THRESHOLD_MS = 3_000L
 
 /** Přehrávač zvuku aplikace; `null` mimo [ProvideAudioPlayer] (přihlášení). */
 val LocalAudioPlayer = staticCompositionLocalOf<TvAudioPlayer?> { null }

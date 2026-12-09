@@ -56,6 +56,7 @@ import eu.tintera.plume.resources.media_show_in_chat
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import eu.tintera.plume.video.positionKey
 
 /**
  * Rozkoukaná videa účtu, nejnověji sledovaná první: pozice ze zprávy tohoto účtu (i z telefonu,
@@ -194,7 +195,7 @@ private fun VideoThumbnail(video: MessageMedia.Video, cover: MediaCover?, modifi
  */
 @Composable
 fun rememberWatched(video: MessageMedia.Video): VideoPosition? {
-    val key = video.fileKey ?: return null
+    val key = video.positionKey ?: return null
     val all by koinInject<TvVideoPositions>().all.collectAsState()
     return all.firstOrNull { it.key == key }
 }

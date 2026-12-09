@@ -8,7 +8,6 @@ import eu.tintera.plume.core.telegram.SPEECH_FILE_MAX_BYTES
 import eu.tintera.plume.core.accounts.AccountSlot
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.audio.MediaCapture
-import eu.tintera.plume.core.audio.MIN_DURATION_MS
 import eu.tintera.plume.core.audio.RecordedVoice
 import eu.tintera.plume.core.audio.VoicePlayerControl
 import eu.tintera.plume.core.audio.VoiceRecorder
@@ -42,6 +41,7 @@ import kotlinx.coroutines.launch
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.jetbrains.compose.resources.StringResource
+import eu.tintera.plume.ui.model.MIN_RECORDING_MS
 
 /**
  * Nahrávání hlasovky a kolečka v konverzaci: start a konec, pozastavení po dobu nabídky,
@@ -237,7 +237,7 @@ internal class ConversationRecorder(
     private fun sendVoiceRecording(options: SendOptions) {
         val live = liveUpload.also { liveUpload = null }
         scope.launch {
-            val tooShort = (voiceRecorder.state.value?.elapsedMs ?: 0L) < MIN_DURATION_MS
+            val tooShort = (voiceRecorder.state.value?.elapsedMs ?: 0L) < MIN_RECORDING_MS
             val recorded = withLiveUpload(live, voiceRecorder.finish())
             if (recorded == null) {
                 reportRecordingLost(tooShort)
@@ -266,7 +266,7 @@ internal class ConversationRecorder(
             return
         }
         if (voiceRecorder.state.value == null || _voicePreview.value != null) return
-        val tooShort = (voiceRecorder.state.value?.elapsedMs ?: 0L) < MIN_DURATION_MS
+        val tooShort = (voiceRecorder.state.value?.elapsedMs ?: 0L) < MIN_RECORDING_MS
         // Mezistav hned: dokončení (na iOS kódování) chvíli trvá a karta mezitím nemá ukázat pole.
         val finishing = VoicePreview(voice = null)
         _voicePreview.value = finishing
@@ -398,7 +398,7 @@ internal class ConversationRecorder(
     private fun sendVideoRecording(options: SendOptions) {
         val live = liveUpload.also { liveUpload = null }
         scope.launch {
-            val tooShort = (videoRecorder.state.value?.elapsedMs ?: 0L) < MIN_DURATION_MS
+            val tooShort = (videoRecorder.state.value?.elapsedMs ?: 0L) < MIN_RECORDING_MS
             val recorded = videoRecorder.finish()
             if (recorded == null) {
                 live?.abandon()
@@ -436,7 +436,7 @@ internal class ConversationRecorder(
      */
     private fun stopVideoRecordingForPreview() {
         if (_videoNotePreview.value != null) return
-        val tooShort = (videoRecorder.state.value?.elapsedMs ?: 0L) < MIN_DURATION_MS
+        val tooShort = (videoRecorder.state.value?.elapsedMs ?: 0L) < MIN_RECORDING_MS
         // Mezistav hned: dokončení (zmenšení na Androidu, ořez na iOS) trvá vteřiny.
         val finishing = VideoNotePreview(note = null)
         _videoNotePreview.value = finishing
@@ -462,7 +462,7 @@ internal class ConversationRecorder(
                 return@launch
             }
             // Kolečko těsně pod minutovým stropem: navázaný úsek by po zlomku vteřiny odešel sám.
-            val roomLeft = recorded.durationMs < VIDEO_NOTE_MAX_DURATION_MS - MIN_DURATION_MS
+            val roomLeft = recorded.durationMs < VIDEO_NOTE_MAX_DURATION_MS - MIN_RECORDING_MS
             _videoNotePreview.value = VideoNotePreview(
                 note,
                 recorded,

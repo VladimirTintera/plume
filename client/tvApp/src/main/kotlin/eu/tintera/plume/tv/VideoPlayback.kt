@@ -22,12 +22,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import eu.tintera.plume.video.VideoQualityChoice
+import eu.tintera.plume.ui.model.restartsInsteadOfPrevious
 
 /** Krok skoku šipkou vlevo / vpravo a tlačítky přetáčení na ovladači. */
 const val VIDEO_SEEK_STEP_MS = 10_000L
 
-/** Do kolika ms přehrávání vede Předchozí na předchozí video; potom na začátek toho, co hraje. */
-private const val RESTART_INSTEAD_OF_PREVIOUS_MS = 3_000L
 
 /**
  * Přehrávání videa v televizi: JEDEN ExoPlayer a jedna `MediaSession` po celou dobu, kdy je
@@ -118,10 +117,10 @@ class TvVideoPlayback(private val context: Context) {
      */
     fun previous() {
         val position = player?.currentPosition ?: 0L
-        if (history.isNotEmpty() && position < RESTART_INSTEAD_OF_PREVIOUS_MS) {
-            show(history.removeAt(history.lastIndex))
-        } else {
+        if (restartsInsteadOfPrevious(position, hasPrevious = history.isNotEmpty())) {
             player?.seekTo(0)
+        } else {
+            show(history.removeAt(history.lastIndex))
         }
     }
 

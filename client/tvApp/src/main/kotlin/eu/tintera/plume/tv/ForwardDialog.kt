@@ -61,6 +61,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import eu.tintera.plume.core.telegram.sendToEach
 
 /**
  * Přeposlání zprávy: citace toho, co se posílá, a pod ní chaty ze seznamu — Uložené zprávy
@@ -112,21 +113,18 @@ internal fun ForwardDialog(state: ConversationState, message: ChatMessage, chatT
             }
         }
     }
-    // Do všech vybraných po jednom. Co se povedlo, z výběru zmizí: po chybě zůstanou označené
-    // jen chaty, kam zpráva neodešla, a další OK na tlačítku zkusí jen je.
+    // Do všech vybraných po jednom ([sendToEach], táž smyčka jako na telefonu). Co se povedlo,
+    // z výběru zmizí: po chybě zůstanou označené jen chaty, kam zpráva neodešla, a další OK na
+    // tlačítku zkusí jen je.
     val forwardSelected = {
         if (!sending && selected.isNotEmpty()) {
             sending = true
             failed = false
             scope.launch {
-                var done = 0
-                for ((key, _) in selected.toList()) {
-                    if (sendTo(key.takeIf { it != SAVED_KEY }).isSuccess) {
-                        selected.remove(key)
-                        done++
-                    }
-                }
-                if (selected.isEmpty()) {
+                val targets = selected.keys.toList()
+                val notSent = sendToEach(targets) { key -> sendTo(key.takeIf { it != SAVED_KEY }).onSuccess { selected.remove(key) } }
+                val done = targets.size - notSent.size
+                if (notSent.isEmpty()) {
                     Toast.makeText(context, getPluralString(Res.plurals.tv_forward_done_many, done, done), Toast.LENGTH_SHORT).show()
                     onDismiss()
                 } else {

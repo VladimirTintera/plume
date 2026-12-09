@@ -51,6 +51,7 @@ import eu.tintera.plume.resources.play_arrow_24dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import eu.tintera.plume.video.positionKey
 
 /**
  * Náhled videa v bublině nebo dlaždici alba: obrázek, uprostřed tlačítko přehrávání (u odesílaného
@@ -175,12 +176,11 @@ internal fun VideoThumbnail(
 
 /**
  * Kam až uživatel video dokoukal ([VideoPositions], klíč je soubor); `null` = nepamatuje se
- * (krátké, dokoukané, nestažené odeslané, tajný chat). Čte proužek dole i odznak s časem.
+ * (krátké, dokoukané, nestažené odeslané, mizející — [positionKey]). Čte proužek dole i odznak s časem.
  */
 @Composable
 private fun watchedPosition(video: MessageMedia.Video): VideoPosition? {
-    val key = video.fileKey ?: return null
-    if (video.isSecret) return null
+    val key = video.positionKey ?: return null
     val positions = koinInject<VideoPositions>()
     val all by positions.all.collectAsState()
     return remember(all, key) { all.firstOrNull { it.key == key } }

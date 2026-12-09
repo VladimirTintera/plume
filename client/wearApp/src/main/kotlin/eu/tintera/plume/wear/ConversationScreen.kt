@@ -96,6 +96,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
+import eu.tintera.plume.ui.model.speechTranscript
 
 private val logger = Logger.withTag("WearConversation")
 
@@ -387,7 +388,7 @@ private fun MessageList(
                         playing = message.id == voice.playback.playingId,
                         playback = voice.playback,
                         // Přepis z hodinek (telefon, hodinky) přebíjí ten ze serveru ve zprávě.
-                        transcript = voice.transcripts[message.id] ?: (message.media as? MessageMedia.VoiceNote)?.transcript,
+                        transcript = voice.transcripts[message.id] ?: message.speechTranscript(),
                         transcribeFailure = voice.transcribeFailures[message.id],
                         onPlay = { voice.onPlay(message) },
                         onTranscribe = { voice.onTranscribe(message.id) },

@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import eu.tintera.plume.ui.model.speechTranscript
 
 /**
  * Přehrávání v konverzaci: hlasovky (i řetězení neposlechnutých), kolečko se zvukem, zvuk
@@ -313,11 +314,7 @@ internal class ConversationPlayback(
     private fun currentTranscript(messageId: Long): SpeechTranscript.Done? {
         val local = localTranscripts?.get(chatId, messageId) as? SpeechTranscript.Done
         if (local?.fixedByAi == true) return local
-        val server = when (val media = state.value.messages.firstOrNull { it.id == messageId }?.media) {
-            is MessageMedia.VoiceNote -> media.transcript
-            is MessageMedia.VideoNote -> media.transcript
-            else -> null
-        } as? SpeechTranscript.Done
+        val server = state.value.messages.firstOrNull { it.id == messageId }?.speechTranscript() as? SpeechTranscript.Done
         return server ?: local
     }
 

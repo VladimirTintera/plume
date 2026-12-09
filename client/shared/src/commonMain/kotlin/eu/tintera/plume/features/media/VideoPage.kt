@@ -198,6 +198,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import eu.tintera.plume.video.positionKey
 
 /**
  * Stránka prohlížeče s videem.
@@ -322,10 +323,9 @@ internal fun VideoPage(
         }
     }
     val positions = koinInject<VideoPositions>()
-    val positionKey = video.fileKey?.takeIf { rememberPosition && !video.isSecret }
-    // Čte se jednou: během sledování se pozice zapisuje a začátek se tím měnit nemá.
+    val positionKey = video.positionKey?.takeIf { rememberPosition }
+    // Čte se jednou (během sledování se pozice zapisuje); klíč, začátek i „Pokračuje od…" jsou z `:client:video`.
     val resumeMs = remember(positionKey) { positionKey?.let(positions::of)?.positionMs }
-    // Odkud začít a jestli ukázat „Pokračuje od…" — společné pravidlo z `:client:video`.
     VideoPage(
         progress = VideoProgress(
             startMs = videoStartMs(linkStartMs = startMs, rememberedMs = resumeMs, senderStartSeconds = video.startSeconds),

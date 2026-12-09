@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import eu.tintera.plume.ui.model.doneTranscript
 
 /**
  * Nabídka nad zprávou (a nad oznámením): co se v ní nabídne podle práv a obsahu zprávy,

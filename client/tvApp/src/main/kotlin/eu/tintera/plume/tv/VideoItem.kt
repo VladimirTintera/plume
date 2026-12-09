@@ -21,6 +21,7 @@ import eu.tintera.plume.video.videoStartMs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.compose.koinInject
+import eu.tintera.plume.video.positionKey
 
 /**
  * Za jak dlouho po posledním stisku šipky nepotvrzený cíl přetáčení zmizí. Tiše se ZRUŠÍ, ne
@@ -70,7 +71,7 @@ class VideoItemState(
     /** Pozice, délka a Rozkoukaná videa — společné pravidlo z `:client:video`. */
     val progress = VideoProgressRecorder(
         store = positions,
-        key = request.video.fileKey,
+        key = request.video.positionKey,
         source = { accountId()?.let { VideoSource(it, request.chatId, request.messageId) } },
         initialDurationMs = request.video.durationSeconds * 1000L,
     )
@@ -175,7 +176,7 @@ fun rememberVideoItem(request: VideoRequest, player: ExoPlayer): VideoItemState 
     val item = remember(request, player) {
         VideoItemState(
             request = request,
-            rememberedMs = request.video.fileKey?.let(positions::of)?.positionMs,
+            rememberedMs = request.video.positionKey?.let(positions::of)?.positionMs,
             player = player,
             positions = positions,
             accountId = { accountId.value },

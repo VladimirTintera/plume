@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import eu.tintera.plume.core.telegram.sendToEach
 
 /**
  * Výběr chatu, do kterého se zpráva přepošle.
@@ -147,9 +148,8 @@ class ForwardViewModel(
      * bylo vidět, že zpráva dorazila. Otevřít poslední nebo nic by bylo svévolné; první vybraný
      * je ten, na který uživatel myslel nejdřív.
      *
-     * Posílá se **postupně**, ne souběžně: pořadí zpráv v cílech tím zůstane dané a server
-     * nedostane deset přeposlání naráz. Selhání jednoho cíle ostatní nezastaví — co odešlo,
-     * odešlo, a chyba se ohlásí na konci.
+     * Posílá se **postupně** a selhání jednoho cíle ostatní nezastaví ([sendToEach], táž smyčka
+     * jako na televizi); chyba se ohlásí na konci.
      *
      * **Po selhání zůstanou vybrané jen cíle, kam zpráva nedorazila.** Dřív zůstal výběr celý
      * a další „Odeslat" poslalo zprávu podruhé i tam, kde už byla. Hláška jmenuje, kam
@@ -168,25 +168,7 @@ class ForwardViewModel(
         _sending.value = true
 
         viewModelScope.launch {
-            val failed = mutableListOf<Long>()
-            targets.forEach { target ->
-                if (comment.isNotEmpty() && target !in commented) {
-                    val sent = repository.send(target, comment, replyToMessageId = null, options = SendOptions(silent = options.silent))
-                    if (sent.isFailure) {
-                        failed += target
-                        return@forEach
-                    }
-                    commented += target
-                }
-                val sent = if (storyId != null) {
-                    repository.sendStory(target, fromChatId, storyId, SendOptions(silent = options.silent))
-                } else {
-                    repository.forward(fromChatId, messageIds, target, options)
-                }
-                sent
-                    .onSuccess { reportUsed(target) }
-                    .onFailure { failed += target }
-            }
+            val failed = sendToEach(targets) { target -> sendTo(target, comment, options) }
             if (failed.isEmpty()) {
                 onDone(targets.first())
                 return@launch
@@ -195,6 +177,21 @@ class ForwardViewModel(
             _error.value = failureText(failed, allFailed = failed.size == targets.size)
             _sending.value = false
         }
+    }
+
+    /** Komentář (jednou, i po opakování) a pak zprávy nebo příběh do jednoho cíle. */
+    private suspend fun sendTo(target: Long, comment: String, options: ForwardOptions): Result<*> {
+        if (comment.isNotEmpty() && target !in commented) {
+            val sent = repository.send(target, comment, replyToMessageId = null, options = SendOptions(silent = options.silent))
+            if (sent.isFailure) return sent
+            commented += target
+        }
+        val sent = if (storyId != null) {
+            repository.sendStory(target, fromChatId, storyId, SendOptions(silent = options.silent))
+        } else {
+            repository.forward(fromChatId, messageIds, target, options)
+        }
+        return sent.onSuccess { reportUsed(target) }
     }
 
     /**

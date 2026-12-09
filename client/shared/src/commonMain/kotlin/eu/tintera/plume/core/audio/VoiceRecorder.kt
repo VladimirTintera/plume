@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toPath
+import eu.tintera.plume.ui.model.MIN_RECORDING_MS
 
 /**
  * Jedno nahrávání do souboru — hlasovka z mikrofonu ([AudioRecorder]) nebo video kolečko
@@ -128,7 +129,7 @@ class RecordedVoice(
  * Řídí jedno nahrávání: čas, úrovně hlasitosti pro živou vizualizaci i waveform, a hotový soubor.
  *
  * Úrovně se čtou po [LEVEL_TICK_MS]; všechny se drží na waveform (minuta je 1 200 čísel), do stavu
- * jde jen konec. Nahrávka kratší než [MIN_DURATION_MS] se zahodí — je to skoro vždycky omyl.
+ * jde jen konec. Nahrávka kratší než [MIN_RECORDING_MS] se zahodí — je to skoro vždycky omyl.
  *
  * **Není vláknově bezpečný:** volá se z jednoho vlákna a [scope] musí běžet na témž (v aplikaci
  * `viewModelScope`). Tik úrovní na jiném vlákně by po [finish] mohl zapsat stav zpátky
@@ -231,7 +232,7 @@ class VoiceRecorder(private val recorder: MediaCapture, private val scope: Corou
         reset()
 
         if (previous != null) return finishContinuation(previous, elapsed, allLevels)
-        if (elapsed < MIN_DURATION_MS) {
+        if (elapsed < MIN_RECORDING_MS) {
             recorder.cancel()
             return null
         }
@@ -304,5 +305,3 @@ private const val RECENT_LEVELS = 40
  */
 private const val MIN_SEGMENT_MS = 300L
 
-/** Kratší nahrávka je skoro jistě omylem ťuknuté tlačítko. */
-const val MIN_DURATION_MS = 1000L
