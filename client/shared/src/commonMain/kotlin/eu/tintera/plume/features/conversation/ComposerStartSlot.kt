@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.takeOrElse
 import eu.tintera.plume.core.ui.tick
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.composer_show_attachments
@@ -59,7 +62,7 @@ import kotlin.math.abs
  *   naskakovalo s klávesnicí, ubralo by poli šířku a rozepsaný text by se při ťuknutí přeskládal.
  * - **„Aa" bez klávesnice ji otevře** ([onFormatWithoutKeyboard]) — jinak by ťuknutí na ikonu
  *   přepnuté tahem nebo trvalou při úpravě neudělalo nic viditelného.
- * - **U víceřádkového textu stojí obě pod sebou** ([fieldHeight] aspoň [STACKED_HEIGHT], tedy
+ * - **U víceřádkového textu stojí obě pod sebou** ([fieldHeight] aspoň [FieldIcons.stackedHeight], tedy
  *   od tří řádků). Sloupec je pořád jedna ikona široký, takže se pole nerozšíří a nic se
  *   nepřeskládá — dřív zamítnuté svislé skládání naráželo právě na to, protože ikony stály VEDLE
  *   sebe. Ikona, která byla vidět, zůstane dole u posledního řádku a druhá zpoza ní vyjede nahoru
@@ -78,7 +81,7 @@ internal fun ComposerStartSlot(
     onToggleFormatting: () -> Unit,
     /** Ťuknutí na „Aa" se zavřenou klávesnicí: otevřít ji i s lištou. */
     onFormatWithoutKeyboard: () -> Unit,
-    /** Výška pole vedle; od [STACKED_HEIGHT] se ikony vejdou pod sebe. */
+    /** Výška pole vedle; od [FieldIcons.stackedHeight] se ikony vejdou pod sebe. */
     fieldHeight: Dp,
     contentColor: Color,
     modifier: Modifier = Modifier,
@@ -87,7 +90,8 @@ internal fun ComposerStartSlot(
     var manual by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(formatAuto) { manual = null }
     val showFormat = attach == null || (manual ?: formatAuto)
-    val stacked = attach != null && fieldHeight >= STACKED_HEIGHT
+    val icons = FieldIcons(fieldIconHeight())
+    val stacked = attach != null && fieldHeight >= icons.stackedHeight
     // Směr bubnu z tahu (true = nahoru, nová ikona přijede zdola); `null` = automatická změna,
     // ta jede po bubnu: „Aa" leží pod sponkou. Oba bubny (i horní v rozvinutém sloupci) se točí
     // stejně, proto se směr nemaže v přechodu, ale až po kompozici. Obyčejné pole, ne stav.
@@ -173,16 +177,16 @@ internal fun ComposerStartSlot(
     }
 
     /*
-     * Místo nikdy nenahlásí víc výšky, než má pole vedle (bez 4 dp odsazení pod ním). Mizející
-     * horní ikona si jinak drží místo, dokud nedoběhne: po smazání na dva řádky zůstala karta
+     * Místo nikdy nenahlásí víc výšky, než má pole vedle (bez odsazení pod ním, viz
+     * [fieldIconBottomPadding]). Mizející horní ikona si jinak drží místo, dokud nedoběhne:
+     * po smazání na dva řádky zůstala karta
      * o 20 dp vyšší a na konci skočila (zjištěno sérií snímků). Co se nevejde, kreslí se nahoru
      * přes okraj — týká se to jen mizející ikony, ustálený sloupec se do pole vejde vždycky.
      */
-    val limit = fieldHeight - SLOT_BOTTOM_PADDING
     Column(
         modifier.layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
-            val height = placeable.height.coerceAtMost(limit.roundToPx().coerceAtLeast(FACE_HEIGHT.roundToPx()))
+            val height = placeable.height.coerceAtMost((fieldHeight - icons.bottomPadding).roundToPx().coerceAtLeast(icons.faceHeight.roundToPx()))
             layout(placeable.width, height) { placeable.place(0, height - placeable.height) }
         },
     ) {
@@ -198,7 +202,7 @@ internal fun ComposerStartSlot(
             exit = slideOutVertically(spatial) { it } + fadeOut(effects),
             modifier = Modifier.clipToBounds(),
         ) {
-            Face(!showFormat, Modifier.overlapBelow(STACK_OVERLAP))
+            Face(!showFormat, Modifier.overlapBelow(icons.overlap))
         }
         Face(showFormat, swipe)
     }
@@ -206,7 +210,8 @@ internal fun ComposerStartSlot(
 
 /**
  * Nahlásí se o [overlap] nižší, takže prvek pod ním ho o tolik překryje. Dotyková plocha
- * tlačítka (48 dp) je větší než jeho kontejner (40 dp), překryv tedy padne do vzduchu kolem.
+ * tlačítka (48 dp) je větší než jeho kontejner (40 dp), překryv tedy padne do vzduchu kolem;
+ * kde vzduch není (desktop, 40 dp), je překryv nulový.
  */
 private fun Modifier.overlapBelow(overlap: Dp) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
@@ -215,21 +220,44 @@ private fun Modifier.overlapBelow(overlap: Dp) = layout { measurable, constraint
     }
 }
 
-/** Jedna ikona: minimální dotyková plocha tlačítka. */
-private val FACE_HEIGHT = 48.dp
-
-/** Odsazení pod místem (dává ho volající), které jednu ikonu centruje na jednořádkové pole. */
-private val SLOT_BOTTOM_PADDING = 4.dp
-
-/** O kolik se tlačítka pod sebou překryjí — jinak by se vešla až od čtyř řádků. */
-private val STACK_OVERLAP = 4.dp
+/**
+ * Výška ikonového tlačítka v kartě pole: kontejner 40 dp, nebo větší minimální plocha
+ * (`LocalMinimumInteractiveComponentSize`) — 48 dp pro prst, na desktopu 40 dp pro myš.
+ */
+@Composable
+internal fun fieldIconHeight(): Dp =
+    LocalMinimumInteractiveComponentSize.current.takeOrElse { 0.dp }.coerceAtLeast(ICON_BUTTON_CONTAINER)
 
 /**
- * Výška pole, od které se ikony postaví pod sebe: dvě tlačítka 48 dp bez překryvu a 4 dp pod
- * nimi (odsazení, které jednu ikonu centruje na jednořádkové pole). Tři řádky textu 16/22 mají
- * s vnitřním odsazením pole 98 dp, dva 76 — skládá se tedy od tří.
+ * Odsazení pod ikonou v kartě pole, které ji centruje na jednořádkové pole (56 dp): 4 dp
+ * na telefonu, 8 dp na desktopu. Dřív bylo napevno 4 dp, spočítané pro 48dp plochu; od
+ * zmenšení plochy na desktopu na 40 dp seděly ikony vedle pole o 4 dp níž než text.
  */
-private val STACKED_HEIGHT = FACE_HEIGHT * 2 - STACK_OVERLAP + SLOT_BOTTOM_PADDING
+@Composable
+internal fun fieldIconBottomPadding(): Dp = FieldIcons(fieldIconHeight()).bottomPadding
+
+/** Rozměry ikon v kartě pole pro danou výšku tlačítka ([fieldIconHeight]). */
+private class FieldIcons(val faceHeight: Dp) {
+    val bottomPadding = (TextFieldDefaults.MinHeight - faceHeight) / 2
+    val overlap = minOf(STACK_OVERLAP, faceHeight - ICON_BUTTON_CONTAINER)
+
+    /**
+     * Výška pole, od které se ikony postaví pod sebe: dvě tlačítka (s překryvem) a odsazení pod
+     * nimi, které jednu ikonu centruje na jednořádkové pole. Na telefonu 48 · 2 − 4 + 4 = 96 dp,
+     * na desktopu 40 · 2 + 8 = 88 dp. Tři řádky textu 16/22 mají s vnitřním odsazením pole
+     * 98 dp, dva 76 — skládá se tedy od tří.
+     */
+    val stackedHeight = faceHeight * 2 - overlap + bottomPadding
+}
+
+/** Viditelný kontejner ikonového tlačítka M3. */
+private val ICON_BUTTON_CONTAINER = 40.dp
+
+/**
+ * O kolik se tlačítka pod sebou nejvýš překryjí — jinak by se vešla až od čtyř řádků. Překryv
+ * smí padnout jen do vzduchu kolem kontejneru; na desktopu (plocha = kontejner) žádný není.
+ */
+private val STACK_OVERLAP = 4.dp
 
 
 /** Kolik musí prst ujet, než se ikona přepne — zhruba polovina tlačítka. */

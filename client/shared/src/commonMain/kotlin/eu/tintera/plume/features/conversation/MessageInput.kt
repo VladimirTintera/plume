@@ -569,7 +569,7 @@ internal fun MessageInput(
              * Ikony stojí VEDLE pole, ne v jeho `leadingIcon` / `trailingIcon`. `TextField`
              * sloty centruje na výšku pole, takže s víceřádkovou zprávou ikony ujížděly doprostřed;
              * tady se drží dole u posledního řádku, stejně jako odesílací tlačítko vedle karty.
-             * Odsazení 4 dp je (56 − 48) / 2: tlačítko pak sedí na střed jednořádkového pole.
+             * Odsazení pod nimi (`fieldIconBottomPadding`) je centruje na jednořádkové pole.
              */
             // Přílohy jen při psaní — k úpravě textové zprávy příloha nepatří.
             // Poloha jde všude, kde se smí psát, takže sponka zůstává i ve skupině bez příloh.
@@ -577,7 +577,7 @@ internal fun MessageInput(
             // Bot s mini aplikací v nabídce ji má na tom místě místo příkazů (ty dál napovídá „/").
             // Kým se píše, při úpravě ne — upravená zpráva odesílatele nemění.
             val sender = senderSlot?.takeIf { editing == null }
-            sender?.invoke(Modifier.padding(start = 4.dp, bottom = 4.dp))
+            sender?.invoke(Modifier.padding(start = 4.dp, bottom = fieldIconBottomPadding()))
             val botButton = editing == null && (bot.menuApp != null || bot.onToggleCommands != null)
             if (editing == null && bot.menuApp != null) {
                 BotMenuAppButton(
@@ -585,13 +585,13 @@ internal fun MessageInput(
                     compact = draft.text.isNotBlank() || attachments.items.isNotEmpty(),
                     iconColor = inputIconColor(),
                     onClick = bot.onOpenMenuApp,
-                    modifier = Modifier.padding(start = if (sender != null) 0.dp else 4.dp, bottom = 4.dp),
+                    modifier = Modifier.padding(start = if (sender != null) 0.dp else 4.dp, bottom = fieldIconBottomPadding()),
                 )
             } else if (editing == null && bot.onToggleCommands != null) {
                 IconButton(
                     onClick = bot.onToggleCommands,
                     colors = IconButtonDefaults.iconButtonColors(contentColor = inputIconColor()),
-                    modifier = Modifier.padding(start = if (sender != null) 0.dp else 4.dp, bottom = 4.dp),
+                    modifier = Modifier.padding(start = if (sender != null) 0.dp else 4.dp, bottom = fieldIconBottomPadding()),
                     shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(
@@ -631,7 +631,7 @@ internal fun MessageInput(
                 fieldHeight = fieldHeight,
                 contentColor = attachColor,
                 // Za tlačítkem příkazů bez odsazení: glyfy mají kolem sebe vzduch samy.
-                modifier = Modifier.padding(start = if (botButton || sender != null) 0.dp else 4.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = if (botButton || sender != null) 0.dp else 4.dp, bottom = fieldIconBottomPadding()),
             )
             // Výška pole říká levému místu, jestli se ikony vejdou pod sebe.
             Box(Modifier.weight(1f).onSizeChanged { fieldHeight = with(density) { it.height.toDp() } }) {
@@ -776,7 +776,7 @@ internal fun MessageInput(
                     checked = send.defaultSilent,
                     onCheckedChange = { send.onToggleDefaultSilent() },
                     colors = IconButtonDefaults.iconToggleButtonColors(contentColor = inputIconColor()),
-                    modifier = Modifier.padding(bottom = 4.dp),
+                    modifier = Modifier.padding(bottom = fieldIconBottomPadding()),
                     shapes = IconButtonDefaults.toggleableShapes(),
                 ) {
                     Icon(
@@ -793,7 +793,7 @@ internal fun MessageInput(
                 IconButton(
                     onClick = send.onOpenScheduled,
                     colors = IconButtonDefaults.iconButtonColors(contentColor = inputIconColor()),
-                    modifier = Modifier.padding(bottom = 4.dp),
+                    modifier = Modifier.padding(bottom = fieldIconBottomPadding()),
                     shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(
@@ -811,7 +811,7 @@ internal fun MessageInput(
                     afterKeyboardHidden(expression.onOpen)
                 },
                 colors = IconButtonDefaults.iconButtonColors(contentColor = inputIconColor()),
-                modifier = Modifier.padding(end = 4.dp, bottom = 4.dp),
+                modifier = Modifier.padding(end = 4.dp, bottom = fieldIconBottomPadding()),
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 // Ikona slibuje, co se otevře: poslední použitou část výběru. Při úpravě

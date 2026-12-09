@@ -1469,6 +1469,13 @@ ovládá myší, dává `AppTheme` 40 dp (`platformMinimumInteractiveSize`, `cor
   naměřené se 48 dp: holá ikona ve 40dp tlačítku má teď v řádku o 4 dp méně, glyf by měl stát
   ~17 b od zeleného semaforu místo 21. Plochy (pilulka) se nehnou. **Neověřené** — přeladit až
   podle snímku okna, ne odhadem.
+- **Odsazení spočítané ze 48 dp se posune.** Ikony vedle pole pro psaní měly napevno 4 dp
+  pod sebou, tedy (56 − 48) / 2, aby seděly na střed jednořádkového pole; se 40 dp stály o 4 dp
+  níž než text (hlášeno uživatelem). Odsazení se teď počítá z platného minima
+  (`fieldIconBottomPadding` v `ComposerStartSlot.kt`: 4 dp telefon, 8 dp desktop). Kdo zarovnává
+  tlačítko na střed něčeho jiného čísly, počítá z `LocalMinimumInteractiveComponentSize`, ne ze 48.
+  Ověřeno na Windows 11 (ladicí běh) měřením pixelů ze snímku: střed karty, sponky, nápovědy
+  i ikony GIF na stejném řádku.
 - **Dotykový displej na Windows** dostane 40 dp taky; M3 pro prst chce 48, ale volba „podle
   vstupu" by v jednom okně měnila rozvržení podle toho, čím se zrovna ovládá.
 - **Ověřeno testem** (`InteractiveSizeTest`: `IconButton` v `AppTheme` měří 40 × 40 dp)
