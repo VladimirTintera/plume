@@ -1390,15 +1390,30 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   server (`messageActions` → `canEdit`, `canDeleteForSelf` / `canDeleteForAll`). Práva se
   dočítají až při otevření nabídky (`produceState`), tlačítka proto naskočí o chvilku později
   než reakce — u cizí zprávy nenaskočí vůbec.
-- **Úprava je tentýž dialog jako odpověď** (`ReplyDialog(editing = …)`), předvyplněný textem
-  zprávy; u média upravuje popisek (`editCaption`). Nezměněný text se neposílá. Výsledek přijde
-  updatem úprav, takže seznam se překreslí sám.
+- **Pravidla úpravy jsou společná s telefonem** (`core/telegram/MessageEditing.kt`, test
+  `MessageEditingTest`): co jde upravit (`composerEdit`: druh přílohy s popiskem, ne anketa ani
+  samolepka, vlastní emoji jen tam, kde je smí poslat — `canUseCustomEmoji`), co úprava pošle
+  (`editToSend`: beze změny nic, prázdný text zprávy ne, prázdný popisek ano — popisek tím
+  zmizí) a kterým voláním (`saveEdit`). Televize dřív nabízela úpravu jen u neprázdného textu
+  (médium bez popisku nešlo doplnit), popisek i u samolepky a vlastní emoji nepočítala.
+  Odkazy se čistí od sledovacích parametrů (`UrlCleaner`) při úpravě i odeslání
+  (`sendPlainText`, totéž hodinky), jako telefon ve výchozím nastavení.
+- **„Odpovědět" řídí server** (`MessageActions.canReply`), jako na telefonu — ne právo psát do
+  chatu.
+- **Úprava je tentýž dialog jako odpověď** (`ReplyDialog(editing = …)`, `TextInputDialog`
+  ve vlastním souboru), předvyplněný textem zprávy. U popisku se smí uložit prázdné pole
+  (`allowEmpty`). Výsledek přijde updatem úprav, takže seznam se překreslí sám.
+- **Ověřeno 9. 12. 2026 na `Plume_TV`** v chatu s testovacím botem: odeslaná zpráva
+  s `?utm_source=tv&q=1` dorazila jako `?q=1`, dopsaný odkaz s `fbclid` se při úpravě uložil bez
+  něj („upraveno"), uložení beze změny dialog zavřelo bez chyby; nabídka vlastní zprávy má
+  Odpovědět i Upravit, zprávy od bota jen Odpovědět. Doplnění popisku k médiu ověřené není
+  (v chatu není vlastní médium) — pokrývá ho test.
 - **Formátování při úpravě zůstává**, přestože pole na televizi je holý text: formátování
   zprávy (`composedFormatsOf` z `core`) se jen posune podle rozdílu starého a nového textu
   (`afterEdit`, tentýž výpočet jako pole na telefonu). Tučné slovo zůstane tučné, i když se za
   něj dopíše věta. Zprávu, jejíž formátování z holého textu znovu poznat nejde (zmínka jménem,
-  datum, vlastní emoji — `composedFormatsOf` vrátí `null`), televize upravit nenabídne
-  (`canEditKeepingFormat`): úprava by ho tiše smazala. Dřív se formátování úpravou ztrácelo.
+  datum, vlastní emoji bez práva je poslat — `composedFormatsOf` vrátí `null`), televize
+  upravit nenabídne (`composerEdit`): úprava by ho tiše smazala. Dřív se formátování úpravou ztrácelo.
   Ověřeno na emulátoru vlastní zprávou s tučným prvním slovem (poslanou dočasně upraveným
   buildem, televize formátování psát neumí): po dopsání „ok" zůstalo tučné.
 - **Kurzor stojí na KONCI předvyplněného textu** (`TextFieldValue` s `TextRange(délka)`).

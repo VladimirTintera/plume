@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.telegram.sendPlainText
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -84,7 +85,7 @@ private fun QuickNoteScreen(onFinish: () -> Unit) {
             stage = when {
                 !ready -> NoteStage.SignedOut
                 savedId == null -> NoteStage.Failed
-                else -> conversations.send(savedId, text, replyToMessageId = null)
+                else -> conversations.sendPlainText(savedId, text, replyToMessageId = null)
                     .onFailure { logger.w(it) { "Poznámka z hodinek se do Uložených neuložila." } }
                     .fold(onSuccess = { NoteStage.Saved }, onFailure = { NoteStage.Failed })
             }

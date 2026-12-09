@@ -1,5 +1,10 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.saveEdit
+import eu.tintera.plume.core.telegram.editToSend
+import eu.tintera.plume.core.telegram.composerEdit
+import eu.tintera.plume.core.telegram.editKind
+import eu.tintera.plume.core.telegram.ComposerEdit
 import eu.tintera.plume.core.telegram.GifItem
 import eu.tintera.plume.core.telegram.MediaReplacement
 import eu.tintera.plume.resources.conversation_content_not_allowed
@@ -623,19 +628,13 @@ internal class ConversationComposer(
             }
             return
         }
-        // Beze změny není co posílat; server by vrátil chybu „zpráva se nezměnila". Změna jen
-        // formátování (tučné slovo) je ale změna.
+        // Co poslat (beze změny nic), rozhoduje `editToSend` z core, jako na televizi.
         val optionsChanged = kind == ComposerEdit.Text &&
             linkOptions != (target.linkPreviewOptions ?: LinkPreviewOptions())
-        val original = ComposedText(target.text, composedFormatsOf(target.text, target.entities, customEmoji = true).orEmpty()).trimmed()
-        if (sanitized == original && !optionsChanged) return
+        val send = editToSend(target, sanitized, optionsChanged) ?: return
 
         scope.launch {
-            val edited = when (kind) {
-                ComposerEdit.Text -> repository.editText(chatId, target.id, sanitized.text, linkPreview, sanitized.formats)
-                ComposerEdit.Caption -> repository.editCaption(chatId, target.id, sanitized.text, sanitized.formats)
-            }
-            edited.onFailure { failure ->
+            repository.saveEdit(chatId, target.id, send, sanitized, linkPreview).onFailure { failure ->
                 state.update { it.copy(error = failure.reported(logger, Res.string.conversation_edit_failed)) }
                 enterEdit(target, text, linkOptions, replace)
             }

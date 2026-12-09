@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.editsCaption
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -79,7 +80,7 @@ internal fun ColumnScope.ComposerEditBar(editing: EditingControls?) {
 @Composable
 private fun EditingHeader(message: ChatMessage, onCancel: () -> Unit, media: EditMediaControls?) = ComposerHeader {
     val accent = composerHeaderAccent()
-    val caption = message.editKind() == ComposerEdit.Caption
+    val caption = message.editsCaption
     val replacement = media?.replacement
     Column(Modifier.weight(1f).padding(start = 14.dp, top = 8.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

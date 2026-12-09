@@ -16,14 +16,14 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScre
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt 831
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatsViewModel.kt 1238
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationBottomBar.kt 795
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationComposer.kt 805
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationComposer.kt 804
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationDialogs.kt 798
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationScreen.kt 794
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationViewModel.kt 2414
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/ConversationViewModel.kt 2411
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/DraftRewrite.kt 996
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/EmojiPicker.kt 650
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageContextSheet.kt 704
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageInput.kt 1462
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageInput.kt 1460
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageMenu.kt 601
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt 615
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageAction.kt 861
@@ -38,5 +38,4 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stories/StoriesVie
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppScreen.kt 632
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/webapp/WebAppViewModel.kt 778
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/ChannelFeed.kt 751
-client/tvApp/src/main/kotlin/eu/tintera/plume/tv/MessageInteractions.kt 683
 client/tvApp/src/main/kotlin/eu/tintera/plume/tv/Stories.kt 786

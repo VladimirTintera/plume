@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.telegram.sendPlainText
 import eu.tintera.plume.ui.model.reactionTargetId
 import eu.tintera.plume.ui.model.replyQuote
 import eu.tintera.plume.ui.model.albumMemberIds
@@ -19,6 +20,12 @@ import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.di.APP_SCOPE
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ChatRepository
+import eu.tintera.plume.core.telegram.ComposedText
+import eu.tintera.plume.core.telegram.StickerRepository
+import eu.tintera.plume.core.telegram.composerEdit
+import eu.tintera.plume.core.telegram.editToSend
+import eu.tintera.plume.core.telegram.saveEdit
+import eu.tintera.plume.core.url.UrlCleaner
 import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.telegram.LiveConversation
 import eu.tintera.plume.core.telegram.MessageActions
@@ -45,7 +52,12 @@ private const val PAGE = 40
  * a z kompozice odchází jen zavřením. ViewModel by žil v úložišti aktivity i po zavření chatu
  * a chat by se TDLib nikdy neodhlásil (`closeChat`).
  */
-class ConversationState(val chatId: Long, private val conversations: ConversationRepository, chats: ChatRepository? = null) {
+class ConversationState(
+    val chatId: Long,
+    private val conversations: ConversationRepository,
+    chats: ChatRepository? = null,
+    private val stickers: StickerRepository? = null,
+) {
     private val live = LiveConversation(
         chatId = chatId,
         conversations = conversations,
@@ -64,6 +76,13 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
      * dřív jen `writeAccess == Allowed`, bez „Přidat se" a zablokovaného protějšku.
      */
     val canWrite: Boolean get() = live.canWrite
+
+    /**
+     * Smí se v chatu posílat vlastní emoji (`canUseCustomEmoji`, jako telefon) — zpráva s nimi jde
+     * upravit jen tady, jinde by je úprava zahodila ([canEdit]).
+     */
+    var customEmojiAllowed by mutableStateOf(false)
+        private set
 
     /** Nenačetla se historie: první stránka, nebo okno kolem zprávy, na kterou se chat otevřel. */
     val failed: Boolean get() = live.failed || windowFailed
@@ -114,6 +133,7 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
      */
     suspend fun run(startAt: Long? = null) = coroutineScope {
         live.subscribe(this)
+        stickers?.let { repository -> launch { customEmojiAllowed = runCatching { repository.canUseCustomEmoji(chatId) }.getOrDefault(false) } }
         if (startAt != null) loadAround(startAt) else live.loadLatest()
     }
 
@@ -161,9 +181,12 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
     fun quoteOf(message: ChatMessage, threadRootId: Long? = null): ChatMessage? =
         replyQuote(message, threadRootId, live.messages, live.quoted)
 
-    /** Pošle text jako odpověď na [replyTo] (`null` = bez citace; ve vláknu komentářů odpoví kořeni). */
+    /**
+     * Pošle text jako odpověď na [replyTo] (`null` = bez citace; ve vláknu komentářů odpoví kořeni).
+     * Odkazy bez sledovacích parametrů (`sendPlainText`), jako telefon ve výchozím nastavení.
+     */
     suspend fun send(text: String, replyTo: Long?): Result<Unit> =
-        conversations.send(chatId, text, replyToMessageId = replyTo)
+        conversations.sendPlainText(chatId, text, replyToMessageId = replyTo)
             .onSuccess {
                 // Odesláno z okna uprostřed historie: seznam začne znovu od nové zprávy
                 // (`MessageTimeline.withNew`) a starší se dočtou, nová nestojí za mezerou.
@@ -217,30 +240,29 @@ class ConversationState(val chatId: Long, private val conversations: Conversatio
             .getOrNull()
 
     /**
-     * Uloží nový text vlastní zprávy [message]: u zprávy s médiem popisek (jiné volání než text).
-     * Výsledek přijde updatem úprav (`editedMessages`).
+     * Uloží nový text vlastní zprávy [message] — pravidla úpravy jsou z `core`, společná
+     * s telefonem: druh volání a „beze změny se nic neposílá" ([editToSend], [saveEdit]),
+     * odkazy bez sledovacích parametrů ([UrlCleaner]). Prázdný popisek přílohy ho odebere.
      *
      * **Formátování zůstává**: pole na televizi je holý text, takže se formátování zprávy
      * ([composedFormatsOf]) jen posune podle rozdílu starého a nového textu (`afterEdit`, tentýž
      * výpočet jako pole na telefonu) — tučné slovo zůstane tučné, i když se za něj dopíše věta.
-     * Zprávu, jejíž formátování takhle nést nejde ([canEditKeepingFormat]), televize upravit
-     * nenabídne; úprava by ho tiše smazala.
      */
     suspend fun edit(message: ChatMessage, text: String): Result<Unit> {
-        val formats = composedFormatsOf(message.text, message.entities)?.afterEdit(message.text, text).orEmpty()
-        val result = if (message.media != null) {
-            conversations.editCaption(chatId, message.id, text, formats)
-        } else {
-            conversations.editText(chatId, message.id, text, linkPreview = message.linkPreviewOptions, formats = formats)
-        }
-        return result.onFailure { logger.w(it) { "Zpráva ${message.id} se z televize neupravila." } }
+        val formats = composedFormatsOf(message.text, message.entities, customEmojiAllowed)?.afterEdit(message.text, text).orEmpty()
+        val cleaned = UrlCleaner.cleanComposedText(ComposedText(text, formats))
+        val kind = editToSend(message, cleaned) ?: return Result.success(Unit)
+        return conversations.saveEdit(chatId, message.id, kind, cleaned, message.linkPreviewOptions)
+            .onFailure { logger.w(it) { "Zpráva ${message.id} se z televize neupravila." } }
     }
 
     /**
-     * Jde formátování zprávy při úpravě zachovat. Ne u zmínky jménem, data nebo vlastního emoji:
-     * ty z holého textu znovu poznat nejdou a server by je po úpravě zahodil.
+     * Nabídnout úpravu? Jako na telefonu: server ji dovolí ([MessageActions.canEdit]) a zpráva jde
+     * upravit textem, aniž by přišla o formátování ([composerEdit]) — i médium bez popisku (popisek
+     * se tím přidá), ne anketa ani samolepka.
      */
-    fun canEditKeepingFormat(message: ChatMessage): Boolean = composedFormatsOf(message.text, message.entities) != null
+    fun canEdit(message: ChatMessage, actions: MessageActions): Boolean =
+        actions.canEdit && message.composerEdit(customEmojiAllowed) != null
 
     /** Smaže zprávy [ids] (album celé); [revoke] = i protějšku. Zmizí hned, potvrdí je update. */
     suspend fun delete(ids: List<Long>, revoke: Boolean): Result<Unit> =
@@ -321,12 +343,13 @@ data class JumpRequest(val messageId: Long, val serial: Int)
 fun rememberConversationState(chatId: Long, threadRootId: Long? = null, startAt: Long? = null): ConversationState {
     val base = koinInject<ConversationRepository>()
     val chats = koinInject<ChatRepository>()
+    val stickers = koinInject<StickerRepository>()
     val conversations = remember(base, threadRootId) {
         threadRootId?.let { ThreadConversationRepository(base, it) } ?: base
     }
     val appScope = koinInject<CoroutineScope>(named(APP_SCOPE))
     // Blokování se hlídá jen v celém chatu; vlákno komentářů je diskusní skupina.
-    val state = remember(chatId, threadRootId) { ConversationState(chatId, conversations, chats.takeIf { threadRootId == null }) }
+    val state = remember(chatId, threadRootId) { ConversationState(chatId, conversations, chats.takeIf { threadRootId == null }, stickers) }
     LaunchedEffect(state) { state.run(startAt) }
     // Zavření v aplikačním scope: scope kompozice je v tu chvíli už zrušený.
     DisposableEffect(chatId) { onDispose { appScope.launch { conversations.closeChat(chatId) } } }

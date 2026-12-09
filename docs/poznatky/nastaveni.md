@@ -1342,6 +1342,8 @@ click ID a trackery sociálních sítí / sdílení).
 
 - **Kde se čistí:**
   - Při odeslání zprávy (`ConversationViewModel.send`) a úpravě zprávy (`ConversationViewModel.sendEdit`).
+  - Na televizi a hodinkách vždy (volbu nemají): odeslání holého textu `sendPlainText`
+    a úprava na televizi. Čistič je proto v `:client:core` (balíček `core.url` zůstal).
   - Při otevírání odkazů v prohlížeči (`UrlOpener.android.kt` a `UrlOpener.ios.kt`).
 - **Formátování a text:** `UrlCleaner.cleanComposedText` čistí výskyt odkazů přímo v textu,
   aktualizuje a posouvá rozsah formátovacích značek (`List<FormatSpan>.afterEdit`) a čistí i cílové
