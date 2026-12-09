@@ -205,10 +205,7 @@ internal fun MessageRow(
     // Mizející hlasovka nebo kolečko: místo přehrávače oznámení (fotka a video jdou dál, zakryje
     // je VisualMedia).
     if (message.isSelfDestruct && !visual) {
-        Box(
-            focusModifier.fillMaxWidth(),
-            contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
-        ) {
+        SideRow(focusModifier, outgoing) {
             MessageWithMeta(shownMeta, outgoing, focused) {
                 Column(
                     Modifier
@@ -243,10 +240,11 @@ internal fun MessageRow(
             is MessageMedia.AnimatedEmoji -> TvLayout.Sticker
             else -> TvLayout.Bubble
         }
-        // Velká emoji, anketa, seznam úkolů, widget a karta odkazu: zatím bublina (text, popis,
-        // náhled odkazu uvnitř).
+        // Karta odkazu ze dvou částí jako na telefonu (LinkCard.kt).
+        MessageKind.LinkPreviewCard -> TvLayout.LinkCard
+        // Velká emoji, anketa, seznam úkolů a widget: zatím bublina (text, popis).
         is MessageKind.LargeEmoji, MessageKind.Poll, MessageKind.Checklist,
-        MessageKind.Widget, MessageKind.LinkPreviewCard -> TvLayout.Bubble
+        MessageKind.Widget -> TvLayout.Bubble
         // Bublinu si vynutila citace, přeposlání nebo náhled odkazu u snímku. Kolečko a snímek do
         // bubliny televize dát neumí: kolečko zůstává kolečkem, snímek jde do karty (MediaCard nese
         // citaci i značku přeposlání).
@@ -259,10 +257,7 @@ internal fun MessageRow(
     }
     if (layout == TvLayout.VideoNote) {
         val note = message.media as MessageMedia.VideoNote
-        Box(
-            focusModifier.fillMaxWidth(),
-            contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
-        ) {
+        SideRow(focusModifier, outgoing) {
             Column(horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start) {
                 VideoNoteBubble(message, note, sender, focused, quote = quote, chatTitle = chatTitle)
                 // Přepis kolečka v kartě v barvě bubliny pod ním (jako na telefonu).
@@ -286,10 +281,7 @@ internal fun MessageRow(
         // Samolepka bez bubliny: na ploše stránky, prstenec fokusu po zaobleném čtverci kolem ní.
         // Animace hraje jen na zaostřené zprávě (Stickers.kt).
         val ring = Modifier.focusRing(focused, STICKER_RING_SHAPE).clip(STICKER_SHAPE)
-        Box(
-            focusModifier.fillMaxWidth(),
-            contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
-        ) {
+        SideRow(focusModifier, outgoing) {
             MessageWithMeta(shownMeta, outgoing, focused) {
                 Column(horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start) {
                     if (sender != null) {
@@ -305,11 +297,20 @@ internal fun MessageRow(
         }
         return
     }
+    val linkPreview = captioned.linkPreview
+    if (layout == TvLayout.LinkCard && linkPreview != null) {
+        SideRow(focusModifier, outgoing) {
+            MessageWithMeta(shownMeta, outgoing, focused) {
+                LinkPreviewSplitCard(
+                    linkPreview, richCaption, sender, origins, container, content,
+                    Modifier.widthIn(max = BUBBLE_MAX_WIDTH).focusRing(focused, shapes.ring).clip(shapes.bubble),
+                )
+            }
+        }
+        return
+    }
     if (layout == TvLayout.Visual) {
-        Box(
-            focusModifier.fillMaxWidth(),
-            contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
-        ) {
+        SideRow(focusModifier, outgoing) {
             // Přeposlané médium jde do karty: „Přeposláno od …" potřebuje plochu, na holé fotce
             // by se nedalo přečíst.
             // Vybraná položka alba se ukazuje jen na zaostřeném albu.
@@ -325,10 +326,7 @@ internal fun MessageRow(
         }
         return
     }
-    Box(
-        focusModifier.fillMaxWidth(),
-        contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
+    SideRow(focusModifier, outgoing) {
         // Odpověď je karta ze dvou částí, jako na telefonu: nahoře citace v tónované ploše, pod
         // ní odpověď v barvě bubliny, bez čáry a bez vnořené kartičky. Obě části mají šířku
         // širší z nich (`IntrinsicSize.Max`) — uvnitř bubliny není nic se `SubcomposeLayout`.
@@ -376,7 +374,8 @@ internal fun MessageRow(
                         if (isAudio) Spacer(Modifier.height(8.dp))
                         Text(text, style = MaterialTheme.typography.bodyLarge, color = content, inlineContent = rememberCustomEmojiContent(text))
                     }
-                    // Náhled odkazu (web, nadpis, popis; u článku výzva ke čtení v aplikaci).
+                    // Náhled odkazu u zprávy s přílohou nebo citací zůstává v bublině jako tónovaný
+                    // blok (jako na telefonu); bez nich je zpráva kartou odkazu (LinkCard.kt).
                     captioned.linkPreview?.let { preview ->
                         Spacer(Modifier.height(8.dp))
                         LinkPreviewCard(preview, content, accent)
@@ -459,7 +458,7 @@ private fun FocusedTime(timestamp: Int, focused: Boolean, outgoing: Boolean) {
 }
 
 /** Jak televize nakreslí druh zprávy (`MessageKind` z :client:ui-model) — viz `MessageRow`. */
-private enum class TvLayout { VideoNote, Visual, Sticker, Bubble }
+private enum class TvLayout { VideoNote, Visual, Sticker, Bubble, LinkCard }
 
 /** Místo zprávy v bloku bublin téhož odesílatele (`ConversationPlacement` z :client:ui-model). */
 @Immutable
@@ -516,6 +515,12 @@ internal fun ReplyQuoteHeader(sender: String?, quote: ChatMessage, chatTitle: St
         }
         QuoteContent(quote, chatTitle, snippet)
     }
+}
+
+/** Řádek zprávy přes celou šířku, obsah na straně odesílatele (odchozí vpravo, příchozí vlevo). */
+@Composable
+private fun SideRow(modifier: Modifier, outgoing: Boolean, content: @Composable () -> Unit) {
+    Box(modifier.fillMaxWidth(), contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart) { content() }
 }
 
 /** Zaoblení bubliny; stažený roh v bloku je [JOINED_CORNER]. */

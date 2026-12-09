@@ -468,8 +468,9 @@ Messages.
 
 Náhled odkazu u zprávy bez přílohy a citace je **jedna karta ze dvou částí**: nahoře text zprávy
 v barvě bubliny, dole popis webu (web, titulek, popis) v tónované ploše. S **velkým obrázkem**
-stojí obrázek mezi nimi přes celou šířku, **malý** je čtvereček vpravo v popisu. Pravidlo
-`showsLinkPreviewCard` (a `LinkPreview.showsLargePhoto`) v `MessageRows.kt`, blok i kreslení
+stojí obrázek mezi nimi přes celou šířku, **malý** je čtvereček vpravo v popisu. Pravidla
+`showsLinkPreviewCard`, `showsLargePhoto` a pořadí dílů (`linkCardParts`) jsou v `ui-model`
+(sdílí je televize a hodinky, viz „Karta odkazu" v `sdilene-ui.md`), blok i kreslení
 v `items/LinkPreviewMessageItem.kt`.
 
 - **Dvě plochy, ne proužek.** Malý náhled byl dřív uvnitř bubliny oddělený proužkem akcentu

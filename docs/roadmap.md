@@ -1610,7 +1610,7 @@ desktop, iOS, televize) a `:client:calls` (telefon, desktop, iOS; `docs/poznatky
 `VladimirTintera/plume`, poučení v `docs/poznatky/` u jednotlivých oblastí).
 
 **Audit televize a hodinek 9. 12. 2026.** Hlášení přečtení, právo psát, úprava zprávy, odznaky a lem příběhů v řádku chatu, další skladba po dohrání a hledání chatů jsou sjednocené
-(`viewedMessageIds`, `canWriteTo`, `editToSend`, `unreadSignals`, `storyRingStateIn`, `musicAfter`, `ChatSearch` a `showsSavedMessages` v `ui-model`; drobnosti z prosince: `MessageActions.canDelete`, `CallOutcome.icon`, `asRelativeTime`, `isSignedOut`, `hasUnread`, `showsUncovered`, `awaitsListening`, `fileSizeText`; poznatky v `konverzace-pohyb.md`, `konverzace-psani.md` a `hledani-a-zakladani-chatu.md`).
+(`viewedMessageIds`, `canWriteTo`, `editToSend`, `unreadSignals`, `storyRingStateIn`, `musicAfter`, `ChatSearch` a `showsSavedMessages` v `ui-model`; drobnosti z prosince: `MessageActions.canDelete`, `CallOutcome.icon`, `asRelativeTime`, `isSignedOut`, `hasUnread`, `showsUncovered`, `awaitsListening`, `fileSizeText`; karta odkazu ze dvou částí (`linkCardParts`); poznatky v `konverzace-pohyb.md`, `konverzace-psani.md` a `hledani-a-zakladani-chatu.md`).
 Zbývá — rozešlé (uživatel pozná):
 - **Instant View na televizi**: kopie `articleSegments` bez koláží a kontroly kotev.
 - Drobnosti: reakce na příběh na televizi až po serveru, „Kdo reagoval" v kanálu.

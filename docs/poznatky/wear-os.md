@@ -555,8 +555,15 @@ dřív už bylo `EdgeButton`, `TimeText`, scaffoldy a číslice na dlaždici.
 
 ## Náhled odkazu
 
-- **Pod textem karta s webem a nadpisem** (`LinkPreviewCard`), dřív náhled na hodinkách nebyl
-  vůbec a zpráva s odkazem byla jen text. Web je `siteLabel` z `:client:ui-model` (název od
+- **Zpráva s náhledem odkazu je kompaktní karta ze dvou částí** (`LinkCardParts` v
+  `MessageBubble.kt`, díly a pořadí z `linkCardParts` v `ui-model`, jako telefon a televize): text
+  zprávy v barvě bubliny a pod ním popis webu v ploše `tertiaryContainer` (`LinkPreviewInfoPart`),
+  bez spár — tvar nese celá karta. Do prosince 2026 byl popis webu tónovaný blok uvnitř bubliny
+  (karta v kartě). U zprávy s přílohou nebo citací zůstává náhled v bublině (`LinkPreviewCard`),
+  jako na telefonu. Ověřeno 9. 12. 2026 na `Plume_Wear` v Uložených (`telegram.org/blog/…`):
+  odkaz v odchozí bublině, pod ním „Telegram · 700 Million Users…" v tónované ploše.
+- **Obsah popisu** (dřív `LinkPreviewCard`, náhled dřív na hodinkách nebyl
+  vůbec a zpráva s odkazem byla jen text). Web je `siteLabel` z `:client:ui-model` (název od
   serveru, jinak doména bez „www.", jako telefon a televize), pod ním nadpis, a když ho stránka
   nemá, popis; dva řádky.
 - **Obrázek náhledu se nestahuje** — displej je malý a šla by data; ťuknutí na kartu otevře

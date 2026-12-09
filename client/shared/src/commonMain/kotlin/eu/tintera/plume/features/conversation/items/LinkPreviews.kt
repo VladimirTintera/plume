@@ -2,7 +2,7 @@ package eu.tintera.plume.features.conversation.items
 
 import eu.tintera.plume.features.conversation.aspectRatio
 
-import eu.tintera.plume.features.conversation.showsLargePhoto
+import eu.tintera.plume.ui.model.showsLargePhoto
 
 import eu.tintera.plume.core.ui.LocalAutoDownload
 import androidx.compose.material3.ShapeDefaults
@@ -108,9 +108,6 @@ internal fun LinkPreviewCard(
         }
     }
 }
-
-/** Popis náhledu odkazu. Víc řádků by z bubliny udělalo článek. */
-internal const val LINK_PREVIEW_DESCRIPTION_LINES = 3
 
 /** Malý obrázek vedle textu náhledu. */
 internal val LINK_PREVIEW_THUMBNAIL = 56.dp

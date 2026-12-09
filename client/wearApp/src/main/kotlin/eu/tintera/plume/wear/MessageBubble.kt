@@ -1,5 +1,8 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.core.telegram.LinkPreview
+import eu.tintera.plume.ui.model.linkCardParts
+import eu.tintera.plume.ui.model.LinkCardPart
 import eu.tintera.plume.ui.model.messageCardParts
 import eu.tintera.plume.core.ui.compactCountText
 import androidx.compose.ui.graphics.ColorFilter
@@ -128,22 +131,7 @@ internal fun MessageBubble(
         MessageKind.Service, MessageKind.GiftNotice -> error("servisní zprávy se vrátily výš")
     }
     if (bare) {
-        Column(
-            modifier
-                .fillMaxWidth()
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-            horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
-        ) {
-            if (sticker != null) MessageSticker(sticker)
-            if (videoNote != null) {
-                MessageVideoNote(videoNote)
-                // Přepis řeči, když ho server udělal (o přepis se na hodinkách nežádá).
-                (videoNote.transcript as? SpeechTranscript.Done)?.text?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-            MessageMetaRow(meta, message.sendState)
-        }
+        BareMessage(sticker, videoNote, outgoing, meta, message.sendState, onClick, modifier)
         return
     }
     // Jméno odesílatele jen tam, kde ho `core` vyplní (cizí zpráva ve skupině), a jen u první zprávy
@@ -176,9 +164,12 @@ internal fun MessageBubble(
     val keyboard = message.keyboard
     // Náhled odkazu (dřív na hodinkách vůbec nebyl, zpráva s odkazem byla jen text).
     val linkPreview = message.linkPreview
+    // Karta odkazu ze dvou částí ([LinkCardParts]); u zprávy s přílohou nebo citací zůstává náhled
+    // v bublině jako tónovaný blok, stejně jako na telefonu.
+    val linkCard = linkPreview?.takeIf { kind == MessageKind.LinkPreviewCard }
     // Hlavička karty (`messageCardParts` z ui-model, jako telefon a TV); hodinky do ní dávají i jméno.
     val hasHeader = messageCardParts(message, quoted = quote != null).hasHeader || sender != null
-    val hasBody = phoneOnly || linkPreview != null || document != null || location != null || contact != null || call != null || poll != null || voiceNote != null || showsText || keyboard != null
+    val hasBody = phoneOnly || (linkPreview != null && linkCard == null) || document != null || location != null || contact != null || call != null || poll != null || voiceNote != null || showsText || keyboard != null
     val header: @Composable () -> Unit = {
         if (hasHeader) {
             Column(Modifier.fillMaxWidth()) {
@@ -253,7 +244,7 @@ internal fun MessageBubble(
                         color = textColor,
                     )
                 }
-                linkPreview?.let { LinkPreviewCard(it, outgoing, onOpenLink) }
+                if (linkCard == null) linkPreview?.let { LinkPreviewCard(it, outgoing, onOpenLink) }
                 keyboard?.let { MessageBotKeyboard(it, pressing, onBotButton) }
             }
         }
@@ -280,11 +271,63 @@ internal fun MessageBubble(
             )
         } else {
             Column(card) {
-                header()
-                body()
+                if (linkCard != null) {
+                    LinkCardParts(linkCard, { header(); body() }, onOpenLink)
+                } else {
+                    header()
+                    body()
+                }
             }
         }
         MessageMetaRow(meta, message.sendState)
+    }
+}
+
+/** Samolepka nebo kolečko bez bubliny, jen s metadaty pod nimi (jako na telefonu). */
+@Composable
+private fun BareMessage(
+    sticker: MessageMedia.Sticker?,
+    videoNote: MessageMedia.VideoNote?,
+    outgoing: Boolean,
+    meta: MessageMeta,
+    sendState: SendState?,
+    onClick: (() -> Unit)?,
+    modifier: Modifier,
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
+    ) {
+        if (sticker != null) MessageSticker(sticker)
+        if (videoNote != null) {
+            MessageVideoNote(videoNote)
+            // Přepis řeči, když ho server udělal (o přepis se na hodinkách nežádá).
+            (videoNote.transcript as? SpeechTranscript.Done)?.text?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+        MessageMetaRow(meta, sendState)
+    }
+}
+
+/**
+ * Karta odkazu ze dvou částí jako na telefonu a televizi (díly a pořadí z `linkCardParts`
+ * z :client:ui-model): text zprávy v barvě bubliny ([message] — hlavička a tělo karty) a popis
+ * webu v tónované ploše ([LinkPreviewInfoPart]), bez spár — tvar nese celá karta. Kompaktní:
+ * bez obrázku (displej je malý a obrázek by se musel stahovat). Dřív byl popis webu tónovaný
+ * blok uvnitř bubliny (karta v kartě).
+ */
+@Composable
+private fun LinkCardParts(preview: LinkPreview, message: @Composable () -> Unit, onOpenLink: (String) -> Unit) {
+    linkCardParts(preview, largePhoto = false, thumbnail = false).forEach { part ->
+        when (part) {
+            LinkCardPart.Message -> message()
+            LinkCardPart.Info -> LinkPreviewInfoPart(preview, onOpenLink)
+            // Velký obrázek hodinky nekreslí (`largePhoto = false`), do dílů se nedostane.
+            LinkCardPart.Photo -> Unit
+        }
     }
 }
 

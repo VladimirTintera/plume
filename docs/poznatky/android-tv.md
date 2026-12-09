@@ -262,8 +262,12 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 
 ## Náhled odkazu a Instant View
 
-- **Náhled odkazu pod textem zprávy** (`LinkPreviewCard`): web, nadpis a popis v tónovaném
-  bloku, v konverzaci i v detailu příspěvku. Dřív televize náhled nekreslila vůbec a zpráva
+- **Zpráva s náhledem odkazu je karta ze dvou částí jako na telefonu** (`LinkPreviewSplitCard`
+  v `LinkCard.kt`, díly z `linkCardParts` v `ui-model`): text v barvě bubliny, velký obrázek se
+  stropem 120 dp, popis webu v `tertiaryContainer`. Dřív tónovaný blok uvnitř bubliny (karta
+  v kartě), viz „Karta odkazu" v `sdilene-ui.md`. Ověřeno 9. 12. 2026 na `Plume_TV_Play`.
+- **Náhled odkazu pod textem zprávy s přílohou nebo citací** (`LinkPreviewCard`): web, nadpis
+  a popis v tónovaném bloku, v konverzaci i v detailu příspěvku. Dřív televize náhled nekreslila vůbec a zpráva
   s článkem byla jen adresa. **Obrázek náhledu se vynechává** — bublina by s ním byla vyšší
   než obrazovka a na rozhodnutí, jestli článek otevřít, stačí nadpis.
 - **Stránka s Instant View má na kartě výzvu „OK: číst v aplikaci"** a OK na zprávě otevře

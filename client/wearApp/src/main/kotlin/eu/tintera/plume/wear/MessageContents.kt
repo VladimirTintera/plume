@@ -1,5 +1,6 @@
 package eu.tintera.plume.wear
 
+import eu.tintera.plume.ui.model.LINK_PREVIEW_TITLE_LINES
 import eu.tintera.plume.core.telegram.icon
 import eu.tintera.plume.core.location.mapsUrl
 import eu.tintera.plume.ui.model.siteLabel
@@ -222,7 +223,33 @@ private const val ALBUM_TILES = 4
 private val ALBUM_GAP = 2.dp
 
 /**
- * Náhled odkazu pod textem: web (název, jinak doména — `siteLabel` z :client:ui-model, jako
+ * Popis webu jako spodní díl karty odkazu (`LinkCardPart.Info`): web a titulek (bez titulku
+ * popis) v ploše `tertiaryContainer` přes celou šířku karty, rovný — tvar nese celá karta.
+ * Kompaktní: bez obrázku a bez delšího popisu. Ťuknutí otevře odkaz v telefonu.
+ */
+@Composable
+internal fun LinkPreviewInfoPart(preview: LinkPreview, onOpenLink: (String) -> Unit) {
+    val site = preview.siteLabel()
+    val headline = preview.title?.takeIf { it.isNotBlank() } ?: preview.description?.takeIf { it.isNotBlank() }
+    if (site == null && headline == null) return
+    // Dvojice `onTertiaryContainer` na `tertiaryContainer`, kterou M3 garantuje (CLAUDE.md).
+    val onInfo = MaterialTheme.colorScheme.onTertiaryContainer
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.tertiaryContainer)
+            .clickable { onOpenLink(preview.url) }
+            // Vodorovně jako text v kartě (`CARD_PADDING_H`), ať se díly lícují.
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        site?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = onInfo, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        headline?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = onInfo, maxLines = LINK_PREVIEW_TITLE_LINES, overflow = TextOverflow.Ellipsis) }
+    }
+}
+
+/**
+ * Náhled odkazu uvnitř bubliny (u zprávy s přílohou nebo citací; jinak je zpráva kartou odkazu,
+ * [LinkPreviewInfoPart]): web (název, jinak doména — `siteLabel` z :client:ui-model, jako
  * telefon a televize) a nadpis, a když ho stránka nemá, popis. Obrázek náhledu se na hodinkách
  * nestahuje (displej je malý a šly by data); celý článek otevře ťuknutí v telefonu, stejně jako
  * odkaz v textu.
