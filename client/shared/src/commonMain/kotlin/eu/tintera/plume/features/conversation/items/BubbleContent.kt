@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.ArticleSegment
 import eu.tintera.plume.core.ui.bubbleTextSelectable
 import eu.tintera.plume.features.conversation.quoteSelection
 import androidx.compose.runtime.DisposableEffect

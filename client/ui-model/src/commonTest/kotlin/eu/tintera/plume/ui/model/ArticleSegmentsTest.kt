@@ -1,4 +1,4 @@
-package eu.tintera.plume.features.conversation.items
+package eu.tintera.plume.ui.model
 
 import eu.tintera.plume.core.telegram.ArticleMedia
 import eu.tintera.plume.core.telegram.MessageEntity
