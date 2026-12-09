@@ -254,8 +254,8 @@ v `docs/navrh-sdilene-ui.md`.
   `hasOriginLabel`, velký náhled souboru (`showsLargePreview`, `documentKind` a `DocumentFormat`)
   a počítání emoji (`emojiClusterCount`, `previousClusterStart`).
 - **Platforma dělá `when` nad druhem a kompilátor hlídá, že na žádný nezapomněla.** Co neumí jako
-  telefon, kreslí VÝSLOVNĚ jinak, s komentářem u větve: televize samolepku, velká emoji, anketu,
-  widget a kartu odkazu jako bublinu, holé médium jen u fotky, videa a alba; hodinky nechávají
+  telefon, kreslí VÝSLOVNĚ jinak, s komentářem u větve: televize samolepku, velká emoji, anketu
+  a widget jako bublinu (kartu odkazu kreslí od prosince 2026 rozdělenou, viz „Karta odkazu"), holé médium jen u fotky, videa a alba; hodinky nechávají
   samolepku a kolečko holé i s citací (do bubliny je vložit neumí). Nový druh v `MessageKind`
   tak na TV a hodinkách neprojde překladem, dokud se nerozhodne, jak ho nakreslit.
 - **Chování se nezměnilo nikde**: telefon kryjí `ConversationItemsTest` beze změny a nový
@@ -320,6 +320,28 @@ v `docs/navrh-sdilene-ui.md`.
   je karta obyčejný sloupec hlavička + tělo. Tělo bez obsahu (fotka bez popisku) nemá ani okraj,
   aby snímek dosedl na spodní hranu karty.
 - **Telefon se nezměnil**: `ForwardLabel` a `ViaBotLabel` jen berou text z `originText`.
+
+## Karta odkazu
+
+- **Zpráva s náhledem odkazu je na všech třech klientech karta ze dvou částí** (`MessageKind.LinkPreviewCard`):
+  text zprávy v barvě bubliny, velký obrázek přes celou šířku, popis webu v ploše
+  `tertiaryContainer`, bez spár. **Díly a pořadí** (`linkCardParts`, `LinkCardPart`; i obrácené
+  pořadí `showAboveText`), pravidlo velkého obrázku (`showsLargePhoto`) a počty řádků titulku
+  a popisu jsou v `ui-model/LinkCard.kt`, testy `LinkCardTest`; kreslí každá platforma po svém
+  (jiná Material knihovna), stejně jako u anatomie karty zprávy.
+- **Do prosince 2026 to platilo jen na telefonu.** Televize kartu odkazu převáděla na bublinu
+  a hodinky ji kreslily jako bublinu — obě vkládaly popis webu jako tónovaný blok DOVNITŘ bubliny,
+  takže vznikla karta v kartě (všiml si uživatel). Rozhodnutí o druhu bylo sdílené
+  (`messageKind`), kresba ne.
+- **Televize** (`LinkCard.kt`): velký obrázek se stropem výšky 120 dp a karta s ním má pevnou
+  šířku (560 dp) — s 300 i 160 dp se karta s třířádkovým popisem nevešla mezi hlavičku konverzace
+  a tlačítko psaní a text zprávy nad obrázkem byl uříznutý (emulátor 1080p). Malý obrázek je
+  čtvereček vpravo v popisu. Barvy popisu jsou `onTertiaryContainer` na `tertiaryContainer`.
+- **Hodinky**: kompaktní karta (rozhodnutí uživatele 9. 12. 2026) — `linkCardParts(largePhoto =
+  false, thumbnail = false)`: text a pod ním web s titulkem, bez obrázku.
+- **Telefon se nezměnil**: jen bere pořadí dílů a `showsLargePhoto` z `ui-model`.
+- **U zprávy s přílohou nebo citací zůstává náhled v bublině** jako tónovaný blok na všech
+  klientech — tam by se karta s přílohou přela o to, co je hlavní obsah (`showsLinkPreviewCard`).
 
 ## Každá zpráva se nějak ukáže (fáze 9)
 

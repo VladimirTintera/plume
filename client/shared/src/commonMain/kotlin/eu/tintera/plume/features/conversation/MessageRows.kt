@@ -8,7 +8,6 @@ import eu.tintera.plume.ui.model.groupAlbums as albumGroups
 import eu.tintera.plume.ui.model.ConversationPlacement
 import eu.tintera.plume.ui.model.conversationPlacements
 import eu.tintera.plume.core.telegram.SpeechTranscript
-import eu.tintera.plume.core.telegram.LinkPreview
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.files.opensInViewer
 import eu.tintera.plume.ui.model.documentKind
@@ -119,8 +118,6 @@ internal fun collapsesLongText(message: ChatMessage, searchQuery: String?): Bool
 /** Na kolik řádků se sbalená citace ořízne. */
 internal const val COLLAPSED_QUOTE_LINES = 3
 
-/** Velký obrázek přes celou šířku karty; o velikosti rozhoduje odesílatel (`largePhoto`). */
-internal val LinkPreview.showsLargePhoto: Boolean get() = largePhoto && photo != null && !roundPhoto
 
 /**
  * Text zprávy pro schránku.

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.ui.model.showsLargePhoto
 import eu.tintera.plume.core.telegram.editKind
 import eu.tintera.plume.core.telegram.composerEdit
 import eu.tintera.plume.core.telegram.ComposerEdit

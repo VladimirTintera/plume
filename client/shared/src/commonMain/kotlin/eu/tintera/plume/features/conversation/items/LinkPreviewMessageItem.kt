@@ -1,5 +1,9 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.model.LINK_PREVIEW_DESCRIPTION_LINES
+import eu.tintera.plume.ui.model.LINK_PREVIEW_TITLE_LINES
+import eu.tintera.plume.ui.model.linkCardParts
+import eu.tintera.plume.ui.model.LinkCardPart
 import eu.tintera.plume.features.conversation.flightContent
 import eu.tintera.plume.ui.model.siteLabel
 import eu.tintera.plume.ui.model.hasOriginLabel
@@ -36,7 +40,7 @@ import eu.tintera.plume.core.telegram.LinkPreview
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.features.conversation.photoFrame
-import eu.tintera.plume.features.conversation.showsLargePhoto
+import eu.tintera.plume.ui.model.showsLargePhoto
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.bolt_filled_24dp
 import eu.tintera.plume.resources.instant_view_mark
@@ -125,7 +129,8 @@ internal data class LinkPreviewMessageItem(
     }
 
     /**
-     * Díly karty v pořadí, které si přál odesílatel.
+     * Díly karty v pořadí, které si přál odesílatel (`linkCardParts` z :client:ui-model, totéž
+     * pořadí jako televize a hodinky).
      *
      * `showAboveText` znamená náhled NAD textem zprávy — a s ním se otáčí i to, který díl je
      * poslední (spodní odsazení nese ten, pod kterým už nic není; počítá se s místem na čipy
@@ -139,15 +144,16 @@ internal data class LinkPreviewMessageItem(
         largePhoto: (@Composable () -> Unit)?,
         thumbnail: MessageMedia.Photo?,
     ) {
-        if (preview.showAboveText) {
-            CardHeader(withName = true)
-            largePhoto?.invoke()
-            InfoPart(thumbnail = thumbnail, last = false)
-            MessagePart(withForward = false, last = true)
-        } else {
-            MessagePart(withForward = true, last = false)
-            largePhoto?.invoke()
-            InfoPart(thumbnail = thumbnail, last = true)
+        val parts = linkCardParts(preview, largePhoto = largePhoto != null)
+        val messageFirst = parts.first() == LinkCardPart.Message
+        if (!messageFirst) CardHeader(withName = true)
+        parts.forEachIndexed { index, part ->
+            val last = index == parts.lastIndex
+            when (part) {
+                LinkCardPart.Message -> MessagePart(withForward = messageFirst, last = last)
+                LinkCardPart.Photo -> largePhoto?.invoke()
+                LinkCardPart.Info -> InfoPart(thumbnail = thumbnail, last = last)
+            }
         }
     }
 
@@ -260,7 +266,7 @@ internal fun PreviewInfo(preview: LinkPreview, accent: Color, modifier: Modifier
                 text = it,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
+                maxLines = LINK_PREVIEW_TITLE_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
         }
