@@ -392,6 +392,11 @@ Lišta pod cizím příběhem (`StoryReplyBar`): pole „Odpovědět…", „+" 
   emoji; reakce, které chtějí Premium, se bez něj vynechají (jako u zprávy). Dokud nedorazí nebo
   když selže, je tam výběr rychlé reakce jako dřív (`QuickReaction.choices`). Ověřeno na
   příběhu kanálu: nabídka ❤ 👍 🔥 … v pořadí od serveru, jiném než rychlá reakce (bez reakce).
+- **Přepnutí reakce je jedno pro telefon i televizi** (`toggleReaction` / `toggleStoryReaction`
+  v `core/stories/StoryReactions.kt`, testy `StoryReactionsTest`): táž reakce podruhé ji sundá,
+  jiná vymění, na příběhu se ukáže HNED (ještě v témže volání, ne až v korutině — telefonní
+  `StoriesViewModelTest` to hlídá) a při nezdaru se vrátí. Televize do prosince 2026 čekala na
+  odpověď serveru a odznak reakce se ukázal až po ní.
 - **Reakce se přepne hned a při chybě vrátí** (jako u zprávy) — `setStoryReaction` s `null`
   sundává. Velké emoji přes příběh potvrdí reakci i bez pohledu na lištu.
 - **Odpověď je zpráva do soukromého chatu s autorem** (`sendMessage` s
@@ -590,6 +595,11 @@ sledováním (`LiveStoryState.messages`), takže chat žije přesně tak dlouho 
 
 ## Ověření
 
+- **Od prosince 2026 testovací účty příběh zveřejnit nesmějí.** 9. 12. 2026 odpověděl server
+  na „Nový příběh" u …029 (`Plume_A11`) i …527 (`Plume_Barvy`) „Zveřejňovat příběhy z tohoto
+  účtu jde jen s Telegram Premium" (`canPostStory` → Premium potřeba), ne limitem. Cizí příběh,
+  na kterém by šla ověřit reakce nebo odpověď na televizi (`Plume_TV_Play`, …527), tak testovací
+  účty samy nevyrobí; zbývá příběh z účtu, který zveřejňovat smí, nebo dočasná sonda.
 - **Free účet smí zveřejnit JEDEN příběh za 24 hodin.** Další pokus v oficiální aplikaci
   ukáže „Limit Reached" s tlačítkem „Increase Limit", které vede rovnou na nákup Premium přes
   Google Play — ťukat naslepo se tam nesmí. Dílky lemu se proto dvěma testovacími účty vyrobit

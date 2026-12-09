@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.core.stories.toggleReaction
 import eu.tintera.plume.core.ui.asRelativeTime
 import androidx.media3.common.util.UnstableApi
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
@@ -398,12 +399,10 @@ fun StoriesViewerScreen(startChatId: Long, onClose: () -> Unit) {
             canReply = page.canBeReplied,
             onReact = { emoji ->
                 closeMenu()
-                // Táž reakce znovu ji sundá, jako u zpráv.
-                val target = emoji.takeIf { it != page.chosenReaction }
-                scope.launch {
-                    stories.react(key.posterChatId, key.storyId, target)
-                        .onSuccess { state.pages[key]?.let { shown -> state = state.copy(pages = state.pages + (key to shown.copy(chosenReaction = target))) } }
-                        .onFailure { notice = Res.string.story_reaction_failed }
+                // Táž reakce znovu ji sundá; na příběhu je vidět hned a při chybě se vrátí
+                // (`toggleReaction` z core, jako na telefonu). Dřív se ukázala až po odpovědi serveru.
+                stories.toggleReaction(scope, key, emoji, { state }, { change -> state = change(state) }) {
+                    notice = Res.string.story_reaction_failed
                 }
             },
             onReply = {

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.stories
 
+import eu.tintera.plume.core.stories.toggleReaction
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.resources.story_music_too_long_here
 import eu.tintera.plume.resources.story_music_saved
@@ -688,24 +689,12 @@ class StoriesViewModel(
 
     /**
      * Přepne reakci: táž reakce podruhé ji sundá, jiná ji vymění. Přepíná se hned (optimisticky)
-     * a při chybě vrátí, jako reakce u zprávy.
+     * a při chybě vrátí, jako reakce u zprávy (`toggleReaction` z core, totéž co televize).
      */
     fun react(key: StoryKey, reaction: String) {
-        val story = _state.value.pages[key] ?: return
-        val previous = story.chosenReaction
-        val next = reaction.takeIf { it != previous }
-        setReaction(key, next)
-        viewModelScope.launch {
-            repository.react(key.posterChatId, key.storyId, next).onFailure { failure ->
-                setReaction(key, previous)
-                _notice.value = failure.userMessage(Res.string.story_reaction_failed)
-            }
+        repository.toggleReaction(viewModelScope, key, reaction, { _state.value }, { change -> _state.update(change) }) { failure ->
+            _notice.value = failure.userMessage(Res.string.story_reaction_failed)
         }
-    }
-
-    private fun setReaction(key: StoryKey, reaction: String?) = _state.update { state ->
-        val story = state.pages[key] ?: return@update state
-        state.copy(pages = state.pages + (key to story.copy(chosenReaction = reaction)))
     }
 
     /** Smaže vlastní příběh a prohlížeč přejde na další. */
