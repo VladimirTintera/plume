@@ -3,49 +3,32 @@ package eu.tintera.plume.tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
+import eu.tintera.plume.ui.model.showVideos
+import eu.tintera.plume.ui.model.channelShow
+import eu.tintera.plume.ui.model.ChannelPost
+import eu.tintera.plume.ui.model.QueueOrder
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /** Pořad puštěný z jednoho příspěvku kanálu: kterým směrem jede a videa, která po něm hrají. */
 @Immutable
 class ChannelShow(val order: QueueOrder, val videos: List<VideoRequest>)
 
 /**
- * Kanál jako pořad z příspěvku [postId]. Feed jde od nejnovějšího, takže „další" může znamenat
- * dvě věci: o kartu níž (starší), nebo dál v čase (novější). Rozhoduje, odkud se pouští:
- * z nejnovějšího videa kanálu jde pořad do historie ([QueueOrder.Older], jako „přehrát vše"
- * u kanálu na YouTube), z kteréhokoli staršího k přítomnosti ([QueueOrder.Newer]) — kdo sjel
- * k staršímu videu, dohání nebo sleduje díly v pořadí, a díl 1 má pokračovat dílem 2, ne
- * dílem 0. Novější video je, když nad příspěvkem nějaké načtené je, nebo když feed ještě
- * nedočetl konec kanálu ([hasNewer], okno uprostřed historie po skoku).
+ * Kanál jako pořad z příspěvku [postId] — směr a fronta podle společného pravidla
+ * ([eu.tintera.plume.ui.model.channelShow]), položky jako videa přehrávače televize.
  */
-fun channelShow(chatId: Long, posts: List<ChannelPost>, postId: Long, hasNewer: Boolean): ChannelShow {
-    val index = posts.indexOfFirst { it.id == postId }
-    val newer = showVideos(chatId, posts, index, QueueOrder.Newer)
-    return if (hasNewer || newer.isNotEmpty()) {
-        ChannelShow(QueueOrder.Newer, newer)
-    } else {
-        ChannelShow(QueueOrder.Older, showVideos(chatId, posts, index, QueueOrder.Older))
-    }
-}
+fun channelShow(chatId: Long, posts: List<ChannelPost>, postId: Long, hasNewer: Boolean): ChannelShow =
+    channelShow(posts, postId, hasNewer) { message, video -> VideoRequest(chatId, message.id, video, message.text) }
+        .let { ChannelShow(it.order, it.videos) }
 
-/**
- * Videa za příspěvkem [index] feedu [posts] (od nejnovějšího) ve směru [order], v pořadí, jak
- * je přehrávač pustí: starší dolů po feedu, novější nahoru (od nejbližšího).
- */
-fun showVideos(chatId: Long, posts: List<ChannelPost>, index: Int, order: QueueOrder): List<VideoRequest> {
-    if (index < 0) return emptyList()
-    val after = when (order) {
-        QueueOrder.Older -> posts.drop(index + 1)
-        QueueOrder.Newer -> posts.take(index).asReversed()
-    }
-    // Zprávy alba jsou od nejstarší, takže i album hraje popořadě.
-    return videoQueue(chatId, after.flatMap { it.messages })
-}
+/** Videa za příspěvkem [index] ve směru [order] ([eu.tintera.plume.ui.model.showVideos]). */
+fun showVideos(chatId: Long, posts: List<ChannelPost>, index: Int, order: QueueOrder): List<VideoRequest> =
+    showVideos(posts, index, order) { message, video -> VideoRequest(chatId, message.id, video, message.text) }
 
 /**
  * Feed během pořadu: [onPlaying] dostane příspěvek právě hrajícího videa (fokus a otevřený detail

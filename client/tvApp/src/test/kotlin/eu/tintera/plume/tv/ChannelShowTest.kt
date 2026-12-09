@@ -5,6 +5,8 @@ import eu.tintera.plume.core.telegram.testMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import eu.tintera.plume.ui.model.channelPosts
+import eu.tintera.plume.ui.model.QueueOrder
 
 /** Kanál jako pořad: kterým směrem jede další video podle toho, odkud se pustilo. */
 class ChannelShowTest {

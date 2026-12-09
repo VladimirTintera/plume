@@ -1,7 +1,5 @@
 package eu.tintera.plume.tv
 
-import eu.tintera.plume.ui.model.showsUncovered
-import eu.tintera.plume.ui.model.isSelfDestruct
 import eu.tintera.plume.resources.sender_you
 import androidx.compose.animation.Crossfade
 import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,25 +34,15 @@ import androidx.tv.material3.Text
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.ConversationRepository
-import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.asTimeOfDay
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-
-/** Poslední zprávy zaostřeného chatu pro náhled a médium z nich na pozadí. */
-class ChatPreviewData(
-    val chatId: Long,
-    val messages: List<ChatMessage>,
-    val backdropFileId: Int?,
-    /** Nejnovější zpráva v načtené historii (i servisní, kterou náhled nekreslí). */
-    val newestMessageId: Long?,
-)
-
-/** Kolik posledních zpráv se v náhledu ukáže. */
-private const val PREVIEW_MESSAGES = 4
+import eu.tintera.plume.ui.model.chatPreviewOf
+import eu.tintera.plume.ui.model.ChatPreviewData
+import androidx.compose.runtime.getValue
 
 /** Kolik zpráv se projde při hledání média na pozadí. */
 private const val PREVIEW_HISTORY = 20
@@ -105,7 +92,7 @@ fun rememberChatPreview(chatId: Long?, lastMessageId: Long?): ChatPreviewData? {
             if (page.isNullOrEmpty()) return@produceState
             history += page
             from = history.minOf { it.id }
-            val next = previewOf(chatId, history)
+            val next = chatPreviewOf(chatId, history)
             // Mezivýsledek nesmí přebít víc zpráv z mezipaměti (návrat na chat by bliknul z pěti
             // zpráv na jednu a zpátky); novější zpráva ano.
             val shown = value
@@ -116,22 +103,6 @@ fun rememberChatPreview(chatId: Long?, lastMessageId: Long?): ChatPreviewData? {
         }
     }
     return preview
-}
-
-/** Náhled z načtené historie: poslední zprávy s textem a médium z nich na pozadí. */
-private fun previewOf(chatId: Long, history: List<ChatMessage>): ChatPreviewData {
-    val newestFirst = history.sortedByDescending { it.id }
-    // Spoiler, citlivé a mizející médium na pozadí nepatří: odkrývá se vědomě u zprávy, ne tím,
-    // že fokus přejede přes chat. Pozadí pak dá starší médium, které skryté není.
-    val backdrop = newestFirst.firstNotNullOfOrNull { message ->
-        when (val media = message.media?.takeIf { it.showsUncovered && !message.isSelfDestruct }) {
-            is MessageMedia.Photo -> media.fileId
-            is MessageMedia.Video -> media.thumbnailFileId
-            else -> null
-        }
-    }
-    val shown = newestFirst.filter { !it.isService && (it.text.isNotBlank() || it.description != null) }.take(PREVIEW_MESSAGES).reversed()
-    return ChatPreviewData(chatId, shown, backdrop, newestMessageId = newestFirst.firstOrNull()?.id)
 }
 
 /**

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +32,7 @@ import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.model.kind
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import androidx.compose.runtime.getValue
 
 /**
  * Odkud video je, pro hlavičku přehrávače: chat a zpráva s videem. Odesílatel je jen ve skupině
@@ -114,35 +114,3 @@ private val HEADER_MAX_WIDTH = 520.dp
 
 /** Výška hlavičky (avatar 48 dp) — o tolik níž stojí pilulka „Pokračuje od…". */
 val PLAYER_HEADER_HEIGHT = 48.dp
-
-/**
- * Název souboru, když o videu něco říká, jinak `null`. Telegram ho u videí většinou nenese,
- * a když ano, bývá vygenerovaný fotoaparátem nebo aplikací (`video.mp4`,
- * `VID_20261129_183512.mp4`, `WhatsApp Video 2026-11-29 at 18.35.12.mp4`, hash) — takový by
- * místo popisku jen překážel. Přípona se odřízne.
- */
-fun meaningfulFileName(fileName: String?): String? {
-    // Přípon může být víc (Pixel: `PXL_…TS.mp4`); odřízne se každá krátká s písmenem, čas
-    // ve jméně („18.35.12") zůstane.
-    var base = fileName?.trim().orEmpty()
-    while (true) {
-        val extension = base.substringAfterLast('.', missingDelimiterValue = "")
-        if (extension.length !in 1..4 || extension.none { it.isLetter() } || !extension.all { it.isLetterOrDigit() }) break
-        base = base.dropLast(extension.length + 1).trim()
-    }
-    if (base.isEmpty()) return null
-    val rest = GENERATED_PREFIX.replace(base, "")
-    // Po odříznutí běžné předpony fotoaparátu nebo aplikace zbyla jen čísla a oddělovače.
-    if (rest.none { it.isLetter() }) return null
-    // Hash nebo UUID: jen šestnáctkové znaky, dlouhé.
-    if (base.length >= 16 && base.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' || it == '-' || it == '_' }) return null
-    return base
-}
-
-/** Předpony vygenerovaných jmen (fotoaparáty, záznam obrazovky, messengery) i s „at" za datem. */
-private val GENERATED_PREFIX = Regex(
-    "^(?:vid|img|mov|pxl|dsc|dji|gopr|gx|mvi|clip|video|movie|file|document|untitled|telegram|" +
-        "screen[ _-]?recording|screen[ _-]?record|screenrecorder|screen|record|whatsapp video|signal)" +
-        "(?:[ _-]?\\d|$|[ _-])|\\bat\\b",
-    RegexOption.IGNORE_CASE,
-)

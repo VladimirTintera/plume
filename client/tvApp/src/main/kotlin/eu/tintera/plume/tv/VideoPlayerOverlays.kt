@@ -52,6 +52,8 @@ import eu.tintera.plume.resources.tv_up_next_newer
 import eu.tintera.plume.resources.tv_up_next_older
 import eu.tintera.plume.resources.tv_up_next_play
 import kotlinx.coroutines.delay
+import eu.tintera.plume.ui.model.meaningfulFileName
+import eu.tintera.plume.ui.model.QueueOrder
 
 /**
  * Karta dalšího videa vpravo dole: náhled, popisek, odpočet (v kanálu i se směrem pořadu)

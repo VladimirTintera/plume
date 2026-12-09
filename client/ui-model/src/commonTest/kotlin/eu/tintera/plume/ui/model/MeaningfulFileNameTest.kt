@@ -1,4 +1,4 @@
-package eu.tintera.plume.tv
+package eu.tintera.plume.ui.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
