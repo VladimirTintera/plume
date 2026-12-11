@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -117,7 +116,7 @@ fun VideoPlayerScreen(
     // Zmenšený přehrávač Zpět nebere: patří aplikaci pod ním (zavře ho navigace, až Zpět nic
     // jiného nechce). Pozdější `BackHandler` mají přednost: odpočet, přetáčení, řada akcí.
     BackHandler(enabled = !minimized) { playback.close() }
-    BackHandler(enabled = item.upNext != null && !minimized) { item.upNext = null }
+    BackHandler(enabled = item.upNext.running && !minimized) { item.upNext.cancel() }
     BackHandler(enabled = item.scrubMs != null) { item.cancelScrub() }
     BackHandler(enabled = ui.actionsOpen) { ui.actionsOpen = false }
 
@@ -227,7 +226,7 @@ private fun BoxScope.PlayerChrome(
     val origin = rememberVideoOrigin(request.chatId, request.messageId, video.durationSeconds * 1000L)
     val chapters = origin?.chapters.orEmpty()
     val storyboard = rememberTvStoryboard(video.storyboard)
-    val chromeVisible = ui.chromeVisible && !item.failed && item.upNext == null
+    val chromeVisible = ui.chromeVisible && !item.failed && !item.upNext.running
     AnimatedVisibility(
         visible = origin != null && chromeVisible,
         enter = fadeIn(tween(200)),
@@ -267,7 +266,7 @@ private fun BoxScope.PlayerChrome(
             scrub = item.scrubMs?.let { at -> { ScrubPreview(item, storyboard, chapters, at, seekHint) } },
             actions = if (!ui.actionsOpen) null else {
                 {
-                    val next = item.upNext ?: request.next()
+                    val next = item.upNext.next ?: request.next()
                     PlayerActions(
                         firstFocus = firstAction,
                         onPrevious = {
@@ -304,11 +303,8 @@ private fun BoxScope.PlayerChrome(
     ) {
         ResumeHint(item.rememberedMs ?: 0L)
     }
-    item.upNext?.let { next ->
-        // Klíč: karta s odpočtem začíná od nuly pro každé další video.
-        key(next) {
-            UpNextCard(next, Modifier.align(Alignment.BottomEnd).padding(end = SAFE_HORIZONTAL, bottom = SAFE_VERTICAL))
-        }
+    item.upNext.next?.let { next ->
+        UpNextCard(next, item.upNext, Modifier.align(Alignment.BottomEnd).padding(end = SAFE_HORIZONTAL, bottom = SAFE_VERTICAL))
     }
 }
 

@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.video.UpNextEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,7 +51,7 @@ fun VideoProgressTracker(playback: TvVideoPlayback, item: VideoItemState, onEnde
                     currentOnEnded()
                     // Kanál jako pořad: po dohrání odpočet do dalšího videa z fronty — ne ale
                     // uprostřed přetáčení, to by OK místo skoku na cíl pustilo další video.
-                    if (item.scrubMs == null) item.upNext = item.request.next()
+                    if (item.scrubMs == null) item.upNext.onEnded(item.request.next())
                 }
             }
 
@@ -90,10 +91,6 @@ fun VideoProgressTracker(playback: TvVideoPlayback, item: VideoItemState, onEnde
             item.progress.save()
         }
     }
-    // Odpočet do dalšího videa z fronty.
-    LaunchedEffect(item, item.upNext) {
-        val next = item.upNext ?: return@LaunchedEffect
-        delay(UP_NEXT_MS)
-        playback.next(next)
-    }
+    // Odpočet do dalšího videa z fronty (společný běh z `:client:video`).
+    UpNextEffect(item.upNext) { playback.next(it) }
 }

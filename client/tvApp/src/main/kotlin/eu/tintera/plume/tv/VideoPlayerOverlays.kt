@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.video.UpNextCountdown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,9 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import eu.tintera.plume.resources.media_video_from_start
@@ -51,7 +50,6 @@ import eu.tintera.plume.resources.tv_up_next_cancel
 import eu.tintera.plume.resources.tv_up_next_newer
 import eu.tintera.plume.resources.tv_up_next_older
 import eu.tintera.plume.resources.tv_up_next_play
-import kotlinx.coroutines.delay
 import eu.tintera.plume.ui.model.meaningfulFileName
 import eu.tintera.plume.ui.model.QueueOrder
 
@@ -60,15 +58,7 @@ import eu.tintera.plume.ui.model.QueueOrder
  * a „Přehrát hned" (OK) / „Zrušit" (Zpět). Jako u streamovacích služeb: tlačítka nejsou samostatný fokus, klávesy bere přehrávač.
  */
 @Composable
-fun UpNextCard(next: VideoRequest, modifier: Modifier) {
-    var elapsed by remember(next) { mutableLongStateOf(0L) }
-    LaunchedEffect(next) {
-        while (elapsed < UP_NEXT_MS) {
-            delay(100)
-            elapsed += 100
-        }
-    }
-    val seconds = ((UP_NEXT_MS - elapsed + 999) / 1000).toInt().coerceAtLeast(0)
+fun UpNextCard(next: VideoRequest, countdown: UpNextCountdown<VideoRequest>, modifier: Modifier) {
     val thumbnail = rememberImage(next.video.thumbnailFileId, with(LocalDensity.current) { UP_NEXT_WIDTH.roundToPx() })
     Column(
         modifier
@@ -91,7 +81,7 @@ fun UpNextCard(next: VideoRequest, modifier: Modifier) {
         }
         // Odpočet jako proužek přes celou šířku karty.
         Box(Modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.25f))) {
-            Box(Modifier.fillMaxWidth(elapsed.toFloat() / UP_NEXT_MS).height(3.dp).background(Color.White))
+            Box(Modifier.fillMaxWidth(countdown.progress).height(3.dp).background(Color.White))
         }
         Column(Modifier.padding(16.dp)) {
             Text(
@@ -102,7 +92,7 @@ fun UpNextCard(next: VideoRequest, modifier: Modifier) {
                         QueueOrder.Older -> Res.string.tv_up_next_older
                         null -> Res.string.tv_up_next
                     },
-                    seconds,
+                    countdown.remainingSeconds,
                 ),
                 style = MaterialTheme.typography.labelLarge.tabularNums(),
                 color = Color.White.copy(alpha = 0.75f),

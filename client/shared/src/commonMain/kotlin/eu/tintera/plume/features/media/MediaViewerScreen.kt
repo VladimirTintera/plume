@@ -801,7 +801,7 @@ private fun ViewerContent(
                             onBack = leaveImmersive,
                             title = { ViewerTitle(item = item, state = state, pagerState = pagerState) },
                         ).takeIf { !state.isSelfDestruct },
-                        if (isCurrent) videoSkip(items, item.messageId, { latestItems }, jumpToVideo) else null,
+                        if (isCurrent) videoSkip(items, item.messageId, { latestItems }, revealedIds, jumpToVideo) else null,
                     ),
                     commands = videoCommands,
                     onPlayingChange = { playing ->

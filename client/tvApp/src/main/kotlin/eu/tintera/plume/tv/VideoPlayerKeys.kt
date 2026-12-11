@@ -63,7 +63,7 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
         return true
     }
     // Další video: OK během odpočtu, nebo kdykoli tlačítko „další" na ovladači.
-    val queued = item.upNext ?: item.request.next()
+    val queued = item.upNext.next ?: item.request.next()
     if (key == AndroidKeyEvent.KEYCODE_MEDIA_NEXT && queued != null) {
         playback.next(queued)
         return true
@@ -73,13 +73,13 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
         item.commitScrub()?.let(player::seekTo)
         return true
     }
-    if (item.upNext != null) {
+    if (item.upNext.running) {
         if (isConfirm(key)) {
-            playback.next(queued!!)
+            item.upNext.playNow()?.let(playback::next)
             return true
         }
         // Cokoli jiného (skok zpět, pauza) odpočet zruší a udělá, co dělá vždycky.
-        item.upNext = null
+        item.upNext.cancel()
     }
     if (item.resumeHint && isConfirm(key)) {
         player.seekTo(0)

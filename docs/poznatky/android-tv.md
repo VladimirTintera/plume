@@ -989,6 +989,11 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   OK přehraje hned, Zpět odpočet zruší (video zůstane na konci, druhé Zpět zavře), jiná klávesa
   ho zruší a udělá, co dělá vždycky (šipka vlevo skočí zpět). Tlačítko „další" na ovladači pustí
   další video kdykoli. Ovládání během odpočtu ustoupí kartě — jinak ji překrývalo.
+- **Odpočet je společný s telefonem, desktopem a iOS** (`UpNextCountdown` a `UpNextEffect`
+  v `:client:video`, `item.upNext`): kdy začne, zrušení, pustit hned i délka jsou tam, televize
+  dodá jen cíl z fronty a kreslí kartu. Do prosince 2026 měla vlastní (`delay` ve
+  `VideoProgress.kt` a druhé počítadlo v `UpNextCard`); viz „Předchozí a Další video"
+  v `docs/poznatky/prohlizec-medii.md`.
 - **Směr v konverzaci podle toho, jak se čte**: novější zprávy (`mediaOpenAction` z `allMessages`).
   Ve frontě jsou jen videa, která přehrávač pustí (ne mizející a tajná), nejvýš 50 (`videoQueue`
   v `:client:ui-model`; televize z položek dělá jen své `VideoRequest`).
