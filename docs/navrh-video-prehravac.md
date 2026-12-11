@@ -150,7 +150,7 @@ class VideoSession(
     host: VideoHost,                        // PiP, MediaSession… (viz níž)
     request: VideoRequest,                  // zpráva, video, čas z odkazu, fronta
     deps: VideoSessionDeps,                 // soubory, pozice, nastavení, reklamy, hodiny, scope
-    timings: VideoTimings = VideoTimings(),
+    timings: VideoTimings = VideoTimings.Default,
 ) {
     val state: StateFlow<VideoState>        // co UI čte: mění se jen po akci nebo události
     val progress: StateFlow<VideoProgress>  // pozice, délka, stažený úsek: ~4× za vteřinu
@@ -185,9 +185,24 @@ téhle platformě a u tohohle videa dá použít.
   videa, zrušení nepotvrzeného přetáčení, sčítání dvojího ťuknutí), na vstříknutých hodinách.
   Testují se ve virtuálním čase jako `CloudSyncEngineTest`. Dnes je to šest `LaunchedEffect`
   na dvou platformách s rozdílnými čísly.
-- **Hodnoty časovačů jsou v `VideoTimings`, jedenkrát.** Kde má televize důvod k jiné hodnotě
-  (ovládání se čte z gauče), předá ji výslovně — rozdíl je pak vidět na jednom řádku, ne
-  ve dvou souborech.
+- **Hodnoty časovačů mají výchozí sadu, kterou si platforma může změnit** (`VideoTimings`):
+  ```kotlin
+  data class VideoTimings(
+      val controlsHideMs: Long = 3_000,     // skrytí ovládání při hraní
+      val resumeHintMs: Long = 6_000,       // „Pokračuje od…"
+      val seekStepMs: Long = 10_000,        // skok ±, dvojí ťuknutí, J/L, převíjení na ovladači
+      val upNextCountdownMs: Long = 6_000,  // odpočet dalšího videa
+      val scrubIdleCancelMs: Long = 8_000,  // nepotvrzené přetáčení se zruší
+      // …
+  ) {
+      companion object { val Default = VideoTimings() }
+  }
+  ```
+  Platforma, která má důvod k jiné hodnotě, ji změní na jednom místě, kde session skládá
+  (televize: `VideoTimings.Default.copy(controlsHideMs = 4_000)` — ovládání se čte z gauče).
+  Výchozí hodnoty jsou jedny a odchylka je vidět na jednom řádku, ne jako druhá konstanta ve
+  druhém souboru. **Ve `VideoTimings` jsou jen čísla, ne pravidla**: co se po uplynutí stane,
+  je v session pro všechny stejně.
 - **Dnešní kusy `:client:video` se stanou částmi session**: `VideoLoadController` (načítání),
   `VideoProgressRecorder` (pozice), `videoQualities`/`pickVideoQuality` (kvalita),
   `parseStoryboardMap` (storyboard), `videoChapters` (kapitoly). Navíc se přesunou pravidla
@@ -377,8 +392,10 @@ a `VideoState` už v kroku 2 nesou i to, co potřebuje telefon (přetáčení `L
 1. ~~**Stav jako snímkový stav Compose, nebo `StateFlow`?**~~ Rozhodnuto: `StateFlow`, bez
    Compose v `:client:video`, rozdělený na `state` a `progress` (viz „Stav jako `StateFlow`").
 2. ~~**Kde začít — televize, nebo telefon?**~~ Rozhodnuto: televize celá napřed (viz „Postup").
-3. **Sjednotit čísla?** Skrývání ovládání 3 s (telefon) proti 4 s (televize), krok šipek
-   5 s na desktopu proti 10 s na televizi. Rozhodnout jednou ve `VideoTimings`.
+3. ~~**Sjednotit čísla?**~~ Rozhodnuto: `VideoTimings` s výchozími hodnotami, které si
+   platforma smí změnit `copy` tam, kde session skládá (viz „Session"). Které hodnoty televize
+   a desktop opravdu mění (skrývání 4 s, krok šipek 5 s na desktopu), se rozhodne při přesunu
+   každé funkce.
 4. **Fronta a „Další video" i na telefonu?** Session to umí dát zadarmo; je to ale nová funkce
    pro uživatele, ne úklid.
 5. **MediaSession pro video na telefonu** (sluchátka, zamčená obrazovka): s hostem je to malý
