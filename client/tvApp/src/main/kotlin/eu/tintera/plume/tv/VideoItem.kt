@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.video.UpNextCountdown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -35,9 +36,6 @@ private const val FAST_SCRUB_STEP_MS = 30_000L
 
 /** Jak dlouho je po rozběhnutí z pamatované pozice vidět „Pokračuje od…" (jako na telefonu). */
 private const val RESUME_HINT_MS = 6_000L
-
-/** Odpočet do dalšího videa z fronty (kanál jako pořad). */
-const val UP_NEXT_MS = 6_000L
 
 /**
  * Stav JEDNOHO videa v přehrávači: vzniká znovu s každým videem z fronty ([rememberVideoItem]),
@@ -119,8 +117,8 @@ class VideoItemState(
     var scrubFromMs by mutableLongStateOf(0L)
         private set
 
-    /** Další video z fronty, na které běží odpočet po dohrání; `null` = žádný odpočet. */
-    var upNext by mutableStateOf<VideoRequest?>(null)
+    /** Odpočet do dalšího videa z fronty po dohrání (společné pravidlo z `:client:video`). */
+    val upNext = UpNextCountdown<VideoRequest>()
 
     /** „Pokračuje od 12:34" a Od začátku na OK, dokud je nápis vidět. */
     var resumeHint by mutableStateOf(rememberedMs != null)

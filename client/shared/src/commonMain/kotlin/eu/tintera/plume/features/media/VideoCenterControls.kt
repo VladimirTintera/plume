@@ -34,6 +34,8 @@ import eu.tintera.plume.resources.skip_next_24dp
 import eu.tintera.plume.resources.skip_previous_24dp
 import eu.tintera.plume.ui.model.adjacentVideoIndex
 import eu.tintera.plume.ui.model.restartsInsteadOfPrevious
+import eu.tintera.plume.ui.model.showsUncovered
+import eu.tintera.plume.video.UpNextCountdown
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -48,29 +50,44 @@ internal class VideoSkip(
     val onPrevious: (() -> Unit)?,
     /** Další video; `null` = za tímhle žádné není, tlačítko zešedne. */
     val onNext: (() -> Unit)?,
+    /**
+     * Další video, které se po dohrání pustí samo (po odpočtu, [rememberVideoUpNext]); `null` = není
+     * kam. Jen video bez zakrytí: spoiler a citlivé by se tak ukázalo bez odkrytí.
+     */
+    val onAutoNext: (() -> Unit)? = null,
 )
 
 /**
  * Skok na sousední video stránky [messageId] v [items] (fotky mezi videi se přeskočí, pravidlo
  * [adjacentVideoIndex] z ui-model). `null`, když v načtených stránkách jiné video není — tlačítka
  * by jen překážela. Cíl se hledá až při ťuknutí v aktuálním seznamu: prohlížeč mezitím mohl
- * dotáhnout starší stránky a indexy by se posunuly.
+ * dotáhnout starší stránky a indexy by se posunuly. Samočinné puštění po dohrání vede jen na
+ * video, které nic nezakrývá (spoiler a citlivé až po odkrytí, [revealed] jsou odkryté zprávy).
  */
-internal fun videoSkip(items: List<ViewerItem>, messageId: Long, latest: () -> List<ViewerItem>, jump: (Int) -> Unit): VideoSkip? {
+internal fun videoSkip(
+    items: List<ViewerItem>,
+    messageId: Long,
+    latest: () -> List<ViewerItem>,
+    revealed: Set<Long>,
+    jump: (Int) -> Unit,
+): VideoSkip? {
     val isVideo = { item: ViewerItem -> item.media is MessageMedia.Video }
+    val playsAlone = { item: ViewerItem -> isVideo(item) && (item.media.showsUncovered || item.messageId in revealed) }
     val page = items.indexOfFirst { it.messageId == messageId }
     if (page < 0) return null
     val hasPrevious = adjacentVideoIndex(items, page, -1, isVideo) != null
     val hasNext = adjacentVideoIndex(items, page, 1, isVideo) != null
     if (!hasPrevious && !hasNext) return null
-    fun go(step: Int) {
+    val hasAutoNext = adjacentVideoIndex(items, page, 1, playsAlone) != null
+    fun go(step: Int, target: (ViewerItem) -> Boolean) {
         val list = latest()
         val from = list.indexOfFirst { it.messageId == messageId }
-        if (from >= 0) adjacentVideoIndex(list, from, step, isVideo)?.let(jump)
+        if (from >= 0) adjacentVideoIndex(list, from, step, target)?.let(jump)
     }
     return VideoSkip(
-        onPrevious = { go(-1) }.takeIf { hasPrevious },
-        onNext = { go(1) }.takeIf { hasNext },
+        onPrevious = { go(-1, isVideo) }.takeIf { hasPrevious },
+        onNext = { go(1, isVideo) }.takeIf { hasNext },
+        onAutoNext = { go(1, playsAlone) }.takeIf { hasAutoNext },
     )
 }
 
@@ -79,6 +96,9 @@ internal fun videoSkip(items: List<ViewerItem>, messageId: Long, latest: () -> L
  * video ([skip]) jako M3 Expressive skupina tlačítek — stisknuté se roztáhne a sousedé uhnou,
  * Předchozí a Další se při stisku z kruhu zaoblí do čtverce (`IconButtonDefaults.shapes`).
  * Přehrát nese stav tvarem jako u hlasovky: pozastaveno / dohráno sušenka, hraje kruh.
+ *
+ * Po dohrání běží odpočet do dalšího videa ([upNext], drží ho stránka): tady prstenec kolem
+ * Další, pilulku „Další video za 5 s · Zrušit" kreslí stránka. Další pustí video hned.
  *
  * Předchozí v prvních třech vteřinách přehrávání skočí na předchozí video, potom vrátí hrající
  * na začátek ([onRestart], pravidlo [restartsInsteadOfPrevious]) — jako televize a hudba.
@@ -90,6 +110,7 @@ internal fun VideoCenterControls(
     ended: Boolean,
     onTogglePlay: () -> Unit,
     skip: VideoSkip?,
+    upNext: UpNextCountdown<*>?,
     positionMs: () -> Long,
     onRestart: () -> Unit,
     modifier: Modifier = Modifier,
@@ -115,6 +136,21 @@ internal fun VideoCenterControls(
         val restart = restartsInsteadOfPrevious(positionMs(), hasPrevious = skip.onPrevious != null)
         if (restart) onRestart() else skip.onPrevious?.invoke()
     }
+    VideoButtonGroup(playing, ended, playLabel, onTogglePlay, previous, skip, upNext, colors, modifier)
+}
+
+@Composable
+private fun VideoButtonGroup(
+    playing: Boolean,
+    ended: Boolean,
+    playLabel: String,
+    onTogglePlay: () -> Unit,
+    previous: () -> Unit,
+    skip: VideoSkip,
+    upNext: UpNextCountdown<*>?,
+    colors: IconButtonColors,
+    modifier: Modifier,
+) {
     val previousLabel = stringResource(Res.string.media_previous_video)
     val nextLabel = stringResource(Res.string.media_next_video)
     ActionButtonGroup(
@@ -126,7 +162,7 @@ internal fun VideoCenterControls(
                 VideoPlayButton(playing, ended, playLabel, onTogglePlay, colors, buttonModifier, source)
             },
             GroupAction(label = nextLabel, onClick = { skip.onNext?.invoke() }, enabled = skip.onNext != null) { buttonModifier, source ->
-                VideoSkipButton(Res.drawable.skip_next_24dp, nextLabel, { skip.onNext?.invoke() }, skip.onNext != null, colors, source, buttonModifier)
+                VideoSkipButton(Res.drawable.skip_next_24dp, nextLabel, { skip.onNext?.invoke() }, skip.onNext != null, colors, source, buttonModifier.upNextRing(upNext))
             },
         ),
         modifier = modifier,

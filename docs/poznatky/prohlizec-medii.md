@@ -1826,7 +1826,27 @@ obrazovce (`VideoCenterControls.kt`).
   (`IconButtonDefaults.shapes()`, velikost „medium" 56 dp). Přehrát (96 dp) si nechává tvar,
   který nese stav — sušenka pozastaveno, kruh hraje (`ShapeMorphs.Rest`); ve skupině se při
   stisku jen roztáhne jako ostatní.
-- **Na zařízení neověřené** (prosinec 2026): v kontejneru bez emulátoru jen překlad a testy.
+- **Po dohrání se další video pustí samo po šesti vteřinách odpočtu.** Odpočet je JEDNA logika
+  pro všechny přehrávače (`UpNextCountdown` a `UpNextEffect` v `:client:video`, testy
+  `UpNextCountdownTest`): kdy začne (dohrání, je-li kam), zrušení (dohrané video pak stojí, znovu
+  až s dalším dohráním), pustit hned, délka `UP_NEXT_MS`, plynulý průběh po snímcích. Televize
+  z něj kreslí kartu dalšího videa, prohlížeč prstenec kolem Další a pilulku „Další video za 5 s
+  · Zrušit" na místě „Pokračuje od…" (`VideoActionPill`, obě z jedné komponenty). Platforma
+  dodává jen cíl (televize žádost z fronty, prohlížeč skok pageru) a kdy smí běžet. **Dřív měla
+  televize vlastní odpočet** (`delay` a vlastní počítadlo v kartě); první verze telefonu ho
+  napsala znovu podle ní, a to je přesně to rozjíždění logiky po platformách, kterému má sdílená
+  vrstva bránit — proto se odpočet přesunul do modulu a televize ho bere taky.
+- **V prohlížeči běží odpočet jen na vybrané stránce na celé obrazovce**, ne v okénku obrazu
+  v obraze a ne se zamčeným ovládáním (pilulka by nebyla vidět a video by přeskočilo bez
+  varování) — `rememberVideoUpNext` v `VideoUpNext.kt`. Drží ho stránka, ne ovládání: schované
+  ovládání ho nesmí zastavit. Odlistování nebo Další/Předchozí odpočet zruší (stránka přestane
+  být vybraná), přehrát znovu taky (video už není dohrané).
+- **Samo se pouští jen video bez zakrytí** (`showsUncovered` z `:client:ui-model`, nebo spoiler
+  už odkrytý v tomhle prohlížeči), jako fronta televize; zakryté video se přeskočí. Tlačítko
+  Další vede i na zakryté — to je volba uživatele, prohlížeč ho nechá zakryté do odkrytí.
+- **Ověřeno vykreslením na desktopu** (test Compose s ručně posouvanými hodinami, nezapsaný):
+  prstenec kolem Další v polovině odpočtu, pilulka se zbývajícími vteřinami, skok právě jednou
+  po šesti vteřinách. **Na zařízení neověřené** (prosinec 2026): v kontejneru bez emulátoru.
 
 #### Kvalita videa
 

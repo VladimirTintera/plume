@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.media
 
+import eu.tintera.plume.resources.media_up_next
+import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.core.ui.BackButton
 import kotlinx.datetime.TimeZone
 import eu.tintera.plume.core.files.savedFileName
@@ -35,8 +37,6 @@ import eu.tintera.plume.core.ui.longPress
 import eu.tintera.plume.resources.media_seek_back
 import eu.tintera.plume.resources.media_seek_forward
 import eu.tintera.plume.resources.media_speed_boost
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.key
@@ -704,6 +704,8 @@ internal fun VideoPage(
      * neukáže — ťuknutí jen vytáhne zamčený zámek, kterým se odemyká. Listování vypíná prohlížeč.
      */
     val locked = fullscreen?.locked == true && active
+    // Po dohrání odpočet do dalšího videa a skok na něj ([rememberVideoUpNext]).
+    val upNext = rememberVideoUpNext(player, fullscreen?.skip, ended && active && !inPip && !locked)
     val currentLocked by rememberUpdatedState(locked)
     var lockHint by remember { mutableStateOf(false) }
     // Po zamčení se zámek na chvíli ukáže — je vidět, co se stalo a čím se to vrací.
@@ -1272,29 +1274,24 @@ internal fun VideoPage(
                     .align(Alignment.Center)
                     .padding(top = IconButtonDefaults.largeContainerSize().height + 72.dp),
             ) {
-                Row(
-                    Modifier
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f), CircleCornerShape)
-                        .padding(start = 16.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                VideoActionPill(
+                    text = stringResource(Res.string.media_video_resumed, formatDuration(((progress.resumedFromMs ?: 0L) / 1000).toInt())),
+                    action = stringResource(Res.string.media_video_from_start),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.media_video_resumed, formatDuration(((progress.resumedFromMs ?: 0L) / 1000).toInt())),
-                        style = MaterialTheme.typography.labelLarge.tabularNumbers(),
-                        color = Color.White,
-                    )
-                    TextButton(
-                        onClick = {
-                            player.seekTo(0)
-                            ended = false
-                            resumeHint = false
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(stringResource(Res.string.media_video_from_start))
-                    }
+                    player.seekTo(0)
+                    ended = false
+                    resumeHint = false
                 }
+            }
+            // Po dohrání odpočet do dalšího videa, na místě „Pokračuje od…" (jedno nastane na
+            // začátku, druhé na konci). Zrušení nechá dohrané video stát.
+            AnimatedVisibility(
+                visible = upNext.running && immersive && !inPip && !locked,
+                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                modifier = Modifier.align(Alignment.Center).padding(top = IconButtonDefaults.largeContainerSize().height + 72.dp),
+            ) {
+                VideoActionPill(stringResource(Res.string.media_up_next, upNext.remainingSeconds), stringResource(Res.string.common_cancel), upNext::cancel)
             }
 
             // Tlačítko přehrání v galerii: jen přepne na celou obrazovku, video se spustí tam.
@@ -1344,6 +1341,7 @@ internal fun VideoPage(
                         playing = !playing
                     },
                     skip = fullscreen?.skip,
+                    upNext = upNext,
                     positionMs = { player.positionMs },
                     onRestart = {
                         player.seekTo(0)

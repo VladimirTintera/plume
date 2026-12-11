@@ -23,6 +23,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -77,6 +79,31 @@ internal fun VideoHintPill(text: String) {
             .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f), CircleCornerShape)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     )
+}
+
+/**
+ * Pilulka pod tlačítky uprostřed videa: co se děje a jedna akce k tomu — „Pokračuje od 1:38 ·
+ * Od začátku", „Další video za 5 s · Zrušit". Obě leží na témže místě, nikdy ne současně
+ * (jedna na začátku přehrávání, druhá po dohrání).
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun VideoActionPill(text: String, action: String, onAction: () -> Unit) {
+    Row(
+        Modifier
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f), CircleCornerShape)
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = text, style = MaterialTheme.typography.labelLarge.tabularNumbers(), color = Color.White)
+        TextButton(
+            onClick = onAction,
+            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+            shapes = ButtonDefaults.shapes(),
+        ) {
+            Text(action)
+        }
+    }
 }
 
 /** Nápověda u horního okraje videa (zrychlení podržením, jas, hlasitost) — pod stavovou lištou a výřezem. */
