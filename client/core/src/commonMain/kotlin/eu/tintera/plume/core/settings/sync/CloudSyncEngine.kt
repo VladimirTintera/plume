@@ -71,7 +71,7 @@ class CloudSyncEngine(
     private val maxWaitMs: Long = CHANGE_MAX_WAIT_MS,
     private val periodMs: Long = PULL_PERIOD_MS,
     logTag: String = "CloudSync",
-) {
+) : OnDemandSync {
     private val logger = Logger.withTag(logTag)
 
     /** Synchronizace se nesmí prolnout (místní změna, pravidelné čtení, nové `Ready`). */
@@ -113,11 +113,8 @@ class CloudSyncEngine(
         }
     }
 
-    /**
-     * Synchronizuje hned, mimo pravidelné čtení — tam, kde na čerstvosti záleží (otevřený seznam
-     * Rozkoukaná videa). `false`, když účet ještě není přihlášený nebo úložiště nešlo přečíst.
-     */
-    suspend fun syncNow(): Boolean {
+    /** Synchronizuje hned, mimo pravidelné čtení (otevřený seznam Rozkoukaná videa). */
+    override suspend fun syncNow(): Boolean {
         if (authStage.value != AuthStage.Ready) return false
         val account = accountId.value ?: return false
         return sync(account)

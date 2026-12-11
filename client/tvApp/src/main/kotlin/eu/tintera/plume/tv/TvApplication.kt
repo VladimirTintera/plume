@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.core.qualifier.named
+import org.koin.core.scope.Scope
 import org.koin.dsl.module
 
 /**
@@ -56,14 +57,17 @@ class TvApplication : Application() {
                                 single<DownloadSpace> { AndroidDownloadSpace(androidContext(), get(), reserveBytes = DOWNLOAD_RESERVE_BYTES) }
                                 // Rozkoukaná videa: společná pravidla s telefonem (`:client:video`). Zamčené
                                 // chaty televize nemá (zamyká se v zařízení), `LockedChats` by je dodal.
+                                // Otevřená záložka se synchronizuje s telefonem sama (`sync`), jako seznam tam.
                                 single {
                                     ContinueWatching(
                                         store = get<TvVideoPositions>(),
                                         chats = get(),
                                         conversations = get(),
                                         locked = getOrNull<LockedChats>()?.locked(get()) ?: flowOf(emptySet()),
+                                        sync = get<CloudSyncEngine>(),
                                     )
                                 }
+                                single { positionsSync() }
                             },
                         )
                     },
@@ -86,20 +90,8 @@ class TvApplication : Application() {
         // Hlášení sítě a popředí: spojení, které systém v pozadí zabil, se po návratu obnoví.
         koin.get<ConnectionController>().start()
 
-        // Rozkoukaná videa s telefonem přes úložiště bota: tentýž `CloudSyncEngine` jako `CloudSync`
-        // na telefonu, jen se skupinou pozic (ostatní skupiny televize nemá a nepřepisuje).
-        val positions = koin.get<TvVideoPositions>()
-        CloudSyncEngine(
-            groups = listOf(VideoPositionsSync(positions)),
-            store = BotCloudStore(webApps = koin.get(), chats = koin.get()),
-            loadBase = { positions.syncBase },
-            saveBase = { positions.syncBase = it },
-            accountId = koin.get<ChatRepository>().savedMessagesChatId,
-            authStage = koin.get<TelegramSession>().authStage,
-            foreground = koin.getOrNull<AppForeground>()?.isForeground,
-            scope = koin.get(named(APP_SCOPE)),
-            logTag = "TvPositionSync",
-        ).start()
+        // Rozkoukaná videa s telefonem přes úložiště bota (`positionsSync`).
+        koin.get<CloudSyncEngine>().start()
 
         koin.get<AutoStorageCleaner>().start(koin.get())
     }
@@ -137,3 +129,23 @@ private const val RESCUE_BELOW_BYTES = 200L * 1024 * 1024
 
 /** … dokud volné místo nedosáhne tohohle (nebo nezbude co smazat). */
 private const val RESCUE_TARGET_BYTES = GIB
+
+/**
+ * Rozkoukaná videa s telefonem přes úložiště bota: tentýž `CloudSyncEngine` jako `CloudSync`
+ * na telefonu, jen se skupinou pozic (ostatní skupiny televize nemá a nepřepisuje). V kontejneru
+ * účtu, protože ho bere i [ContinueWatching] (synchronizace otevřené záložky).
+ */
+private fun Scope.positionsSync(): CloudSyncEngine {
+    val positions = get<TvVideoPositions>()
+    return CloudSyncEngine(
+        groups = listOf(VideoPositionsSync(positions)),
+        store = BotCloudStore(webApps = get(), chats = get()),
+        loadBase = { positions.syncBase },
+        saveBase = { positions.syncBase = it },
+        accountId = get<ChatRepository>().savedMessagesChatId,
+        authStage = get<TelegramSession>().authStage,
+        foreground = getOrNull<AppForeground>()?.isForeground,
+        scope = get(named(APP_SCOPE)),
+        logTag = "TvPositionSync",
+    )
+}

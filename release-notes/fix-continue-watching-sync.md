@@ -1,4 +1,4 @@
 type: fix
 units: android, ios, desktop, tv
-cs: Rozkoukané video z televize se na telefonu objeví rychleji
-en: Videos watched on TV show up on your phone sooner
+cs: Rozkoukaná videa se mezi telefonem a televizí přenesou rychleji
+en: Continue Watching syncs faster between your phone and TV

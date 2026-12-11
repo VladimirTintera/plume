@@ -340,20 +340,14 @@ fun appAccountModule() = module {
     )
 }
 
-/**
- * Rozkoukaná videa účtu. Otevřený seznam se synchronizuje s ostatními zařízeními častěji
- * (video rozkoukané na televizi); `CloudSync` se bere líně, až při odběru seznamu.
- */
-private fun Scope.continueWatching(): ContinueWatching {
-    val scope = this
-    return ContinueWatching(
-        store = get<VideoPositions>(),
-        chats = get(),
-        conversations = get(),
-        locked = get<AccountSettings>().lockedChats,
-        refresh = { scope.get<CloudSync>().syncNow() },
-    )
-}
+/** Rozkoukaná videa účtu; otevřený seznam se synchronizuje přes [CloudSync] (jako televize). */
+private fun Scope.continueWatching() = ContinueWatching(
+    store = get<VideoPositions>(),
+    chats = get(),
+    conversations = get(),
+    locked = get<AccountSettings>().lockedChats,
+    sync = get<CloudSync>(),
+)
 
 /**
  * Synchronizace přes úložiště bota pro účet kontejneru (`CloudSync` nad `CloudSyncEngine`, jako

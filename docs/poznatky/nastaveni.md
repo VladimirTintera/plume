@@ -1203,7 +1203,8 @@ vyšlo, je níž.
   Pozice bez zdroje (zvuk, starší záznamy) se nesynchronizují.
 - **Kdy**: po každém `Ready` (start i přihlášení), po návratu do popředí, po místní změně
   s prodlevou 15 s, nejdéle ale 30 s od první změny (`CHANGE_MAX_WAIT_MS`), z otevřeného seznamu
-  Rozkoukaná videa (`syncNow`, hned a pak každých 30 s) a každých 15 minut. Vlastní zápis
+  Rozkoukaná videa na telefonu i televizi (`OnDemandSync.syncNow`, hned a pak každých 30 s)
+  a každých 15 minut. Vlastní zápis
   synchronizace další synchronizaci nespouští (porovnává se se stavem po poslední).
 - **Živé odběry úložiště neexistují.** `getStorageValues` / `saveStorageValue` jsou jen čtení
   a zápis; TDLib k nim nemá update a server druhému zařízení změnu neohlásí. Zařízení se o ní
@@ -1213,9 +1214,11 @@ vyšlo, je níž.
   objevilo až po zastavení, a když telefon mezitím po návratu do popředí četl, tak až za
   15 minut. Strop 30 s (`CloudSyncEngine.watch`, test `CloudSyncEngineTest`) to řeší bez
   častějšího čtení na pozadí. K tomu pauza zapíše pozici hned (`VideoProgressRecorder.onTick`;
-  televize ji dřív nezapisovala) a otevřený seznam Rozkoukaná videa na telefonu se ptá sám.
-  **Televize si při otevření záložky Rozkoukaná videa sama neříká** (její `CloudSyncEngine`
-  vzniká v `TvApplication` mimo Koin); směr telefon → televize stojí na návratu do popředí.
+  televize ji dřív nezapisovala) a otevřený seznam Rozkoukaná videa se ptá sám.
+- **Kdy se ptá otevřený seznam, je jednou v `ContinueWatching`** (`:client:video`); platforma
+  dodá jen svou synchronizaci jako `OnDemandSync` (rozhraní v `core`): telefon `CloudSync`
+  (všechny skupiny), televize svůj `CloudSyncEngine` jen s pozicemi. Ten proto vzniká
+  v kontejneru účtu (`positionsSync` v `TvApplication`), ne mimo Koin jako dřív.
 - **Formát v úložišti**: záhlaví skupiny `plume_<skupina>` = `{"v":1,"n":<kusů>}`, data
   v kusech `plume_<skupina>_<i>` po nejvýš 4000 znacích (`chunkForCloud` nerozpůlí náhradní
   dvojici UTF-16 — emoji v otisku záložky). Kusy se píšou napřed, záhlaví nakonec; chybí-li kus

@@ -1,6 +1,7 @@
 package eu.tintera.plume.video
 
 import androidx.compose.runtime.Immutable
+import eu.tintera.plume.core.settings.sync.OnDemandSync
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ConversationRepository
@@ -77,9 +78,10 @@ data class WatchingItem(
  *   nevykreslí**; pozice zůstává, dokud ji nevytlačí novější (jako proužek v bublině).
  * - **Popisek alba se dohledá** ([captionOf]): v albu ho nese jen jedna zpráva, často jiná než
  *   ta s videem, a řádek by jinak zůstal bez textu příspěvku.
- * - **Otevřený seznam si sám říká o synchronizaci** ([refresh]) hned a pak každých
- *   [REFRESH_PERIOD_MS]: úložiště změny neohlašuje, a kdo přešel od televize k telefonu, chce
- *   vidět, kde na televizi skončil — ne stav z poslední pravidelné synchronizace.
+ * - **Otevřený seznam si sám říká o synchronizaci** ([sync]) hned a pak každých
+ *   [REFRESH_PERIOD_MS]: úložiště změny neohlašuje, a kdo přešel od televize k telefonu (nebo
+ *   naopak), chce vidět, kde na druhém zařízení skončil — ne stav z poslední pravidelné
+ *   synchronizace. Telefon i televize jen dodají svou synchronizaci, kdy se volá, je tady.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ContinueWatching(
@@ -89,7 +91,7 @@ class ContinueWatching(
     /** Zamčené chaty: jejich videa seznam neukáže. `null` = sada se ještě čte. */
     locked: Flow<Set<Long>?> = flowOf(emptySet()),
     /** Synchronizace s ostatními zařízeními, dokud je seznam otevřený; `null` = bez ní. */
-    private val refresh: (suspend () -> Unit)? = null,
+    private val sync: OnDemandSync? = null,
 ) {
 
     /** Nejnověji sledované první; jen videa ze zpráv tohoto účtu, bez zamčených chatů. */
@@ -110,10 +112,10 @@ class ContinueWatching(
      */
     fun items(): Flow<List<WatchingItem>> = channelFlow {
         // Výsledek synchronizace přijde změnou seznamu pozic, seznam na ni nečeká.
-        refresh?.let { pull ->
+        sync?.let { onDemand ->
             launch {
                 while (true) {
-                    pull()
+                    onDemand.syncNow()
                     delay(REFRESH_PERIOD_MS)
                 }
             }

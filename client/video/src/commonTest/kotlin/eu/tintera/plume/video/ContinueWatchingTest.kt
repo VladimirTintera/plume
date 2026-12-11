@@ -1,5 +1,6 @@
 package eu.tintera.plume.video
 
+import eu.tintera.plume.core.settings.sync.OnDemandSync
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.FakeChatRepository
 import eu.tintera.plume.core.telegram.MessageMedia
@@ -147,7 +148,12 @@ class ContinueWatchingTest {
                 override val savedMessagesChatId: StateFlow<Long?> = MutableStateFlow(ACCOUNT)
             },
             conversations = Messages(setOf(10L)),
-            refresh = { refreshes++ },
+            sync = object : OnDemandSync {
+                override suspend fun syncNow(): Boolean {
+                    refreshes++
+                    return true
+                }
+            },
         )
         val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { watching.items().collect {} }
         assertEquals(1, refreshes)
