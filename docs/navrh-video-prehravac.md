@@ -94,7 +94,7 @@ Nahradí dnešní dvojici `VideoSink` (`:client:video`) a `expect class VideoPla
 
 ```kotlin
 interface VideoEngine {
-    val state: EngineState                 // snímkový stav, engine ho píše SÁM
+    val state: StateFlow<EngineState>       // engine ho píše SÁM
     val capabilities: EngineCapabilities
 
     fun load(source: EngineSource)          // soubor, nebo stream nad souborem TDLib
@@ -107,7 +107,6 @@ interface VideoEngine {
     fun release()
 }
 
-@Immutable
 data class EngineState(
     val positionMs: Long,
     val durationMs: Long,                   // 0 = neznámá
@@ -129,8 +128,8 @@ data class EngineCapabilities(
 - **`phase` místo `isPlaying`.** „Hraje" = obraz běží; čekání na data je `Buffering`. Tím
   zmizí chyba s `hasPlayed` výš a session ji nemusí obcházet po platformách.
 - **Stav hlásí engine, UI ho netahá.** Engine si tiká sám (ExoPlayer pozici nehlásí,
-  takže tam zůstane smyčka, ale jedna a uvnitř enginu) a ostatní vrstvy jen čtou. Dnes má každý
-  povrch vlastní smyčku s jiným rytmem.
+  takže tam zůstane smyčka, ale jedna a uvnitř enginu, a jen dokud má `state` odběratele)
+  a ostatní vrstvy jen čtou. Dnes má každý povrch vlastní smyčku s jiným rytmem.
 - **Kontrakt enginu je test** (`VideoEngineContract`): stejné scénáře (načíst, skočit, rychlost
   v pauze, chyba a opakování, konec) proti každému enginu. Desktopový FFmpeg běží v `jvmTest`,
   ExoPlayer a AVPlayer na zařízení / simulátoru. Rozdíly typu „opakování od začátku" pak shodí
@@ -146,7 +145,6 @@ po skoku, po konci, po chybě, kdy zmizí ovládání. Platforma ji nemůže obe
 UI vůbec nedostane (viz „Co nás donutí").
 
 ```kotlin
-@Stable
 class VideoSession(
     engine: VideoEngine,
     host: VideoHost,                        // PiP, MediaSession… (viz níž)
@@ -154,7 +152,8 @@ class VideoSession(
     deps: VideoSessionDeps,                 // soubory, pozice, nastavení, reklamy, hodiny, scope
     timings: VideoTimings = VideoTimings(),
 ) {
-    val state: VideoState                   // jediné, co UI čte
+    val state: StateFlow<VideoState>        // co UI čte: mění se jen po akci nebo události
+    val progress: StateFlow<VideoProgress>  // pozice, délka, stažený úsek: ~4× za vteřinu
     fun dispatch(action: VideoAction)       // jediné, čím UI něco mění
 }
 
@@ -176,7 +175,7 @@ sealed interface VideoAction {
 }
 ```
 
-`VideoState` je jeden neměnný snímek: přehrávání (fáze, pozice, délka, stažený úsek), načítání
+`VideoState` je jeden neměnný snímek: přehrávání (fáze), načítání
 (čeká se / výměna kvality / procenta), nápověda „Pokračuje od", viditelnost ovládání, přetáčení
 (cíl, snímek ze storyboardu, kapitola pod cílem), rychlost a 2×, kvality, kapitoly, fronta
 a odpočet dalšího, reklama, chyba a **`features: Map<VideoFeature, Availability>`** — co se na
@@ -199,6 +198,31 @@ téhle platformě a u tohohle videa dá použít.
   (krok, zrychlení po opakování, desetiny čísly, zrušení po nečinnosti) jsou jedna.
 - **Fronta (`VideoQueue`)** — dnes jen televize (`VideoRequest.next`, `TvVideoPlayback.history`).
   Na telefonu by dala „Další video" a automatické pokračování v kanálu stejným pravidlem.
+
+### Stav jako `StateFlow`, rozdělený podle rytmu
+
+**`:client:video` nezávisí na Compose** (rozhodnutí z prosince 2026). Dnes ho tahá kvůli
+`mutableStateOf` ve `VideoLoadController` a `VideoProgressRecorder` a anotacím `@Stable`
+/ `@Immutable`; session i engine vystaví `StateFlow` a obě třídy přejdou na něj taky.
+Session se pak testuje čistě v korutinách (`runTest` a virtuální čas) a stejně dobře ji
+může použít i kód mimo Compose (služba přehrávání na pozadí, MediaSession).
+
+- **Konzument si bere jen svůj kus**: `session.state.map { it.speed }.distinctUntilChanged()`
+  (nebo pomocník `session.select { it.speed }`). Dál projde jen změna rychlosti; `StateFlow`
+  sám pouští jen hodnotu, která se liší podle `equals`, a `data class` to dává zadarmo.
+- **Proč dva toky, ne jeden**: pozice se mění ~4× za vteřinu. Kdyby byla ve `VideoState`,
+  každé tiknutí by vyrobilo nový snímek celého stavu a KAŽDÝ odběratel (ovládání, dialog
+  kvality, MediaSession, kapitoly) by ho musel aspoň projít svým `map`. Mapování je levné, ale
+  zbytečné; hlavně v Compose by `collectAsState()` celého stavu vedlo k rekompozici všeho, co
+  ho čte. Proto **`progress`** zvlášť (posuvník, čas, „končí v", proužek) a **`state`** s tím,
+  co se mění jen po akci nebo události (fáze, ovládání, rychlost, kvalita, fronta, chyba).
+- **V Compose**: `val speed by session.select { it.speed }.collectAsState(...)` v té části UI,
+  která rychlost ukazuje; posuvník sbírá `progress`. Skupina parametrů z `state` pro composable
+  bude `data class` — stabilitu jí bez anotací dá konfigurační soubor stability kompilátoru
+  (`stabilityConfigurationFiles`), takže ani anotace z Compose v modulu nejsou potřeba.
+- **Odvozené hodnoty počítá session**, ne každý konzument zvlášť (`features`, kapitola pod
+  cílem přetáčení, „končí v"): kdyby si je skládal každý klient z toků sám, byla by to zase
+  kopie logiky.
 
 ### 3. Host (`VideoHost`, služby platformy)
 
@@ -310,7 +334,8 @@ Tohle je jádro návrhu — bez něj se to rozjede znovu.
 1. **`VideoEngine` + `EngineState` s `phase`**, adaptéry nad dnešními přehrávači (bez přesunu
    kódu) a `VideoEngineContract`. Oprava `isPlaying` na desktopu a iOS spadne sem — měřitelná
    chyba (stream, který se nerozběhne, na desktopu a iOS končí chybou místo čekání na soubor).
-2. **Kostra `VideoSession`**: pohltí `VideoLoadController`, `VideoProgressRecorder`, start
+2. **Kostra `VideoSession`**: pohltí `VideoLoadController`, `VideoProgressRecorder` (oba přejdou
+   ze snímkového stavu na `StateFlow` a modul ztratí závislost na Compose), start
    z `videoStartMs` a čtení stavu. **Napřed televize** — má už třídu stavu (`VideoItemState`),
    je menší a nemá gesta; pak telefon.
 3. **Funkce po jedné do session, každá s testy**: skoky a přetáčení (oba režimy), dvojí ťuknutí,
@@ -333,10 +358,8 @@ Kroky 1–3 mají smysl i samy: opraví rozjeté chyby a vytáhnou logiku z comp
 
 ## Otevřené otázky
 
-1. **Stav jako snímkový stav Compose, nebo `StateFlow`?** Doporučuji snímkový stav (jako dnešní
-   `:client:video`): pozice se mění čtyřikrát za vteřinu a snímkový stav překreslí jen to, co
-   ji čte; celý `StateFlow<VideoState>` by při každém tiknutí měnil celý objekt. Testy jdou
-   i tak (`snapshotFlow`).
+1. ~~**Stav jako snímkový stav Compose, nebo `StateFlow`?**~~ Rozhodnuto: `StateFlow`, bez
+   Compose v `:client:video`, rozdělený na `state` a `progress` (viz „Stav jako `StateFlow`").
 2. **Kde začít — televize, nebo telefon?** Doporučuji televizi (menší, bez gest, už má třídu
    stavu), pak telefon. Telefon ale dá víc uživatelů a víc nalezených chyb.
 3. **Sjednotit čísla?** Skrývání ovládání 3 s (telefon) proti 4 s (televize), krok šipek
