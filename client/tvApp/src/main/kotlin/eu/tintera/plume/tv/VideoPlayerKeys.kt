@@ -64,7 +64,7 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
         return true
     }
     // Další video: OK během odpočtu, nebo kdykoli tlačítko „další" na ovladači.
-    val queued = item.upNext.next ?: item.request.next()
+    val queued = item.upNext.state.value.next ?: item.request.next()
     if (key == AndroidKeyEvent.KEYCODE_MEDIA_NEXT && queued != null) {
         playback.next(queued)
         return true
@@ -74,7 +74,7 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
         item.commitScrub()?.let(engine::seekTo)
         return true
     }
-    if (item.upNext.running) {
+    if (item.upNext.state.value.running) {
         if (isConfirm(key)) {
             item.upNext.playNow()?.let(playback::next)
             return true
@@ -107,7 +107,7 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
         AndroidKeyEvent.KEYCODE_MEDIA_REWIND, AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
             val target = item.jumpBy(forward = key == AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD, currentMs = engine.position())
             engine.seekTo(target)
-            item.progress.onSeek(target)
+            item.recorder.onSeek(target)
             true
         }
         AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {

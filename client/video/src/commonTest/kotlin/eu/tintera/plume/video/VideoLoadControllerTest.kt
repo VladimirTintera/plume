@@ -46,8 +46,8 @@ class VideoLoadControllerTest {
         val loader = VideoLoadController(sink, startMs = 5_000)
         assertTrue(loader.update(VideoSourceInput(key = 1, file = FileState.Ready("/f/a.mp4"), streamable = true)))
         assertEquals(listOf("file:/f/a.mp4", "seek:5000"), sink.calls)
-        assertTrue(loader.loaded)
-        assertFalse(loader.loadedStreaming)
+        assertTrue(loader.state.value.loaded)
+        assertFalse(loader.state.value.streaming)
     }
 
     @Test
@@ -60,7 +60,7 @@ class VideoLoadControllerTest {
         assertTrue(sink.calls.isEmpty())
         assertTrue(loader.update(VideoSourceInput(1, downloading(), streamable = true)))
         assertEquals(listOf("stream:/tmp/a"), sink.calls)
-        assertTrue(loader.loadedStreaming)
+        assertTrue(loader.state.value.streaming)
     }
 
     @Test
@@ -99,10 +99,10 @@ class VideoLoadControllerTest {
         sink.isPlaying = true
         loader.update(VideoSourceInput(2, FileState.Ready("/f/480.mp4"), streamable = true))
         assertEquals(listOf("file:/f/480.mp4", "seek:42000", "play"), sink.calls)
-        assertTrue(oldStream.swapping)
+        assertTrue(oldStream.state.value.swapping)
         loader.onSwapSettled()
-        assertFalse(loader.swapping)
-        assertEquals(2, loader.loadedKey)
+        assertFalse(loader.state.value.swapping)
+        assertEquals(2, loader.state.value.loadedKey)
     }
 
     @Test
@@ -124,8 +124,8 @@ class VideoLoadControllerTest {
         loader.update(VideoSourceInput(1, downloading(), streamable = true))
         sink.positionMs = 3_000
         assertTrue(loader.onPlaybackFailed(hasPlayed = false))
-        assertTrue(loader.waitingForWholeFile)
-        assertFalse(loader.loaded)
+        assertTrue(loader.state.value.waitingForWholeFile)
+        assertFalse(loader.state.value.loaded)
         sink.calls.clear()
         // U toho zdroje se už nestreamuje…
         assertFalse(loader.update(VideoSourceInput(1, downloading(prefix = 900), streamable = true)))
@@ -133,7 +133,7 @@ class VideoLoadControllerTest {
         // …a hotový soubor hraje od místa, kde stream skončil.
         assertTrue(loader.update(VideoSourceInput(1, FileState.Ready("/f/a.mp4"), streamable = true)))
         assertEquals(listOf("file:/f/a.mp4", "seek:3000"), sink.calls)
-        assertFalse(loader.waitingForWholeFile)
+        assertFalse(loader.state.value.waitingForWholeFile)
     }
 
     @Test
@@ -145,7 +145,7 @@ class VideoLoadControllerTest {
         val fileLoader = VideoLoadController(FakeSink(), startMs = 0)
         fileLoader.update(VideoSourceInput(1, FileState.Ready("/f/a.mp4"), streamable = true))
         assertFalse(fileLoader.onPlaybackFailed(hasPlayed = false))
-        assertNull(fileLoader.streamFailedKey)
+        assertNull(fileLoader.state.value.streamFailedKey)
     }
 
     @Test

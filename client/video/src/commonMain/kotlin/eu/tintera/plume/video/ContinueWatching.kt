@@ -1,6 +1,5 @@
 package eu.tintera.plume.video
 
-import androidx.compose.runtime.Immutable
 import eu.tintera.plume.core.settings.sync.OnDemandSync
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ChatRepository
@@ -35,7 +34,6 @@ interface VideoPositionList : VideoPositionStore {
 }
 
 /** Rozkoukané video, jak ho ukáže seznam: pozice, zpráva s videem a chat. */
-@Immutable
 data class WatchingItem(
     val position: VideoPosition,
     val source: VideoSource,

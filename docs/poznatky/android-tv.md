@@ -318,9 +318,12 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
     a s každým videem z fronty zanikl a vznikl ExoPlayer, relace i zaostřený box. Právě při té
     výměně se fokus nejsnáz ztratil (Shield, viz „Fokus přehrávače") a karta „Právě hraje" na
     Google TV pokaždé zanikla.
-  - **Události ExoPlayeru se počítají jen k hrajícímu videu** (`mediaId` položky,
-    `VideoItemState.mediaId`): přehrávač je jeden a opožděné dohrání předchozího videa by jinak
-    spustilo odpočet u nového. Výměna videa starý zdroj hned odebere (`stop` + `clearMediaItems`)
+  - **Přehrávač je `ExoVideoEngine` z `:client:video`** (od 11. 12. 2026, krok 1 návrhu
+    `docs/navrh-video-prehravac.md`): `VideoProgressTracker` sbírá `engine.state` a dohrání
+    a chybu vyřizuje na přechodu fáze; klávesy a dialogy volají engine, `PlayerView`
+    a `MediaSession` dostávají `engine.player`. Opožděné dohrání předchozího videa by jinak
+    spustilo odpočet u nového; dřív to hlídala značka položky (`mediaId`), teď engine počítá
+    stav z přehrávače, který je po výměně prázdný. Výměna videa starý zdroj hned odebere (`unload`)
     a zapne `playWhenReady` — Předchozí nebo Další z pauzy nové video pustí, jako dřív s novým
     přehrávačem (bez toho zůstalo pozastavené, ověřeno na emulátoru).
 - **Obraz** v `PlayerView` bez vlastního ovládání (jen povrch a poměr stran), ovládání v Compose. OK / Přehrát-Pozastavit přepíná, šipky vlevo a vpravo
@@ -989,8 +992,9 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   OK přehraje hned, Zpět odpočet zruší (video zůstane na konci, druhé Zpět zavře), jiná klávesa
   ho zruší a udělá, co dělá vždycky (šipka vlevo skočí zpět). Tlačítko „další" na ovladači pustí
   další video kdykoli. Ovládání během odpočtu ustoupí kartě — jinak ji překrývalo.
-- **Odpočet je společný s telefonem, desktopem a iOS** (`UpNextCountdown` a `UpNextEffect`
-  v `:client:video`, `item.upNext`): kdy začne, zrušení, pustit hned i délka jsou tam, televize
+- **Odpočet je společný s telefonem, desktopem a iOS** (`UpNextCountdown` v `:client:video`,
+  `item.upNext`, časovač ve scope obrazovky a zrušení s koncem `VideoItemState`): kdy začne,
+  zrušení, pustit hned i délka jsou tam, televize
   dodá jen cíl z fronty a kreslí kartu. Do prosince 2026 měla vlastní (`delay` ve
   `VideoProgress.kt` a druhé počítadlo v `UpNextCard`); viz „Předchozí a Další video"
   v `docs/poznatky/prohlizec-medii.md`.

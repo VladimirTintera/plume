@@ -1,11 +1,11 @@
 package eu.tintera.plume.video
 
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import eu.tintera.plume.core.video.VideoPosition
 import eu.tintera.plume.core.video.VideoSource
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /** Jak často se za hraní zapisuje pozice: proces může zabít systém, nebo televize usne. */
 const val VIDEO_PROGRESS_SAVE_MS = 10_000L
@@ -50,7 +50,6 @@ fun resumedFromMs(linkStartMs: Long, rememberedMs: Long?): Long? = rememberedMs?
  *
  * [key] `null` = nepamatuje se (mizející médium, tajný chat, soubor bez klíče).
  */
-@Stable
 class VideoProgressRecorder(
     private val store: VideoPositionStore?,
     private val key: String?,
@@ -58,14 +57,17 @@ class VideoProgressRecorder(
     private val source: () -> VideoSource? = { null },
     initialDurationMs: Long = 0L,
 ) {
-    var hasPlayed by mutableStateOf(false)
-        private set
+    private val mutableHasPlayed = MutableStateFlow(false)
+    private val mutableProgress = MutableStateFlow(PlaybackProgress(durationMs = initialDurationMs))
 
-    var positionMs by mutableStateOf(0L)
-        private set
+    /**
+     * Video už opravdu hrálo. Zvlášť od [progress]: mění se jednou, kdežto pozice čtyřikrát za
+     * vteřinu, a kdo čte jen tohle, nemá se s každým tiknutím překreslovat.
+     */
+    val hasPlayed: StateFlow<Boolean> = mutableHasPlayed.asStateFlow()
 
-    var durationMs by mutableStateOf(initialDurationMs)
-        private set
+    /** Pozice a délka (posuvník, čas, „končí v"). */
+    val progress: StateFlow<PlaybackProgress> = mutableProgress.asStateFlow()
 
     private var lastSavedAtMs = Long.MIN_VALUE
 
@@ -77,9 +79,10 @@ class VideoProgressRecorder(
      * [nowMs] je monotónní čas (pro odstup zápisů).
      */
     fun onTick(positionMs: Long, durationMs: Long, playing: Boolean, nowMs: Long) {
-        this.positionMs = positionMs.coerceAtLeast(0)
-        if (durationMs > 0) this.durationMs = durationMs
-        if (playing) hasPlayed = true
+        mutableProgress.update {
+            PlaybackProgress(positionMs.coerceAtLeast(0), if (durationMs > 0) durationMs else it.durationMs)
+        }
+        if (playing) mutableHasPlayed.value = true
         val stopped = wasPlaying && !playing
         wasPlaying = playing
         if (stopped) save()
@@ -94,27 +97,33 @@ class VideoProgressRecorder(
 
     /** Přehrávač začal hrát (platformy, které to hlásí událostí, ne tiknutím). */
     fun onPlaying() {
-        hasPlayed = true
+        mutableHasPlayed.value = true
     }
 
     /** Přeskok bez tiknutí (skok na kapitolu, potvrzené přetáčení): pozice hned. */
     fun onSeek(positionMs: Long) {
-        this.positionMs = positionMs.coerceAtLeast(0)
+        mutableProgress.update { it.copy(positionMs = positionMs.coerceAtLeast(0)) }
     }
 
     fun onDuration(durationMs: Long) {
-        if (durationMs > 0) this.durationMs = durationMs
+        if (durationMs > 0) mutableProgress.update { it.copy(durationMs = durationMs) }
     }
 
     /** Zapíše pozici (pauza, odchod do pozadí, zavření, další video). */
-    fun save(at: Long = positionMs) {
+    fun save(at: Long = progress.value.positionMs) {
         val positionKey = key ?: return
-        if (!hasPlayed || store == null) return
-        store.record(positionKey, at, durationMs, source())
+        if (!hasPlayed.value || store == null) return
+        store.record(positionKey, at, progress.value.durationMs, source())
     }
 
     /** Dohráno: pozice se zapomene. */
     fun onEnded() {
-        save(at = durationMs)
+        save(at = progress.value.durationMs)
     }
+}
+
+/** Pozice a délka videa (ms); délka 0 = neznámá. */
+data class PlaybackProgress(val positionMs: Long = 0, val durationMs: Long = 0) {
+    /** Přehraná část, 0..1 (proužek ve zmenšeném přehrávači). */
+    val fraction: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 }

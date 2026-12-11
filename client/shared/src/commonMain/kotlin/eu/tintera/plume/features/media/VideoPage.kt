@@ -498,9 +498,8 @@ internal fun VideoPage(
     val loader = remember(player) { VideoLoadController(PlayerVideoSink(player), startMs) }
     // Stream čte cestu a stažený úsek z hodnot svého zdroje: hlásí se s každou změnou souboru.
     loader.track(sourceKey ?: Unit, file)
-    val loaded = loader.loaded
-    val loadedKey = loader.loadedKey
-    val swapping = loader.swapping
+    // Stav načítání (`VideoLoadState`): načteno, který zdroj, stream, výměna kvality.
+    val (loaded, loadedKey, _, swapping) = loader.state.collectAsState().value
     /*
      * Kdy a jak se zapisuje pozice (jen po přehrání, průběžně, při odchodu, dohrané se zapomene)
      * — společné pravidlo z `:client:video` (`VideoProgressRecorder`).
@@ -514,7 +513,7 @@ internal fun VideoPage(
             initialDurationMs = durationSeconds * 1000L,
         )
     }
-    val hasPlayed = recorder.hasPlayed
+    val hasPlayed by recorder.hasPlayed.collectAsState()
     var controlsVisible by remember { mutableStateOf(true) }
     var positionMs by remember { mutableLongStateOf(0L) }
     var durationMs by remember { mutableLongStateOf(durationSeconds * 1000L) }
@@ -600,7 +599,7 @@ internal fun VideoPage(
              * náhled místo obrazu). Chyba až po rozběhnutí zůstává chybou — bývá to výpadek sítě
              * a tlačítko přehrát zkusí stream znovu, kdežto čekání na celé video by trvalo.
              */
-            if (failed && loader.onPlaybackFailed(hasPlayed = recorder.hasPlayed)) {
+            if (failed && loader.onPlaybackFailed(hasPlayed = recorder.hasPlayed.value)) {
                 logger.w { "Video ${sourceKey}: stream se nerozběhl, čeká se na celý soubor." }
                 failed = false
                 break
@@ -1286,12 +1285,12 @@ internal fun VideoPage(
             // Po dohrání odpočet do dalšího videa, na místě „Pokračuje od…" (jedno nastane na
             // začátku, druhé na konci). Zrušení nechá dohrané video stát.
             AnimatedVisibility(
-                visible = upNext.running && immersive && !inPip && !locked,
+                visible = upNext.state.collectAsState().value.running && immersive && !inPip && !locked,
                 enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 modifier = Modifier.align(Alignment.Center).padding(top = IconButtonDefaults.largeContainerSize().height + 72.dp),
             ) {
-                VideoActionPill(stringResource(Res.string.media_up_next, upNext.remainingSeconds), stringResource(Res.string.common_cancel), upNext::cancel)
+                VideoActionPill(stringResource(Res.string.media_up_next, upNext.state.collectAsState().value.remainingSeconds), stringResource(Res.string.common_cancel), upNext::cancel)
             }
 
             // Tlačítko přehrání v galerii: jen přepne na celou obrazovku, video se spustí tam.

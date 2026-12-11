@@ -1,6 +1,5 @@
 package eu.tintera.plume.tv
 
-import eu.tintera.plume.video.UpNextEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +37,7 @@ fun VideoProgressTracker(playback: TvVideoPlayback, item: VideoItemState, onEnde
         var previousError: Throwable? = null
         engine.state.collect { state ->
             // Pozice a průběžné zápisy (každých 10 s hraní) podle společného pravidla.
-            item.progress.onTick(state.positionMs, state.durationMs, state.playing, monotonicMs())
+            item.recorder.onTick(state.positionMs, state.durationMs, state.playing, monotonicMs())
             val phase = state.phase
             // Připravený přehrávač po výměně kvality: čekání pryč. Ne jen na přechodu — stav
             // se slučuje, takže mezikrok „čeká na data" po rychlém načtení nemusí dojít.
@@ -52,7 +51,7 @@ fun VideoProgressTracker(playback: TvVideoPlayback, item: VideoItemState, onEnde
             when (phase) {
                 EnginePhase.Ended -> {
                     // Dohrané se zapomene (příště od začátku), jako na telefonu.
-                    item.progress.onEnded()
+                    item.recorder.onEnded()
                     currentOnEnded()
                     // Kanál jako pořad: po dohrání odpočet do dalšího videa z fronty — ne ale
                     // uprostřed přetáčení, to by OK místo skoku na cíl pustilo další video.
@@ -67,15 +66,13 @@ fun VideoProgressTracker(playback: TvVideoPlayback, item: VideoItemState, onEnde
     // Pozice z posledního tiknutí: při odchodu může být přehrávač už uvolněný.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, item) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) item.progress.save() }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) item.recorder.save() }
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
-            item.progress.save()
+            item.recorder.save()
         }
     }
-    // Odpočet do dalšího videa z fronty (společný běh z `:client:video`).
-    UpNextEffect(item.upNext) { playback.next(it) }
 }
 
 /**
@@ -84,7 +81,7 @@ fun VideoProgressTracker(playback: TvVideoPlayback, item: VideoItemState, onEnde
  */
 private fun onFailed(item: VideoItemState, error: Throwable?) {
     val id = item.quality?.playing?.fileId
-    if (item.loader.onPlaybackFailed(hasPlayed = item.hasPlayed)) {
+    if (item.loader.onPlaybackFailed(hasPlayed = item.recorder.hasPlayed.value)) {
         logger.w(error) { "Video ${item.video.fileId} (soubor $id): stream se nerozběhl, čeká se na celý soubor." }
         return
     }

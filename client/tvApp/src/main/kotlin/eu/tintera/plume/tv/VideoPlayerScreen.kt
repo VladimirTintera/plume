@@ -103,7 +103,9 @@ fun VideoPlayerScreen(
     // Jen fáze, ne celý stav: ten se mění s každým tiknutím pozice.
     val phase by remember(engine) { engine.state.map { it.phase }.distinctUntilChanged() }.collectAsState(engine.state.value.phase)
     val playing = phase == EnginePhase.Playing
-    val item = rememberVideoItem(request, engine)
+    val item = rememberVideoItem(request, engine) { playback.next(it) }
+    // Kam vede odpočet dalšího videa; jen cíl, ne uběhlý čas (ten tiká po snímcích).
+    val upNext by remember(item) { item.upNext.state.map { it.next }.distinctUntilChanged() }.collectAsState(null)
     val ui = remember { PlayerUiState() }
     val firstAction = remember { FocusRequester() }
     val minimized = playback.minimized
@@ -122,7 +124,7 @@ fun VideoPlayerScreen(
     // Zmenšený přehrávač Zpět nebere: patří aplikaci pod ním (zavře ho navigace, až Zpět nic
     // jiného nechce). Pozdější `BackHandler` mají přednost: odpočet, přetáčení, řada akcí.
     BackHandler(enabled = !minimized) { playback.close() }
-    BackHandler(enabled = item.upNext.running && !minimized) { item.upNext.cancel() }
+    BackHandler(enabled = upNext != null && !minimized) { item.upNext.cancel() }
     BackHandler(enabled = item.scrubMs != null) { item.cancelScrub() }
     BackHandler(enabled = ui.actionsOpen) { ui.actionsOpen = false }
 
@@ -176,21 +178,21 @@ fun VideoPlayerScreen(
             modifier = Modifier.fillMaxSize(),
         )
         if (minimized) {
-            MiniPlayerOverlay(focused = ui.focused, progress = item.progress())
+            MiniPlayerOverlay(focused = ui.focused, progress = item.recorder.progress.collectAsState().value.fraction)
         } else {
             PlayerStatusLayer(item, phase)
-            PlayerChrome(playback, item, ui, playing, firstAction, onShowInChat)
+            PlayerChrome(playback, item, ui, playing, upNext, firstAction, onShowInChat)
         }
     }
     PlayerDialogs(playback, item, ui, engine)
 }
 
-/** Podíl přehrané části (0..1). */
-private fun VideoItemState.progress(): Float = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 
 /** Chyba, nebo čekání (načítání, výměna kvality, stahování celého souboru po neúspěšném streamu). */
 @Composable
 private fun PlayerStatusLayer(item: VideoItemState, phase: EnginePhase) {
+    val load by item.loader.state.collectAsState()
+    val hasPlayed by item.recorder.hasPlayed.collectAsState()
     val buffering = phase == EnginePhase.Buffering || phase == EnginePhase.Idle
     when {
         // Neprůhledné pozadí: chyba přijde i uprostřed přehrávání (došlo místo) a text přes
@@ -202,13 +204,13 @@ private fun PlayerStatusLayer(item: VideoItemState, phase: EnginePhase) {
             error = true,
         )
         // Čeká se na celý soubor (stream se nerozběhl): kolik je staženo, ať to není nekonečné kolečko.
-        item.loader.waitingForWholeFile && item.loader.streamFailedKey == item.quality?.playing?.fileId -> {
+        load.waitingForWholeFile && load.streamFailedKey == item.quality?.playing?.fileId -> {
             val state by item.fileState.collectAsState()
             val percent = ((state as? FileState.Downloading)?.progress ?: 0f).times(100).toInt().coerceIn(0, 100)
             LoadingScreen(stringResource(Res.string.tv_video_downloading_whole, percent))
         }
         // Jen indikátor, jako běžné přehrávače; „Připojování…“ tu vypadalo jako výpadek spojení.
-        !item.loaded || item.switching || (buffering && !item.hasPlayed) -> LoadingScreen()
+        !load.loaded || load.swapping || (buffering && !hasPlayed) -> LoadingScreen()
     }
 }
 
@@ -222,6 +224,7 @@ private fun BoxScope.PlayerChrome(
     item: VideoItemState,
     ui: PlayerUiState,
     playing: Boolean,
+    upNext: VideoRequest?,
     firstAction: FocusRequester,
     onShowInChat: (VideoRequest) -> Unit,
 ) {
@@ -233,7 +236,7 @@ private fun BoxScope.PlayerChrome(
     val origin = rememberVideoOrigin(request.chatId, request.messageId, video.durationSeconds * 1000L)
     val chapters = origin?.chapters.orEmpty()
     val storyboard = rememberTvStoryboard(video.storyboard)
-    val chromeVisible = ui.chromeVisible && !item.failed && !item.upNext.running
+    val chromeVisible = ui.chromeVisible && !item.failed && upNext == null
     AnimatedVisibility(
         visible = origin != null && chromeVisible,
         enter = fadeIn(tween(200)),
@@ -260,20 +263,22 @@ private fun BoxScope.PlayerChrome(
         // Stav souboru se čte jen při vidět ovládání: updaty stahování chodí často a jinde by
         // přehrávač zbytečně překresloval.
         val file by item.fileState.collectAsState()
+        // Pozice jen tady: tiká čtyřikrát za vteřinu a překreslit má jen lištu.
+        val progress by item.recorder.progress.collectAsState()
         val quality = item.quality
         PlayerControls(
             caption = caption,
             playing = playing,
-            positionMs = item.scrubMs ?: item.positionMs,
-            durationMs = item.durationMs,
+            positionMs = item.scrubMs ?: progress.positionMs,
+            durationMs = progress.durationMs,
             downloaded = downloadedSpan(file),
             chapters = chapters,
-            endsAt = endsAtLabel(item.positionMs, item.durationMs, playback.speed.rate),
+            endsAt = endsAtLabel(progress.positionMs, progress.durationMs, playback.speed.rate),
             onCaptionTruncated = { item.captionTruncated = it },
             scrub = item.scrubMs?.let { at -> { ScrubPreview(item, storyboard, chapters, at, seekHint) } },
             actions = if (!ui.actionsOpen) null else {
                 {
-                    val next = item.upNext.next ?: request.next()
+                    val next = upNext ?: request.next()
                     PlayerActions(
                         firstFocus = firstAction,
                         onPrevious = {
@@ -302,7 +307,7 @@ private fun BoxScope.PlayerChrome(
         )
     }
     AnimatedVisibility(
-        visible = item.resumeHint && item.hasPlayed && !item.failed,
+        visible = item.resumeHint && item.recorder.hasPlayed.collectAsState().value && !item.failed,
         enter = fadeIn(tween(200)),
         exit = fadeOut(tween(300)),
         // Pod úrovní hlavičky vlevo nahoře, ať se s ní nepřekrývá.
@@ -310,7 +315,7 @@ private fun BoxScope.PlayerChrome(
     ) {
         ResumeHint(item.rememberedMs ?: 0L)
     }
-    item.upNext.next?.let { next ->
+    upNext?.let { next ->
         UpNextCard(next, item.upNext, Modifier.align(Alignment.BottomEnd).padding(end = SAFE_HORIZONTAL, bottom = SAFE_VERTICAL))
     }
 }
@@ -332,11 +337,11 @@ private fun PlayerDialogs(playback: TvVideoPlayback, item: VideoItemState, ui: P
         val chapters = rememberVideoOrigin(request.chatId, request.messageId, item.video.durationSeconds * 1000L)?.chapters.orEmpty()
         ChaptersDialog(
             chapters = chapters,
-            current = chapters.chapterAt(item.positionMs),
+            current = chapters.chapterAt(item.recorder.progress.value.positionMs),
             onChoose = { chapter ->
                 item.cancelScrub()
                 engine.seekTo(chapter.startMs)
-                item.progress.onSeek(chapter.startMs)
+                item.recorder.onSeek(chapter.startMs)
                 close()
             },
             onDismiss = close,

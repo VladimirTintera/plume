@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
-    alias(libs.plugins.composeCompiler)
     // Kontroly zdrojáků na `check` (build-logic/).
     id("plume.source-checks")
 }
@@ -13,8 +12,9 @@ plugins {
  * pro Rozkoukaná videa, storyboard a kapitoly. Platformy si přidávají jen UI a vlastní přehrávač
  * (`VideoSink`). Viz docs/poznatky/prohlizec-medii.md, „Modul :client:video".
  *
- * - **Žádné UI.** Jen Compose runtime: stav načítání je snímkový stav (`mutableStateOf`), aby ho
- *   obrazovky četly přímo, bez převádění.
+ * - **Žádné UI a žádné Compose.** Stav je `StateFlow` (UI ho sbírá `collectAsState`), časovače
+ *   běží v korutinách: logika jde testovat ve virtuálním čase a použít i mimo kompozici (služba
+ *   přehrávání, `MediaSession`). Rozhodnuto v návrhu přehrávače (docs/navrh-video-prehravac.md).
  * - **Do `core` to nepatří**: `core` je vrstva kolem TDLib. Z ní zůstává jen to, co potřebuje
  *   sama — `StreamingSource` a `PartialFileDataSource` (berou je i přehrávače zvuku) a model
  *   `VideoPosition` (synchronizace mezi zařízeními).
@@ -46,7 +46,6 @@ kotlin {
             api(projects.client.core)
             // Pravidla zpráv bez Compose (popisek alba v Rozkoukaných videích, `albumPrimary`).
             implementation(projects.client.uiModel)
-            implementation(libs.compose.runtime)
             implementation(libs.kotlinx.coroutines.core)
         }
         androidMain.dependencies {

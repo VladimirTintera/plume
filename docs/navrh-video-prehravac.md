@@ -2,7 +2,7 @@
 
 Stav: **schválený návrh** (prosinec 2026), otevřené otázky rozhodnuté, srovnaný s kódem
 11. 12. 2026 (po tlačítkách Předchozí / Další, společném odpočtu dalšího videa a klávesách
-Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); krok 1 je hotový.
+Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); krok 1 je hotový (prosinec 2026).
 
 Cíl: přehrávání videa má **jednu logiku** pro telefon (Android), iOS, desktop i televizi.
 Platforma dodá jen dvě věci: **engine** (ExoPlayer, AVPlayer, FFmpeg), který umí hrát, a **UI**,
@@ -135,7 +135,7 @@ data class EngineCapabilities(
 - **`phase` místo `isPlaying`.** „Hraje" = obraz běží; čekání na data je `Buffering`. Tím
   zmizí chyba s `hasPlayed` výš a session ji nemusí obcházet po platformách.
 - **Stav hlásí engine, UI ho netahá.** Engine si tiká sám (ExoPlayer pozici nehlásí,
-  takže tam zůstane smyčka, ale jedna a uvnitř enginu, a jen dokud má `state` odběratele)
+  takže tam zůstane smyčka, ale jedna a uvnitř enginu, a jen dokud video hraje nebo čeká)
   a ostatní vrstvy jen čtou. Dnes má každý povrch vlastní smyčku s jiným rytmem.
 - **Kontrakt enginu je test** (`VideoEngineContract`): stejné scénáře (načíst, skočit, rychlost
   v pauze, chyba a opakování, konec) proti každému enginu. Desktopový FFmpeg běží v `jvmTest`,
@@ -364,11 +364,16 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
 
 ### Televize
 
-1. **`VideoEngine`, `EngineState` (`StateFlow`, `phase`) a `ExoVideoEngine`** v `androidMain`
+1. ✅ **`VideoEngine`, `EngineState` (`StateFlow`, `phase`) a `ExoVideoEngine`** v `androidMain`
    modulu `:client:video` nad dnešními `setVideoFile` / `setVideoStream` a `VideoAudioFocus`.
    Televize přejde z `ExoVideoSink` na něj; telefon zůstává na svém `VideoPlayer`.
-   `VideoLoadController` a `VideoProgressRecorder` přejdou na `StateFlow` (telefon je bude
-   sbírat přes `collectAsState`) a modul ztratí závislost na Compose. `FakeVideoEngine` pro testy.
+   `VideoLoadController`, `VideoProgressRecorder` a `UpNextCountdown` přejdou na `StateFlow`
+   (telefon je bude sbírat přes `collectAsState`) a modul ztratí závislost na Compose.
+   `FakeVideoEngine` pro testy. Odchylky od návrhu: engine má navíc `position()` (přesná pozice
+   pro výměnu kvality a Předchozí do 3 s, stav je z posledního tiknutí) a `unload()` (výměna
+   videa ve frontě televize); tiká, dokud hraje, bez ohledu na odběratele (kdo by se přihlásil
+   uprostřed, čekal by na další událost); `EngineCapabilities` zatím bez `decoder` (přijde
+   s enginy telefonu v kroku 6). Ke staré smyčce `VideoSink` vede most `EngineVideoSink`.
 2. **Kostra `VideoSession` na televizi**: pohltí `VideoItemState`, `VideoProgressTracker`
    (posluchače a tikání) a `VideoSourceLoader` (odběr souboru, kvalita, zrušení opuštěného
    stahování). UI televize čte `state` a `progress`, mění jen `dispatch`.

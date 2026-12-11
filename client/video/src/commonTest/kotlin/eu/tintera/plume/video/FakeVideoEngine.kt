@@ -1,0 +1,70 @@
+package eu.tintera.plume.video
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * [VideoEngine] pro testy společné logiky: zapisuje povely a fázi mění jen tak, jak by to udělal
+ * skutečný přehrávač hned po povelu (načtení → čeká na data). Zbytek (rozběhnutí, dohrání, chyba)
+ * řídí test přes [emit].
+ */
+class FakeVideoEngine : VideoEngine {
+    private val mutableState = MutableStateFlow(EngineState())
+    override val state: StateFlow<EngineState> = mutableState
+
+    override val capabilities = EngineCapabilities(
+        streaming = true,
+        fragmentedStreaming = true,
+        fragmentedNeedsHls = false,
+        liveScrub = false,
+    )
+
+    val loaded = mutableListOf<EngineSource>()
+    val seeks = mutableListOf<Long>()
+    var speed = 1f
+        private set
+    var muted = false
+        private set
+    var released = false
+        private set
+
+    /** Stav, jak by ho ohlásil přehrávač (rozběhnutí, tiknutí, dohrání, chyba). */
+    fun emit(transform: (EngineState) -> EngineState) {
+        mutableState.value = transform(mutableState.value)
+    }
+
+    override fun position(): Long = mutableState.value.positionMs
+
+    override fun load(source: EngineSource) {
+        loaded += source
+        emit { EngineState(phase = EnginePhase.Buffering, playWhenReady = it.playWhenReady) }
+    }
+
+    override fun unload() = emit { EngineState(playWhenReady = it.playWhenReady) }
+
+    override fun play() = emit { it.copy(playWhenReady = true) }
+
+    override fun pause() = emit {
+        it.copy(playWhenReady = false, phase = if (it.phase == EnginePhase.Playing) EnginePhase.Paused else it.phase)
+    }
+
+    override fun seekTo(positionMs: Long) {
+        seeks += positionMs
+        emit { it.copy(positionMs = positionMs) }
+    }
+
+    override fun setSpeed(rate: Float) {
+        speed = rate
+    }
+
+    override fun setMuted(muted: Boolean) {
+        this.muted = muted
+    }
+
+    override fun setScrubbing(enabled: Boolean) = Unit
+
+    override fun release() {
+        released = true
+        mutableState.value = EngineState()
+    }
+}

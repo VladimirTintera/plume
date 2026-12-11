@@ -2,12 +2,15 @@ package eu.tintera.plume.tv
 
 import eu.tintera.plume.video.UpNextCountdown
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import eu.tintera.plume.video.EngineVideoSink
 import eu.tintera.plume.video.VideoEngine
@@ -19,7 +22,9 @@ import eu.tintera.plume.video.VideoLoadController
 import eu.tintera.plume.video.VideoPositionStore
 import eu.tintera.plume.video.VideoProgressRecorder
 import eu.tintera.plume.video.videoStartMs
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.compose.koinInject
 import eu.tintera.plume.video.positionKey
@@ -51,6 +56,10 @@ class VideoItemState(
     positions: VideoPositionStore,
     /** Id účtu (Uložené zprávy) pro Rozkoukaná videa; čte se až při zápisu pozice. */
     accountId: () -> Long?,
+    /** Kde běží odpočet do dalšího videa (scope obrazovky). */
+    scope: CoroutineScope,
+    /** Pustí další video z fronty, když odpočet doběhne. */
+    playNext: (VideoRequest) -> Unit,
 ) {
     val video get() = request.video
 
@@ -63,8 +72,11 @@ class VideoItemState(
         startMs = videoStartMs(linkStartMs = 0, rememberedMs = rememberedMs, senderStartSeconds = request.video.startSeconds),
     )
 
-    /** Pozice, délka a Rozkoukaná videa — společné pravidlo z `:client:video`. */
-    val progress = VideoProgressRecorder(
+    /**
+     * Pozice, délka a Rozkoukaná videa — společné pravidlo z `:client:video`. Stav jsou toky
+     * (`hasPlayed`, `progress`): v kompozici se sbírají, mimo ni čtou přes `value`.
+     */
+    val recorder = VideoProgressRecorder(
         store = positions,
         key = request.video.positionKey,
         source = { accountId()?.let { VideoSource(it, request.chatId, request.messageId) } },
@@ -91,11 +103,6 @@ class VideoItemState(
     /** Proč video nejde přehrát, když to víme (dochází místo); `null` = obecná hláška. */
     var failureMessage by mutableStateOf<UiText?>(null)
 
-    val loaded: Boolean get() = loader.loaded
-    val switching: Boolean get() = loader.swapping
-    val hasPlayed: Boolean get() = progress.hasPlayed
-    val positionMs: Long get() = progress.positionMs
-    val durationMs: Long get() = progress.durationMs
 
     /**
      * Přetáčení šipkami nebo číslicemi: kam se míří (`null` = nepřetáčí se). Šipka jen posouvá cíl,
@@ -115,7 +122,7 @@ class VideoItemState(
         private set
 
     /** Odpočet do dalšího videa z fronty po dohrání (společné pravidlo z `:client:video`). */
-    val upNext = UpNextCountdown<VideoRequest>()
+    val upNext = UpNextCountdown(scope, playNext)
 
     /** „Pokračuje od 12:34" a Od začátku na OK, dokud je nápis vidět. */
     var resumeHint by mutableStateOf(rememberedMs != null)
@@ -123,6 +130,7 @@ class VideoItemState(
     /** Popisek se do dvou řádků v liště nevešel: v řadě akcí je tlačítko Popisek. */
     var captionTruncated by mutableStateOf(false)
 
+    private val durationMs: Long get() = recorder.progress.value.durationMs
     private val endMs: Long get() = durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE
 
     /** Šipka vlevo / vpravo: posune cíl přetáčení; podržená po chvíli po 30 s. */
@@ -153,7 +161,7 @@ class VideoItemState(
     fun commitScrub(): Long? {
         val target = scrubMs ?: return null
         scrubMs = null
-        progress.onSeek(target)
+        recorder.onSeek(target)
         return target
     }
 
@@ -165,9 +173,11 @@ class VideoItemState(
 
 /** Stav pro hrající video; nový s každým videem z fronty. */
 @Composable
-fun rememberVideoItem(request: VideoRequest, engine: VideoEngine): VideoItemState {
+fun rememberVideoItem(request: VideoRequest, engine: VideoEngine, playNext: (VideoRequest) -> Unit): VideoItemState {
     val positions = koinInject<TvVideoPositions>()
     val accountId = koinInject<ChatRepository>().savedMessagesChatId
+    val scope = rememberCoroutineScope()
+    val currentPlayNext by rememberUpdatedState(playNext)
     val item = remember(request, engine) {
         VideoItemState(
             request = request,
@@ -175,6 +185,8 @@ fun rememberVideoItem(request: VideoRequest, engine: VideoEngine): VideoItemStat
             engine = engine,
             positions = positions,
             accountId = { accountId.value },
+            scope = scope,
+            playNext = { currentPlayNext(it) },
         )
     }
     // Nepotvrzený cíl přetáčení po chvíli bez stisku zmizí, nic se nestane.
@@ -184,11 +196,15 @@ fun rememberVideoItem(request: VideoRequest, engine: VideoEngine): VideoItemStat
         item.cancelScrub()
     }
     // „Pokračuje od…" běží od rozběhnutí, ne od otevření.
-    LaunchedEffect(item, item.hasPlayed) {
-        if (item.hasPlayed && item.resumeHint) {
+    LaunchedEffect(item) {
+        item.recorder.hasPlayed.first { it }
+        if (item.resumeHint) {
             delay(RESUME_HINT_MS)
             item.resumeHint = false
         }
     }
+    // Odpočet běží ve scope obrazovky: s jiným videem (Předchozí během odpočtu) nebo zavřením
+    // se musí zrušit, jinak by po odchodu pustil další video.
+    DisposableEffect(item) { onDispose { item.upNext.cancel() } }
     return item
 }
