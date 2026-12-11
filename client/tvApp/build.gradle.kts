@@ -29,6 +29,11 @@ kotlin {
     jvmToolchain(17)
 }
 
+// Neměnné třídy z modulů bez Compose (`WatchingItem` z `:client:video`), viz soubor.
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+}
+
 android {
     namespace = "eu.tintera.plume.tv"
     // Minor verze SDK: Compose 1.13 chce kompilovat proti 37.1+ (kontrola AAR metadat).

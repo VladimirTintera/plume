@@ -76,7 +76,7 @@ fun PlayerFocusGuard(playback: TvVideoPlayback, ui: PlayerUiState, firstAction: 
         if (everFocused && !lossReported) {
             lossReported = true
             logger.e(IllegalStateException("Přehrávač na televizi ztratil fokus")) {
-                "Video $videoId: přehrávač ztratil fokus (hraje=${playback.playing}, ovládání=${ui.controlsVisible}), beru ho zpátky."
+                "Video $videoId: přehrávač ztratil fokus (fáze=${playback.engine?.state?.value?.phase}, ovládání=${ui.controlsVisible}), beru ho zpátky."
             }
         }
         var attempt = 0

@@ -10,6 +10,7 @@ import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -164,6 +165,8 @@ private fun VideoButtonGroup(
 ) {
     val previousLabel = stringResource(Res.string.media_previous_video)
     val nextLabel = stringResource(Res.string.media_next_video)
+    // Odpočet se čte až při kreslení prstence: jeho tiknutí skupinu tlačítek nepřeskládá.
+    val ring = upNext?.state?.collectAsState()
     ActionButtonGroup(
         actions = listOf(
             GroupAction(label = previousLabel, onClick = previous) { buttonModifier, source ->
@@ -173,7 +176,7 @@ private fun VideoButtonGroup(
                 VideoPlayButton(playing, ended, playLabel, onTogglePlay, colors, buttonModifier, source)
             },
             GroupAction(label = nextLabel, onClick = { skip.onNext?.invoke() }, enabled = skip.onNext != null) { buttonModifier, source ->
-                VideoSkipButton(Res.drawable.skip_next_24dp, nextLabel, { skip.onNext?.invoke() }, skip.onNext != null, colors, source, buttonModifier.upNextRing(upNext))
+                VideoSkipButton(Res.drawable.skip_next_24dp, nextLabel, { skip.onNext?.invoke() }, skip.onNext != null, colors, source, buttonModifier.upNextRing(ring))
             },
         ),
         modifier = modifier,

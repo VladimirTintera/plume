@@ -1,14 +1,13 @@
 package eu.tintera.plume.video
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlin.time.TimeSource
 
 /**
  * Jak dlouho po dohrání videa běží odpočet, než se samo pustí další. Dost na přečtení, co
@@ -16,43 +15,69 @@ import androidx.compose.runtime.withFrameMillis
  */
 const val UP_NEXT_MS = 6_000L
 
+/** Jak často odpočet hlásí uběhlý čas: po snímku, ať prstenec i proužek jedou plynule. */
+private const val UP_NEXT_FRAME_MS = 16L
+
 /**
  * Odpočet do dalšího videa po dohrání — JEDNO pravidlo pro všechny přehrávače: televize (kanál
  * jako pořad, další z fronty) i prohlížeč na telefonu, desktopu a iOS (další video v chatu).
  * Platforma dodá jen to, KAM se pokračuje ([T]: žádost o přehrání na televizi, skok pageru
- * v prohlížeči), jak to pustit ([UpNextEffect]) a jak odpočet nakreslit.
+ * v prohlížeči), jak to pustit ([play]) a jak odpočet nakreslit ([state]).
  *
  * - **Začíná dohráním** ([onEnded]); není-li kam pokračovat, neběží vůbec.
  * - **Zrušení nechá dohrané video stát** ([cancel]: Zpět, Zrušit, přehrát znovu, jiná klávesa).
  *   Znovu se rozběhne až s dalším dohráním.
  * - **Pustit hned** ([playNow]: OK, Další) vezme cíl a odpočet ukončí.
- * - **Po [UP_NEXT_MS] se cíl pustí sám** ([UpNextEffect]); čas jde po snímcích, takže prstenec
- *   nebo proužek odpočtu jede plynule.
+ * - **Po [UP_NEXT_MS] se cíl pustí sám** ([play]) — časovač běží v [scope], ne v kompozici, takže
+ *   ho nezastaví schované ovládání a jde testovat ve virtuálním čase.
  *
- * Drží ho stav JEDNOHO videa (s dalším videem vzniká nový), takže odpočet nepřeteče do dalšího.
+ * Patří JEDNOMU videu (s dalším videem vzniká nový), takže odpočet nepřeteče do dalšího. Kdo
+ * odpočet zahazuje dřív, než doběhl (jiné video, zavřený přehrávač), zavolá [cancel]: časovač
+ * běží ve sdíleném scope a jinak by cíl pustil i po odchodu.
  */
-@Stable
-class UpNextCountdown<T : Any> {
-    /** Kam odpočet vede; `null` = neběží. */
-    var next: T? by mutableStateOf(null)
-        private set
+class UpNextCountdown<T : Any>(
+    private val scope: CoroutineScope,
+    private val play: (T) -> Unit,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
+) {
+    /** Kam odpočet vede a kolik z něj uběhlo. */
+    data class State<T : Any>(
+        /** Cíl; `null` = neběží. */
+        val next: T? = null,
+        /** Kolik z odpočtu uběhlo (ms); po zrušení zůstává (viz [cancel]). */
+        val elapsedMs: Long = 0,
+    ) {
+        val running: Boolean get() = next != null
 
-    /** Kolik z odpočtu uběhlo (ms). */
-    var elapsedMs by mutableLongStateOf(0L)
-        internal set
+        /** Uběhlá část odpočtu, 0..1 (prstenec, proužek). */
+        val progress: Float get() = (elapsedMs.toFloat() / UP_NEXT_MS).coerceIn(0f, 1f)
 
-    val running: Boolean get() = next != null
+        /** Kolik celých vteřin zbývá („Další za 5 s"); nejméně 1, nula by se ukázala jen na snímek. */
+        val remainingSeconds: Int get() = ((UP_NEXT_MS - elapsedMs + 999) / 1000).toInt().coerceAtLeast(1)
+    }
 
-    /** Uběhlá část odpočtu, 0..1 (prstenec, proužek). */
-    val progress: Float get() = (elapsedMs.toFloat() / UP_NEXT_MS).coerceIn(0f, 1f)
+    private val mutableState = MutableStateFlow(State<T>())
+    val state: StateFlow<State<T>> = mutableState.asStateFlow()
 
-    /** Kolik celých vteřin zbývá („Další za 5 s"); nejméně 1, nula by se ukázala jen na snímek. */
-    val remainingSeconds: Int get() = ((UP_NEXT_MS - elapsedMs + 999) / 1000).toInt().coerceAtLeast(1)
+    private var job: Job? = null
 
     /** Video dohrálo; [next] je, kam pokračovat (`null` = nikam, odpočet nezačne). */
     fun onEnded(next: T?) {
-        this.next = next
-        elapsedMs = 0L
+        job?.cancel()
+        mutableState.value = State(next)
+        if (next == null) return
+        job = scope.launch {
+            val start = timeSource.markNow()
+            while (true) {
+                val elapsed = start.elapsedNow().inWholeMilliseconds
+                if (elapsed >= UP_NEXT_MS) break
+                mutableState.value = State(next, elapsed)
+                delay(UP_NEXT_FRAME_MS)
+            }
+            job = null
+            mutableState.value = State(next = null, elapsedMs = UP_NEXT_MS)
+            play(next)
+        }
     }
 
     /**
@@ -60,27 +85,11 @@ class UpNextCountdown<T : Any> {
      * nebo karta tak dál ukazuje vteřinu, na které se skončilo, ne zase plný odpočet.
      */
     fun cancel() {
-        next = null
+        job?.cancel()
+        job = null
+        mutableState.value = mutableState.value.copy(next = null)
     }
 
     /** Pustit hned: cíl odpočtu (`null`, když neběží) a odpočet končí. */
-    fun playNow(): T? = next.also { cancel() }
-}
-
-/**
- * Běh odpočtu [countdown]: po snímcích počítá uběhlý čas a po [UP_NEXT_MS] cíl pustí ([play]).
- * Patří k přehrávači, ne k tomu, co odpočet kreslí — schované ovládání ho nesmí zastavit.
- */
-@Composable
-fun <T : Any> UpNextEffect(countdown: UpNextCountdown<T>, play: (T) -> Unit) {
-    val currentPlay by rememberUpdatedState(play)
-    val next = countdown.next
-    LaunchedEffect(countdown, next) {
-        if (next == null) return@LaunchedEffect
-        val start = withFrameMillis { it }
-        while (countdown.elapsedMs < UP_NEXT_MS) {
-            countdown.elapsedMs = withFrameMillis { it } - start
-        }
-        countdown.playNow()?.let(currentPlay)
-    }
+    fun playNow(): T? = mutableState.value.next.also { cancel() }
 }

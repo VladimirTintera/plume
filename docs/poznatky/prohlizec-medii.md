@@ -17,7 +17,13 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   dohrává starý zdroj se svými a přežije i dokončení stahování. Testy `VideoLoadControllerTest`.
 - **`VideoSink`**: co logika potřebuje od přehrávače (načíst soubor, načíst stream, skočit,
   pustit). Telefon ho dává přes svůj `VideoPlayer` (`PlayerVideoSink` ve `shared`), televize
-  přes ExoPlayer (`ExoVideoSink` v `androidMain` modulu).
+  přes engine (`EngineVideoSink` nad `ExoVideoEngine`).
+- **`VideoEngine`** (krok 1 návrhu `docs/navrh-video-prehravac.md`): přehrávač platformy, který
+  jen hraje a hlásí `StateFlow<EngineState>` s fází (`Buffering` není `Playing`, na každé
+  platformě stejně). `ExoVideoEngine` v `androidMain` (ExoPlayer a `VideoAudioFocus`) bere
+  zatím jen televize; telefon přejde v kroku 6. Stav počítá z celého přehrávače po každé
+  události a tiká po 250 ms, dokud hraje nebo čeká, takže opožděná událost předchozího videa
+  po `unload` nic nespustí. Testy logiky nad ním s `FakeVideoEngine` (`EngineVideoSinkTest`).
 - **`VideoProgressRecorder` + `VideoPositionStore`**: kdy zapisovat pozici — jen po přehrání,
   nejvýš jednou za 10 s hraní, při odchodu a dohrané se zapomene. Úložiště si drží platforma
   (telefon `VideoPositions` nad `AppSettings`, televize `TvVideoPositions` nad
@@ -29,8 +35,17 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   (`setVideoFile`, `setVideoStream`, berou je telefon i televize).
 - **V `core` zůstalo**, co potřebuje sám `core` nebo i zvuk: `StreamingSource`
   a `PartialFileDataSource` (streamují i skladby) a model `VideoPosition` (synchronizace).
-- **Balíček `eu.tintera.plume.video`**, modul stojí na `core` (`api`) a Compose runtime: stav
-  načítání a pozice je snímkový stav, obrazovky ho čtou přímo. Žádné UI.
+- **Balíček `eu.tintera.plume.video`**, modul stojí na `core` (`api`) a **nemá Compose**
+  (od 11. 12. 2026): stav načítání (`VideoLoadController.state`), pozice (`VideoProgressRecorder`:
+  `hasPlayed` a `progress` zvlášť, pozice tiká, „už hrálo" se mění jednou) i odpočet jsou
+  `StateFlow`, UI je sbírá `collectAsState`, logika mimo kompozici čte `value`. Časovače běží
+  v korutinách a testují se ve virtuálním čase. Žádné UI.
+- **Past: getter nad `StateFlow.value` v kompozici nepřekreslí.** Dokud byl stav snímkový,
+  stačilo v composable číst `loader.loaded`; čtení `state.value` přímo v kompozici se při změně
+  znovu neprovede. Proto třídy vlastnosti stavu nevystavují samostatně (žádné `loader.loaded`),
+  jen tok — kdo čte stav, musí se rozhodnout, jestli sbírá, nebo čte jednou.
+- **Neměnné třídy modulu stabilitu nemají z anotací**: `WatchingItem` a `UpNextCountdown` jsou
+  v `compose-stability.conf` telefonu i televize.
 - **Ověřeno 30. 11. 2026** na emulátorech s 141s videem od testovacího bota: na televizi stream
   z rozestavěného souboru (přesun stahování k indexu na konci), skok, zavření a znovuotevření
   od uložené pozice s „Pokračuje od 0:44"; na telefonu tatáž pozice (přes synchronizaci) s „Pokračuje
@@ -1842,9 +1857,11 @@ obrazovce (`VideoCenterControls.kt`).
   který nese stav — sušenka pozastaveno, kruh hraje (`ShapeMorphs.Rest`); ve skupině se při
   stisku jen roztáhne jako ostatní.
 - **Po dohrání se další video pustí samo po šesti vteřinách odpočtu.** Odpočet je JEDNA logika
-  pro všechny přehrávače (`UpNextCountdown` a `UpNextEffect` v `:client:video`, testy
-  `UpNextCountdownTest`): kdy začne (dohrání, je-li kam), zrušení (dohrané video pak stojí, znovu
-  až s dalším dohráním), pustit hned, délka `UP_NEXT_MS`, plynulý průběh po snímcích. Televize
+  pro všechny přehrávače (`UpNextCountdown` v `:client:video`, testy `UpNextCountdownTest`
+  ve virtuálním čase): kdy začne (dohrání, je-li kam), zrušení (dohrané video pak stojí, znovu
+  až s dalším dohráním), pustit hned, délka `UP_NEXT_MS`, plynulý průběh (stav po 16 ms).
+  Časovač běží ve scope obrazovky, takže kdo odpočet zahazuje (jiná stránka, jiné video), volá
+  `cancel` — jinak by cíl pustil i po odchodu. Prstenec čte stav až při kreslení. Televize
   z něj kreslí kartu dalšího videa, prohlížeč prstenec kolem Další a pilulku „Další video za 5 s
   · Zrušit" na místě „Pokračuje od…" (`VideoActionPill`, obě z jedné komponenty). Platforma
   dodává jen cíl (televize žádost z fronty, prohlížeč skok pageru) a kdy smí běžet. **Dřív měla

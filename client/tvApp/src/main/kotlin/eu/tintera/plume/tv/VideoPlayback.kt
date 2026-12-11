@@ -1,16 +1,12 @@
 package eu.tintera.plume.tv
 
 import eu.tintera.plume.core.audio.VoiceSpeed
-import android.media.AudioManager
-import eu.tintera.plume.video.VideoAudioFocus
-import eu.tintera.plume.video.useVideoAudioFocus
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,8 +16,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
+import eu.tintera.plume.video.ExoVideoEngine
 import eu.tintera.plume.video.VideoQualityChoice
 import eu.tintera.plume.ui.model.restartsInsteadOfPrevious
 
@@ -67,16 +63,11 @@ class TvVideoPlayback(private val context: Context) {
     var qualityChoice by mutableStateOf<VideoQualityChoice>(VideoQualityChoice.Auto)
         private set
 
-    /** Přehrávač, dokud je video otevřené; `null` po zavření. */
-    var player by mutableStateOf<ExoPlayer?>(null)
-        private set
-
-    /** Hraje teď (pro ovládání); ExoPlayer to hlásí sám. */
-    var playing by mutableStateOf(false)
-        private set
-
-    /** Stav přehrávače (`Player.STATE_*`). */
-    var playbackState by mutableIntStateOf(Player.STATE_IDLE)
+    /**
+     * Přehrávač (`ExoVideoEngine` z `:client:video`), dokud je video otevřené; `null` po zavření.
+     * Co dělá (hraje, čeká, dohrál), hlásí jeho `state`.
+     */
+    var engine by mutableStateOf<ExoVideoEngine?>(null)
         private set
 
     /** Fokus přehrávače: jeden po celou dobu, navigace jím umí poslat šipku na zmenšené okno. */
@@ -85,7 +76,6 @@ class TvVideoPlayback(private val context: Context) {
     /** Videa z fronty, která už hrála (nejnovější na konci): Předchozí se vrací po nich. */
     private val history = mutableStateListOf<VideoRequest>()
     private var session: MediaSession? = null
-    private var audioFocus: VideoAudioFocus? = null
 
     val isOpen: Boolean get() = current != null
     val fullScreen: Boolean get() = current != null && !minimized
@@ -118,9 +108,9 @@ class TvVideoPlayback(private val context: Context) {
      * začátek hrajícího — jako u hudebních přehrávačů.
      */
     fun previous() {
-        val position = player?.currentPosition ?: 0L
+        val position = engine?.position() ?: 0L
         if (restartsInsteadOfPrevious(position, hasPrevious = history.isNotEmpty())) {
-            player?.seekTo(0)
+            engine?.seekTo(0)
         } else {
             show(history.removeAt(history.lastIndex))
         }
@@ -136,7 +126,7 @@ class TvVideoPlayback(private val context: Context) {
 
     fun changeSpeed(value: VoiceSpeed) {
         speed = value
-        player?.setPlaybackSpeed(value.rate)
+        engine?.setSpeed(value.rate)
         prefs.edit().putString(KEY_SPEED, value.name).apply()
     }
 
@@ -152,12 +142,8 @@ class TvVideoPlayback(private val context: Context) {
         history.clear()
         session?.release()
         session = null
-        audioFocus?.release()
-        audioFocus = null
-        player?.release()
-        player = null
-        playing = false
-        playbackState = Player.STATE_IDLE
+        engine?.release()
+        engine = null
     }
 
     /**
@@ -165,40 +151,25 @@ class TvVideoPlayback(private val context: Context) {
      * stahovat). Nový zdroj nastaví [VideoSourceLoader], až o něm bude co vědět.
      */
     private fun show(request: VideoRequest) {
-        player?.run {
-            stop()
-            clearMediaItems()
+        engine?.run {
+            unload()
             // Nové video hraje samo, i když bylo předchozí pozastavené (Předchozí / Další
             // z pauzy): jako dřív, kdy každé video dostalo nový přehrávač.
-            playWhenReady = true
+            play()
         }
         current = request
     }
 
     private fun ensurePlayer() {
-        if (player != null) return
-        val created = ExoPlayer.Builder(context)
-            .setSeekBackIncrementMs(VIDEO_SEEK_STEP_MS)
-            .setSeekForwardIncrementMs(VIDEO_SEEK_STEP_MS)
-            .build()
-            .apply {
-                // Fokus zvuku jen na dobu přehrávání (`VideoAudioFocus`, společný s telefonem):
-                // hudba se pozastaví a po pauze nebo konci videa se rozehraje, hovor video zastaví.
-                audioFocus = useVideoAudioFocus(context.getSystemService(AudioManager::class.java))
-                playWhenReady = true
-                setPlaybackSpeed(speed.rate)
-                addListener(object : Player.Listener {
-                    override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        this@TvVideoPlayback.playing = isPlaying
-                    }
-
-                    override fun onPlaybackStateChanged(state: Int) {
-                        this@TvVideoPlayback.playbackState = state
-                    }
-                })
-            }
-        player = created
-        session = MediaSession.Builder(context, QueueSessionPlayer(created)).setId("plume-tv-video").build()
+        if (engine != null) return
+        // Fokus zvuku jen na dobu přehrávání (`VideoAudioFocus` v enginu, společný s telefonem):
+        // hudba se pozastaví a po pauze nebo konci videa se rozehraje, hovor video zastaví.
+        val created = ExoVideoEngine(context, seekStepMs = VIDEO_SEEK_STEP_MS).apply {
+            setSpeed(speed.rate)
+            play()
+        }
+        engine = created
+        session = MediaSession.Builder(context, QueueSessionPlayer(created.player)).setId("plume-tv-video").build()
     }
 
     /**

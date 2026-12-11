@@ -1,17 +1,17 @@
 package eu.tintera.plume.video
 
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.video.StreamingSource
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Přehrávač, jak ho vidí společná logika ([VideoLoadController]). Implementuje ho platforma:
- * telefon svým `VideoPlayer` (ExoPlayer, AVPlayer, desktop), televize ExoPlayerem
- * (`ExoVideoSink`). Načtení musí přehrávač i připravit — po něm se smí rovnou skočit.
+ * telefon svým `VideoPlayer` (ExoPlayer, AVPlayer, desktop), televize enginem
+ * ([EngineVideoSink] nad `ExoVideoEngine`). Načtení musí přehrávač i připravit —
+ * po něm se smí rovnou skočit.
  */
 interface VideoSink {
     val positionMs: Long
@@ -60,41 +60,23 @@ class VideoSourceInput(
  *   svými, ne s cestou a úsekem jiného souboru. A přežije dokončení stahování — TDLib hotový
  *   soubor přesune z `temp/`, zdroj dostane novou cestu a celý soubor jako stažený.
  * - **Výměna kvality** ([VideoSourceInput.key] se změní): přehrávač dostane nový zdroj, skočí
- *   tam, kde starý zrovna byl, a hrál-li, hraje dál ([swapping] do rozběhnutí).
+ *   tam, kde starý zrovna byl, a hrál-li, hraje dál ([VideoLoadState.swapping] do rozběhnutí).
  * - **Stream, který se nerozběhne** (chyba dřív, než video poprvé hrálo, [onPlaybackFailed]):
  *   u toho zdroje se už nestreamuje, čeká se na celý soubor a hraje se od místa, kde stream
  *   skončil. Jednou na zdroj, takže se nezacyklí: selže-li i celý soubor, je to chyba. Chyba po
  *   rozběhnutí zůstává chybou — bývá to výpadek sítě a čekání na celé video by trvalo.
  */
-@Stable
 class VideoLoadController(
     private val sink: VideoSink,
     /** Odkud začít ([videoStartMs]). */
     private val startMs: Long,
 ) {
-    /** Přehrávač má zdroj ([loadedKey]). */
-    var loaded by mutableStateOf(false)
-        private set
+    private val mutableState = MutableStateFlow(VideoLoadState())
 
-    var loadedKey by mutableStateOf<Any?>(null)
-        private set
-
-    /** Načtený zdroj je rozestavěný soubor (stream). */
-    var loadedStreaming by mutableStateOf(false)
-        private set
-
-    /** Po výměně kvality hrající video čeká na data nového souboru (točí se čekání). */
-    var swapping by mutableStateOf(false)
-        private set
-
-    /** Zdroj, u kterého se stream nerozběhl a čeká se na celý soubor; `null` = žádný. */
-    var streamFailedKey by mutableStateOf<Any?>(null)
-        private set
+    /** Co je v přehrávači načtené; UI čte, mění jen [update] a [onPlaybackFailed]. */
+    val state: StateFlow<VideoLoadState> = mutableState.asStateFlow()
 
     private var streamFailedAtMs: Long? = null
-
-    /** Čeká se na celý soubor po neúspěšném streamu (ukazuje se průběh stahování). */
-    val waitingForWholeFile: Boolean get() = !loaded && streamFailedKey != null
 
     // Cesta a souvisle stažený úsek pro zdroj streamu; čte je vlákno přehrávače, proto
     // `MutableStateFlow`. Každý zdroj (klíč) má svoje — viz KDoc třídy.
@@ -132,17 +114,18 @@ class VideoLoadController(
      */
     suspend fun update(input: VideoSourceInput): Boolean {
         track(input.key, input.file)
-        if (loaded && loadedKey == input.key) return true
-        val swap = loaded
+        val current = state.value
+        if (current.loaded && current.loadedKey == input.key) return true
+        val swap = current.loaded
         val wasPlaying = swap && sink.isPlaying
         val resumeAt = if (swap) sink.positionMs else streamFailedAtMs ?: startMs
         val file = input.file
-        when {
+        val streaming = when {
             file is FileState.Ready -> {
                 sink.loadFile(file.path)
-                loadedStreaming = false
+                false
             }
-            file is FileState.Downloading && input.streamable && input.key != streamFailedKey &&
+            file is FileState.Downloading && input.streamable && input.key != current.streamFailedKey &&
                 file.path != null && file.totalSize > 0 -> {
                 // Bez seznamu (nestáhl se) zbývá počkat; znovu se zkusí s další změnou souboru.
                 val playlist = input.hlsPlaylist?.let { it() ?: return false }
@@ -157,17 +140,15 @@ class VideoLoadController(
                         hlsPlaylist = playlist,
                     ),
                 )
-                loadedStreaming = true
+                true
             }
             else -> return false
         }
         if (resumeAt > 0) sink.seekTo(resumeAt)
-        if (wasPlaying) {
-            sink.play()
-            swapping = true
+        if (wasPlaying) sink.play()
+        mutableState.update {
+            it.copy(loaded = true, loadedKey = input.key, streaming = streaming, swapping = it.swapping || wasPlaying)
         }
-        loadedKey = input.key
-        loaded = true
         return true
     }
 
@@ -177,18 +158,31 @@ class VideoLoadController(
      * neukazuje. `false` = skutečná chyba.
      */
     fun onPlaybackFailed(hasPlayed: Boolean): Boolean {
-        if (!loadedStreaming || hasPlayed) return false
-        streamFailedKey = loadedKey
+        val current = state.value
+        if (!current.streaming || hasPlayed) return false
         streamFailedAtMs = sink.positionMs.takeIf { it > 0 }
-        loadedStreaming = false
-        loaded = false
-        loadedKey = null
-        swapping = false
+        mutableState.value = VideoLoadState(streamFailedKey = current.loadedKey)
         return true
     }
 
     /** Video po výměně kvality hraje (nebo skončilo chybou): čekání pryč. */
     fun onSwapSettled() {
-        swapping = false
+        mutableState.update { it.copy(swapping = false) }
     }
+}
+
+/** Co je v přehrávači načtené ([VideoLoadController.state]). */
+data class VideoLoadState(
+    /** Přehrávač má zdroj ([loadedKey]). */
+    val loaded: Boolean = false,
+    val loadedKey: Any? = null,
+    /** Načtený zdroj je rozestavěný soubor (stream). */
+    val streaming: Boolean = false,
+    /** Po výměně kvality hrající video čeká na data nového souboru (točí se čekání). */
+    val swapping: Boolean = false,
+    /** Zdroj, u kterého se stream nerozběhl a čeká se na celý soubor; `null` = žádný. */
+    val streamFailedKey: Any? = null,
+) {
+    /** Čeká se na celý soubor po neúspěšném streamu (ukazuje se průběh stahování). */
+    val waitingForWholeFile: Boolean get() = !loaded && streamFailedKey != null
 }

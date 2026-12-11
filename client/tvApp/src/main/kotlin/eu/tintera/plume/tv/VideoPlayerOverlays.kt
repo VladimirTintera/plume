@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +60,8 @@ import eu.tintera.plume.ui.model.QueueOrder
  */
 @Composable
 fun UpNextCard(next: VideoRequest, countdown: UpNextCountdown<VideoRequest>, modifier: Modifier) {
+    // Tiká po snímcích; sbírá se tady, ať se překresluje jen karta.
+    val state by countdown.state.collectAsState()
     val thumbnail = rememberImage(next.video.thumbnailFileId, with(LocalDensity.current) { UP_NEXT_WIDTH.roundToPx() })
     Column(
         modifier
@@ -81,7 +84,7 @@ fun UpNextCard(next: VideoRequest, countdown: UpNextCountdown<VideoRequest>, mod
         }
         // Odpočet jako proužek přes celou šířku karty.
         Box(Modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.25f))) {
-            Box(Modifier.fillMaxWidth(countdown.progress).height(3.dp).background(Color.White))
+            Box(Modifier.fillMaxWidth(state.progress).height(3.dp).background(Color.White))
         }
         Column(Modifier.padding(16.dp)) {
             Text(
@@ -92,7 +95,7 @@ fun UpNextCard(next: VideoRequest, countdown: UpNextCountdown<VideoRequest>, mod
                         QueueOrder.Older -> Res.string.tv_up_next_older
                         null -> Res.string.tv_up_next
                     },
-                    countdown.remainingSeconds,
+                    state.remainingSeconds,
                 ),
                 style = MaterialTheme.typography.labelLarge.tabularNums(),
                 color = Color.White.copy(alpha = 0.75f),

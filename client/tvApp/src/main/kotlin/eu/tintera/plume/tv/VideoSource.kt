@@ -3,6 +3,7 @@ package eu.tintera.plume.tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,7 +37,7 @@ private val logger = Logger.withTag("TvVideo")
  */
 @Composable
 fun VideoSourceLoader(playback: TvVideoPlayback, item: VideoItemState) {
-    if (playback.player == null) return
+    if (playback.engine == null) return
     val files = koinInject<FileRepository>()
     val appScope = koinInject<CoroutineScope>(named(APP_SCOPE))
     val scope = rememberCoroutineScope()
@@ -69,10 +70,11 @@ fun VideoSourceLoader(playback: TvVideoPlayback, item: VideoItemState) {
     // patří jen to, co zná televize: zvolená kvalita, její soubor a jestli se smí streamovat.
     // Klíč `loaded`: po streamu, který se nerozběhl, se znovu přečte aktuální stav souboru (mohl
     // být už hotový). Sběr běží i po načtení — stream z něj čte stažený úsek (`track`).
-    LaunchedEffect(item, chosenId, item.loaded) {
+    val loaded = item.loader.state.collectAsState().value.loaded
+    LaunchedEffect(item, chosenId, loaded) {
         val playedQuality = chosen ?: return@LaunchedEffect
         val fileId = playedQuality.fileId
-        if (!item.loaded) {
+        if (!loaded) {
             logger.i {
                 "Video ${video.fileId}: hraje ${playedQuality.lines}p ${playedQuality.codec ?: "původní"} (soubor $fileId, " +
                     "kvalit ${quality?.options?.size}, volba ${quality?.choice})"
@@ -86,7 +88,7 @@ fun VideoSourceLoader(playback: TvVideoPlayback, item: VideoItemState) {
                 // by jinak dohrálo jen to, co je na disku, a zaseklo se bez vysvětlení.
                 item.failureMessage = file.message
                 item.failed = true
-                playback.player?.pause()
+                playback.engine?.pause()
                 return@collect
             }
             item.loader.update(

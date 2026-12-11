@@ -111,7 +111,8 @@ private fun StreamingSource.readOnly() = StreamingSource(
  */
 @Composable
 fun rememberScrubThumbnail(item: VideoItemState): ScrubThumbnailPlayer? {
-    if (item.video.storyboard != null || item.failed || item.switching) return null
+    val swapping = item.loader.state.collectAsState().value.swapping
+    if (item.video.storyboard != null || item.failed || swapping) return null
     val media = item.loadedMedia ?: return null
     val context = LocalContext.current
     val thumbnail = remember(media) { ScrubThumbnailPlayer(context.applicationContext, media) }
@@ -127,7 +128,8 @@ fun rememberScrubThumbnail(item: VideoItemState): ScrubThumbnailPlayer? {
 fun ScrubThumbnailPlayer.followTarget(item: VideoItemState, targetMs: Long): Boolean {
     val file by item.fileState.collectAsState()
     val span = downloadedSpan(file)
-    val duration = item.durationMs
+    // Délka se během přetáčení nemění; ze sbíraného toku by se náhled překresloval s každým tiknutím.
+    val duration = item.recorder.progress.value.durationMs
     val inSpan = duration > 0 && span != null && targetMs.toFloat() / duration in span
     LaunchedEffect(this, targetMs, inSpan) {
         // Ne až na samý konec: tam by náhled dohrál a snímek by nebyl.
