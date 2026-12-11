@@ -1,7 +1,8 @@
 # Návrh: jeden přehrávač videa pro všechny klienty
 
-Stav: **schválený návrh** (prosinec 2026), otevřené otázky rozhodnuté. Nic z toho ještě není v kódu;
-začíná se televizí (viz „Postup").
+Stav: **schválený návrh** (prosinec 2026), otevřené otázky rozhodnuté, srovnaný s kódem
+11. 12. 2026 (po tlačítkách Předchozí / Další, společném odpočtu dalšího videa a klávesách
+Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); krok 1 je hotový.
 
 Cíl: přehrávání videa má **jednu logiku** pro telefon (Android), iOS, desktop i televizi.
 Platforma dodá jen dvě věci: **engine** (ExoPlayer, AVPlayer, FFmpeg), který umí hrát, a **UI**,
@@ -11,11 +12,13 @@ jen na jednu platformu **nesmí jít bez povšimnutí** — překladač donutí 
 ## Proč: jak to vypadá dnes
 
 `:client:video` už má první společné kusy (`VideoLoadController`, `VideoProgressRecorder`,
-kvality, storyboard, kapitoly, Rozkoukaná videa). Všechno ostatní si ale každý klient píše
-sám, a to v composable funkcích:
+kvality, storyboard, kapitoly, Rozkoukaná videa, odpočet dalšího videa `UpNextCountdown`)
+a `:client:ui-model` pravidlo „Předchozí do 3 s, potom od začátku" (`restartsInsteadOfPrevious`,
+bere ho i hudba). Všechno ostatní si ale každý klient píše sám, a to v composable funkcích:
 
-- **Telefon**: vnitřní `VideoPage` (`features/media/VideoPage.kt`, ~950 řádků jedné funkce)
-  je ve skutečnosti řadič přehrávače. Drží čtení stavu každých 200 ms, pravidla pro pauzu
+- **Telefon**: vnitřní `VideoPage` (`features/media/VideoPage.kt`, soubor 1 600 řádků, funkce
+  ~700 řádků kódu; tlačítka, nápovědy a odpočet už jsou v `VideoCenterControls`, `VideoHints`
+  a `VideoUpNext`) je ve skutečnosti řadič přehrávače. Drží čtení stavu každých 200 ms, pravidla pro pauzu
   a obnovení po pozadí, skrývání ovládání, skok dvojím ťuknutím, 2× podržením, nápovědu
   „Pokračuje od…", ukládání pozice, pád streamu, heuristiku zavřeného PiP i stavový automat
   gest jasu, hlasitosti a odtažení.
@@ -30,7 +33,10 @@ sám, a to v composable funkcích:
 | Oblast | Telefon / desktop / iOS | Televize |
 |---|---|---|
 | Kapitoly | parser je v `:client:video`, **nikdo ho nevolá** | značky na posuvníku, dialog |
-| Další video ve frontě | není | fronta, odpočet 6 s, Předchozí do 3 s |
+| Další video | sousední video v prohlížeči (`adjacentVideoIndex`; video se spoilerem nepřeskočí), bez historie | fronta `videoQueue` (50 videí, spoiler vynechá) s historií |
+| Odpočet dalšího videa | společný `UpNextCountdown` (6 s), prstenec kolem Další | společný `UpNextCountdown`, karta |
+| Předchozí do 3 s, potom od začátku | společné `restartsInsteadOfPrevious` (`VideoSkip`) | společné `restartsInsteadOfPrevious` (`TvVideoPlayback.previous`) |
+| Klávesy | `videoKey()` → `VideoKey` / `VideoCommand` (i Shift+N / P a mediální Další / Předchozí) | `handlePlayerKey` |
 | Reklamy ve videu | `VideoAdSchedule`, `ViewerVideoAds` | nejsou |
 | Přetáčení | tah posuvníkem, šipky ±5 s, čísla skočí hned | krok s potvrzením OK, zrychlení po 8 opakováních, čísla jen nastaví cíl |
 | Náhled při přetáčení bez storyboardu | živé přetáčení hlavního přehrávače (jen Android) | druhý ztlumený ExoPlayer |
@@ -38,7 +44,7 @@ sám, a to v composable funkcích:
 | Stažený úsek na posuvníku | `bufferedSpan` | `downloadedSpan` (kopie) |
 | Skrývání ovládání | 3 s (`CONTROLS_HIDE_MS`), v galerii 2 s | 4 s (`CONTROLS_TIMEOUT_MS`) |
 | Krok skoku 10 s | `SEEK_STEP_MS` i `JUMP_SEEK_MS` | `VIDEO_SEEK_STEP_MS` |
-| Nápověda „Pokračuje od…" | `RESUME_HINT_MS` 6 s | `RESUME_HINT_MS` 6 s (kopie) |
+| Nápověda „Pokračuje od…" | `RESUME_HINT_MS` 6 s (`VideoHints`) | `RESUME_HINT_MS` 6 s (kopie) |
 | Rychlost | `AppSettings.videoSpeed` | vlastní `SharedPreferences` „tv_playback" |
 | Čas z odkazu (`t=1:23`) | ano | `linkStartMs = 0` natvrdo |
 | Systémové ovládání (MediaSession) | **není** | je |
@@ -192,7 +198,7 @@ téhle platformě a u tohohle videa dá použít.
       val controlsHideMs: Long = 3_000,     // skrytí ovládání při hraní
       val resumeHintMs: Long = 6_000,       // „Pokračuje od…"
       val seekStepMs: Long = 10_000,        // skok ±, dvojí ťuknutí, J/L, převíjení na ovladači
-      val upNextCountdownMs: Long = 6_000,  // odpočet dalšího videa
+      val upNextCountdownMs: Long = 6_000,  // odpočet dalšího videa (dnes `UP_NEXT_MS`)
       val scrubIdleCancelMs: Long = 8_000,  // nepotvrzené přetáčení se zruší
       // …
   ) {
@@ -212,8 +218,13 @@ téhle platformě a u tohohle videa dá použít.
 - **Přetáčení má dva režimy, oba ve session**: `Live` (tah prstem nebo myší, náhled hned)
   a `Confirm` (ovladač: krokuje cíl, skočí po OK, Zpět zruší). Platforma si zvolí režim, pravidla
   (krok, zrychlení po opakování, desetiny čísly, zrušení po nečinnosti) jsou jedna.
-- **Fronta (`VideoQueue`)** — dnes jen televize (`VideoRequest.next`, `TvVideoPlayback.history`).
-  Na telefonu by dala „Další video" a automatické pokračování v kanálu stejným pravidlem.
+- **Fronta (`VideoQueue`)** — „Další video" s odpočtem mají oba, ale každý nad jiným modelem:
+  televize frontu (`videoQueue`, `VideoRequest.next`) a historii (`TvVideoPlayback.history`),
+  prohlížeč na telefonu sousední stránku (`adjacentVideoIndex`) bez historie a s jiným pravidlem
+  pro spoiler. Session z toho udělá jednu frontu; prohlížeč jí dodá své stránky jako zdroj.
+- **Odpočet dalšího videa je společný už dnes** (`UpNextCountdown`). Do kroku 1 stál na Compose
+  (`mutableStateOf`, `withFrameMillis`, `@Composable UpNextEffect`); teď má `StateFlow` a časovač
+  v korutině, jako budou mít ostatní časovače session.
 
 ### Stav jako `StateFlow`, rozdělený podle rytmu
 
@@ -269,7 +280,7 @@ UI dostane `VideoState`, `dispatch` a **neprůhledný** `VideoSurface(session)` 
   myš na desktopu, ovladač na televizi.
 
 **Klávesy mají jednu tabulku.** `VideoKey` (logická klávesa: `Left`, `Right`, `Ok`, `Digit(n)`,
-`Rewind`, `FastForward`, `PlayPause`, `J`, `L`, `M`, `Faster`, `Slower`…) → `VideoAction` je
+`Rewind`, `FastForward`, `PlayPause`, `Next`, `Previous`, `J`, `L`, `M`, `Faster`, `Slower`…) → `VideoAction` je
 v `:client:video`; desktop a televize převádějí jen své kódy kláves na `VideoKey`. Dnes má
 telefon čistou funkci `videoKey()` a televize vlastní `handlePlayerKey` s jiným pořadím priorit.
 
@@ -377,8 +388,9 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
    `isPlaying` na desktopu a iOS** — kdyby čekat nešla, dá se opravit samostatně dřív.
 7. **`VideoPage` na session**: přetáčení tahem (`Live`), dvojí ťuknutí, 2×, kvalita, reklamy
    z `MediaViewerViewModel`, `VideoHost` s PiP, zapnutou obrazovkou a celou obrazovkou okna.
-   Nově pro uživatele (samostatné PR): **fronta s „Dalším videem"** a odpočtem jako na televizi
-   a **MediaSession / Now Playing pro video** (rozhodnuto v prosinci 2026).
+   Prohlížeč přejde z `adjacentVideoIndex` na `VideoQueue` (Další, Předchozí a odpočet už má,
+   přibude historie a jedno pravidlo pro spoiler). Nově pro uživatele (samostatné PR):
+   **MediaSession / Now Playing pro video** (rozhodnuto v prosinci 2026).
 8. **Vynucení**: `VideoFeature` + `when` na každé platformě + generovaná matice
    + `verifyVideoLayering`. Funkce jen z jedné strany (kapitoly, fronta, reklamy, MediaSession)
    se objeví jako `NotYet` a dál se doplňují jako běžné úkoly.
@@ -399,7 +411,8 @@ a `VideoState` už v kroku 2 nesou i to, co potřebuje telefon (přetáčení `L
    platforma smí změnit `copy` tam, kde session skládá (viz „Session"). Které hodnoty televize
    a desktop opravdu mění (skrývání 4 s, krok šipek 5 s na desktopu), se rozhodne při přesunu
    každé funkce.
-4. ~~**Fronta a „Další video" i na telefonu?**~~ Rozhodnuto: ano (krok 7). Je to nová funkce
+4. ~~**Fronta a „Další video" i na telefonu?**~~ Rozhodnuto: ano (krok 7). Tlačítka a odpočet
+   prohlížeč už má (11. 12. 2026); zbývá jedna fronta s historií místo sousední stránky. Je to nová funkce
    pro uživatele, takže vlastní poznámka k vydání.
 5. ~~**MediaSession pro video na telefonu**~~ Rozhodnuto: ano (krok 7) — sluchátka, zamčená
    obrazovka a hodinky ovládají i video, ne jen hudbu. Mění chování (notifikace přehrávání),
