@@ -20,9 +20,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.flow.MutableSharedFlow
 import eu.tintera.plume.video.VideoQualityChoice
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import eu.tintera.plume.core.ui.tick
 import eu.tintera.plume.core.navigation.NO_START
 import eu.tintera.plume.core.ui.MEDIA_PAGE_VERTICAL_GAP
 import eu.tintera.plume.core.ui.MediaCarousel
@@ -445,25 +442,7 @@ private fun ViewerContent(
         snapshotFlow { pagerState.currentPage }.collect(onPageChanged)
     }
 
-    /*
-     * Dosednutí na jinou fotku po tahu prstem tikne (procházení po dílcích). Jen po TAHU:
-     * programový posun (smazaná fotka, skok na konkrétní fotku) gestem uživatele není.
-     */
-    val haptics = LocalHapticFeedback.current
-    val pagerDragged by pagerState.interactionSource.collectIsDraggedAsState()
-    LaunchedEffect(pagerState) {
-        var swiped = false
-        var settled = pagerState.settledPage
-        snapshotFlow { Triple(pagerDragged, pagerState.isScrollInProgress, pagerState.settledPage) }
-            .collect { (dragged, scrolling, page) ->
-                if (dragged) swiped = true
-                if (scrolling || dragged) return@collect
-                // Dosedlo: na jinou stránku po tahu tikne; tah zpátky na tutéž se zapomene.
-                if (page != settled && swiped) haptics.tick()
-                settled = page
-                swiped = false
-            }
-    }
+    PagerSwipeTicks(pagerState)
 
     // Vynuluje se až po posunu: vynulování mění klíč efektu a zrušilo by rozjetý posun.
     LaunchedEffect(state.focusMessageId) {
@@ -565,7 +544,7 @@ private fun ViewerContent(
         null
     }
     // Hlavička (zpět a titulek) patří stránce, proto se skládá u ní ([VideoFullscreen.header]).
-    val videoFullscreen = { header: VideoFullscreenHeader? ->
+    val videoFullscreen = { header: VideoFullscreenHeader?, skip: VideoSkip? ->
         VideoFullscreen(
             locked = controlsLocked,
             onLockChange = { controlsLocked = it },
@@ -573,6 +552,7 @@ private fun ViewerContent(
             window = windowFullscreenOn,
             onWindowChange = setWindowFullscreen,
             header = header,
+            skip = skip,
         )
     }
     val enterImmersive = { immersive = true }
@@ -624,6 +604,8 @@ private fun ViewerContent(
     val goToPage = { target: Int ->
         if (pagerScroll && target in 0 until pagerState.pageCount) scope.launch { pagerState.animateScrollToPage(target) }
     }
+    // Předchozí / Další video skočí i z hrajícího videa (listování tahem je vypnuté), jen ne zamčeného.
+    val jumpToVideo = { target: Int -> if (!controlsLocked) scope.launch { pagerState.animateScrollToPage(target) } }
     val zoomSteps = remember { MutableSharedFlow<ZoomStep>(extraBufferCapacity = 4) }
     // Klávesy pro vybrané video (mezerník, šipky); vyřizuje je stránka, která má přehrávač.
     val videoCommands = remember { MutableSharedFlow<VideoCommand>(extraBufferCapacity = 4) }
@@ -819,6 +801,7 @@ private fun ViewerContent(
                             onBack = leaveImmersive,
                             title = { ViewerTitle(item = item, state = state, pagerState = pagerState) },
                         ).takeIf { !state.isSelfDestruct },
+                        if (isCurrent) videoSkip(items, item.messageId, { latestItems }, jumpToVideo) else null,
                     ),
                     commands = videoCommands,
                     onPlayingChange = { playing ->

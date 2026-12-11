@@ -129,7 +129,6 @@ import eu.tintera.plume.core.ui.MediaPageLayout
 import eu.tintera.plume.core.ui.aspectRatioOf
 import eu.tintera.plume.core.ui.MorphShape
 import eu.tintera.plume.core.ui.ShapeMorphs
-import eu.tintera.plume.core.ui.animateMorph
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -182,15 +181,11 @@ import eu.tintera.plume.resources.media_fullscreen_exit
 import eu.tintera.plume.resources.media_fullscreen_enter
 import eu.tintera.plume.resources.fullscreen_exit_24dp
 import eu.tintera.plume.resources.fullscreen_24dp
-import eu.tintera.plume.resources.media_pause
 import eu.tintera.plume.resources.media_play
-import eu.tintera.plume.resources.media_replay
 import eu.tintera.plume.resources.media_video_download_failed
 import eu.tintera.plume.resources.media_video_playback_failed
 import androidx.compose.ui.text.style.TextAlign
-import eu.tintera.plume.resources.pause_24dp
 import eu.tintera.plume.resources.play_arrow_24dp
-import eu.tintera.plume.resources.replay_24dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -1341,36 +1336,22 @@ internal fun VideoPage(
                 exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 modifier = Modifier.align(Alignment.Center),
             ) {
-                // Jako u hlasovky: pozastaveno / dohráno = sušenka, hraje = kruh.
-                val rest = animateMorph(!playing, "video-button-shape")
-                FilledIconButton(
-                    onClick = {
+                VideoCenterControls(
+                    playing = playing,
+                    ended = ended,
+                    onTogglePlay = {
                         if (playing) player.pause() else player.play()
                         playing = !playing
                     },
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f),
-                        contentColor = Color.White,
-                    ),
-                    shape = MorphShape(ShapeMorphs.Rest, rest, rotation = ShapeMorphs.REST_ROTATION),
-                    modifier = Modifier.size(IconButtonDefaults.largeContainerSize()),
-                ) {
-                    Icon(
-                        painterResource(
-                            when {
-                                ended -> Res.drawable.replay_24dp
-                                playing -> Res.drawable.pause_24dp
-                                else -> Res.drawable.play_arrow_24dp
-                            },
-                        ),
-                        contentDescription = when {
-                            ended -> stringResource(Res.string.media_replay)
-                            playing -> stringResource(Res.string.media_pause)
-                            else -> stringResource(Res.string.media_play)
-                        },
-                        modifier = Modifier.size(IconButtonDefaults.largeIconSize),
-                    )
-                }
+                    skip = fullscreen?.skip,
+                    positionMs = { player.positionMs },
+                    onRestart = {
+                        player.seekTo(0)
+                        positionMs = 0L
+                        recorder.onSeek(0L)
+                        ended = false
+                    },
+                )
             }
 
             if (!inPip) overlay()
@@ -1391,6 +1372,8 @@ internal class VideoFullscreen(
     val window: Boolean = false,
     /** Přepne okno přes celou obrazovku; `null`, kde to platforma nemá (telefon). */
     val onWindowChange: ((Boolean) -> Unit)? = null,
+    /** Předchozí a Další video u Přehrát; `null` = jiné video kolem není. */
+    val skip: VideoSkip? = null,
     /**
      * Šipka zpět a titulek vlevo nahoře; `null` = horní lištu kreslí prohlížeč sám (mizející
      * médium má vlastní s odpočtem) a ovládání celé obrazovky nahoře není vůbec.

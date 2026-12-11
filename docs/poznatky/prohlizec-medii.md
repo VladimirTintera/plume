@@ -1800,6 +1800,34 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
   na telefonu, začít logem v `saveProgress`.
   Že podržení opravdu zrychlí přehrávání, je vidět jen okem (ExoPlayer rychlost nehlásí).
 
+#### Předchozí a Další video
+
+Na televizi přehrávač skáče po videích z fronty (`docs/poznatky/android-tv.md`, „Řada akcí
+přehrávače"); telefon, desktop a iOS mají totéž u tlačítka Přehrát/Pozastavit na celé
+obrazovce (`VideoCenterControls.kt`).
+
+- **Skok je posun pageru prohlížeče, ne druhá fronta.** Prohlížeč listuje fotkami i videi
+  chatu spolu, takže „další video" je nejbližší stránka s videem tím směrem; fotky mezi nimi
+  se přeskočí (`adjacentVideoIndex` v `:client:ui-model`, testy `MediaQueueTest`). Nová stránka
+  na celé obrazovce se pustí sama jako po přelistování (`active` ve `VideoPage`), takže skok
+  nepotřebuje vlastní spouštění. Na rozdíl od fronty televize se nepřeskakuje video se
+  spoilerem — prohlížeč ho nechá zakryté do odkrytí.
+- **Skáče se i z hrajícího videa**, přestože listování tahem je u něj vypnuté (`pagerScroll`):
+  tlačítko je vědomá volba, ne sjetý tah. Zamčené video ne (`controlsLocked`), ovládání je tam
+  stejně schované.
+- **Předchozí do 3 s přehrávání skočí na předchozí video, potom vrátí hrající na začátek**
+  (`restartsInsteadOfPrevious` z `:client:ui-model`, totéž pravidlo jako televize a hudba).
+  Proto je Předchozí aktivní vždycky; Další zešedne, když za videem v načtených stránkách
+  žádné není. Když v načtených stránkách jiné video není vůbec, zůstává samotné Přehrát.
+- **Cíl se hledá až při ťuknutí, podle id zprávy** (`videoSkip`): prohlížeč mezitím mohl
+  dotáhnout starší stránky na začátek a index spočítaný při kompozici by mířil jinam.
+- **Vzhled je M3 Expressive skupina tlačítek** (`ActionButtonGroup`): stisknuté tlačítko se
+  roztáhne a sousedé uhnou, Předchozí a Další se při stisku z kruhu zaoblí do čtverce
+  (`IconButtonDefaults.shapes()`, velikost „medium" 56 dp). Přehrát (96 dp) si nechává tvar,
+  který nese stav — sušenka pozastaveno, kruh hraje (`ShapeMorphs.Rest`); ve skupině se při
+  stisku jen roztáhne jako ostatní.
+- **Na zařízení neověřené** (prosinec 2026): v kontejneru bez emulátoru jen překlad a testy.
+
 #### Kvalita videa
 
 Server k delším videím sám vyrábí menší kvality (`MessageVideo.alternativeVideos`, TDLib
