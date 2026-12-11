@@ -1,5 +1,6 @@
 package eu.tintera.plume.video
 
+import eu.tintera.plume.core.settings.sync.OnDemandSync
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.FakeChatRepository
 import eu.tintera.plume.core.telegram.MessageMedia
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 
 /** Rozkoukaná videa: jedno pravidlo pro telefon i televizi (`ContinueWatching`). */
@@ -134,6 +136,32 @@ class ContinueWatchingTest {
         ).items().first().single()
         assertEquals("Popisek alba", item.caption)
         assertEquals(12, item.messageId)
+    }
+
+    /** Otevřený seznam si říká o synchronizaci hned a pak pravidelně, dokud ho někdo sleduje. */
+    @Test
+    fun openListRefreshesFromOtherDevices() = runTest {
+        var refreshes = 0
+        val watching = ContinueWatching(
+            store = Store(listOf(position("a", 1, 10))),
+            chats = object : FakeChatRepository() {
+                override val savedMessagesChatId: StateFlow<Long?> = MutableStateFlow(ACCOUNT)
+            },
+            conversations = Messages(setOf(10L)),
+            sync = object : OnDemandSync {
+                override suspend fun syncNow(): Boolean {
+                    refreshes++
+                    return true
+                }
+            },
+        )
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { watching.items().collect {} }
+        assertEquals(1, refreshes)
+        advanceTimeBy(65_000)
+        assertEquals(3, refreshes)
+        job.cancel()
+        advanceTimeBy(65_000)
+        assertEquals(3, refreshes)
     }
 
     private companion object {

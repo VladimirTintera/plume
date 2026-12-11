@@ -40,7 +40,7 @@ class CloudSync(
     foreground: Flow<Boolean>? = null,
     debounceMs: Long = CloudSyncEngine.CHANGE_DEBOUNCE_MS,
     periodMs: Long = CloudSyncEngine.PULL_PERIOD_MS,
-) {
+) : OnDemandSync {
     private val engine = CloudSyncEngine(
         groups = SYNCED_PREFERENCE_GROUPS.map { (group, names) -> PreferencesGroup(group, names) } + listOf(
             VideoPositionsSync(positions),
@@ -79,6 +79,9 @@ class CloudSync(
     )
 
     fun start() = engine.start()
+
+    /** Synchronizuje hned (otevřený seznam Rozkoukaná videa), viz [CloudSyncEngine.syncNow]. */
+    override suspend fun syncNow(): Boolean = engine.syncNow()
 
     /** Jedna synchronizace; vrací `false`, když úložiště nešlo přečíst. Pro testy veřejná. */
     suspend fun sync(accountId: Long): Boolean = engine.sync(accountId)

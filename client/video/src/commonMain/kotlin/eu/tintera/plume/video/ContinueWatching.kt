@@ -1,6 +1,7 @@
 package eu.tintera.plume.video
 
 import androidx.compose.runtime.Immutable
+import eu.tintera.plume.core.settings.sync.OnDemandSync
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ConversationRepository
@@ -12,13 +13,14 @@ import eu.tintera.plume.core.video.VideoSource
 import eu.tintera.plume.core.video.withRestored
 import eu.tintera.plume.ui.model.albumPrimary
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.launch
 
 /**
  * Seznam pamatovaných pozic, nad kterým stojí [ContinueWatching]: telefon je drží v nastavení,
@@ -76,6 +78,10 @@ data class WatchingItem(
  *   nevykreslí**; pozice zůstává, dokud ji nevytlačí novější (jako proužek v bublině).
  * - **Popisek alba se dohledá** ([captionOf]): v albu ho nese jen jedna zpráva, často jiná než
  *   ta s videem, a řádek by jinak zůstal bez textu příspěvku.
+ * - **Otevřený seznam si sám říká o synchronizaci** ([sync]) hned a pak každých
+ *   [REFRESH_PERIOD_MS]: úložiště změny neohlašuje, a kdo přešel od televize k telefonu (nebo
+ *   naopak), chce vidět, kde na druhém zařízení skončil — ne stav z poslední pravidelné
+ *   synchronizace. Telefon i televize jen dodají svou synchronizaci, kdy se volá, je tady.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ContinueWatching(
@@ -84,6 +90,8 @@ class ContinueWatching(
     private val conversations: ConversationRepository,
     /** Zamčené chaty: jejich videa seznam neukáže. `null` = sada se ještě čte. */
     locked: Flow<Set<Long>?> = flowOf(emptySet()),
+    /** Synchronizace s ostatními zařízeními, dokud je seznam otevřený; `null` = bez ní. */
+    private val sync: OnDemandSync? = null,
 ) {
 
     /** Nejnověji sledované první; jen videa ze zpráv tohoto účtu, bez zamčených chatů. */
@@ -102,10 +110,19 @@ class ContinueWatching(
      * Rozkoukaná videa i se zprávami, nejnověji sledovaná první. Načtené zprávy si pamatuje každý
      * odběr zvlášť (obrazovka, ViewModel), ne třída: ta žije s účtem a zprávy by v ní zastaraly.
      */
-    fun items(): Flow<List<WatchingItem>> = flow {
+    fun items(): Flow<List<WatchingItem>> = channelFlow {
+        // Výsledek synchronizace přijde změnou seznamu pozic, seznam na ni nečeká.
+        sync?.let { onDemand ->
+            launch {
+                while (true) {
+                    onDemand.syncNow()
+                    delay(REFRESH_PERIOD_MS)
+                }
+            }
+        }
         // Načtené zprávy; `null` = zpráva není nebo v ní video není.
         val loaded = mutableMapOf<VideoSource, WatchingItem?>()
-        emitAll(positions.mapLatest { list -> resolve(list, loaded) })
+        positions.mapLatest { list -> resolve(list, loaded) }.collect { send(it) }
     }
 
     /** Zdroj pro zápis pozice; `null`, dokud účet není znám (pozice se zapíše i tak, jen bez něj). */
@@ -178,5 +195,8 @@ class ContinueWatching(
     private companion object {
         /** Nejvíc položek v jednom albu (Telegram). */
         const val ALBUM_MAX_ITEMS = 10
+
+        /** Jak často si otevřený seznam říká o synchronizaci. */
+        const val REFRESH_PERIOD_MS = 30_000L
     }
 }
