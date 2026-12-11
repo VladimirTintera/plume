@@ -326,6 +326,19 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
     stav z přehrávače, který je po výměně prázdný. Výměna videa starý zdroj hned odebere (`unload`)
     a zapne `playWhenReady` — Předchozí nebo Další z pauzy nové video pustí, jako dřív s novým
     přehrávačem (bez toho zůstalo pozastavené, ověřeno na emulátoru).
+  - **Ověřeno s enginem 11. 12. 2026** na emulátoru Google TV (API 36) s kanálem hodinových
+    videí: navázání na uloženou pozici, pauza a přehrání přes `MediaSession`, přetáčení
+    s náhledem, dohrání s kartou odpočtu a samo puštěné další video, zrušení odpočtu Zpět
+    (video stojí na konci), Předchozí (napřed na začátek, do 3 s předchozí video),
+    minipřehrávač v rohu (hraje dál, průběh i živá pozice na kartě feedu). Video
+    z Rozkoukaných fronty nemá, takže po dohrání jen stojí. Výměna kvality a přechod
+    nerozběhnutého streamu na celý soubor jen v testech (videa měla po jedné kvalitě).
+  - **Konec videa bývá o pár sekund dřív, než říká délka z metadat** (odpočet tak přišel
+    dřív, než se čekalo). Při testu odpočtu se proto skáče aspoň 20 s před konec a karta se
+    hlídá výpisem UI (`uiautomator dump`, text „Cancel"), ne snímky po vteřině.
+  - **Stovky šipek v jednom `adb shell input keyevent 22 22 …`** (skok na konec hodinového
+    videa, krok je 10 s a 30 s až při podržení) příkaz vrátí dřív, než aplikace všechny
+    zpracuje: OK poslané hned potom se ztratilo a skok se neprovedl. Pár vteřin počkat.
 - **Obraz** v `PlayerView` bez vlastního ovládání (jen povrch a poměr stran), ovládání v Compose. OK / Přehrát-Pozastavit přepíná, šipky vlevo a vpravo
   (i přetáčení na ovladači) přetáčejí po 10 s (viz „Přetáčení s náhledem snímku"), Zpět zavře. Ovládání se po 4 s přehrávání schová,
   vrátí se s každým stiskem; první OK při schovaném ovládání ho jen ukáže, jako u systémových
