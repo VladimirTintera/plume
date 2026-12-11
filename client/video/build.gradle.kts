@@ -44,6 +44,8 @@ kotlin {
             // Doménové typy (FileState, VideoQuality, MessageMedia.Video…) a StreamingSource. `api`:
             // jsou v API modulu.
             api(projects.client.core)
+            // Pravidla zpráv bez Compose (popisek alba v Rozkoukaných videích, `albumPrimary`).
+            implementation(projects.client.uiModel)
             implementation(libs.compose.runtime)
             implementation(libs.kotlinx.coroutines.core)
         }

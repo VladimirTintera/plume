@@ -1,13 +1,16 @@
 package eu.tintera.plume.video
 
 import androidx.compose.runtime.Immutable
+import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ConversationRepository
+import eu.tintera.plume.core.telegram.MessageEntity
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.video.RemovedPosition
 import eu.tintera.plume.core.video.VideoPosition
 import eu.tintera.plume.core.video.VideoSource
 import eu.tintera.plume.core.video.withRestored
+import eu.tintera.plume.ui.model.albumPrimary
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,8 +41,13 @@ data class WatchingItem(
     val isOutgoing: Boolean,
     val senderName: String?,
     val video: MessageMedia.Video,
-    /** Text zprávy (popisek videa) — televize ho předá přehrávači. */
+    /**
+     * Text příspěvku (popisek videa), u alba popisek alba, ať je u kterékoli položky — bez něj
+     * se v seznamu ztratí, o čem video je. Telefon ho ukáže v řádku, televize ho předá přehrávači.
+     */
     val caption: String,
+    /** Entity [caption] — kvůli zamaskování spoileru v řádku (`chatPreviewLine`). */
+    val captionEntities: List<MessageEntity> = emptyList(),
 ) {
     val chatId: Long get() = source.chatId
     val messageId: Long get() = source.messageId
@@ -66,6 +74,8 @@ data class WatchingItem(
  *   `getMessage` by bez něj selhal.
  * - **Zpráva, která už není** (smazaná, chat opuštěný) **nebo v ní není video, se tiše
  *   nevykreslí**; pozice zůstává, dokud ji nevytlačí novější (jako proužek v bublině).
+ * - **Popisek alba se dohledá** ([captionOf]): v albu ho nese jen jedna zpráva, často jiná než
+ *   ta s videem, a řádek by jinak zůstal bez textu příspěvku.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ContinueWatching(
@@ -128,6 +138,7 @@ class ContinueWatching(
                 val message = conversations.message(source.chatId, source.messageId).getOrNull()
                 val video = message?.media as? MessageMedia.Video
                 loaded[source] = if (message != null && video != null) {
+                    val caption = captionOf(source.chatId, message)
                     WatchingItem(
                         position = VideoPosition("", 0, 0),
                         source = source,
@@ -135,7 +146,8 @@ class ContinueWatching(
                         isOutgoing = message.isOutgoing,
                         senderName = message.senderName,
                         video = video,
-                        caption = message.text,
+                        caption = caption.text,
+                        captionEntities = caption.entities,
                     )
                 } else {
                     null
@@ -143,5 +155,28 @@ class ContinueWatching(
             }
         }
         return positions.mapNotNull { position -> position.source?.let(loaded::get)?.copy(position = position) }
+    }
+
+    /**
+     * Zpráva, která nese text příspěvku: sama, nebo u alba bez vlastního textu ta položka alba,
+     * která popisek má ([albumPrimary], totéž pravidlo jako bublina). Album má nejvýš
+     * [ALBUM_MAX_ITEMS] zpráv s id po sobě, takže stačí okno kolem videa na obě strany. Když se
+     * okno nenačte, zůstane vlastní (prázdný) text — seznam kvůli tomu o video nepřijde.
+     */
+    private suspend fun captionOf(chatId: Long, message: ChatMessage): ChatMessage {
+        if (message.text.isNotBlank() || message.mediaAlbumId == 0L) return message
+        val window = conversations.history(
+            chatId = chatId,
+            fromMessageId = message.id,
+            limit = 2 * ALBUM_MAX_ITEMS - 1,
+            offset = -(ALBUM_MAX_ITEMS - 1),
+        ).getOrNull() ?: return message
+        val album = window.filter { it.mediaAlbumId == message.mediaAlbumId }
+        return if (album.isEmpty()) message else albumPrimary(album)
+    }
+
+    private companion object {
+        /** Nejvíc položek v jednom albu (Telegram). */
+        const val ALBUM_MAX_ITEMS = 10
     }
 }

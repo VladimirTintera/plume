@@ -104,6 +104,38 @@ class ContinueWatchingTest {
         assertEquals(true, item.isSavedMessages)
     }
 
+    @Test
+    fun ownTextIsTheCaption() = runTest {
+        val store = Store(listOf(position("a", 1, 10)))
+        assertEquals("zpráva 10", watching(store, Messages(setOf(10L))).items().first().single().caption)
+    }
+
+    /** Video ve třetí položce alba, popisek u druhé — řádek ukáže popisek alba. */
+    @Test
+    fun albumCaptionComesFromTheCaptionedItem() = runTest {
+        val video = MessageMedia.Video(fileId = 1, thumbnailFileId = null, width = 1, height = 1, durationSeconds = 600)
+        val album = listOf(
+            testMessage(9, text = "jiný příspěvek"),
+            testMessage(10, text = "", album = 5).copy(media = video),
+            testMessage(11, text = "Popisek alba", album = 5).copy(media = video),
+            testMessage(12, text = "", album = 5).copy(media = video),
+        )
+        val messages = object : UnimplementedConversationRepository() {
+            override suspend fun message(chatId: Long, messageId: Long) = Result.success(album.first { it.id == messageId })
+            override suspend fun history(chatId: Long, fromMessageId: Long, limit: Int, offset: Int) = Result.success(album)
+        }
+        val store = Store(listOf(position("a", 1, 12)))
+        val item = ContinueWatching(
+            store = store,
+            chats = object : FakeChatRepository() {
+                override val savedMessagesChatId: StateFlow<Long?> = MutableStateFlow(ACCOUNT)
+            },
+            conversations = messages,
+        ).items().first().single()
+        assertEquals("Popisek alba", item.caption)
+        assertEquals(12, item.messageId)
+    }
+
     private companion object {
         const val ACCOUNT = 999L
         const val NO_VIDEO = 77L

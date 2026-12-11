@@ -1712,7 +1712,8 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
     s telefonem přes úložiště bota): `android-tv.md`, „Rozkoukaná videa".
   - **Rozkoukaná videa** (menu účtu, `ContinueWatchingRoute`, `features/watching`, třída účtu
     `ContinueWatching` v `:client:video`, společná s televizí): videa ze zpráv, která uživatel nedokoukal, nejnověji
-    sledovaná nahoře. Řádek: náhled s proužkem, chat a odesílatel, „0:42 / 1:02:08". Ťuknutí
+    sledovaná nahoře. Řádek: náhled s proužkem, chat, text příspěvku (nejvýš dva řádky),
+    odesílatel a „0:42 / 1:02:08". Ťuknutí
     otevře `MediaRoute` — prohlížeč pokračuje sám z pamatované pozice. Odebrání (✕ nebo podržení)
     jen zapomene pozici (`ContinueWatching.remove`, zmizí i proužek v bublině), s „Vrátit"
     (`restore` na původní místo; novější zápis téhož souboru vyhrává). Podržení nabídne i
@@ -1728,6 +1729,15 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
       v režimu Všechny účty, a **zamčené chaty v něm nejsou** (`AccountSettings.lockedChats`).
     - **Položka v menu jen tehdy, když nějaká jsou** (jako koncepty a záložky); počet čte
       `ChatListScreen` přímo z `ContinueWatching`, ne přes `ChatsViewModel`.
+    - **Uložené je jen to nejnutnější** (`VideoPosition`: klíč souboru, pozice, délka, zdroj
+      účet/chat/zpráva, čas zápisu) — popisek ani název chatu se neukládají, čtou se při
+      otevření seznamu ze zprávy. Pozice se tak synchronizuje s televizí malá a text je vždy
+      aktuální (i po úpravě příspěvku).
+    - **Bez textu příspěvku se ztratil kontext** (zbyl kanál a náhled). Řádek ho ukazuje
+      (`WatchingItem.caption`, spoiler zamaskovaný `chatPreviewLine`). **U alba nese popisek
+      jen jedna zpráva**, často jiná než ta s videem: `ContinueWatching` pak načte okno historie
+      kolem videa (album má nejvýš 10 zpráv s id po sobě) a vezme `albumPrimary` — totéž
+      pravidlo jako bublina. Televize dostává tentýž popisek do přehrávače.
     - **Zpráva se načte jednou a pamatuje se** (`ContinueWatching.items`, každý odběr zvlášť):
       pozice se za přehrávání zapisuje každých 10 s a seznam by jinak pokaždé četl všechny zprávy
       znovu.
