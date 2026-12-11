@@ -32,6 +32,25 @@ class MediaQueueTest {
     }
 
     @Test
+    fun adjacentVideoSkipsPhotosBothWays() {
+        // V, F, F, V, F, V — fotky mezi videi se přeskočí.
+        val items = listOf(true, false, false, true, false, true)
+        assertEquals(3, adjacentVideoIndex(items, from = 0, step = 1) { it })
+        assertEquals(5, adjacentVideoIndex(items, from = 3, step = 1) { it })
+        assertEquals(0, adjacentVideoIndex(items, from = 3, step = -1) { it })
+        // Z fotky taky: nejbližší video tím směrem.
+        assertEquals(3, adjacentVideoIndex(items, from = 4, step = -1) { it })
+    }
+
+    @Test
+    fun adjacentVideoAtEdgeIsNull() {
+        val items = listOf(false, true, false)
+        assertNull(adjacentVideoIndex(items, from = 1, step = 1) { it })
+        assertNull(adjacentVideoIndex(items, from = 1, step = -1) { it })
+        assertNull(adjacentVideoIndex(emptyList<Boolean>(), from = 0, step = 1) { it })
+    }
+
+    @Test
     fun queueIsCapped() {
         assertEquals(MAX_VIDEO_QUEUE, videoQueue((1L..80L).map(::video)) { message, _ -> message.id }.size)
     }

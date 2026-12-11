@@ -21,6 +21,23 @@ fun <T> videoQueue(messages: List<ChatMessage>, video: (ChatMessage, MessageMedi
         .take(MAX_VIDEO_QUEUE)
         .toList()
 
+/**
+ * Index nejbližšího videa od položky [from] směrem [step] (`1` další, `-1` předchozí), nebo
+ * `null`, když tím směrem žádné není. Prohlížeč fotek a videí na telefonu, desktopu a iOS
+ * listuje oběma druhy spolu; tlačítka Předchozí a Další u videa fotky přeskočí, jako fronta
+ * přehrávače na televizi ([videoQueue]). Video se spoilerem se nepřeskakuje: prohlížeč ho
+ * nechá zakryté do odkrytí, takže se bez něj neukáže.
+ */
+fun <T> adjacentVideoIndex(items: List<T>, from: Int, step: Int, isVideo: (T) -> Boolean): Int? {
+    require(step == 1 || step == -1) { "step je 1 nebo -1, ne $step" }
+    var index = from + step
+    while (index in items.indices) {
+        if (isVideo(items[index])) return index
+        index += step
+    }
+    return null
+}
+
 /** Kolik videí dopředu fronta nese (dívá se v kuse, ale ne celou historii). */
 const val MAX_VIDEO_QUEUE = 50
 
