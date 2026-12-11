@@ -331,37 +331,52 @@ Tohle je jádro návrhu — bez něj se to rozjede znovu.
 
 ## Postup (každý krok samostatný PR, aplikace funguje po každém)
 
-1. **`VideoEngine` + `EngineState` s `phase`**, adaptéry nad dnešními přehrávači (bez přesunu
-   kódu) a `VideoEngineContract`. Oprava `isPlaying` na desktopu a iOS spadne sem — měřitelná
-   chyba (stream, který se nerozběhne, na desktopu a iOS končí chybou místo čekání na soubor).
-2. **Kostra `VideoSession`**: pohltí `VideoLoadController`, `VideoProgressRecorder` (oba přejdou
-   ze snímkového stavu na `StateFlow` a modul ztratí závislost na Compose), start
-   z `videoStartMs` a čtení stavu. **Napřed televize** — má už třídu stavu (`VideoItemState`),
-   je menší a nemá gesta; pak telefon.
-3. **Funkce po jedné do session, každá s testy**: skoky a přetáčení (oba režimy), dvojí ťuknutí,
-   2×, rychlost (jedno úložiště: `PlaybackSettings` přesunout pod `:client:video`), kvalita,
-   storyboard, „Pokračuje od", skrývání ovládání, chyby a opakování. Tím se srovnají konstanty
-   a čas z odkazu na televizi.
-4. **`VideoKey` a tabulka kláves.**
-5. **`VideoHost`**: PiP, zmenšení do rohu, MediaSession (nově telefon), zapnutá obrazovka
-   (desktop), celá obrazovka okna.
-6. **`VideoFeature` + `when` na každé platformě + generovaná matice + `verifyVideoLayering`.**
-   Od tohoto kroku platí vynucení. Funkce jen z jedné strany (kapitoly, fronta, reklamy) se
-   objeví jako `NotYet` a dál se doplňují jako běžné úkoly.
-7. **Přesun enginů do `:client:video`**: jeden `ExoVideoEngine` pro telefon i televizi,
-   `AvVideoEngine`, `FfmpegVideoEngine`. Desktop potřebuje výstup zvuku jako rozhraní (dnes
-   `AudioEngine` ve `shared`).
-8. **Ostatní povrchy** (GIF, kolečka, příběhy, hudba u příběhu, ukázky mini aplikací, kolečka
+**Napřed televize, celá** (rozhodnuto v prosinci 2026): je menší, nemá gesta, už má třídu stavu
+(`VideoItemState`) a jeden přehrávač na proces (`TvVideoPlayback`). Telefon přijde, až session
+na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
+
+### Televize
+
+1. **`VideoEngine`, `EngineState` (`StateFlow`, `phase`) a `ExoVideoEngine`** v `androidMain`
+   modulu `:client:video` nad dnešními `setVideoFile` / `setVideoStream` a `VideoAudioFocus`.
+   Televize přejde z `ExoVideoSink` na něj; telefon zůstává na svém `VideoPlayer`.
+   `VideoLoadController` a `VideoProgressRecorder` přejdou na `StateFlow` (telefon je bude
+   sbírat přes `collectAsState`) a modul ztratí závislost na Compose. `FakeVideoEngine` pro testy.
+2. **Kostra `VideoSession` na televizi**: pohltí `VideoItemState`, `VideoProgressTracker`
+   (posluchače a tikání) a `VideoSourceLoader` (odběr souboru, kvalita, zrušení opuštěného
+   stahování). UI televize čte `state` a `progress`, mění jen `dispatch`.
+3. **Funkce televize do session, každá s testy**: přetáčení s potvrzením (krok, zrychlení,
+   desetiny, zrušení po nečinnosti), skoky ±10 s, rychlost (jedno úložiště s telefonem),
+   storyboard, „Pokračuje od", skrývání ovládání, kapitoly, chyby, čas z odkazu.
+4. **Fronta a historie** (`VideoQueue`: další, předchozí do 3 s, odpočet dalšího videa)
+   a **`VideoKey`** — tabulka kláves místo `handlePlayerKey`.
+5. **`VideoHost` televize**: zmenšení do rohu a MediaSession (`QueueSessionPlayer`) z
+   `TvVideoPlayback`.
+
+### Telefon, desktop, iOS
+
+6. **Enginy telefonu**: Android vezme `ExoVideoEngine` z kroku 1 (jeden ExoPlayer pro telefon
+   i televizi), iOS `AvVideoEngine`, desktop `FfmpegVideoEngine` (výstup zvuku jako rozhraní,
+   dnes `AudioEngine` ve `shared`) a `VideoEngineContract` proti každému. **Tady spadne oprava
+   `isPlaying` na desktopu a iOS** — kdyby čekat nešla, dá se opravit samostatně dřív.
+7. **`VideoPage` na session**: přetáčení tahem (`Live`), dvojí ťuknutí, 2×, kvalita, reklamy
+   z `MediaViewerViewModel`, `VideoHost` s PiP, zapnutou obrazovkou a celou obrazovkou okna.
+8. **Vynucení**: `VideoFeature` + `when` na každé platformě + generovaná matice
+   + `verifyVideoLayering`. Funkce jen z jedné strany (kapitoly, fronta, reklamy, MediaSession)
+   se objeví jako `NotYet` a dál se doplňují jako běžné úkoly.
+9. **Ostatní povrchy** (GIF, kolečka, příběhy, hudba u příběhu, ukázky mini aplikací, kolečka
    na televizi) na engine a `LoopSession` / `VideoSession`.
 
-Kroky 1–3 mají smysl i samy: opraví rozjeté chyby a vytáhnou logiku z composable funkcí.
+**Riziko pořadí**: API session se bude tvarovat podle televize. Proto `VideoAction`
+a `VideoState` už v kroku 2 nesou i to, co potřebuje telefon (přetáčení `Live`, `Boost`,
+`Host(EnterPip)`), jen je televize zatím nevolá; review kroku 2 se má podívat i očima
+`VideoPage`.
 
 ## Otevřené otázky
 
 1. ~~**Stav jako snímkový stav Compose, nebo `StateFlow`?**~~ Rozhodnuto: `StateFlow`, bez
    Compose v `:client:video`, rozdělený na `state` a `progress` (viz „Stav jako `StateFlow`").
-2. **Kde začít — televize, nebo telefon?** Doporučuji televizi (menší, bez gest, už má třídu
-   stavu), pak telefon. Telefon ale dá víc uživatelů a víc nalezených chyb.
+2. ~~**Kde začít — televize, nebo telefon?**~~ Rozhodnuto: televize celá napřed (viz „Postup").
 3. **Sjednotit čísla?** Skrývání ovládání 3 s (telefon) proti 4 s (televize), krok šipek
    5 s na desktopu proti 10 s na televizi. Rozhodnout jednou ve `VideoTimings`.
 4. **Fronta a „Další video" i na telefonu?** Session to umí dát zadarmo; je to ale nová funkce
