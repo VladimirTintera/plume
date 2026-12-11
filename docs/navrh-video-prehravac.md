@@ -1,6 +1,7 @@
 # Návrh: jeden přehrávač videa pro všechny klienty
 
-Stav: **návrh k rozhodnutí** (prosinec 2026). Nic z toho ještě není v kódu.
+Stav: **schválený návrh** (prosinec 2026), otevřené otázky rozhodnuté. Nic z toho ještě není v kódu;
+začíná se televizí (viz „Postup").
 
 Cíl: přehrávání videa má **jednu logiku** pro telefon (Android), iOS, desktop i televizi.
 Platforma dodá jen dvě věci: **engine** (ExoPlayer, AVPlayer, FFmpeg), který umí hrát, a **UI**,
@@ -376,6 +377,8 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
    `isPlaying` na desktopu a iOS** — kdyby čekat nešla, dá se opravit samostatně dřív.
 7. **`VideoPage` na session**: přetáčení tahem (`Live`), dvojí ťuknutí, 2×, kvalita, reklamy
    z `MediaViewerViewModel`, `VideoHost` s PiP, zapnutou obrazovkou a celou obrazovkou okna.
+   Nově pro uživatele (samostatné PR): **fronta s „Dalším videem"** a odpočtem jako na televizi
+   a **MediaSession / Now Playing pro video** (rozhodnuto v prosinci 2026).
 8. **Vynucení**: `VideoFeature` + `when` na každé platformě + generovaná matice
    + `verifyVideoLayering`. Funkce jen z jedné strany (kapitoly, fronta, reklamy, MediaSession)
    se objeví jako `NotYet` a dál se doplňují jako běžné úkoly.
@@ -396,7 +399,8 @@ a `VideoState` už v kroku 2 nesou i to, co potřebuje telefon (přetáčení `L
    platforma smí změnit `copy` tam, kde session skládá (viz „Session"). Které hodnoty televize
    a desktop opravdu mění (skrývání 4 s, krok šipek 5 s na desktopu), se rozhodne při přesunu
    každé funkce.
-4. **Fronta a „Další video" i na telefonu?** Session to umí dát zadarmo; je to ale nová funkce
-   pro uživatele, ne úklid.
-5. **MediaSession pro video na telefonu** (sluchátka, zamčená obrazovka): s hostem je to malý
-   krok, ale mění chování (notifikace přehrávání).
+4. ~~**Fronta a „Další video" i na telefonu?**~~ Rozhodnuto: ano (krok 7). Je to nová funkce
+   pro uživatele, takže vlastní poznámka k vydání.
+5. ~~**MediaSession pro video na telefonu**~~ Rozhodnuto: ano (krok 7) — sluchátka, zamčená
+   obrazovka a hodinky ovládají i video, ne jen hudbu. Mění chování (notifikace přehrávání),
+   takže vlastní poznámka k vydání.
