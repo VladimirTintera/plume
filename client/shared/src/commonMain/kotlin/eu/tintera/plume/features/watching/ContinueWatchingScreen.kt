@@ -5,6 +5,7 @@ import eu.tintera.plume.video.WatchingItem
 import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +51,7 @@ import eu.tintera.plume.core.ui.contextClickable
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.tabularNumbers
+import eu.tintera.plume.ui.model.chatPreviewLine
 import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chat_24dp
@@ -158,12 +160,26 @@ private fun WatchingRow(
                     formatDuration((item.position.positionMs / 1000).toInt()),
                     formatDuration(item.video.durationSeconds),
                 )
-                Text(
-                    listOfNotNull(sender?.takeIf { it.isNotBlank() }, progress).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column {
+                    // Text příspěvku: bez něj zůstane jen kanál a náhled a ztratí se, o čem video je.
+                    val caption = remember(item.caption, item.captionEntities) {
+                        chatPreviewLine(item.caption, item.captionEntities).trim()
+                    }
+                    if (caption.isNotEmpty()) {
+                        Text(
+                            caption,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = CAPTION_MAX_LINES,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        listOfNotNull(sender?.takeIf { it.isNotBlank() }, progress).joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             },
             leadingContent = { WatchingThumbnail(item) },
             trailingContent = {
@@ -243,6 +259,7 @@ private fun WatchingThumbnail(item: WatchingItem) {
     }
 }
 
+private const val CAPTION_MAX_LINES = 2
 private val THUMBNAIL_WIDTH = 96.dp
 private val THUMBNAIL_HEIGHT = 54.dp
 private val WATCHED_BAR_HEIGHT = 3.dp
