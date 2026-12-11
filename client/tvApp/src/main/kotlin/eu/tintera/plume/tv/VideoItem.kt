@@ -9,12 +9,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.media3.exoplayer.ExoPlayer
+import eu.tintera.plume.video.EngineVideoSink
+import eu.tintera.plume.video.VideoEngine
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.video.VideoSource
-import eu.tintera.plume.video.ExoVideoSink
 import eu.tintera.plume.video.VideoLoadController
 import eu.tintera.plume.video.VideoPositionStore
 import eu.tintera.plume.video.VideoProgressRecorder
@@ -47,22 +47,19 @@ class VideoItemState(
     val request: VideoRequest,
     /** Pamatovaná pozice (i z telefonu, viz `TvPositionSync`); `null` = video se nesledovalo. */
     val rememberedMs: Long?,
-    player: ExoPlayer,
+    engine: VideoEngine,
     positions: VideoPositionStore,
     /** Id účtu (Uložené zprávy) pro Rozkoukaná videa; čte se až při zápisu pozice. */
     accountId: () -> Long?,
 ) {
     val video get() = request.video
 
-    /** Značka položky v přehrávači: události ExoPlayeru se počítají jen k tomuhle videu. */
-    val mediaId: String = "plume-video-${request.chatId}-${request.messageId}-${request.video.fileId}"
-
     /**
      * Co a jak načíst do přehrávače (soubor, stream, čekání na celý soubor, výměna kvality) —
      * společná logika z `:client:video`, stejná jako na telefonu.
      */
     val loader = VideoLoadController(
-        sink = RecordingVideoSink(ExoVideoSink(player, mediaId)) { loadedMedia = it },
+        sink = RecordingVideoSink(EngineVideoSink(engine)) { loadedMedia = it },
         startMs = videoStartMs(linkStartMs = 0, rememberedMs = rememberedMs, senderStartSeconds = request.video.startSeconds),
     )
 
@@ -168,14 +165,14 @@ class VideoItemState(
 
 /** Stav pro hrající video; nový s každým videem z fronty. */
 @Composable
-fun rememberVideoItem(request: VideoRequest, player: ExoPlayer): VideoItemState {
+fun rememberVideoItem(request: VideoRequest, engine: VideoEngine): VideoItemState {
     val positions = koinInject<TvVideoPositions>()
     val accountId = koinInject<ChatRepository>().savedMessagesChatId
-    val item = remember(request, player) {
+    val item = remember(request, engine) {
         VideoItemState(
             request = request,
             rememberedMs = request.video.positionKey?.let(positions::of)?.positionMs,
-            player = player,
+            engine = engine,
             positions = positions,
             accountId = { accountId.value },
         )

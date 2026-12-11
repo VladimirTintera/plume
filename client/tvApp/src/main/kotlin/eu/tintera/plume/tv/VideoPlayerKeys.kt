@@ -4,7 +4,8 @@ import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.type
-import androidx.media3.common.Player
+import eu.tintera.plume.video.EnginePhase
+import eu.tintera.plume.video.VideoEngine
 
 /** Tlačítka médií, která zmenšený přehrávač obsluhuje dál (ostatní klávesy patří aplikaci). */
 private val MEDIA_KEYS = setOf(
@@ -29,7 +30,7 @@ private fun isConfirm(key: Int) =
  */
 fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemState, ui: PlayerUiState, canChooseQuality: Boolean): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
-    val player = playback.player ?: return false
+    val engine = playback.engine ?: return false
     ui.lastInteraction = System.nanoTime()
     val key = event.nativeKeyEvent.keyCode
     if (playback.minimized) {
@@ -70,7 +71,7 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
     }
     // OK potvrdí cíl přetáčení (před „Od začátku" i odpočtem, ty během přetáčení nejsou vidět).
     if (item.scrubMs != null && isConfirm(key)) {
-        item.commitScrub()?.let(player::seekTo)
+        item.commitScrub()?.let(engine::seekTo)
         return true
     }
     if (item.upNext.running) {
@@ -82,39 +83,39 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
         item.upNext.cancel()
     }
     if (item.resumeHint && isConfirm(key)) {
-        player.seekTo(0)
+        engine.seekTo(0)
         item.resumeHint = false
         return true
     }
     return when (key) {
         AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER, AndroidKeyEvent.KEYCODE_SPACE -> {
-            if (ui.controlsVisible || !playback.playing) player.togglePlayback()
+            if (ui.controlsVisible || !engine.state.value.playing) engine.togglePlayback()
             true
         }
         AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
-            player.togglePlayback()
+            engine.togglePlayback()
             true
         }
         AndroidKeyEvent.KEYCODE_MEDIA_PLAY -> {
-            player.play()
+            engine.play()
             true
         }
         AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> {
-            player.pause()
+            engine.pause()
             true
         }
         AndroidKeyEvent.KEYCODE_MEDIA_REWIND, AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-            val target = item.jumpBy(forward = key == AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD, currentMs = player.currentPosition)
-            player.seekTo(target)
+            val target = item.jumpBy(forward = key == AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD, currentMs = engine.position())
+            engine.seekTo(target)
             item.progress.onSeek(target)
             true
         }
         AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
-            item.scrubBy(forward = key == AndroidKeyEvent.KEYCODE_DPAD_RIGHT, event.nativeKeyEvent.repeatCount, player.currentPosition)
+            item.scrubBy(forward = key == AndroidKeyEvent.KEYCODE_DPAD_RIGHT, event.nativeKeyEvent.repeatCount, engine.position())
             true
         }
         in AndroidKeyEvent.KEYCODE_0..AndroidKeyEvent.KEYCODE_9 -> {
-            item.scrubToTenth(key - AndroidKeyEvent.KEYCODE_0, player.currentPosition)
+            item.scrubToTenth(key - AndroidKeyEvent.KEYCODE_0, engine.position())
             true
         }
         // Šipka nahoru při vidět ovládání otevře výběr kvality, jinak šipky nahoru a dolů jen
@@ -131,7 +132,8 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
     }
 }
 
-private fun Player.togglePlayback() {
-    if (playbackState == Player.STATE_ENDED) seekTo(0)
-    if (isPlaying) pause() else play()
+private fun VideoEngine.togglePlayback() {
+    val phase = state.value.phase
+    if (phase == EnginePhase.Ended) seekTo(0)
+    if (phase == EnginePhase.Playing) pause() else play()
 }

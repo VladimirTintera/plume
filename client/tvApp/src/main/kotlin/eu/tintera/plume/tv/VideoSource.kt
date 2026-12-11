@@ -36,7 +36,7 @@ private val logger = Logger.withTag("TvVideo")
  */
 @Composable
 fun VideoSourceLoader(playback: TvVideoPlayback, item: VideoItemState) {
-    if (playback.player == null) return
+    if (playback.engine == null) return
     val files = koinInject<FileRepository>()
     val appScope = koinInject<CoroutineScope>(named(APP_SCOPE))
     val scope = rememberCoroutineScope()
@@ -86,7 +86,7 @@ fun VideoSourceLoader(playback: TvVideoPlayback, item: VideoItemState) {
                 // by jinak dohrálo jen to, co je na disku, a zaseklo se bez vysvětlení.
                 item.failureMessage = file.message
                 item.failed = true
-                playback.player?.pause()
+                playback.engine?.pause()
                 return@collect
             }
             item.loader.update(

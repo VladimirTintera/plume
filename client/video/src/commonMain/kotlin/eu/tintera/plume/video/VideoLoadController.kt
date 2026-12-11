@@ -10,8 +10,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Přehrávač, jak ho vidí společná logika ([VideoLoadController]). Implementuje ho platforma:
- * telefon svým `VideoPlayer` (ExoPlayer, AVPlayer, desktop), televize ExoPlayerem
- * (`ExoVideoSink`). Načtení musí přehrávač i připravit — po něm se smí rovnou skočit.
+ * telefon svým `VideoPlayer` (ExoPlayer, AVPlayer, desktop), televize enginem
+ * ([EngineVideoSink] nad `ExoVideoEngine`). Načtení musí přehrávač i připravit —
+ * po něm se smí rovnou skočit.
  */
 interface VideoSink {
     val positionMs: Long
