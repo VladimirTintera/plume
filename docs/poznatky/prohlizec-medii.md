@@ -7,7 +7,7 @@ v [CLAUDE.md](../../CLAUDE.md); poučení z opravy v téhle oblasti patří sem.
 
 Přehrávání videa společné pro všechny klienty (telefon, desktop, iOS, televize). **Rozhraní
 a logika, která platí vždycky, jsou v modulu; platformy přidávají jen UI a vlastní přehrávač.**
-Dřív měl telefon (`VideoPage`) i televize (`VideoSource.kt`) vlastní kopii načítání a ukládání
+Dřív měl telefon (`VideoPage`) i televize (tehdy `VideoSource.kt`) vlastní kopii načítání a ukládání
 pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) každý zvlášť.
 
 - **`VideoLoadController`**: co a jak načíst do přehrávače — hotový soubor má přednost, stream až
@@ -24,6 +24,22 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   zatím jen televize; telefon přejde v kroku 6. Stav počítá z celého přehrávače po každé
   události a tiká po 250 ms, dokud hraje nebo čeká, takže opožděná událost předchozího videa
   po `unload` nic nespustí. Testy logiky nad ním s `FakeVideoEngine` (`EngineVideoSinkTest`).
+- **`VideoSession`** (krok 2 návrhu, zatím jen televize): všechna pravidla jednoho
+  přehrávaného videa nad enginem — kvalita (`playedQuality`) a odběr jejího souboru, načítání
+  (`VideoLoadController`), pozice (`VideoProgressRecorder`), dohrání a chyba na přechodu fáze,
+  přetáčení s potvrzením i živé (`ScrubEvent`), skoky, 2× (`Boost`), „Pokračuje od…"
+  a služby platformy (`VideoHost`, `HostCommand`). UI čte `state` (`VideoState`, mění se po
+  povelu nebo události) a `progress` (`VideoProgress`, pozice a soubor ~4× za vteřinu) a mění
+  jen `dispatch(VideoAction)`. Čísla časovačů jsou ve `VideoTimings`, závislosti
+  (`FileRepository`, úložiště pozic, strop sítě, volba kvality, dekodér, scope) ve
+  `VideoSessionDeps`. Testy ve virtuálním čase `VideoSessionTest`.
+  - **Stav se skládá synchronně po každé změně** (`publish()`), ne `combine` toků: klávesa hned
+    po povelu (OK po kroku přetáčení) musí vidět nový stav, ne ten před ním.
+  - **Zavření (`close`) uklidí, co by přeteklo do dalšího videa**: zapíše pozici, zruší odběry
+    a časovače, zastaví stahování souboru, který se ještě stahuje, a vrátí rychlost po 2×.
+    Engine zůstává volajícímu — na televizi hraje celou frontu.
+  - **Opuštěné stahování se ruší v `cleanupScope`** (na televizi `APP_SCOPE`): scope přehrávače
+    je při zavření už zrušený a odběr `files.file` stahování spustil, sám ho nezruší.
 - **`VideoProgressRecorder` + `VideoPositionStore`**: kdy zapisovat pozici — jen po přehrání,
   nejvýš jednou za 10 s hraní, při odchodu a dohrané se zapomene. Úložiště si drží platforma
   (telefon `VideoPositions` nad `AppSettings`, televize `TvVideoPositions` nad
@@ -45,7 +61,8 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   znovu neprovede. Proto třídy vlastnosti stavu nevystavují samostatně (žádné `loader.loaded`),
   jen tok — kdo čte stav, musí se rozhodnout, jestli sbírá, nebo čte jednou.
 - **Neměnné třídy modulu stabilitu nemají z anotací**: `WatchingItem` a `UpNextCountdown` jsou
-  v `compose-stability.conf` telefonu i televize.
+  v `compose-stability.conf` telefonu i televize, `VideoSession` a části jejího stavu
+  (`VideoState`, `VideoScrub`, `PlayedQuality`) zatím jen televize.
 - **Ověřeno 30. 11. 2026** na emulátorech s 141s videem od testovacího bota: na televizi stream
   z rozestavěného souboru (přesun stahování k indexu na konci), skok, zavření a znovuotevření
   od uložené pozice s „Pokračuje od 0:44"; na telefonu tatáž pozice (přes synchronizaci) s „Pokračuje

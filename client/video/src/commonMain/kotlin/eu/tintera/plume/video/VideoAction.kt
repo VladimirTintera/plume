@@ -1,0 +1,96 @@
+package eu.tintera.plume.video
+
+/**
+ * Povel přehrávači od UI ([VideoSession.dispatch]) — jediné, čím UI přehrávání mění. Co povel
+ * udělá (odkud se skáče, co se zruší, co se zapíše), rozhoduje session pro všechny platformy;
+ * platforma jen převede svůj vstup (klávesu ovladače, gesto, myš) na povel.
+ *
+ * Rychlost, kvalita a fronta přibudou v dalších krocích návrhu (docs/navrh-video-prehravac.md,
+ * „Postup"). Povely, které zatím volá jen jedna platforma (živé přetáčení a 2× z telefonu), tu
+ * jsou už teď, ať se API netvaruje jen podle televize.
+ */
+sealed interface VideoAction {
+    /** Přehrát / pozastavit; dohrané video pustí znovu od začátku. */
+    data object TogglePlay : VideoAction
+
+    /** Tlačítko Přehrát (médium, systém): jen pustí, nepřepíná. */
+    data object Play : VideoAction
+
+    data object Pause : VideoAction
+
+    /**
+     * Skok o [steps] kroků ([VideoTimings.seekStepMs]) hned, záporný dozadu. Probíhá-li
+     * přetáčení, skáče se od jeho cíle a přetáčení končí.
+     */
+    data class SeekBy(val steps: Int) : VideoAction
+
+    /** Skok na místo (kapitola); nepotvrzené přetáčení se zahodí. */
+    data class SeekTo(val positionMs: Long) : VideoAction
+
+    /** Skok na část délky 0..1 (ťuknutí do posuvníku); dokud se délka neví, nic. */
+    data class SeekToFraction(val fraction: Float) : VideoAction
+
+    data class Scrub(val event: ScrubEvent) : VideoAction
+
+    /** „Od začátku" u nápovědy „Pokračuje od…". */
+    data object FromBeginning : VideoAction
+
+    /** Podržení = dvojnásobná rychlost, puštění vrátí nastavenou ([VideoSessionDeps.playbackRate]). */
+    data class Boost(val held: Boolean) : VideoAction
+
+    /** Služba platformy ([VideoHost]); session před ní uklidí, co by přes ni nedávalo smysl. */
+    data class Host(val command: HostCommand) : VideoAction
+}
+
+/**
+ * Co přehrávač chce po platformě ([VideoHost]). Zmenšení i obraz v obraze zruší nepotvrzené
+ * přetáčení a nápovědu „Pokračuje od…": v malém okně nejsou vidět a OK by po návratu skočilo
+ * nebo pustilo video od začátku bez vysvětlení.
+ */
+sealed interface HostCommand {
+    /** Obraz v obraze (telefon). */
+    data object EnterPip : HostCommand
+
+    /** Zmenšení do rohu nad aplikací (televize). */
+    data object Minimize : HostCommand
+
+    /** Zpátky přes celou obrazovku. */
+    data object Restore : HostCommand
+
+    /** Celá obrazovka okna (desktop). */
+    data object Fullscreen : HostCommand
+}
+
+/**
+ * Služby platformy, které přehrávač ovládá (PiP, zmenšení do rohu, celá obrazovka okna).
+ * Pravidla kolem nich má session ([HostCommand]); platforma jen provede. Celé rozhraní (stav
+ * PiP, MediaSession) přijde v kroku 5 návrhu.
+ */
+fun interface VideoHost {
+    fun perform(command: HostCommand)
+}
+
+/**
+ * Přetáčení má dva režimy, oba v session:
+ *
+ * - **Potvrzení** (ovladač televize): [Step] a [ToTenth] jen posouvají cíl, skočí se až na
+ *   [Commit], [Cancel] i nečinnost ([VideoTimings.scrubIdleCancelMs]) cíl zahodí a video hraje
+ *   dál, kde bylo.
+ * - **Živě** (tah prstem nebo myší): [MoveTo] sleduje prst, engine s `liveScrub` ukazuje snímek
+ *   hned; [Commit] na puštění, [Cancel] vrátí video tam, odkud tah začal. Nečinnost tu cíl
+ *   neruší — prst může stát.
+ */
+sealed interface ScrubEvent {
+    /** Šipka: krok vpřed / vzad; podržená ([repeatCount]) po chvíli delší krok. */
+    data class Step(val forward: Boolean, val repeatCount: Int = 0) : ScrubEvent
+
+    /** Číslice 0–9: cíl na 0–90 % délky (jako YouTube). */
+    data class ToTenth(val tenth: Int) : ScrubEvent
+
+    /** Tah: cíl tam, kde je prst. */
+    data class MoveTo(val positionMs: Long) : ScrubEvent
+
+    data object Commit : ScrubEvent
+
+    data object Cancel : ScrubEvent
+}

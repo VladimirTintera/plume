@@ -17,12 +17,34 @@ import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import eu.tintera.plume.core.connectivity.AutoDownloadPolicy
+import eu.tintera.plume.core.di.APP_SCOPE
+import eu.tintera.plume.core.storage.AutoStorageCleaner
+import eu.tintera.plume.core.telegram.ChatRepository
+import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.video.ExoVideoEngine
+import eu.tintera.plume.video.HostCommand
+import eu.tintera.plume.video.UpNextCountdown
+import eu.tintera.plume.video.VideoAction
 import eu.tintera.plume.video.VideoQualityChoice
+import eu.tintera.plume.video.VideoSession
+import eu.tintera.plume.video.VideoHost
+import eu.tintera.plume.video.VideoSessionDeps
+import eu.tintera.plume.video.VideoTimings
+import eu.tintera.plume.video.mediaCodecVideoDecoder
 import eu.tintera.plume.ui.model.restartsInsteadOfPrevious
-
-/** Krok skoku šipkou vlevo / vpravo a tlačítky přetáčení na ovladači. */
-const val VIDEO_SEEK_STEP_MS = 10_000L
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import org.koin.compose.koinInject
+import org.koin.core.qualifier.named
 
 
 /**
@@ -33,15 +55,20 @@ const val VIDEO_SEEK_STEP_MS = 10_000L
  * Dřív bylo každé video z fronty nová instance celé obrazovky přehrávače (`key(fileId)`):
  * s ExoPlayerem, relací i zaostřeným boxem. Fokus se nejsnáz ztratil právě při té výměně
  * (Shield: po odpočtu dalšího videa nešlo ovládat) a karta „Právě hraje" na Google TV s každým
- * videem zanikla a vznikla znovu. Teď se mění jen [current] a stav jednoho videa
- * ([VideoItemState]); box s fokusem i relace zůstávají.
+ * videem zanikla a vznikla znovu. Teď se mění jen [current] a session videa ([session], pravidla
+ * přehrávání z `:client:video`); box s fokusem i relace zůstávají.
  *
  * Drží i to, co platí pro celé sledování, ne pro jedno video: historii pro Předchozí (fronta
- * vede jen dopředu), rychlost, ruční volbu kvality a zmenšení do rohu. Zavření ([close]) je
- * všechno vrátí a přehrávač uvolní.
+ * vede jen dopředu), odpočet dalšího videa, rychlost, ruční volbu kvality a zmenšení do rohu.
+ * Zavření ([close]) je všechno vrátí a přehrávač uvolní.
  */
 @Stable
-class TvVideoPlayback(private val context: Context) {
+class TvVideoPlayback(
+    private val context: Context,
+    /** Z čeho skládat session každého videa (volbu kvality a rychlost drží přehrávání). */
+    private val sessionDeps: (choice: StateFlow<VideoQualityChoice>, rate: () -> Float) -> VideoSessionDeps,
+    scope: CoroutineScope,
+) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** Hrající video; `null` = přehrávač je zavřený. */
@@ -60,8 +87,30 @@ class TvVideoPlayback(private val context: Context) {
         private set
 
     /** Ruční volba kvality; platí pro další videa z fronty, po zavření zase automatika. */
-    var qualityChoice by mutableStateOf<VideoQualityChoice>(VideoQualityChoice.Auto)
+    private val qualityChoice = MutableStateFlow<VideoQualityChoice>(VideoQualityChoice.Auto)
+    private val deps by lazy { sessionDeps(qualityChoice.asStateFlow()) { speed.rate } }
+
+    /** Zmenšení do rohu a návrat: pravidla kolem nich (přetáčení, nápověda) má session. */
+    private val host = VideoHost { command ->
+        when (command) {
+            HostCommand.Minimize -> minimized = true
+            HostCommand.Restore -> minimized = false
+            HostCommand.EnterPip, HostCommand.Fullscreen -> Unit
+        }
+    }
+
+    /**
+     * Pravidla hrajícího videa (kvalita, soubor, pozice, přetáčení); obrazovka čte jeho stav
+     * a mění ho jen povely. `null` = přehrávač je zavřený.
+     */
+    var session by mutableStateOf<VideoSession?>(null)
         private set
+
+    /**
+     * Kanál jako pořad: po dohrání odpočet do dalšího videa z fronty. Jeden pro celé sledování;
+     * výměna videa ho zruší.
+     */
+    val upNext = UpNextCountdown<VideoRequest>(scope, play = ::next)
 
     /**
      * Přehrávač (`ExoVideoEngine` z `:client:video`), dokud je video otevřené; `null` po zavření.
@@ -75,7 +124,7 @@ class TvVideoPlayback(private val context: Context) {
 
     /** Videa z fronty, která už hrála (nejnovější na konci): Předchozí se vrací po nich. */
     private val history = mutableStateListOf<VideoRequest>()
-    private var session: MediaSession? = null
+    private var mediaSession: MediaSession? = null
 
     val isOpen: Boolean get() = current != null
     val fullScreen: Boolean get() = current != null && !minimized
@@ -110,18 +159,19 @@ class TvVideoPlayback(private val context: Context) {
     fun previous() {
         val position = engine?.position() ?: 0L
         if (restartsInsteadOfPrevious(position, hasPrevious = history.isNotEmpty())) {
-            engine?.seekTo(0)
+            session?.dispatch(VideoAction.SeekTo(0))
         } else {
             show(history.removeAt(history.lastIndex))
         }
     }
 
+    /** Zmenšení do rohu (řada akcí); přes session, ta uklidí přetáčení a nápovědu. */
     fun minimize() {
-        minimized = true
+        session?.dispatch(VideoAction.Host(HostCommand.Minimize)) ?: host.perform(HostCommand.Minimize)
     }
 
     fun restore() {
-        minimized = false
+        session?.dispatch(VideoAction.Host(HostCommand.Restore)) ?: host.perform(HostCommand.Restore)
     }
 
     fun changeSpeed(value: VoiceSpeed) {
@@ -131,45 +181,63 @@ class TvVideoPlayback(private val context: Context) {
     }
 
     fun chooseQuality(choice: VideoQualityChoice) {
-        qualityChoice = choice
+        qualityChoice.value = choice
     }
 
     /** Zavře přehrávač: všechno zpátky na začátek, přehrávač a relace se uvolní. */
     fun close() {
+        endSession()
         current = null
         minimized = false
-        qualityChoice = VideoQualityChoice.Auto
+        qualityChoice.value = VideoQualityChoice.Auto
         history.clear()
-        session?.release()
-        session = null
+        mediaSession?.release()
+        mediaSession = null
         engine?.release()
         engine = null
     }
 
     /**
      * Výměna videa: starý zdroj pryč hned, ať nehraje, než se nový načte (soubor se může
-     * stahovat). Nový zdroj nastaví [VideoSourceLoader], až o něm bude co vědět.
+     * stahovat). Stará session se zavře DŘÍV, než se engine vyprázdní (zapíše pozici z posledního
+     * tiknutí a přestane engine sledovat); nová ho dostane prázdný, takže dohrání starého videa
+     * neuvidí. Nový zdroj nastaví session, až o něm bude co vědět.
      */
     private fun show(request: VideoRequest) {
-        engine?.run {
-            unload()
-            // Nové video hraje samo, i když bylo předchozí pozastavené (Předchozí / Další
-            // z pauzy): jako dřív, kdy každé video dostalo nový přehrávač.
-            play()
-        }
+        endSession()
+        val engine = engine ?: return
+        engine.unload()
+        // Nové video hraje samo, i když bylo předchozí pozastavené (Předchozí / Další
+        // z pauzy): jako dřív, kdy každé video dostalo nový přehrávač.
+        engine.play()
+        session = VideoSession(
+            engine = engine,
+            video = request.video,
+            chatId = request.chatId,
+            messageId = request.messageId,
+            deps = deps,
+            host = host,
+            onEnded = { upNext.onEnded(request.next()) },
+        )
         current = request
+    }
+
+    private fun endSession() {
+        upNext.cancel()
+        session?.close()
+        session = null
     }
 
     private fun ensurePlayer() {
         if (engine != null) return
         // Fokus zvuku jen na dobu přehrávání (`VideoAudioFocus` v enginu, společný s telefonem):
         // hudba se pozastaví a po pauze nebo konci videa se rozehraje, hovor video zastaví.
-        val created = ExoVideoEngine(context, seekStepMs = VIDEO_SEEK_STEP_MS).apply {
+        val created = ExoVideoEngine(context, seekStepMs = TV_VIDEO_TIMINGS.seekStepMs).apply {
             setSpeed(speed.rate)
             play()
         }
         engine = created
-        session = MediaSession.Builder(context, QueueSessionPlayer(created.player)).setId("plume-tv-video").build()
+        mediaSession = MediaSession.Builder(context, QueueSessionPlayer(created.player)).setId("plume-tv-video").build()
     }
 
     /**
@@ -208,12 +276,59 @@ class TvVideoPlayback(private val context: Context) {
     }
 }
 
-/** Přehrávání videa pro celou navigaci; při odchodu z kompozice se přehrávač uvolní. */
+/** Časování přehrávače na televizi: výchozí ze `:client:video`. */
+val TV_VIDEO_TIMINGS = VideoTimings.Default
+
+/**
+ * Přehrávání videa pro celou navigaci; při odchodu z kompozice se přehrávač uvolní, při odchodu
+ * aplikace do pozadí (tlačítko Domů) se zapíše pozice.
+ */
 @Composable
 fun rememberTvVideoPlayback(): TvVideoPlayback {
     val context = LocalContext.current
-    val playback = remember { TvVideoPlayback(context.applicationContext) }
-    DisposableEffect(playback) { onDispose { playback.close() } }
+    val files = koinInject<FileRepository>()
+    val positions = koinInject<TvVideoPositions>()
+    val savedMessages = koinInject<ChatRepository>().savedMessagesChatId
+    val policy = koinInject<AutoDownloadPolicy>()
+    val cleaner = koinInject<AutoStorageCleaner>()
+    val appScope = koinInject<CoroutineScope>(named(APP_SCOPE))
+    val scope = rememberCoroutineScope()
+    val playback = remember {
+        TvVideoPlayback(
+            context = context.applicationContext,
+            sessionDeps = { choice, rate ->
+                VideoSessionDeps(
+                    files = files,
+                    positions = positions,
+                    accountId = { savedMessages.value },
+                    // Do první zprávy od monitoru sítě se nehraje nic (viz `VideoSessionDeps`).
+                    maxVideoLines = combine(policy.networkKnown, policy.limits) { known, limits ->
+                        limits.maxVideoLines.takeIf { known }
+                    }.distinctUntilChanged(),
+                    qualityChoice = choice,
+                    // Z každé velikosti ta s hardwarovým dekodérem: na slabé televizi (Chromecast)
+                    // je to rozdíl mezi plynulým obrazem a trhaným.
+                    decoder = { mediaCodecVideoDecoder(it.codec.orEmpty(), it.width, it.height) },
+                    scope = scope,
+                    // Zrušení opuštěného stahování dojede i po zavření přehrávače.
+                    cleanupScope = appScope,
+                    checkStorage = cleaner::requestCheck,
+                    playbackRate = rate,
+                    timings = TV_VIDEO_TIMINGS,
+                )
+            },
+            scope = scope,
+        )
+    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(playback, lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) playback.session?.save() }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            playback.close()
+        }
+    }
     return playback
 }
 

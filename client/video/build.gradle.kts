@@ -47,6 +47,8 @@ kotlin {
             // Pravidla zpráv bez Compose (popisek alba v Rozkoukaných videích, `albumPrimary`).
             implementation(projects.client.uiModel)
             implementation(libs.kotlinx.coroutines.core)
+            // Záznamy session přehrávače (výběr kvality, chyby) — tatáž knihovna jako core.
+            implementation(libs.kermit)
         }
         androidMain.dependencies {
             // Načtení souboru a streamu do ExoPlayeru (telefon na Androidu i televize).

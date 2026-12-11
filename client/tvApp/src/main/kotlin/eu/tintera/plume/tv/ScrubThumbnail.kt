@@ -21,28 +21,13 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import eu.tintera.plume.core.video.StreamingSource
-import eu.tintera.plume.video.VideoSink
+import eu.tintera.plume.video.EngineSource
+import eu.tintera.plume.video.VideoSession
+import eu.tintera.plume.video.VideoState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import eu.tintera.plume.video.setVideoFile
 import eu.tintera.plume.video.setVideoStream
-
-/** Co hlavní přehrávač hraje: hotový soubor, nebo rozestavěný (stream). Náhled přetáčení čte totéž. */
-sealed interface LoadedVideo {
-    data class File(val path: String) : LoadedVideo
-    class Stream(val source: StreamingSource) : LoadedVideo
-}
-
-/** Obal přehrávače pro `VideoLoadController`, který si poznamená, co se do přehrávače načetlo. */
-class RecordingVideoSink(private val sink: VideoSink, private val onLoad: (LoadedVideo) -> Unit) : VideoSink by sink {
-    override fun loadFile(path: String) {
-        onLoad(LoadedVideo.File(path))
-        sink.loadFile(path)
-    }
-
-    override fun loadStream(source: StreamingSource) {
-        onLoad(LoadedVideo.Stream(source))
-        sink.loadStream(source)
-    }
-}
 
 /**
  * Náhled snímku v cíli přetáčení u videa, ke kterému server storyboard nevyrobil (krátká videa):
@@ -56,7 +41,7 @@ class RecordingVideoSink(private val sink: VideoSink, private val onLoad: (Loade
  */
 @Stable
 @OptIn(UnstableApi::class)
-class ScrubThumbnailPlayer(context: Context, media: LoadedVideo) {
+class ScrubThumbnailPlayer(context: Context, media: EngineSource) {
 
     /** Už se ukázal aspoň jeden snímek (do té doby je okénko neviditelné). */
     var hasFrame by mutableStateOf(false)
@@ -84,8 +69,8 @@ class ScrubThumbnailPlayer(context: Context, media: LoadedVideo) {
                 }
             })
             when (media) {
-                is LoadedVideo.File -> setVideoFile(media.path)
-                is LoadedVideo.Stream -> setVideoStream(media.source.readOnly())
+                is EngineSource.File -> setVideoFile(media.path)
+                is EngineSource.Stream -> setVideoStream(media.source.readOnly())
             }
             prepare()
         }
@@ -110,10 +95,9 @@ private fun StreamingSource.readOnly() = StreamingSource(
  * a s koncem přetáčení se uvolní, takže druhý dekodér neběží zbytečně.
  */
 @Composable
-fun rememberScrubThumbnail(item: VideoItemState): ScrubThumbnailPlayer? {
-    val swapping = item.loader.state.collectAsState().value.swapping
-    if (item.video.storyboard != null || item.failed || swapping) return null
-    val media = item.loadedMedia ?: return null
+fun rememberScrubThumbnail(session: VideoSession, state: VideoState): ScrubThumbnailPlayer? {
+    if (session.video.storyboard != null || state.failure != null || state.load.swapping) return null
+    val media = state.source ?: return null
     val context = LocalContext.current
     val thumbnail = remember(media) { ScrubThumbnailPlayer(context.applicationContext, media) }
     DisposableEffect(thumbnail) { onDispose { thumbnail.release() } }
@@ -125,11 +109,13 @@ fun rememberScrubThumbnail(item: VideoItemState): ScrubThumbnailPlayer? {
  * okénko schované (`false`) — starý snímek by tvrdil, že je to obraz v cíli.
  */
 @Composable
-fun ScrubThumbnailPlayer.followTarget(item: VideoItemState, targetMs: Long): Boolean {
-    val file by item.fileState.collectAsState()
-    val span = downloadedSpan(file)
-    // Délka se během přetáčení nemění; ze sbíraného toku by se náhled překresloval s každým tiknutím.
-    val duration = item.recorder.progress.value.durationMs
+fun ScrubThumbnailPlayer.followTarget(session: VideoSession, targetMs: Long): Boolean {
+    // Jen stažený úsek, ne pozice: ta tiká čtyřikrát za vteřinu a náhled by se s ní překresloval.
+    val spanState = remember(session) { session.progress.map { downloadedSpan(it.file) }.distinctUntilChanged() }
+        .collectAsState(downloadedSpan(session.progress.value.file))
+    // Délka se během přetáčení nemění.
+    val duration = session.progress.value.durationMs
+    val span = spanState.value
     val inSpan = duration > 0 && span != null && targetMs.toFloat() / duration in span
     LaunchedEffect(this, targetMs, inSpan) {
         // Ne až na samý konec: tam by náhled dohrál a snímek by nebyl.

@@ -4,8 +4,9 @@ import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.type
-import eu.tintera.plume.video.EnginePhase
-import eu.tintera.plume.video.VideoEngine
+import eu.tintera.plume.video.ScrubEvent
+import eu.tintera.plume.video.VideoAction
+import eu.tintera.plume.video.VideoSession
 
 /** Tlačítka médií, která zmenšený přehrávač obsluhuje dál (ostatní klávesy patří aplikaci). */
 private val MEDIA_KEYS = setOf(
@@ -28,9 +29,8 @@ private fun isConfirm(key: Int) =
  * - OK během odpočtu pustí další video, během „Pokračuje od…" pustí video od začátku.
  * - Zmenšený přehrávač bere jen OK (zpátky přes celou obrazovku) a tlačítka médií.
  */
-fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemState, ui: PlayerUiState, canChooseQuality: Boolean): Boolean {
+fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, session: VideoSession, ui: PlayerUiState, canChooseQuality: Boolean): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
-    val engine = playback.engine ?: return false
     ui.lastInteraction = System.nanoTime()
     val key = event.nativeKeyEvent.keyCode
     if (playback.minimized) {
@@ -59,81 +59,59 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, item: VideoItemS
         }
     }
     if (key == AndroidKeyEvent.KEYCODE_MEDIA_PREVIOUS) {
-        item.cancelScrub()
+        session.dispatch(VideoAction.Scrub(ScrubEvent.Cancel))
         playback.previous()
         return true
     }
+    val upNext = playback.upNext
     // Další video: OK během odpočtu, nebo kdykoli tlačítko „další" na ovladači.
-    val queued = item.upNext.state.value.next ?: item.request.next()
+    val queued = upNext.state.value.next ?: playback.current?.next()
     if (key == AndroidKeyEvent.KEYCODE_MEDIA_NEXT && queued != null) {
         playback.next(queued)
         return true
     }
+    val state = session.state.value
     // OK potvrdí cíl přetáčení (před „Od začátku" i odpočtem, ty během přetáčení nejsou vidět).
-    if (item.scrubMs != null && isConfirm(key)) {
-        item.commitScrub()?.let(engine::seekTo)
+    if (state.scrub != null && isConfirm(key)) {
+        session.dispatch(VideoAction.Scrub(ScrubEvent.Commit))
         return true
     }
-    if (item.upNext.state.value.running) {
+    if (upNext.state.value.running) {
         if (isConfirm(key)) {
-            item.upNext.playNow()?.let(playback::next)
+            upNext.playNow()?.let(playback::next)
             return true
         }
         // Cokoli jiného (skok zpět, pauza) odpočet zruší a udělá, co dělá vždycky.
-        item.upNext.cancel()
+        upNext.cancel()
     }
-    if (item.resumeHint && isConfirm(key)) {
-        engine.seekTo(0)
-        item.resumeHint = false
+    if (state.resumedFromMs != null && isConfirm(key)) {
+        session.dispatch(VideoAction.FromBeginning)
         return true
     }
-    return when (key) {
-        AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER, AndroidKeyEvent.KEYCODE_SPACE -> {
-            if (ui.controlsVisible || !engine.state.value.playing) engine.togglePlayback()
-            true
-        }
-        AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
-            engine.togglePlayback()
-            true
-        }
-        AndroidKeyEvent.KEYCODE_MEDIA_PLAY -> {
-            engine.play()
-            true
-        }
-        AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> {
-            engine.pause()
-            true
-        }
-        AndroidKeyEvent.KEYCODE_MEDIA_REWIND, AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-            val target = item.jumpBy(forward = key == AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD, currentMs = engine.position())
-            engine.seekTo(target)
-            item.recorder.onSeek(target)
-            true
-        }
-        AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
-            item.scrubBy(forward = key == AndroidKeyEvent.KEYCODE_DPAD_RIGHT, event.nativeKeyEvent.repeatCount, engine.position())
-            true
-        }
-        in AndroidKeyEvent.KEYCODE_0..AndroidKeyEvent.KEYCODE_9 -> {
-            item.scrubToTenth(key - AndroidKeyEvent.KEYCODE_0, engine.position())
-            true
-        }
+    val action: VideoAction? = when (key) {
+        AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER, AndroidKeyEvent.KEYCODE_SPACE ->
+            // První OK při schovaném ovládání ho jen ukáže (pozastavené video přepne hned).
+            VideoAction.TogglePlay.takeIf { ui.controlsVisible || !state.playing }
+        AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> VideoAction.TogglePlay
+        AndroidKeyEvent.KEYCODE_MEDIA_PLAY -> VideoAction.Play
+        AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> VideoAction.Pause
+        AndroidKeyEvent.KEYCODE_MEDIA_REWIND -> VideoAction.SeekBy(-1)
+        AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> VideoAction.SeekBy(1)
+        AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_DPAD_RIGHT ->
+            VideoAction.Scrub(ScrubEvent.Step(forward = key == AndroidKeyEvent.KEYCODE_DPAD_RIGHT, repeatCount = event.nativeKeyEvent.repeatCount))
+        in AndroidKeyEvent.KEYCODE_0..AndroidKeyEvent.KEYCODE_9 -> VideoAction.Scrub(ScrubEvent.ToTenth(key - AndroidKeyEvent.KEYCODE_0))
         // Šipka nahoru při vidět ovládání otevře výběr kvality, jinak šipky nahoru a dolů jen
         // ukážou ovládání; jinam fokus nemá kam jít.
         AndroidKeyEvent.KEYCODE_DPAD_UP -> {
             if (ui.controlsVisible && canChooseQuality) ui.choosingQuality = true
-            true
+            null
         }
         AndroidKeyEvent.KEYCODE_DPAD_DOWN -> {
-            if (!item.failed) ui.actionsOpen = true
-            true
+            if (state.failure == null) ui.actionsOpen = true
+            null
         }
-        else -> false
+        else -> return false
     }
-}
-
-private fun VideoEngine.togglePlayback() {
-    val phase = state.value.phase
-    if (phase == EnginePhase.Ended) seekTo(0)
-    if (phase == EnginePhase.Playing) pause() else play()
+    action?.let(session::dispatch)
+    return true
 }
