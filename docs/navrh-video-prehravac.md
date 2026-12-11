@@ -1,0 +1,347 @@
+# Návrh: jeden přehrávač videa pro všechny klienty
+
+Stav: **návrh k rozhodnutí** (prosinec 2026). Nic z toho ještě není v kódu.
+
+Cíl: přehrávání videa má **jednu logiku** pro telefon (Android), iOS, desktop i televizi.
+Platforma dodá jen dvě věci: **engine** (ExoPlayer, AVPlayer, FFmpeg), který umí hrát, a **UI**,
+které rozkládá ovládání a převádí dotyk, myš nebo ovladač na povely. A hlavně: přidat funkci
+jen na jednu platformu **nesmí jít bez povšimnutí** — překladač donutí rozhodnout ostatní.
+
+## Proč: jak to vypadá dnes
+
+`:client:video` už má první společné kusy (`VideoLoadController`, `VideoProgressRecorder`,
+kvality, storyboard, kapitoly, Rozkoukaná videa). Všechno ostatní si ale každý klient píše
+sám, a to v composable funkcích:
+
+- **Telefon**: vnitřní `VideoPage` (`features/media/VideoPage.kt`, ~950 řádků jedné funkce)
+  je ve skutečnosti řadič přehrávače. Drží čtení stavu každých 200 ms, pravidla pro pauzu
+  a obnovení po pozadí, skrývání ovládání, skok dvojím ťuknutím, 2× podržením, nápovědu
+  „Pokračuje od…", ukládání pozice, pád streamu, heuristiku zavřeného PiP i stavový automat
+  gest jasu, hlasitosti a odtažení.
+- **Televize**: totéž rozložené do `VideoItemState`, `VideoProgressTracker` (composable
+  s posluchači a tikáním po 250 ms), `VideoSourceLoader` (composable), `TvVideoPlayback`
+  a `handlePlayerKey`.
+- **Další povrchy** (GIF, kolečka, příběhy, hudba u příběhu, ukázky mini aplikací, kolečka na
+  televizi) mají každý svůj přehrávač a svůj rytmus čtení stavu (50 ms, každý snímek, 100 ms).
+
+### Co už se rozjelo
+
+| Oblast | Telefon / desktop / iOS | Televize |
+|---|---|---|
+| Kapitoly | parser je v `:client:video`, **nikdo ho nevolá** | značky na posuvníku, dialog |
+| Další video ve frontě | není | fronta, odpočet 6 s, Předchozí do 3 s |
+| Reklamy ve videu | `VideoAdSchedule`, `ViewerVideoAds` | nejsou |
+| Přetáčení | tah posuvníkem, šipky ±5 s, čísla skočí hned | krok s potvrzením OK, zrychlení po 8 opakováních, čísla jen nastaví cíl |
+| Náhled při přetáčení bez storyboardu | živé přetáčení hlavního přehrávače (jen Android) | druhý ztlumený ExoPlayer |
+| Načtení storyboardu | `rememberStoryboard` | `rememberTvStoryboard` (kopie) |
+| Stažený úsek na posuvníku | `bufferedSpan` | `downloadedSpan` (kopie) |
+| Skrývání ovládání | 3 s (`CONTROLS_HIDE_MS`), v galerii 2 s | 4 s (`CONTROLS_TIMEOUT_MS`) |
+| Krok skoku 10 s | `SEEK_STEP_MS` i `JUMP_SEEK_MS` | `VIDEO_SEEK_STEP_MS` |
+| Nápověda „Pokračuje od…" | `RESUME_HINT_MS` 6 s | `RESUME_HINT_MS` 6 s (kopie) |
+| Rychlost | `AppSettings.videoSpeed` | vlastní `SharedPreferences` „tv_playback" |
+| Čas z odkazu (`t=1:23`) | ano | `linkStartMs = 0` natvrdo |
+| Systémové ovládání (MediaSession) | **není** | je |
+| Zmenšení do rohu / PiP | PiP (Android, iOS, desktop okno) | zmenšení do rohu |
+
+### Co je rozjeté uvnitř enginů (chyby, ne vkus)
+
+- **`isPlaying` znamená na každé platformě něco jiného.** Android: obraz běží (`exo.isPlaying`,
+  při čekání na data `false`). Desktop: `playWhenReady && !ended && !failed`, tedy `true`
+  i při čekání. iOS: `rate != 0`, `true` hned po `play()`. Na desktopu a iOS proto
+  `VideoProgressRecorder.hasPlayed` naskočí před prvním snímkem: zmizí indikátor načítání
+  a `VideoLoadController.onPlaybackFailed(hasPlayed)` vezme stream, který se nikdy nerozběhl,
+  za chybu místo přechodu na celý soubor.
+- **Opakování po chybě**: Android pokračuje z místa chyby, iOS a desktop od začátku.
+- **Rychlost v pauze**: Android a desktop ji použijí hned, iOS až při `play()`.
+- **Zvuk**: Android má `VideoAudioFocus`, iOS přepíná relaci uvnitř `play`/`pause` bez
+  obsluhy přerušení, desktop nic. Parametr `audioFocus` iOS i desktop tiše ignorují.
+- **PiP**: `onTogglePlay` používá jen Android, `onReturn` a `leavesViewer` jen desktop,
+  desktop nemá automatický vstup a v okénku neukládá pozici.
+- **Zapnutá obrazovka**: `KeepScreenOn` je na desktopu prázdné (komentář tvrdí, že desktop
+  video nehraje), takže obrazovka při sledování usne.
+
+Nic z toho není chyba jednoho člověka: **nic v kódu nenutí** funkci nebo opravu udělat jednou.
+Logika leží v composable funkcích, které ostatní klienti nevidí, a engine vrací holé
+vlastnosti, které si každý vykládá po svém.
+
+## Vrstvy
+
+```
+            ┌─────────────────────────────────────────────────────────────┐
+  UI        │ telefon (M3)      desktop (M3 + myš)   iOS      televize     │  rozložení, vzhled,
+  (platforma│ gesta → VideoAction   klávesy → VideoKey → VideoAction       │  vstup → povel
+            └──────────────▲──────────────────────────────┬───────────────┘
+                 VideoState│ (jen čte)                     │ dispatch(VideoAction)
+            ┌──────────────┴──────────────────────────────▼───────────────┐
+  Session   │ VideoSession  (:client:video, commonMain, bez UI)           │  VEŠKERÁ pravidla:
+  (společná)│  ├ načítání (VideoLoadController)  ├ pozice (Recorder)       │  časovače, skoky,
+            │  ├ přetáčení  ├ rychlost  ├ kvalita  ├ storyboard  ├ kapitoly│  fronta, reklamy…
+            │  ├ ovládání (skrývání)  ├ fronta  ├ reklamy  ├ chyby         │
+            └──────────────▲──────────────────────────────┬───────────────┘
+            EngineState    │ (engine hlásí sám)            │ load / play / seek / speed…
+            ┌──────────────┴──────────────────────────────▼───────────────┐
+  Engine    │ ExoVideoEngine (Android: telefon i TV)  AvVideoEngine (iOS)  │  jen přehrát,
+  (platforma│ FfmpegVideoEngine (desktop)       + EngineCapabilities       │  žádné rozhodování
+            └─────────────────────────────────────────────────────────────┘
+  Host      PiP, zmenšení do rohu, MediaSession / Now Playing, zapnutá obrazovka, celá obrazovka
+  (platforma okna, otočení, jas a hlasitost → HostCapabilities + volání ze session
+```
+
+### 1. Engine (`VideoEngine`, platforma)
+
+Nahradí dnešní dvojici `VideoSink` (`:client:video`) a `expect class VideoPlayer` (`shared`).
+**Jen hraje a hlásí, co se děje** — nerozhoduje nic.
+
+```kotlin
+interface VideoEngine {
+    val state: EngineState                 // snímkový stav, engine ho píše SÁM
+    val capabilities: EngineCapabilities
+
+    fun load(source: EngineSource)          // soubor, nebo stream nad souborem TDLib
+    fun play()
+    fun pause()
+    fun seekTo(positionMs: Long)
+    fun setSpeed(rate: Float)               // platí HNED, i v pauze (kontrakt, ne vlastnost iOS)
+    fun setMuted(muted: Boolean)
+    fun setScrubbing(enabled: Boolean)      // jen s capabilities.liveScrub
+    fun release()
+}
+
+@Immutable
+data class EngineState(
+    val positionMs: Long,
+    val durationMs: Long,                   // 0 = neznámá
+    val phase: EnginePhase,                 // Idle, Buffering, Playing, Paused, Ended, Failed
+    val playWhenReady: Boolean,
+    val aspectRatio: Float?,
+    val error: EngineError?,
+)
+
+data class EngineCapabilities(
+    val streaming: Boolean,                 // dnes videoStreamingSupported
+    val fragmentedStreaming: Boolean,
+    val fragmentedNeedsHls: Boolean,
+    val liveScrub: Boolean,
+    val decoder: (codec: String, width: Int, height: Int) -> VideoDecoder,
+)
+```
+
+- **`phase` místo `isPlaying`.** „Hraje" = obraz běží; čekání na data je `Buffering`. Tím
+  zmizí chyba s `hasPlayed` výš a session ji nemusí obcházet po platformách.
+- **Stav hlásí engine, UI ho netahá.** Engine si tiká sám (ExoPlayer pozici nehlásí,
+  takže tam zůstane smyčka, ale jedna a uvnitř enginu) a ostatní vrstvy jen čtou. Dnes má každý
+  povrch vlastní smyčku s jiným rytmem.
+- **Kontrakt enginu je test** (`VideoEngineContract`): stejné scénáře (načíst, skočit, rychlost
+  v pauze, chyba a opakování, konec) proti každému enginu. Desktopový FFmpeg běží v `jvmTest`,
+  ExoPlayer a AVPlayer na zařízení / simulátoru. Rozdíly typu „opakování od začátku" pak shodí
+  test, ne uživatele.
+- **ExoPlayer je jeden pro telefon i televizi** (`androidMain` v `:client:video`). Dnes má
+  telefon svůj obal v `shared/androidMain` (`TextureView`) a televize vlastní `ExoVideoSink`
+  s `PlayerView`.
+
+### 2. Session (`VideoSession`, společná logika)
+
+Jedna instance na přehrávané video. **Všechna pravidla jsou tady**: co se stane po ťuknutí,
+po skoku, po konci, po chybě, kdy zmizí ovládání. Platforma ji nemůže obejít, protože engine
+UI vůbec nedostane (viz „Co nás donutí").
+
+```kotlin
+@Stable
+class VideoSession(
+    engine: VideoEngine,
+    host: VideoHost,                        // PiP, MediaSession… (viz níž)
+    request: VideoRequest,                  // zpráva, video, čas z odkazu, fronta
+    deps: VideoSessionDeps,                 // soubory, pozice, nastavení, reklamy, hodiny, scope
+    timings: VideoTimings = VideoTimings(),
+) {
+    val state: VideoState                   // jediné, co UI čte
+    fun dispatch(action: VideoAction)       // jediné, čím UI něco mění
+}
+
+sealed interface VideoAction {
+    data object TogglePlay : VideoAction
+    data class SeekBy(val steps: Int) : VideoAction          // ±10 s × kroky (dvojí ťuknutí sčítá)
+    data class SeekToFraction(val fraction: Float) : VideoAction
+    data class Scrub(val event: ScrubEvent) : VideoAction    // Start, MoveTo, Step, Commit, Cancel
+    data class Boost(val held: Boolean) : VideoAction        // podržení = 2×
+    data class Speed(val change: SpeedChange) : VideoAction  // Cycle, Faster, Slower
+    data class ChooseQuality(val choice: VideoQualityChoice) : VideoAction
+    data object ToggleMute : VideoAction
+    data object FromBeginning : VideoAction                  // „Od začátku" u nápovědy
+    data class Chapter(val index: Int) : VideoAction
+    data class Queue(val command: QueueCommand) : VideoAction // Next, Previous, PlayUpNextNow, CancelUpNext
+    data object Interacted : VideoAction                     // ukázat ovládání, odložit skrytí
+    data object Retry : VideoAction
+    data class Host(val command: HostCommand) : VideoAction  // EnterPip, Minimize, Restore, Fullscreen…
+}
+```
+
+`VideoState` je jeden neměnný snímek: přehrávání (fáze, pozice, délka, stažený úsek), načítání
+(čeká se / výměna kvality / procenta), nápověda „Pokračuje od", viditelnost ovládání, přetáčení
+(cíl, snímek ze storyboardu, kapitola pod cílem), rychlost a 2×, kvality, kapitoly, fronta
+a odpočet dalšího, reklama, chyba a **`features: Map<VideoFeature, Availability>`** — co se na
+téhle platformě a u tohohle videa dá použít.
+
+- **Časovače jsou v session** (skrývání ovládání, nápověda „Pokračuje od", odpočet dalšího
+  videa, zrušení nepotvrzeného přetáčení, sčítání dvojího ťuknutí), na vstříknutých hodinách.
+  Testují se ve virtuálním čase jako `CloudSyncEngineTest`. Dnes je to šest `LaunchedEffect`
+  na dvou platformách s rozdílnými čísly.
+- **Hodnoty časovačů jsou v `VideoTimings`, jedenkrát.** Kde má televize důvod k jiné hodnotě
+  (ovládání se čte z gauče), předá ji výslovně — rozdíl je pak vidět na jednom řádku, ne
+  ve dvou souborech.
+- **Dnešní kusy `:client:video` se stanou částmi session**: `VideoLoadController` (načítání),
+  `VideoProgressRecorder` (pozice), `videoQualities`/`pickVideoQuality` (kvalita),
+  `parseStoryboardMap` (storyboard), `videoChapters` (kapitoly). Navíc se přesunou pravidla
+  z composable funkcí: lepidlo kvality (dnes dvakrát), načtení storyboardu (dvakrát), skoky
+  a přetáčení televize, fronta a historie, reklamy z `MediaViewerViewModel`.
+- **Přetáčení má dva režimy, oba ve session**: `Live` (tah prstem nebo myší, náhled hned)
+  a `Confirm` (ovladač: krokuje cíl, skočí po OK, Zpět zruší). Platforma si zvolí režim, pravidla
+  (krok, zrychlení po opakování, desetiny čísly, zrušení po nečinnosti) jsou jedna.
+- **Fronta (`VideoQueue`)** — dnes jen televize (`VideoRequest.next`, `TvVideoPlayback.history`).
+  Na telefonu by dala „Další video" a automatické pokračování v kanálu stejným pravidlem.
+
+### 3. Host (`VideoHost`, služby platformy)
+
+Co nepatří do přehrávání samotného, ale přehrávač to ovládá: **PiP**, **zmenšení do rohu**
+(televize), **systémové ovládání** (MediaSession na Androidu, Now Playing na iOS), **zapnutá
+obrazovka**, **celá obrazovka okna** (desktop), **otočení**, **jas a hlasitost tahem**.
+
+```kotlin
+interface VideoHost {
+    val capabilities: HostCapabilities      // pip, minimize, systemControls, windowFullscreen…
+    fun keepScreenOn(on: Boolean)
+    fun publish(nowPlaying: NowPlaying?)    // MediaSession / Now Playing; null = skrýt
+    fun execute(command: HostCommand)       // EnterPip, Minimize, Restore, ToggleWindowFullscreen…
+    val events: Flow<HostEvent>             // PiP zavřen, tlačítko v PiP, systémové Play/Další…
+}
+```
+
+KDY se do PiP vstoupí automaticky, co se stane s pozicí v okénku, kdy pustit MediaSession —
+to rozhoduje session. Host jen provede. Tím zmizí dnešní nerovnost (`onReturn` jen desktop,
+`onTogglePlay` jen Android) a telefon dostane MediaSession, kterou má zatím jen televize.
+
+### 4. UI (platforma)
+
+UI dostane `VideoState`, `dispatch` a **neprůhledný** `VideoSurface(session)` na obraz. Řeší:
+
+- **rozložení a vzhled** (M3 na telefonu, tv-material, desktop s myší),
+- **převod vstupu na povely**: gesta telefonu (dvojí ťuknutí → `SeekBy`, podržení → `Boost`),
+  myš na desktopu, ovladač na televizi.
+
+**Klávesy mají jednu tabulku.** `VideoKey` (logická klávesa: `Left`, `Right`, `Ok`, `Digit(n)`,
+`Rewind`, `FastForward`, `PlayPause`, `J`, `L`, `M`, `Faster`, `Slower`…) → `VideoAction` je
+v `:client:video`; desktop a televize převádějí jen své kódy kláves na `VideoKey`. Dnes má
+telefon čistou funkci `videoKey()` a televize vlastní `handlePlayerKey` s jiným pořadím priorit.
+
+Co kreslí obě platformy stejně, ale bez Material (posuvník se staženým úsekem a značkami
+kapitol, snímek storyboardu, odpočet dalšího videa jako kruh), patří do nového modulu
+`:client:video-ui` nad Compose foundation (vzor `:client:ui-components`). Telefon i televize
+ho obalí svými barvami.
+
+## Capabilities: pevná sada, nebo proměnlivá?
+
+**Doporučení: sada funkcí je pevná a společná; proměnlivé jsou jen schopnosti enginu a hostu,
+a to jako data.**
+
+- **`VideoFeature` je jeden seznam pro všechny platformy**: `Seek`, `ScrubPreview`, `Speed`,
+  `Boost`, `Quality`, `Chapters`, `Queue`, `Ads`, `ResumeHint`, `Pip`, `Minimize`,
+  `SystemControls`, `WindowFullscreen`, `Rotation`, `BrightnessVolume`… Logika každé funkce
+  existuje jednou a běží všude, kde ji engine a host unesou.
+- **Proměnlivé je to, co platforma UMÍ** (`EngineCapabilities`, `HostCapabilities`), ne co
+  dělá. Session z nich (a z videa: storyboard, kapitoly, kvality, mizející médium) spočítá
+  `state.features` a UI ukáže jen dostupné. Televize tak „funkci navíc" nemá v kódu — má hostu,
+  který umí `Minimize`, a session ji nabídne. Kdyby zmenšení do rohu jednou chtěl tablet, nic
+  se nepíše znovu.
+- **Žádné funkce jen v jedné platformě mimo seznam.** Kdo potřebuje něco jen pro televizi,
+  přidá řádek do `VideoFeature`; ostatní platformy ho musí výslovně odmítnout (viz níž). Tak je
+  rozdíl vždycky rozhodnutý a zapsaný, nikdy náhodný.
+- **Proč ne „pluginy" s proměnlivou sadou funkcí**: registr, do kterého se funkce přihlašují,
+  by šel obejít stejně snadno jako dnešní composable — nová funkce by se zaregistrovala jen
+  tam, kde ji někdo zrovna dělá. Pevný seznam a úplné `when` je tentýž princip, jakým projekt
+  dělá typy zpráv (`docs/poznatky/sdilene-ui.md`, „sealed typy a úplné when, ne registr").
+
+## Co nás donutí (vynucení)
+
+Tohle je jádro návrhu — bez něj se to rozjede znovu.
+
+1. **UI na engine nedosáhne.** `VideoEngine` je `internal` v `:client:video` (nebo za
+   rozhraním, které UI moduly nevidí); UI dostane jen `VideoState`, `dispatch` a
+   `VideoSurface(session)`. Kdo chce přidat skok, musí přidat `VideoAction` — a tím je ve
+   společné vrstvě. Překladač to hlídá sám.
+2. **Každá platforma rozhodne o každé funkci.** Každý klient má jednu funkci
+   ```kotlin
+   fun tvSupport(feature: VideoFeature): Support = when (feature) {
+       VideoFeature.Seek -> Support.Yes
+       VideoFeature.Ads -> Support.NotYet("reklamy na TV: roadmap")
+       VideoFeature.Rotation -> Support.NotApplicable("televize se neotáčí")
+       …                                    // úplné when, bez else
+   }
+   ```
+   Nový řádek ve `VideoFeature` = chyba překladu na telefonu, iOS, desktopu i televizi, dokud
+   ho někdo nerozhodne. `NotYet` je dluh, `NotApplicable` vědomé rozhodnutí.
+3. **Tabulka funkcí se generuje** (`./gradlew updateCodeHealth`, jako katalog komponent):
+   `docs/video-funkce.md` vypíše matici platforma × funkce z těch `when`. Rozjeté funkce jsou
+   pak vidět v diffu PR, ne až u uživatele.
+4. **Kontrola zdrojáků `verifyVideoLayering`** (podtřída `SourceCheckTask`, vzor
+   `verifyCoreLayering`): `androidx.media3`, `AVPlayer`/`AVFoundation` a FFmpeg smí jen balíček
+   enginů; mimo `:client:video` se nesmí volat metody enginu a v UI přehrávače se nesmí
+   zakládat `LaunchedEffect` s `delay` (časovače patří do session).
+5. **Testy session s falešným enginem** (`FakeVideoEngine`, virtuální čas) pokrývají každou
+   funkci. Testy enginů (`VideoEngineContract`) hlídají, že `phase`, rychlost, opakování
+   a konec znamenají na každé platformě totéž.
+6. **Pravidlo v CLAUDE.md**: „Nová funkce videa = řádek ve `VideoFeature`, akce a stav ve
+   `VideoSession`, test; UI jen kreslí a převádí vstup." Pravidlo samo nic nevynutí, ale řekne,
+   proč body 1–4 padají.
+
+## Kdo session drží
+
+- **Televize**: jedna session v `TvVideoPlayback` (přežije zmenšení do rohu a další video
+  z fronty), engine jeden na proces jako dnes.
+- **Telefon, desktop, iOS**: session pro aktivní stránku prohlížeče. Engine drží prohlížeč
+  (jeden, ať se při listování nevytváří nový dekodér), session se mění se stránkou. PiP na
+  desktopu (okno) převezme session i s enginem — dnes si okénko tiká samo a pozici neukládá.
+- **Další povrchy** (GIF, tichá kolečka, ukázky mini aplikací) dostanou jen engine a malou
+  „smyčkovou" session bez ovládání (`LoopSession`: hraj, když je vidět, ztlum, smyčka). Kolečko
+  se zvukem a příběhy použijí `VideoSession` s podmnožinou funkcí — stejné `phase`, stejný
+  zvuk, žádné vlastní smyčky čtení stavu.
+
+## Postup (každý krok samostatný PR, aplikace funguje po každém)
+
+1. **`VideoEngine` + `EngineState` s `phase`**, adaptéry nad dnešními přehrávači (bez přesunu
+   kódu) a `VideoEngineContract`. Oprava `isPlaying` na desktopu a iOS spadne sem — měřitelná
+   chyba (stream, který se nerozběhne, na desktopu a iOS končí chybou místo čekání na soubor).
+2. **Kostra `VideoSession`**: pohltí `VideoLoadController`, `VideoProgressRecorder`, start
+   z `videoStartMs` a čtení stavu. **Napřed televize** — má už třídu stavu (`VideoItemState`),
+   je menší a nemá gesta; pak telefon.
+3. **Funkce po jedné do session, každá s testy**: skoky a přetáčení (oba režimy), dvojí ťuknutí,
+   2×, rychlost (jedno úložiště: `PlaybackSettings` přesunout pod `:client:video`), kvalita,
+   storyboard, „Pokračuje od", skrývání ovládání, chyby a opakování. Tím se srovnají konstanty
+   a čas z odkazu na televizi.
+4. **`VideoKey` a tabulka kláves.**
+5. **`VideoHost`**: PiP, zmenšení do rohu, MediaSession (nově telefon), zapnutá obrazovka
+   (desktop), celá obrazovka okna.
+6. **`VideoFeature` + `when` na každé platformě + generovaná matice + `verifyVideoLayering`.**
+   Od tohoto kroku platí vynucení. Funkce jen z jedné strany (kapitoly, fronta, reklamy) se
+   objeví jako `NotYet` a dál se doplňují jako běžné úkoly.
+7. **Přesun enginů do `:client:video`**: jeden `ExoVideoEngine` pro telefon i televizi,
+   `AvVideoEngine`, `FfmpegVideoEngine`. Desktop potřebuje výstup zvuku jako rozhraní (dnes
+   `AudioEngine` ve `shared`).
+8. **Ostatní povrchy** (GIF, kolečka, příběhy, hudba u příběhu, ukázky mini aplikací, kolečka
+   na televizi) na engine a `LoopSession` / `VideoSession`.
+
+Kroky 1–3 mají smysl i samy: opraví rozjeté chyby a vytáhnou logiku z composable funkcí.
+
+## Otevřené otázky
+
+1. **Stav jako snímkový stav Compose, nebo `StateFlow`?** Doporučuji snímkový stav (jako dnešní
+   `:client:video`): pozice se mění čtyřikrát za vteřinu a snímkový stav překreslí jen to, co
+   ji čte; celý `StateFlow<VideoState>` by při každém tiknutí měnil celý objekt. Testy jdou
+   i tak (`snapshotFlow`).
+2. **Kde začít — televize, nebo telefon?** Doporučuji televizi (menší, bez gest, už má třídu
+   stavu), pak telefon. Telefon ale dá víc uživatelů a víc nalezených chyb.
+3. **Sjednotit čísla?** Skrývání ovládání 3 s (telefon) proti 4 s (televize), krok šipek
+   5 s na desktopu proti 10 s na televizi. Rozhodnout jednou ve `VideoTimings`.
+4. **Fronta a „Další video" i na telefonu?** Session to umí dát zadarmo; je to ale nová funkce
+   pro uživatele, ne úklid.
+5. **MediaSession pro video na telefonu** (sluchátka, zamčená obrazovka): s hostem je to malý
+   krok, ale mění chování (notifikace přehrávání).
