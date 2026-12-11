@@ -470,6 +470,13 @@ dva prsty, takže myš měla jen dvojklik na 2,5×. Teď:
   platformách a zatím nejsou. **Ověřeno na emulátoru** (klávesy přes `adb`, minutové video
   `testsrc` s počítadlem vteřin v obraze): 5 → 0:30, L +10 s, 2× J −20 s, 0 na začátek, 7 → 0:42,
   `>` 1,5× a 2× a dál nic, `<` zpět na 1×. Na desktopu neověřené (tentýž společný kód).
+- **Shift+N / Shift+P další a předchozí video, mediální klávesy Další / Předchozí taky**
+  (`VideoKey.Skip` → `VideoCommand.Skip`, viz „Předchozí a Další video"). Shift jako na YouTube;
+  holé písmeno by se stisklo omylem. Stránka povel předá `VideoSkip.go` — TÉŽE funkci, kterou
+  volají tlačítka, takže klávesa i tlačítko dělají totéž: Předchozí do 3 s předchozí video,
+  potom začátek, Další jen tam, kde tlačítko svítí, a se zamčeným ovládáním nic. Skok během
+  odpočtu po dohrání odpočet zruší jako ťuknutí. Fungují jen nad videem (fotka klávesy videa
+  nedostane).
 - **Celá obrazovka okna (desktop)**: tlačítko vlevo od zámku v pravém horním rohu videa, F a dvojklik
   (myší se dvojklikem neposouvá, skok o 10 s zůstává prstu na telefonu). Patří prohlížeči
   (`windowFullscreenOn`), platí i pro další video. **Esc ji ukončí dřív, než zavře prohlížeč**
@@ -1819,6 +1826,10 @@ obrazovce (`VideoCenterControls.kt`).
   (`restartsInsteadOfPrevious` z `:client:ui-model`, totéž pravidlo jako televize a hudba).
   Proto je Předchozí aktivní vždycky; Další zešedne, když za videem v načtených stránkách
   žádné není. Když v načtených stránkách jiné video není vůbec, zůstává samotné Přehrát.
+- **Klávesy Shift+N / Shift+P a mediální Další / Předchozí** jdou přes `VideoSkip.go`, tedy
+  tutéž logiku jako tlačítka (viz „Myš a klávesnice"). Stránka si `VideoSkip` čte přes
+  `rememberUpdatedState`: prohlížeč ho skládá znovu s každou kompozicí a sběr povelů se kvůli
+  tomu nerestartuje (povel vyslaný mezi dvěma odběry by se ztratil).
 - **Cíl se hledá až při ťuknutí, podle id zprávy** (`videoSkip`): prohlížeč mezitím mohl
   dotáhnout starší stránky na začátek a index spočítaný při kompozici by mířil jinam.
 - **Vzhled je M3 Expressive skupina tlačítek** (`ActionButtonGroup`): stisknuté tlačítko se

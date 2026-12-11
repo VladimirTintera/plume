@@ -576,15 +576,7 @@ internal fun VideoPage(
     }
     DisposableEffect(Unit) { onDispose { saveProgress() } }
 
-    // „Pokračuje od…" po rozběhnutí na chvíli; pak už je jasné, co se děje.
-    var resumeHint by remember { mutableStateOf(false) }
-    LaunchedEffect(hasPlayed) {
-        if (hasPlayed && progress.resumedFromMs != null) {
-            resumeHint = true
-            delay(RESUME_HINT_MS)
-            resumeHint = false
-        }
-    }
+    var resumeHint by rememberResumeHint(hasPlayed && progress.resumedFromMs != null)
 
     val currentPlayingChange by rememberUpdatedState(onPlayingChange)
     LaunchedEffect(playing, isCurrent) { if (isCurrent) currentPlayingChange?.invoke(playing) }
@@ -762,6 +754,14 @@ internal fun VideoPage(
         ended = false
         pageHaptics.tick()
     }
+    // Předchozí v pozdější části videa (tlačítko i klávesa) a „Od začátku" po pokračování.
+    fun restart() {
+        player.seekTo(0)
+        positionMs = 0L
+        recorder.onSeek(0L)
+        ended = false
+    }
+    val currentSkip by rememberUpdatedState(fullscreen?.skip)
     LaunchedEffect(commands, active, loaded, locked) {
         if (commands == null || !active || !loaded || locked) return@LaunchedEffect
         commands.collect { command ->
@@ -773,6 +773,7 @@ internal fun VideoPage(
                     if (!playing) controlsVisible = true
                 }
                 is VideoCommand.Seek -> if (!failed) seekBy(command.deltaFrom(player.positionMs, durationMs))
+                is VideoCommand.Skip -> currentSkip?.go(command.next, player.positionMs, ::restart)
             }
         }
     }
@@ -1278,8 +1279,7 @@ internal fun VideoPage(
                     text = stringResource(Res.string.media_video_resumed, formatDuration(((progress.resumedFromMs ?: 0L) / 1000).toInt())),
                     action = stringResource(Res.string.media_video_from_start),
                 ) {
-                    player.seekTo(0)
-                    ended = false
+                    restart()
                     resumeHint = false
                 }
             }
@@ -1343,12 +1343,7 @@ internal fun VideoPage(
                     skip = fullscreen?.skip,
                     upNext = upNext,
                     positionMs = { player.positionMs },
-                    onRestart = {
-                        player.seekTo(0)
-                        positionMs = 0L
-                        recorder.onSeek(0L)
-                        ended = false
-                    },
+                    onRestart = ::restart,
                 )
             }
 
@@ -1584,7 +1579,6 @@ private const val POSITION_TICK_MS = 200L
 private val PIP_DISMISS_WINDOW = 2.seconds
 /** Počátek monotónního času pro odstup zápisů pozice (`VideoProgressRecorder.onTick`). */
 private val PROGRESS_EPOCH = TimeSource.Monotonic.markNow()
-private const val RESUME_HINT_MS = 6_000L
 private const val SEEK_STEP_MS = 10_000L
 private const val SEEK_HINT_MS = 800L
 private const val BOOST_RATE = 2f

@@ -49,6 +49,18 @@ class VideoKeyTest {
         assertNull(key(Key.Zero, '0', ctrl = true))
     }
 
+    /** Shift+N a Shift+P jako na YouTube, mediální klávesy i bez Shiftu; holé N a P nic. */
+    @Test
+    fun shiftNAPPrepinajiVidea() {
+        assertEquals(VideoKey.Skip(next = true), key(Key.N, 'N', shift = true))
+        assertEquals(VideoKey.Skip(next = false), key(Key.P, 'P', shift = true))
+        assertEquals(VideoKey.Skip(next = true), key(Key.MediaNext))
+        assertEquals(VideoKey.Skip(next = false), key(Key.MediaPrevious))
+        assertNull(key(Key.N, 'n'))
+        assertNull(key(Key.P, 'p'))
+        assertNull(key(Key.N, ctrl = true, shift = true))
+    }
+
     @Test
     fun menseAVetsiMeniRychlost() {
         assertEquals(VideoKey.Speed(faster = false), key(Key.Comma, '<', shift = true))

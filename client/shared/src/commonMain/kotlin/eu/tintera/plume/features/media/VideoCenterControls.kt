@@ -55,7 +55,21 @@ internal class VideoSkip(
      * kam. Jen video bez zakrytí: spoiler a citlivé by se tak ukázalo bez odkrytí.
      */
     val onAutoNext: (() -> Unit)? = null,
-)
+) {
+    /**
+     * Předchozí: v prvních třech vteřinách přehrávání skočí na předchozí video, potom vrátí
+     * hrající na začátek ([onRestart], pravidlo [restartsInsteadOfPrevious]) — jako televize
+     * a hudba. Totéž pro tlačítko i klávesu, ať se nerozejdou.
+     */
+    fun previous(positionMs: Long, onRestart: () -> Unit) {
+        if (restartsInsteadOfPrevious(positionMs, hasPrevious = onPrevious != null)) onRestart() else onPrevious?.invoke()
+    }
+
+    /** Další ([next]) nebo [previous] — povel z klávesnice ([VideoCommand.Skip]). */
+    fun go(next: Boolean, positionMs: Long, onRestart: () -> Unit) {
+        if (next) onNext?.invoke() else previous(positionMs, onRestart)
+    }
+}
 
 /**
  * Skok na sousední video stránky [messageId] v [items] (fotky mezi videi se přeskočí, pravidlo
@@ -101,7 +115,7 @@ internal fun videoSkip(
  * Další, pilulku „Další video za 5 s · Zrušit" kreslí stránka. Další pustí video hned.
  *
  * Předchozí v prvních třech vteřinách přehrávání skočí na předchozí video, potom vrátí hrající
- * na začátek ([onRestart], pravidlo [restartsInsteadOfPrevious]) — jako televize a hudba.
+ * na začátek ([VideoSkip.previous]).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -132,10 +146,7 @@ internal fun VideoCenterControls(
         VideoPlayButton(playing, ended, playLabel, onTogglePlay, colors, modifier)
         return
     }
-    val previous: () -> Unit = {
-        val restart = restartsInsteadOfPrevious(positionMs(), hasPrevious = skip.onPrevious != null)
-        if (restart) onRestart() else skip.onPrevious?.invoke()
-    }
+    val previous = { skip.previous(positionMs(), onRestart) }
     VideoButtonGroup(playing, ended, playLabel, onTogglePlay, previous, skip, upNext, colors, modifier)
 }
 

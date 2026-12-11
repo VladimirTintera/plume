@@ -24,6 +24,9 @@ internal sealed interface VideoCommand {
         fun deltaFrom(positionMs: Long, durationMs: Long): Long =
             toFraction?.let { (it * durationMs).toLong() - positionMs } ?: deltaMs
     }
+
+    /** Další ([next]) nebo předchozí video v chatu, stejně jako tlačítka u Přehrát ([VideoSkip.go]). */
+    data class Skip(val next: Boolean) : VideoCommand
 }
 
 /** Co udělá klávesa s videem v prohlížeči ([videoKey]). */
@@ -36,11 +39,15 @@ internal sealed interface VideoKey {
 
     /** Rychlejší / pomalejší o stupeň ([VoiceSpeed]), bez přetočení dokola. */
     data class Speed(val faster: Boolean) : VideoKey
+
+    /** Další ([next]) nebo předchozí video (Shift+N / Shift+P, mediální klávesy). */
+    data class Skip(val next: Boolean) : VideoKey
 }
 
 /**
  * Klávesy přehrávače jako na YouTube: J/L o 10 s zpět a vpřed, číslice skok na desetiny délky
- * (0 začátek, 5 polovina), `<` / `>` pomaleji a rychleji. Šipky posouvají o 5 s jen tam, kde by
+ * (0 začátek, 5 polovina), `<` / `>` pomaleji a rychleji, Shift+N / Shift+P další a předchozí
+ * video (i mediální klávesy Další / Předchozí na klávesnici a sluchátkách). Šipky posouvají o 5 s jen tam, kde by
  * tahem nelistovaly ([seekWithArrows]) — jinak listují ([viewerKey]); doleva je zpět i v RTL,
  * jako na časové ose přehrávače.
  *
@@ -49,6 +56,8 @@ internal sealed interface VideoKey {
  *   číslice až se Shiftem; podle klávesy by „+" (klávesa 1) skočilo na 10 % místo přiblížení.
  *   Bez znaku (numerická klávesnice bez NumLocku, některé platformy) rozhoduje klávesa.
  * - **`<` a `>` jen podle znaku** — na každém rozložení jsou jinde.
+ * - **N a P se Shiftem**, jako na YouTube (Shift+N / Shift+P v playlistu); holé písmeno by se
+ *   stisklo omylem a skok pryč z videa se nevrací tak snadno jako posun.
  */
 internal fun videoKey(
     key: Key,
@@ -66,6 +75,8 @@ internal fun videoKey(
         seekWithArrows && !shift && key == Key.DirectionRight -> VideoKey.Seek(ARROW_SEEK_MS)
         !shift && key == Key.J -> VideoKey.Seek(-JUMP_SEEK_MS)
         !shift && key == Key.L -> VideoKey.Seek(JUMP_SEEK_MS)
+        (shift && key == Key.N) || key == Key.MediaNext -> VideoKey.Skip(next = true)
+        (shift && key == Key.P) || key == Key.MediaPrevious -> VideoKey.Skip(next = false)
         char == '<' -> VideoKey.Speed(faster = false)
         char == '>' -> VideoKey.Speed(faster = true)
         digit != null -> VideoKey.SeekTo(digit / 10f)
@@ -99,6 +110,7 @@ internal fun rememberVideoKeys(commands: MutableSharedFlow<VideoCommand>): (KeyE
             when (action) {
                 is VideoKey.Seek -> commands.tryEmit(VideoCommand.Seek(action.deltaMs))
                 is VideoKey.SeekTo -> commands.tryEmit(VideoCommand.Seek(0, toFraction = action.fraction))
+                is VideoKey.Skip -> commands.tryEmit(VideoCommand.Skip(action.next))
                 is VideoKey.Speed -> settings.setVideoSpeed(settings.videoSpeed.value.step(action.faster))
                 null -> Unit
             }
