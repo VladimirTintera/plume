@@ -1738,6 +1738,9 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
       jen jedna zpráva**, často jiná než ta s videem: `ContinueWatching` pak načte okno historie
       kolem videa (album má nejvýš 10 zpráv s id po sobě) a vezme `albumPrimary` — totéž
       pravidlo jako bublina. Televize dostává tentýž popisek do přehrávače.
+    - **Otevřený seznam se synchronizuje s ostatními zařízeními** (`ContinueWatching.refresh`,
+      na telefonu `CloudSync.syncNow`): hned a pak každých 30 s, dokud je otevřený. Úložiště
+      bota změny neohlašuje, viz „Synchronizace nastavení mezi zařízeními bez vlastního backendu" v `nastaveni.md`.
     - **Zpráva se načte jednou a pamatuje se** (`ContinueWatching.items`, každý odběr zvlášť):
       pozice se za přehrávání zapisuje každých 10 s a seznam by jinak pokaždé četl všechny zprávy
       znovu.

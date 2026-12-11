@@ -1190,7 +1190,8 @@ vyšlo, je níž.
   viz „Rozkoukaná videa" v `android-tv.md`). Ve `shared` (`CloudSyncData.kt`) zůstaly funkce
   skupin, které zná jen aplikace telefonu. Změna formátu pozic se tím týká obou.
 - **Mechanismus je jeden pro telefon i televizi** (`CloudSyncEngine` v `core`): kdy synchronizovat
-  (po `Ready`, po návratu do popředí, po místní změně s prodlevou 15 s, každých 15 minut), zámek,
+  (po `Ready`, po návratu do popředí, po místní změně s prodlevou 15 s a stropem 30 s, na
+  žádost `syncNow`, každých 15 minut), zámek,
   čtení, `merge3`, zápis a základ sloučení. Platforma dodá jen skupiny (`SyncedGroup`: místní
   položky, jak sloučené zapsat, kdo vyhraje); pozice videa jsou `VideoPositionsSync` v
   `:client:video`, sdílené oběma. `CloudSync` na telefonu je jen seznam skupin nad ním. Do
@@ -1200,9 +1201,21 @@ vyšlo, je níž.
   (`source.accountId`, `MessageBookmark.accountId`, `StoredChatColor.accountId`) — do úložiště
   jiného účtu nepatří, co si uživatel prohlížel jinde.
   Pozice bez zdroje (zvuk, starší záznamy) se nesynchronizují.
-- **Kdy**: po každém `Ready` (start i přihlášení), po místní změně s prodlevou 15 s (pozice se
-  za přehrávání zapisuje každých 10 s) a každých 15 minut — server změny neohlašuje. Vlastní
-  zápis synchronizace další synchronizaci nespouští (porovnává se se stavem po poslední).
+- **Kdy**: po každém `Ready` (start i přihlášení), po návratu do popředí, po místní změně
+  s prodlevou 15 s, nejdéle ale 30 s od první změny (`CHANGE_MAX_WAIT_MS`), z otevřeného seznamu
+  Rozkoukaná videa (`syncNow`, hned a pak každých 30 s) a každých 15 minut. Vlastní zápis
+  synchronizace další synchronizaci nespouští (porovnává se se stavem po poslední).
+- **Živé odběry úložiště neexistují.** `getStorageValues` / `saveStorageValue` jsou jen čtení
+  a zápis; TDLib k nim nemá update a server druhému zařízení změnu neohlásí. Zařízení se o ní
+  dozví, až se samo zeptá — proto výčet výš.
+- **Holý debounce za přehrávání neodeslal nic** (prosinec 2026): pozice se zapisuje každých 10 s,
+  prodleva byla 15 s, takže se pořád odkládala. Video puštěné na televizi se na telefonu
+  objevilo až po zastavení, a když telefon mezitím po návratu do popředí četl, tak až za
+  15 minut. Strop 30 s (`CloudSyncEngine.watch`, test `CloudSyncEngineTest`) to řeší bez
+  častějšího čtení na pozadí. K tomu pauza zapíše pozici hned (`VideoProgressRecorder.onTick`;
+  televize ji dřív nezapisovala) a otevřený seznam Rozkoukaná videa na telefonu se ptá sám.
+  **Televize si při otevření záložky Rozkoukaná videa sama neříká** (její `CloudSyncEngine`
+  vzniká v `TvApplication` mimo Koin); směr telefon → televize stojí na návratu do popředí.
 - **Formát v úložišti**: záhlaví skupiny `plume_<skupina>` = `{"v":1,"n":<kusů>}`, data
   v kusech `plume_<skupina>_<i>` po nejvýš 4000 znacích (`chunkForCloud` nerozpůlí náhradní
   dvojici UTF-16 — emoji v otisku záložky). Kusy se píšou napřed, záhlaví nakonec; chybí-li kus

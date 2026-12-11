@@ -280,7 +280,7 @@ fun appAccountModule() = module {
     single { MessageContexts(ai = get(), settings = get(), appScope = get(named(APP_SCOPE)), load = get()) }
     single { ChatSwitcher(chats = get()) }
     single { MessageBookmarks(settings = get(), chats = get(), locked = get<AccountSettings>().lockedChats) }
-    single { ContinueWatching(store = get<VideoPositions>(), chats = get(), conversations = get(), locked = get<AccountSettings>().lockedChats) }
+    single { continueWatching() }
     single { CommentDrafts(settings = get(), chats = get(), threads = get()) }
     // Smazání chatu s „Vrátit" doběhne i po zavření archivu, proto ve scope aplikace.
     single { PendingChatDeletes(repository = get(), scope = get(named(APP_SCOPE))) }
@@ -337,6 +337,21 @@ fun appAccountModule() = module {
         chatManagementViewModels(),
         sharingAndMediaViewModels(),
         accountExtrasViewModels(),
+    )
+}
+
+/**
+ * Rozkoukaná videa účtu. Otevřený seznam se synchronizuje s ostatními zařízeními častěji
+ * (video rozkoukané na televizi); `CloudSync` se bere líně, až při odběru seznamu.
+ */
+private fun Scope.continueWatching(): ContinueWatching {
+    val scope = this
+    return ContinueWatching(
+        store = get<VideoPositions>(),
+        chats = get(),
+        conversations = get(),
+        locked = get<AccountSettings>().lockedChats,
+        refresh = { scope.get<CloudSync>().syncNow() },
     )
 }
 

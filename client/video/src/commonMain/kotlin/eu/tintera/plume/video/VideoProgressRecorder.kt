@@ -41,8 +41,11 @@ fun resumedFromMs(linkStartMs: Long, rememberedMs: Long?): Long? = rememberedMs?
  * - **Jen u videa, které opravdu hrálo** ([hasPlayed]): otevření a zavření bez puštění by zapsalo
  *   začátek, a tím pamatovanou pozici (třeba z druhého zařízení) smazalo.
  * - **Průběžně za hraní** ([onTick], nejvýš jednou za [VIDEO_PROGRESS_SAVE_MS]) a při odchodu
- *   (pauza, pozadí, zavření, další video — [save] z platformy), z posledního tiknutí: při odchodu
+ *   (pozadí, zavření, další video — [save] z platformy), z posledního tiknutí: při odchodu
  *   z kompozice může být přehrávač už uvolněný.
+ * - **Když video přestane hrát** (pauza, čekání na data), zapíše se hned samo ([onTick]).
+ *   Pauza je chvíle, kdy uživatel přechází na druhé zařízení; televize ji dřív nezapisovala
+ *   vůbec a pozice tam zůstala až o 10 s pozadu, dokud se přehrávač nezavřel.
  * - **Dohrané se zapomene** ([onEnded]: konec se nepamatuje, příště od začátku).
  *
  * [key] `null` = nepamatuje se (mizející médium, tajný chat, soubor bez klíče).
@@ -66,6 +69,9 @@ class VideoProgressRecorder(
 
     private var lastSavedAtMs = Long.MIN_VALUE
 
+    /** Hrálo video při posledním tiknutí — přechod do „nehraje" zapíše pozici. */
+    private var wasPlaying = false
+
     /**
      * Tiknutí z přehrávače: pozice, délka (≤ 0 = neví se, zůstane poslední) a jestli hraje;
      * [nowMs] je monotónní čas (pro odstup zápisů).
@@ -74,6 +80,9 @@ class VideoProgressRecorder(
         this.positionMs = positionMs.coerceAtLeast(0)
         if (durationMs > 0) this.durationMs = durationMs
         if (playing) hasPlayed = true
+        val stopped = wasPlaying && !playing
+        wasPlaying = playing
+        if (stopped) save()
         if (!playing) return
         if (lastSavedAtMs == Long.MIN_VALUE) {
             lastSavedAtMs = nowMs

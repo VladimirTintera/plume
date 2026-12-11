@@ -49,9 +49,21 @@ class VideoProgressRecorderTest {
         val recorder = VideoProgressRecorder(store, key = "k")
         recorder.onTick(60_000, 300_000, playing = true, nowMs = 0)
         recorder.onTick(61_000, 0, playing = false, nowMs = 1_000)
+        store.records.clear()
         recorder.save()
         recorder.onEnded()
         assertEquals(listOf(Triple("k", 61_000L, 300_000L), Triple("k", 300_000L, 300_000L)), store.records)
+    }
+
+    /** Pauza zapíše hned (přechod na druhé zařízení), další tiknutí bez hraní už ne. */
+    @Test
+    fun pauseSavesRightAway() {
+        val store = FakeStore()
+        val recorder = VideoProgressRecorder(store, key = "k")
+        recorder.onTick(60_000, 300_000, playing = true, nowMs = 0)
+        recorder.onTick(63_000, 300_000, playing = false, nowMs = 3_000)
+        recorder.onTick(63_000, 300_000, playing = false, nowMs = 4_000)
+        assertEquals(listOf(Triple("k", 63_000L, 300_000L)), store.records)
     }
 
     @Test

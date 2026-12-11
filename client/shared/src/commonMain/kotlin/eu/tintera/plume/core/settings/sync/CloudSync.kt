@@ -80,6 +80,9 @@ class CloudSync(
 
     fun start() = engine.start()
 
+    /** Synchronizuje hned (otevřený seznam Rozkoukaná videa), viz [CloudSyncEngine.syncNow]. */
+    suspend fun syncNow(): Boolean = engine.syncNow()
+
     /** Jedna synchronizace; vrací `false`, když úložiště nešlo přečíst. Pro testy veřejná. */
     suspend fun sync(accountId: Long): Boolean = engine.sync(accountId)
 
