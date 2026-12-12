@@ -32,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +41,7 @@ import eu.tintera.plume.core.telegram.STORY_MUSIC_MAX_SECONDS
 import eu.tintera.plume.core.telegram.StoryMusicDraft
 import eu.tintera.plume.core.ui.StoryVideo
 import eu.tintera.plume.core.ui.TitledGroup
+import eu.tintera.plume.core.video.rememberClipSession
 import eu.tintera.plume.core.video.rememberVideoPlayer
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.close_24dp
@@ -202,17 +202,9 @@ private fun ChosenMusic(
 @Composable
 private fun MusicPreview(choice: StoryMusicChoice, onFinished: () -> Unit) {
     val player = rememberVideoPlayer()
-    LaunchedEffect(player, choice.audio.path, choice.startMs) {
-        player.load(choice.audio.path)
-        if (choice.startMs > 0) player.seekTo(choice.startMs)
-        player.play()
-        val end = choice.startMs + (choice.segmentMs.takeIf { it > 0 } ?: Long.MAX_VALUE)
-        while (true) {
-            withFrameMillis { }
-            if (player.isFailed || player.isEnded || player.positionMs >= end) break
-        }
-        player.pause()
-        onFinished()
+    val clip = rememberClipSession(player) { onFinished() }
+    LaunchedEffect(clip, choice.audio.path, choice.startMs) {
+        clip.play(choice.audio.path, startMs = choice.startMs, endMs = (choice.startMs + choice.segmentMs).takeIf { choice.segmentMs > 0 })
     }
 }
 

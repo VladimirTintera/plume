@@ -68,10 +68,8 @@ import eu.tintera.plume.resources.conversation_play_video_note
 import eu.tintera.plume.resources.media_pause
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import eu.tintera.plume.core.video.LoopingVideo
-import eu.tintera.plume.video.ClipSession
+import eu.tintera.plume.core.video.rememberClipSession
 
 /**
  * Podržení tlačítka v prázdném poli nahrává, jako v Telegramu: po [HOLD_TO_RECORD_MS] začne
@@ -381,7 +379,7 @@ internal fun VideoNoteRecordingOverlay(
 
 /**
  * Nahrané kolečko v kruhu náhledu: potichu dokola ([LoopingVideo]), se zvukem jednou od
- * začátku ([ClipSession], jako kolečko v bublině). Přepnutí zvuku vymění přehrávač.
+ * začátku (`ClipSession`, jako kolečko v bublině). Přepnutí zvuku vymění přehrávač.
  */
 @Composable
 private fun VideoNotePreviewCircle(
@@ -414,9 +412,7 @@ private fun VideoNotePreviewCircle(
 @Composable
 private fun SoundingPreview(path: String, playback: VideoNotePreviewPlayback) {
     val player = rememberVideoPlayer()
-    val scope = rememberCoroutineScope()
-    val clip = remember(player) { ClipSession(player.videoEngine, scope) { playback.toggle() } }
-    DisposableEffect(clip) { onDispose { clip.close() } }
+    val clip = rememberClipSession(player) { playback.toggle() }
     LaunchedEffect(clip, path) {
         clip.play(path)
         clip.state.collect { state ->

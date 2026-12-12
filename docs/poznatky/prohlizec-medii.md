@@ -96,6 +96,16 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
     do smyčky a fokus zvuku se vrátí); v bublině se zvukem, dock po odscrollování (čas
     i obraz), pauza z docku drží pozici a pustí fokus, další ťuknutí pokračuje. Kolečko na
     televizi jen přeložené.
+  - **Příběhy taky** (krok 9, třetí část): video příběhu na telefonu (`StoryVideo`) i televizi,
+    hudba příběhu (`StoryMusic`: u fotky vede a hraje jednou, pod videem hraje dokola podle
+    toho, jestli video hraje) a náhled úseku hudby v editoru (`endMs`, na konci úseku zastaví
+    a skončí jako dohraný). **Ztlumený klip se načte `silent`** (o fokus zvuku si neřekne, jako
+    dřív `load(muted = …)`), ztlumení za běhu jde přes `setMuted`. **Pauza a ztlumení se
+    nastavují PŘED `play`** (pořadí `LaunchedEffect`): první načtení už musí vědět, jestli hrát.
+    Video příběhu na televizi, které nejde přehrát, příběh přeskočí (dřív ExoPlayer skončil
+    v chybě bez konce a příběh stál). Obal `rememberClipSession` (`core/video`) uzavře session
+    s kompozicí. Na emulátoru neověřeno: účet nemá vlastní příběhy a zobrazení cizího příběhu
+    by autor viděl.
   - **První snímek náhledu na emulátoru je prázdný kruh**: virtuální scéna kamery začíná
     bílá, takže to vypadá jako nehrající přehrávač. Po vteřině se obraz objeví.
 - **Klávesy přehrávače jsou jedna tabulka** (`videoKeyCommands`, `VideoKeyMap.kt`, krok 4):

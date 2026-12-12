@@ -90,4 +90,49 @@ class ClipSessionTest {
         assertTrue(h.ended.isEmpty())
         assertEquals(1, h.engine.loaded.size)
     }
+
+    @Test
+    fun pausedClipLoadsButWaitsAndFollowsPlayState() = runTest {
+        val h = harness()
+        h.clip.setPlaying(false)
+        h.clip.play("/story.mp4")
+        runCurrent()
+        assertEquals(1, h.engine.loaded.size)
+        assertFalse(h.engine.state.value.playWhenReady)
+
+        h.clip.setPlaying(true)
+        assertTrue(h.engine.state.value.playWhenReady)
+        h.clip.setPlaying(false)
+        assertFalse(h.engine.state.value.playWhenReady)
+    }
+
+    @Test
+    fun mutedClipLoadsSilentlyAndMuteFollowsLater() = runTest {
+        val h = harness()
+        h.clip.setMuted(true)
+        h.clip.play("/story.mp4", loop = true)
+        assertEquals(LoadOptions(loop = true, silent = true), h.engine.lastOptions)
+
+        h.clip.setMuted(false)
+        assertFalse(h.engine.muted)
+        h.clip.setMuted(true)
+        assertTrue(h.engine.muted)
+    }
+
+    @Test
+    fun segmentStopsAtItsEnd() = runTest {
+        val h = harness()
+        h.clip.play("/song.mp3", startMs = 30_000, endMs = 45_000)
+        runCurrent()
+        assertEquals(listOf(30_000L), h.engine.seeks)
+
+        h.engine.emit { it.copy(phase = EnginePhase.Playing, durationMs = 180_000, positionMs = 44_000) }
+        advanceTimeBy(ClipSession.DEFAULT_TICK_MS + 1)
+        assertTrue(h.ended.isEmpty())
+
+        h.engine.emit { it.copy(positionMs = 45_010) }
+        advanceTimeBy(ClipSession.DEFAULT_TICK_MS + 1)
+        assertEquals(1, h.ended.size)
+        assertFalse(h.engine.state.value.playWhenReady)
+    }
 }

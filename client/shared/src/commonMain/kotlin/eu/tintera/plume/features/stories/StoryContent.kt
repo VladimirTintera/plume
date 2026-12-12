@@ -18,13 +18,11 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -38,8 +36,6 @@ import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.rememberFileState
-import eu.tintera.plume.core.video.VideoSurface
-import eu.tintera.plume.core.video.rememberVideoPlayer
 import eu.tintera.plume.features.media.ON_SCRIM
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.story_live_unsupported
@@ -111,14 +107,12 @@ internal fun BoxScope.StoryContent(
     onProgress: (Float) -> Unit,
     onFinished: () -> Unit,
 ) {
-    val currentPaused by rememberUpdatedState(paused)
     /*
      * Se čtečkou obrazovky příběh sám neodjíždí: fotka stojí, video po dohrání zůstane. Šest
      * vteřin čtečka nestihne — uživatel se k obsahu prstem teprve hledá. Dál se jde akcí
      * „Další" (`customActions`) nebo ťuknutím.
      */
     val screenReader by rememberUpdatedState(rememberScreenReaderEnabled())
-    val currentMuted by rememberUpdatedState(muted)
     val finish by rememberUpdatedState(onFinished)
     val media = story?.content
     when {
@@ -128,52 +122,16 @@ internal fun BoxScope.StoryContent(
 
         media is MessageMedia.Video -> {
             val file = if (active) rememberFileState(media.fileId) else FileState.Pending
-            val path = (file as? FileState.Ready)?.path
-            val player = if (active) rememberVideoPlayer() else null
-            var playing by remember(media.fileId) { mutableStateOf(false) }
-            if (!playing) {
-                RemoteImage(
-                    fileId = media.thumbnailFileId ?: media.fileId,
-                    placeholder = media.minithumbnail,
-                    contentScale = ContentScale.Crop,
-                    background = Color.Black,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            if (player != null && path != null) {
-                VideoSurface(player, Modifier.fillMaxSize())
-                // Hudba hraje s videem a bez vlastního audio focusu (viz `StoryMusic`).
-                story.music?.let { music ->
-                    StoryMusic(music, restart, muted, audioFocus = false, shouldPlay = { player.isPlaying })
-                }
-                LaunchedEffect(player, muted) { player.setMuted(muted) }
-                LaunchedEffect(player, path, restart) {
-                    player.load(path, muted = currentMuted)
-                    player.play()
-                    var fallbackMs = 0L
-                    var last = withFrameMillis { it }
-                    while (true) {
-                        val now = withFrameMillis { it }
-                        val delta = now - last
-                        last = now
-                        if (player.isFailed) {
-                            // Desktop přehrávač nemá: náhled stojí po délku videa.
-                            if (!currentPaused) fallbackMs += delta
-                            val total = media.durationSeconds.coerceAtLeast(1) * 1000L
-                            onProgress((fallbackMs.toFloat() / total).coerceIn(0f, 1f))
-                            if (fallbackMs >= total) break
-                            continue
-                        }
-                        if (currentPaused && player.isPlaying) player.pause()
-                        if (!currentPaused && !player.isPlaying && !player.isEnded) player.play()
-                        if (player.isPlaying) playing = true
-                        val duration = player.durationMs
-                        if (duration > 0) onProgress((player.positionMs.toFloat() / duration).coerceIn(0f, 1f))
-                        if (player.isEnded) break
-                    }
-                    if (!screenReader) finish()
-                }
-            }
+            StoryVideo(
+                video = media,
+                path = (file as? FileState.Ready)?.path,
+                music = story.music,
+                restart = restart,
+                muted = muted,
+                paused = paused,
+                onProgress = onProgress,
+                onFinished = { if (!screenReader) finish() },
+            )
         }
 
         else -> {
@@ -209,23 +167,20 @@ internal fun BoxScope.StoryContent(
                         restart = restart,
                         muted = muted,
                         audioFocus = true,
-                        shouldPlay = { ready && !currentPaused },
+                        playing = ready && !paused,
                         onProgress = onProgress,
                         onFinished = { if (!screenReader) finish() },
                         onUnavailable = { musicUnavailable = true },
                     )
                 } else {
-                    LaunchedEffect(story.storyId, ready, restart) {
-                        if (!ready) return@LaunchedEffect
-                        var elapsed = 0L
-                        var last = withFrameMillis { it }
-                        while (elapsed < STORY_PHOTO_DURATION_MS) {
-                            val now = withFrameMillis { it }
-                            if (!currentPaused && !screenReader) elapsed += now - last
-                            last = now
-                            onProgress(elapsed.toFloat() / STORY_PHOTO_DURATION_MS)
-                        }
-                        finish()
+                    if (ready) {
+                        StoryTimer(
+                            key = story.storyId to restart,
+                            totalMs = STORY_PHOTO_DURATION_MS,
+                            paused = paused || screenReader,
+                            onProgress = onProgress,
+                            onFinished = finish,
+                        )
                     }
                 }
             }

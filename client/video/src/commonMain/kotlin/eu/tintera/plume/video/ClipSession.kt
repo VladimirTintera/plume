@@ -10,9 +10,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
- * Krátké video se zvukem, které se pustí jednou a dohraje: kolečko v konverzaci (telefon,
- * desktop, iOS i televize) a náhled nahraného kolečka. Bez ovládání kromě pauzy — přetáčení,
- * kvality a pozice patří [VideoSession].
+ * Krátké video nebo zvuk, které se pustí a dohraje: kolečko v konverzaci (telefon, desktop, iOS
+ * i televize), náhled nahraného kolečka, video příběhu, hudba příběhu (u fotky vede, pod videem
+ * hraje dokola) a náhled úseku hudby v editoru příběhu. Bez ovládání kromě pauzy a ztlumení —
+ * přetáčení, kvality a pozice patří [VideoSession].
  *
  * Dřív měl každý povrch vlastní smyčku čtení stavu (telefon po 50 ms, náhled nahrávky po 50 ms,
  * televize po 100 ms nad vlastním ExoPlayerem) a každý jinak poznal konec: telefon z `isEnded`,
@@ -40,22 +41,48 @@ class ClipSession(
     private var follow: Job? = null
     private var finished = false
     private var closed = false
+    private var loaded = false
+    private var playing = true
+    private var muted = false
+    private var endMs: Long? = null
 
-    /** Načte [path] se zvukem, skočí na [startMs] (pokračování) a pustí. */
-    fun play(path: String, startMs: Long = 0) {
+    /**
+     * Načte [path], skočí na [startMs] (pokračování, úsek skladby) a pustí, je-li [setPlaying]
+     * zapnuté. [loop] = dokola bez konce (hudba pod videem příběhu); [endMs] = konec úseku, na
+     * kterém klip zastaví a skončí jako dohraný (náhled úseku hudby).
+     */
+    fun play(path: String, startMs: Long = 0, loop: Boolean = false, endMs: Long? = null) {
         if (closed) return
         finished = false
-        engine.load(EngineSource.File(path))
+        loaded = true
+        this.endMs = endMs
+        // Ztlumený klip si o fokus zvuku neřekne (`silent`); ztlumení za běhu jde přes setMuted.
+        engine.load(EngineSource.File(path), LoadOptions(loop = loop, silent = muted))
         if (startMs > 0) engine.seekTo(startMs)
-        engine.play()
+        if (playing) engine.play()
         follow?.cancel()
         follow = scope.launch { follow() }
+    }
+
+    /** Má klip hrát (příběh není pozastavený, video pod hudbou hraje)? Platí i pro další [play]. */
+    fun setPlaying(playing: Boolean) {
+        if (closed || playing == this.playing) return
+        this.playing = playing
+        if (!loaded || finished) return
+        if (playing) engine.play() else engine.pause()
+    }
+
+    /** Ztlumení; platí i pro další [play]. */
+    fun setMuted(muted: Boolean) {
+        if (closed || muted == this.muted) return
+        this.muted = muted
+        if (loaded) engine.setMuted(muted)
     }
 
     /** Hrající pozastaví, stojící pustí dál. */
     fun toggle() {
         if (closed) return
-        if (engine.state.value.playWhenReady) engine.pause() else engine.play()
+        setPlaying(!engine.state.value.playWhenReady)
     }
 
     /** Konec sledování; engine zůstává volajícímu. */
@@ -85,7 +112,10 @@ class ClipSession(
             error = engineState.error,
         )
         mutableState.value = clip
-        val over = engineState.phase == EnginePhase.Ended || engineState.phase == EnginePhase.Failed
+        val end = endMs
+        val segmentOver = end != null && clip.positionMs >= end
+        if (segmentOver && !finished) engine.pause()
+        val over = segmentOver || engineState.phase == EnginePhase.Ended || engineState.phase == EnginePhase.Failed
         if (over && !finished) {
             finished = true
             onEnded(clip)
