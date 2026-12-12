@@ -1998,6 +1998,14 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
       jen jedna zpráva**, často jiná než ta s videem: `ContinueWatching` pak načte okno historie
       kolem videa (album má nejvýš 10 zpráv s id po sobě) a vezme `albumPrimary` — totéž
       pravidlo jako bublina. Televize dostává tentýž popisek do přehrávače.
+    - **Co karta říká, je jedno pravidlo pro telefon i televizi** (`WatchingItem.title`
+      a `details` v `:client:video`, testy `WatchingItemTest`): chat, pod ním název (text
+      příspěvku jedním řádkem, `WATCHING_TITLE_MAX_LINES` = 2), a když popisek chybí, jméno
+      souboru, které o videu něco říká (`meaningfulFileName`, totéž co název v přehrávači),
+      a nakonec odesílatel („Vy" u vlastního, kanál jméno nenese) a průběh `progressText`.
+      Délka se bere ze zprávy, a když ji nenese, z pamatované pozice. Do prosince 2026 kreslila
+      televize jen náhled, kanál a čas — kontext, o čem video je, se ztratil právě tam, kde je
+      karet nejvíc vedle sebe.
     - **Otevřený seznam se synchronizuje s ostatními zařízeními** (`ContinueWatching.sync`,
       `OnDemandSync`: telefon `CloudSync`, televize její `CloudSyncEngine`): hned a pak každých
       30 s, dokud je otevřený. Úložiště
