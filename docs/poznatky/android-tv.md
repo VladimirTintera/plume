@@ -1172,7 +1172,9 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
 - **Záložka Rozkoukaná videa** hned za Všemi chaty, jen když nějaká jsou (vybraná zůstane
   i s prázdným seznamem, ať odebrání posledního videa neschová záložku pod fokusem). Mřížka karet
   po třech (`ContinueWatchingPane`): OK pustí video rovnou, podržení OK nabídne Otevřít chat
-  a Odebrat ze seznamu. **Co v seznamu je a jak se dohledají zprávy, je společné s telefonem**
+  a Odebrat ze seznamu. Pod kartou kanál, název videa (popisek, bez něj jméno souboru) a „Vy ·
+  0:42 / 1:02:08" — tentýž obsah jako řádek na telefonu (`WatchingItem.title` a `details`).
+  **Co v seznamu je a jak se dohledají zprávy, je společné s telefonem**
   (`ContinueWatching` v `:client:video`, viz „Rozkoukaná videa" v `prohlizec-medii.md`):
   zpráva se dočte jednou a pamatuje se, napřed `summaries` nad chaty — video rozkoukané na
   telefonu bývá z chatu, který televize ještě nenačetla, a `getMessage` by bez něj selhal.

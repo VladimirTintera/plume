@@ -48,8 +48,10 @@ import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.video.VideoPosition
 import eu.tintera.plume.video.ContinueWatching
 import eu.tintera.plume.video.WatchingItem
+import eu.tintera.plume.video.WATCHING_TITLE_MAX_LINES
+import eu.tintera.plume.video.progressText
+import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.continue_watching_progress
 import eu.tintera.plume.resources.continue_watching_remove
 import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.resources.media_show_in_chat
@@ -160,14 +162,30 @@ private fun WatchingCard(item: WatchingItem, title: String, onClick: () -> Unit,
                 WatchedBar(item.position, Modifier.align(Alignment.BottomCenter))
             }
         }
+        // Kanál, o čem video je (popisek, bez něj jméno souboru) a kdo a kde se skončilo — totéž
+        // co řádek na telefonu ([WatchingItem.title], [WatchingItem.details]); holý náhled
+        // s kanálem kontext ztrácel.
         Text(
             title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 10.dp),
         )
-        Text(item.position.progressLabel(), style = MaterialTheme.typography.labelMedium.tabular())
+        if (item.title.isNotEmpty()) {
+            Text(
+                item.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = WATCHING_TITLE_MAX_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            item.details.map { it.resolve() }.joinToString(" · "),
+            style = MaterialTheme.typography.labelMedium.tabular(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -208,10 +226,9 @@ fun WatchedBar(position: VideoPosition, modifier: Modifier = Modifier) {
     }
 }
 
-/** „0:42 / 1:02:08" — kde se skončilo a celá délka. */
+/** „0:42 / 1:02:08" — kde se skončilo a celá délka ([progressText], totéž co rozkoukaná videa). */
 @Composable
-fun VideoPosition.progressLabel(): String =
-    stringResource(Res.string.continue_watching_progress, (positionMs / 1000).toInt().asDuration(), (durationMs / 1000).toInt().asDuration())
+fun VideoPosition.progressLabel(): String = progressText().resolve()
 
 /** Šířka karty pro tři vedle sebe (mřížka 12 sloupců, docs/poznatky/android-tv.md). */
 private val CARD_WIDTH = 268.dp

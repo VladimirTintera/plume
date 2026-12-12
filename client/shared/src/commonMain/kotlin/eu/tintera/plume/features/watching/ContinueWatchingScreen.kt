@@ -51,21 +51,19 @@ import eu.tintera.plume.core.ui.contextClickable
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.ui.model.chatPreviewLine
-import eu.tintera.plume.ui.model.formatDuration
+import eu.tintera.plume.core.ui.resolve
+import eu.tintera.plume.video.WATCHING_TITLE_MAX_LINES
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chat_24dp
 import eu.tintera.plume.resources.close_24dp
 import eu.tintera.plume.resources.continue_watching_empty
 import eu.tintera.plume.resources.continue_watching_empty_title
-import eu.tintera.plume.resources.continue_watching_progress
 import eu.tintera.plume.resources.continue_watching_remove
 import eu.tintera.plume.resources.continue_watching_removed
 import eu.tintera.plume.resources.continue_watching_title
 import eu.tintera.plume.resources.continue_watching_undo
 import eu.tintera.plume.resources.media_show_in_chat
 import eu.tintera.plume.resources.resume_24dp
-import eu.tintera.plume.resources.sender_you
 import eu.tintera.plume.resources.saved_messages
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -154,27 +152,18 @@ private fun WatchingRow(
     Box(modifier) {
         ListItem(
             supportingContent = {
-                val sender = if (item.isOutgoing) stringResource(Res.string.sender_you) else item.senderName
-                val progress = stringResource(
-                    Res.string.continue_watching_progress,
-                    formatDuration((item.position.positionMs / 1000).toInt()),
-                    formatDuration(item.video.durationSeconds),
-                )
                 Column {
-                    // Text příspěvku: bez něj zůstane jen kanál a náhled a ztratí se, o čem video je.
-                    val caption = remember(item.caption, item.captionEntities) {
-                        chatPreviewLine(item.caption, item.captionEntities).trim()
-                    }
-                    if (caption.isNotEmpty()) {
+                    // O čem video je (popisek, bez něj jméno souboru): bez toho zbyde jen kanál a náhled.
+                    if (item.title.isNotEmpty()) {
                         Text(
-                            caption,
+                            item.title,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = CAPTION_MAX_LINES,
+                            maxLines = WATCHING_TITLE_MAX_LINES,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Text(
-                        listOfNotNull(sender?.takeIf { it.isNotBlank() }, progress).joinToString(" · "),
+                        item.details.map { it.resolve() }.joinToString(" · "),
                         style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -259,7 +248,6 @@ private fun WatchingThumbnail(item: WatchingItem) {
     }
 }
 
-private const val CAPTION_MAX_LINES = 2
 private val THUMBNAIL_WIDTH = 96.dp
 private val THUMBNAIL_HEIGHT = 54.dp
 private val WATCHED_BAR_HEIGHT = 3.dp

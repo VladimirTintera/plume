@@ -10,7 +10,14 @@ import eu.tintera.plume.core.video.RemovedPosition
 import eu.tintera.plume.core.video.VideoPosition
 import eu.tintera.plume.core.video.VideoSource
 import eu.tintera.plume.core.video.withRestored
+import eu.tintera.plume.core.ui.UiText
+import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.continue_watching_progress
+import eu.tintera.plume.resources.sender_you
 import eu.tintera.plume.ui.model.albumPrimary
+import eu.tintera.plume.ui.model.chatPreviewLine
+import eu.tintera.plume.ui.model.formatDuration
+import eu.tintera.plume.ui.model.meaningfulFileName
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -57,7 +64,44 @@ data class WatchingItem(
 
     /** Klíč seznamu: soubor je v seznamu nejvýš jednou. */
     val key: String get() = position.key
+
+    /**
+     * O čem video je — řádek pod názvem chatu na telefonu i televizi: text příspěvku jedním
+     * odstavcem se zamaskovaným spoilerem ([chatPreviewLine]), a když chybí, jméno souboru, které
+     * o videu něco říká ([meaningfulFileName], totéž jako název v přehrávači). Prázdný = video
+     * bez popisku i smysluplného jména; samotný náhled a kanál by kontext ztratily.
+     */
+    val title: String
+        get() = chatPreviewLine(caption, captionEntities).trim().replace(SPACES, " ")
+            .ifBlank { meaningfulFileName(video.fileName).orEmpty() }
+
+    /**
+     * Řádek pod názvem: kdo video poslal (u vlastního „Vy", jinak jméno ze zprávy; kanál
+     * a soukromý chat jméno nenesou, řekne ho název chatu) a „0:42 / 1:02:08". Platforma
+     * položky jen přeloží a spojí tečkou.
+     */
+    val details: List<UiText>
+        get() = listOfNotNull(
+            if (isOutgoing) UiText(Res.string.sender_you) else senderName?.takeIf { it.isNotBlank() }?.let(UiText::Raw),
+            position.progressText(video.durationSeconds),
+        )
 }
+
+/**
+ * „0:42 / 1:02:08" — kde se skončilo a celá délka; [durationSeconds] ze zprávy, a když ji
+ * nenese, z pamatované pozice. Rozkoukaná videa i odznak na náhledu videa (televize).
+ */
+fun VideoPosition.progressText(durationSeconds: Int = 0): UiText = UiText(
+    Res.string.continue_watching_progress,
+    formatDuration((positionMs / 1000).toInt()),
+    formatDuration(durationSeconds.takeIf { it > 0 } ?: (durationMs / 1000).toInt()),
+)
+
+/** Na kolik řádků se název rozkoukaného videa smí zalomit (telefon i televize). */
+const val WATCHING_TITLE_MAX_LINES = 2
+
+/** Víc mezer po sobě (z odstavců popisku) v řádku stačí jedna. */
+private val SPACES = Regex(" {2,}")
 
 /**
  * Rozkoukaná videa přihlášeného účtu — jedno pravidlo pro telefon (menu účtu → Rozkoukaná videa)
