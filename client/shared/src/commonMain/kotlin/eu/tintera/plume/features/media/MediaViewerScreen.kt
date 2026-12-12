@@ -608,8 +608,7 @@ private fun ViewerContent(
     val jumpToVideo = { target: Int -> if (!controlsLocked) scope.launch { pagerState.animateScrollToPage(target) } }
     val zoomSteps = remember { MutableSharedFlow<ZoomStep>(extraBufferCapacity = 4) }
     // Klávesy pro vybrané video (mezerník, šipky); vyřizuje je stránka, která má přehrávač.
-    val videoCommands = remember { MutableSharedFlow<VideoCommand>(extraBufferCapacity = 4) }
-    val videoKeys = rememberVideoKeys(videoCommands)
+    val videoKeys = rememberVideoKeys()
     val currentIsVideo = current?.media is MessageMedia.Video
     val mouse = remember { MouseActivity() }
     val keyFocus = remember { FocusRequester() }
@@ -639,7 +638,7 @@ private fun ViewerContent(
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 // Šipky posouvají tam, kde by se ani tahem nelistovalo.
-                if (currentIsVideo && videoKeys(event, windowFullscreenOn || !pagerScroll)) return@onPreviewKeyEvent true
+                if (currentIsVideo && videoKeys.handle(event, windowFullscreenOn || !pagerScroll)) return@onPreviewKeyEvent true
                 val action = viewerKey(
                     key = event.key,
                     char = event.utf16CodePoint.takeIf { it > 0 }?.toChar(),
@@ -660,7 +659,7 @@ private fun ViewerContent(
                     ViewerKey.ZoomOut -> zoomSteps.tryEmit(ZoomStep.Out)
                     ViewerKey.ZoomReset -> zoomSteps.tryEmit(ZoomStep.Reset)
                     // V galerii video nehraje; mezerník ho pustí jako ťuknutí (na celou obrazovku).
-                    ViewerKey.PlayPause -> if (immersive) videoCommands.tryEmit(VideoCommand.PlayPause) else enterImmersive()
+                    ViewerKey.PlayPause -> if (immersive) videoKeys.playPause() else enterImmersive()
                     ViewerKey.ToggleMute -> videoMuted = !videoMuted
                     // Kde okno přes celou obrazovku nejde (telefon), fotka aspoň přepne režim prohlížeče.
                     ViewerKey.ToggleFullscreen -> {
@@ -803,7 +802,7 @@ private fun ViewerContent(
                         ).takeIf { !state.isSelfDestruct },
                         if (isCurrent) videoSkip(items, item.messageId, { latestItems }, revealedIds, jumpToVideo) else null,
                     ),
-                    commands = videoCommands,
+                    commands = videoKeys.commands,
                     onPlayingChange = { playing ->
                         if (playing) {
                             playingVideo = item.messageId

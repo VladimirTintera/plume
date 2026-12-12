@@ -26,10 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateOf
-import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -146,23 +142,3 @@ private val CircleCornerShape = androidx.compose.foundation.shape.CircleShape
 
 /** Šířka pruhu úrovně v [LevelPill]. */
 private val BRIGHTNESS_BAR_WIDTH = 96.dp
-
-/**
- * „Pokračuje od…" po rozběhnutí rozkoukaného videa ([resumed]) na chvíli; pak už je jasné, co se
- * děje. Stránka ho schová i sama (ťuknutí na „Od začátku").
- */
-@Composable
-internal fun rememberResumeHint(resumed: Boolean): MutableState<Boolean> {
-    val hint = remember { mutableStateOf(false) }
-    LaunchedEffect(resumed) {
-        if (resumed) {
-            hint.value = true
-            delay(RESUME_HINT_MS)
-            hint.value = false
-        }
-    }
-    return hint
-}
-
-/** Jak dlouho visí „Pokračuje od…". */
-private const val RESUME_HINT_MS = 6_000L

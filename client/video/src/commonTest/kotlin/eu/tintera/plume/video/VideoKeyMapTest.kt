@@ -108,4 +108,14 @@ class VideoKeyMapTest {
             assertFalse(videoKeyCommands(key, mini).consumed, "$key")
         }
     }
+
+    /** Klávesnice telefonu a desktopu: šipka skočí o 5 s a číslice na desetinu délky hned. */
+    @Test
+    fun keyboardArrowsAndDigitsJumpRightAway() {
+        val keyboard = VideoKeyContext(playing, seekKeys = SeekKeys.Jump)
+        assertEquals(session(VideoAction.SeekBy(-1, fine = true)), commands(VideoKey.Left(), keyboard))
+        assertEquals(session(VideoAction.SeekBy(1, fine = true)), commands(VideoKey.Right(repeatCount = 9), keyboard))
+        assertEquals(session(VideoAction.SeekToFraction(0.5f)), commands(VideoKey.Digit(5), keyboard))
+        assertEquals(session(VideoAction.SeekBy(-1)), commands(VideoKey.J, keyboard))
+    }
 }

@@ -68,8 +68,10 @@ internal fun TestScope.harness(
     conversations: ConversationRepository? = null,
     readText: (suspend (String) -> String)? = null,
     linkStartMs: Long = 0,
+    engine: FakeVideoEngine = FakeVideoEngine(liveScrub),
+    streaming: Boolean = true,
+    localPath: String? = null,
 ): Harness {
-    val engine = FakeVideoEngine(liveScrub)
     val files = FakeFiles()
     val positions = FakePositions(remembered)
     val lines = MutableStateFlow(if (networkKnown) Int.MAX_VALUE else null)
@@ -80,10 +82,11 @@ internal fun TestScope.harness(
         video = video,
         chatId = 1,
         messageId = 2,
-        deps = deps(files, positions, lines, choice, backgroundScope, speed, conversations, readText),
+        deps = deps(files, positions, lines, choice, backgroundScope, speed, conversations, readText, streaming),
         host = host,
         linkStartMs = linkStartMs,
         onEnded = { ended++ },
+        localPath = localPath,
     )
     runCurrent()
     return Harness(engine, files, positions, lines, choice, session) { ended }
@@ -98,6 +101,7 @@ internal fun TestScope.deps(
     speed: VideoSpeedStore = MemoryVideoSpeedStore(VoiceSpeed.Fast),
     conversations: ConversationRepository? = null,
     readText: (suspend (String) -> String)? = null,
+    streaming: Boolean = true,
 ) = VideoSessionDeps(
     files = files,
     positions = positions,
@@ -110,6 +114,7 @@ internal fun TestScope.deps(
     speed = speed,
     conversations = conversations,
     readText = readText,
+    streaming = streaming,
     timeSource = testScheduler.timeSource,
 )
 

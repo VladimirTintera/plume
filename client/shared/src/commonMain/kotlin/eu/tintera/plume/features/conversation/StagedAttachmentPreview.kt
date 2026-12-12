@@ -61,7 +61,7 @@ import eu.tintera.plume.features.media.MediaPageGestures
 import eu.tintera.plume.features.media.MediaPagePlacement
 import eu.tintera.plume.features.media.MediaSpoiler
 import eu.tintera.plume.features.media.SystemBarShades
-import eu.tintera.plume.features.media.VideoFileSource
+import eu.tintera.plume.features.media.VideoPageMedia
 import eu.tintera.plume.features.media.VideoPage
 import eu.tintera.plume.features.media.ZoomableMediaPage
 import eu.tintera.plume.resources.Res
@@ -172,13 +172,12 @@ internal fun StagedAttachmentPreview(
         when (attachment) {
             is OutgoingAttachment.Video -> VideoPage(
                 aspectRatio = aspectRatioOf(attachment.width, attachment.height),
-                durationSeconds = attachment.durationSeconds,
                 caption = "",
                 placement = placement,
                 dismissDrag = dismissDrag,
                 gestures = gestures,
                 // Soubor je celý na disku, nic se nestahuje.
-                source = VideoFileSource(state = { FileState.Ready(attachment.path) }, streamable = false, requestFrom = {}),
+                media = VideoPageMedia.File(attachment.path, attachment.width, attachment.height, attachment.durationSeconds),
                 spoiler = MediaSpoiler(revealed = !hidden, onReveal = toggleChrome).takeIf { attachment.hasSpoiler },
                 modifier = Modifier.fillMaxSize(),
                 thumbnail = {

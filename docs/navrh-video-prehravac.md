@@ -446,8 +446,9 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
      (přejdou na session v kroku 7). Engine dostal `LoadOptions` (`loop`, `silent`) a smlouvu
      pro `play()` po dohrání a po chybě; `ExoVideoEngine` převzal z telefonu smyčku, obsah bez
      zvuku (fokus, sluchátka), opakování po chybě a „hraje" v režimu přetáčení.
-   - **iOS samostatně** (rozhodnuto 12. 12. 2026): na Windows se nepřeloží a CI iOS u PR nestaví,
-     engine se napíše a ověří na Macu. `isPlaying` na iOS (`rate != 0`) je do té doby rozjeté.
+   - **iOS samostatně** (rozhodnuto 12. 12. 2026): CI iOS u PR nestaví a engine se musí ověřit
+     na Macu. (Přeložit kód pro iOS jde i na Windows — `:client:shared:compileKotlinIosSimulatorArm64`
+     — link a spuštění ne.) `isPlaying` na iOS (`rate != 0`) je do té doby rozjeté.
    - **Odchylka: desktopový engine je ve `shared` (jvmMain), ne v `:client:video`.** FFmpeg,
      `StreamingIo` a `AudioEngine` (sdílený s hlasovkami) jsou tam a snímky jsou obrázky Skii;
      přesun by táhl zvuk i obraz do modulu bez UI a televize ho nepotřebuje. Zvuk proto zatím
@@ -459,11 +460,30 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
      pauza drží pozici, skok v pauze zůstane v pauze, rychlost 1,5× nastavená v pauze platí po
      spuštění, tah posuvníkem v pauze ukazuje snímky; náhled GIFu (`loop`, `silent`) hraje dokola
      a fokus nebere. Desktopová aplikace a televize po změnách `ExoVideoEngine` ručně ověřené nejsou.
-7. **`VideoPage` na session**: přetáčení tahem (`Live`), dvojí ťuknutí, 2×, kvalita, reklamy
+7. ✅ (bez fronty) **`VideoPage` na session**: přetáčení tahem (`Live`), dvojí ťuknutí, 2×, kvalita, reklamy
    z `MediaViewerViewModel`, `VideoHost` s PiP, zapnutou obrazovkou a celou obrazovkou okna.
    Prohlížeč přejde z `adjacentVideoIndex` na `VideoQueue` (Další, Předchozí a odpočet už má,
    přibude historie a jedno pravidlo pro spoiler). Nově pro uživatele (samostatné PR):
    **MediaSession / Now Playing pro video** (rozhodnuto v prosinci 2026).
+   - **Hotové** (12. 12. 2026): stránka prohlížeče, náhled přílohy i sdílení jedou přes
+     `VideoSession` (`rememberVideoPageSession`, `VideoPageMedia`); přetáčení, dvojí ťuknutí,
+     2×, kvalita, rychlost (`VideoSpeedStore` nad `AppSettings.videoSpeed`), pozice,
+     „Pokračuje od…", chyby i šipky klávesnice (`SeekKeys.Jump` v `videoKeyCommands`) jsou
+     pravidla session; `VideoHost` stránky dělá PiP a celou obrazovku okna. Session navíc umí
+     soubor z disku (`localPath`), mizející médium bez streamování (`streaming = false`)
+     a streamování podle `EngineCapabilities`. iOS jede přes `PolledVideoEngine` (adaptér nad
+     `VideoPlayer`), dokud nebude `AvVideoEngine`.
+   - **Odchylky**: engine je dál jeden na stránku (`rememberVideoPlayer`), ne jeden pro celý
+     prohlížeč; zapnutý displej (`KeepScreenOn`) zůstal composable ve stránce, ne služba hosta;
+     PiP na desktopu bere dál `VideoPlayer` (okénko ho drží déle než stránka).
+   - **Zbývá na samostatná PR**: `VideoQueue` v prohlížeči místo `adjacentVideoIndex`
+     a MediaSession / Now Playing pro video na telefonu.
+   - **Ověřeno na emulátoru** (Pixel 10, Android 17, 12. 12. 2026): stream 610MB videa,
+     jedno načtení, samo se schovávající ovládání, pauza, dvojí ťuknutí (+10 s), cyklus
+     rychlosti, tah posuvníkem v pauze, návrat do galerie (pauza, uvolněný fokus),
+     „Pokračuje od…" a „Od začátku", PiP tlačítkem i Domů a návrat z něj bez nového načtení.
+     Neověřené: náhled přílohy a sdílení (soubor z disku), 2× podržením, klávesnice,
+     desktop a televize po změnách session.
 8. **Vynucení**: `VideoFeature` + `when` na každé platformě + generovaná matice
    + `verifyVideoLayering`. Funkce jen z jedné strany (kapitoly, fronta, reklamy, MediaSession)
    se objeví jako `NotYet` a dál se doplňují jako běžné úkoly.

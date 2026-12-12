@@ -37,6 +37,11 @@ data class VideoState(
     val failure: VideoFailure? = null,
     /** Co hlavní přehrávač hraje (náhled přetáčení čte týž soubor); `null` = ještě nic. */
     val source: EngineSource? = null,
+    /**
+     * Poměr stran podle přehrávače (poměr pixelu, otočení); `null`, dokud ho nezná. Rozměry ve
+     * zprávě uvádí odesílatel a u nečtvercových pixelů neplatí (720 × 720 u obrazu 9 : 16).
+     */
+    val aspectRatio: Float? = null,
 ) {
     val playing: Boolean get() = phase == EnginePhase.Playing
 
@@ -91,6 +96,9 @@ data class VideoProgress(
     /** Přehraná část, 0..1. */
     val fraction: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 
+    /** Stažená část souboru jako část dráhy posuvníku; `null` = nic, nebo se neví. */
+    val buffered: ClosedFloatingPointRange<Float>? get() = bufferedSpan(file)
+
     /** Kolik procent souboru je stažené (čekání na celý soubor). */
     val downloadedPercent: Int
         get() = ((file as? FileState.Downloading)?.progress ?: 0f).times(100).toInt().coerceIn(0, 100)
@@ -112,17 +120,41 @@ data class PlayedQuality(
 
 /**
  * Kterou kvalitu hrát: automatika podle stropu sítě [maxLines] ([pickVideoQuality]), ruční
- * volba [choice] podle týchž pravidel.
+ * volba [choice] podle týchž pravidel. [convertedStreams] = engine streamuje přepočítané kvality.
  */
 fun playedQuality(
     options: List<VideoQuality>,
     choice: VideoQualityChoice,
     maxLines: Int,
     originalDownloaded: Boolean,
+    convertedStreams: Boolean = true,
 ): PlayedQuality {
-    val auto = pickVideoQuality(options, VideoQualityChoice.Auto, maxLines, originalDownloaded)
-    val playing = if (choice == VideoQualityChoice.Auto) auto else pickVideoQuality(options, choice, maxLines, originalDownloaded)
+    val auto = pickVideoQuality(options, VideoQualityChoice.Auto, maxLines, originalDownloaded, convertedStreams)
+    val playing =
+        if (choice == VideoQualityChoice.Auto) auto else pickVideoQuality(options, choice, maxLines, originalDownloaded, convertedStreams)
     return PlayedQuality(options, auto, playing, choice)
+}
+
+/**
+ * Jaká část videa je stažená, jako podíl délky souboru; `null` = nic. Bajty nejsou čas —
+ * u souboru s indexem na konci je posledních pár procent index, ne závěr videa — ale pro
+ * odhad „kam až to pojede bez čekání" to stačí a jinak to přehrávače nedělají.
+ *
+ * Bere se SOUVISLÝ úsek, od kterého TDLib zrovna stahuje ([FileState.Downloading.downloaded]),
+ * ne celkový podíl: po skoku dopředu je na disku i začátek, ale přehrávač ho teď nepotřebuje.
+ */
+fun bufferedSpan(file: FileState): ClosedFloatingPointRange<Float>? = when (file) {
+    is FileState.Ready -> 0f..1f
+    is FileState.Downloading -> {
+        val range = file.downloaded
+        if (file.totalSize <= 0 || range.isEmpty()) {
+            null
+        } else {
+            val total = file.totalSize.toFloat()
+            (range.first / total).coerceIn(0f, 1f)..((range.last + 1) / total).coerceIn(0f, 1f)
+        }
+    }
+    else -> null
 }
 
 /** Od jaké délky má smysl ukazovat, kdy video dohraje ([VideoProgress.remainingMs]). */

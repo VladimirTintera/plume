@@ -2,8 +2,8 @@ package eu.tintera.plume.video
 
 /**
  * Logická klávesa přehrávače. Platforma převede své kódy kláves (ovladač televize, klávesnice
- * desktopu) na [VideoKey] a co z ní plyne, rozhodne JEDNA tabulka [videoKeyCommands] (krok 4
- * návrhu `docs/navrh-video-prehravac.md`; telefon a desktop na ni přejdou v kroku 7).
+ * telefonu a desktopu) na [VideoKey] a co z ní plyne, rozhodne JEDNA tabulka [videoKeyCommands]
+ * (návrh `docs/navrh-video-prehravac.md`, kroky 4 a 7).
  */
 sealed interface VideoKey {
     /** OK / Enter: potvrdí, co je zrovna otevřené (cíl přetáčení, odpočet, „Od začátku"), jinak přepne přehrávání. */
@@ -102,7 +102,24 @@ data class VideoKeyContext(
     val actionsOpen: Boolean = false,
     /** Kvalitu jde vybrat ručně (šipka nahoru otevře výběr). */
     val canChooseQuality: Boolean = false,
+    /** Co dělají šipky do strany a číslice ([SeekKeys]). */
+    val seekKeys: SeekKeys = SeekKeys.Scrub,
 )
+
+/**
+ * Šipky do strany a číslice: ovladač televize přetáčí s potvrzením, klávesnice telefonu
+ * a desktopu skáče hned (jako YouTube).
+ */
+enum class SeekKeys {
+    /** Cíl přetáčení, skočí se až na OK ([ScrubEvent.Step], [ScrubEvent.ToTenth]). */
+    Scrub,
+
+    /**
+     * Šipka skočí o [VideoTimings.fineSeekStepMs], číslice na desetinu délky — hned. Kde šipky
+     * listují (prohlížeč, dokud se dá listovat i tahem), je platforma jako [VideoKey] nepošle.
+     */
+    Jump,
+}
 
 /**
  * Tabulka kláves přehrávače (dřív `handlePlayerKey` na televizi). Pořadí pravidel je pořadí
@@ -118,8 +135,9 @@ data class VideoKeyContext(
  * 5. OK potvrdí cíl přetáčení — před odpočtem i „Od začátku", ty během přetáčení nejsou vidět.
  * 6. Během odpočtu OK pustí další video; cokoli jiného odpočet zruší a udělá, co dělá vždycky.
  * 7. Během „Pokračuje od…" OK pustí video od začátku.
- * 8. Zbytek: přehrávání, skoky ±10 s (přetáčení, J a L), cíl přetáčení šipkami a číslicemi,
- *    rychlost, nahoru výběr kvality, dolů řada akcí.
+ * 8. Zbytek: přehrávání, skoky ±10 s (přetáčení, J a L), cíl přetáčení šipkami a číslicemi
+ *    (na klávesnici telefonu a desktopu skok hned, [SeekKeys]), rychlost, nahoru výběr kvality,
+ *    dolů řada akcí.
  */
 fun videoKeyCommands(key: VideoKey, context: VideoKeyContext): VideoKeyResult {
     val commands = mutableListOf<PlayerCommand>(PlayerCommand.Session(VideoAction.ShowControls))
@@ -157,9 +175,20 @@ fun videoKeyCommands(key: VideoKey, context: VideoKeyContext): VideoKeyResult {
         VideoKey.Pause -> VideoAction.Pause
         VideoKey.Rewind, VideoKey.J -> VideoAction.SeekBy(-1)
         VideoKey.FastForward, VideoKey.L -> VideoAction.SeekBy(1)
-        is VideoKey.Left -> VideoAction.Scrub(ScrubEvent.Step(forward = false, repeatCount = key.repeatCount))
-        is VideoKey.Right -> VideoAction.Scrub(ScrubEvent.Step(forward = true, repeatCount = key.repeatCount))
-        is VideoKey.Digit -> VideoAction.Scrub(ScrubEvent.ToTenth(key.digit))
+        is VideoKey.Left, is VideoKey.Right -> {
+            val forward = key is VideoKey.Right
+            val repeatCount = (key as? VideoKey.Left)?.repeatCount ?: (key as VideoKey.Right).repeatCount
+            when (context.seekKeys) {
+                SeekKeys.Scrub -> VideoAction.Scrub(ScrubEvent.Step(forward = forward, repeatCount = repeatCount))
+                SeekKeys.Jump -> VideoAction.SeekBy(if (forward) 1 else -1, fine = true)
+            }
+        }
+        is VideoKey.Digit ->
+            if (context.seekKeys == SeekKeys.Scrub) {
+                VideoAction.Scrub(ScrubEvent.ToTenth(key.digit))
+            } else {
+                VideoAction.SeekToFraction(key.digit.coerceIn(0, 9) / 10f)
+            }
         VideoKey.Faster -> VideoAction.StepSpeed(faster = true)
         VideoKey.Slower -> VideoAction.StepSpeed(faster = false)
         // Nahoru při vidět ovládání otevře výběr kvality, jinak nahoru a dolů jen ukážou

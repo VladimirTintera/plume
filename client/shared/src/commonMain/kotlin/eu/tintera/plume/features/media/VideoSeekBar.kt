@@ -9,8 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -18,75 +18,55 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.ui.tick
-import eu.tintera.plume.core.video.VideoPlayer
+import eu.tintera.plume.video.ScrubEvent
+import eu.tintera.plume.video.VideoAction
 import eu.tintera.plume.ui.model.formatDuration
 
 /**
- * Tah po posuvníku videa: místo pod prstem ([fraction]) a režim přetáčení přehrávače
- * ([VideoPlayer.setScrubbing]), ve kterém obraz jde za prstem.
+ * Tah po posuvníku videa: místo pod prstem ([fraction]) a živé přetáčení session
+ * ([ScrubEvent.MoveTo]); jestli přehrávač jde za prstem (bez storyboardu, ve staženém úseku),
+ * rozhoduje session pro všechny platformy.
  *
  * Stav stránky, ne posuvníku: kdyby posuvník zmizel uprostřed tahu, puštění se neohlásí a režim
- * by zůstal zapnutý — přehrávání potlačené, ikona na pauze a obraz stojí (viděno na emulátoru).
- * Proto ho drží [VideoPage] a posuvník ho při odchodu z kompozice jen ukončí ([cancel]).
+ * přetáčení by zůstal zapnutý — přehrávání potlačené, ikona na pauze a obraz stojí (viděno na
+ * emulátoru). Proto ho drží [VideoPage] a posuvník ho při odchodu z kompozice jen zruší ([cancel]).
  */
 @Stable
-internal class VideoSeekState(private val player: VideoPlayer) {
+internal class VideoSeekState(private val dispatch: (VideoAction) -> Unit) {
     /** Během tažení posuvníku se ukazuje místo pod prstem, ne kde přehrávač zrovna je. */
     var fraction by mutableStateOf<Float?>(null)
         private set
 
-    // Čte se jen v obsluze tahu, ne v kompozici — stav Compose netřeba.
-    private var scrubbing = false
-
     // Tahem se tiká po dílcích, ne po pixelech — jako po sloupcích waveformu hlasovky.
     private var tickedStep = -1
 
-    /**
-     * Prst se posunul na [value]. S [liveFrame] skočí přehrávač za prstem (živý snímek pod
-     * prstem). Vrací, jestli tah přešel hranici dílku a má tiknout haptika.
-     */
-    fun drag(value: Float, durationMs: Long, liveFrame: Boolean): Boolean {
+    /** Prst se posunul na [value]. Vrací, jestli tah přešel hranici dílku a má tiknout haptika. */
+    fun drag(value: Float, durationMs: Long): Boolean {
         fraction = value
         val step = (value * VIDEO_SEEK_STEPS).toInt().coerceIn(0, VIDEO_SEEK_STEPS - 1)
         val crossed = step != tickedStep && tickedStep >= 0
         tickedStep = step
-        if (liveFrame) {
-            if (!scrubbing) {
-                player.setScrubbing(true)
-                scrubbing = true
-            }
-            player.seekTo((value * durationMs).toLong())
-        }
+        if (durationMs > 0) dispatch(VideoAction.Scrub(ScrubEvent.MoveTo((value * durationMs).toLong())))
         return crossed
     }
 
-    /** Prst se zvedl: přehrávač skočí na místo pod ním a vrátí se z přetáčení. */
-    fun finish(durationMs: Long) {
-        fraction?.let { player.seekTo((it * durationMs).toLong()) }
-        endScrubbing()
+    /** Prst se zvedl: video skočí na místo pod ním. */
+    fun finish() = end(ScrubEvent.Commit)
+
+    /** Tah skončil bez puštění (posuvník zmizel): přetáčení se zruší. */
+    fun cancel() = end(ScrubEvent.Cancel)
+
+    private fun end(event: ScrubEvent) {
+        if (fraction != null) dispatch(VideoAction.Scrub(event))
         fraction = null
         tickedStep = -1
-    }
-
-    /** Tah skončil bez puštění (posuvník zmizel): přehrávač se musí z přetáčení vrátit. */
-    fun cancel() {
-        endScrubbing()
-        fraction = null
-    }
-
-    private fun endScrubbing() {
-        if (scrubbing) {
-            player.setScrubbing(false)
-            scrubbing = false
-        }
     }
 }
 
 /**
- * Posuvník videa s časy po stranách: tah tiká po dílcích, s [liveScrub] (bez storyboardu,
- * přehrávač to umí) ukazuje snímek pod prstem samo video.
+ * Posuvník videa s časy po stranách: tah tiká po dílcích a přetáčí živě ([VideoSeekState]).
  *
- * [onDrag] dostane každý posun prstem (drží ovládání na očích), [onFinished] puštění.
+ * [onDrag] dostane každý posun prstem (drží ovládání na očích).
  */
 @Composable
 internal fun RowScope.VideoSeekBar(
@@ -94,10 +74,8 @@ internal fun RowScope.VideoSeekBar(
     positionMs: Long,
     durationMs: Long,
     buffered: ClosedFloatingPointRange<Float>?,
-    liveScrub: Boolean,
     playing: Boolean,
     onDrag: () -> Unit,
-    onFinished: () -> Unit,
 ) {
     val fraction = seek.fraction
         ?: if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -120,19 +98,9 @@ internal fun RowScope.VideoSeekBar(
         state = sliderState,
         onValueChange = {
             onDrag()
-            /*
-             * Bez storyboardu ukazuje snímek pod prstem samo video: přehrávač
-             * skáče za prstem. Jen ve staženém úseku — mimo něj by si zdroj
-             * přesunul stahování na místo, přes které prst jen přejíždí,
-             * a obraz by stejně čekal na data. Tam zůstane poslední snímek.
-             */
-            val liveFrame = liveScrub && buffered != null && it in buffered
-            if (seek.drag(it, durationMs, liveFrame)) haptics.tick()
+            if (seek.drag(it, durationMs)) haptics.tick()
         },
-        onValueChangeFinished = {
-            seek.finish(durationMs)
-            onFinished()
-        },
+        onValueChangeFinished = seek::finish,
         colors = SliderDefaults.colors(
             thumbColor = Color.White,
             activeTrackColor = Color.White,

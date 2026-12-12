@@ -135,6 +135,8 @@ class VideoSessionTest {
     @Test
     fun liveScrubFollowsTheFingerAndCancelReturns() = runTest {
         val h = harness(liveScrub = true)
+        h.files.of(ORIGINAL_ID).value = FileState.Ready("/video.mp4")
+        runCurrent()
         h.playAt(60_000)
         runCurrent()
 

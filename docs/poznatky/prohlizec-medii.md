@@ -16,8 +16,8 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   a stažený úsek ze SVÝCH hodnot (`track` s každou změnou souboru), takže po výměně kvality
   dohrává starý zdroj se svými a přežije i dokončení stahování. Testy `VideoLoadControllerTest`.
 - **`VideoSink`**: co logika potřebuje od přehrávače (načíst soubor, načíst stream, skočit,
-  pustit). Telefon ho dává přes svůj `VideoPlayer` (`PlayerVideoSink` ve `shared`), televize
-  přes engine (`EngineVideoSink` nad `ExoVideoEngine`).
+  pustit). Všichni ho dostávají přes engine (`EngineVideoSink`); telefonní obal
+  `PlayerVideoSink` zmizel s krokem 7.
 - **`VideoEngine`** (krok 1 návrhu `docs/navrh-video-prehravac.md`): přehrávač platformy, který
   jen hraje a hlásí `StateFlow<EngineState>` s fází (`Buffering` není `Playing`, na každé
   platformě stejně). `ExoVideoEngine` v `androidMain` (ExoPlayer a `VideoAudioFocus`) bere
@@ -32,8 +32,8 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
     znovu a pokračuje z místa chyby, rychlost platí i v pauze. Volby načtení jsou
     `LoadOptions` (`loop` pro GIF, `silent` = obsah bez zvuku, který nesahá na fokus, zvukovou
     relaci ani sluchátka).
-  - **`VideoPlayer` telefonu je na Androidu a desktopu jen obal nad enginem** (API, které čtou
-    obrazovky do kroku 7). Obaly mají totéž delegování, vědomě zapsané v
+  - **`VideoPlayer` telefonu je na Androidu a desktopu jen obal nad enginem** (`videoEngine`
+    pro prohlížeč, zbytek API pro GIFy, kolečka a příběhy, než přejdou na engine v kroku 9). Obaly mají totéž delegování, vědomě zapsané v
     `config/code-health/clones.txt`: sloučí se do jedné společné třídy nad `VideoEngine`, až
     bude mít engine i iOS.
   - **Desktop hlásil „hraje" hned po `play()`**, před prvním snímkem; zmizel tak indikátor
@@ -479,6 +479,40 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
 - **Průběh ořezu jde z `AnimatedVisibilityScope.transition`** (`animateFloat` nad
   `EnterExitState`), ne z bounds prvku: `OverlayClip.getClipPath` dostane jen AKTUÁLNÍ hranice,
   ne cílové, takže z nich není jak poznat, jak daleko let došel.
+
+### Telefon na `VideoSession` (krok 7)
+
+Stránka prohlížeče (`VideoPage`) jede od kroku 7 návrhu `docs/navrh-video-prehravac.md` přes
+`VideoSession` z `:client:video`, tutéž jako televize: načítání, kvalita, pozice a „Pokračuje
+od…", přetáčení, dvojí ťuknutí (`SeekBy`), 2× podržením (`Boost`), rychlost, kdy je vidět
+ovládání, chyby. Stránka jen kreslí a převádí gesta a klávesy na `VideoAction`; most je
+`rememberVideoPageSession` (`VideoPageSession.kt`), co hrát, říká `VideoPageMedia` (zpráva,
+nebo soubor na disku ze sdílení a náhledu přílohy — ten jde přes `localPath` bez TDLib).
+
+- **Session se zakládá v `DisposableEffect`, NE ve výpočtu `remember`.** Hned při vzniku spouští
+  korutiny a načítá do enginu, a výpočet `remember` běží i v kompozici, kterou Compose pak
+  zahodí. Na emulátoru (Pixel 10, Android 17) tak u stránky pageru vznikalo několik session za
+  vteřinu: video stálo na 0:00 a pořád se načítalo znovu („hraje 480p…" 81× za 22 s), zahozené
+  session se nikdy nezavřely. Ladicí výpis klíčů `remember` změnu neukázal — klíče se neměnily,
+  zahazovala se celá kompozice; přišlo se na to až podle identity session v logu. Objekt se
+  side efekty patří do efektu (běží jen nad potvrzenou kompozicí), `remember` jen na čistý
+  výpočet.
+- **Šipky a číslice z klávesnice skáčou hned** (`SeekKeys.Jump` ve `VideoKeyContext`: šipka
+  o 5 s, `fineSeekStepMs`, číslice na desetinu délky); televize je má jako přetáčení
+  (`SeekKeys.Scrub`) s potvrzením OK. Co klávesa udělá, rozhoduje tatáž tabulka
+  `videoKeyCommands`; stránka ji jen provede (`runVideoKey`).
+- **Živé přetáčení tahem jde za prstem jen ve staženém úseku a bez storyboardu.** Mimo stažený
+  úsek by přehrávač čekal na data a obraz by zamrzl; se storyboardem náhled nese dlaždice
+  a přehrávač stojí, dokud se tah nepotvrdí (`scrubFollows`, `downloadedAt` v session).
+- **O streamování rozhoduje, co engine umí**: `EngineCapabilities.fragmentedStreaming`
+  (přepočítané kvality; desktop ne, automatika tam bere původní) a `fragmentedNeedsHls` (iOS
+  dostane HLS seznam přes `readText`).
+- **Chyba přehrávače zmizí, jakmile video zase hraje** (Přehrát po chybě otevře zdroj znovu).
+- **iOS zatím přes `PolledVideoEngine`** (`shared`): adaptér nad `VideoPlayer`, který stav čte
+  po 200 ms, dokud nebude `AvVideoEngine` (samostatné PR, Mac).
+- **Zbývá**: prohlížeč dál skáče na sousední video pageru (`adjacentVideoIndex`), na
+  `VideoQueue` přejde samostatně, stejně jako MediaSession / Now Playing pro video na telefonu.
+  Engine je dál jeden na stránku (`rememberVideoPlayer`), ne jeden pro celý prohlížeč.
 
 ### Myš a klávesnice
 
@@ -1322,7 +1356,7 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
   tak čekalo na stažení celé. Přehrávače přitom MP4 z rozestavěného souboru umí i s indexem
   na konci (`requestFrom`, viz výš), takže příznak o tom, JESTLI streamovat jde, nerozhoduje.
   - **Návrat k čekání na celý soubor**: ohlásí-li přehrávač chybu u streamu dřív, než video
-    poprvé hrálo (`VideoPage`, `streamFailedKey`), stránka se vrátí do stavu „stahuje se"
+    poprvé hrálo (`VideoLoadController`, `streamFailedKey`), stránka se vrátí do stavu „stahuje se"
     (náhled a průběh stahování uprostřed) a načte hotový soubor, jakmile je; hraje od místa,
     kde stream skončil. Jednou na zdroj — selže-li i hotový soubor, je to chyba jako dřív.
     **Chyba po rozběhnutí zůstává chybou** s tlačítkem přehrát: bývá to výpadek sítě (čtení se
@@ -1362,7 +1396,7 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
   vypadalo jako zamrzlý přehrávač.
 - **Dostažený soubor TDLib PŘESUNE** z `files/tdlib-files/temp/<n>` na konečnou cestu
   (`videos/…`) a `FileState.Downloading` vystřídá `Ready` — bez `downloaded`. Zdroj streamu proto
-  bere cestu jako FUNKCI (`StreamingSource.path`) a `VideoPage` mu po dokončení podá konečnou
+  bere cestu jako FUNKCI (`StreamingSource.path`) a načítání mu po dokončení podá konečnou
   cestu a celý soubor jako stažený; přehrávač se nepřenačítá. Dokud si zdroj držel dočasnou
   cestu, šlo video přehrát jen jednou: přehrání od začátku (i skok) soubor OTEVÍRÁ ZNOVU
   a skončilo `ExoPlaybackException: Source error` / `FileNotFoundException … temp/70: ENOENT`.
@@ -1460,8 +1494,8 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
   - **Každé video má v cestě náhodný token** (`/<uuid>/index.m3u8`): na port na localhostu se
     může připojit jiná aplikace v zařízení, cizí video bez tokenu nedostane. Registrace se
     odhlásí s opuštěním streamu (`VideoPlayer.release`, výměna položky).
-  - **Seznam se stahuje SOUBĚŽNĚ s videem** (`LaunchedEffect` vedle `repository.file` ve
-    `VideoPage`): stream čeká na seznam i na začátek souboru, a za sebou to stálo ~5 s.
+  - **Seznam se stahuje SOUBĚŽNĚ s videem** (`readPlaylist` vedle odběru souboru ve
+    `VideoSession`): stream čeká na seznam i na začátek souboru, a za sebou to stálo ~5 s.
     Souběžně je seznam na disku za 0,8 s od ťuknutí. Nestáhne-li se, čeká se na celý soubor.
   - **Uspaná aplikace o naslouchající soket přijde** (iOS ho zruší). Server se pak založí znovu
     při dalším požadavku na adresu, napřed na TÉMŽ portu; přehrávač po chybě (`play()` při
@@ -1631,8 +1665,8 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
 - **iOS: `AVPlayer` + `AVPlayerLayer` v UIKit view** (`UIKitView`, `interactionMode = null`, aby
   dotyky šly do Compose). Vrstva velikost s view nemění sama — nastavuje se v `layoutSubviews`
   bez implicitní animace. „Dohráno" AVPlayer stavem nehlásí, pozná se podle pozice u konce.
-- **Poměr stran karty dodá přehrávač, rozměry ve zprávě jsou jen odhad** (`VideoPlayer.aspectRatio`,
-  ve `VideoPage` `playerAspect`). Telegram uvádí, co poslal odesílatel, a u videa s NEČTVERCOVÝMI
+- **Poměr stran karty dodá přehrávač, rozměry ve zprávě jsou jen odhad** (`EngineState.aspectRatio`,
+  v `VideoState.aspectRatio` session). Telegram uvádí, co poslal odesílatel, a u videa s NEČTVERCOVÝMI
   PIXELY (SAR) to jsou uložené rozměry: video 720 × 720 s SAR 9 : 16 (`ffprobe … sample_aspect_ratio`)
   má ve zprávě 720 × 720, ukázat se má 405 × 720. Karta byla čtverec, na telefonu s náhledem
   (`ContentScale.Crop`) po stranách a ne přes celou obrazovku, a bublina v konverzaci je čtverec
@@ -1987,7 +2021,7 @@ a `docs/poznatky/android-tv.md`, „Kvalita videa").
   `VideoQualityChoiceSaver`): platí pro další videa, dokud je prohlížeč otevřený, a neukládá se.
   Je to POPIS kvality (Automaticky / Původní / „480p"), ne soubor — jiné video má jiné soubory;
   chybí-li 480p, bere se nejbližší nižší.
-- **Výměna uprostřed přehrávání** (`sourceKey` u `VideoPage`): dokud nový soubor nemá na disku
+- **Výměna uprostřed přehrávání** (`VideoLoadController`, klíč souboru ve `VideoSourceInput`): dokud nový soubor nemá na disku
   nic, hraje dál starý; pak tentýž přehrávač dostane nový zdroj, skočí na pozici, kde starý
   zrovna byl, a hrál-li, hraje dál (pozastavené zůstane stát). Přehrávač ani povrch se
   nezakládají znovu, takže zůstane obraz v obraze, rychlost i ztlumení (zapisují se po každé
@@ -2271,7 +2305,7 @@ za `MessageExpiredPhoto` / `MessageExpiredVideo`.
   (`awaitSelfDestructMedia`). Dřív se volal hned při otevření prohlížeče: stahování ukrojilo
   z časovače (video 11 s, v prohlížeči se objevilo 7 s) a prohlížeč se zavřel dřív, než
   video dohrálo — časovač má na délku videa rezervu jedné vteřiny. Mizející video se ze
-  stejného důvodu nestreamuje (`VideoPage(streaming = false)`): přehrávání a odpočet začnou
+  stejného důvodu nestreamuje (`VideoPage(streaming = false)`, v session `VideoSessionDeps.streaming`): přehrávání a odpočet začnou
   naráz a nic se neukáže dřív, než odpočet běží.
 - **Vypršelé médium je OZNÁMENÍ na střed, ne bublina** (`MessageExpired*` v `serviceText()`,
   test `ServiceTextTest`). Dokud padalo do `describe()`, kreslila se „Fotka vypršela" jako

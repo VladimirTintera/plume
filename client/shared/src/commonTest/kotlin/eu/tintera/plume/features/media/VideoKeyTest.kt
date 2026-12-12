@@ -1,11 +1,12 @@
 package eu.tintera.plume.features.media
 
 import androidx.compose.ui.input.key.Key
+import eu.tintera.plume.video.VideoKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** Klávesy videa v prohlížeči jako na YouTube: šipky, J/L, číslice a rychlost. */
+/** Klávesy videa v prohlížeči jako na YouTube: šipky, J/L, číslice a rychlost (co udělají, testuje `VideoKeyMapTest`). */
 class VideoKeyTest {
 
     private fun key(
@@ -18,19 +19,19 @@ class VideoKeyTest {
         arrows: Boolean = false,
     ) = videoKey(key, char, ctrl, alt, shift, meta, arrows)
 
-    /** Šipky posouvají jen tam, kde by tahem nelistovaly; jinak je nechá prohlížeči. */
+    /** Šipky patří videu jen tam, kde by tahem nelistovaly; jinak je nechá prohlížeči. */
     @Test
     fun sipkyPosouvajiJenKdeNelistuji() {
-        assertEquals(VideoKey.Seek(-5_000), key(Key.DirectionLeft, arrows = true))
-        assertEquals(VideoKey.Seek(5_000), key(Key.DirectionRight, arrows = true))
+        assertEquals(VideoKey.Left(), key(Key.DirectionLeft, arrows = true))
+        assertEquals(VideoKey.Right(), key(Key.DirectionRight, arrows = true))
         assertNull(key(Key.DirectionLeft))
         assertNull(key(Key.DirectionLeft, alt = true, arrows = true))
     }
 
     @Test
     fun jALSkaceODesetVterin() {
-        assertEquals(VideoKey.Seek(-10_000), key(Key.J, 'j'))
-        assertEquals(VideoKey.Seek(10_000), key(Key.L, 'l'))
+        assertEquals(VideoKey.J, key(Key.J, 'j'))
+        assertEquals(VideoKey.L, key(Key.L, 'l'))
         assertNull(key(Key.L, 'L', shift = true))
         assertNull(key(Key.J, ctrl = true))
     }
@@ -38,12 +39,12 @@ class VideoKeyTest {
     /** Číslice skáčou na desetiny délky; podle znaku, a když chybí, podle klávesy. */
     @Test
     fun cisliceSkaceNaDesetiny() {
-        assertEquals(VideoKey.SeekTo(0f), key(Key.Zero, '0'))
-        assertEquals(VideoKey.SeekTo(0.5f), key(Key.Five, '5'))
-        assertEquals(VideoKey.SeekTo(0.9f), key(Key.NumPad9))
+        assertEquals(VideoKey.Digit(0), key(Key.Zero, '0'))
+        assertEquals(VideoKey.Digit(5), key(Key.Five, '5'))
+        assertEquals(VideoKey.Digit(9), key(Key.NumPad9))
         // Česká klávesnice: na klávese 1 je „+", číslice až se Shiftem.
         assertNull(key(Key.One, '+'))
-        assertEquals(VideoKey.SeekTo(0.1f), key(Key.One, '1', shift = true))
+        assertEquals(VideoKey.Digit(1), key(Key.One, '1', shift = true))
         // Ctrl+0 patří přiblížení.
         assertNull(key(Key.Zero, '0', ctrl = true))
     }
@@ -51,10 +52,10 @@ class VideoKeyTest {
     /** Shift+N a Shift+P jako na YouTube, mediální klávesy i bez Shiftu; holé N a P nic. */
     @Test
     fun shiftNAPPrepinajiVidea() {
-        assertEquals(VideoKey.Skip(next = true), key(Key.N, 'N', shift = true))
-        assertEquals(VideoKey.Skip(next = false), key(Key.P, 'P', shift = true))
-        assertEquals(VideoKey.Skip(next = true), key(Key.MediaNext))
-        assertEquals(VideoKey.Skip(next = false), key(Key.MediaPrevious))
+        assertEquals(VideoKey.Next, key(Key.N, 'N', shift = true))
+        assertEquals(VideoKey.Previous, key(Key.P, 'P', shift = true))
+        assertEquals(VideoKey.Next, key(Key.MediaNext))
+        assertEquals(VideoKey.Previous, key(Key.MediaPrevious))
         assertNull(key(Key.N, 'n'))
         assertNull(key(Key.P, 'p'))
         assertNull(key(Key.N, ctrl = true, shift = true))
@@ -62,13 +63,7 @@ class VideoKeyTest {
 
     @Test
     fun menseAVetsiMeniRychlost() {
-        assertEquals(VideoKey.Speed(faster = false), key(Key.Comma, '<', shift = true))
-        assertEquals(VideoKey.Speed(faster = true), key(Key.Period, '>', shift = true))
-    }
-
-    @Test
-    fun skokNaCastDelkyPocitaPosunOdPozice() {
-        assertEquals(30_000, VideoCommand.Seek(0, toFraction = 0.5f).deltaFrom(positionMs = 20_000, durationMs = 100_000))
-        assertEquals(-5_000, VideoCommand.Seek(-5_000).deltaFrom(positionMs = 20_000, durationMs = 100_000))
+        assertEquals(VideoKey.Slower, key(Key.Comma, '<', shift = true))
+        assertEquals(VideoKey.Faster, key(Key.Period, '>', shift = true))
     }
 }

@@ -8,7 +8,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 
 /**
- * Systémové ovládání videa na Androidu (televize; telefon v kroku 7 návrhu
+ * Systémové ovládání videa na Androidu (televize; telefon až v samostatném kroku po 7. kroku návrhu
  * `docs/navrh-video-prehravac.md`): `MediaSession` nad přehrávačem enginu po celou dobu, kdy
  * je přehrávač otevřený — videa z fronty se v ní střídají, karta „Právě hraje" na Google TV
  * s každým nevzniká znovu. [release] ji ukončí spolu s enginem.

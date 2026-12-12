@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.video
 
 import eu.tintera.plume.video.VideoDecoder
+import eu.tintera.plume.video.VideoEngine
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
@@ -87,6 +88,13 @@ expect class VideoPlayer {
      * 9 : 16). Karta prohlížeče se podle nich kreslila jako čtverec.
      */
     val aspectRatio: Float?
+
+    /**
+     * Engine pod přehrávačem: přehrávání vede `VideoSession` přes něj, obraz ([VideoSurface])
+     * a obraz v obraze berou přehrávač. Android a desktop mají engine vlastní, iOS zatím most
+     * ([PolledVideoEngine]).
+     */
+    val videoEngine: VideoEngine
 }
 
 /**
