@@ -2,7 +2,7 @@
 
 Stav: **schválený návrh** (prosinec 2026), otevřené otázky rozhodnuté, srovnaný s kódem
 11. 12. 2026 (po tlačítkách Předchozí / Další, společném odpočtu dalšího videa a klávesách
-Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); kroky 1 až 3 jsou hotové (prosinec 2026).
+Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); kroky 1 až 4 jsou hotové (prosinec 2026).
 
 Cíl: přehrávání videa má **jednu logiku** pro telefon (Android), iOS, desktop i televizi.
 Platforma dodá jen dvě věci: **engine** (ExoPlayer, AVPlayer, FFmpeg), který umí hrát, a **UI**,
@@ -413,8 +413,17 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
    - **„končí v"**: `VideoProgress.remainingMs` při nastavené rychlosti, u videí pod minutu `null`.
    - **čas z odkazu** session uměla od kroku 2 (`linkStartMs`), krok 3 dal test. Televize odkaz
      s časem zatím nikde neotevírá, takže ho nepředává.
-4. **Fronta a historie** (`VideoQueue`: další, předchozí do 3 s, odpočet dalšího videa)
+4. ✅ **Fronta a historie** (`VideoQueue`: další, předchozí do 3 s, odpočet dalšího videa)
    a **`VideoKey`** — tabulka kláves místo `handlePlayerKey`.
+   - `VideoQueue<T>` je mimo session (session patří jednomu videu, fronta celému sledování);
+     platforma dodá `nextOf` a `show`. Odpočet je v ní, `TvVideoPlayback.upNext` je jen odkaz.
+   - Tabulka `videoKeyCommands(VideoKey, VideoKeyContext) → VideoKeyResult` vrací povely
+     (`PlayerCommand`: `Session(VideoAction)`, fronta, řada akcí, výběr kvality) a příznak
+     spotřebování — klávesa, kterou přehrávač nezná, ukáže ovládání a zruší odpočet, ale
+     dojde dál (Zpět k `BackHandler`). Obsahuje i klávesy klávesnice telefonu a desktopu
+     (J, L, `<`, `>`); šipky v režimu živého přetáčení (telefon: posun o 5 s, listování)
+     doplní krok 7, kdy na tabulku přejde `videoKey()` ze `shared`.
+   - Oprava navíc: Předchozí, které jen vrátí video na začátek, zruší odpočet dalšího.
 5. **`VideoHost` televize**: zmenšení do rohu a MediaSession (`QueueSessionPlayer`) z
    `TvVideoPlayback`.
 
