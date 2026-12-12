@@ -160,6 +160,13 @@ fun bufferedSpan(file: FileState): ClosedFloatingPointRange<Float>? = when (file
 /** Od jaké délky má smysl ukazovat, kdy video dohraje ([VideoProgress.remainingMs]). */
 const val ENDS_AT_MIN_DURATION_MS = 60_000L
 
+/**
+ * Kdy video dohraje („Konec 21:34", [VideoFeature.EndsAt]): sekundy od epochy, když je teď
+ * [nowMs] a hraje se dál nastavenou rychlostí; `null` u krátkých videí ([remainingMs]).
+ * Platforma jen dosadí hodiny a čas naformátuje.
+ */
+fun VideoProgress.endsAtEpochSeconds(nowMs: Long): Long? = remainingMs?.let { (nowMs + it) / 1000 }
+
 /** Zbývající skutečný čas do konce při rychlosti [rate]; `null` u krátkých videí. */
 internal fun remainingMs(positionMs: Long, durationMs: Long, rate: Float): Long? {
     if (durationMs < ENDS_AT_MIN_DURATION_MS) return null

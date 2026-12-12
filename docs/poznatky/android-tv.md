@@ -733,7 +733,7 @@ v `prohlizec-medii.md`). Po pauze, konci nebo zavření videa se hudba sama roze
   v řadě akcí: dialog s osnovou, hrající kapitola zaškrtnutá a zaostřená, OK na ni skočí.
 - **Číslice 0–9 míří na 0–90 % délky** (jako YouTube), ale stejně jako šipky jen posouvají cíl
   přetáčení s náhledem a skočí se až na OK — číslice se na ovladači mačkají omylem snadno.
-- **„Konec 21:34" vpravo nad průběhem** (`tv_player_ends_at`): kdy video dohraje při právě
+- **„Konec 21:34" vpravo nad průběhem** (`media_video_ends_at`, `endsAtEpochSeconds` z `:client:video`, totéž co telefon): kdy video dohraje při právě
   nastavené rychlosti; jen u videí od minuty (u krátkého by zabíralo místo). Česky „Konec",
   ne „Skončí v/ve" — předložka by se musela řídit číslem hodiny.
 - **Popisek**: v liště zůstává na dva řádky; když se nevešel (`hasVisualOverflow`), je v řadě

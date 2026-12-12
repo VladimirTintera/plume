@@ -48,4 +48,11 @@ class VideoTitleTest {
         assertNull(videoTitle("", "VID_20261129_183512.mp4"))
         assertNull(videoTitle("", null))
     }
+
+    @Test
+    fun captionKeepsAllLinesAndFallsBackToTheFileName() {
+        assertEquals("Výlet\nna hory", videoCaption("Výlet\nna hory", "Přednáška.mp4"))
+        assertEquals("Přednáška 3", videoCaption("  ", "Přednáška 3.mp4"))
+        assertEquals("", videoCaption("", "VID_20261129_183512.mp4"))
+    }
 }
