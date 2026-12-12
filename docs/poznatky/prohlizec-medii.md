@@ -42,6 +42,14 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
     neukáže snímek, a taky když dekodér čeká na data přes 400 ms. Snímek, za kterým čeká skok,
     se za „připravený" nepočítá — jinak „hraje" bliklo na staré pozici (odhalil test smyčky).
     Po chybě desktop pokračoval od začátku, teď z místa chyby.
+  - **Pauza na desktopu nesmí pustit snímek, který je zrovna na cestě na plochu.** Smyčka
+    rozhodne v `due()`, že snímek přišel na řadu, a `show()` ho pak převádí (`toImage`, na
+    pomalém stroji desítky ms) a teprve potom zapíše pozici. Pauza během převodu ohlásila
+    `Paused` na staré pozici a snímek ji pak bez dalšího ohlášení posunul o 40 ms — obraz
+    i `position()` utekly za ohlášený stav. Lokálně test prošel, na CI `pauseStopsPosition`
+    padal skoro pokaždé (od VladimirTintera/plume#472 shodil i `main`). Snímek z přehrávání
+    se proto pod zámkem `publish()` porovná s `playWhenReady` a v pauze se zahodí (počká
+    v `pending` na `play()`). Skok a první snímek se ukazují i v pauze, ty pod podmínku nespadají.
 - **`VideoSession`** (kroky 2 a 3 návrhu, zatím jen televize): všechna pravidla jednoho
   přehrávaného videa nad enginem — kvalita (`playedQuality`) a odběr jejího souboru, načítání
   (`VideoLoadController`), pozice (`VideoProgressRecorder`), dohrání a chyba na přechodu fáze,

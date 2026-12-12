@@ -292,8 +292,7 @@ class FfmpegVideoEngine : VideoEngine {
                 runSound()
                 val frame = pending ?: nextFrame() ?: continue
                 pending = frame
-                if (!due(frame)) continue
-                show(decoder, frame, token)
+                if (!due(frame) || !show(decoder, frame, token, whilePlaying = true)) continue
                 shownNanos = System.nanoTime()
                 pending = null
             }
@@ -441,10 +440,24 @@ class FfmpegVideoEngine : VideoEngine {
         return engine
     }
 
-    /** Převede poslední dekódovaný snímek a vymění ho na ploše (na hlavním vlákně). */
-    private suspend fun show(decoder: FfmpegVideoDecoder, frameMs: Long, token: Int) {
+    /**
+     * Převede poslední dekódovaný snímek a vymění ho na ploše (na hlavním vlákně).
+     *
+     * Snímek z běžícího přehrávání ([whilePlaying]) se zahodí (`false`, počká v `pending` na
+     * další `play()`), když mezitím přišla pauza: převod trvá na pomalém stroji i desítky ms
+     * a pauza by jinak ohlásila `Paused` na jedné pozici a obraz s pozicí poskočil o snímek
+     * za ní. Rozhoduje se pod zámkem [publish] — pauza buď vyjde až s novou pozicí, nebo
+     * snímek uvidí `playWhenReady == false`.
+     */
+    private suspend fun show(decoder: FfmpegVideoDecoder, frameMs: Long, token: Int, whilePlaying: Boolean = false): Boolean {
         val next = decoder.toImage(surfaceSize)
-        position = frameMs
+        val current = synchronized(mutableState) {
+            (!whilePlaying || playWhenReady).also { if (it) position = frameMs }
+        }
+        if (!current) {
+            next.close()
+            return false
+        }
         var taken = false
         try {
             withContext(Dispatchers.Main) {
@@ -466,6 +479,7 @@ class FfmpegVideoEngine : VideoEngine {
             if (playWhenReady) awaitingMotion = false
             if (changesPhase) publish()
         }
+        return true
     }
 
     private fun end() {
