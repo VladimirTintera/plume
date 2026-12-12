@@ -6,6 +6,7 @@ import eu.tintera.plume.video.EnginePhase
 import eu.tintera.plume.video.EngineSource
 import eu.tintera.plume.video.ExoVideoEngine
 import eu.tintera.plume.video.LoadOptions
+import eu.tintera.plume.video.VideoEngine
 import android.graphics.Color
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -25,10 +26,13 @@ import androidx.media3.common.VideoSize
 /**
  * Android: obal nad [ExoVideoEngine] z `:client:video` — týž engine jako na televizi (krok 6
  * návrhu `docs/navrh-video-prehravac.md`). Co povely znamenají (fokus zvuku, smyčka, obsah bez
- * zvuku, `play()` po chybě a po dohrání, „hraje" za přetáčení), je smlouva enginu; tady se jen
- * překládá API, které čtou obrazovky telefonu, dokud v kroku 7 nepřejdou na `VideoSession`.
+ * zvuku, `play()` po chybě a po dohrání, „hraje" za přetáčení), je smlouva enginu. Prohlížeč
+ * médií jede přes [videoEngine] a `VideoSession` (krok 7); tady se překládá API pro ostatní
+ * přehrávání (GIFy, kolečka, příběhy), obraz a obraz v obraze.
  */
 actual class VideoPlayer(internal val engine: ExoVideoEngine) {
+    actual val videoEngine: VideoEngine get() = engine
+
 
     /** Přehrávač pro obraz ([VideoSurface]) a obraz v obraze; povely jdou přes [engine]. */
     internal val exo: ExoPlayer get() = engine.player
@@ -69,6 +73,7 @@ actual class VideoPlayer(internal val engine: ExoVideoEngine) {
     actual val isFailed: Boolean get() = engine.state.value.phase == EnginePhase.Failed
 
     actual val aspectRatio: Float? get() = engine.state.value.aspectRatio
+
 }
 
 /** Poměr stran obrazu i s poměrem pixelu; `null`, dokud ExoPlayer rozměry nezná. */

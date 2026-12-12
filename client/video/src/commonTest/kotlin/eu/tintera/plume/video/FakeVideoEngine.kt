@@ -8,14 +8,18 @@ import kotlinx.coroutines.flow.StateFlow
  * skutečný přehrávač hned po povelu (načtení → čeká na data). Zbytek (rozběhnutí, dohrání, chyba)
  * řídí test přes [emit].
  */
-class FakeVideoEngine(liveScrub: Boolean = false) : VideoEngine {
+class FakeVideoEngine(
+    liveScrub: Boolean = false,
+    fragmentedStreaming: Boolean = true,
+    fragmentedNeedsHls: Boolean = false,
+) : VideoEngine {
     private val mutableState = MutableStateFlow(EngineState())
     override val state: StateFlow<EngineState> = mutableState
 
     override val capabilities = EngineCapabilities(
         streaming = true,
-        fragmentedStreaming = true,
-        fragmentedNeedsHls = false,
+        fragmentedStreaming = fragmentedStreaming,
+        fragmentedNeedsHls = fragmentedNeedsHls,
         liveScrub = liveScrub,
     )
 

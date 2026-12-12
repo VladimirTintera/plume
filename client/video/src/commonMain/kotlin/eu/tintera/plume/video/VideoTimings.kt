@@ -11,6 +11,8 @@ data class VideoTimings(
     val resumeHintMs: Long = 6_000,
     /** Skok ±: tlačítka přetáčení na ovladači, krok šipky při přetáčení, dvojí ťuknutí. */
     val seekStepMs: Long = 10_000,
+    /** Jemný skok: šipka na klávesnici telefonu a desktopu (jako YouTube; dvojí ťuknutí skáče o [seekStepMs]). */
+    val fineSeekStepMs: Long = 5_000,
     /**
      * Za jak dlouho po posledním kroku nepotvrzený cíl přetáčení zmizí. Tiše se ZRUŠÍ, ne
      * potvrdí: šipka zmáčknutá omylem nesmí sama přesunout místo, kde se člověk díval.

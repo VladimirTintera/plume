@@ -57,7 +57,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Messa
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/MessageMenu.kt MessageMenuLayer 339
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PhotoMarkupEditor.kt PhotoMarkupEditor 165
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/PollComposer.kt PollComposerScreen 302
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentPreview.kt StagedAttachmentPreview 206
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentPreview.kt StagedAttachmentPreview 205
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StagedAttachmentsStrip.kt PhotoCarousel 113
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StickerPicker.kt StickerPickerSheet 185
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StickerSetSheet.kt StickerSetSheet 129
@@ -72,8 +72,8 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsS
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/instantview/InstantViewScreen.kt InstantViewScreen 107
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/lock/LockScreen.kt LockScreen 137
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt MediaViewerScreen 208
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt ViewerContent 505
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt VideoPage 691
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt ViewerContent 504
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt VideoPage 583
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/ZoomableMediaPage.kt ZoomableMediaPage 227
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatActions.kt ChatActions 237
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/ChatProfileScreen.kt ChatProfileScreen 347
@@ -105,7 +105,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/SettingsS
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StickerSetsScreen.kt StickerSetsScreen 156
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/StorageSettings.kt StorageSettings 204
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/settings/TwoStepScreen.kt FlowStep 113
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareCarousel.kt SharedPhoto 160
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareCarousel.kt SharedPhoto 159
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/share/ShareToChatScreen.kt ShareToChatContent 218
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stickers/OwnedStickerSetScreen.kt OwnedStickerSetScreen 227
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/stickers/StickerComposerScreen.kt StickerForm 129

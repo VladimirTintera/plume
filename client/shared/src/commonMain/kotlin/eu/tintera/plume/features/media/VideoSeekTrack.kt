@@ -10,7 +10,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.layout.fillMaxWidth
-import eu.tintera.plume.core.telegram.FileState
 import kotlin.math.max
 import kotlin.math.min
 
@@ -64,28 +63,6 @@ internal fun VideoSeekTrack(
                 }
             },
     )
-}
-
-/**
- * Jaká část videa je stažená, jako podíl délky souboru; `null` = nic. Bajty nejsou čas —
- * u souboru s indexem na konci je posledních pár procent index, ne závěr videa — ale pro
- * odhad „kam až to pojede bez čekání" to stačí a jinak to přehrávače nedělají.
- *
- * Bere se SOUVISLÝ úsek, od kterého TDLib zrovna stahuje ([FileState.Downloading.downloaded]),
- * ne celkový podíl: po skoku dopředu je na disku i začátek, ale přehrávač ho teď nepotřebuje.
- */
-internal fun bufferedSpan(file: FileState): ClosedFloatingPointRange<Float>? = when (file) {
-    is FileState.Ready -> 0f..1f
-    is FileState.Downloading -> {
-        val range = file.downloaded
-        if (file.totalSize <= 0 || range.isEmpty()) {
-            null
-        } else {
-            val total = file.totalSize.toFloat()
-            (range.first / total).coerceIn(0f, 1f)..((range.last + 1) / total).coerceIn(0f, 1f)
-        }
-    }
-    else -> null
 }
 
 /** Nestažená část dráhy. */

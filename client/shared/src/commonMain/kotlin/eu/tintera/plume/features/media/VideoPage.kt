@@ -1,5 +1,16 @@
 package eu.tintera.plume.features.media
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import eu.tintera.plume.core.video.PictureInPicture
+import eu.tintera.plume.video.EnginePhase
+import eu.tintera.plume.video.HostCommand
+import eu.tintera.plume.video.VideoAction
+import eu.tintera.plume.video.VideoKey
+import eu.tintera.plume.video.VideoProgress
+import eu.tintera.plume.video.VideoState
+import eu.tintera.plume.video.VideoTimings
+import kotlinx.coroutines.flow.MutableStateFlow
 import eu.tintera.plume.resources.media_up_next
 import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.core.ui.BackButton
@@ -10,37 +21,11 @@ import eu.tintera.plume.core.ui.fileDragSupported
 import eu.tintera.plume.core.ui.fileDragSource
 import eu.tintera.plume.core.ui.DraggedFile
 import androidx.compose.ui.input.pointer.PointerType
-import co.touchlab.kermit.Logger
-import eu.tintera.plume.core.telegram.VideoStoryboard
-import eu.tintera.plume.core.video.videoLiveScrubSupported
-import eu.tintera.plume.core.telegram.VideoQuality
-import eu.tintera.plume.core.ui.LocalAutoDownload
-import eu.tintera.plume.core.video.PlayerVideoSink
-import eu.tintera.plume.video.VideoLoadController
-import eu.tintera.plume.video.VideoPositionStore
-import eu.tintera.plume.video.VideoProgressRecorder
 import eu.tintera.plume.video.VideoQualityChoice
-import eu.tintera.plume.video.VideoSourceInput
-import eu.tintera.plume.video.resumedFromMs
-import eu.tintera.plume.video.videoStartMs
-import eu.tintera.plume.video.pickVideoQuality
-import eu.tintera.plume.core.video.videoDecoder
-import eu.tintera.plume.video.videoQualities
-import eu.tintera.plume.core.video.videoFragmentedStreamingNeedsHls
-import eu.tintera.plume.core.video.videoFragmentedStreamingSupported
-import kotlinx.coroutines.flow.first
-import okio.Path.Companion.toPath
-import okio.FileSystem
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 import eu.tintera.plume.core.ui.longPress
 import eu.tintera.plume.resources.media_seek_back
 import eu.tintera.plume.resources.media_seek_forward
 import eu.tintera.plume.resources.media_speed_boost
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.key
-import eu.tintera.plume.core.video.VideoPositions
 import eu.tintera.plume.core.video.VideoSource
 import eu.tintera.plume.resources.media_video_from_start
 import eu.tintera.plume.resources.media_video_resumed
@@ -76,8 +61,6 @@ import eu.tintera.plume.resources.screen_rotation_24dp
 import androidx.compose.foundation.layout.width
 import eu.tintera.plume.core.ui.ScreenBrightness
 import eu.tintera.plume.core.ui.rememberScreenBrightness
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 import eu.tintera.plume.resources.media_volume
 import eu.tintera.plume.core.ui.MediaVolume
 import eu.tintera.plume.core.ui.rememberMediaVolume
@@ -98,9 +81,7 @@ import eu.tintera.plume.resources.media_mute
 import eu.tintera.plume.resources.volume_up_24dp
 import eu.tintera.plume.resources.volume_off_24dp
 import androidx.compose.material3.IconButton
-import androidx.compose.runtime.collectAsState
 import eu.tintera.plume.features.conversation.SpeedChip
-import eu.tintera.plume.core.settings.AppSettings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -135,15 +116,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -157,21 +138,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.audio.VoicePlayer
-import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.features.conversation.items.SpoilerOverlay
 import eu.tintera.plume.core.ui.photoKey
 import eu.tintera.plume.core.ui.sharedNavElement
-import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.video.VideoSurface
-import eu.tintera.plume.core.video.streamOriginalVideo
-import eu.tintera.plume.core.video.videoStreamingSupported
 import eu.tintera.plume.core.video.rememberVideoPlayer
 import eu.tintera.plume.core.video.rememberPictureInPicture
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import eu.tintera.plume.resources.picture_in_picture_alt_24dp
 import eu.tintera.plume.resources.media_picture_in_picture
 import eu.tintera.plume.ui.model.formatDuration
@@ -193,7 +168,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import eu.tintera.plume.video.positionKey
 
 /**
  * Stránka prohlížeče s videem.
@@ -203,13 +177,13 @@ import eu.tintera.plume.video.positionKey
  *   začne stahovat a přehrávat. Galerie je přehled k listování; video, které se rozehraje samo
  *   pod prstem, do ní nepatří. Návrat do galerie video pozastaví a ukáže zase náhled.
  * - **Stahování začne, až je stránka vybraná na celé obrazovce** — soused složený dopředu
- *   stahovat nemá. Kde to jde, video se streamuje z rozestavěného souboru (viz níž).
+ *   stahovat nemá. Kde to jde, video se streamuje z rozestavěného souboru (session).
  * - **Velký průběh uprostřed jen do rozběhnutí videa**, pak ho vystřídá ovládání a stažený
  *   úsek je vidět na dráze posuvníku ([VideoSeekTrack]).
  * - **Hraje jen vybraná stránka**; odlistování pozastaví, návrat pokračuje.
- * - **Ovládání se schová po [CONTROLS_HIDE_MS]** během přehrávání. Ťuknutí na celé obrazovce
- *   ho napřed vrátí, a teprve ťuknutí s ovládáním na očích vede zpátky do galerie. Jinak by
- *   se k posuvníku u hrajícího videa nedalo dostat.
+ * - **Ovládání se schová** během přehrávání (pravidlo session, `VideoTimings.controlsHideMs`).
+ *   Ťuknutí na celé obrazovce ho napřed vrátí, a teprve ťuknutí s ovládáním na očích vede
+ *   zpátky do galerie. Jinak by se k posuvníku u hrajícího videa nedalo dostat.
  * - **Tah dolů/nahoru zavírá** jako u fotky; vodorovný tah nechává pageru. U videa na celé
  *   obrazovce mění svislý tah v levé půlce jas (viz „Jas tahem").
  * - **Karta jako u fotky** ([MediaPageLayout]): video se zaoblením, popisek pod ní. Ovládání
@@ -239,16 +213,11 @@ internal fun VideoPage(
     pictureInPicture: VideoPictureInPicture? = null,
     /** Ovládání celé obrazovky jako v přehrávači (lišty, zámek, otočení); `null` = bez něj. */
     fullscreen: VideoFullscreen? = null,
-    commands: Flow<VideoCommand>? = null,
-    /**
-     * Pamatovat si, kde se přestalo sledovat ([VideoPositions]). Mizející médium ne (podruhé se
-     * neotevře) a tajný chat ne — po tajném chatu nemá v zařízení zůstat stopa.
-     */
+    /** Klávesy pro vybrané video ([rememberVideoKeys]). */
+    commands: Flow<VideoKey>? = null,
+    /** Pamatovat si, kde se přestalo sledovat ([VideoPageMedia.Message.rememberPosition]). */
     rememberPosition: Boolean = false,
-    /**
-     * Zpráva, ze které video hraje, k pamatované pozici — pro seznam Rozkoukaná videa. `null` =
-     * stránka není zprávou chatu (příběh, reklama, anketa, článek); pozice se pamatuje i tak.
-     */
+    /** Zpráva, ze které video hraje, k pamatované pozici ([VideoPageMedia.Message.positionSource]). */
     positionSource: VideoSource? = null,
     /** Volba kvality v liště; `null` = bez nabídky (hraje se, co vybere automatika). */
     quality: VideoQualitySelection? = null,
@@ -257,8 +226,6 @@ internal fun VideoPage(
     /** Čas zprávy pro jméno videa taženého z okna ven; `null` = video se ven netáhne. */
     dragSentAt: Int? = null,
 ) {
-    val scope = rememberCoroutineScope()
-    val repository = koinInject<FileRepository>()
     // Ven jde původní soubor, a jen celý stažený — stav se sleduje, nic se kvůli tomu nestahuje.
     val original = rememberFileState(video.fileId.takeIf { dragSentAt != null && fileDragSupported }, download = false)
     val dragOut = if (dragSentAt != null && !spoiler.hidden) {
@@ -270,124 +237,26 @@ internal fun VideoPage(
     } else {
         null
     }
-    val isCurrent = placement.isCurrent
-    val qualityChoice = quality?.choice ?: VideoQualityChoice.Auto
-
-    /*
-     * Kvalita: původní soubor, nebo kvalita, kterou server přepočítal (`alternativeVideos`).
-     * Mizející video jen původní — odpočet běží nad tím souborem a stream se u něj nepouští.
-     */
-    val qualities = remember(video, streaming) {
-        if (!streaming) {
-            listOf(video.original)
-        } else {
-            videoQualities(video.original, video.alternatives) { videoDecoder(it.codec.orEmpty(), it.width, it.height) }
-        }
-    }
-    // Už stažený původní soubor vyhrává automatiku: nic nestojí. Jen sleduje, nic nestahuje.
-    val originalReady by produceState(false, video.fileId, qualities.size) {
-        if (qualities.size > 1) repository.observe(video.fileId).collect { value = it is FileState.Ready }
-    }
-    // Strop podle sítě a nastavení automatického stahování; mění se i za běhu (Wi-Fi → data).
-    val autoMaxLines = LocalAutoDownload.current.maxVideoLines
-    // Přepočítané kvality jsou fragmentované MP4; kde je platforma streamovat neumí (desktop), čekalo by se na celé.
-    val convertedStreams = videoStreamingSupported && videoFragmentedStreamingSupported
-    val autoPick = pickVideoQuality(qualities, VideoQualityChoice.Auto, autoMaxLines, originalReady, convertedStreams)
-    val chosen = pickVideoQuality(qualities, qualityChoice, autoMaxLines, originalReady, convertedStreams)
-    val chosenId = chosen.fileId
-    // iOS streamuje přepočítanou kvalitu jen jako HLS — potřebuje její seznam.
-    val playlistId = chosen.hlsFileId?.takeIf { !chosen.isOriginal && videoFragmentedStreamingNeedsHls }
-    // Co se hraje a proč — jen u zobrazené stránky, prohlížeč skládá i sousedy.
-    LaunchedEffect(chosenId, isCurrent) {
-        if (qualities.size > 1 && isCurrent) {
-            val offered = qualities.joinToString { it.logLabel() }
-            val sent = video.alternatives.joinToString { it.logLabel() }
-            logger.d { "Video ${video.fileId}: hraje ${chosen.logLabel()}, volba $qualityChoice, strop $autoMaxLines, nabídka $offered, od serveru $sent" }
-        }
-    }
-    /*
-     * Opuštěná kvalita se přestane stahovat — o to při volbě menší kvality jde. Jen rozstahovaná:
-     * hotový soubor zůstává a o soubor, který se nestahoval, se TDLib žádat nemusí.
-     */
-    var previousId by remember { mutableStateOf(chosenId) }
-    LaunchedEffect(chosenId) {
-        val abandoned = previousId
-        previousId = chosenId
-        if (abandoned != chosenId && repository.observe(abandoned).first() is FileState.Downloading) {
-            repository.cancelDownload(abandoned)
-        }
-    }
-    val positions = koinInject<VideoPositions>()
-    val positionKey = video.positionKey?.takeIf { rememberPosition }
-    // Čte se jednou (během sledování se pozice zapisuje); klíč, začátek i „Pokračuje od…" jsou z `:client:video`.
-    val resumeMs = remember(positionKey) { positionKey?.let(positions::of)?.positionMs }
     VideoPage(
-        progress = VideoProgress(
-            startMs = videoStartMs(linkStartMs = startMs, rememberedMs = resumeMs, senderStartSeconds = video.startSeconds),
-            resumedFromMs = resumedFromMs(linkStartMs = startMs, rememberedMs = resumeMs),
-            store = positions,
-            positionKey = positionKey,
+        media = VideoPageMedia.Message(
+            video = video,
+            messageId = messageId,
+            linkStartMs = startMs,
+            streaming = streaming,
+            rememberPosition = rememberPosition,
             positionSource = positionSource,
         ),
-        storyboard = video.storyboard,
+        aspectRatio = aspectRatioOf(video.width, video.height),
         fullscreen = fullscreen,
         commands = commands,
         mute = mute,
         pictureInPicture = pictureInPicture,
-        aspectRatio = aspectRatioOf(video.width, video.height),
-        durationSeconds = video.durationSeconds,
         caption = caption,
         placement = placement,
         dismissDrag = dismissDrag,
         gestures = gestures.copy(dragOut = dragOut),
-        source = VideoFileSource(
-            state = { started ->
-                /*
-                 * `key`, ne jen klíč `produceState`: ten restartuje producenta, ale stav si pamatuje
-                 * BEZ klíče, takže po výběru jiné kvality vracel ještě pár snímků stav STARÉHO souboru.
-                 * Stránka pak založila zdroj streamu s cestou a velikostí starého souboru a se
-                 * stahováním nového — přehrávač četl cizí soubor (ověřeno: nová kvalita se žádala na
-                 * offsetu za koncem svého souboru, kde končil `mdat` původního).
-                 */
-                key(chosenId) {
-                    // HLS seznam se stahuje souběžně s videem: až bude stream čekat jen na něj, je už na disku.
-                    if (started && playlistId != null) {
-                        LaunchedEffect(playlistId) { repository.file(playlistId).first { it is FileState.Ready || it is FileState.Failed } }
-                    }
-                    produceState<FileState>(FileState.Pending, chosenId, started) {
-                        if (started) repository.file(chosenId).collect { value = it }
-                    }.value
-                }
-            },
-            key = chosenId,
-            /*
-             * Streamování: přehrát rozestavěný soubor, místo aby se čekalo na celý. Původní soubor
-             * s `supportsStreaming` od serveru, nebo je-li to MP4 / MOV ([streamOriginalVideo]);
-             * nerozběhne-li se, čeká se na celý soubor. Přepočítané kvality vyrábí server pro
-             * streamování (fragmentované MP4), takže vždycky — kde je platforma umí
-             * ([videoFragmentedStreamingSupported]; iOS přes HLS).
-             */
-            streamable = streaming && videoStreamingSupported &&
-                if (chosen.isOriginal) {
-                    streamOriginalVideo(video.supportsStreaming, video.mimeType)
-                } else {
-                    videoFragmentedStreamingSupported
-                },
-            // Přehrávač si řekne o `moov` atom na konci souboru; bez přesunu stahování by na něj
-            // čekal marně. Lambda nese `fileId` té kvality, pro kterou zdroj vznikl.
-            requestFrom = { offset -> scope.launch { repository.downloadFrom(chosenId, offset) } },
-            hlsPlaylist = playlistId?.let { id -> suspend { repository.readText(id) } },
-        ),
         onPlayingChange = onPlayingChange,
-        quality = quality?.takeIf { qualities.size > 1 }?.let { selection ->
-            VideoQualityMenu(
-                options = qualities,
-                choice = selection.choice,
-                playing = chosen,
-                autoPick = autoPick,
-                onChoose = selection.onChoose,
-            )
-        },
+        quality = quality,
         spoiler = spoiler?.copy(sensitive = video.isSensitive),
         modifier = modifier,
         thumbnail = {
@@ -414,20 +283,22 @@ internal fun VideoPage(
 }
 
 /**
- * Přehrávání videa na stránce carouselu — co přehrát, dodá volající: video ze zprávy (stahuje
- * se z TDLib, i streamováním) i sdílený soubor, který už na disku je ([file]). Dřív bylo
- * přehrávání spojené se zprávou a sdílení video pustit neumělo.
+ * Přehrávání videa na stránce carouselu — co přehrát, dodá volající ([VideoPageMedia]): video ze
+ * zprávy (stahuje se z TDLib, i streamováním) i sdílený soubor, který už na disku je.
+ *
+ * Pravidla přehrávání (načítání, kvalita, pozice, přetáčení, rychlost, kdy je vidět ovládání,
+ * chyby) má `VideoSession` z `:client:video`, táž jako na televizi ([rememberVideoPageSession]);
+ * stránka jen kreslí a převádí gesta a klávesy na povely ([VideoAction]).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun VideoPage(
+    media: VideoPageMedia,
     aspectRatio: Float,
-    durationSeconds: Int,
     caption: String,
     placement: MediaPagePlacement,
     dismissDrag: Animatable<Float, *>,
     gestures: MediaPageGestures,
-    source: VideoFileSource,
     /** Náhled přes celou kartu, dokud se video nepřehrává. */
     thumbnail: @Composable () -> Unit,
     /** Spoiler přes video; `null` = nic nezakrývá. */
@@ -435,7 +306,6 @@ internal fun VideoPage(
     modifier: Modifier = Modifier,
     /** Ovládání na kartě navíc (✕ a volba režimu ve sdílení); v galerii, na celé obrazovce ne. */
     overlay: @Composable BoxScope.() -> Unit = {},
-    progress: VideoProgress = VideoProgress(),
     /** Ztlumení za běhu; `null` = bez tlačítka a nahlas (náhledy při sdílení a nad polem). */
     mute: VideoMute? = null,
     /**
@@ -449,12 +319,10 @@ internal fun VideoPage(
      * proti dotykům a ruční otočení. Jen v prohlížeči médií; `null` = bez toho (náhledy).
      */
     fullscreen: VideoFullscreen? = null,
-    /** Povely z klávesnice ([VideoCommand]); vyřizuje je jen vybraná stránka na celé obrazovce. */
-    commands: Flow<VideoCommand>? = null,
-    /** Náhledy snímků nad posuvníkem; `null` = bez nich (krátké video, sdílení). */
-    storyboard: VideoStoryboard? = null,
-    /** Čip kvality v liště s nabídkou; `null` = bez něj (jediná kvalita, sdílení). */
-    quality: VideoQualityMenu? = null,
+    /** Klávesy ([VideoKey]); vyřizuje je jen vybraná stránka na celé obrazovce. */
+    commands: Flow<VideoKey>? = null,
+    /** Volba kvality (čip v liště s nabídkou); `null` = bez ní (sdílení). */
+    quality: VideoQualitySelection? = null,
     /**
      * Ozve se, když vybraná stránka začne nebo přestane hrát. Prohlížeč podle toho vypíná
      * listování — hrající video se nesmí odlistovat nechtěným tahem, pozastavené ano.
@@ -463,14 +331,9 @@ internal fun VideoPage(
 ) {
     val scope = rememberCoroutineScope()
     val voicePlayer = koinInject<VoicePlayer>()
-    val settings = koinInject<AppSettings>()
-    // Rychlost je volba přes celou aplikaci (jako u hlasovek), jen zvlášť pro video.
-    val speed by settings.videoSpeed.collectAsState()
     val isCurrent = placement.isCurrent
     val immersive = placement.immersive
     val immersion = placement.immersion
-    val sourceKey = source.key
-    val startMs = progress.startMs
     val currentDismiss by rememberUpdatedState(gestures.onDismiss)
     // Tah videa ven myší ([MediaPageGestures.dragOut]); kde jde, myš stránku tahem nezavírá.
     val dragOut = gestures.dragOut?.takeIf { fileDragSupported }
@@ -484,154 +347,58 @@ internal fun VideoPage(
     // Jednou spuštěné video stahuje dál, i když se odlistuje — rozstahované se nezahazuje.
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(active) { if (active) started = true }
-    val file = source.state(started)
-    val path = (file as? FileState.Ready)?.path
-
-    val downloading = file as? FileState.Downloading
 
     val player = rememberVideoPlayer()
-    /*
-     * Co a jak načíst do přehrávače (hotový soubor, stream z rozestavěného souboru, výměna kvality
-     * na téže pozici, čekání na celý soubor po streamu, který se nerozběhne) — společná logika
-     * z `:client:video` (`VideoLoadController`), táž jako na televizi.
-     */
-    val loader = remember(player) { VideoLoadController(PlayerVideoSink(player), startMs) }
-    // Stream čte cestu a stažený úsek z hodnot svého zdroje: hlásí se s každou změnou souboru.
-    loader.track(sourceKey ?: Unit, file)
-    // Stav načítání (`VideoLoadState`): načteno, který zdroj, stream, výměna kvality.
-    val (loaded, loadedKey, _, swapping) = loader.state.collectAsState().value
-    /*
-     * Kdy a jak se zapisuje pozice (jen po přehrání, průběžně, při odchodu, dohrané se zapomene)
-     * — společné pravidlo z `:client:video` (`VideoProgressRecorder`).
-     */
-    val currentProgress by rememberUpdatedState(progress)
-    val recorder = remember(player) {
-        VideoProgressRecorder(
-            store = progress.store,
-            key = progress.positionKey,
-            source = { currentProgress.positionSource },
-            initialDurationMs = durationSeconds * 1000L,
-        )
-    }
-    val hasPlayed by recorder.hasPlayed.collectAsState()
-    var controlsVisible by remember { mutableStateOf(true) }
-    var positionMs by remember { mutableLongStateOf(0L) }
-    var durationMs by remember { mutableLongStateOf(durationSeconds * 1000L) }
-    var playing by remember { mutableStateOf(false) }
-    var ended by remember { mutableStateOf(false) }
-    // Přehrávač skončil chybou (zmizelý soubor, nečitelná data): nehraje, ať tvrdí UI cokoli.
-    var failed by remember { mutableStateOf(false) }
-    // Tah po posuvníku (místo pod prstem, režim přetáčení) — stav stránky, viz VideoSeekState.
-    val seek = remember(player) { VideoSeekState(player) }
+    // Obraz v obraze vzniká až u hrajícího videa; služby platformy ho čtou, až je session chce.
+    val pipHolder = remember { mutableStateOf<PictureInPicture?>(null) }
+    val currentFullscreen by rememberUpdatedState(fullscreen)
+    val host = remember { videoPageHost(pip = { pipHolder.value }, fullscreen = { currentFullscreen }) }
+    val session = rememberVideoPageSession(player, media, started, quality?.choice ?: VideoQualityChoice.Auto, host)
+    val dispatch: (VideoAction) -> Unit = { action -> session?.dispatch(action) }
+    val idleState = remember { MutableStateFlow(VideoState()) }
+    val idleProgress = remember { MutableStateFlow(VideoProgress(durationMs = media.video.durationSeconds * 1000L)) }
+    val state by (session?.state ?: idleState).collectAsState()
+    val played by (session?.progress ?: idleProgress).collectAsState()
+    val loaded = state.load.loaded
+    val playing = state.playing
+    val ended = state.phase == EnginePhase.Ended
+    val file = played.file
+    // Chyba přehrávače (ne stahování): tlačítko přehrání zkusí zdroj znovu.
+    val failed = state.failure != null && file !is FileState.Failed
+    // Tah po posuvníku (místo pod prstem) — stav stránky, viz VideoSeekState.
+    val seek = remember(session) { VideoSeekState(dispatch) }
     /*
      * Poměr stran podle přehrávače (poměr pixelu, otočení), jakmile ho zná; do té doby z rozměrů
-     * ve zprávě. Ty uvádí odesílatel a u videa s nečtvercovými pixely jsou to uložené rozměry:
-     * 720 × 720 u obrazu 9 : 16 dalo čtvercovou kartu, na telefonu s náhledem po stranách
-     * a ne přes celou obrazovku. Karta se do skutečného poměru přelije, bez překmitu.
+     * ve zprávě. Karta se do skutečného poměru přelije, bez překmitu.
      */
-    var playerAspect by remember { mutableStateOf<Float?>(null) }
-    val targetAspect = playerAspect ?: aspectRatio
+    val targetAspect = state.aspectRatio ?: aspectRatio
     val shownAspect by animateFloatAsState(targetAspect, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "video-aspect")
 
-    // `load` hlasitost i rychlost přenastaví, takže se obojí zapisuje až PO načtení — i po
-    // výměně kvality (klíč `loadedKey`).
-    LaunchedEffect(loaded, loadedKey, speed) { if (loaded) player.setSpeed(speed.rate) }
+    // `load` ztlumení přenastaví, takže se zapisuje po každém načtení (i po výměně kvality).
     val muted = mute?.muted == true
-    LaunchedEffect(loaded, loadedKey, muted) { if (loaded) player.setMuted(muted) }
+    LaunchedEffect(player, muted, state.source) { if (state.source != null) player.videoEngine.setMuted(muted) }
 
-    /*
-     * Výměna kvality: dokud nový soubor nemá na disku nic, hraje dál ten starý (bez čekání na
-     * černé obrazovce); pak přehrávač dostane nový zdroj, skočí na pozici, kde starý zrovna byl,
-     * a pokud hrál, hraje dál. Přehrávač ani povrch se nezakládají znovu, takže zůstává obraz
-     * v obraze, rychlost i ztlumení. Rozhoduje `VideoLoadController`; tady jen kdy se zeptat:
-     * se zdrojem, s hotovým souborem, se začátkem streamu na disku a po zahozeném streamu.
-     */
-    val streamReady = downloading?.path != null && downloading.totalSize > 0
-    LaunchedEffect(sourceKey, path, streamReady, loaded) {
-        loader.update(
-            VideoSourceInput(
-                key = sourceKey ?: Unit,
-                file = file,
-                streamable = source.streamable,
-                requestFrom = source.requestFrom,
-                hlsPlaylist = source.hlsPlaylist,
-            ),
-        )
-    }
-
-    // Pozice z posledního tiknutí: při odchodu z kompozice už může být přehrávač uvolněný.
-    fun saveProgress() = recorder.save()
-
-    LaunchedEffect(loaded, active) {
-        if (!loaded) return@LaunchedEffect
+    LaunchedEffect(session, loaded, active) {
+        if (session == null || !loaded) return@LaunchedEffect
         if (active) {
             // Hrající hlasovka by se s videem prala o reproduktor.
             voicePlayer.stop()
-            player.play()
+            session.dispatch(VideoAction.Play)
         } else {
-            player.pause()
-            saveProgress()
+            session.dispatch(VideoAction.Pause)
+            session.save()
         }
     }
-    DisposableEffect(Unit) { onDispose { saveProgress() } }
-
-    var resumeHint by rememberResumeHint(hasPlayed && progress.resumedFromMs != null)
 
     val currentPlayingChange by rememberUpdatedState(onPlayingChange)
     LaunchedEffect(playing, isCurrent) { if (isCurrent) currentPlayingChange?.invoke(playing) }
 
-    // Přehrávač stav nehlásí; čte se po kouskách, jen dokud je stránka vybraná.
-    LaunchedEffect(loaded, active) {
-        if (!loaded || !active) return@LaunchedEffect
-        while (true) {
-            positionMs = player.positionMs
-            player.durationMs.takeIf { it > 0 }?.let { durationMs = it }
-            playing = player.isPlaying
-            // Průběžné zápisy pozice (nejvýš jednou za 10 s hraní) podle společného pravidla.
-            recorder.onTick(positionMs, durationMs, playing, (TimeSource.Monotonic.markNow() - PROGRESS_EPOCH).inWholeMilliseconds)
-            ended = player.isEnded
-            failed = player.isFailed
-            player.aspectRatio?.takeIf { it.isFinite() && it > 0f }?.let { playerAspect = it }
-            // Optimistické `playing = true` z tlačítka by jinak po chybě viselo do dalšího tiknutí.
-            if (failed) playing = false
-            /*
-             * Stream se nerozběhl: místo chyby počkat na celý soubor (průběh stahování uprostřed,
-             * náhled místo obrazu). Chyba až po rozběhnutí zůstává chybou — bývá to výpadek sítě
-             * a tlačítko přehrát zkusí stream znovu, kdežto čekání na celé video by trvalo.
-             */
-            if (failed && loader.onPlaybackFailed(hasPlayed = recorder.hasPlayed.value)) {
-                logger.w { "Video ${sourceKey}: stream se nerozběhl, čeká se na celý soubor." }
-                failed = false
-                break
-            }
-            if (playing || failed) loader.onSwapSettled()
-            delay(POSITION_TICK_MS)
-        }
-    }
-
     // Otevřená nabídka kvality drží ovládání na očích — se schovanou lištou by zmizela i ona.
     var qualityMenuOpen by remember { mutableStateOf(false) }
-    // Ani během tahu posuvníkem: lišta by zmizela pod prstem i s posuvníkem.
-    val seeking = seek.fraction != null
-    LaunchedEffect(controlsVisible, playing, qualityMenuOpen, seeking) {
-        if (controlsVisible && playing && !qualityMenuOpen && !seeking) {
-            delay(CONTROLS_HIDE_MS)
-            controlsVisible = false
-        }
-    }
-
-    // Po dohrání se ovládání vrátí, ať je vidět tlačítko na opakování.
-    LaunchedEffect(ended) {
-        if (ended) {
-            controlsVisible = true
-            // Dokoukané video se zapomene (konec se nepamatuje, viz `resumePosition`).
-            recorder.onEnded()
-        }
-    }
-    // Po chybě taky: tlačítko přehrání přehrávač připraví znovu.
-    LaunchedEffect(failed) { if (failed) controlsVisible = true }
     // Na celou obrazovku se přichází s ovládáním na očích; během přehrávání se samo schová.
-    LaunchedEffect(immersive) { if (immersive) controlsVisible = true }
+    LaunchedEffect(immersive, session) { if (immersive) session?.dispatch(VideoAction.ShowControls) }
+    val controlsVisible = state.controlsVisible
+    val currentControlsVisible by rememberUpdatedState(controlsVisible)
 
     /*
      * Obraz v obraze jen pro video, které právě hraje na celé obrazovce: parametry PiP platí pro
@@ -643,49 +410,17 @@ internal fun VideoPage(
             player = player,
             aspectRatio = targetAspect,
             playing = playing,
-            onTogglePlay = {
-                if (player.isPlaying) player.pause() else player.play()
-                playing = !playing
-            },
+            onTogglePlay = { dispatch(VideoAction.TogglePlay) },
             onReturn = pictureInPicture.onReturn,
         )
     } else {
         null
     }
+    SideEffect { pipHolder.value = pip }
     val inPip = pip?.active == true
     // Desktop: video odešlo do vlastního okénka, prohlížeč se zavře a dá se psát dál.
     LaunchedEffect(inPip) { if (inPip && pip?.leavesViewer == true) currentDismiss?.invoke() }
-    /*
-     * Zavřené okénko i odchod na pozadí bez okénka video pozastaví (proces pod ním žije dál).
-     * Po návratu (zapnutý displej, zpátky z jiné aplikace) se HRAJÍCÍ video pustí samo, jako ve
-     * Files od Google nebo na YouTube — pozastavené uživatelem zůstane stát. Zavřené okénko
-     * obrazu v obraze ne: uživatel tím video zavřel, a okénko zmizí těsně před `ON_STOP`, takže se
-     * hlídá i chvíle po něm ([PIP_DISMISS_WINDOW]).
-     */
-    var resumeOnStart by remember { mutableStateOf(false) }
-    var leftPipAt by remember { mutableStateOf<TimeSource.Monotonic.ValueTimeMark?>(null) }
-    var wasInPip by remember { mutableStateOf(false) }
-    LaunchedEffect(inPip) {
-        if (inPip) {
-            wasInPip = true
-        } else if (wasInPip) {
-            wasInPip = false
-            leftPipAt = TimeSource.Monotonic.markNow()
-        }
-    }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        val pipJustClosed = inPip || leftPipAt?.let { it.elapsedNow() < PIP_DISMISS_WINDOW } == true
-        resumeOnStart = active && playing && !pipJustClosed
-        player.pause()
-        saveProgress()
-    }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) {
-        if (resumeOnStart && active && loaded) {
-            player.play()
-            playing = true
-        }
-        resumeOnStart = false
-    }
+    PauseInBackground(session, inPip, resume = active && loaded)
 
     // Hrající video nenechá displej zhasnout, ani v okénku obrazu v obraze.
     if (active && playing) KeepScreenOn()
@@ -703,7 +438,7 @@ internal fun VideoPage(
     LaunchedEffect(locked) { lockHint = locked }
     LaunchedEffect(lockHint) {
         if (lockHint) {
-            delay(CONTROLS_HIDE_MS)
+            delay(VideoTimings.Default.controlsHideMs)
             lockHint = false
         }
     }
@@ -727,7 +462,7 @@ internal fun VideoPage(
     }
 
     /*
-     * Gesta přehrávače: dvojí ťuknutí do levé / pravé půlky skočí o [SEEK_STEP_MS] zpět / vpřed
+     * Gesta přehrávače: dvojí ťuknutí do levé / pravé půlky skočí o krok session zpět / vpřed
      * (víc ťuknutí rychle za sebou se sčítá), podržení pustí video dvojnásobnou rychlostí, dokud
      * prst leží. Zamčené video je nemá — zámek je právě proti náhodným dotykům.
      */
@@ -742,64 +477,38 @@ internal fun VideoPage(
             seekShown = 0L
         }
     }
-    fun seekBy(delta: Long) {
+    fun seekBy(forward: Boolean) {
+        val delta = if (forward) VideoTimings.Default.seekStepMs else -VideoTimings.Default.seekStepMs
         // Opačný směr nebo pauza mezi dvojťuky začne počítat znovu.
-        seekShown = if (seekShown != 0L && (seekShown > 0) == (delta > 0)) seekShown + delta else delta
+        seekShown = if (seekShown != 0L && (seekShown > 0) == forward) seekShown + delta else delta
         seekRun++
-        val target = (player.positionMs + delta).coerceIn(0L, durationMs.coerceAtLeast(0L))
-        player.seekTo(target)
-        positionMs = target
-        recorder.onSeek(target)
-        ended = false
+        dispatch(VideoAction.SeekBy(if (forward) 1 else -1))
         pageHaptics.tick()
     }
-    // Předchozí v pozdější části videa (tlačítko i klávesa) a „Od začátku" po pokračování.
-    fun restart() {
-        player.seekTo(0)
-        positionMs = 0L
-        recorder.onSeek(0L)
-        ended = false
-    }
+    // Předchozí v pozdější části videa (tlačítko i klávesa).
+    fun restart() = dispatch(VideoAction.SeekTo(0))
     val currentSkip by rememberUpdatedState(fullscreen?.skip)
-    LaunchedEffect(commands, active, loaded, locked) {
-        if (commands == null || !active || !loaded || locked) return@LaunchedEffect
-        commands.collect { command ->
-            when (command) {
-                VideoCommand.PlayPause -> {
-                    if (playing) player.pause() else player.play()
-                    playing = !playing
-                    // Pozastavené ukáže ovládání, ať je vidět, kde video stojí.
-                    if (!playing) controlsVisible = true
-                }
-                is VideoCommand.Seek -> if (!failed) seekBy(command.deltaFrom(player.positionMs, durationMs))
-                is VideoCommand.Skip -> currentSkip?.go(command.next, player.positionMs, ::restart)
-            }
+    LaunchedEffect(commands, session, active, loaded, locked) {
+        if (commands == null || session == null || !active || !loaded || locked) return@LaunchedEffect
+        commands.collect { key ->
+            runVideoKey(key, session, upNext, currentSkip, ::restart)
         }
     }
 
-    /*
-     * Dvojklik přepíná celou obrazovku okna (desktop, jako YouTube) místo skoku o 10 s — myší se
-     * dvojklikem neposouvá, na to jsou šipky. Bere se aktuální stav, gesto se nezakládá znovu.
-     */
-    val toggleWindow: (() -> Unit)? = fullscreen?.onWindowChange?.let { change -> { change(!fullscreen.window) } }
-    val currentToggleWindow by rememberUpdatedState(toggleWindow)
+    // Dvojklik přepíná celou obrazovku okna (desktop, jako YouTube) místo skoku o 10 s — myší se
+    // dvojklikem neposouvá, na to jsou šipky.
+    val windowToggle = fullscreen?.onWindowChange != null
 
-    var boosting by remember { mutableStateOf(false) }
     fun startBoost() {
         if (!playing) return
-        boosting = true
-        controlsVisible = false
-        player.setSpeed(BOOST_RATE)
+        dispatch(VideoAction.Boost(true))
+        dispatch(VideoAction.HideControls)
         pageHaptics.longPress()
     }
-    fun stopBoost() {
-        if (!boosting) return
-        boosting = false
-        player.setSpeed(speed.rate)
-    }
+    fun stopBoost() = dispatch(VideoAction.Boost(false))
 
     // Storyboard se stahuje, až video na celé obrazovce opravdu hraje — sousedé a galerie ne.
-    val board = rememberStoryboard(storyboard, load = active && hasPlayed)
+    val board = rememberStoryboard(media.video.storyboard, load = active && state.hasPlayed)
 
     /*
      * Jas tahem: svislý tah v levé půlce videa na celé obrazovce (jako MX Player nebo VLC; levá
@@ -827,7 +536,7 @@ internal fun VideoPage(
         }
     }
     val currentPlayerGestures by rememberUpdatedState(playerGestures)
-    val currentBoosting by rememberUpdatedState(boosting)
+    val currentBoosting by rememberUpdatedState(state.boosting)
     // Ukazatel jasu: během tahu a chvíli po něm.
     var brightnessShown by remember { mutableStateOf(false) }
     var brightnessRun by remember { mutableIntStateOf(0) }
@@ -849,6 +558,17 @@ internal fun VideoPage(
     var pageHeight by remember { mutableIntStateOf(0) }
     val tabletopTop = hinge?.let { (it.top - pageTop).roundToInt() }?.takeIf { it in 1 until pageHeight }
     val tabletopBottom = hinge?.let { (it.bottom - pageTop).roundToInt() }?.takeIf { tabletopTop != null }
+    val qualityMenu = quality?.let { selection ->
+        state.quality?.takeIf { it.choosable }?.let { played ->
+            VideoQualityMenu(
+                options = played.options,
+                choice = selection.choice,
+                playing = played.playing,
+                autoPick = played.autoPick,
+                onChoose = selection.onChoose,
+            )
+        }
+    }
 
     MediaPageLayout(
         aspectRatio = shownAspect,
@@ -943,14 +663,14 @@ internal fun VideoPage(
                     } while (event.changes.any { it.pressed })
                 }
             }
-            .pointerInput(spoiler.hidden, playerGestures, toggleWindow != null) {
+            .pointerInput(spoiler.hidden, playerGestures, windowToggle, session) {
                 val onTapPage: (Offset) -> Unit = {
                     if (spoiler.hidden) {
                         spoiler?.onReveal?.invoke()
                     } else if (currentLocked) {
                         lockHint = !lockHint
-                    } else if (currentImmersive && !controlsVisible) {
-                        controlsVisible = true
+                    } else if (currentImmersive && !currentControlsVisible) {
+                        dispatch(VideoAction.ShowControls)
                     } else {
                         currentTap()
                     }
@@ -960,10 +680,10 @@ internal fun VideoPage(
                  * s dvojím ťuknutím čeká s jednoduchým, jestli nepřijde druhé — v galerii by tak
                  * přepnutí na celou obrazovku zbytečně zdrželo.
                  */
-                if (!playerGestures && toggleWindow != null && !spoiler.hidden) {
+                if (!playerGestures && windowToggle && !spoiler.hidden) {
                     detectTapGestures(
                         onTap = onTapPage,
-                        onDoubleTap = { if (!currentLocked) currentToggleWindow?.invoke() },
+                        onDoubleTap = { if (!currentLocked) dispatch(VideoAction.Host(HostCommand.Fullscreen)) },
                     )
                 } else if (!playerGestures) {
                     detectTapGestures(onTap = onTapPage)
@@ -971,8 +691,7 @@ internal fun VideoPage(
                     detectTapGestures(
                         onTap = onTapPage,
                         onDoubleTap = { offset ->
-                            val window = currentToggleWindow
-                            if (window != null) window() else seekBy(if (offset.x < size.width / 2) -SEEK_STEP_MS else SEEK_STEP_MS)
+                            if (windowToggle) dispatch(VideoAction.Host(HostCommand.Fullscreen)) else seekBy(forward = offset.x >= size.width / 2)
                         },
                         onLongPress = { startBoost() },
                         onPress = {
@@ -998,7 +717,7 @@ internal fun VideoPage(
         chrome = {
             Box(Modifier.fillMaxSize()) {
                 // Podržení: dokud prst leží, hraje se rychleji — a je to vidět.
-                TopHint(visible = boosting) {
+                TopHint(visible = state.boosting) {
                     VideoHintPill(text = stringResource(Res.string.media_speed_boost))
                 }
 
@@ -1067,43 +786,40 @@ internal fun VideoPage(
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         // Kolik je staženo — dřív zvláštní kroužek v rohu karty, teď na dráze posuvníku.
-                        val buffered = bufferedSpan(file)
                         val seekBar: @Composable RowScope.() -> Unit = {
                             VideoSeekBar(
                                 seek = seek,
-                                positionMs = positionMs,
-                                durationMs = durationMs,
-                                buffered = buffered,
-                                liveScrub = videoLiveScrubSupported && board == null && loaded && !failed,
+                                positionMs = played.positionMs,
+                                durationMs = played.durationMs,
+                                buffered = played.buffered,
                                 playing = playing,
-                                onDrag = { controlsVisible = true },
-                                onFinished = { ended = false },
+                                onDrag = { dispatch(VideoAction.ShowControls) },
                             )
                         }
                         val extras: @Composable RowScope.() -> Unit = {
-                            quality?.let { menu ->
+                            qualityMenu?.let { menu ->
                                 VideoQualityChip(
                                     menu = menu,
                                     expanded = qualityMenuOpen,
                                     onExpandedChange = { open ->
                                         qualityMenuOpen = open
-                                        controlsVisible = true
+                                        dispatch(VideoAction.HoldControls(open))
                                     },
                                 )
                             }
                             // Rychlost a zvuk za časem, jako u hlasovky; bílé na tmavém přechodu karty.
                             SpeedChip(
-                                speed = speed,
+                                speed = state.speed,
                                 accent = Color.White,
                                 onAccent = Color.Black,
                                 onClick = {
-                                    settings.setVideoSpeed(speed.next())
-                                    controlsVisible = true
+                                    dispatch(VideoAction.CycleSpeed)
+                                    dispatch(VideoAction.ShowControls)
                                 },
                             )
                             if (pip?.supported == true) {
                                 IconButton(
-                                    onClick = pip::enter,
+                                    onClick = { dispatch(VideoAction.Host(HostCommand.EnterPip)) },
                                     colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
                                     shapes = IconButtonDefaults.shapes(),
                                 ) {
@@ -1117,7 +833,7 @@ internal fun VideoPage(
                                 IconButton(
                                     onClick = {
                                         toggle()
-                                        controlsVisible = true
+                                        dispatch(VideoAction.ShowControls)
                                     },
                                     colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
                                     shapes = IconButtonDefaults.shapes(),
@@ -1146,7 +862,7 @@ internal fun VideoPage(
                                 val thumbWidth = STORYBOARD_THUMB_WIDTH.coerceAtMost(width)
                                 StoryboardThumb(
                                     storyboard = board,
-                                    positionMs = (seeking * durationMs).toLong(),
+                                    positionMs = (seeking * played.durationMs).toLong(),
                                     modifier = Modifier
                                         .padding(bottom = 8.dp)
                                         .offset(x = (width - thumbWidth) * seeking)
@@ -1179,11 +895,11 @@ internal fun VideoPage(
                         onLockChange = { on ->
                             fullscreen.onLockChange(on)
                             // Odemčení vrací ovládání hned; zamčení ho schová (podmínka `!locked`).
-                            if (!on) controlsVisible = true
+                            if (!on) dispatch(VideoAction.ShowControls)
                         },
                         onRotate = fullscreen.onRotate,
                         window = fullscreen.window,
-                        onWindowChange = fullscreen.onWindowChange,
+                        onWindowChange = fullscreen.onWindowChange?.let { { _: Boolean -> dispatch(VideoAction.Host(HostCommand.Fullscreen)) } },
                     )
                 }
             }
@@ -1210,7 +926,7 @@ internal fun VideoPage(
              * (hraje se dávno před 100 %), proto se po načtení točí neurčitě. Jakmile video hraje,
              * stažený úsek ukazuje dráha posuvníku ([VideoSeekTrack]) a uprostřed je ovládání.
              */
-            if (immersive && started && (!hasPlayed || swapping) && !failed && file !is FileState.Failed) {
+            if (immersive && started && (!state.hasPlayed || state.load.swapping) && !failed && file !is FileState.Failed) {
                 val progress = (file as? FileState.Downloading)?.progress?.takeIf { !loaded && it > 0f }
                 Box(
                     Modifier
@@ -1266,21 +982,22 @@ internal fun VideoPage(
                 )
             }
             // Pokračuje se z pamatované pozice: říct to a nabídnout začátek (`resumedFromMs`).
+            val resumedFrom = state.resumedFromMs
             AnimatedVisibility(
-                visible = resumeHint && immersive && !inPip && !locked,
+                visible = resumedFrom != null && immersive && !inPip && !locked,
                 enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(top = IconButtonDefaults.largeContainerSize().height + 72.dp),
             ) {
+                // Drží poslední čas i během mizení, kdy už je `resumedFromMs` pryč.
+                var lastResumed by remember { mutableLongStateOf(0L) }
+                if (resumedFrom != null) lastResumed = resumedFrom
                 VideoActionPill(
-                    text = stringResource(Res.string.media_video_resumed, formatDuration(((progress.resumedFromMs ?: 0L) / 1000).toInt())),
+                    text = stringResource(Res.string.media_video_resumed, formatDuration((lastResumed / 1000).toInt())),
                     action = stringResource(Res.string.media_video_from_start),
-                ) {
-                    restart()
-                    resumeHint = false
-                }
+                ) { dispatch(VideoAction.FromBeginning) }
             }
             // Po dohrání odpočet do dalšího videa, na místě „Pokračuje od…" (jedno nastane na
             // začátku, druhé na konci). Zrušení nechá dohrané video stát.
@@ -1327,7 +1044,7 @@ internal fun VideoPage(
             }
 
             AnimatedVisibility(
-                visible = immersive && loaded && (hasPlayed || failed) && !swapping && controlsVisible && !inPip && !locked,
+                visible = immersive && loaded && (state.hasPlayed || failed) && !state.load.swapping && controlsVisible && !inPip && !locked,
                 enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 modifier = Modifier.align(Alignment.Center),
@@ -1335,13 +1052,10 @@ internal fun VideoPage(
                 VideoCenterControls(
                     playing = playing,
                     ended = ended,
-                    onTogglePlay = {
-                        if (playing) player.pause() else player.play()
-                        playing = !playing
-                    },
+                    onTogglePlay = { dispatch(VideoAction.TogglePlay) },
                     skip = fullscreen?.skip,
                     upNext = upNext,
-                    positionMs = { player.positionMs },
+                    positionMs = { session?.progress?.value?.positionMs ?: 0L },
                     onRestart = ::restart,
                 )
             }
@@ -1379,52 +1093,6 @@ internal class VideoFullscreenHeader(
     val onBack: () -> Unit,
     /** Odesílatel a čas, jako v liště galerie. */
     val title: @Composable () -> Unit,
-)
-
-/**
- * Odkud se video přehrává: stav souboru a jak se z rozestavěného streamuje. U zprávy se
- * stahuje z TDLib (i zvolená kvalita), u sdílení je soubor celý na disku.
- *
- * `@Immutable`: po vzniku se nic nemění, jen [key] je typu `Any?` a kompilátor by třídu vedl
- * jako nestabilní — porovnávala by se identitou a stránka by se nepřeskočila nikdy.
- */
-@Immutable
-internal data class VideoFileSource(
-    /** Stav souboru s videem; `started` říká, že se má začít stahovat. */
-    val state: @Composable (started: Boolean) -> FileState,
-    /** Smí se přehrávat rozestavěný soubor ([FileState.Downloading]). */
-    val streamable: Boolean,
-    /** Stahovat od daného bajtu — přehrávač chce index na konci souboru. */
-    val requestFrom: (offset: Long) -> Unit,
-    /**
-     * Stáhne a přečte HLS seznam, bez kterého se rozestavěný soubor streamovat nedá
-     * ([videoFragmentedStreamingNeedsHls]); `null` = seznam není potřeba. Vrátí-li `null`, čeká
-     * se na celý soubor.
-     */
-    val hlsPlaylist: (suspend () -> String?)? = null,
-    /**
-     * Který soubor [state] právě dodává (u zprávy `fileId` zvolené kvality). Když se změní
-     * u načteného videa, přehrávač vymění zdroj **na téže pozici** a hraje dál — viz „Výměna
-     * kvality" ve [VideoPage].
-     */
-    val key: Any? = null,
-)
-
-/** Odkud video začne a kam hlásí, kde se přestalo sledovat. */
-internal data class VideoProgress(
-    /** Po načtení skočit sem (ms) — čas v médiu; nula = od začátku. */
-    val startMs: Long = 0L,
-    /**
-     * [startMs] je pamatovaná pozice, ne žádost: po rozběhnutí se na chvíli ukáže „Pokračuje od…"
-     * s tlačítkem Od začátku. Bez něj by video hrálo uprostřed a nebylo by jasné proč.
-     */
-    val resumedFromMs: Long? = null,
-    /** Kam zapisovat, kde se sledování zastavilo (`VideoProgressRecorder`); `null` = nepamatuje se. */
-    val store: VideoPositionStore? = null,
-    /** Klíč pozice (soubor na serveru); `null` = nepamatuje se (mizející, tajné, sdílené). */
-    val positionKey: String? = null,
-    /** Zpráva, ze které video hraje — pro seznam Rozkoukaná videa. */
-    val positionSource: VideoSource? = null,
 )
 
 /**
@@ -1572,44 +1240,16 @@ private fun BoxScope.VideoTopControls(
 
 private val CircleCornerShape = androidx.compose.foundation.shape.CircleShape
 
-private const val POSITION_TICK_MS = 200L
-
-/** Jak dlouho po zavření okénka obrazu v obraze se `ON_STOP` bere jako jeho zavření, ne odchod. */
-private val PIP_DISMISS_WINDOW = 2.seconds
-/** Počátek monotónního času pro odstup zápisů pozice (`VideoProgressRecorder.onTick`). */
-private val PROGRESS_EPOCH = TimeSource.Monotonic.markNow()
-private const val SEEK_STEP_MS = 10_000L
 private const val SEEK_HINT_MS = 800L
-private const val BOOST_RATE = 2f
 
 /** Jakou část výšky stránky projede prst od tmy po plný jas. */
 private const val BRIGHTNESS_DRAG_SPAN = 0.6f
 
 /** Šířka náhledu snímku nad posuvníkem; výška podle dlaždice. */
 private val STORYBOARD_THUMB_WIDTH = 160.dp
-private const val CONTROLS_HIDE_MS = 3000L
 
 /**
  * Od jaké šířky stránky se posuvník vejde do jednoho řádku s časy a tlačítky. Časy, rychlost,
  * obraz v obraze a zvuk zaberou kolem 320 dp; posuvníku má zbýt aspoň půlka telefonu.
  */
 private val VIDEO_CONTROLS_ONE_LINE_WIDTH = 480.dp
-
-private val logger = Logger.withTag("VideoQuality")
-
-/** Kvalita do logu: `fileId=šířka×výška/kodek/bajty`. */
-private fun VideoQuality.logLabel(): String = "$fileId=${width}x$height/${codec ?: "orig"}/$sizeBytes"
-
-/**
- * Stáhne malý textový soubor (HLS seznam) a přečte ho; `null`, když se stáhnout nebo přečíst
- * nepodařil.
- */
-private suspend fun FileRepository.readText(fileId: Int): String? {
-    val ready = file(fileId).first { it is FileState.Ready || it is FileState.Failed } as? FileState.Ready
-        ?: return null
-    return withContext(Dispatchers.Default) {
-        runCatching { FileSystem.SYSTEM.read(ready.path.toPath()) { readUtf8() } }
-            .onFailure { logger.w(it) { "Seznam HLS $fileId nejde přečíst." } }
-            .getOrNull()
-    }
-}

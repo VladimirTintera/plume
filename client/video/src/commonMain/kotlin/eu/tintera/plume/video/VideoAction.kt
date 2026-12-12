@@ -7,9 +7,8 @@ import eu.tintera.plume.core.audio.VoiceSpeed
  * udělá (odkud se skáče, co se zruší, co se zapíše), rozhoduje session pro všechny platformy;
  * platforma jen převede svůj vstup (klávesu ovladače, gesto, myš) na povel.
  *
- * Kvalita a fronta přibudou v dalších krocích návrhu (docs/navrh-video-prehravac.md, „Postup").
- * Povely, které zatím volá jen jedna platforma (živé přetáčení, 2× a rychlost klávesami
- * z telefonu, schování ovládání ťuknutím), tu jsou už teď, ať se API netvaruje jen podle televize.
+ * Kvalitu volí platforma mimo session (platí pro celé sledování, [VideoSessionDeps.qualityChoice])
+ * a frontu má [VideoQueue].
  */
 sealed interface VideoAction {
     /** Přehrát / pozastavit; dohrané video pustí znovu od začátku. */
@@ -21,10 +20,10 @@ sealed interface VideoAction {
     data object Pause : VideoAction
 
     /**
-     * Skok o [steps] kroků ([VideoTimings.seekStepMs]) hned, záporný dozadu. Probíhá-li
-     * přetáčení, skáče se od jeho cíle a přetáčení končí.
+     * Skok o [steps] kroků ([VideoTimings.seekStepMs], s [fine] [VideoTimings.fineSeekStepMs])
+     * hned, záporný dozadu. Probíhá-li přetáčení, skáče se od jeho cíle a přetáčení končí.
      */
-    data class SeekBy(val steps: Int) : VideoAction
+    data class SeekBy(val steps: Int, val fine: Boolean = false) : VideoAction
 
     /** Skok na místo (kapitola); nepotvrzené přetáčení se zahodí. */
     data class SeekTo(val positionMs: Long) : VideoAction

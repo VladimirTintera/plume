@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.video
 
 import eu.tintera.plume.video.VideoDecoder
+import eu.tintera.plume.video.VideoEngine
 import eu.tintera.plume.video.EnginePhase
 import eu.tintera.plume.video.EngineSource
 import eu.tintera.plume.video.LoadOptions
@@ -24,8 +25,9 @@ import org.jetbrains.skia.Rect
 /**
  * Přehrávač videa na desktopu: obal nad [FfmpegVideoEngine] (krok 6 návrhu
  * `docs/navrh-video-prehravac.md`). Dekódování, časování a co povely znamenají jsou v enginu;
- * tady zůstává API, které čtou obrazovky, dokud v kroku 7 nepřejdou na `VideoSession`, a obraz
- * v obraze ([DesktopPip]), který přehrávač drží déle než stránka, jež ho založila.
+ * prohlížeč médií jede přes [videoEngine] a `VideoSession` (krok 7). Tady zůstává API pro ostatní
+ * přehrávání (GIFy, kolečka, příběhy) a obraz v obraze ([DesktopPip]), který přehrávač drží déle
+ * než stránka, jež ho založila.
  */
 actual class VideoPlayer internal constructor() {
 
@@ -82,6 +84,8 @@ actual class VideoPlayer internal constructor() {
     actual val isFailed: Boolean get() = engine.state.value.phase == EnginePhase.Failed
 
     actual val aspectRatio: Float? get() = engine.state.value.aspectRatio
+
+    actual val videoEngine: VideoEngine get() = engine
 
     /** Hraje i zvuk (pro testy): načtené se zvukem, stopa v souboru a výstup v systému. */
     internal val playsSound: Boolean get() = engine.playsSound

@@ -67,8 +67,13 @@ class VideoSessionDeps(
     val speed: VideoSpeedStore = MemoryVideoSpeedStore(),
     /** Odkud dočíst zprávu s videem kvůli kapitolám z popisku; `null` = bez kapitol. */
     val conversations: ConversationRepository? = null,
-    /** Přečte textový soubor (mapa storyboardu) mimo hlavní vlákno; `null` = bez storyboardu. */
+    /** Přečte textový soubor (mapa storyboardu, HLS seznam) mimo hlavní vlákno; `null` = bez storyboardu a HLS. */
     val readText: (suspend (path: String) -> String)? = null,
+    /**
+     * Smí se hrát rozestavěný soubor a jiná kvalita než původní. Mizející médium ne: odpočet
+     * běží nad původním souborem a video nesmí hrát dřív, než se celé stáhne.
+     */
+    val streaming: Boolean = true,
     val timings: VideoTimings = VideoTimings.Default,
     val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 )
@@ -96,6 +101,9 @@ class VideoSessionDeps(
  *
  * [onEnded] je háček platformy na dohrání (odpočet dalšího videa, dokud fronta není v session);
  * během přetáčení se nevolá, to by OK místo skoku na cíl pustilo další video.
+ *
+ * [localPath] je hotový soubor na disku (video ve sdílení, náhled přílohy před odesláním): hraje
+ * se rovnou, bez kvalit a stahování; [video] pak nese jen rozměry a délku ([localVideo]).
  */
 class VideoSession(
     private val engine: VideoEngine,
@@ -107,6 +115,7 @@ class VideoSession(
     /** Čas z odkazu ve zprávě (výslovná žádost má přednost před pamatovanou pozicí). */
     linkStartMs: Long = 0,
     private val onEnded: () -> Unit = {},
+    private val localPath: String? = null,
 ) {
     private val timings = deps.timings
     private val job = SupervisorJob(deps.scope.coroutineContext[Job])
@@ -126,13 +135,18 @@ class VideoSession(
         sink = RecordingSink(EngineVideoSink(engine)),
         startMs = videoStartMs(linkStartMs = linkStartMs, rememberedMs = rememberedMs, senderStartSeconds = video.startSeconds),
     )
-    private val qualityOptions = videoQualities(video.original, video.alternatives, deps.decoder)
+    private val qualityOptions =
+        if (deps.streaming) videoQualities(video.original, video.alternatives, deps.decoder) else listOf(video.original)
+    private val capabilities = engine.capabilities
 
     private var quality: PlayedQuality? = null
     private var source: EngineSource? = null
     private var resumeHint = resumedFromMs(linkStartMs, rememberedMs) != null
     private var scrub: VideoScrub? = null
     private var scrubIdle: Job? = null
+
+    /** Přehrávač jde při živém tahu za prstem (režim přetáčení); se storyboardem ne. */
+    private var scrubFollows = false
     private var boosting = false
     private var speed: VoiceSpeed = deps.speed.speed.value
     private val controls = ControlsVisibility(scope, timings.controlsHideMs, onChange = ::publish)
@@ -167,7 +181,7 @@ class VideoSession(
         engine.setSpeed(speed.rate)
         publish()
         scope.launch { followEngine() }
-        scope.launch { followQuality() }
+        if (localPath != null) playLocal(localPath) else scope.launch { followQuality() }
         scope.launch { followSpeed() }
         scope.launch { loadChapters() }
         scope.launch { loadStoryboardMap() }
@@ -184,7 +198,7 @@ class VideoSession(
             is VideoAction.SeekBy -> {
                 val from = scrub?.targetMs ?: currentMs()
                 endScrub()
-                seek(from + action.steps * timings.seekStepMs)
+                seek(from + action.steps * if (action.fine) timings.fineSeekStepMs else timings.seekStepMs)
             }
             is VideoAction.SeekTo -> {
                 endScrub()
@@ -237,7 +251,7 @@ class VideoSession(
         if (closed) return
         closed = true
         recorder.save()
-        if (scrub?.live == true) engine.setScrubbing(false)
+        if (scrub?.live == true && scrubFollows) engine.setScrubbing(false)
         // Engine bývá sdílený s dalším videem: to nemá začít na 2×.
         if (boosting) engine.setSpeed(speed.rate)
         job.cancel()
@@ -310,12 +324,17 @@ class VideoSession(
                 restartScrubIdle()
             }
             is ScrubEvent.MoveTo -> {
-                val live = engine.capabilities.liveScrub
-                if (live && current?.live != true) engine.setScrubbing(true)
+                if (current?.live != true) {
+                    // Se storyboardem ukazuje místo pod prstem dlaždice a přehrávač stojí, kde je.
+                    scrubFollows = capabilities.liveScrub && storyboard == null
+                    if (scrubFollows) engine.setScrubbing(true)
+                }
                 scrubIdle?.cancel()
                 val target = clamp(event.positionMs)
                 scrub = VideoScrub(target, from, live = true)
-                if (live) engine.seekTo(target)
+                // Jen ve staženém úseku: mimo něj by si stream přesunul stahování na místo, přes
+                // které prst jen přejíždí, a obraz by stejně čekal na data. Zůstane poslední snímek.
+                if (scrubFollows && downloadedAt(target)) engine.seekTo(target)
             }
             ScrubEvent.Commit -> {
                 val target = current?.targetMs ?: return
@@ -326,7 +345,7 @@ class VideoSession(
                 if (current == null) return
                 endScrub()
                 // Živý tah už video posunul: zrušení ho vrátí, odkud tah začal.
-                if (current.live && engine.capabilities.liveScrub) engine.seekTo(current.fromMs)
+                if (current.live && scrubFollows) engine.seekTo(current.fromMs)
             }
         }
     }
@@ -344,13 +363,18 @@ class VideoSession(
         val ended = scrub ?: return
         scrub = null
         scrubIdle?.cancel()
-        if (ended.live && engine.capabilities.liveScrub) engine.setScrubbing(false)
+        if (ended.live && scrubFollows) engine.setScrubbing(false)
     }
 
     private fun seek(positionMs: Long) {
         val target = clamp(positionMs)
         engine.seekTo(target)
         recorder.onSeek(target)
+    }
+
+    private fun downloadedAt(positionMs: Long): Boolean {
+        val duration = recorder.progress.value.durationMs
+        return duration > 0 && bufferedSpan(file.value)?.contains(positionMs.toFloat() / duration) == true
     }
 
     private fun currentMs(): Long = engine.position().coerceAtLeast(0)
@@ -374,6 +398,8 @@ class VideoSession(
             // Ne jen na přechodu: stav se slučuje a mezikrok „čeká na data" po rychlém načtení
             // nemusí dojít.
             if (phase == EnginePhase.Playing || phase == EnginePhase.Paused) loader.onSwapSettled()
+            // Po chybě přehrávače zkusí Přehrát zdroj znovu ([VideoEngine.play]); rozběhnuté video chybu nemá.
+            if (phase == EnginePhase.Playing && file.value !is FileState.Failed) failure = null
             val sameEvent = phase == previous && (phase != EnginePhase.Failed || engineState.error === previousError)
             previous = phase
             previousError = engineState.error
@@ -411,9 +437,11 @@ class VideoSession(
     private suspend fun followQuality() {
         flow {
             val originalDownloaded = deps.files.observe(video.fileId).first() is FileState.Ready
+            // Přepočítané kvality jsou fragmentované MP4; kde je engine streamovat neumí (desktop), čekalo by se na celé.
+            val convertedStreams = capabilities.streaming && capabilities.fragmentedStreaming
             emitAll(
                 combine(deps.maxVideoLines, deps.qualityChoice) { lines, choice ->
-                    lines?.let { playedQuality(qualityOptions, choice, it, originalDownloaded) }
+                    lines?.let { playedQuality(qualityOptions, choice, it, originalDownloaded, convertedStreams) }
                 },
             )
         }
@@ -438,16 +466,39 @@ class VideoSession(
             "Video ${video.fileId}: hraje ${chosen.lines}p ${chosen.codec ?: "původní"} (soubor $fileId, " +
                 "kvalit ${quality?.options?.size}, volba ${quality?.choice})"
         }
-        // Přepočítaná kvalita je fragmentované MP4, to přehrávač streamuje vždycky.
-        val streamable = !chosen.isOriginal || streamOriginalVideo(video.supportsStreaming, video.mimeType)
-        reload = { load(fileId, file.value, streamable) }
+        /*
+         * Původní soubor se streamuje s `supportsStreaming` od serveru, nebo je-li to MP4 / MOV
+         * ([streamOriginalVideo]). Přepočítanou kvalitu (fragmentované MP4) vyrábí server pro
+         * streamování, takže vždycky, kde to engine umí — iOS jen přes HLS seznam.
+         */
+        val streamable = deps.streaming && capabilities.streaming &&
+            if (chosen.isOriginal) streamOriginalVideo(video.supportsStreaming, video.mimeType) else capabilities.fragmentedStreaming
+        val playlist = chosen.hlsFileId?.takeIf { !chosen.isOriginal && capabilities.fragmentedNeedsHls }
+            ?.let { id -> suspend { readPlaylist(id) } }
+        reload = { load(fileId, file.value, streamable, playlist) }
         deps.files.file(fileId).collect { current ->
             file.value = current
-            load(fileId, current, streamable)
+            load(fileId, current, streamable, playlist)
         }
     }
 
-    private suspend fun load(fileId: Int, current: FileState, streamable: Boolean) {
+    /** HLS seznam přepočítané kvality (stahuje se souběžně s videem); `null`, když nejde stáhnout ani přečíst. */
+    private suspend fun readPlaylist(fileId: Int): String? {
+        val read = deps.readText ?: return null
+        val ready = deps.files.file(fileId).first { it is FileState.Ready || it is FileState.Failed } as? FileState.Ready
+            ?: return null
+        return runCatching { read(ready.path) }
+            .onFailure { logger.w(it) { "Seznam HLS $fileId nejde přečíst." } }
+            .getOrNull()
+    }
+
+    /** Soubor na disku ([localPath]): bez kvalit a stahování, hned do přehrávače. */
+    private fun playLocal(path: String) {
+        file.value = FileState.Ready(path)
+        scope.launch { loader.update(VideoSourceInput(key = path, file = FileState.Ready(path), streamable = false)) }
+    }
+
+    private suspend fun load(fileId: Int, current: FileState, streamable: Boolean, playlist: (suspend () -> String?)?) {
         if (current is FileState.Failed) {
             // I uprostřed přehrávání: stahování zastavené kvůli místu by jinak dohrálo jen to,
             // co je na disku, a zaseklo se bez vysvětlení.
@@ -462,6 +513,7 @@ class VideoSession(
                 file = current,
                 streamable = streamable,
                 requestFrom = { offset -> scope.launch { deps.files.downloadFrom(fileId, offset) } },
+                hlsPlaylist = playlist,
             ),
         )
         publish()
@@ -505,6 +557,7 @@ class VideoSession(
             storyboard = storyboard,
             failure = failure,
             source = source,
+            aspectRatio = engine.state.value.aspectRatio?.takeIf { it.isFinite() && it > 0f },
         )
     }
 
@@ -521,3 +574,13 @@ class VideoSession(
         }
     }
 }
+
+/**
+ * Popis videa ze souboru na disku pro [VideoSession] s `localPath` (sdílení, náhled přílohy):
+ * jen rozměry a délka. Id souboru nemá ([NO_FILE_ID]) a session se na soubor v TDLib neptá.
+ */
+fun localVideo(width: Int, height: Int, durationSeconds: Int): MessageMedia.Video =
+    MessageMedia.Video(fileId = NO_FILE_ID, thumbnailFileId = null, width = width, height = height, durationSeconds = durationSeconds)
+
+/** Id souboru videa, které v TDLib není ([localVideo]). */
+const val NO_FILE_ID = 0

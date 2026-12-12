@@ -1,6 +1,7 @@
 package eu.tintera.plume.core.video
 
 import eu.tintera.plume.video.VideoDecoder
+import eu.tintera.plume.video.VideoEngine
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -145,7 +146,14 @@ actual class VideoPlayer {
     }
 
     /** Odhlásí pozorovatele konce. Volá se při uvolnění přehrávače z kompozice. */
+    /** Most k `VideoSession`, dokud iOS nemá vlastní engine; vzniká až s prvním čtením. */
+    private var polled: PolledVideoEngine? = null
+
+    actual val videoEngine: VideoEngine
+        get() = polled ?: PolledVideoEngine(this).also { polled = it }
+
     internal fun release() {
+        polled?.release()
         endObserver?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
         endObserver = null
         stream?.release()

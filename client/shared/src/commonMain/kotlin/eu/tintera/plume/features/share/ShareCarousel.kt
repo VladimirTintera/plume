@@ -11,7 +11,7 @@ import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.features.media.MediaPageGestures
 import eu.tintera.plume.features.media.MediaPagePlacement
 import eu.tintera.plume.features.media.MediaSpoiler
-import eu.tintera.plume.features.media.VideoFileSource
+import eu.tintera.plume.features.media.VideoPageMedia
 import eu.tintera.plume.features.media.VideoPage
 import eu.tintera.plume.features.media.ZoomableMediaPage
 import androidx.compose.animation.core.animateFloatAsState
@@ -280,14 +280,13 @@ internal fun SharedPhoto(
     when (attachment) {
         is OutgoingAttachment.Video -> VideoPage(
             aspectRatio = attachment.previewRatio ?: 1f,
-            durationSeconds = attachment.durationSeconds,
             // Popisek se tu teprve píše, a to do pole pod kartou.
             caption = "",
             placement = placement,
             dismissDrag = dismissDrag,
             gestures = gestures,
             // Soubor je celý na disku, nic se nestahuje.
-            source = VideoFileSource(state = { FileState.Ready(attachment.path) }, streamable = false, requestFrom = {}),
+            media = VideoPageMedia.File(attachment.path, attachment.width, attachment.height, attachment.durationSeconds),
             // Zakrytý spoiler odkryje (a na celou obrazovku přepne) první ťuknutí.
             spoiler = MediaSpoiler(revealed = immersive, onReveal = onEngage).takeIf { attachment.hasSpoiler },
             modifier = pageModifier,
