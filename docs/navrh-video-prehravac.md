@@ -454,6 +454,11 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
      není rozhraní. Vrátí se k tomu kontrola `verifyVideoLayering`.
    - **Kontrakt běží jen nad desktopem** (`VideoEngineContract` v jvmTest `shared`): ExoPlayer
      a AVPlayer potřebují zařízení a testy na zařízení projekt nemá.
+   - **Telefon ověřený na emulátoru** (Pixel 10, Android 17, 12. 12. 2026): stream 400MB videa
+     (indikátor načítání do prvního snímku, fokus `GAIN_TRANSIENT` za hraní a uvolněný v pauze),
+     pauza drží pozici, skok v pauze zůstane v pauze, rychlost 1,5× nastavená v pauze platí po
+     spuštění, tah posuvníkem v pauze ukazuje snímky; náhled GIFu (`loop`, `silent`) hraje dokola
+     a fokus nebere. Desktopová aplikace a televize po změnách `ExoVideoEngine` ručně ověřené nejsou.
 7. **`VideoPage` na session**: přetáčení tahem (`Live`), dvojí ťuknutí, 2×, kvalita, reklamy
    z `MediaViewerViewModel`, `VideoHost` s PiP, zapnutou obrazovkou a celou obrazovkou okna.
    Prohlížeč přejde z `adjacentVideoIndex` na `VideoQueue` (Další, Předchozí a odpočet už má,
