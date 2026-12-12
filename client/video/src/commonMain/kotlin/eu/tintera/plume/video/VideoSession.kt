@@ -141,6 +141,9 @@ class VideoSession(
 
     private var quality: PlayedQuality? = null
     private var source: EngineSource? = null
+
+    /** Ztlumení z [VideoAction.SetMuted]; `null` = nikdo o něm nerozhodl a engine se nechá být. */
+    private var muted: Boolean? = null
     private var resumeHint = resumedFromMs(linkStartMs, rememberedMs) != null
     private var scrub: VideoScrub? = null
     private var scrubIdle: Job? = null
@@ -224,6 +227,10 @@ class VideoSession(
             VideoAction.ShowControls -> controls.touch()
             VideoAction.HideControls -> controls.hide()
             is VideoAction.HoldControls -> controls.hold(action.held)
+            is VideoAction.SetMuted -> {
+                muted = action.muted
+                engine.setMuted(action.muted)
+            }
             is VideoAction.Host -> {
                 when (action.command) {
                     HostCommand.EnterPip, HostCommand.Minimize -> {
@@ -566,11 +573,13 @@ class VideoSession(
         override fun loadFile(path: String) {
             source = EngineSource.File(path)
             sink.loadFile(path)
+            muted?.let(engine::setMuted)
         }
 
         override fun loadStream(source: StreamingSource) {
             this@VideoSession.source = EngineSource.Stream(source)
             sink.loadStream(source)
+            muted?.let(engine::setMuted)
         }
     }
 }

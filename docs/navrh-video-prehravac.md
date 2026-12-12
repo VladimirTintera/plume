@@ -489,9 +489,26 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
      „Pokračuje od…" a „Od začátku", PiP tlačítkem i Domů a návrat z něj bez nového načtení.
      Neověřené: náhled přílohy a sdílení (soubor z disku), 2× podržením, klávesnice,
      desktop a televize po změnách session.
-8. **Vynucení**: `VideoFeature` + `when` na každé platformě + generovaná matice
+8. ✅ **Vynucení**: `VideoFeature` + `when` na každé platformě + generovaná matice
    + `verifyVideoLayering`. Funkce jen z jedné strany (kapitoly, fronta, reklamy, MediaSession)
    se objeví jako `NotYet` a dál se doplňují jako běžné úkoly.
+   - **Hotové** (12. 12. 2026): `VideoFeature` a `VideoSupport` (`Yes` / `NotYet` /
+     `NotApplicable`) v `:client:video`; tabulky `phoneVideoSupport` (prohlížeč ve `shared`,
+     jedna pro Android, iOS a desktop, liší-li se platformy, vnořené `when (platform)`)
+     a `tvVideoSupport`. Matici `docs/video-funkce.md` píše `updateCodeHealth`, hlídá
+     `verifyVideoFeatures` (i tvar řádku a důvod u `NotYet` / `NotApplicable`).
+     `verifyVideoLayering` drží knihovny přehrávání v enginech (seznam s důvody) a nedovolí
+     UI přehrávače ovládat engine mimo `VideoSession`; ztlumení proto přešlo na
+     `VideoAction.SetMuted` (session ho zopakuje po každém načtení).
+   - **Odchylky od návrhu**: důvod `NotYet` / `NotApplicable` je komentář na konci řádku, ne
+     text v `Support.NotYet("…")` — český literál v kódu by shodil `verifyNoHardcodedText`
+     a matice se stejně generuje ze zdrojáku. Telefon, iOS a desktop mají jednu tabulku místo
+     tří `actual` (tři kopie téhož výčtu shodily `verifyNoClones`; prohlížeč je jeden). Kontrola
+     je v `plume.code-health`, ne `SourceCheckTask`: dívá se přes víc modulů a seznam výjimek
+     má celé cesty. `VideoEngine` není `internal` (bod 1 „Co nás donutí“): stránka i televize
+     engine zakládají a předávají session, kontrola proto hlídá volání jeho metod v UI.
+     Pravidlo „žádné `LaunchedEffect` s `delay` v UI“ se nevynucuje — zbylé prodlevy jen drží
+     nápovědu (zámek, skok, hlasitost, jas), časování přehrávání je v `:client:video`.
 9. **Ostatní povrchy** (GIF, kolečka, příběhy, hudba u příběhu, ukázky mini aplikací, kolečka
    na televizi) na engine a `LoopSession` / `VideoSession`.
 

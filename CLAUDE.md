@@ -267,6 +267,12 @@ v náhledu ve widgetu); co zbývá, je v `docs/roadmap.md`, „Logika napsaná v
 nemají všichni klienti (notifikace jsou na telefonu a hodinkách, ne na televizi), patří do
 vlastního modulu nad `core`, na kterém závisí jen klienti, kteří ji mají (směr v `docs/roadmap.md`).
 
+**Nová funkce videa = řádek ve `VideoFeature`, akce a stav ve `VideoSession`, test; UI jen
+kreslí a převádí vstup.** Řádek ve `VideoFeature` (`:client:video`) shodí překlad, dokud o něm
+každá platforma nerozhodne (`phoneVideoSupport`, `tvVideoSupport`); matici `docs/video-funkce.md`
+přegeneruje `./gradlew updateCodeHealth`. UI přehrávače na engine nesahá (`verifyVideoLayering`),
+viz „Modul :client:video" v `docs/poznatky/prohlizec-medii.md`.
+
 **Co mají dvě platformy, je v `:client:ui-*`, ne v kopii** (telefon, TV i hodinky — každá má
 jinou Material knihovnu, proto sdílené komponenty Material ani Coil nevidí). Barvy jim dává
 `LocalPlumeColors` z tématu platformy, obrázky `FileImageLoader`; na telefonu vzniká Material

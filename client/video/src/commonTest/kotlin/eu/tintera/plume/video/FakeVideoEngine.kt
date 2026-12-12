@@ -44,6 +44,8 @@ class FakeVideoEngine(
 
     override fun load(source: EngineSource, options: LoadOptions) {
         loaded += source
+        // Jako skutečné enginy: načtení ztlumení přenastaví (session ho musí zopakovat).
+        muted = false
         emit { EngineState(phase = EnginePhase.Buffering, playWhenReady = it.playWhenReady) }
     }
 
