@@ -123,10 +123,20 @@ internal fun DocumentContent(
                 maxLines = 1,
                 overflow = TextOverflow.MiddleEllipsis,
             )
+            val queued = if (uploading) rememberQueuedUpload(document.fileId) else null
             Text(
-                text = fileSizeText(size),
+                text = queued?.let { joinedQueueText(uploadQueuePosition(it), fileSizeText(size)) } ?: fileSizeText(size),
                 style = MaterialTheme.typography.labelSmall,
             )
+            // Na co soubor čeká, pod velikostí — v řádku vedle kolečka je místo jen na krátký text.
+            queued?.let { uploadQueueWaiting(it) }?.let { waiting ->
+                Text(
+                    text = waiting,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -183,7 +193,7 @@ internal fun LargeDocumentPreview(
                 modifier = Modifier.fillMaxSize(),
             )
             when {
-                uploading -> UploadIndicator(fileId = document.fileId, onCancel = onCancelUpload)
+                uploading -> UploadIndicator(fileId = document.fileId, onCancel = onCancelUpload, caption = true)
                 progress != null -> Box(
                     Modifier.size(UPLOAD_INDICATOR_SIZE).clip(CircleShape)
                         .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f)),

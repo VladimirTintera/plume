@@ -10,7 +10,6 @@ import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.ui.model.showsLargePreview
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import eu.tintera.plume.core.ui.contextClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,9 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,17 +40,13 @@ import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.label
 import eu.tintera.plume.core.ui.photoKey
-import eu.tintera.plume.core.ui.rememberUploadProgress
 import eu.tintera.plume.core.ui.sharedNavElement
 import eu.tintera.plume.features.conversation.AudioContent
 import eu.tintera.plume.features.conversation.VoiceNoteContent
 import eu.tintera.plume.features.conversation.photoFrame
 import eu.tintera.plume.resources.Res
-import eu.tintera.plume.resources.close_24dp
-import eu.tintera.plume.resources.conversation_cancel_sending
 import eu.tintera.plume.resources.media_photo
 import eu.tintera.plume.core.telegram.CallRepository
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 
@@ -159,11 +151,7 @@ internal fun MessageAttachment(
                         }
 
                         if (file.uploading) {
-                            UploadIndicator(
-                                fileId = media.fileId,
-                                onCancel = file.onCancelUpload,
-                                modifier = Modifier.align(Alignment.Center),
-                            )
+                            UploadIndicator(media.fileId, file.onCancelUpload, Modifier.align(Alignment.Center), caption = true)
                         }
                     }
                 }
@@ -382,46 +370,6 @@ internal fun MessageAttachment(
             onAccent = voice.onAccent,
             transcript = voice.transcript,
         )
-    }
-}
-
-/**
- * Průběh nahrávání odesílané přílohy, s křížkem, který odesílání zruší.
- *
- * Vlnitý kruh z M3 Expressive na tmavém kolečku — musí být čitelný přes jakoukoli fotku, proto
- * závoj `scrim` a bílá, stejně jako ovládání v prohlížeči médií. Dokud TDLib nahrávání neohlásí
- * (připravuje soubor), točí se neurčitě; pak ukazuje skutečný podíl.
- *
- * Křížek uprostřed kruhu je zvyk z Telegramu i jiných klientů: celé kolečko je tlačítko. Klikání
- * je `clickable`, ne `combinedClickable` — dlouhý stisk nad průběhem nabídku otevírat nemusí.
- */
-@Composable
-internal fun UploadIndicator(fileId: Int, onCancel: () -> Unit, modifier: Modifier = Modifier) {
-    val progress = rememberUploadProgress(fileId)
-
-    Box(
-        modifier
-            .size(UPLOAD_INDICATOR_SIZE)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f))
-            .clickable(onClickLabel = stringResource(Res.string.conversation_cancel_sending), onClick = onCancel),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painterResource(Res.drawable.close_24dp),
-            contentDescription = stringResource(Res.string.conversation_cancel_sending),
-            tint = Color.White,
-            modifier = Modifier.size(20.dp),
-        )
-        if (progress == null) {
-            CircularWavyProgressIndicator(color = Color.White, modifier = Modifier.size(36.dp))
-        } else {
-            CircularWavyProgressIndicator(
-                progress = { progress },
-                color = Color.White,
-                modifier = Modifier.size(36.dp),
-            )
-        }
     }
 }
 

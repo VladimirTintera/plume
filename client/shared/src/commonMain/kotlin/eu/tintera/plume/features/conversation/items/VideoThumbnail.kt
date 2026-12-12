@@ -97,7 +97,7 @@ internal fun VideoThumbnail(
             )
         }
         if (uploading) {
-            UploadIndicator(fileId = video.fileId, onCancel = onCancelUpload, modifier = Modifier.align(Alignment.Center))
+            UploadIndicator(fileId = video.fileId, onCancel = onCancelUpload, modifier = Modifier.align(Alignment.Center), caption = true)
         } else if (isSelfDestruct) {
             SelfDestructBadge(
                 selfDestructType = video.selfDestructType,
