@@ -2,7 +2,7 @@
 
 Stav: **schválený návrh** (prosinec 2026), otevřené otázky rozhodnuté, srovnaný s kódem
 11. 12. 2026 (po tlačítkách Předchozí / Další, společném odpočtu dalšího videa a klávesách
-Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); kroky 1 až 4 jsou hotové (prosinec 2026).
+Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); kroky 1 až 5 jsou hotové (prosinec 2026).
 
 Cíl: přehrávání videa má **jednu logiku** pro telefon (Android), iOS, desktop i televizi.
 Platforma dodá jen dvě věci: **engine** (ExoPlayer, AVPlayer, FFmpeg), který umí hrát, a **UI**,
@@ -424,8 +424,17 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
      (J, L, `<`, `>`); šipky v režimu živého přetáčení (telefon: posun o 5 s, listování)
      doplní krok 7, kdy na tabulku přejde `videoKey()` ze `shared`.
    - Oprava navíc: Předchozí, které jen vrátí video na začátek, zruší odpočet dalšího.
-5. **`VideoHost` televize**: zmenšení do rohu a MediaSession (`QueueSessionPlayer`) z
+5. ✅ **`VideoHost` televize**: zmenšení do rohu a MediaSession (`QueueSessionPlayer`) z
    `TvVideoPlayback`.
+   - Zmenšení a relace jsou `TvVideoHost` (tvApp); `TvVideoPlayback` už nezná ani `MediaSession`,
+     ani příznak zmenšení (čte ho z hostu).
+   - `MediaSession` je ve sdíleném modulu (`VideoMediaSession` v androidMain `:client:video`,
+     závislost `media3-session`), aby ji v kroku 7 vzal i telefon. Další a předchozí z relace
+     hlásí `SystemControl` (enum v commonMain), ne vlastní volání do fronty.
+   - Odchylka od rozhraní v návrhu (`capabilities`, `keepScreenOn`, `publish(NowPlaying)`,
+     `events`): `VideoHost` zůstává jedna metoda `perform`. Televize zbytek nepotřebuje
+     (obrazovku drží zapnutou přehrávač, „Právě hraje" plní media3 z přehrávače); rozhraní
+     poroste v kroku 7 s PiP a Now Playing na telefonu a iOS, kde bude vidět, co opravdu chtějí.
 
 ### Telefon, desktop, iOS
 

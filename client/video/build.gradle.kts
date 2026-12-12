@@ -53,6 +53,8 @@ kotlin {
         androidMain.dependencies {
             // Načtení souboru a streamu do ExoPlayeru (telefon na Androidu i televize).
             implementation(libs.media3.exoplayer)
+            // Systémové ovládání videa (`VideoMediaSession`; televize, telefon v kroku 7).
+            implementation(libs.media3.session)
         }
         commonTest.dependencies {
             implementation(projects.client.coreTesting)

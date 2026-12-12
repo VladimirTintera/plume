@@ -34,6 +34,13 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   jen `dispatch(VideoAction)`. Čísla časovačů jsou ve `VideoTimings`, závislosti
   (`FileRepository`, úložiště pozic, strop sítě, volba kvality, dekodér, scope) ve
   `VideoSessionDeps`. Testy ve virtuálním čase `VideoSessionTest` a `VideoSessionFeaturesTest`.
+- **`VideoMediaSession`** (krok 5, androidMain, zatím jen televize): systémové ovládání videa
+  (`MediaSession` z media3) nad `ExoVideoEngine` po celé sledování. ExoPlayer má vždy jedno
+  video, a tak obal `QueueSessionPlayer` (`ForwardingPlayer`) sám nabízí další a předchozí
+  a hlásí je jako `SystemControl` platformě, která je pošle do `VideoQueue`. Přehrát,
+  pozastavit a posun obslouží přehrávač a session je pozná z jeho stavu. Testy
+  `QueueSessionPlayerTest` (androidHostTest). Zmenšení do rohu je `HostCommand` a provádí ho
+  `VideoHost` platformy (televize `TvVideoHost`).
 - **`VideoQueue`** (krok 4, zatím jen televize): fronta pro celé sledování nad session
   jednotlivých videí — Další (cíl odpočtu, jinak další z fronty), Předchozí s historií
   a pravidlem „do 3 s předchozí, potom začátek" (`restartsInsteadOfPrevious` z ui-model),
