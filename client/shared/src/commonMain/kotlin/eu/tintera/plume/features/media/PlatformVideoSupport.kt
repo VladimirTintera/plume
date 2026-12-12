@@ -23,7 +23,7 @@ internal fun phoneVideoSupport(feature: VideoFeature, platform: PhonePlatform): 
     VideoFeature.Speed -> VideoSupport.Yes
     VideoFeature.Boost -> VideoSupport.Yes
     VideoFeature.Quality -> VideoSupport.Yes
-    VideoFeature.Chapters -> VideoSupport.NotYet // session kapitoly čte, prohlížeč je nekreslí
+    VideoFeature.Chapters -> VideoSupport.Yes
     VideoFeature.Queue -> VideoSupport.Yes
     VideoFeature.UpNext -> VideoSupport.Yes
     VideoFeature.ResumeHint -> VideoSupport.Yes

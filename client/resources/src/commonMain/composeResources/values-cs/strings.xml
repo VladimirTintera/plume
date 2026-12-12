@@ -5355,7 +5355,7 @@
     <string name="tv_player_next">Další</string>
     <string name="tv_player_speed">Rychlost %1$s×</string>
     <string name="tv_player_quality">Kvalita %1$s</string>
-    <string name="tv_player_chapters">Kapitoly</string>
+    <string name="media_chapters">Kapitoly</string>
     <string name="media_caption">Popisek</string>
     <string name="media_caption_show_full">Zobrazit celý popisek</string>
     <string name="media_video_ends_at">Konec %1$s</string>

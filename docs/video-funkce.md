@@ -16,7 +16,7 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 | **Speed** — Rychlost přehrávání; pamatuje se pro další videa. | ✅ | ✅ | ✅ | ✅ |
 | **Boost** — Podržení zrychlí na 2×, puštění vrátí nastavenou rychlost. | ✅ | ✅ | ✅ | ✅ |
 | **Quality** — Kvalita videa: automatika podle sítě a ruční výběr. | ✅ | ✅ | ✅ | ✅ |
-| **Chapters** — Kapitoly z popisu videa: značky na posuvníku, seznam, kapitola pod cílem přetáčení. | ⏳ | ⏳ | ⏳ | ✅ |
+| **Chapters** — Kapitoly z popisu videa: značky na posuvníku, seznam, kapitola pod cílem přetáčení. | ✅ | ✅ | ✅ | ✅ |
 | **Queue** — Další a Předchozí video s historií (fronta sledování). | ✅ | ✅ | ✅ | ✅ |
 | **UpNext** — Odpočet do dalšího videa po dohrání. | ✅ | ✅ | ✅ | ✅ |
 | **ResumeHint** — Pokračování od zapamatované pozice s nápovědou „Pokračuje od…“. | ✅ | ✅ | ✅ | ✅ |
@@ -38,9 +38,6 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 
 ## Zatím chybí
 
-- **Chapters**, Android: session kapitoly čte, prohlížeč je nekreslí
-- **Chapters**, iOS: session kapitoly čte, prohlížeč je nekreslí
-- **Chapters**, Desktop: session kapitoly čte, prohlížeč je nekreslí
 - **Ads**, TV: reklamy ve videu jen v prohlížeči telefonu
 - **SystemControls**, iOS: Now Playing pro video chybí
 - **SystemControls**, Desktop: mediální klávesy a ovládání přehrávání v systému chybí

@@ -2,6 +2,7 @@ package eu.tintera.plume.video
 
 import eu.tintera.plume.core.telegram.MessageEntity
 import eu.tintera.plume.core.telegram.MessageEntityType
+import eu.tintera.plume.ui.model.formatDuration
 
 /** Kapitola videa: od kdy (ms) a název z řádku popisku; název může být prázdný. */
 data class VideoChapter(val startMs: Long, val title: String)
@@ -36,3 +37,13 @@ private val TITLE_TRIM = charArrayOf(' ', '\t', '-', '–', '—', ':', '|', '�
 
 /** Kapitola, ve které leží [positionMs]; `null` před první kapitolou nebo bez kapitol. */
 fun List<VideoChapter>.chapterAt(positionMs: Long): VideoChapter? = lastOrNull { it.startMs <= positionMs }
+
+/**
+ * Kde v posuvníku leží předěly kapitol (zlomek délky) — mezery v dráze na telefonu i televizi.
+ * Kapitola od nuly předěl nemá (začátek dráhy) a bez známé délky nejsou žádné.
+ */
+fun List<VideoChapter>.marks(durationMs: Long): List<Float> =
+    if (durationMs <= 0) emptyList() else filter { it.startMs in 1 until durationMs }.map { it.startMs.toFloat() / durationMs }
+
+/** Jak se kapitola jmenuje v seznamu a v ovládání: název z popisku, bez něj její čas („2:15"). */
+val VideoChapter.label: String get() = title.ifBlank { formatDuration((startMs / 1000).toInt()) }

@@ -2,6 +2,7 @@ package eu.tintera.plume.tv
 
 import eu.tintera.plume.video.VideoChapter
 import eu.tintera.plume.video.chapterAt
+import eu.tintera.plume.video.marks
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -127,9 +128,7 @@ fun PlayerControls(
             ProgressBar(
                 progress = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
                 downloaded = downloaded,
-                chapterMarks = remember(chapters, durationMs) {
-                    if (durationMs <= 0) emptyList() else chapters.filter { it.startMs > 0 }.map { it.startMs.toFloat() / durationMs }
-                },
+                chapterMarks = remember(chapters, durationMs) { chapters.marks(durationMs) },
                 scrub = scrub,
                 modifier = Modifier.weight(1f),
             )

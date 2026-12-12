@@ -28,11 +28,12 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.check_24dp
-import eu.tintera.plume.resources.tv_player_chapters
+import eu.tintera.plume.resources.media_chapters
 import eu.tintera.plume.resources.media_caption
 import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.video.VideoChapter
 import eu.tintera.plume.video.chapterAt
+import eu.tintera.plume.video.label
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -41,7 +42,7 @@ import org.jetbrains.compose.resources.stringResource
 fun ChaptersDialog(chapters: List<VideoChapter>, current: VideoChapter?, onChoose: (VideoChapter) -> Unit, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = WideDialog) {
         DialogPanel {
-            Text(stringResource(Res.string.tv_player_chapters), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(Res.string.media_chapters), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(16.dp))
             val focused = remember { FocusRequester() }
             val currentIndex = chapters.indexOf(current).coerceAtLeast(0)
@@ -54,7 +55,7 @@ fun ChaptersDialog(chapters: List<VideoChapter>, current: VideoChapter?, onChoos
                         selected = checked,
                         onClick = { onChoose(chapter) },
                         modifier = if (index == currentIndex) Modifier.focusRequester(focused) else Modifier,
-                        headlineContent = { Text(chapter.title.ifBlank { (chapter.startMs / 1000).toInt().let(::formatDuration) }) },
+                        headlineContent = { Text(chapter.label) },
                         supportingContent = { Text(formatDuration((chapter.startMs / 1000).toInt())) },
                         trailingContent = if (checked) {
                             { Icon(painterResource(Res.drawable.check_24dp), contentDescription = null, modifier = Modifier.size(24.dp)) }
