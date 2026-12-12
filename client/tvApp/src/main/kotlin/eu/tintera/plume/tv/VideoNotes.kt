@@ -1,7 +1,6 @@
 package eu.tintera.plume.tv
 
 import eu.tintera.plume.ui.components.messageTimeLabel
-import android.net.Uri
 import android.view.TextureView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,12 +41,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.common.AudioAttributes
-import androidx.media3.common.C
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -60,12 +53,13 @@ import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.conversation_play_video_note
 import eu.tintera.plume.resources.play_arrow_24dp
-import java.io.File
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import androidx.compose.runtime.rememberCoroutineScope
+import eu.tintera.plume.video.ClipSession
+import eu.tintera.plume.video.ExoVideoEngine
 
 private val logger = Logger.withTag("TvVideoNote")
 
@@ -218,8 +212,10 @@ private fun NoteHeader(message: ChatMessage, quote: ChatMessage?, chatTitle: Str
 
 /**
  * Přehrávač hrajícího kolečka. Soubor se stáhne celý (kolečko má jednotky MB a nejvýš minutu),
- * pak hraje. Fokus zvuku řeší ExoPlayer: hlasovka nebo hudba se pozastaví, když kolečko začne,
- * a naopak. Příchozí nezhlédnuté kolečko se po spuštění nahlásí jako zhlédnuté.
+ * pak hraje. Engine je `ExoVideoEngine` (fokus zvuku jako u videa: hlasovka nebo hudba se
+ * pozastaví a po kolečku rozehraje), průběh, konec i chybu počítá [ClipSession] z `:client:video`
+ * — tatáž jako u kolečka na telefonu. Příchozí nezhlédnuté kolečko se po spuštění nahlásí jako
+ * zhlédnuté.
  */
 @Composable
 private fun VideoNoteSurface(
@@ -234,34 +230,24 @@ private fun VideoNoteSurface(
     val context = LocalContext.current
     val files = koinInject<FileRepository>()
     val conversations = koinInject<ConversationRepository>()
-    val player = remember {
-        ExoPlayer.Builder(context).build().apply {
-            setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+    val scope = rememberCoroutineScope()
+    val engine = remember { ExoVideoEngine(context) }
+    val clip = remember(engine) {
+        ClipSession(engine, scope, knownDurationMs = note.durationSeconds * 1000L) { finished ->
+            finished.error?.let { logger.w(it) { "Kolečko ${message.id} na televizi nejde přehrát." } }
+            onEnded()
         }
     }
-    DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onRenderedFirstFrame() = onRendering(true)
-
-            override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_ENDED) onEnded()
-            }
-
-            override fun onPlayerError(error: PlaybackException) {
-                logger.w(error) { "Kolečko ${message.id} na televizi nejde přehrát." }
-                onEnded()
-            }
-        }
-        player.addListener(listener)
+    DisposableEffect(engine) {
         onDispose {
-            player.removeListener(listener)
-            player.release()
+            clip.close()
+            engine.release()
             onRendering(false)
             onLoading(false)
             onProgress(0f, 0)
         }
     }
-    LaunchedEffect(player) {
+    LaunchedEffect(clip) {
         onLoading(true)
         val ready = files.file(note.fileId).first { it is FileState.Ready || it is FileState.Failed }
         onLoading(false)
@@ -270,23 +256,19 @@ private fun VideoNoteSurface(
             onEnded()
             return@LaunchedEffect
         }
-        player.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path))))
-        player.prepare()
-        player.play()
+        clip.play(path)
         if (!message.isOutgoing && !note.isViewed) {
             conversations.openContent(chatId, message.id)
                 .onFailure { logger.w(it) { "Zhlédnutí kolečka ${message.id} se nenahlásilo." } }
         }
-        while (true) {
-            val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: (note.durationSeconds * 1000L)
-            val position = player.currentPosition.coerceAtLeast(0)
-            onProgress(if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f, (position / 1000).toInt())
-            delay(PROGRESS_TICK_MS)
+        clip.state.collect { state ->
+            onRendering(state.started)
+            onProgress(state.progress, (state.positionMs / 1000).toInt())
         }
     }
     AndroidView(
         factory = { TextureView(it) },
-        update = { player.setVideoTextureView(it) },
+        update = { engine.player.setVideoTextureView(it) },
         modifier = Modifier.fillMaxSize(),
     )
 }
@@ -294,4 +276,3 @@ private fun VideoNoteSurface(
 /** Průměr kolečka na televizi — jako fotka v bublině, ať se dá dívat z gauče. */
 private val NOTE_SIZE = 300.dp
 
-private const val PROGRESS_TICK_MS = 100L

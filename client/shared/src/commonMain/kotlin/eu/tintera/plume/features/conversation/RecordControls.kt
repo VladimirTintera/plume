@@ -66,9 +66,12 @@ import eu.tintera.plume.core.video.VideoSurface
 import eu.tintera.plume.core.video.rememberVideoPlayer
 import eu.tintera.plume.resources.conversation_play_video_note
 import eu.tintera.plume.resources.media_pause
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import eu.tintera.plume.core.video.LoopingVideo
+import eu.tintera.plume.video.ClipSession
 
 /**
  * Podržení tlačítka v prázdném poli nahrává, jako v Telegramu: po [HOLD_TO_RECORD_MS] začne
@@ -377,8 +380,8 @@ internal fun VideoNoteRecordingOverlay(
 }
 
 /**
- * Nahrané kolečko v kruhu náhledu. Přehrávač žije s kompozicí, jako u kolečka v bublině;
- * přepnutí zvuku soubor načte znovu (se zvukem od začátku a bez smyčky).
+ * Nahrané kolečko v kruhu náhledu: potichu dokola ([LoopingVideo]), se zvukem jednou od
+ * začátku ([ClipSession], jako kolečko v bublině). Přepnutí zvuku vymění přehrávač.
  */
 @Composable
 private fun VideoNotePreviewCircle(
@@ -399,27 +402,30 @@ private fun VideoNotePreviewCircle(
             LoadingIndicator()
             return@Box
         }
-        val player = rememberVideoPlayer()
-        LaunchedEffect(player, note.path, sounding) {
-            player.load(note.path, loop = !sounding, muted = !sounding)
-            player.play()
-            if (!sounding) return@LaunchedEffect
-            while (true) {
-                delay(PREVIEW_TICK_MS)
-                val duration = player.durationMs
-                if (duration > 0) playback?.progress = (player.positionMs.toFloat() / duration).coerceIn(0f, 1f)
-                playback?.elapsedMs = player.positionMs
-                if (player.isEnded) {
-                    playback?.toggle()
-                    break
-                }
-            }
+        if (sounding && playback != null) {
+            SoundingPreview(note.path, playback)
+        } else {
+            LoopingVideo(note.path, Modifier.fillMaxSize())
         }
-        VideoSurface(player, Modifier.fillMaxSize())
     }
 }
 
-private const val PREVIEW_TICK_MS = 50L
+/** Nahrané kolečko se zvukem, jednou od začátku; po dohrání se náhled vrátí do tiché smyčky. */
+@Composable
+private fun SoundingPreview(path: String, playback: VideoNotePreviewPlayback) {
+    val player = rememberVideoPlayer()
+    val scope = rememberCoroutineScope()
+    val clip = remember(player) { ClipSession(player.videoEngine, scope) { playback.toggle() } }
+    DisposableEffect(clip) { onDispose { clip.close() } }
+    LaunchedEffect(clip, path) {
+        clip.play(path)
+        clip.state.collect { state ->
+            playback.progress = state.progress
+            playback.elapsedMs = state.positionMs
+        }
+    }
+    VideoSurface(player, Modifier.fillMaxSize())
+}
 
 /**
  * Jak dlouho se musí tlačítko držet, než se začne nahrávat. Kratší stisk je ťuknutí (přepnutí

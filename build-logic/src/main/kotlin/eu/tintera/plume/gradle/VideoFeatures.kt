@@ -278,7 +278,6 @@ abstract class VerifyVideoLayering : CodeHealthTask() {
             "$SHARED/iosMain/kotlin/eu/tintera/plume/core/ui/QrScanner.",
             "$TV/AudioPlayer.kt",
             "$TV/Stories.kt",
-            "$TV/VideoNotes.kt",
         )
     }
 }

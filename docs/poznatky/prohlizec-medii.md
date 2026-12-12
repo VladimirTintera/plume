@@ -83,6 +83,14 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
     i odeslaný GIF v bublině (Uložené zprávy) běží dokola a aplikace si o fokus zvuku neřekne
     ani nezaloží zvukovou stopu (`dumpsys audio`). Tiché kolečko a ukázka mini aplikace jen
     přeložené.
+- **`ClipSession`** (krok 9, druhá část): krátké video se zvukem, které se pustí jednou —
+  kolečko se zvukem na telefonu (`SoundingVideoNote`), náhled nahraného kolečka
+  (`RecordControls`, potichu jde přes `LoopingVideo`) a kolečko na televizi (`VideoNotes.kt`,
+  teď nad `ExoVideoEngine` místo vlastního ExoPlayeru). Průběh ze stavu enginu, dokud hraje
+  tiká po 50 ms přesnou pozicí (prstenec by po tiknutích enginu po 250 ms poskakoval), konec
+  i chyba zavolají `onEnded` jednou. Dřív tři smyčky (50, 50 a 100 ms), konec každý jinak
+  a chybu znala jen televize: kolečko, které na telefonu nešlo přehrát, viselo jako hrající.
+  Testy `ClipSessionTest`.
 - **Klávesy přehrávače jsou jedna tabulka** (`videoKeyCommands`, `VideoKeyMap.kt`, krok 4):
   logická klávesa (`VideoKey`) a stav před stiskem (`VideoKeyContext`) → povely
   (`PlayerCommand`: session, fronta, rozhraní) a jestli se klávesa spotřebovala. Pořadí

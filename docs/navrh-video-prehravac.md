@@ -514,8 +514,10 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
    Ve třech PR:
    - ✅ **Smyčky** (12. 12. 2026): `LoopSession` v `:client:video` a `LoopingVideo` ve `shared`
      pro GIF v bublině i v náhledu, tiché kolečko a ukázku mini aplikace (ta teď hraje potichu).
-   - **Kolečko se zvukem a náhled nahrávky** na telefonu i televizi: průběh a konec ze stavu
-     enginu místo smyček po 50 a 100 ms; televize přejde z vlastního ExoPlayeru na `ExoVideoEngine`.
+   - ✅ **Kolečko se zvukem a náhled nahrávky** na telefonu i televizi (`ClipSession`): průběh
+     a konec ze stavu enginu místo smyček po 50 a 100 ms; televize přešla z vlastního ExoPlayeru
+     na `ExoVideoEngine`. Odchylka: náhled nahrávky má pro tichou smyčku a přehrání se zvukem
+     dva přehrávače (`LoopingVideo` / `ClipSession`), ne jeden přenačítaný.
    - **Příběhy a hudba u příběhu** (video příběhu, hudba spolu s ním, výřez hudby v editoru).
 
 **Riziko pořadí**: API session se bude tvarovat podle televize. Proto `VideoAction`
