@@ -2,7 +2,7 @@
 
 Stav: **schválený návrh** (prosinec 2026), otevřené otázky rozhodnuté, srovnaný s kódem
 11. 12. 2026 (po tlačítkách Předchozí / Další, společném odpočtu dalšího videa a klávesách
-Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); krok 1 je hotový (prosinec 2026).
+Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); kroky 1 a 2 jsou hotové (prosinec 2026).
 
 Cíl: přehrávání videa má **jednu logiku** pro telefon (Android), iOS, desktop i televizi.
 Platforma dodá jen dvě věci: **engine** (ExoPlayer, AVPlayer, FFmpeg), který umí hrát, a **UI**,
@@ -374,9 +374,22 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
    videa ve frontě televize); tiká, dokud hraje, bez ohledu na odběratele (kdo by se přihlásil
    uprostřed, čekal by na další událost); `EngineCapabilities` zatím bez `decoder` (přijde
    s enginy telefonu v kroku 6). Ke staré smyčce `VideoSink` vede most `EngineVideoSink`.
-2. **Kostra `VideoSession` na televizi**: pohltí `VideoItemState`, `VideoProgressTracker`
+2. ✅ **Kostra `VideoSession` na televizi**: pohltí `VideoItemState`, `VideoProgressTracker`
    (posluchače a tikání) a `VideoSourceLoader` (odběr souboru, kvalita, zrušení opuštěného
    stahování). UI televize čte `state` a `progress`, mění jen `dispatch`.
+   Odchylky od návrhu: session drží `TvVideoPlayback` a mění ji s každým videem (engine zůstává);
+   konstruktor bere zprávu (`video`, `chatId`, `messageId`, čas z odkazu), ne `VideoRequest`
+   televize, a místo fronty háček `onEnded` — fronta a odpočet zůstávají v `TvVideoPlayback` do
+   kroku 4. Přetáčení s potvrzením, skoky ±10 s, „Pokračuje od…" a chyby jsou v session už teď
+   (s testy, `VideoSessionTest`), protože bez nich by `VideoItemState` nešlo zrušit; krok 3 tak
+   zbývá rychlost, storyboard, skrývání ovládání, kapitoly a čas z odkazu. Z povelů pro telefon
+   jsou hotové `Scrub(MoveTo)` (živě, s návratem po `Cancel`), `SeekToFraction`, `Boost`
+   a `Host(HostCommand)` s rozhraním `VideoHost` (jedna metoda `perform`); televize přes `Host`
+   zmenšuje do rohu, takže zrušení přetáčení a nápovědy při zmenšení je pravidlo session.
+   `VideoTimings` má zatím jen čísla, která session používá (bez skrývání ovládání a odpočtu),
+   navíc zrychlené přetáčení (po 8 opakováních krok 30 s). `PlayedQuality` přešla z televize
+   do `:client:video` (`playedQuality`), síť session dostává jako tok stropu
+   (`maxVideoLines`, `null` = síť se ještě neozvala).
 3. **Funkce televize do session, každá s testy**: přetáčení s potvrzením (krok, zrychlení,
    desetiny, zrušení po nečinnosti), skoky ±10 s, rychlost (jedno úložiště s telefonem),
    storyboard, „Pokračuje od", skrývání ovládání, kapitoly, chyby, čas z odkazu.

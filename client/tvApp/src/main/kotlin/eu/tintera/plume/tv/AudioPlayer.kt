@@ -477,3 +477,10 @@ fun rememberTvAudioPlayer(): TvAudioPlayer {
     DisposableEffect(player) { onDispose { player.release() } }
     return player
 }
+
+/** Cesta k souboru, stažený je, nebo se stahuje (zdroj streamu skladby). */
+private fun FileState.currentPath(): String? = when (this) {
+    is FileState.Ready -> path
+    is FileState.Downloading -> path
+    else -> null
+}

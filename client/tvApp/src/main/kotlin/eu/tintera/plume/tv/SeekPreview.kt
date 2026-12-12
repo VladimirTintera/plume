@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntSize
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import eu.tintera.plume.video.VideoScrub
+import eu.tintera.plume.video.VideoSession
+import eu.tintera.plume.video.VideoState
 import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.VideoStoryboard
@@ -84,21 +87,22 @@ fun rememberTvStoryboard(storyboard: VideoStoryboard?): TvStoryboard? {
  * ze storyboardu, nebo (bez něj) z náhledového přehrávače ([rememberScrubThumbnail]).
  */
 @Composable
-fun ScrubPreview(item: VideoItemState, storyboard: TvStoryboard?, chapters: List<VideoChapter>, targetMs: Long, hint: String) {
+fun ScrubPreview(session: VideoSession, state: VideoState, storyboard: TvStoryboard?, chapters: List<VideoChapter>, scrub: VideoScrub, hint: String) {
+    val targetMs = scrub.targetMs
     // V náhledu přetáčení i název kapitoly, kam se skočí.
     val title = chapters.chapterAt(targetMs)?.title?.takeIf { it.isNotBlank() }
     val label = title?.let { stringResource(Res.string.tv_time_chapter, targetMs.asClock(), it) } ?: targetMs.asClock()
-    val thumbnail = if (storyboard == null) rememberScrubThumbnail(item) else null
-    val shown = thumbnail?.followTarget(item, targetMs) ?: false
+    val thumbnail = if (storyboard == null) rememberScrubThumbnail(session, state) else null
+    val shown = thumbnail?.followTarget(session, targetMs) ?: false
     val storyboardFrame = storyboard?.frames?.frameAt(targetMs)
     val frame: (@Composable () -> Unit)? = if (storyboard != null && storyboardFrame != null) {
         { StoryboardFrameImage(storyboard, storyboardFrame) }
     } else if (thumbnail != null) {
-        { ThumbnailFrame(thumbnail, shown, item.video.width, item.video.height) }
+        { ThumbnailFrame(thumbnail, shown, session.video.width, session.video.height) }
     } else {
         null
     }
-    SeekPreview(frame, label, delta = seekDelta(targetMs - item.scrubFromMs), hint = hint)
+    SeekPreview(frame, label, delta = seekDelta(targetMs - scrub.fromMs), hint = hint)
 }
 
 /** Posun „−5:00" / „+0:30" od místa, odkud se přetáčí; nulový `null`. */

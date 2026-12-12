@@ -301,16 +301,31 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   - `TvVideoPlayback` (`VideoPlayback.kt`) v `TvNavigation`: JEDEN ExoPlayer a jedna
     `MediaSession` po celou dobu, kdy je přehrávač otevřený; videa z fronty se v nich střídají
     (`play` zvenčí, `next`, `previous`). Drží i to, co platí pro celé sledování: historii pro
-    Předchozí (fronta vede jen dopředu), rychlost, ruční volbu kvality, zmenšení do rohu a fokus.
-    Relace nabízí další/předchozí z fronty (obal `ForwardingPlayer`, jako `TvAudioPlayer`).
-  - `VideoItemState` (`VideoItem.kt`): stav JEDNOHO videa (pozice, délka, přetáčení, odpočet,
-    „Pokračuje od…", načtení a chyba), nový s každým videem (`remember(request)`) — nic
-    z předchozího videa do dalšího nepřeteče.
-  - `VideoSourceLoader` (`VideoSource.kt`): kvalita a soubor, které předá společné logice
-    načítání (`VideoLoadController` z modulu `:client:video`, táž jako na telefonu);
-    `VideoProgressTracker` (`VideoProgress.kt`): události přehrávače, pozice přes společný
-    `VideoProgressRecorder` a odpočet do dalšího videa. Viz „Modul :client:video"
-    v `docs/poznatky/prohlizec-medii.md`.
+    Předchozí (fronta vede jen dopředu), odpočet dalšího videa (`upNext`), rychlost, ruční volbu
+    kvality, zmenšení do rohu a fokus. Relace nabízí další/předchozí z fronty (obal
+    `ForwardingPlayer`, jako `TvAudioPlayer`).
+  - **Pravidla JEDNOHO videa jsou `VideoSession` z `:client:video`** (od 11. 12. 2026, krok 2
+    návrhu `docs/navrh-video-prehravac.md`): kvalita a soubor, načítání, pozice a Rozkoukaná
+    videa, dohrání a chyba, přetáčení, skoky, „Pokračuje od…". `TvVideoPlayback.show` starou
+    session zavře (zapíše pozici, zruší stahování opuštěného souboru), engine vyprázdní a založí
+    novou — nic z předchozího videa do dalšího nepřeteče. Obrazovka čte `session.state`
+    (mění se po povelu nebo události) a `session.progress` (pozice a soubor, jen lišta, náhled
+    a proužek minipřehrávače) a mění je jen `dispatch`; klávesy převádí na povely
+    `handlePlayerKey`. Zmenšení a návrat jdou přes `VideoAction.Host` — session před zmenšením
+    zruší přetáčení a nápovědu, `TvVideoPlayback` jako `VideoHost` jen přepne okno. Pozici při
+    odchodu do pozadí zapíše `rememberTvVideoPlayback` (`ON_STOP` → `session.save()`). Do
+    prosince 2026 to byly `VideoItemState`, `VideoSourceLoader` a `VideoProgressTracker`
+    v composable funkcích. Viz „Modul :client:video" v `docs/poznatky/prohlizec-medii.md`.
+  - **Ověřeno se session 11. 12. 2026** na emulátoru Google TV (API 36) s tříhodinovým videem
+    v komentáři kanálu (stream za běhu stahování, jedna kvalita): navázání a „Pokračuje od…"
+    i s Od začátku, přetáčení s náhledem a skok na OK (i během nápovědy, kterou přetáčení
+    schová), zrušení Zpět a samo po nečinnosti, mediální klávesa přehrát/pauza, minipřehrávač
+    z řady akcí, zápis pozice při odchodu do pozadí (po `force-stop` v Rozkoukaných),
+    zavření a nové otevření videa. **Jednou OK po dvou krocích přetáčení video pozastavilo
+    místo skoku** a ani na tři další pokusy (i během nápovědy) se to nezopakovalo — kdyby se
+    vrátilo, hledat, jestli OK nedošlo dřív než kroky (`state.scrub` je v tu chvíli `null`).
+    Odpočet dalšího videa a Další se neověřily (video bylo jediné ve vlákně), stejně jako
+    výměna kvality.
   - `VideoPlayerScreen`: jen poskládání kolem jednoho boxu s fokusem; fokus
     (`VideoPlayerFocus.kt`), klávesy (`VideoPlayerKeys.kt`), lišta (`VideoPlayerControls.kt`),
     řada akcí (`VideoPlayerActions.kt`) a vrstvy přes video (`VideoPlayerOverlays.kt`) zvlášť.
@@ -319,9 +334,8 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
     výměně se fokus nejsnáz ztratil (Shield, viz „Fokus přehrávače") a karta „Právě hraje" na
     Google TV pokaždé zanikla.
   - **Přehrávač je `ExoVideoEngine` z `:client:video`** (od 11. 12. 2026, krok 1 návrhu
-    `docs/navrh-video-prehravac.md`): `VideoProgressTracker` sbírá `engine.state` a dohrání
-    a chybu vyřizuje na přechodu fáze; klávesy a dialogy volají engine, `PlayerView`
-    a `MediaSession` dostávají `engine.player`. Opožděné dohrání předchozího videa by jinak
+    `docs/navrh-video-prehravac.md`): session sbírá `engine.state` a dohrání a chybu vyřizuje
+    na přechodu fáze; `PlayerView` a `MediaSession` dostávají `engine.player`. Opožděné dohrání předchozího videa by jinak
     spustilo odpočet u nového; dřív to hlídala značka položky (`mediaId`), teď engine počítá
     stav z přehrávače, který je po výměně prázdný. Výměna videa starý zdroj hned odebere (`unload`)
     a zapne `playWhenReady` — Předchozí nebo Další z pauzy nové video pustí, jako dřív s novým
@@ -535,8 +549,8 @@ v `prohlizec-medii.md`). Po pauze, konci nebo zavření videa se hudba sama roze
   je na emulátoru do půl vteřiny.
 - **Bez zvuku a s malou vyrovnávací pamětí**: zvuková stopa vypnutá (`setTrackTypeDisabled`),
   fokus zvuku si nebere (výchozí ExoPlayer), `DefaultLoadControl` 0,5–1 s místo desítek vteřin.
-- **Čte, co hraje hlavní přehrávač** (`RecordingVideoSink` si poznamená soubor nebo stream,
-  který `VideoLoadController` načetl, `VideoItemState.loadedMedia`). Rozestavěný soubor čte
+- **Čte, co hraje hlavní přehrávač** (`VideoState.source`: session si poznamená soubor nebo
+  stream, který `VideoLoadController` načetl). Rozestavěný soubor čte
   BEZ přesouvání stahování (`requestFrom` nedělá nic) a skáče jen do STAŽENÉHO úseku
   (`downloadedSpan`): kdyby náhled stahování přesunul, hlavnímu videu by uteklo místo, odkud
   hraje. Mimo úsek je okénko schované (starý snímek by tvrdil, že je to cíl) a zbude čas.
@@ -742,7 +756,8 @@ v `prohlizec-medii.md`). Po pauze, konci nebo zavření videa se hudba sama roze
   Původní soubor bývá, jak ho odesílatel nahrál (index na konci, vysoký datový tok); přepočítaný
   server dělá pro streamování a z AV1 a h264 téže velikosti se nabídne ten s hardwarovým
   dekodérem — na slabé televizi rozdíl mezi plynulým a trhaným obrazem.
-- **Automatika** (`rememberPlayedQuality` ve `VideoQualityPicker.kt`): televize nastavení
+- **Automatika** (`playedQuality` v session, strop sítě `maxVideoLines` skládá
+  `rememberTvVideoPlayback` z `AutoDownloadPolicy`): televize nastavení
   automatického stahování nemá, platí výchozí úrovně (`AutoDownloadSettings()`): Wi-Fi a ethernet
   bez stropu (přepočítaná ve stejném rozlišení jako původní, jinak původní), mobilní data 720p,
   spořič dat 480p. Už stažený původní soubor vyhrává. Přepočítá se i za běhu: emulátor během
@@ -891,7 +906,7 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
 - **Proto při nedostatku místa úklid hned a přísněji**: pod 1,5 GB volného místa v televizi
   (`lowSpaceBytes`) bez ohledu na čas posledního úklidu, se čtvrtinovým stropem (256 MB)
   a nedotknutelností jen 10 minut (`cleanUp(immunitySeconds = …)`). Kontrolu si vyžádá
-  i přehrávač před stahováním videa (`requestCheck` ve `VideoSourceLoader`). Hotové video, na
+  i přehrávač před stahováním videa (`checkStorage` session, na televizi `requestCheck`). Hotové video, na
   které se někdo dívá déle než 10 minut, tak smazat jde — `optimizeStorage` neumí vyloučit
   otevřené soubory; je to menší zlo než plné úložiště.
 - **Na úplně plném úložišti TDLib shodí proces** (`SIGABRT` ve vlákně `TDL-Sender-Thread`, bez
@@ -925,8 +940,8 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   - **Nový odběr hlášku zahodí** (`file()`): jinak dostal přehrávač puštěný znovu po vyčištění
     starý `Failed` jako první stav a skončil dřív, než se stahování rozjelo (ověřeno: soubor se
     stáhl celý, obrazovka ukazovala chybu). Stažená část zůstává, stahování naváže.
-  - **Přehrávač videa** ukáže hlášku na černém pozadí a zastaví se (`failureMessage`
-    ve `VideoItemState`); bez pozadí ležel text přes poslední snímek a nešel přečíst. Hudba
+  - **Přehrávač videa** ukáže hlášku na černém pozadí a zastaví se (`VideoState.failure`
+    se zprávou od stahování); bez pozadí ležel text přes poslední snímek a nešel přečíst. Hudba
     položku jen přeskočí (`skipUnplayable`), hlášku neukazuje.
   - **Ověřeno 5. 12. 2026 na `Plume_TV_Play`** (47MB video od testovacího bota): při 320 MB
     volného místa se nespustilo (úklid uvolnil 45 kB), hláška; při 400 MB se rozjelo,
@@ -1006,7 +1021,7 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   ho zruší a udělá, co dělá vždycky (šipka vlevo skočí zpět). Tlačítko „další" na ovladači pustí
   další video kdykoli. Ovládání během odpočtu ustoupí kartě — jinak ji překrývalo.
 - **Odpočet je společný s telefonem, desktopem a iOS** (`UpNextCountdown` v `:client:video`,
-  `item.upNext`, časovač ve scope obrazovky a zrušení s koncem `VideoItemState`): kdy začne,
+  `TvVideoPlayback.upNext`, spouští ho háček `onEnded` session, výměna videa ho zruší): kdy začne,
   zrušení, pustit hned i délka jsou tam, televize
   dodá jen cíl z fronty a kreslí kartu. Do prosince 2026 měla vlastní (`delay` ve
   `VideoProgress.kt` a druhé počítadlo v `UpNextCard`); viz „Předchozí a Další video"

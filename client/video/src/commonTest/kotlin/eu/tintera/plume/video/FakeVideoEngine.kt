@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
  * skutečný přehrávač hned po povelu (načtení → čeká na data). Zbytek (rozběhnutí, dohrání, chyba)
  * řídí test přes [emit].
  */
-class FakeVideoEngine : VideoEngine {
+class FakeVideoEngine(liveScrub: Boolean = false) : VideoEngine {
     private val mutableState = MutableStateFlow(EngineState())
     override val state: StateFlow<EngineState> = mutableState
 
@@ -16,7 +16,7 @@ class FakeVideoEngine : VideoEngine {
         streaming = true,
         fragmentedStreaming = true,
         fragmentedNeedsHls = false,
-        liveScrub = false,
+        liveScrub = liveScrub,
     )
 
     val loaded = mutableListOf<EngineSource>()
@@ -27,6 +27,9 @@ class FakeVideoEngine : VideoEngine {
         private set
     var released = false
         private set
+
+    /** Režim přetáčení (živý tah): zapnutí a vypnutí v pořadí. */
+    val scrubbing = mutableListOf<Boolean>()
 
     /** Stav, jak by ho ohlásil přehrávač (rozběhnutí, tiknutí, dohrání, chyba). */
     fun emit(transform: (EngineState) -> EngineState) {
@@ -61,7 +64,9 @@ class FakeVideoEngine : VideoEngine {
         this.muted = muted
     }
 
-    override fun setScrubbing(enabled: Boolean) = Unit
+    override fun setScrubbing(enabled: Boolean) {
+        scrubbing += enabled
+    }
 
     override fun release() {
         released = true

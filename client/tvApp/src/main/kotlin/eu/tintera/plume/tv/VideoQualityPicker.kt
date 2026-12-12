@@ -7,11 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -23,15 +19,9 @@ import androidx.tv.material3.ListItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 
-import eu.tintera.plume.core.connectivity.AutoDownloadPolicy
-import eu.tintera.plume.core.telegram.FileRepository
-import eu.tintera.plume.core.telegram.FileState
-import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.VideoQuality
+import eu.tintera.plume.video.PlayedQuality
 import eu.tintera.plume.video.VideoQualityChoice
-import eu.tintera.plume.video.mediaCodecVideoDecoder
-import eu.tintera.plume.video.pickVideoQuality
-import eu.tintera.plume.video.videoQualities
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.media_quality_auto
@@ -40,62 +30,8 @@ import eu.tintera.plume.resources.media_quality_lines
 import eu.tintera.plume.resources.media_quality_original
 import eu.tintera.plume.resources.media_quality_with_size
 import eu.tintera.plume.resources.tv_video_quality_title
-import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
-
-/**
- * Kvality jednoho videa a ta, která hraje: [options] od nejlepší (první je původní soubor),
- * [autoPick] co by vybrala automatika, [playing] co hraje podle volby [choice].
- */
-@Immutable
-data class PlayedQuality(
-    val options: List<VideoQuality>,
-    val autoPick: VideoQuality,
-    val playing: VideoQuality,
-    val choice: VideoQualityChoice,
-)
-
-/**
- * Kterou kvalitu videa [video] přehrát — tatáž pravidla jako v prohlížeči na telefonu
- * (`pickVideoQuality` v `core/video`, docs/poznatky/prohlizec-medii.md, „Kvalita videa"):
- *
- * - **Neměřená síť (Wi-Fi, ethernet — televize skoro vždycky)**: přepočítaná kvalita ve STEJNÉM
- *   rozlišení jako původní, jinak původní soubor. Přepočítanou server dělá pro streamování
- *   a rozbíhá se hned; původní soubor bývá, jak ho odesílatel nahrál, s indexem na konci.
- * - **Měřená síť**: strop podle výchozích úrovní automatického stahování (mobilní data 720p,
- *   spořič dat 480p) — `AutoDownloadPolicy` z `core`, tatáž jako na telefonu. Televize nastavení
- *   stahování nemá, platí výchozí.
- * - **Už stažený původní soubor vyhrává vždycky.**
- *
- * Dekodér se zjišťuje z `MediaCodecList` (sdílený s telefonem, `mediaCodecVideoDecoder`):
- * z každé velikosti, kterou server posílá v AV1 i h264, se nabídne ta s hardwarovým dekodérem.
- * Na slabé televizi (Chromecast) je to rozdíl mezi plynulým obrazem a trhaným.
- *
- * `null`, dokud se neví, na jaké síti televize je a jestli je původní soubor stažený.
- * Automatika se přepočítá i za běhu (Wi-Fi → mobilní data přepne na menší kvalitu), výpadek
- * sítě ale ne (`mediaNetworkKind`).
- */
-@Composable
-fun rememberPlayedQuality(video: MessageMedia.Video, choice: VideoQualityChoice): PlayedQuality? {
-    val policy = koinInject<AutoDownloadPolicy>()
-    val files = koinInject<FileRepository>()
-    val options = remember(video) {
-        videoQualities(video.original, video.alternatives) { mediaCodecVideoDecoder(it.codec.orEmpty(), it.width, it.height) }
-    }
-    val networkKnown by policy.networkKnown.collectAsState()
-    val limits by policy.limits.collectAsState()
-    val originalDownloaded by produceState<Boolean?>(null, video.fileId) {
-        value = files.observe(video.fileId).first() is FileState.Ready
-    }
-    if (!networkKnown) return null
-    val downloaded = originalDownloaded ?: return null
-    val maxLines = limits.maxVideoLines
-    val auto = pickVideoQuality(options, VideoQualityChoice.Auto, maxLines, downloaded)
-    val playing = if (choice == VideoQualityChoice.Auto) auto else pickVideoQuality(options, choice, maxLines, downloaded)
-    return PlayedQuality(options, auto, playing, choice)
-}
 
 /** „720p" — kratší strana videa ([VideoQuality.lines]). */
 @Composable
