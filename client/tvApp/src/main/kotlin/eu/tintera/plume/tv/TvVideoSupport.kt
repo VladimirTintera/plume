@@ -20,7 +20,7 @@ internal fun tvVideoSupport(feature: VideoFeature): VideoSupport = when (feature
     VideoFeature.Queue -> VideoSupport.Yes
     VideoFeature.UpNext -> VideoSupport.Yes
     VideoFeature.ResumeHint -> VideoSupport.Yes
-    VideoFeature.LinkStart -> VideoSupport.NotYet // televize odkaz s časem nikde neotevírá
+    VideoFeature.LinkStart -> VideoSupport.NotApplicable // na čas v textu se ovladačem neťuká, čas z popisu nesou kapitoly
     VideoFeature.Ads -> VideoSupport.NotYet // reklamy ve videu jen v prohlížeči telefonu
     VideoFeature.Mute -> VideoSupport.NotApplicable // hlasitost řídí televize ovladačem
     VideoFeature.Keys -> VideoSupport.Yes

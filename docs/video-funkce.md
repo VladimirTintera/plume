@@ -20,7 +20,7 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 | **Queue** — Další a Předchozí video s historií (fronta sledování). | ✅ | ✅ | ✅ | ✅ |
 | **UpNext** — Odpočet do dalšího videa po dohrání. | ✅ | ✅ | ✅ | ✅ |
 | **ResumeHint** — Pokračování od zapamatované pozice s nápovědou „Pokračuje od…“. | ✅ | ✅ | ✅ | ✅ |
-| **LinkStart** — Čas z odkazu na zprávu (`t=1:23`). | ✅ | ✅ | ✅ | ⏳ |
+| **LinkStart** — Čas z odkazu na zprávu (`t=1:23`). | ✅ | ✅ | ✅ | — |
 | **Ads** — Reklamy ve videu. | ✅ | ✅ | ✅ | ⏳ |
 | **Mute** — Ztlumení videa tlačítkem. | ✅ | ✅ | ✅ | — |
 | **Keys** — Ovládání klávesnicí nebo dálkovým ovladačem. | ✅ | ✅ | ✅ | ✅ |
@@ -38,7 +38,6 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 - **Chapters**, Android: session kapitoly čte, prohlížeč je nekreslí
 - **Chapters**, iOS: session kapitoly čte, prohlížeč je nekreslí
 - **Chapters**, Desktop: session kapitoly čte, prohlížeč je nekreslí
-- **LinkStart**, TV: televize odkaz s časem nikde neotevírá
 - **Ads**, TV: reklamy ve videu jen v prohlížeči telefonu
 - **SystemControls**, iOS: Now Playing pro video chybí
 - **SystemControls**, Desktop: mediální klávesy a ovládání přehrávání v systému chybí
@@ -49,6 +48,7 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 
 - **DoubleTapSeek**, Desktop: dvojklik přepíná celou obrazovku okna, skok mají šipky
 - **DoubleTapSeek**, TV: ovladač nemá dotyk
+- **LinkStart**, TV: na čas v textu se ovladačem neťuká, čas z popisu nesou kapitoly
 - **Mute**, TV: hlasitost řídí televize ovladačem
 - **ControlsLock**, TV: na ovladač se omylem nesahá
 - **Pip**, TV: místo okénka zmenšení do rohu
