@@ -605,7 +605,7 @@ private fun ViewerContent(
         if (pagerScroll && target in 0 until pagerState.pageCount) scope.launch { pagerState.animateScrollToPage(target) }
     }
     // Předchozí / Další video skočí i z hrajícího videa (listování tahem je vypnuté), jen ne zamčeného.
-    val jumpToVideo = { target: Int -> if (!controlsLocked) scope.launch { pagerState.animateScrollToPage(target) } }
+    val videoQueue = rememberViewerVideoQueue(pagerState, items, revealedIds) { if (!controlsLocked) scope.launch { pagerState.animateScrollToPage(it) } }
     val zoomSteps = remember { MutableSharedFlow<ZoomStep>(extraBufferCapacity = 4) }
     // Klávesy pro vybrané video (mezerník, šipky); vyřizuje je stránka, která má přehrávač.
     val videoKeys = rememberVideoKeys()
@@ -800,7 +800,7 @@ private fun ViewerContent(
                             onBack = leaveImmersive,
                             title = { ViewerTitle(item = item, state = state, pagerState = pagerState) },
                         ).takeIf { !state.isSelfDestruct },
-                        if (isCurrent) videoSkip(items, item.messageId, { latestItems }, revealedIds, jumpToVideo) else null,
+                        if (isCurrent) videoQueue.skipFor(items, item.messageId) else null,
                     ),
                     commands = videoKeys.commands,
                     onPlayingChange = { playing ->

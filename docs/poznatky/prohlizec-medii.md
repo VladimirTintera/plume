@@ -510,9 +510,9 @@ nebo soubor na disku ze sdílení a náhledu přílohy — ten jde přes `localP
 - **Chyba přehrávače zmizí, jakmile video zase hraje** (Přehrát po chybě otevře zdroj znovu).
 - **iOS zatím přes `PolledVideoEngine`** (`shared`): adaptér nad `VideoPlayer`, který stav čte
   po 200 ms, dokud nebude `AvVideoEngine` (samostatné PR, Mac).
-- **Zbývá**: prohlížeč dál skáče na sousední video pageru (`adjacentVideoIndex`), na
-  `VideoQueue` přejde samostatně, stejně jako MediaSession / Now Playing pro video na telefonu.
-  Engine je dál jeden na stránku (`rememberVideoPlayer`), ne jeden pro celý prohlížeč.
+- **Zbývá**: MediaSession / Now Playing pro video na telefonu (samostatné PR). Engine je dál
+  jeden na stránku (`rememberVideoPlayer`), ne jeden pro celý prohlížeč. Fronta prohlížeče je
+  od dalšího PR `VideoQueue`, viz „Předchozí a Další video".
 
 ### Myš a klávesnice
 
@@ -578,8 +578,8 @@ dva prsty, takže myš měla jen dvojklik na 2,5×. Teď:
   `>` 1,5× a 2× a dál nic, `<` zpět na 1×. Na desktopu neověřené (tentýž společný kód).
 - **Shift+N / Shift+P další a předchozí video, mediální klávesy Další / Předchozí taky**
   (`VideoKey.Skip` → `VideoCommand.Skip`, viz „Předchozí a Další video"). Shift jako na YouTube;
-  holé písmeno by se stisklo omylem. Stránka povel předá `VideoSkip.go` — TÉŽE funkci, kterou
-  volají tlačítka, takže klávesa i tlačítko dělají totéž: Předchozí do 3 s předchozí video,
+  holé písmeno by se stisklo omylem. Stránka povel předá frontě (`runVideoKey` → `VideoSkip`) — TÉŽE
+  frontě, kterou volají tlačítka, takže klávesa i tlačítko dělají totéž: Předchozí do 3 s předchozí video,
   potom začátek, Další jen tam, kde tlačítko svítí, a se zamčeným ovládáním nic. Skok během
   odpočtu po dohrání odpočet zruší jako ťuknutí. Fungují jen nad videem (fotka klávesy videa
   nedostane).
@@ -1923,25 +1923,39 @@ Na televizi přehrávač skáče po videích z fronty (`docs/poznatky/android-tv
 přehrávače"); telefon, desktop a iOS mají totéž u tlačítka Přehrát/Pozastavit na celé
 obrazovce (`VideoCenterControls.kt`).
 
-- **Skok je posun pageru prohlížeče, ne druhá fronta.** Prohlížeč listuje fotkami i videi
-  chatu spolu, takže „další video" je nejbližší stránka s videem tím směrem; fotky mezi nimi
-  se přeskočí (`adjacentVideoIndex` v `:client:ui-model`, testy `MediaQueueTest`). Nová stránka
-  na celé obrazovce se pustí sama jako po přelistování (`active` ve `VideoPage`), takže skok
-  nepotřebuje vlastní spouštění. Na rozdíl od fronty televize se nepřeskakuje video se
-  spoilerem — prohlížeč ho nechá zakryté do odkrytí.
+- **Fronta je `VideoQueue` z `:client:video`, tatáž jako na televizi** (`rememberViewerVideoQueue`
+  v `ViewerVideoQueue.kt`): Další, Předchozí do 3 s, historie a odpočet dalšího videa jsou
+  jedno pravidlo pro obě. Položkou je id zprávy a prohlížeč frontě dodá své stránky jako zdroj:
+  další / předchozí je nejbližší stránka s videem tím směrem, fotky mezi nimi se přeskočí
+  (`adjacentVideoIndex` v `:client:ui-model`, testy `MediaQueueTest`), a „pustit" je posun
+  pageru. Nová stránka na celé obrazovce se pustí sama jako po přelistování (`active` ve
+  `VideoPage`), takže skok nepotřebuje vlastní spouštění. Do prosince 2026 měl prohlížeč vlastní
+  model bez historie (`videoSkip`), a s ním i vlastní pravidlo pro spoiler.
+- **Předchozí bere napřed historii, teprve pak video před hrajícím** (`VideoQueue.previousOf`;
+  televize žádné „před" nemá, fronta jí jede jen dopředu). Po Další se tedy Předchozí vrátí,
+  odkud se přišlo, i kdyby mezitím přibyly stránky.
+- **Přelistování tahem je pro frontu spuštění zvenčí** (`VideoQueue.follow`, při usazení pageru
+  na stránce s videem): fronta stránku vezme za hrající, nespouští ji a historii zahodí — jako
+  když televize pustí video z karty. Stránka, na kterou fronta sama skočila, nic nemění.
+- **Video se spoilerem se tlačítkem nepřeskakuje** — prohlížeč ho nechá zakryté do odkrytí;
+  přeskakuje ho jen odpočet (`VideoQueue.playsAlone`, viz níž).
 - **Skáče se i z hrajícího videa**, přestože listování tahem je u něj vypnuté (`pagerScroll`):
   tlačítko je vědomá volba, ne sjetý tah. Zamčené video ne (`controlsLocked`), ovládání je tam
   stejně schované.
 - **Předchozí do 3 s přehrávání skočí na předchozí video, potom vrátí hrající na začátek**
   (`restartsInsteadOfPrevious` z `:client:ui-model`, totéž pravidlo jako televize a hudba).
   Proto je Předchozí aktivní vždycky; Další zešedne, když za videem v načtených stránkách
-  žádné není. Když v načtených stránkách jiné video není vůbec, zůstává samotné Přehrát.
-- **Klávesy Shift+N / Shift+P a mediální Další / Předchozí** jdou přes `VideoSkip.go`, tedy
-  tutéž logiku jako tlačítka (viz „Myš a klávesnice"). Stránka si `VideoSkip` čte přes
+  žádné není (`skipFor`). Když v načtených stránkách jiné video není vůbec, zůstává samotné Přehrát.
+  **Na emulátoru se okno tří vteřin těžko trefuje**: pozice je čas videa, takže na rychlosti
+  1,5× uběhnou za dvě vteřiny a ťuknutí přes `adb` trvá skoro tolik. Ověřuje se v pauze
+  (Předchozí vrátí na 0:00, druhé Předchozí skočí).
+- **Klávesy Shift+N / Shift+P a mediální Další / Předchozí** jdou přes `VideoSkip`, tedy
+  tutéž frontu jako tlačítka (viz „Myš a klávesnice"). Stránka si `VideoSkip` čte přes
   `rememberUpdatedState`: prohlížeč ho skládá znovu s každou kompozicí a sběr povelů se kvůli
   tomu nerestartuje (povel vyslaný mezi dvěma odběry by se ztratil).
-- **Cíl se hledá až při ťuknutí, podle id zprávy** (`videoSkip`): prohlížeč mezitím mohl
-  dotáhnout starší stránky na začátek a index spočítaný při kompozici by mířil jinam.
+- **Cíl se hledá až při dotazu, podle id zprávy** (`nextOf` / `previousOf` fronty nad
+  aktuálním seznamem stránek): prohlížeč mezitím mohl dotáhnout starší stránky na začátek
+  a index spočítaný při kompozici by mířil jinam.
 - **Vzhled je M3 Expressive skupina tlačítek** (`ActionButtonGroup`): stisknuté tlačítko se
   roztáhne a sousedé uhnou, Předchozí a Další se při stisku z kruhu zaoblí do čtverce
   (`IconButtonDefaults.shapes()`, velikost „medium" 56 dp). Přehrát (96 dp) si nechává tvar,
@@ -1961,15 +1975,21 @@ obrazovce (`VideoCenterControls.kt`).
   vrstva bránit — proto se odpočet přesunul do modulu a televize ho bere taky.
 - **V prohlížeči běží odpočet jen na vybrané stránce na celé obrazovce**, ne v okénku obrazu
   v obraze a ne se zamčeným ovládáním (pilulka by nebyla vidět a video by přeskočilo bez
-  varování) — `rememberVideoUpNext` v `VideoUpNext.kt`. Drží ho stránka, ne ovládání: schované
-  ovládání ho nesmí zastavit. Odlistování nebo Další/Předchozí odpočet zruší (stránka přestane
-  být vybraná), přehrát znovu taky (video už není dohrané).
-- **Samo se pouští jen video bez zakrytí** (`showsUncovered` z `:client:ui-model`, nebo spoiler
-  už odkrytý v tomhle prohlížeči), jako fronta televize; zakryté video se přeskočí. Tlačítko
-  Další vede i na zakryté — to je volba uživatele, prohlížeč ho nechá zakryté do odkrytí.
-- **Ověřeno vykreslením na desktopu** (test Compose s ručně posouvanými hodinami, nezapsaný):
-  prstenec kolem Další v polovině odpočtu, pilulka se zbývajícími vteřinami, skok právě jednou
-  po šesti vteřinách. **Na zařízení neověřené** (prosinec 2026): v kontejneru bez emulátoru.
+  varování) — `rememberUpNextOnEnd` v `ViewerVideoQueue.kt`. Odpočet je fronty (`VideoQueue.upNext`,
+  jeden pro celé sledování); stránka mu jen hlásí dohrání a kdy smí běžet. Nepatří ovládání:
+  schované ovládání ho nesmí zastavit. Odlistování nebo Další/Předchozí odpočet zruší (výměna
+  položky fronty), přehrát znovu taky (video už není dohrané).
+- **Samo se pouští jen video bez zakrytí** (`VideoQueue.playsAlone`: `showsUncovered`
+  z `:client:ui-model`, nebo spoiler už odkrytý v tomhle prohlížeči); zakryté video odpočet
+  přeskočí a vezme další za ním. Tlačítko Další vede i na zakryté — to je volba uživatele,
+  prohlížeč ho nechá zakryté do odkrytí. Televize zakrytá videa do fronty nedává vůbec
+  (`videoQueue`), takže jí pravidlo nic nemění.
+- **Ověřeno na emulátoru** (Pixel 10, Android 17, 12. 12. 2026, kanál s hodinovými videi):
+  Předchozí v pauze na začátku skočí na video před hrajícím, pozdě ve videu vrátí na 0:00,
+  Další z něj vrátí zpět, Předchozí potom vezme video z historie; po dohrání prstenec kolem
+  Další a pilulka „Další video za 2 s · Zrušit“, pak samo další video. **Neověřené**: přeskočení
+  zakrytého videa odpočtem (jen test `VideoQueueTest`), přelistování tahem (zahození historie),
+  klávesy a desktop.
 
 #### Kvalita videa
 

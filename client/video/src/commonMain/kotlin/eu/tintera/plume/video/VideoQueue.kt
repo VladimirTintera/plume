@@ -14,12 +14,18 @@ import kotlin.time.TimeSource
  * session videa); fronta drží hrající položku, historii a odpočet.
  *
  * - **Další** ([next]): cíl běžícího odpočtu, jinak [nextOf] hrající; hrající jde do historie.
- * - **Předchozí** ([previous]): do pár vteřin přehrávání předchozí z historie (je-li), jinak
- *   hrající od začátku — jako u hudebních přehrávačů (`restartsInsteadOfPrevious` z ui-model,
- *   totéž pravidlo má hudba). Historie vede jen zpátky: Předchozí ji ubírá, Další do ní přidává.
+ * - **Předchozí** ([previous]): do pár vteřin přehrávání předchozí z historie, a když je
+ *   historie prázdná, položka před hrající ([previousOf]: prohlížeč telefonu — video před ním
+ *   v chatu; televize žádnou nemá). Jinak hrající od začátku — jako u hudebních přehrávačů
+ *   (`restartsInsteadOfPrevious` z ui-model, totéž pravidlo má hudba). Historie vede jen
+ *   zpátky: Předchozí ji ubírá, Další do ní přidává.
  * - **Spuštění zvenčí** ([start]: zpráva, karta, Rozkoukaná videa) historii zahodí — „předchozí"
- *   je jen to, co hrálo v tomhle sledování.
- * - **Odpočet** ([upNext]) začne dohráním ([onEnded]) a s výměnou položky skončí.
+ *   je jen to, co hrálo v tomhle sledování. Položku, kterou platforma ukázala sama (listování
+ *   v prohlížeči), hlásí [follow].
+ * - **Odpočet** ([upNext]) začne dohráním ([onEnded]) a s výměnou položky skončí. Vede jen na
+ *   položku, která smí hrát sama ([playsAlone]): video se spoilerem nebo citlivým obsahem by se
+ *   po předchozím ukázalo bez odkrytí, takže ho odpočet přeskočí. Ručně (Další) se na něj jde —
+ *   kde ho platforma umí zakrýt (prohlížeč); televize zakrytá videa do fronty nedává vůbec.
  *
  * [nextOf] se volá při každém dotazu (doplnění fronty z obrazovky pod přehrávačem může přibýt
  * mezitím), proto se výsledek nikam neukládá.
@@ -29,6 +35,8 @@ class VideoQueue<T : Any>(
     private val nextOf: (T) -> T?,
     private val show: (T) -> Unit,
     timeSource: TimeSource = TimeSource.Monotonic,
+    private val previousOf: (T) -> T? = { null },
+    private val playsAlone: (T) -> Boolean = { true },
 ) {
     private val playing = MutableStateFlow<T?>(null)
 
@@ -53,6 +61,19 @@ class VideoQueue<T : Any>(
         switchTo(item)
     }
 
+    /**
+     * Platforma ukázala [item] sama (uživatel přelistoval na jinou stránku): fronta ho vezme za
+     * hrající, nespouští ho ([show] se nevolá) a historii zahodí jako [start]. Hrající položka
+     * (fronta na ni právě skočila) nic nemění.
+     */
+    fun follow(item: T) {
+        if (item == playing.value) return
+        upNext.cancel()
+        history.clear()
+        previousAvailable.value = false
+        playing.value = item
+    }
+
     /** Další video; `false`, když není kam (hrající zůstane). */
     fun next(): Boolean {
         val item = upcoming() ?: return false
@@ -65,18 +86,32 @@ class VideoQueue<T : Any>(
      * hrající od začátku ([restart]; odpočet dalšího se zruší). [positionMs] je pozice hrajícího.
      */
     fun previous(positionMs: Long, restart: () -> Unit) {
-        if (restartsInsteadOfPrevious(positionMs, hasPrevious = history.isNotEmpty())) {
+        val before = if (history.isEmpty()) playing.value?.let(previousOf) else null
+        if (restartsInsteadOfPrevious(positionMs, hasPrevious = history.isNotEmpty() || before != null)) {
             // Dohrané video od začátku: odpočet by ho za pár vteřin přeskočil.
             upNext.cancel()
             restart()
+        } else if (before != null) {
+            switchTo(before)
         } else {
             switchTo(history.removeLast())
         }
     }
 
-    /** Hrající dohrálo: odpočet do dalšího (není-li kam, neběží). */
+    /** Hrající dohrálo: odpočet do další položky, která smí hrát sama (není-li kam, neběží). */
     fun onEnded() {
-        upNext.onEnded(playing.value?.let(nextOf))
+        upNext.onEnded(playing.value?.let(::nextPlayingAlone))
+    }
+
+    /** První položka za [item], která smí hrát sama; nejvýš [MAX_SKIPPED] zakrytých se přeskočí. */
+    private fun nextPlayingAlone(item: T): T? {
+        var candidate = nextOf(item)
+        repeat(MAX_SKIPPED) {
+            val next = candidate ?: return null
+            if (playsAlone(next)) return next
+            candidate = nextOf(next)
+        }
+        return null
     }
 
     /** Odpočet běží a OK / Další ho pustí hned; `false`, když neběží. */
@@ -106,3 +141,6 @@ class VideoQueue<T : Any>(
         show(item)
     }
 }
+
+/** Kolik zakrytých položek po sobě odpočet přeskočí, než to vzdá (fronta televize jich má 50). */
+private const val MAX_SKIPPED = 50

@@ -430,8 +430,8 @@ internal fun VideoPage(
      * neukáže — ťuknutí jen vytáhne zamčený zámek, kterým se odemyká. Listování vypíná prohlížeč.
      */
     val locked = fullscreen?.locked == true && active
-    // Po dohrání odpočet do dalšího videa a skok na něj ([rememberVideoUpNext]).
-    val upNext = rememberVideoUpNext(player, fullscreen?.skip, ended && active && !inPip && !locked)
+    // Po dohrání odpočet do dalšího videa (fronta prohlížeče, [rememberUpNextOnEnd]).
+    val upNext = rememberUpNextOnEnd(fullscreen?.skip, ended && active && !inPip && !locked)
     val currentLocked by rememberUpdatedState(locked)
     var lockHint by remember { mutableStateOf(false) }
     // Po zamčení se zámek na chvíli ukáže — je vidět, co se stalo a čím se to vrací.
@@ -491,7 +491,7 @@ internal fun VideoPage(
     LaunchedEffect(commands, session, active, loaded, locked) {
         if (commands == null || session == null || !active || !loaded || locked) return@LaunchedEffect
         commands.collect { key ->
-            runVideoKey(key, session, upNext, currentSkip, ::restart)
+            runVideoKey(key, session, currentSkip, ::restart)
         }
     }
 
@@ -1002,12 +1002,12 @@ internal fun VideoPage(
             // Po dohrání odpočet do dalšího videa, na místě „Pokračuje od…" (jedno nastane na
             // začátku, druhé na konci). Zrušení nechá dohrané video stát.
             AnimatedVisibility(
-                visible = upNext.state.collectAsState().value.running && immersive && !inPip && !locked,
+                visible = upNext?.state?.collectAsState()?.value?.running == true && immersive && !inPip && !locked,
                 enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 modifier = Modifier.align(Alignment.Center).padding(top = IconButtonDefaults.largeContainerSize().height + 72.dp),
             ) {
-                VideoActionPill(stringResource(Res.string.media_up_next, upNext.state.collectAsState().value.remainingSeconds), stringResource(Res.string.common_cancel), upNext::cancel)
+                VideoActionPill(stringResource(Res.string.media_up_next, upNext?.state?.collectAsState()?.value?.remainingSeconds ?: 0), stringResource(Res.string.common_cancel)) { upNext?.cancel() }
             }
 
             // Tlačítko přehrání v galerii: jen přepne na celou obrazovku, video se spustí tam.
