@@ -21,9 +21,27 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
 - **`VideoEngine`** (krok 1 návrhu `docs/navrh-video-prehravac.md`): přehrávač platformy, který
   jen hraje a hlásí `StateFlow<EngineState>` s fází (`Buffering` není `Playing`, na každé
   platformě stejně). `ExoVideoEngine` v `androidMain` (ExoPlayer a `VideoAudioFocus`) bere
-  zatím jen televize; telefon přejde v kroku 6. Stav počítá z celého přehrávače po každé
+  televize i telefon s Androidem (od kroku 6), na desktopu je `FfmpegVideoEngine` (`shared`
+  jvmMain, FFmpeg a `AudioEngine`), iOS zatím hraje přes vlastní `VideoPlayer` (engine v
+  samostatném PR, ověří se na Macu). Stav počítá z celého přehrávače po každé
   události a tiká po 250 ms, dokud hraje nebo čeká, takže opožděná událost předchozího videa
   po `unload` nic nespustí. Testy logiky nad ním s `FakeVideoEngine` (`EngineVideoSinkTest`).
+  - **Co povely znamenají, je smlouva enginu** (KDoc `VideoEngine`, test `VideoEngineContract`
+    ve jvmTest `shared` nad desktopovým enginem — ExoPlayer a AVPlayer potřebují zařízení):
+    `Playing` je až běžící obraz, `play()` po dohrání hraje od začátku a po chybě zdroj otevře
+    znovu a pokračuje z místa chyby, rychlost platí i v pauze. Volby načtení jsou
+    `LoadOptions` (`loop` pro GIF, `silent` = obsah bez zvuku, který nesahá na fokus, zvukovou
+    relaci ani sluchátka).
+  - **`VideoPlayer` telefonu je na Androidu a desktopu jen obal nad enginem** (API, které čtou
+    obrazovky do kroku 7). Obaly mají totéž delegování, vědomě zapsané v
+    `config/code-health/clones.txt`: sloučí se do jedné společné třídy nad `VideoEngine`, až
+    bude mít engine i iOS.
+  - **Desktop hlásil „hraje" hned po `play()`**, před prvním snímkem; zmizel tak indikátor
+    načítání a stream, který se nerozběhl, se vzal za chybu přehrávání místo přechodu na celý
+    soubor. `FfmpegVideoEngine` je v `Buffering`, dokud se po načtení, skoku nebo `play()`
+    neukáže snímek, a taky když dekodér čeká na data přes 400 ms. Snímek, za kterým čeká skok,
+    se za „připravený" nepočítá — jinak „hraje" bliklo na staré pozici (odhalil test smyčky).
+    Po chybě desktop pokračoval od začátku, teď z místa chyby.
 - **`VideoSession`** (kroky 2 a 3 návrhu, zatím jen televize): všechna pravidla jednoho
   přehrávaného videa nad enginem — kvalita (`playedQuality`) a odběr jejího souboru, načítání
   (`VideoLoadController`), pozice (`VideoProgressRecorder`), dohrání a chyba na přechodu fáze,

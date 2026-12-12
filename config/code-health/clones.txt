@@ -1,6 +1,7 @@
 # Dvojice souborů se zkopírovaným kódem a kolik tokenů kopií v nich smí být (verifyNoClones).
 # Čísla smějí jen klesat; řádky zmizí, až se kopie vytáhne do společné funkce.
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlSearchHistoryActions.kt client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlSponsoredContentActions.kt 226
+client/shared/src/androidMain/kotlin/eu/tintera/plume/core/video/VideoPlayer.android.kt client/shared/src/jvmMain/kotlin/eu/tintera/plume/core/video/Video.jvm.kt 286
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ContextClickable.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/core/ui/ContextClickable.kt 256
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/AddBotToGroup.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forward/ReplyElsewhereScreen.kt 212
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/communities/CommunityViewModel.kt client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesViewModel.kt 392
