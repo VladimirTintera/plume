@@ -7,7 +7,6 @@ import eu.tintera.plume.ui.components.LocalSavedMessagesChatId
 import eu.tintera.plume.ui.components.avatarShape
 import eu.tintera.plume.ui.components.ChatAvatar
 import androidx.annotation.OptIn
-import android.net.Uri
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -40,7 +39,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,12 +57,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import android.media.AudioManager
-import eu.tintera.plume.video.useVideoAudioFocus
-import androidx.media3.common.C
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -118,6 +110,9 @@ import eu.tintera.plume.resources.tv_story_reply_title
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
 import eu.tintera.plume.core.stories.STORY_PHOTO_DURATION_MS
+import androidx.compose.runtime.rememberUpdatedState
+import eu.tintera.plume.video.ClipSession
+import eu.tintera.plume.video.ExoVideoEngine
 
 /** Autoři s příběhy v hlavním seznamu, v pořadí TDLib (nezhlédnuté a vlastní napřed posouvá server). */
 @Composable
@@ -550,46 +545,38 @@ private fun TimedProgress(ready: Boolean, paused: Boolean, onProgress: (Float) -
 
 /**
  * Video příběhu: stáhne se celé, pak hraje (příběhy mají do minuty a jednotky MB — streamování
- * jako u videa ve zprávě by tu jen přidalo složitost). Průběh z přehrávače, po dohrání dál.
+ * jako u videa ve zprávě by tu jen přidalo složitost). Engine je `ExoVideoEngine` (fokus zvuku
+ * jen na dobu přehrávání, hudba se po příběhu rozehraje), průběh, pauzu, konec i chybu řídí
+ * [ClipSession] z `:client:video`, tatáž jako u příběhu na telefonu. Video, které nejde
+ * přehrát, příběh přeskočí.
  */
 @OptIn(UnstableApi::class)
 @Composable
 private fun StoryVideo(video: MessageMedia.Video, paused: Boolean, onProgress: (Float) -> Unit, onFinished: () -> Unit) {
     val context = LocalContext.current
     val files = koinInject<FileRepository>()
-    val player = remember { ExoPlayer.Builder(context).build() }
-    // Fokus zvuku jen na dobu přehrávání (`VideoAudioFocus`): hudba se po příběhu rozehraje.
-    val audioFocus = remember(player) { player.useVideoAudioFocus(context.getSystemService(AudioManager::class.java)) }
-    DisposableEffect(player) { onDispose { audioFocus?.release(); player.release() } }
+    val scope = rememberCoroutineScope()
+    val engine = remember { ExoVideoEngine(context) }
+    val finish by rememberUpdatedState(onFinished)
+    val clip = remember(engine) { ClipSession(engine, scope, knownDurationMs = video.durationSeconds * 1000L) { finish() } }
+    DisposableEffect(engine) {
+        onDispose {
+            clip.close()
+            engine.release()
+        }
+    }
     var ready by remember { mutableStateOf(false) }
-    LaunchedEffect(video.fileId) {
+    LaunchedEffect(clip, paused) { clip.setPlaying(!paused) }
+    LaunchedEffect(clip, video.fileId) {
         val state = files.file(video.fileId).first { it is FileState.Ready || it is FileState.Failed }
         val path = (state as? FileState.Ready)?.path
         if (path == null) {
-            onFinished()
+            finish()
             return@LaunchedEffect
         }
-        player.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path))))
-        player.prepare()
+        clip.play(path)
         ready = true
-    }
-    LaunchedEffect(ready, paused) { if (ready) player.playWhenReady = !paused }
-    DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_ENDED) onFinished()
-            }
-        }
-        player.addListener(listener)
-        onDispose { player.removeListener(listener) }
-    }
-    LaunchedEffect(player) {
-        snapshotFlow { ready }.first { it }
-        while (true) {
-            val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: (video.durationSeconds * 1000L).coerceAtLeast(1)
-            onProgress((player.currentPosition.toFloat() / duration).coerceIn(0f, 1f))
-            delay(TICK_MS)
-        }
+        clip.state.collect { onProgress(it.progress) }
     }
     Box(Modifier.fillMaxSize()) {
         rememberImage(video.thumbnailFileId, with(LocalDensity.current) { STORY_PHOTO_HEIGHT.roundToPx() })?.let {
@@ -603,7 +590,7 @@ private fun StoryVideo(video: MessageMedia.Video, paused: Boolean, onProgress: (
                         keepScreenOn = true
                         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                         setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                        this.player = player
+                        this.player = engine.player
                     }
                 },
                 onRelease = { it.player = null },

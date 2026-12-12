@@ -17,8 +17,8 @@ import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.rememberFileState
 import eu.tintera.plume.core.video.VideoPlayer
+import eu.tintera.plume.core.video.rememberClipSession
 import eu.tintera.plume.core.video.rememberVideoPlayer
-import androidx.compose.runtime.rememberCoroutineScope
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.video.ClipSession
 import eu.tintera.plume.video.EnginePhase
@@ -74,22 +74,14 @@ private fun soundingVideoNote(
     onEnded: (messageId: Long) -> Unit,
 ): SoundingVideoNote {
     val player = rememberVideoPlayer()
-    val scope = rememberCoroutineScope()
     val ended by rememberUpdatedState(onEnded)
     val start by rememberUpdatedState(startMs)
-    val clip = remember(player) {
-        ClipSession(player.videoEngine, scope, knownDurationMs = note.durationSeconds * 1000L) { finished ->
-            finished.error?.let { logger.w(it) { "Kolečko ${key.messageId} nejde přehrát." } }
-            ended(key.messageId)
-        }
+    val clip = rememberClipSession(player, knownDurationMs = note.durationSeconds * 1000L) { finished ->
+        finished.error?.let { logger.w(it) { "Kolečko ${key.messageId} nejde přehrát." } }
+        ended(key.messageId)
     }
     val holder = remember(clip) { SoundingVideoNote(key, player, clip) }
-    DisposableEffect(holder) {
-        onDispose {
-            clip.close()
-            ended(key.messageId)
-        }
-    }
+    DisposableEffect(holder) { onDispose { ended(key.messageId) } }
     LaunchedEffect(holder) {
         clip.state.collect { state ->
             holder.playback = VoicePlayback(

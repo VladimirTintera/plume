@@ -518,7 +518,12 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
      a konec ze stavu enginu místo smyček po 50 a 100 ms; televize přešla z vlastního ExoPlayeru
      na `ExoVideoEngine`. Odchylka: náhled nahrávky má pro tichou smyčku a přehrání se zvukem
      dva přehrávače (`LoopingVideo` / `ClipSession`), ne jeden přenačítaný.
-   - **Příběhy a hudba u příběhu** (video příběhu, hudba spolu s ním, výřez hudby v editoru).
+   - ✅ **Příběhy a hudba u příběhu** (video příběhu na telefonu i televizi, hudba spolu s ním,
+     náhled úseku hudby v editoru): taky `ClipSession`, rozšířená o smyčku (hudba pod videem),
+     konec úseku, ztlumení a pauzu zvenku; obal `rememberClipSession` ve `shared`. Krokem 9 už
+     žádný povrch videa nečte stav přehrávače vlastní smyčkou. Odchylka: `StoryTimer` (fotka
+     a video, které přehrát nejde) zůstává smyčkou po snímcích v UI — je to čas příběhu, ne
+     přehrávače.
 
 **Riziko pořadí**: API session se bude tvarovat podle televize. Proto `VideoAction`
 a `VideoState` už v kroku 2 nesou i to, co potřebuje telefon (přetáčení `Live`, `Boost`,
