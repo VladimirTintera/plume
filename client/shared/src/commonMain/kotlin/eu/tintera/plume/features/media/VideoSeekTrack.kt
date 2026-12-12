@@ -7,6 +7,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +26,8 @@ import kotlin.math.min
  *
  * - **Úsek se kreslí PŘES dráhu indikátoru**, ne pod ní: bílá s průhledností přes průhlednou
  *   bílou dá světlejší odstín a přes plnou bílou přehrané části nic nezmění.
+ * - **Kapitoly jsou mezery v dráze** (`chapterMarks`), vymazané do průhledna: přes video
+ *   by tmavý pruh jako na televizi na tmavém záběru zmizel.
  * - **Začíná až za mezerou u přehrané části** (geometrie z `LinearWavyProgressModifiers`
  *   v material3: dráha začíná `hlava + mezera + 2 × poloměr zakončení`), jinak by mezeru zalil.
  */
@@ -28,6 +36,7 @@ import kotlin.math.min
 internal fun VideoSeekTrack(
     progress: () -> Float,
     buffered: ClosedFloatingPointRange<Float>?,
+    chapterMarks: List<Float>,
     wavy: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -42,27 +51,43 @@ internal fun VideoSeekTrack(
         gapSize = gap,
         modifier = modifier
             .fillMaxWidth()
+            // Mezery kapitol se z dráhy VYMAŽOU (průhledné jako na televizi tmavé), proto vlastní vrstva.
+            .graphicsLayer { if (chapterMarks.isNotEmpty()) compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
-                if (buffered == null) return@drawWithContent
-                val cap = trackStroke.width / 2f
-                val width = size.width
-                val head = progress().coerceIn(0f, 1f) * width
-                // Kde začíná dráha za přehranou částí — stejně jako v indikátoru.
-                val trackStart = if (head < cap) cap else head.coerceIn(cap, width - cap) + min(head - cap, gap.toPx()) + cap * 2
-                val start = max(buffered.start * width, trackStart).coerceAtLeast(cap)
-                val end = min(buffered.endInclusive * width, width - cap)
-                if (end > start) {
-                    drawLine(
-                        color = BUFFERED_COLOR,
-                        start = Offset(start, size.height / 2f),
-                        end = Offset(end, size.height / 2f),
-                        strokeWidth = trackStroke.width,
-                        cap = StrokeCap.Round,
+                drawBuffered(buffered, progress, trackStroke.width, gap.toPx())
+                val markGap = CHAPTER_GAP.toPx()
+                for (mark in chapterMarks) {
+                    drawRect(
+                        Color.Black,
+                        topLeft = Offset(mark * size.width - markGap / 2f, 0f),
+                        size = Size(markGap, size.height),
+                        blendMode = BlendMode.Clear,
                     )
                 }
             },
     )
+}
+
+/** Stažený úsek přes dráhu za přehranou částí. */
+private fun DrawScope.drawBuffered(buffered: ClosedFloatingPointRange<Float>?, progress: () -> Float, strokeWidth: Float, gapPx: Float) {
+    if (buffered == null) return
+    val cap = strokeWidth / 2f
+    val width = size.width
+    val head = progress().coerceIn(0f, 1f) * width
+    // Kde začíná dráha za přehranou částí — stejně jako v indikátoru.
+    val trackStart = if (head < cap) cap else head.coerceIn(cap, width - cap) + min(head - cap, gapPx) + cap * 2
+    val start = max(buffered.start * width, trackStart).coerceAtLeast(cap)
+    val end = min(buffered.endInclusive * width, width - cap)
+    if (end > start) {
+        drawLine(
+            color = BUFFERED_COLOR,
+            start = Offset(start, size.height / 2f),
+            end = Offset(end, size.height / 2f),
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Round,
+        )
+    }
 }
 
 /** Nestažená část dráhy. */
@@ -70,3 +95,6 @@ internal val TRACK_COLOR = Color.White.copy(alpha = 0.25f)
 
 /** Stažený úsek; přes [TRACK_COLOR] dá zhruba polovinu bílé. */
 private val BUFFERED_COLOR = Color.White.copy(alpha = 0.35f)
+
+/** Šířka mezery mezi kapitolami v dráze (jako na televizi). */
+private val CHAPTER_GAP = 3.dp

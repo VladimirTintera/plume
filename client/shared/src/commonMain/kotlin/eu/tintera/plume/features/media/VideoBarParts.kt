@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.media
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,36 +32,41 @@ import eu.tintera.plume.resources.volume_up_24dp
 import eu.tintera.plume.video.HostCommand
 import eu.tintera.plume.video.VideoAction
 import eu.tintera.plume.video.VideoProgress
+import eu.tintera.plume.video.VideoState
 import eu.tintera.plume.video.endsAtEpochSeconds
 import kotlin.time.Clock
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Řádek nad posuvníkem na celé obrazovce: název videa (`videoCaption`, nejvýš dva řádky)
- * a vpravo „Konec 21:34" ([VideoFeature.EndsAt][eu.tintera.plume.video.VideoFeature.EndsAt]) —
- * totéž, co ukazuje přehrávač na televizi. Bez názvu i konce (krátké video bez popisku) se
- * nekreslí nic.
+ * Řádek nad posuvníkem na celé obrazovce: název videa (`videoCaption`, nejvýš dva řádky), pod
+ * ním kapitola ([VideoChapterButton]) a vpravo „Konec 21:34"
+ * ([VideoFeature.EndsAt][eu.tintera.plume.video.VideoFeature.EndsAt]) — totéž, co ukazuje
+ * přehrávač na televizi. Bez názvu, kapitol i konce (krátké video bez popisku) se nekreslí nic.
  */
 @Composable
-internal fun VideoBarTitle(title: String, progress: VideoProgress) {
+internal fun VideoBarTitle(title: String, progress: VideoProgress, state: VideoState, dispatch: (VideoAction) -> Unit) {
     val endsAt = endsAtLabel(progress)
-    if (title.isBlank() && endsAt == null) return
+    if (title.isBlank() && endsAt == null && state.chapters.isEmpty()) return
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(bottom = 4.dp),
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Dlouhý popisek se ťuknutím otevře celý, jako tlačítko Popisek na televizi.
-        ExpandableCaption(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White,
-            maxLines = 2,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            // Dlouhý popisek se ťuknutím otevře celý, jako tlačítko Popisek na televizi.
+            if (title.isNotBlank()) {
+                ExpandableCaption(title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2)
+            }
+            VideoChapterButton(state, progress.chapter, dispatch)
+        }
         if (endsAt != null) {
-            Text(endsAt, style = MaterialTheme.typography.labelMedium.tabularNumbers(), color = Color.White.copy(alpha = 0.8f))
+            Text(
+                endsAt,
+                style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                color = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
         }
     }
 }

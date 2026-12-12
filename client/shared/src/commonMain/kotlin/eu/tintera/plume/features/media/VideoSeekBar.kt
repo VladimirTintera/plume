@@ -20,6 +20,9 @@ import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.ui.tick
 import eu.tintera.plume.video.ScrubEvent
 import eu.tintera.plume.video.VideoAction
+import eu.tintera.plume.video.VideoChapter
+import eu.tintera.plume.video.VideoProgress
+import eu.tintera.plume.video.marks
 import eu.tintera.plume.ui.model.formatDuration
 
 /**
@@ -64,19 +67,21 @@ internal class VideoSeekState(private val dispatch: (VideoAction) -> Unit) {
 }
 
 /**
- * Posuvník videa s časy po stranách: tah tiká po dílcích a přetáčí živě ([VideoSeekState]).
+ * Posuvník videa s časy po stranách: tah tiká po dílcích a přetáčí živě ([VideoSeekState]);
+ * kapitoly dělí dráhu mezerami jako na televizi.
  *
  * [onDrag] dostane každý posun prstem (drží ovládání na očích).
  */
 @Composable
 internal fun RowScope.VideoSeekBar(
     seek: VideoSeekState,
-    positionMs: Long,
-    durationMs: Long,
-    buffered: ClosedFloatingPointRange<Float>?,
+    progress: VideoProgress,
+    chapters: List<VideoChapter>,
     playing: Boolean,
     onDrag: () -> Unit,
 ) {
+    val positionMs = progress.positionMs
+    val durationMs = progress.durationMs
     val fraction = seek.fraction
         ?: if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val haptics = LocalHapticFeedback.current
@@ -114,7 +119,8 @@ internal fun RowScope.VideoSeekBar(
         track = { sliderState ->
             VideoSeekTrack(
                 progress = { sliderState.value },
-                buffered = buffered,
+                buffered = progress.buffered,
+                chapterMarks = remember(chapters, durationMs) { chapters.marks(durationMs) },
                 wavy = playing && seek.fraction == null,
             )
         },

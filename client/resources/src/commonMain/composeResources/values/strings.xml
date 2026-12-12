@@ -5155,7 +5155,7 @@
     <string name="tv_player_next">Next</string>
     <string name="tv_player_speed">Speed %1$s×</string>
     <string name="tv_player_quality">Quality %1$s</string>
-    <string name="tv_player_chapters">Chapters</string>
+    <string name="media_chapters">Chapters</string>
     <string name="media_caption">Caption</string>
     <string name="media_caption_show_full">Show full caption</string>
     <string name="media_video_ends_at">Ends at %1$s</string>

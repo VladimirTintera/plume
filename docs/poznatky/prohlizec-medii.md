@@ -624,6 +624,27 @@ Tři věci, které měla jen televize, má od prosince 2026 i prohlížeč na te
   popiskem fotky. Hláška o stahování celého videa jen testem session (vyvolat ji chce video,
   jehož stream selže); desktop a iOS jen přeložené.
 
+### Kapitoly v prohlížeči
+
+Kapitoly z časů v popisku (`videoChapters`, viz „Kapitoly, číslice, konec a celý popisek"
+v `android-tv.md`) měla do prosince 2026 jen televize; session je četla i na telefonu, prohlížeč
+je jen nekreslil. Teď je ukazuje i telefon, desktop a iOS (`VideoChapterParts.kt`):
+
+- **Předěly v dráze posuvníku** (`VideoSeekTrack`, `chapterMarks` z `marks`): 3dp mezery jako
+  na televizi, jenže **vymazané do průhledna** (`BlendMode.Clear` ve vlastní vrstvě
+  `CompositingStrategy.Offscreen`), ne tmavé — dráha leží přes video a tmavá mezera by na
+  tmavém záběru zmizela. Bez vlastní vrstvy by `Clear` vymazal i video pod posuvníkem.
+- **Tlačítko s kapitolou pod názvem videa** (`VideoChapterButton` ve `VideoBarTitle`): název
+  kapitoly, ve které video je (`VideoProgress.chapter`), během tahu po posuvníku té pod prstem
+  (`VideoState.scrub.chapter`, dopočítává session) — telefon nemá náhled s časem jako televize,
+  takže kapitola cíle jede tady. Před první kapitolou říká „Kapitoly". Kapitola bez názvu má
+  jako název svůj čas (`label`).
+- **Ťuknutí otevře seznam** (`ChaptersSheet`, `ChoiceListItem` s časem začátku, hrající
+  vybraná): výběr skočí na začátek kapitoly. Po dobu otevřeného sheetu drží ovládání na očích
+  (`HoldControls`), jako nabídka kvality.
+- **Ověřeno jen překladem a testy** (`VideoChaptersTest`): na emulátoru telefonu nebylo video
+  s osnovou v popisku.
+
 ### MediaSession pro video
 
 Video v prohlížeči na Androidu má systémové ovládání jako hudba: notifikaci přehrávání

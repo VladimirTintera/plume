@@ -53,4 +53,17 @@ class VideoChaptersTest {
         assertEquals("A", chapters.chapterAt(59_999)?.title)
         assertEquals("B", chapters.chapterAt(600_000)?.title)
     }
+
+    @Test
+    fun marksSkipTheStartAndNeedALength() {
+        val chapters = listOf(VideoChapter(0, "A"), VideoChapter(30_000, "B"), VideoChapter(90_000, "C"))
+        assertEquals(listOf(0.25f, 0.75f), chapters.marks(durationMs = 120_000))
+        assertTrue(chapters.marks(durationMs = 0).isEmpty(), "bez délky není kam předěl dát")
+    }
+
+    @Test
+    fun labelFallsBackToTheTime() {
+        assertEquals("Demo", VideoChapter(135_000, "Demo").label)
+        assertEquals("2:15", VideoChapter(135_000, "").label)
+    }
 }

@@ -56,7 +56,7 @@ import eu.tintera.plume.resources.skip_next_24dp
 import eu.tintera.plume.resources.skip_previous_24dp
 import eu.tintera.plume.resources.tune_24dp
 import eu.tintera.plume.resources.media_caption
-import eu.tintera.plume.resources.tv_player_chapters
+import eu.tintera.plume.resources.media_chapters
 import eu.tintera.plume.resources.tv_player_minimize
 import eu.tintera.plume.resources.tv_player_next
 import eu.tintera.plume.resources.tv_player_previous
@@ -109,7 +109,7 @@ fun PlayerActions(
     ) {
         PlayerActionButton(Res.drawable.skip_previous_24dp, stringResource(Res.string.tv_player_previous), onPrevious, Modifier.focusRequester(firstFocus))
         PlayerActionButton(Res.drawable.skip_next_24dp, stringResource(Res.string.tv_player_next), onNext ?: {}, enabled = onNext != null)
-        if (onChapters != null) PlayerActionButton(Res.drawable.format_list_bulleted_24dp, stringResource(Res.string.tv_player_chapters), onChapters)
+        if (onChapters != null) PlayerActionButton(Res.drawable.format_list_bulleted_24dp, stringResource(Res.string.media_chapters), onChapters)
         val locale = LocalConfiguration.current.locales[0]
         PlayerActionButton(null, stringResource(Res.string.tv_player_speed, speedLabel(speed, locale)), onSpeed)
         if (quality != null) PlayerActionButton(Res.drawable.tune_24dp, stringResource(Res.string.tv_player_quality, quality), onQuality)

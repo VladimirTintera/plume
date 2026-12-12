@@ -789,9 +789,8 @@ internal fun VideoPage(
                         val seekBar: @Composable RowScope.() -> Unit = {
                             VideoSeekBar(
                                 seek = seek,
-                                positionMs = played.positionMs,
-                                durationMs = played.durationMs,
-                                buffered = played.buffered,
+                                progress = played,
+                                chapters = state.chapters,
                                 playing = playing,
                                 onDrag = { dispatch(VideoAction.ShowControls) },
                             )
@@ -811,7 +810,7 @@ internal fun VideoPage(
                              * Při tahu po posuvníku snímek z místa pod prstem (storyboard od serveru).
                              * Jede nad posuvníkem s prstem a u okrajů se zastaví, aby nevyjel z karty.
                              */
-                            VideoBarTitle(title, played)
+                            VideoBarTitle(title, played, state, dispatch)
                             val seeking = seek.fraction
                             if (board != null && seeking != null) {
                                 val thumbWidth = STORYBOARD_THUMB_WIDTH.coerceAtMost(width)

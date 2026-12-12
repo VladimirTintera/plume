@@ -733,6 +733,8 @@ v `prohlizec-medii.md`). Po pauze, konci nebo zavření videa se hudba sama roze
   YouTube), nad průběhem vlevo název kapitoly, ve které se stojí (při přetáčení ta, kam se
   míří), v náhledu přetáčení „0:38 · Seznam chatů" (`tv_time_chapter`) a tlačítko Kapitoly
   v řadě akcí: dialog s osnovou, hrající kapitola zaškrtnutá a zaostřená, OK na ni skočí.
+  Kde leží předěly (`marks`) a jak se jmenuje kapitola bez názvu (`label`, její čas), je
+  v `:client:video` společné s telefonem; text tlačítka i dialogu je `media_chapters`.
 - **Číslice 0–9 míří na 0–90 % délky** (jako YouTube), ale stejně jako šipky jen posouvají cíl
   přetáčení s náhledem a skočí se až na OK — číslice se na ovladači mačkají omylem snadno.
 - **„Konec 21:34" vpravo nad průběhem** (`media_video_ends_at`, `endsAtEpochSeconds` z `:client:video`, totéž co telefon): kdy video dohraje při právě
