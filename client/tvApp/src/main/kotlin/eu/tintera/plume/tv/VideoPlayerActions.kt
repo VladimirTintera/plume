@@ -55,7 +55,7 @@ import eu.tintera.plume.resources.picture_in_picture_alt_24dp
 import eu.tintera.plume.resources.skip_next_24dp
 import eu.tintera.plume.resources.skip_previous_24dp
 import eu.tintera.plume.resources.tune_24dp
-import eu.tintera.plume.resources.tv_player_caption
+import eu.tintera.plume.resources.media_caption
 import eu.tintera.plume.resources.tv_player_chapters
 import eu.tintera.plume.resources.tv_player_minimize
 import eu.tintera.plume.resources.tv_player_next
@@ -113,7 +113,7 @@ fun PlayerActions(
         val locale = LocalConfiguration.current.locales[0]
         PlayerActionButton(null, stringResource(Res.string.tv_player_speed, speedLabel(speed, locale)), onSpeed)
         if (quality != null) PlayerActionButton(Res.drawable.tune_24dp, stringResource(Res.string.tv_player_quality, quality), onQuality)
-        if (onCaption != null) PlayerActionButton(Res.drawable.description_24dp, stringResource(Res.string.tv_player_caption), onCaption)
+        if (onCaption != null) PlayerActionButton(Res.drawable.description_24dp, stringResource(Res.string.media_caption), onCaption)
         PlayerActionButton(Res.drawable.picture_in_picture_alt_24dp, stringResource(Res.string.tv_player_minimize), onMinimize)
         PlayerActionButton(Res.drawable.chat_24dp, stringResource(Res.string.media_show_in_chat), onShowInChat)
     }

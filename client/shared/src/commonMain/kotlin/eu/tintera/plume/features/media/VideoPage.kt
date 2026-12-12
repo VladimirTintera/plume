@@ -12,8 +12,6 @@ import eu.tintera.plume.video.VideoProgress
 import eu.tintera.plume.video.VideoState
 import eu.tintera.plume.video.VideoTimings
 import kotlinx.coroutines.flow.MutableStateFlow
-import eu.tintera.plume.resources.media_up_next
-import eu.tintera.plume.resources.common_cancel
 import eu.tintera.plume.core.ui.BackButton
 import kotlinx.datetime.TimeZone
 import eu.tintera.plume.core.files.savedFileName
@@ -103,7 +101,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import eu.tintera.plume.core.ui.MEDIA_CARD_CORNER
@@ -885,20 +882,10 @@ internal fun VideoPage(
              * stažený úsek ukazuje dráha posuvníku ([VideoSeekTrack]) a uprostřed je ovládání.
              */
             if (immersive && started && (!state.hasPlayed || state.load.swapping) && !failed && file !is FileState.Failed) {
-                val progress = (file as? FileState.Downloading)?.progress?.takeIf { !loaded && it > 0f }
-                Box(
-                    Modifier
-                        .align(Alignment.Center)
-                        .size(72.dp)
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f), CircleCornerShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (progress == null) {
-                        CircularWavyProgressIndicator(color = Color.White, modifier = Modifier.size(48.dp))
-                    } else {
-                        CircularWavyProgressIndicator(progress = { progress }, color = Color.White, modifier = Modifier.size(48.dp))
-                    }
-                }
+                VideoLoadingIndicator(
+                    progress = (file as? FileState.Downloading)?.progress?.takeIf { !loaded && it > 0f },
+                    wholeFilePercent = played.downloadedPercent.takeIf { state.downloadingWhole },
+                )
             }
             if (immersive && file is FileState.Failed) {
                 Text(
@@ -965,7 +952,7 @@ internal fun VideoPage(
                 exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
                 modifier = Modifier.align(Alignment.Center).padding(top = IconButtonDefaults.largeContainerSize().height + 72.dp),
             ) {
-                VideoActionPill(stringResource(Res.string.media_up_next, upNext?.state?.collectAsState()?.value?.remainingSeconds ?: 0), stringResource(Res.string.common_cancel)) { upNext?.cancel() }
+                UpNextPill(fullscreen?.skip)
             }
 
             // Tlačítko přehrání v galerii: jen přepne na celou obrazovku, video se spustí tam.

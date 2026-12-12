@@ -51,6 +51,14 @@ data class VideoState(
      */
     val waiting: Boolean
         get() = !load.loaded || load.swapping || (!hasPlayed && (phase == EnginePhase.Buffering || phase == EnginePhase.Idle))
+
+    /**
+     * Stream hrané kvality se nerozběhl a čeká se na celý soubor ([VideoFeature.WholeFileFallback]):
+     * UI to má říct i s průběhem ([VideoProgress.downloadedPercent]), jinak čekání vypadá
+     * jako zaseknuté. Po výměně kvality patří selhání jinému souboru a neplatí.
+     */
+    val downloadingWhole: Boolean
+        get() = load.waitingForWholeFile && load.streamFailedKey == quality?.playing?.fileId
 }
 
 /**

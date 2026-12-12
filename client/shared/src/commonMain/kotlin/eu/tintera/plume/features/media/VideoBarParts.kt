@@ -14,9 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.audio.VoiceSpeed
+import eu.tintera.plume.core.ui.ExpandableCaption
 import eu.tintera.plume.core.ui.asTimeOfDay
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.features.conversation.SpeedChip
@@ -51,12 +51,12 @@ internal fun VideoBarTitle(title: String, progress: VideoProgress) {
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
+        // Dlouhý popisek se ťuknutím otevře celý, jako tlačítko Popisek na televizi.
+        ExpandableCaption(
             title,
             style = MaterialTheme.typography.titleMedium,
             color = Color.White,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         if (endsAt != null) {

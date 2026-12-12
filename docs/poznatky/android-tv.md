@@ -521,7 +521,9 @@ v `prohlizec-medii.md`). Po pauze, konci nebo zavření videa se hudba sama roze
   selže-li i hotový, je to chyba. **Chyba po rozběhnutí zůstává chybou**: bývá to výpadek sítě
   a čekání na celé video by trvalo.
 - **Čekání ukazuje procenta** („Video nejde přehrát během stahování. Stahuji ho celé… 84 %"),
-  ne holé kolečko: u velkého souboru by vypadalo jako zamrzlé.
+  ne holé kolečko: u velkého souboru by vypadalo jako zamrzlé. Kdy to platí, říká
+  `VideoState.downloadingWhole` z `:client:video` (funkce `WholeFileFallback`), text je
+  společný `media_video_downloading_whole` — totéž ukazuje telefon pod kolečkem.
 - **Listener přehrávače čte jen stav (`mutableStateOf`, `rememberUpdatedState`)**: je založený
   jednou s přehrávačem, takže obyčejná lokální proměnná by v něm zůstala z první kompozice
   (po výměně kvality by znal starý soubor).
@@ -737,7 +739,7 @@ v `prohlizec-medii.md`). Po pauze, konci nebo zavření videa se hudba sama roze
   nastavené rychlosti; jen u videí od minuty (u krátkého by zabíralo místo). Česky „Konec",
   ne „Skončí v/ve" — předložka by se musela řídit číslem hodiny.
 - **Popisek**: v liště zůstává na dva řádky; když se nevešel (`hasVisualOverflow`), je v řadě
-  akcí tlačítko Popisek a dialog s celým textem. Odstavce jsou cíle fokusu (zaostřený plně,
+  akcí tlačítko Popisek (`media_caption`, společné s telefonem) a dialog s celým textem. Odstavce jsou cíle fokusu (zaostřený plně,
   ostatní tlumeně), jinak by holý text na televizi šipkami rolovat nešel.
 - **Dialogy (kvalita, kapitoly, popisek) jsou vlastní okna**: pojistka proti úniku fokusu
   a záznam o ztrátě fokusu okna je po dobu dialogu vynechávají (`dialogOpen`), zavření dialogu

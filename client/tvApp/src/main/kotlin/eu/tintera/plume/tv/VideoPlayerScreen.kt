@@ -45,7 +45,7 @@ import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.error_24dp
 import eu.tintera.plume.resources.media_video_playback_failed
 import eu.tintera.plume.resources.tv_seek_confirm_hint
-import eu.tintera.plume.resources.tv_video_downloading_whole
+import eu.tintera.plume.resources.media_video_downloading_whole
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import eu.tintera.plume.ui.model.videoCaption
@@ -188,7 +188,6 @@ fun VideoPlayerScreen(
 /** Chyba, nebo čekání (načítání, výměna kvality, stahování celého souboru po neúspěšném streamu). */
 @Composable
 private fun PlayerStatusLayer(session: VideoSession, state: VideoState) {
-    val load = state.load
     val failure = state.failure
     when {
         // Neprůhledné pozadí: chyba přijde i uprostřed přehrávání (došlo místo) a text přes
@@ -200,9 +199,9 @@ private fun PlayerStatusLayer(session: VideoSession, state: VideoState) {
             error = true,
         )
         // Čeká se na celý soubor (stream se nerozběhl): kolik je staženo, ať to není nekonečné kolečko.
-        load.waitingForWholeFile && load.streamFailedKey == state.quality?.playing?.fileId -> {
+        state.downloadingWhole -> {
             val percent by remember(session) { session.progress.map { it.downloadedPercent }.distinctUntilChanged() }.collectAsState(0)
-            LoadingScreen(stringResource(Res.string.tv_video_downloading_whole, percent))
+            LoadingScreen(stringResource(Res.string.media_video_downloading_whole, percent))
         }
         // Jen indikátor, jako běžné přehrávače; „Připojování…“ tu vypadalo jako výpadek spojení.
         state.waiting -> LoadingScreen()

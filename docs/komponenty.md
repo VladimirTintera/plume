@@ -57,6 +57,11 @@ Komponenty nad Material 3 pro `:client:shared`.
 - `PasswordField` — Heslo dvoufázového ověření — to stávající i nové, při přihlášení i v Nastavení. Vytažené z přihlášení do `core/ui`, aby heslo všude vypadalo a chovalo se stejně.
 - `blockOutlineColor` — Barva rámečku tónovaného vstupu (přihlášení, dvoufázové ověření v Nastavení). Jedno místo pro políčka kódu i pro heslo — dvě kopie téhož pravidla by se rozešly a z jedné obrazovky by byly dva jazyky.
 
+### CaptionSheet.kt
+
+- `CaptionSheet` — Celý popisek média v sheetu: nadpis Popisek, text roluje a jde z něj vybrat a zkopírovat.
+- `ExpandableCaption` — Popisek média oříznutý na [maxLines]; když se nevešel, ťuknutí otevře celý text v sheetu ([CaptionSheet]) — pod kartou prohlížeče i v liště videa na celé obrazovce. Televize má k tomu tlačítko Popisek v řadě akcí a dialog. [enabled] `false`…
+
 ### ChatContainerTransform.kt
 
 - `ChatContainer` — Obrazovka chatu, která vyrůstá z řádku seznamu ([rememberChatContainerSource]).
