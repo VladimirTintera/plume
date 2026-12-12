@@ -24,6 +24,10 @@ class FakeVideoEngine(
     )
 
     val loaded = mutableListOf<EngineSource>()
+
+    /** Volby posledního [load]. */
+    var lastOptions: LoadOptions? = null
+        private set
     val seeks = mutableListOf<Long>()
     var speed = 1f
         private set
@@ -44,6 +48,7 @@ class FakeVideoEngine(
 
     override fun load(source: EngineSource, options: LoadOptions) {
         loaded += source
+        lastOptions = options
         // Jako skutečné enginy: načtení ztlumení přenastaví (session ho musí zopakovat).
         muted = false
         emit { EngineState(phase = EnginePhase.Buffering, playWhenReady = it.playWhenReady) }

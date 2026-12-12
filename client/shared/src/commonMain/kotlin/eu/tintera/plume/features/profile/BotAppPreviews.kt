@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
@@ -39,8 +38,7 @@ import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.FullScreenDialog
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.tabularNumbers
-import eu.tintera.plume.core.video.VideoSurface
-import eu.tintera.plume.core.video.rememberVideoPlayer
+import eu.tintera.plume.core.video.LoopingVideo
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.close_24dp
 import eu.tintera.plume.resources.common_close
@@ -153,14 +151,7 @@ private fun PreviewStill(media: MessageMedia, scale: ContentScale) {
 private fun PreviewVideo(media: MessageMedia.Video) {
     val path = (rememberFileState(media.fileId) as? FileState.Ready)?.path
     PreviewStill(media, ContentScale.Fit)
-    if (path != null) {
-        val player = rememberVideoPlayer()
-        VideoSurface(player, Modifier.fillMaxSize())
-        LaunchedEffect(player, path) {
-            player.load(path, loop = true)
-            player.play()
-        }
-    }
+    if (path != null) LoopingVideo(path, Modifier.fillMaxSize())
 }
 
 /** Ukázky jsou na výšku jako příběhy (9 : 16). */

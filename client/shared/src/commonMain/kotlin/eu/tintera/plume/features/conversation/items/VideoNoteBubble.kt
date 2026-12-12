@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,8 +34,8 @@ import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.LocalAutoDownload
 import eu.tintera.plume.core.ui.rememberFileState
 import eu.tintera.plume.core.ui.tabularNumbers
+import eu.tintera.plume.core.video.LoopingVideo
 import eu.tintera.plume.core.video.VideoSurface
-import eu.tintera.plume.core.video.rememberVideoPlayer
 import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.content_video_note
@@ -122,14 +121,7 @@ internal fun VideoNoteBubble(
         when {
             // Obraz kreslí jen jedna plocha: dokud je kolečko v docku, bublina ukazuje náhled.
             shared != null -> if (!shared.docked) VideoSurface(shared.player, Modifier.fillMaxSize())
-            !sounding && path != null -> {
-                val player = rememberVideoPlayer()
-                LaunchedEffect(player, path) {
-                    player.load(path, loop = true, muted = true)
-                    player.play()
-                }
-                VideoSurface(player, Modifier.fillMaxSize())
-            }
+            !sounding && path != null -> LoopingVideo(path, Modifier.fillMaxSize())
         }
 
         if (sounding) {

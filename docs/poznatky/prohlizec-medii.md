@@ -72,6 +72,17 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   a pravidlem „do 3 s předchozí, potom začátek" (`restartsInsteadOfPrevious` z ui-model),
   odpočet dalšího videa (`UpNextCountdown`). Položka je generická (televize `VideoRequest`),
   platforma dodá jen „co je další" a „pusť položku" (tam vzniká session). Testy `VideoQueueTest`.
+- **`LoopSession`** (krok 9, první část): smyčka bez ovládání — GIF v bublině i v náhledu,
+  tiché kolečko, ukázka mini aplikace. Vždycky `loop` a `silent` (na zvuk systému nesahá),
+  hraje jen aktivní (pozastavený GIF stojí) a po stažení se rozběhne sama, stejný soubor
+  nenačítá znovu. Na telefonu přes `LoopingVideo` (`core/video` ve `shared`): přehrávač
+  s kompozicí, session a obraz; dřív to byly čtyři kopie `load` + `play`. Testy `LoopSessionTest`.
+  - **Ukázka mini aplikace hrála se zvukem** (`load(path, loop = true)` bez `muted`): smyčka
+    v profilu bota si řekla o fokus zvuku a zastavila hudbu. Teď hraje potichu jako GIF.
+  - Ověřeno na emulátoru (Pixel 10, 12. 12. 2026): náhled GIFu podržením ve výběru GIFů
+    i odeslaný GIF v bublině (Uložené zprávy) běží dokola a aplikace si o fokus zvuku neřekne
+    ani nezaloží zvukovou stopu (`dumpsys audio`). Tiché kolečko a ukázka mini aplikace jen
+    přeložené.
 - **Klávesy přehrávače jsou jedna tabulka** (`videoKeyCommands`, `VideoKeyMap.kt`, krok 4):
   logická klávesa (`VideoKey`) a stav před stiskem (`VideoKeyContext`) → povely
   (`PlayerCommand`: session, fronta, rozhraní) a jestli se klávesa spotřebovala. Pořadí

@@ -65,7 +65,6 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Trans
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/Attachments.kt MessageAttachment 267
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/GiveawayCard.kt GiveawayCard 103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageFrame.kt MessageFrame 218
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/VideoNoteBubble.kt VideoNoteBubble 103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/VideoThumbnail.kt VideoThumbnail 103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesSettings.kt DevicesSettings 156
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt ForumTopicsScreen 195

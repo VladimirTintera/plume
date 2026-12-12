@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.core.video.LoopingVideo
 import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.core.ui.contextClickable
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,8 +28,6 @@ import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.LocalAutoDownload
 import eu.tintera.plume.core.ui.rememberFileState
-import eu.tintera.plume.core.video.VideoSurface
-import eu.tintera.plume.core.video.rememberVideoPlayer
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.content_gif
 import eu.tintera.plume.resources.play_arrow_24dp
@@ -110,12 +108,7 @@ internal fun AnimationBubble(
             )
         }
 
-        if (path != null) {
-            val player = rememberVideoPlayer()
-            LaunchedEffect(player, path) { player.load(path, loop = true, muted = true) }
-            LaunchedEffect(player, paused) { if (paused) player.pause() else player.play() }
-            if (!paused) VideoSurface(player, Modifier.fillMaxSize())
-        }
+        if (path != null) LoopingVideo(path, Modifier.fillMaxSize(), active = !paused)
 
         // Symbol přehrání jen dokud GIF neběží: u hrajícího by překážel obrazu. Při nahrávání
         // je na jeho místě průběh — odesílaný GIF už leží na disku a hraje.
