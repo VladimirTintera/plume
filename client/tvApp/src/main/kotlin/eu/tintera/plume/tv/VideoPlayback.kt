@@ -2,7 +2,6 @@ package eu.tintera.plume.tv
 
 import eu.tintera.plume.core.audio.VoiceSpeed
 import android.content.Context
-import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -12,10 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
-import androidx.media3.common.ForwardingPlayer
-import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.session.MediaSession
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -27,12 +22,12 @@ import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.video.ExoVideoEngine
 import eu.tintera.plume.video.HostCommand
+import eu.tintera.plume.video.SystemControl
 import eu.tintera.plume.video.UpNextCountdown
 import eu.tintera.plume.video.VideoQueue
 import eu.tintera.plume.video.VideoAction
 import eu.tintera.plume.video.VideoQualityChoice
 import eu.tintera.plume.video.VideoSession
-import eu.tintera.plume.video.VideoHost
 import eu.tintera.plume.video.VideoSessionDeps
 import eu.tintera.plume.video.VideoSpeedStore
 import eu.tintera.plume.core.telegram.ConversationRepository
@@ -63,8 +58,9 @@ import org.koin.core.qualifier.named
  * přehrávání z `:client:video`); box s fokusem i relace zůstávají.
  *
  * Drží i to, co platí pro celé sledování, ne pro jedno video: frontu s historií a odpočtem
- * dalšího videa ([queue], `VideoQueue` z `:client:video`), ruční volbu kvality a zmenšení do rohu. Rychlost se
- * pamatuje v úložišti ([TvVideoSpeedStore]) a mění ji session.
+ * dalšího videa ([queue], `VideoQueue` z `:client:video`) a ruční volbu kvality. Zmenšení do
+ * rohu a `MediaSession` jsou služby televize ([TvVideoHost]). Rychlost se pamatuje v úložišti
+ * ([TvVideoSpeedStore]) a mění ji session.
  * Zavření ([close]) je všechno vrátí a přehrávač uvolní.
  */
 @Stable
@@ -78,22 +74,23 @@ class TvVideoPlayback(
     var current by mutableStateOf<VideoRequest?>(null)
         private set
 
+    /**
+     * Služby televize: zmenšení do rohu a systémové ovládání (`MediaSession`), jehož Další
+     * a Předchozí vedou do fronty.
+     */
+    private val host = TvVideoHost(context) { control ->
+        when (control) {
+            SystemControl.Next -> next()
+            SystemControl.Previous -> previous()
+        }
+    }
+
     /** Zmenšený do rohu: video hraje v malém okně a aplikace pod ním se dá procházet. */
-    var minimized by mutableStateOf(false)
-        private set
+    val minimized: Boolean get() = host.minimized
 
     /** Ruční volba kvality; platí pro další videa z fronty, po zavření zase automatika. */
     private val qualityChoice = MutableStateFlow<VideoQualityChoice>(VideoQualityChoice.Auto)
     private val deps by lazy { sessionDeps(qualityChoice.asStateFlow()) }
-
-    /** Zmenšení do rohu a návrat: pravidla kolem nich (přetáčení, nápověda) má session. */
-    private val host = VideoHost { command ->
-        when (command) {
-            HostCommand.Minimize -> minimized = true
-            HostCommand.Restore -> minimized = false
-            HostCommand.EnterPip, HostCommand.Fullscreen -> Unit
-        }
-    }
 
     /**
      * Pravidla hrajícího videa (kvalita, soubor, pozice, přetáčení); obrazovka čte jeho stav
@@ -121,7 +118,6 @@ class TvVideoPlayback(
     /** Fokus přehrávače: jeden po celou dobu, navigace jím umí poslat šipku na zmenšené okno. */
     val focus = FocusRequester()
 
-    private var mediaSession: MediaSession? = null
 
     val isOpen: Boolean get() = current != null
     val fullScreen: Boolean get() = current != null && !minimized
@@ -129,7 +125,7 @@ class TvVideoPlayback(
 
     /** Spustí video zvenčí (zpráva, karta, Rozkoukaná videa): přes celou obrazovku, bez historie. */
     fun play(request: VideoRequest) {
-        minimized = false
+        host.perform(HostCommand.Restore)
         ensurePlayer()
         queue.start(request)
     }
@@ -159,11 +155,9 @@ class TvVideoPlayback(
     fun close() {
         endSession()
         current = null
-        minimized = false
         qualityChoice.value = VideoQualityChoice.Auto
         queue.close()
-        mediaSession?.release()
-        mediaSession = null
+        host.release()
         engine?.release()
         engine = null
     }
@@ -205,42 +199,7 @@ class TvVideoPlayback(
         // Rychlost nastaví session (pamatovaná v `TvVideoSpeedStore`).
         val created = ExoVideoEngine(context, seekStepMs = TV_VIDEO_TIMINGS.seekStepMs).apply { play() }
         engine = created
-        mediaSession = MediaSession.Builder(context, QueueSessionPlayer(created.player)).setId("plume-tv-video").build()
-    }
-
-    /**
-     * Přehrávač, jak ho vidí `MediaSession`: ExoPlayer má vždy jen jedno video, fronta je tady.
-     * Obal nabídne „další" a „předchozí" (karta „Právě hraje", tlačítka na ovladači bez fokusu
-     * v aplikaci, i se zmenšeným přehrávačem) a pošle je do fronty — jako u hudby
-     * (`TvAudioPlayer`). Třída kvůli `@OptIn` (viz tamtéž).
-     */
-    @OptIn(UnstableApi::class)
-    private inner class QueueSessionPlayer(player: Player) : ForwardingPlayer(player) {
-        override fun getAvailableCommands(): Player.Commands =
-            super.getAvailableCommands().buildUpon().addAll(*QUEUE_COMMANDS).build()
-
-        override fun isCommandAvailable(command: Int): Boolean = command in QUEUE_COMMANDS || super.isCommandAvailable(command)
-
-        override fun seekToNext() {
-            next()
-        }
-
-        override fun seekToNextMediaItem() {
-            next()
-        }
-
-        override fun seekToPrevious() = previous()
-
-        override fun seekToPreviousMediaItem() = previous()
-    }
-
-    private companion object {
-        val QUEUE_COMMANDS = intArrayOf(
-            Player.COMMAND_SEEK_TO_NEXT,
-            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-            Player.COMMAND_SEEK_TO_PREVIOUS,
-            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
-        )
+        host.attach(created)
     }
 }
 

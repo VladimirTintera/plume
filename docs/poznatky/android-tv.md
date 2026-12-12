@@ -302,9 +302,14 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
     `MediaSession` po celou dobu, kdy je přehrávač otevřený; videa z fronty se v nich střídají
     (`play` zvenčí, `next`, `previous`). Drží i to, co platí pro celé sledování: frontu
     s historií pro Předchozí a odpočtem dalšího videa (`queue`, `VideoQueue` z `:client:video`
-    od kroku 4), ruční volbu kvality, zmenšení do rohu a fokus. Rychlost pamatuje `TvVideoSpeedStore` (`SharedPreferences`,
-    nastavení aplikace ze `shared` televize nemá) a mění ji session. Relace nabízí další/předchozí z fronty (obal
-    `ForwardingPlayer`, jako `TvAudioPlayer`).
+    od kroku 4), ruční volbu kvality a fokus. Rychlost pamatuje `TvVideoSpeedStore` (`SharedPreferences`,
+    nastavení aplikace ze `shared` televize nemá) a mění ji session.
+  - **Služby televize jsou `TvVideoHost`** (krok 5): zmenšení do rohu (`minimized`, povely
+    `Minimize` / `Restore` od session) a systémové ovládání. `MediaSession` zakládá
+    `VideoMediaSession` z `:client:video` (androidMain) nad enginem při otevření přehrávače
+    a uvolní ji při zavření; její obal `QueueSessionPlayer` nabízí další/předchozí a hlásí je
+    jako `SystemControl`, které `TvVideoPlayback` pošle do fronty. Telefon dostane tutéž relaci
+    v kroku 7.
   - **Pravidla JEDNOHO videa jsou `VideoSession` z `:client:video`** (od 11. 12. 2026, krok 2
     návrhu `docs/navrh-video-prehravac.md`): kvalita a soubor, načítání, pozice a Rozkoukaná
     videa, dohrání a chyba, přetáčení, skoky, „Pokračuje od…"; od kroku 3 i rychlost, kdy je
@@ -319,6 +324,11 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
     odchodu do pozadí zapíše `rememberTvVideoPlayback` (`ON_STOP` → `session.save()`). Do
     prosince 2026 to byly `VideoItemState`, `VideoSourceLoader` a `VideoProgressTracker`
     v composable funkcích. Viz „Modul :client:video" v `docs/poznatky/prohlizec-medii.md`.
+  - **Krok 5 ověřen 12. 12. 2026** na témže emulátoru: po otevření videa je v `dumpsys
+    media_session` relace `plume-tv-video` (PLAYING), `cmd media_session dispatch previous`
+    vrátí video z 34:38 na začátek (přes `SystemControl` a frontu), Mini player zmenší do rohu
+    a pauza přes relaci jde i tam, Zpět přehrávač zavře a relace zmizí, nové otevření ji
+    založí znovu.
   - **Krok 4 ověřen 12. 12. 2026** (fronta a tabulka kláves) na témže emulátoru: první OK
     jen ukáže ovládání, druhé pozastaví, `MEDIA_PREVIOUS` po pár minutách vrátí video na 0:00,
     číslice nastaví cíl s náhledem a OK skočí, Zpět přehrávač zavře. Další video a odpočet na

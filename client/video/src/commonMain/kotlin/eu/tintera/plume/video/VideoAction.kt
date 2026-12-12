@@ -83,12 +83,20 @@ sealed interface HostCommand {
 
 /**
  * Služby platformy, které přehrávač ovládá (PiP, zmenšení do rohu, celá obrazovka okna).
- * Pravidla kolem nich má session ([HostCommand]); platforma jen provede. Celé rozhraní (stav
- * PiP, MediaSession) přijde v kroku 5 návrhu.
+ * Pravidla kolem nich má session ([HostCommand]); platforma jen provede. Systémové ovládání
+ * (`MediaSession` na Androidu, `VideoMediaSession`) hlásí, co přehrávač sám neobslouží,
+ * jako [SystemControl].
  */
 fun interface VideoHost {
     fun perform(command: HostCommand)
 }
+
+/**
+ * Tlačítko systémového ovládání (karta „Právě hraje", tlačítka médií bez fokusu v aplikaci,
+ * sluchátka), které ExoPlayer s jedním videem neobslouží: vede do fronty ([VideoQueue]).
+ * Přehrát, pozastavit a posun obslouží přehrávač sám; session to pozná z jeho stavu.
+ */
+enum class SystemControl { Next, Previous }
 
 /**
  * Přetáčení má dva režimy, oba v session:
