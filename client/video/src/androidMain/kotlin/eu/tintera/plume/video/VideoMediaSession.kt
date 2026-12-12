@@ -3,21 +3,23 @@ package eu.tintera.plume.video
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 
 /**
- * Systémové ovládání videa na Androidu (televize; telefon až v samostatném kroku po 7. kroku návrhu
- * `docs/navrh-video-prehravac.md`): `MediaSession` nad přehrávačem enginu po celou dobu, kdy
- * je přehrávač otevřený — videa z fronty se v ní střídají, karta „Právě hraje" na Google TV
- * s každým nevzniká znovu. [release] ji ukončí spolu s enginem.
+ * Systémové ovládání videa na televizi: `MediaSession` nad přehrávačem enginu po celou dobu,
+ * kdy je přehrávač otevřený — videa z fronty se v ní střídají, karta „Právě hraje" na Google TV
+ * s každým nevzniká znovu. [release] ji ukončí spolu s enginem. Telefon má relaci ve službě
+ * s notifikací (`VideoPlaybackService` ve `shared`), přehrávač relace ([VideoSessionPlayer]) je
+ * týž.
  *
  * Jen jedna relace s týmž [id] smí v procesu žít naráz (`IllegalStateException: Session ID
  * must be unique`): kdo ji zakládá znovu, starou napřed uvolní.
  */
 class VideoMediaSession(context: Context, engine: ExoVideoEngine, id: String, onControl: (SystemControl) -> Unit) {
-    private val session = MediaSession.Builder(context, QueueSessionPlayer(engine.player, onControl)).setId(id).build()
+    private val session = MediaSession.Builder(context, VideoSessionPlayer(engine.player, engine, onControl)).setId(id).build()
 
     fun release() {
         session.release()
@@ -25,17 +27,76 @@ class VideoMediaSession(context: Context, engine: ExoVideoEngine, id: String, on
 }
 
 /**
- * Přehrávač, jak ho vidí `MediaSession`: ExoPlayer má vždy jen jedno video, fronta je v aplikaci.
- * Obal nabídne „další" a „předchozí" (karta „Právě hraje", tlačítka na ovladači bez fokusu
- * v aplikaci, i se zmenšeným přehrávačem) a pošle je [onControl] — jako u hudby
- * (`TvAudioPlayer`). Třída kvůli `@OptIn` (`ForwardingPlayer` je nestabilní API media3).
+ * Přehrávač, jak ho vidí `MediaSession` (karta „Právě hraje" na televizi, notifikace, zamčená
+ * obrazovka, hodinky a sluchátka na telefonu). ExoPlayer má vždy jen jedno video, fronta je
+ * v aplikaci: obal nabídne „další" a „předchozí" a pošle je [onControl] — jako u hudby
+ * (`TvAudioPlayer`).
+ *
+ * - **Přehrát a pozastavit jdou přes [engine]** (`ExoVideoEngine.play`), ne rovnou do [player]:
+ *   engine po chybě zdroj znovu otevře, dohrané video pustí od začátku a za hovoru video nepustí.
+ * - **[setPlayAllowed] `false` přehrávání z relace zakáže** (telefon na pozadí: video tam stojí,
+ *   viz „MediaSession pro video" v `docs/poznatky/prohlizec-medii.md`). Tlačítko Přehrát
+ *   z notifikace a zamčené obrazovky zmizí — `MediaSession` se o změně příkazů dozví
+ *   z `onAvailableCommandsChanged`, které obal pošle svým posluchačům sám.
+ * - **[title]** jde do metadat (název v notifikaci a na zamčené obrazovce); `null` = co má
+ *   přehrávač (u souboru bez metadat nic).
+ *
+ * Třída kvůli `@OptIn` (`ForwardingPlayer` je nestabilní API media3).
  */
 @OptIn(UnstableApi::class)
-internal class QueueSessionPlayer(player: Player, private val onControl: (SystemControl) -> Unit) : ForwardingPlayer(player) {
-    override fun getAvailableCommands(): Player.Commands =
-        super.getAvailableCommands().buildUpon().addAll(*QUEUE_COMMANDS).build()
+class VideoSessionPlayer(
+    player: Player,
+    private val engine: VideoEngine,
+    private val onControl: (SystemControl) -> Unit,
+    private val title: String? = null,
+) : ForwardingPlayer(player) {
+    private var playAllowed = true
+    private val listeners = mutableListOf<Player.Listener>()
 
-    override fun isCommandAvailable(command: Int): Boolean = command in QUEUE_COMMANDS || super.isCommandAvailable(command)
+    /** Smí relace video pustit? Změna obnoví tlačítka v notifikaci a na zamčené obrazovce. */
+    fun setPlayAllowed(allowed: Boolean) {
+        if (allowed == playAllowed) return
+        playAllowed = allowed
+        if (listeners.isEmpty()) return
+        val commands = availableCommands
+        listeners.toList().forEach { it.onAvailableCommandsChanged(commands) }
+    }
+
+    override fun addListener(listener: Player.Listener) {
+        listeners += listener
+        super.addListener(listener)
+    }
+
+    override fun removeListener(listener: Player.Listener) {
+        listeners -= listener
+        super.removeListener(listener)
+    }
+
+    override fun getAvailableCommands(): Player.Commands {
+        val commands = super.getAvailableCommands().buildUpon().addAll(*QUEUE_COMMANDS)
+        if (!playAllowed) commands.remove(Player.COMMAND_PLAY_PAUSE)
+        return commands.build()
+    }
+
+    override fun isCommandAvailable(command: Int): Boolean = when {
+        command in QUEUE_COMMANDS -> true
+        command == Player.COMMAND_PLAY_PAUSE && !playAllowed -> false
+        else -> super.isCommandAvailable(command)
+    }
+
+    override fun play() {
+        if (playAllowed) engine.play()
+    }
+
+    override fun pause() = engine.pause()
+
+    override fun setPlayWhenReady(playWhenReady: Boolean) = if (playWhenReady) play() else pause()
+
+    override fun getMediaMetadata(): MediaMetadata {
+        val metadata = super.getMediaMetadata()
+        val title = title ?: return metadata
+        return metadata.buildUpon().setTitle(title).setDisplayTitle(title).build()
+    }
 
     override fun seekToNext() = onControl(SystemControl.Next)
 

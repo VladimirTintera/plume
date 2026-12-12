@@ -307,9 +307,9 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   - **Služby televize jsou `TvVideoHost`** (krok 5): zmenšení do rohu (`minimized`, povely
     `Minimize` / `Restore` od session) a systémové ovládání. `MediaSession` zakládá
     `VideoMediaSession` z `:client:video` (androidMain) nad enginem při otevření přehrávače
-    a uvolní ji při zavření; její obal `QueueSessionPlayer` nabízí další/předchozí a hlásí je
-    jako `SystemControl`, které `TvVideoPlayback` pošle do fronty. Telefon dostane tutéž relaci
-    v kroku 7.
+    a uvolní ji při zavření; její obal `VideoSessionPlayer` nabízí další/předchozí a hlásí je
+    jako `SystemControl`, které `TvVideoPlayback` pošle do fronty. Telefon má tentýž obal ve
+    `VideoPlaybackService` (viz „MediaSession pro video" v `prohlizec-medii.md`).
   - **Pravidla JEDNOHO videa jsou `VideoSession` z `:client:video`** (od 11. 12. 2026, krok 2
     návrhu `docs/navrh-video-prehravac.md`): kvalita a soubor, načítání, pozice a Rozkoukaná
     videa, dohrání a chyba, přetáčení, skoky, „Pokračuje od…"; od kroku 3 i rychlost, kdy je

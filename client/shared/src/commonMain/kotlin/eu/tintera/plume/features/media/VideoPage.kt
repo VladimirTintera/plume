@@ -420,7 +420,7 @@ internal fun VideoPage(
     val inPip = pip?.active == true
     // Desktop: video odešlo do vlastního okénka, prohlížeč se zavře a dá se psát dál.
     LaunchedEffect(inPip) { if (inPip && pip?.leavesViewer == true) currentDismiss?.invoke() }
-    PauseInBackground(session, inPip, resume = active && loaded)
+    PageOutsideApp(player, session, inPip, active && loaded, leavesApp = pictureInPicture != null, caption, fullscreen?.skip)
 
     // Hrající video nenechá displej zhasnout, ani v okénku obrazu v obraze.
     if (active && playing) KeepScreenOn()

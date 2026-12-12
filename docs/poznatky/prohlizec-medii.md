@@ -60,12 +60,13 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   jen `dispatch(VideoAction)`. Čísla časovačů jsou ve `VideoTimings`, závislosti
   (`FileRepository`, úložiště pozic, strop sítě, volba kvality, dekodér, scope) ve
   `VideoSessionDeps`. Testy ve virtuálním čase `VideoSessionTest` a `VideoSessionFeaturesTest`.
-- **`VideoMediaSession`** (krok 5, androidMain, zatím jen televize): systémové ovládání videa
-  (`MediaSession` z media3) nad `ExoVideoEngine` po celé sledování. ExoPlayer má vždy jedno
-  video, a tak obal `QueueSessionPlayer` (`ForwardingPlayer`) sám nabízí další a předchozí
-  a hlásí je jako `SystemControl` platformě, která je pošle do `VideoQueue`. Přehrát,
-  pozastavit a posun obslouží přehrávač a session je pozná z jeho stavu. Testy
-  `QueueSessionPlayerTest` (androidHostTest). Zmenšení do rohu je `HostCommand` a provádí ho
+- **`VideoSessionPlayer`** (krok 5, androidMain): přehrávač, jak ho vidí systémové ovládání
+  (`MediaSession` z media3). ExoPlayer má vždy jedno video, a tak obal (`ForwardingPlayer`) sám
+  nabízí další a předchozí a hlásí je jako `SystemControl` platformě, která je pošle do fronty.
+  Přehrát a pozastavit jdou přes engine (po chybě otevře zdroj znovu, za hovoru nepustí), posun
+  obslouží přehrávač a session to pozná z jeho stavu. Televize ho má ve `VideoMediaSession` po
+  celé sledování, telefon ve službě (viz „MediaSession pro video"). Testy
+  `VideoSessionPlayerTest` (androidHostTest). Zmenšení do rohu je `HostCommand` a provádí ho
   `VideoHost` platformy (televize `TvVideoHost`).
 - **`VideoQueue`** (krok 4, zatím jen televize): fronta pro celé sledování nad session
   jednotlivých videí — Další (cíl odpočtu, jinak další z fronty), Předchozí s historií
@@ -576,9 +577,43 @@ nebo soubor na disku ze sdílení a náhledu přílohy — ten jde přes `localP
 - **Chyba přehrávače zmizí, jakmile video zase hraje** (Přehrát po chybě otevře zdroj znovu).
 - **iOS zatím přes `PolledVideoEngine`** (`shared`): adaptér nad `VideoPlayer`, který stav čte
   po 200 ms, dokud nebude `AvVideoEngine` (samostatné PR, Mac).
-- **Zbývá**: MediaSession / Now Playing pro video na telefonu (samostatné PR). Engine je dál
-  jeden na stránku (`rememberVideoPlayer`), ne jeden pro celý prohlížeč. Fronta prohlížeče je
-  od dalšího PR `VideoQueue`, viz „Předchozí a Další video".
+- **Engine je dál jeden na stránku** (`rememberVideoPlayer`), ne jeden pro celý prohlížeč.
+  Fronta prohlížeče je `VideoQueue`, viz „Předchozí a Další video". Now Playing na iOS čeká
+  na `AvVideoEngine`.
+
+### MediaSession pro video
+
+Video v prohlížeči na Androidu má systémové ovládání jako hudba: notifikaci přehrávání
+(v liště, na zamčené obrazovce, na hodinkách) a tlačítka sluchátek. Stránka ho přihlásí
+(`PageOutsideApp` → `VideoSystemControls`), `VideoPlaybackService` nad ním drží `MediaSession`
+s `VideoSessionPlayer`.
+
+- **Jen vybrané načtené video, které smí z aplikace ven** — stejné pravidlo jako obraz
+  v obraze (`pictureInPicture != null`): mizející médium notifikaci nedostane. Přihlášené video
+  je vždy nejvýš jedno (`VideoNowPlaying`); odhlásí se zavřením prohlížeče i přelistováním
+  a služba bez videa skončí i s notifikací.
+- **Na pozadí video stojí a z relace ho pustit nejde.** Rozhodnutí z prosince 2026: video bez
+  obrazu by bylo jen zvuk, a na ten je hudba. Proto `PauseInBackground` dál pozastavuje
+  a `setPlayAllowed(false)` z relace vyjme Přehrát — z notifikace i zamčené obrazovky zmizí
+  a tlačítko sluchátek nic nepustí (`actions` bez `PLAY` a `PLAY_PAUSE`). Vrátit uživatele do
+  aplikace tlačítkem nejde (aktivitu z tlačítka notifikace Android nespustí), ťuknutí na
+  kartu aplikaci otevře (`setSessionActivity`). „Pozadí" je aktivita pod `STARTED`; obraz
+  v obraze je `STARTED`, takže v okénku notifikace pouští i pozastavuje.
+- **Další a Předchozí jdou na frontu prohlížeče** jako tlačítka a klávesy: Předchozí po
+  prvních třech sekundách začne video od začátku, potom přejde na předchozí. Na posledním
+  videu Další nic neudělá.
+- **Služba je neexportovaná a bez `intent-filter`.** Hudba (`MusicPlaybackService`) akci
+  `MediaSessionService` má; dvě služby s ní by systému zamotaly, kam poslat tlačítko médií
+  po restartu. Video po restartu procesu nehraje, tak tu cestu nepotřebuje.
+- **Vlastní id relace a notifikace** (`plume-phone-video`, 1002). Dvě relace s týmž id v procesu
+  media3 odmítne (`Session ID must be unique`) a hudba má výchozí `""` a notifikaci 1001.
+- **Relace patří enginu stránky, ne službě**: služba ji při odhlášení uvolní, přehrávač nechá.
+- **Ověřeno na emulátoru** (Pixel 10, Android 17, 12. 12. 2026): karta v liště s názvem
+  z popisku, `KEYCODE_MEDIA_PLAY_PAUSE` přepíná, Předchozí dvakrát (začátek, pak předchozí
+  video, karta s novým názvem), Domů → obraz v obraze s Přehrát, zhasnutí → pauza a Přehrát
+  zmizí (`MEDIA_PLAY` nic nepustí), rozsvícení Přehrát vrátí, zavření prohlížeče notifikaci,
+  relaci i službu ukončí (`dumpsys media_session`, `dumpsys notification`). Neověřené:
+  zamčená obrazovka se zámkem (emulátor zámek nemá) a hodinky.
 
 ### Myš a klávesnice
 

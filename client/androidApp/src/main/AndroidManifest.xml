@@ -330,6 +330,13 @@
             </intent-filter>
         </service>
 
+        <!-- Ovládání videa z prohlížeče (notifikace, zamčená obrazovka, hodinky): MediaSession
+             nad enginem stránky. Bez intent-filter a neexportovaná, viz VideoPlaybackService. -->
+        <service
+            android:name="eu.tintera.plume.core.video.VideoPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!-- Sdílení živé polohy (LiveLocationService v :client:shared). -->
         <service
             android:name="eu.tintera.plume.core.calls.CallService"
