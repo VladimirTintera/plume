@@ -1,13 +1,15 @@
 package eu.tintera.plume.video
 
+import eu.tintera.plume.core.audio.VoiceSpeed
+
 /**
  * Povel přehrávači od UI ([VideoSession.dispatch]) — jediné, čím UI přehrávání mění. Co povel
  * udělá (odkud se skáče, co se zruší, co se zapíše), rozhoduje session pro všechny platformy;
  * platforma jen převede svůj vstup (klávesu ovladače, gesto, myš) na povel.
  *
- * Rychlost, kvalita a fronta přibudou v dalších krocích návrhu (docs/navrh-video-prehravac.md,
- * „Postup"). Povely, které zatím volá jen jedna platforma (živé přetáčení a 2× z telefonu), tu
- * jsou už teď, ať se API netvaruje jen podle televize.
+ * Kvalita a fronta přibudou v dalších krocích návrhu (docs/navrh-video-prehravac.md, „Postup").
+ * Povely, které zatím volá jen jedna platforma (živé přetáčení, 2× a rychlost klávesami
+ * z telefonu, schování ovládání ťuknutím), tu jsou už teď, ať se API netvaruje jen podle televize.
  */
 sealed interface VideoAction {
     /** Přehrát / pozastavit; dohrané video pustí znovu od začátku. */
@@ -35,8 +37,26 @@ sealed interface VideoAction {
     /** „Od začátku" u nápovědy „Pokračuje od…". */
     data object FromBeginning : VideoAction
 
-    /** Podržení = dvojnásobná rychlost, puštění vrátí nastavenou ([VideoSessionDeps.playbackRate]). */
+    /** Podržení = dvojnásobná rychlost, puštění vrátí nastavenou ([VideoState.speed]). */
     data class Boost(val held: Boolean) : VideoAction
+
+    /** Nastaví rychlost; pamatuje se pro další videa ([VideoSpeedStore]). */
+    data class SetSpeed(val speed: VoiceSpeed) : VideoAction
+
+    /** Další stupeň rychlosti dokola (tlačítko, čip): za nejrychlejší zase normální. */
+    data object CycleSpeed : VideoAction
+
+    /** O stupeň rychleji / pomaleji, na kraji zůstane (klávesy `<` a `>`). */
+    data class StepSpeed(val faster: Boolean) : VideoAction
+
+    /** Sáhlo se na ovladač nebo obrazovku: ovládání se ukáže a chvíli zůstane ([ControlsVisibility]). */
+    data object ShowControls : VideoAction
+
+    /** Schovat ovládání hned (ťuknutí na ukázané); co ho drží (pauza, přetáčení), drží dál. */
+    data object HideControls : VideoAction
+
+    /** Otevřené něco, co ovládání potřebuje (řada akcí, nabídka, dialog): zůstává vidět. */
+    data class HoldControls(val held: Boolean) : VideoAction
 
     /** Služba platformy ([VideoHost]); session před ní uklidí, co by přes ni nedávalo smysl. */
     data class Host(val command: HostCommand) : VideoAction

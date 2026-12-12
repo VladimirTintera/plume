@@ -222,17 +222,13 @@ fun downloadedSpan(state: FileState): ClosedFloatingPointRange<Float>? = when (s
 /** Šířka předělu kapitol v průběhu. */
 private val CHAPTER_GAP = 3.dp
 
-/** Od jaké délky se ukazuje, kdy video skončí. */
-private const val ENDS_AT_MIN_DURATION_MS = 60_000L
-
 /**
- * „Konec 21:34": kdy video dohraje při právě nastavené rychlosti; u krátkých videí (pod minutu)
- * `null` — jen by zabíralo místo.
+ * „Konec 21:34": kdy video dohraje; zbývající čas při nastavené rychlosti počítá session
+ * (`VideoProgress.remainingMs`, u krátkých videí `null` — jen by zabíral místo).
  */
 @Composable
-fun endsAtLabel(positionMs: Long, durationMs: Long, speed: Float): String? {
-    if (durationMs < ENDS_AT_MIN_DURATION_MS) return null
-    val remainingMs = ((durationMs - positionMs).coerceAtLeast(0) / speed).toLong()
+fun endsAtLabel(remainingMs: Long?): String? {
+    if (remainingMs == null) return null
     return stringResource(Res.string.tv_player_ends_at, ((System.currentTimeMillis() + remainingMs) / 1000).toInt().asTimeOfDay())
 }
 

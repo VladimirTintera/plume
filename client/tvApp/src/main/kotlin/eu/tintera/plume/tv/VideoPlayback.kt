@@ -34,6 +34,11 @@ import eu.tintera.plume.video.VideoQualityChoice
 import eu.tintera.plume.video.VideoSession
 import eu.tintera.plume.video.VideoHost
 import eu.tintera.plume.video.VideoSessionDeps
+import eu.tintera.plume.video.VideoSpeedStore
+import eu.tintera.plume.core.telegram.ConversationRepository
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import eu.tintera.plume.video.VideoTimings
 import eu.tintera.plume.video.mediaCodecVideoDecoder
 import eu.tintera.plume.ui.model.restartsInsteadOfPrevious
@@ -59,18 +64,17 @@ import org.koin.core.qualifier.named
  * přehrávání z `:client:video`); box s fokusem i relace zůstávají.
  *
  * Drží i to, co platí pro celé sledování, ne pro jedno video: historii pro Předchozí (fronta
- * vede jen dopředu), odpočet dalšího videa, rychlost, ruční volbu kvality a zmenšení do rohu.
+ * vede jen dopředu), odpočet dalšího videa, ruční volbu kvality a zmenšení do rohu. Rychlost se
+ * pamatuje v úložišti ([TvVideoSpeedStore]) a mění ji session.
  * Zavření ([close]) je všechno vrátí a přehrávač uvolní.
  */
 @Stable
 class TvVideoPlayback(
     private val context: Context,
-    /** Z čeho skládat session každého videa (volbu kvality a rychlost drží přehrávání). */
-    private val sessionDeps: (choice: StateFlow<VideoQualityChoice>, rate: () -> Float) -> VideoSessionDeps,
+    /** Z čeho skládat session každého videa (volbu kvality drží přehrávání). */
+    private val sessionDeps: (choice: StateFlow<VideoQualityChoice>) -> VideoSessionDeps,
     scope: CoroutineScope,
 ) {
-    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
     /** Hrající video; `null` = přehrávač je zavřený. */
     var current by mutableStateOf<VideoRequest?>(null)
         private set
@@ -79,16 +83,9 @@ class TvVideoPlayback(
     var minimized by mutableStateOf(false)
         private set
 
-    /**
-     * Rychlost přehrávání — stupně společné s telefonem (`VoiceSpeed` z `core`). Pamatuje se
-     * i po zavření, jako na telefonu: kdo se dívá na 1,5×, chce tak i na další video.
-     */
-    var speed by mutableStateOf(VoiceSpeed.of(prefs.getString(KEY_SPEED, null)))
-        private set
-
     /** Ruční volba kvality; platí pro další videa z fronty, po zavření zase automatika. */
     private val qualityChoice = MutableStateFlow<VideoQualityChoice>(VideoQualityChoice.Auto)
-    private val deps by lazy { sessionDeps(qualityChoice.asStateFlow()) { speed.rate } }
+    private val deps by lazy { sessionDeps(qualityChoice.asStateFlow()) }
 
     /** Zmenšení do rohu a návrat: pravidla kolem nich (přetáčení, nápověda) má session. */
     private val host = VideoHost { command ->
@@ -174,12 +171,6 @@ class TvVideoPlayback(
         session?.dispatch(VideoAction.Host(HostCommand.Restore)) ?: host.perform(HostCommand.Restore)
     }
 
-    fun changeSpeed(value: VoiceSpeed) {
-        speed = value
-        engine?.setSpeed(value.rate)
-        prefs.edit().putString(KEY_SPEED, value.name).apply()
-    }
-
     fun chooseQuality(choice: VideoQualityChoice) {
         qualityChoice.value = choice
     }
@@ -232,10 +223,8 @@ class TvVideoPlayback(
         if (engine != null) return
         // Fokus zvuku jen na dobu přehrávání (`VideoAudioFocus` v enginu, společný s telefonem):
         // hudba se pozastaví a po pauze nebo konci videa se rozehraje, hovor video zastaví.
-        val created = ExoVideoEngine(context, seekStepMs = TV_VIDEO_TIMINGS.seekStepMs).apply {
-            setSpeed(speed.rate)
-            play()
-        }
+        // Rychlost nastaví session (pamatovaná v `TvVideoSpeedStore`).
+        val created = ExoVideoEngine(context, seekStepMs = TV_VIDEO_TIMINGS.seekStepMs).apply { play() }
         engine = created
         mediaSession = MediaSession.Builder(context, QueueSessionPlayer(created.player)).setId("plume-tv-video").build()
     }
@@ -276,8 +265,11 @@ class TvVideoPlayback(
     }
 }
 
-/** Časování přehrávače na televizi: výchozí ze `:client:video`. */
-val TV_VIDEO_TIMINGS = VideoTimings.Default
+/**
+ * Časování přehrávače na televizi: výchozí ze `:client:video`, jen ovládání zůstává o vteřinu
+ * déle (4 s místo 3 s) — na televizi se čte z gauče a ovladač se hledá déle než prst na displeji.
+ */
+val TV_VIDEO_TIMINGS = VideoTimings.Default.copy(controlsHideMs = 4_000)
 
 /**
  * Přehrávání videa pro celou navigaci; při odchodu z kompozice se přehrávač uvolní, při odchodu
@@ -292,11 +284,13 @@ fun rememberTvVideoPlayback(): TvVideoPlayback {
     val policy = koinInject<AutoDownloadPolicy>()
     val cleaner = koinInject<AutoStorageCleaner>()
     val appScope = koinInject<CoroutineScope>(named(APP_SCOPE))
+    val conversations = koinInject<ConversationRepository>()
+    val speed = remember { TvVideoSpeedStore(context.applicationContext) }
     val scope = rememberCoroutineScope()
     val playback = remember {
         TvVideoPlayback(
             context = context.applicationContext,
-            sessionDeps = { choice, rate ->
+            sessionDeps = { choice ->
                 VideoSessionDeps(
                     files = files,
                     positions = positions,
@@ -313,7 +307,10 @@ fun rememberTvVideoPlayback(): TvVideoPlayback {
                     // Zrušení opuštěného stahování dojede i po zavření přehrávače.
                     cleanupScope = appScope,
                     checkStorage = cleaner::requestCheck,
-                    playbackRate = rate,
+                    speed = speed,
+                    // Kapitoly z popisku zprávy a mapa storyboardu.
+                    conversations = conversations,
+                    readText = { path -> withContext(Dispatchers.IO) { File(path).readText() } },
                     timings = TV_VIDEO_TIMINGS,
                 )
             },
@@ -330,6 +327,22 @@ fun rememberTvVideoPlayback(): TvVideoPlayback {
         }
     }
     return playback
+}
+
+/**
+ * Rychlost videa na televizi: v `SharedPreferences`, protože nastavení aplikace (`PlaybackSettings`
+ * ve `shared`, synchronizované mezi zařízeními) televize nemá. Pamatuje se i po zavření
+ * přehrávače, jako na telefonu.
+ */
+class TvVideoSpeedStore(context: Context) : VideoSpeedStore {
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val value = MutableStateFlow(VoiceSpeed.of(prefs.getString(KEY_SPEED, null)))
+    override val speed: StateFlow<VoiceSpeed> = value.asStateFlow()
+
+    override fun set(speed: VoiceSpeed) {
+        value.value = speed
+        prefs.edit().putString(KEY_SPEED, speed.name).apply()
+    }
 }
 
 private const val PREFS = "tv_playback"

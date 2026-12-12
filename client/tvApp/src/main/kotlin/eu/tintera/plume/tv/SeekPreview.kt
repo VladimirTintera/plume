@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -33,68 +31,46 @@ import androidx.tv.material3.Text
 import eu.tintera.plume.video.VideoScrub
 import eu.tintera.plume.video.VideoSession
 import eu.tintera.plume.video.VideoState
-import eu.tintera.plume.core.telegram.FileRepository
-import eu.tintera.plume.core.telegram.FileState
-import eu.tintera.plume.core.telegram.VideoStoryboard
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.tv_seek_delta_back
 import eu.tintera.plume.resources.tv_seek_delta_forward
 import eu.tintera.plume.resources.tv_time_chapter
 import eu.tintera.plume.video.StoryboardFrame
-import eu.tintera.plume.video.VideoChapter
-import eu.tintera.plume.video.chapterAt
-import eu.tintera.plume.video.frameAt
-import eu.tintera.plume.video.parseStoryboardMap
-import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
+import eu.tintera.plume.video.StoryboardTiles
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 
-/** Storyboard připravený ke kreslení: dlaždice z mapy a celý obrázek v původní velikosti. */
-class TvStoryboard(val frames: List<StoryboardFrame>, val image: ImageBitmap, val tileWidth: Int, val tileHeight: Int)
+/** Storyboard připravený ke kreslení: celý obrázek dlaždic v původní velikosti. */
+class TvStoryboard(val image: ImageBitmap, val tileWidth: Int, val tileHeight: Int)
 
 /**
- * Stáhne a přečte storyboard videa (`MessageVideo.storyboards`, jen u delších videí): mapu
- * (`parseStoryboardMap` v `core`, sdílená s telefonem) a obrázek s dlaždicemi. Dokud nejsou oba,
- * je `null` a přetáčení je bez náhledu, jen s časem.
+ * Obrázek storyboardu k mapě, kterou přečetla session ([VideoState.storyboard]). Dokud není,
+ * je `null` a přetáčení ukáže snímek z náhledového přehrávače.
  *
  * Obrázek se dekóduje v PŮVODNÍ velikosti (`rememberImage` s nekonečným cílem nezmenšuje):
  * zmenšený by posunul souřadnice dlaždic z mapy. Je jeden pro celé video, takže přetáčení jen
  * posouvá výřez.
  */
 @Composable
-fun rememberTvStoryboard(storyboard: VideoStoryboard?): TvStoryboard? {
-    val files = koinInject<FileRepository>()
-    val frames by produceState<List<StoryboardFrame>?>(null, storyboard) {
-        value = null
-        if (storyboard == null) return@produceState
-        val path = files.file(storyboard.mapFileId).filterIsInstance<FileState.Ready>().first().path
-        value = withContext(Dispatchers.IO) {
-            runCatching { parseStoryboardMap(File(path).readText()) }.getOrDefault(emptyList())
-        }
-    }
-    val image = rememberImage(storyboard?.imageFileId, Int.MAX_VALUE)
-    val loadedFrames = frames?.takeIf { it.isNotEmpty() } ?: return null
-    if (image == null) return null
-    return TvStoryboard(loadedFrames, image, storyboard!!.tileWidth, storyboard.tileHeight)
+fun rememberTvStoryboard(tiles: StoryboardTiles?): TvStoryboard? {
+    val image = rememberImage(tiles?.imageFileId, Int.MAX_VALUE)
+    if (tiles == null || image == null) return null
+    return TvStoryboard(image, tiles.tileWidth, tiles.tileHeight)
 }
 
 /**
  * Náhled přetáčení hrajícího videa: cíl s kapitolou, posun od místa, odkud se přetáčí, a snímek
- * ze storyboardu, nebo (bez něj) z náhledového přehrávače ([rememberScrubThumbnail]).
+ * ze storyboardu, nebo (bez něj) z náhledového přehrávače ([rememberScrubThumbnail]). Kapitolu
+ * i dlaždici pod cílem dopočítala session ([VideoScrub]).
  */
 @Composable
-fun ScrubPreview(session: VideoSession, state: VideoState, storyboard: TvStoryboard?, chapters: List<VideoChapter>, scrub: VideoScrub, hint: String) {
+fun ScrubPreview(session: VideoSession, state: VideoState, storyboard: TvStoryboard?, scrub: VideoScrub, hint: String) {
     val targetMs = scrub.targetMs
     // V náhledu přetáčení i název kapitoly, kam se skočí.
-    val title = chapters.chapterAt(targetMs)?.title?.takeIf { it.isNotBlank() }
+    val title = scrub.chapter?.title?.takeIf { it.isNotBlank() }
     val label = title?.let { stringResource(Res.string.tv_time_chapter, targetMs.asClock(), it) } ?: targetMs.asClock()
     val thumbnail = if (storyboard == null) rememberScrubThumbnail(session, state) else null
     val shown = thumbnail?.followTarget(session, targetMs) ?: false
-    val storyboardFrame = storyboard?.frames?.frameAt(targetMs)
+    val storyboardFrame = scrub.frame
     val frame: (@Composable () -> Unit)? = if (storyboard != null && storyboardFrame != null) {
         { StoryboardFrameImage(storyboard, storyboardFrame) }
     } else if (thumbnail != null) {
@@ -102,7 +78,7 @@ fun ScrubPreview(session: VideoSession, state: VideoState, storyboard: TvStorybo
     } else {
         null
     }
-    SeekPreview(frame, label, delta = seekDelta(targetMs - scrub.fromMs), hint = hint)
+    SeekPreview(frame, label, delta = seekDelta(scrub.deltaMs), hint = hint)
 }
 
 /** Posun „−5:00" / „+0:30" od místa, odkud se přetáčí; nulový `null`. */

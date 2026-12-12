@@ -2,7 +2,7 @@
 
 Stav: **schválený návrh** (prosinec 2026), otevřené otázky rozhodnuté, srovnaný s kódem
 11. 12. 2026 (po tlačítkách Předchozí / Další, společném odpočtu dalšího videa a klávesách
-Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); kroky 1 a 2 jsou hotové (prosinec 2026).
+Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); kroky 1 až 3 jsou hotové (prosinec 2026).
 
 Cíl: přehrávání videa má **jednu logiku** pro telefon (Android), iOS, desktop i televizi.
 Platforma dodá jen dvě věci: **engine** (ExoPlayer, AVPlayer, FFmpeg), který umí hrát, a **UI**,
@@ -390,9 +390,29 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
    navíc zrychlené přetáčení (po 8 opakováních krok 30 s). `PlayedQuality` přešla z televize
    do `:client:video` (`playedQuality`), síť session dostává jako tok stropu
    (`maxVideoLines`, `null` = síť se ještě neozvala).
-3. **Funkce televize do session, každá s testy**: přetáčení s potvrzením (krok, zrychlení,
+3. ✅ **Funkce televize do session, každá s testy**: přetáčení s potvrzením (krok, zrychlení,
    desetiny, zrušení po nečinnosti), skoky ±10 s, rychlost (jedno úložiště s telefonem),
    storyboard, „Pokračuje od", skrývání ovládání, kapitoly, chyby, čas z odkazu.
+   Přetáčení, skoky, „Pokračuje od…" a chyby přinesl už krok 2; krok 3 přidal (testy
+   `VideoSessionFeaturesTest`, společný harness `VideoSessionHarness`):
+   - **rychlost**: rozhraní `VideoSpeedStore` (telefon ho v kroku 7 obalí kolem
+     `PlaybackSettings.videoSpeed`, televize má `TvVideoSpeedStore` nad `SharedPreferences`),
+     povely `SetSpeed`, `CycleSpeed`, `StepSpeed`; `VoiceSpeed.step` přešel z telefonu do modulu.
+     Rychlost platí hned i při zápisu na pozadí a sleduje změnu odjinud (synchronizace);
+     podržené 2× ji přebije až do puštění. `VideoSessionDeps.playbackRate` zmizel.
+   - **ovládání** (`ControlsVisibility`, `VideoState.controlsVisible`): drží se, dokud video
+     nehraje nebo se přetáčí, a s `HoldControls` (řada akcí, dialogy); jinak zmizí po
+     `VideoTimings.controlsHideMs` od `ShowControls`. Konec držení spustí časovač, jako by se
+     sáhlo na ovladač. Výchozí 3 s jako telefon, televize 4 s. `HideControls` pro ťuknutí
+     na telefonu.
+   - **kapitoly** z popisku zprávy (session si zprávu dočte, `VideoSessionDeps.conversations`):
+     `VideoState.chapters`, právě hrající `VideoProgress.chapter` a kapitola pod cílem
+     přetáčení `VideoScrub.chapter`.
+   - **storyboard**: mapu čte session (`VideoSessionDeps.readText`), `VideoState.storyboard`
+     (`StoryboardTiles`) a dlaždice pod cílem `VideoScrub.frame`; obrázek dekóduje UI.
+   - **„končí v"**: `VideoProgress.remainingMs` při nastavené rychlosti, u videí pod minutu `null`.
+   - **čas z odkazu** session uměla od kroku 2 (`linkStartMs`), krok 3 dal test. Televize odkaz
+     s časem zatím nikde neotevírá, takže ho nepředává.
 4. **Fronta a historie** (`VideoQueue`: další, předchozí do 3 s, odpočet dalšího videa)
    a **`VideoKey`** — tabulka kláves místo `handlePlayerKey`.
 5. **`VideoHost` televize**: zmenšení do rohu a MediaSession (`QueueSessionPlayer`) z

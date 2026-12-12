@@ -1,7 +1,5 @@
 package eu.tintera.plume.tv
 
-import eu.tintera.plume.video.VideoChapter
-import eu.tintera.plume.video.videoChapters
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,24 +41,21 @@ class VideoOrigin(
     val info: ChatInfo,
     val senderName: String?,
     val timestamp: Int,
-    /** Kapitoly z časů v popisku zprávy ([videoChapters]); prázdné = video kapitoly nemá. */
-    val chapters: List<VideoChapter> = emptyList(),
 )
 
 /**
- * Dočte k videu chat a zprávu ([VideoRequest] nese jen id). `null`, dokud se neví, nebo když
+ * Dočte k videu chat a zprávu ([VideoRequest] nese jen id); kapitoly z popisku čte session. `null`, dokud se neví, nebo když
  * se chat nepodařilo načíst; zpráva sama je nepovinná (bez ní hlavička jen bez data).
  */
 @Composable
-fun rememberVideoOrigin(chatId: Long, messageId: Long, durationMs: Long): VideoOrigin? {
+fun rememberVideoOrigin(chatId: Long, messageId: Long): VideoOrigin? {
     val conversations = koinInject<ConversationRepository>()
     val origin by produceState<VideoOrigin?>(null, chatId, messageId) {
         value = null
         val info = conversations.chatInfo(chatId).getOrNull() ?: return@produceState
         val message = conversations.message(chatId, messageId).getOrNull()
         val sender = message?.senderName?.takeIf { info.kind == ChatKind.Group && it.isNotBlank() }
-        val chapters = message?.let { videoChapters(it.text, it.entities, durationMs) }.orEmpty()
-        value = VideoOrigin(chatId, info, sender, message?.timestamp ?: 0, chapters)
+        value = VideoOrigin(chatId, info, sender, message?.timestamp ?: 0)
     }
     return origin
 }
