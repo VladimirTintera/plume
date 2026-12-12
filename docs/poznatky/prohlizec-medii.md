@@ -85,6 +85,28 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   (telefon `VideoPositions` nad `AppSettings`, televize `TvVideoPositions` nad
   `SharedPreferences`), pravidla `withPosition` jsou v `core`. Začátek videa `videoStartMs`
   (odkaz s časem > pamatovaná pozice > čas od odesílatele). Testy `VideoProgressRecorderTest`.
+- **Funkce přehrávače jsou jeden seznam `VideoFeature`** (krok 8): každá platforma o každé
+  rozhodne úplným `when` bez `else` — prohlížeč ve `shared` (`phoneVideoSupport`, jedna
+  tabulka pro Android, iOS a desktop, liší-li se, vnořené `when (platform)`) a televize
+  (`tvVideoSupport`). Nová funkce tak neprojde překladem, dokud ji všichni nerozhodnou;
+  `NotYet` je dluh, `NotApplicable` vědomé „tady ne". Matici `docs/video-funkce.md` generuje
+  `./gradlew updateCodeHealth` a hlídá `verifyVideoFeatures`.
+  - **Důvod je komentář na konci řádku**, ne řetězec: český literál by shodil
+    `verifyNoHardcodedText` a matice se stejně čte ze zdrojáku. Řádek bez důvodu, `else` nebo
+    jiný tvar kontrola odmítne — jinak by ho matice tiše vynechala.
+  - **Tři `actual` telefonu shodily `verifyNoClones`** (týž výčet třikrát, liší se v pár
+    řádcích), proto jedna tabulka s parametrem platformy. Tabulka nikde nerozhoduje za běhu,
+    je tu pro překladač a matici.
+- **Hranice enginu hlídá `verifyVideoLayering`** (`plume.code-health`, `VideoFeatures.kt`
+  v build-logic): `androidx.media3`, AVFoundation / AVKit a FFmpeg jen v souborech ze
+  seznamu (enginy a jiná média než přehrávač — zvuk, kamera, příběhy, kolečka), a UI
+  přehrávače (`features/media` ve `shared`, `VideoPlayer*` na televizi) nevolá `play`,
+  `pause`, `seekTo`, `setSpeed`, `setMuted`, `setScrubbing`, `load` ani `unload` enginu.
+  Vlastník enginu (`VideoPlayback` na televizi, `rememberVideoPlayer` na telefonu) ho zakládá,
+  vyprazdňuje a uvolňuje — to není UI.
+  - **Ztlumení šlo dřív z `VideoPage` rovnou do enginu** a po každém načtení (výměna kvality)
+    se muselo zapsat znovu efektem s klíčem `state.source`. Teď je to `VideoAction.SetMuted`
+    a zopakování po načtení je pravidlo session (test `muteSurvivesTheNextLoad`).
 - **Přesunuté sem**: výběr kvality (`videoQualities`, `pickVideoQuality`, `VideoDecoder`),
   storyboard (`parseStoryboardMap`, `frameAt`), kapitoly z časů v popisku (`videoChapters`)
   a na Androidu `mediaCodecVideoDecoder` a načtení souboru / streamu do ExoPlayeru

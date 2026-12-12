@@ -374,9 +374,9 @@ internal fun VideoPage(
     val targetAspect = state.aspectRatio ?: aspectRatio
     val shownAspect by animateFloatAsState(targetAspect, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "video-aspect")
 
-    // `load` ztlumení přenastaví, takže se zapisuje po každém načtení (i po výměně kvality).
+    // Ztlumení drží session i přes další načtení (výměna kvality), viz VideoAction.SetMuted.
     val muted = mute?.muted == true
-    LaunchedEffect(player, muted, state.source) { if (state.source != null) player.videoEngine.setMuted(muted) }
+    LaunchedEffect(session, muted) { session?.dispatch(VideoAction.SetMuted(muted)) }
 
     LaunchedEffect(session, loaded, active) {
         if (session == null || !loaded) return@LaunchedEffect

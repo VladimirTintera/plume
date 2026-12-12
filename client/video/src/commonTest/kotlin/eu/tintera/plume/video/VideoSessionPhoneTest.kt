@@ -31,6 +31,16 @@ class VideoSessionPhoneTest {
     }
 
     @Test
+    fun muteSurvivesTheNextLoad() = runTest {
+        val h = harness()
+        h.session.dispatch(VideoAction.SetMuted(true))
+        h.files.of(ORIGINAL_ID).value = FileState.Ready("/video.mp4")
+        runCurrent()
+        assertTrue(h.engine.loaded.isNotEmpty())
+        assertTrue(h.engine.muted)
+    }
+
+    @Test
     fun liveScrubMovesThePlayerOnlyWithinTheDownloadedPart() = runTest {
         val h = harness(video = video(streaming = true), liveScrub = true)
         h.files.of(ORIGINAL_ID).value = downloading(prefix = 250)

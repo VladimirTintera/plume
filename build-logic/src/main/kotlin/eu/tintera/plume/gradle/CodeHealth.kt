@@ -76,6 +76,10 @@ class CodeHealthPlugin : Plugin<Project> {
         register("verifyParameterCount", VerifyParameterCount::class.java)
         register("verifyFunctionLength", VerifyFunctionLength::class.java)
         register("verifyComponentCatalog", VerifyComponentCatalog::class.java) { this.catalog.from(catalog) }
+        register("verifyVideoFeatures", VerifyVideoFeatures::class.java) {
+            matrix.from(project.layout.projectDirectory.file(VideoFeatureMatrix.DOC))
+        }
+        register("verifyVideoLayering", VerifyVideoLayering::class.java)
         register("updateCodeHealth", UpdateCodeHealth::class.java, check = false) {
             accept.set(project.providers.gradleProperty("acceptCodeHealth").map { true }.orElse(false))
         }
@@ -322,7 +326,7 @@ abstract class UpdateCodeHealth : CodeHealthTask() {
     abstract val accept: Property<Boolean>
 
     init {
-        description = "Přegeneruje docs/komponenty.md a utáhne seznamy výjimek v config/code-health/ (-PacceptCodeHealth přijme dnešní stav)."
+        description = "Přegeneruje docs/komponenty.md a docs/video-funkce.md a utáhne seznamy výjimek v config/code-health/ (-PacceptCodeHealth přijme dnešní stav)."
         group = "plume"
         outputs.upToDateWhen { false }
     }
@@ -332,6 +336,9 @@ abstract class UpdateCodeHealth : CodeHealthTask() {
         val files = readSources()
         val accepting = accept.get()
         File(root, CodeHealthPlugin.CATALOG).writeText(ComponentCatalog.render(files))
+        val videoFeatures = VideoFeatureMatrix.analyse(files)
+        check(videoFeatures.problems.isEmpty()) { "Tabulky funkcí videa:\n" + videoFeatures.problems.joinToString("\n") }
+        File(root, VideoFeatureMatrix.DOC).writeText(videoFeatures.markdown)
 
         writeLimits(
             FILE_SIZE,

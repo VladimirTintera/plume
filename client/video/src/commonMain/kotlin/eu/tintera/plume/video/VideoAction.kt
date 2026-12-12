@@ -54,6 +54,12 @@ sealed interface VideoAction {
     /** Schovat ovládání hned (ťuknutí na ukázané); co ho drží (pauza, přetáčení), drží dál. */
     data object HideControls : VideoAction
 
+    /**
+     * Ztlumí / zesílí video ([VideoEngine.setMuted]); session to zopakuje po každém načtení
+     * (výměna kvality, přechod na celý soubor), protože načtení ztlumení přenastaví.
+     */
+    data class SetMuted(val muted: Boolean) : VideoAction
+
     /** Otevřené něco, co ovládání potřebuje (řada akcí, nabídka, dialog): zůstává vidět. */
     data class HoldControls(val held: Boolean) : VideoAction
 
