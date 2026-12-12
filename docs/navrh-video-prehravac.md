@@ -2,7 +2,7 @@
 
 Stav: **schválený návrh** (prosinec 2026), otevřené otázky rozhodnuté, srovnaný s kódem
 11. 12. 2026 (po tlačítkách Předchozí / Další, společném odpočtu dalšího videa a klávesách
-Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); kroky 1 až 5 jsou hotové (prosinec 2026).
+Shift+N / P v prohlížeči). Začíná se televizí (viz „Postup"); kroky 1 až 5 jsou hotové, krok 6 bez iOS (prosinec 2026).
 
 Cíl: přehrávání videa má **jednu logiku** pro telefon (Android), iOS, desktop i televizi.
 Platforma dodá jen dvě věci: **engine** (ExoPlayer, AVPlayer, FFmpeg), který umí hrát, a **UI**,
@@ -438,10 +438,22 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
 
 ### Telefon, desktop, iOS
 
-6. **Enginy telefonu**: Android vezme `ExoVideoEngine` z kroku 1 (jeden ExoPlayer pro telefon
-   i televizi), iOS `AvVideoEngine`, desktop `FfmpegVideoEngine` (výstup zvuku jako rozhraní,
-   dnes `AudioEngine` ve `shared`) a `VideoEngineContract` proti každému. **Tady spadne oprava
-   `isPlaying` na desktopu a iOS** — kdyby čekat nešla, dá se opravit samostatně dřív.
+6. ✅ (bez iOS) **Enginy telefonu**: Android vezme `ExoVideoEngine` z kroku 1 (jeden ExoPlayer
+   pro telefon i televizi), iOS `AvVideoEngine`, desktop `FfmpegVideoEngine` (výstup zvuku jako
+   rozhraní, dnes `AudioEngine` ve `shared`) a `VideoEngineContract` proti každému. **Tady
+   spadne oprava `isPlaying` na desktopu a iOS** — kdyby čekat nešla, dá se opravit samostatně dřív.
+   - `VideoPlayer` telefonu je na Androidu a desktopu obal nad enginem; obrazovky se nezměnily
+     (přejdou na session v kroku 7). Engine dostal `LoadOptions` (`loop`, `silent`) a smlouvu
+     pro `play()` po dohrání a po chybě; `ExoVideoEngine` převzal z telefonu smyčku, obsah bez
+     zvuku (fokus, sluchátka), opakování po chybě a „hraje" v režimu přetáčení.
+   - **iOS samostatně** (rozhodnuto 12. 12. 2026): na Windows se nepřeloží a CI iOS u PR nestaví,
+     engine se napíše a ověří na Macu. `isPlaying` na iOS (`rate != 0`) je do té doby rozjeté.
+   - **Odchylka: desktopový engine je ve `shared` (jvmMain), ne v `:client:video`.** FFmpeg,
+     `StreamingIo` a `AudioEngine` (sdílený s hlasovkami) jsou tam a snímky jsou obrázky Skii;
+     přesun by táhl zvuk i obraz do modulu bez UI a televize ho nepotřebuje. Zvuk proto zatím
+     není rozhraní. Vrátí se k tomu kontrola `verifyVideoLayering`.
+   - **Kontrakt běží jen nad desktopem** (`VideoEngineContract` v jvmTest `shared`): ExoPlayer
+     a AVPlayer potřebují zařízení a testy na zařízení projekt nemá.
 7. **`VideoPage` na session**: přetáčení tahem (`Live`), dvojí ťuknutí, 2×, kvalita, reklamy
    z `MediaViewerViewModel`, `VideoHost` s PiP, zapnutou obrazovkou a celou obrazovkou okna.
    Prohlížeč přejde z `adjacentVideoIndex` na `VideoQueue` (Další, Předchozí a odpočet už má,

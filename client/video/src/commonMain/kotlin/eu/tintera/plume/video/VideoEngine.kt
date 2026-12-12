@@ -6,8 +6,13 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Přehrávač videa platformy (ExoPlayer, AVPlayer, FFmpeg): **jen hraje a hlásí, co se děje**,
  * nerozhoduje nic. Co se stane po dohrání, po chybě nebo po skoku, je ve společné logice nad ním
- * (dnes [VideoLoadController], [VideoProgressRecorder] a [UpNextCountdown], časem `VideoSession`,
- * viz docs/navrh-video-prehravac.md, „Engine").
+ * ([VideoSession]; viz docs/navrh-video-prehravac.md, „Engine").
+ *
+ * Co povely znamenají, je **smlouva pro všechny enginy**, ne vlastnost jednoho přehrávače
+ * (hlídá ji `VideoEngineContract`): [play] po dohrání hraje od začátku a po chybě zdroj otevře
+ * znovu a pokračuje z místa chyby; [setSpeed] platí i v pauze; [EnginePhase.Playing] je jen
+ * běžící obraz. Dřív to každá platforma dělala jinak (iOS a desktop po chybě od začátku,
+ * „hraje" na desktopu už před prvním snímkem).
  *
  * Volá se z hlavního vlákna. Stav ([state]) píše engine SÁM — na událostech přehrávače a dokud
  * hraje, i tiknutím, protože pozici přehrávače neohlašují; ostatní vrstvy ho jen čtou. Dřív měl
@@ -26,12 +31,17 @@ interface VideoEngine {
     fun position(): Long
 
     /** Načte a připraví zdroj; hned po něm se smí skočit. Předchozí zdroj zahodí. */
-    fun load(source: EngineSource)
+    fun load(source: EngineSource, options: LoadOptions = LoadOptions())
 
     /** Zahodí zdroj (stav [EnginePhase.Idle]); přehrávač zůstává pro další [load]. */
     fun unload()
 
-    /** Hrát, jakmile to půjde (i před [load]: zdroj se po načtení rozběhne sám). */
+    /**
+     * Hrát, jakmile to půjde (i před [load]: zdroj se po načtení rozběhne sám). Dohrané video
+     * hraje od začátku, po chybě se zdroj otevře znovu a pokračuje z místa chyby (soubor mohl
+     * mezitím dorazit celý). Systém ho smí odmítnout (Android: fokus zvuku za hovoru) — pak
+     * engine stojí dál.
+     */
     fun play()
 
     fun pause()
@@ -50,6 +60,18 @@ interface VideoEngine {
     /** Uvolní přehrávač; potom se už nevolá nic. */
     fun release()
 }
+
+/** Jak zdroj hrát. */
+data class LoadOptions(
+    /** Dohrané pustit znovu (GIF, tichá smyčka kolečka); [EnginePhase.Ended] pak nepřijde. */
+    val loop: Boolean = false,
+    /**
+     * Obsah bez zvuku (GIF): ztlumený a **na zvuk systému nesahá** — nežádá o fokus ani
+     * zvukovou relaci a nezastaví se po vytažení sluchátek. Nemá co ztišit hudbu uživatele.
+     * [VideoEngine.setMuted] je jiná věc: ztlumí hrající video, které fokus drží dál.
+     */
+    val silent: Boolean = false,
+)
 
 /** Co přehrávač hraje. */
 sealed interface EngineSource {

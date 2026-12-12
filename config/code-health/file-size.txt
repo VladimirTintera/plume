@@ -29,7 +29,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Stage
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageAction.kt 861
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageFrame.kt 909
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt 1076
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 1617
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/VideoPage.kt 1616
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatScreen.kt 741
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/EditChatViewModel.kt 871
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/profile/InviteLinksScreen.kt 873

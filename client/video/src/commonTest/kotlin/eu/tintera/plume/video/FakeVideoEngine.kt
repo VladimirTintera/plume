@@ -38,7 +38,7 @@ class FakeVideoEngine(liveScrub: Boolean = false) : VideoEngine {
 
     override fun position(): Long = mutableState.value.positionMs
 
-    override fun load(source: EngineSource) {
+    override fun load(source: EngineSource, options: LoadOptions) {
         loaded += source
         emit { EngineState(phase = EnginePhase.Buffering, playWhenReady = it.playWhenReady) }
     }
