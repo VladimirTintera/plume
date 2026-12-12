@@ -38,8 +38,7 @@ internal fun phoneVideoSupport(feature: VideoFeature, platform: PhonePlatform): 
     VideoFeature.Pip -> VideoSupport.Yes
     VideoFeature.Minimize -> VideoSupport.NotApplicable // místo zmenšení do rohu má obraz v obraze
     VideoFeature.SystemControls -> when (platform) {
-        PhonePlatform.Android -> VideoSupport.Yes
-        PhonePlatform.Ios -> VideoSupport.NotYet // Now Playing pro video chybí
+        PhonePlatform.Android, PhonePlatform.Ios -> VideoSupport.Yes
         PhonePlatform.Desktop -> VideoSupport.NotYet // mediální klávesy a ovládání přehrávání v systému chybí
     }
     VideoFeature.WindowFullscreen -> when (platform) {

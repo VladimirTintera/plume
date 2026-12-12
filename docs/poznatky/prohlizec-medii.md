@@ -682,6 +682,19 @@ s `VideoSessionPlayer`.
   zmizí (`MEDIA_PLAY` nic nepustí), rozsvícení Přehrát vrátí, zavření prohlížeče notifikaci,
   relaci i službu ukončí (`dumpsys media_session`, `dumpsys notification`). Neověřené:
   zamčená obrazovka se zámkem (emulátor zámek nemá) a hodinky.
+- **iOS: Now Playing** (zamčená obrazovka, Ovládací centrum, sluchátka). Stránka přihlásí
+  video stejně (`VideoSystemControls` → `VideoNowPlaying` v `iosMain`), povely ze systému
+  a hlášení ale obstarává `NowPlayingControls` hudby — **`MPRemoteCommandCenter` je v procesu
+  jedno** a dva sady handlerů by na každý povel odpověděly obě (pauza by zastavila video
+  i pustila hudbu). Přihlášené video má přednost, po odhlášení se Now Playing vrátí hudbě.
+  - **Rychlost v hlášení je skutečná `AVPlayer.rate`** (i zrychlení podržením, při čekání na
+    data nula): systém z ní pozici mezi hlášeními dopočítává.
+  - **Na pozadí Přehrát odmítne** (`CommandFailed`), jako `setPlayAllowed(false)` na Androidu;
+    pozastavit jde dál. „Pozadí" je stránka pod `STARTED`.
+  - **Další a Předchozí jsou nabídnuté vždy**: frontu zná stránka a Předchozí bez předchozího
+    videa skočí na začátek.
+  - **Jen přeložené** (Mac k ověření nebyl), na zařízení neověřené: zamčená obrazovka,
+    Ovládací centrum, sluchátka ani návrat Now Playing hudbě po zavření prohlížeče.
 
 ### Myš a klávesnice
 

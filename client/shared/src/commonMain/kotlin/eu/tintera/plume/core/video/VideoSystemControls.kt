@@ -4,9 +4,10 @@ import androidx.compose.runtime.Composable
 import eu.tintera.plume.video.SystemControl
 
 /**
- * Systémové ovládání videa, které hraje na stránce prohlížeče: na Androidu `MediaSession` ve
- * službě s notifikací (lišta, zamčená obrazovka, hodinky, tlačítka sluchátek), dokud je
- * composable v kompozici. Na iOS (Now Playing) a desktopu (mediální klávesy) zatím nic
+ * Systémové ovládání videa, které hraje na stránce prohlížeče, dokud je composable v kompozici:
+ * na Androidu `MediaSession` ve službě s notifikací (lišta, zamčená obrazovka, hodinky, tlačítka
+ * sluchátek), na iOS Now Playing (zamčená obrazovka, Ovládací centrum, sluchátka; sdílené
+ * s hudbou v `NowPlayingControls`). Na desktopu (mediální klávesy) zatím nic
  * (`VideoFeature.SystemControls`).
  *
  * [title] jde do notifikace; [onControl] dostane Další a Předchozí (fronta prohlížeče).

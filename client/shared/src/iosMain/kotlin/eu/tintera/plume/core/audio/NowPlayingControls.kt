@@ -1,6 +1,15 @@
 package eu.tintera.plume.core.audio
 
+import eu.tintera.plume.core.video.VideoNowPlaying
+import eu.tintera.plume.video.SystemControl
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -29,6 +38,9 @@ import eu.tintera.plume.ui.model.restartsInsteadOfPrevious
  * kterou nastavuje [AudioEngine]. Přehrávač sám pozici systému nehlásí — ten si ji dopočítává
  * z posledního hlášení a rychlosti, takže se hlásí při každé změně a za přehrávání průběžně
  * ([REFRESH_MS]); jinak by posun v bublině na zamykací obrazovce nebyl vidět.
+ *
+ * Centrum povelů je v procesu jedno, a tak tu je i video z prohlížeče ([VideoNowPlaying]):
+ * dokud je přihlášené, povely i hlášení patří jemu, po odhlášení zase hudbě.
  */
 @OptIn(ExperimentalForeignApi::class)
 class NowPlayingControls(private val queue: MusicQueue, private val scope: CoroutineScope) {
@@ -39,37 +51,45 @@ class NowPlayingControls(private val queue: MusicQueue, private val scope: Corou
 
     fun start() {
         val center = MPRemoteCommandCenter.sharedCommandCenter()
-        center.playCommand.handle { queue.resume() }
-        center.pauseCommand.handle { queue.pause() }
+        center.playCommand.handle { play() }
+        center.pauseCommand.handle { pause() }
         center.togglePlayPauseCommand.handle {
-            if (queue.nowPlaying.value?.playing == true) queue.pause() else queue.resume()
+            val playing = video()?.let { it.player.videoEngine.state.value.playWhenReady } ?: (queue.nowPlaying.value?.playing == true)
+            if (playing) pause() else play()
         }
-        center.nextTrackCommand.handle { queue.skipToNext() }
+        center.nextTrackCommand.handle {
+            video()?.onControl(SystemControl.Next) ?: queue.skipToNext()
+            true
+        }
         // Jako na Androidu (Media3): po třech vteřinách skladby „předchozí" skočí na její začátek.
+        // Video to rozhoduje samo (fronta prohlížeče, stejně jako tlačítko Předchozí).
         center.previousTrackCommand.handle {
-            if (restartsInsteadOfPrevious(queue.positionMs, hasPrevious = queue.nowPlaying.value?.previous != null)) {
-                queue.seekTo(0)
-            } else {
-                queue.skipToPrevious()
+            val video = video()
+            when {
+                video != null -> video.onControl(SystemControl.Previous)
+                restartsInsteadOfPrevious(queue.positionMs, hasPrevious = queue.nowPlaying.value?.previous != null) -> queue.seekTo(0)
+                else -> queue.skipToPrevious()
             }
+            true
         }
         center.changePlaybackPositionCommand.addTargetWithHandler { event ->
             val position = (event as? MPChangePlaybackPositionCommandEvent)?.positionTime
                 ?: return@addTargetWithHandler MPRemoteCommandHandlerStatusCommandFailed
-            queue.seekTo((position * 1000).toLong())
-            publish(queue.nowPlaying.value)
+            val positionMs = (position * 1000).toLong()
+            video()?.player?.videoEngine?.seekTo(positionMs) ?: queue.seekTo(positionMs)
+            publish()
             MPRemoteCommandHandlerStatusSuccess
         }
 
         scope.launch {
-            queue.nowPlaying.collect { playing ->
-                publish(playing)
+            combine(queue.nowPlaying, videoChanges()) { _, _ -> }.collect {
+                publish()
                 refresh?.cancel()
-                if (playing?.playing == true) {
+                if (playing()) {
                     refresh = scope.launch {
                         while (true) {
                             delay(REFRESH_MS)
-                            publish(queue.nowPlaying.value)
+                            publish()
                         }
                     }
                 }
@@ -77,7 +97,45 @@ class NowPlayingControls(private val queue: MusicQueue, private val scope: Corou
         }
     }
 
-    private fun publish(playing: NowPlaying?) {
+    /** Video, které má teď Now Playing ([VideoNowPlaying]); má přednost před hudbou. */
+    private fun video(): VideoNowPlaying.Entry? = VideoNowPlaying.current.value
+
+    private fun playing(): Boolean =
+        video()?.let { it.player.videoEngine.state.value.playWhenReady } ?: (queue.nowPlaying.value?.playing == true)
+
+    /**
+     * Změny videa, které mění, co systém ukazuje: přihlášení a odhlášení, přehrát a pozastavit,
+     * zjištěná délka a odchod do pozadí. Pozice ne — ta by hlásila po každém čtení přehrávače.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun videoChanges(): Flow<Any?> = VideoNowPlaying.current.flatMapLatest { entry ->
+        if (entry == null) {
+            flowOf(null)
+        } else {
+            val engine = entry.player.videoEngine.state.map { it.playWhenReady to it.durationMs }.distinctUntilChanged()
+            combine(engine, entry.foreground) { state, foreground -> Triple(entry, state, foreground) }
+        }
+    }
+
+    /** Video ze systému pustit jde jen s aplikací v popředí; stránka ho na pozadí pozastavuje. */
+    private fun play(): Boolean {
+        val video = video() ?: return true.also { queue.resume() }
+        if (!video.foreground.value) return false
+        video.player.videoEngine.play()
+        return true
+    }
+
+    private fun pause(): Boolean {
+        video()?.player?.videoEngine?.pause() ?: queue.pause()
+        return true
+    }
+
+    private fun publish() {
+        val video = video()
+        if (video != null) publishVideo(video) else publishMusic(queue.nowPlaying.value)
+    }
+
+    private fun publishMusic(playing: NowPlaying?) {
         val commands = MPRemoteCommandCenter.sharedCommandCenter()
         listOf(commands.playCommand, commands.pauseCommand, commands.togglePlayPauseCommand, commands.previousTrackCommand, commands.changePlaybackPositionCommand)
             .forEach { it.enabled = playing != null }
@@ -98,6 +156,32 @@ class NowPlayingControls(private val queue: MusicQueue, private val scope: Corou
         MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = info
     }
 
+    /**
+     * Video na stránce prohlížeče: název ([VideoNowPlaying.Entry.title], tentýž co notifikace na
+     * Androidu), pozice a délka. Rychlost je skutečná rychlost `AVPlayer` (i zrychlení podržením),
+     * systém z ní pozici mezi hlášeními dopočítává. Další a Předchozí nabízí vždy — frontu zná
+     * stránka a Předchozí bez předchozího videa skočí na začátek.
+     */
+    private fun publishVideo(video: VideoNowPlaying.Entry) {
+        val commands = MPRemoteCommandCenter.sharedCommandCenter()
+        listOf(
+            commands.playCommand,
+            commands.pauseCommand,
+            commands.togglePlayPauseCommand,
+            commands.nextTrackCommand,
+            commands.previousTrackCommand,
+            commands.changePlaybackPositionCommand,
+        ).forEach { it.enabled = true }
+        val player = video.player
+        val info = mutableMapOf<Any?, Any?>(
+            MPMediaItemPropertyTitle to video.title,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime to player.positionMs / 1000.0,
+            MPNowPlayingInfoPropertyPlaybackRate to player.playbackRate.toDouble(),
+        )
+        if (player.durationMs > 0) info[MPMediaItemPropertyPlaybackDuration] = player.durationMs / 1000.0
+        MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = info
+    }
+
     /** Obal se čte z disku jednou na skladbu, ne při každém hlášení pozice. */
     private fun artworkFor(path: String?): MPMediaItemArtwork? {
         if (path != artworkPath) {
@@ -109,10 +193,9 @@ class NowPlayingControls(private val queue: MusicQueue, private val scope: Corou
         return artwork
     }
 
-    private fun MPRemoteCommand.handle(action: () -> Unit) {
+    private fun MPRemoteCommand.handle(action: () -> Boolean) {
         addTargetWithHandler { _ ->
-            action()
-            MPRemoteCommandHandlerStatusSuccess
+            if (action()) MPRemoteCommandHandlerStatusSuccess else MPRemoteCommandHandlerStatusCommandFailed
         }
     }
 }
