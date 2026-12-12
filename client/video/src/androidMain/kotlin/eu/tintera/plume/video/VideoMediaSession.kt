@@ -19,7 +19,11 @@ import androidx.media3.session.MediaSession
  * must be unique`): kdo ji zakládá znovu, starou napřed uvolní.
  */
 class VideoMediaSession(context: Context, engine: ExoVideoEngine, id: String, onControl: (SystemControl) -> Unit) {
-    private val session = MediaSession.Builder(context, VideoSessionPlayer(engine.player, engine, onControl)).setId(id).build()
+    private val player = VideoSessionPlayer(engine.player, engine, onControl)
+    private val session = MediaSession.Builder(context, player).setId(id).build()
+
+    /** Název hrajícího videa na kartě „Právě hraje" ([VideoSessionPlayer.setTitle]). */
+    fun setTitle(title: String?) = player.setTitle(title)
 
     fun release() {
         session.release()
@@ -38,8 +42,9 @@ class VideoMediaSession(context: Context, engine: ExoVideoEngine, id: String, on
  *   viz „MediaSession pro video" v `docs/poznatky/prohlizec-medii.md`). Tlačítko Přehrát
  *   z notifikace a zamčené obrazovky zmizí — `MediaSession` se o změně příkazů dozví
  *   z `onAvailableCommandsChanged`, které obal pošle svým posluchačům sám.
- * - **[title]** jde do metadat (název v notifikaci a na zamčené obrazovce); `null` = co má
- *   přehrávač (u souboru bez metadat nic).
+ * - **Název ([setTitle], na začátku `title`)** jde do metadat (název v notifikaci, na zamčené
+ *   obrazovce a na kartě „Právě hraje"); `null` = co má přehrávač (u souboru bez metadat nic).
+ *   Mění se s videem z fronty, relace zůstává.
  *
  * Třída kvůli `@OptIn` (`ForwardingPlayer` je nestabilní API media3).
  */
@@ -48,8 +53,9 @@ class VideoSessionPlayer(
     player: Player,
     private val engine: VideoEngine,
     private val onControl: (SystemControl) -> Unit,
-    private val title: String? = null,
+    title: String? = null,
 ) : ForwardingPlayer(player) {
+    private var title = title
     private var playAllowed = true
     private val listeners = mutableListOf<Player.Listener>()
 
@@ -60,6 +66,15 @@ class VideoSessionPlayer(
         if (listeners.isEmpty()) return
         val commands = availableCommands
         listeners.toList().forEach { it.onAvailableCommandsChanged(commands) }
+    }
+
+    /** Název videa; změna jde hned do metadat relace (`onMediaMetadataChanged`). */
+    fun setTitle(title: String?) {
+        if (title == this.title) return
+        this.title = title
+        if (listeners.isEmpty()) return
+        val metadata = mediaMetadata
+        listeners.toList().forEach { it.onMediaMetadataChanged(metadata) }
     }
 
     override fun addListener(listener: Player.Listener) {

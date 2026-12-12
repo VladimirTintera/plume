@@ -33,3 +33,19 @@ class MeaningfulFileNameTest {
         assertEquals("Koncert", meaningfulFileName("Koncert"))
     }
 }
+
+/** Název videa v systémovém ovládání (`videoTitle`). */
+class VideoTitleTest {
+
+    @Test
+    fun firstCaptionLineWins() {
+        assertEquals("Výlet na hory", videoTitle("\n  Výlet na hory  \nDruhý řádek", "Přednáška.mp4"))
+    }
+
+    @Test
+    fun withoutCaptionTheMeaningfulFileName() {
+        assertEquals("Přednáška 3", videoTitle(" \n ", "Přednáška 3.mp4"))
+        assertNull(videoTitle("", "VID_20261129_183512.mp4"))
+        assertNull(videoTitle("", null))
+    }
+}

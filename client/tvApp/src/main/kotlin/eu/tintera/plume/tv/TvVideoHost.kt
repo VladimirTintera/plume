@@ -40,6 +40,11 @@ class TvVideoHost(private val context: Context, private val onControl: (SystemCo
         mediaSession = VideoMediaSession(context, engine, id = "plume-tv-video", onControl = onControl)
     }
 
+    /** Hraje [title] (z `videoTitle` v ui-model): název na kartě „Právě hraje"; `null` = bez názvu. */
+    fun showing(title: String?) {
+        mediaSession?.setTitle(title)
+    }
+
     /** Přehrávač se zavřel: relace pryč, příště se otevře přes celou obrazovku. */
     fun release() {
         mediaSession?.release()

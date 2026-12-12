@@ -32,3 +32,11 @@ private val GENERATED_PREFIX = Regex(
         "(?:[ _-]?\\d|$|[ _-])|\\bat\\b",
     RegexOption.IGNORE_CASE,
 )
+
+/**
+ * Název videa jedním řádkem, jak ho ukazuje systémové ovládání (notifikace na telefonu, karta
+ * „Právě hraje" na televizi): první neprázdný řádek popisku, bez popisku [meaningfulFileName],
+ * jinak `null` (platforma doplní obecné „Video", nebo nechá název prázdný).
+ */
+fun videoTitle(caption: String, fileName: String?): String? =
+    caption.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: meaningfulFileName(fileName)

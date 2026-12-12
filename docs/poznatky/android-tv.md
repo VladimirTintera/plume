@@ -309,7 +309,11 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
     `VideoMediaSession` z `:client:video` (androidMain) nad enginem při otevření přehrávače
     a uvolní ji při zavření; její obal `VideoSessionPlayer` nabízí další/předchozí a hlásí je
     jako `SystemControl`, které `TvVideoPlayback` pošle do fronty. Telefon má tentýž obal ve
-    `VideoPlaybackService` (viz „MediaSession pro video" v `prohlizec-medii.md`).
+    `VideoPlaybackService` (viz „MediaSession pro video" v `prohlizec-medii.md`). Název na
+    kartě „Právě hraje" je `videoTitle` z ui-model jako v notifikaci telefonu (první řádek
+    popisku, jinak smysluplné jméno souboru) a mění se s videem z fronty (`setTitle`), relace
+    zůstává. Dřív karta název neměla vůbec: relace brala metadata ExoPlayeru a soubory
+    z Telegramu je nemají.
   - **Pravidla JEDNOHO videa jsou `VideoSession` z `:client:video`** (od 11. 12. 2026, krok 2
     návrhu `docs/navrh-video-prehravac.md`): kvalita a soubor, načítání, pozice a Rozkoukaná
     videa, dohrání a chyba, přetáčení, skoky, „Pokračuje od…"; od kroku 3 i rychlost, kdy je
@@ -398,6 +402,29 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 - **Zpráva s videem je `clickable` s `indication = null`**: na televizi bere i DPAD_CENTER,
   ale výchozí vlnka zabarvila celou šířku řádku vedle bubliny. Fokus nese prstenec kolem
   bubliny (viz „Fokus zprávy“).
+
+## Podržení OK v přehrávači (2×)
+
+Podržené OK zrychlí hrající video na 2× (`VideoAction.Boost`), puštění vrátí nastavenou
+rychlost; nahoře uprostřed je po tu dobu pilulka „Rychlost 2×" (`BoostHint`), ovládání se
+neukazuje. Kdy podržení zrychlit smí, je ve společné tabulce kláves (`VideoKey.OkHold`
+a `OkRelease` v `:client:video`, testy `VideoKeyMapTest`); televize jen pozná podržení.
+
+- **Ťuknutí OK se pozná až při PUŠTĚNÍ.** Při stisku ještě není jasné, jestli nepřijde
+  podržení; kdyby stisk přepnul přehrávání hned, podržení by video napřed pozastavilo. Podržení
+  je první opakování stisku (`repeatCount` 1, systém ho pošle po `longPressTimeout`), další
+  opakování se jen spotřebují (`okKey` ve `VideoPlayerKeys.kt`).
+- **Puštění se počítá jen po stisku v přehrávači** (`PlayerUiState.okDown`). OK, kterým se video
+  v seznamu otevřelo, má puštění až v přehrávači — bez toho by se nové video hned pozastavilo.
+- **Podržení, které nezrychlilo** (pauza, přetáčení, odpočet, „Od začátku"), platí po puštění
+  jako ťuknutí: v pauze tedy video pustí. OK tam čeká jako potvrzení, ne jako zrychlení.
+- **Řada akcí a zmenšený přehrávač** OK nechávají svým tlačítkům jako dřív (stisk i puštění).
+- **Na emulátoru se podržení zkouší `input keyevent --duration 4000 23`**; `--longpress` pošle
+  stisk, opakování a puštění skoro naráz, takže zrychlení stihne jen bliknout. Rychlost ukáže
+  `dumpsys media_session` (`speed=2.0` v `PlaybackState`).
+- **Ověřeno na emulátoru** (Google TV 1080p, API 36, 12. 12. 2026): podržení 2× s pilulkou a zpět
+  na 1×, ťuknutí dál ukáže ovládání a pak pozastaví, podržení v pauze nezrychlí a po puštění
+  video pustí, otevření videa OK ho nepozastaví. Na skutečném ovladači neověřené.
 
 ## Fokus přehrávače
 

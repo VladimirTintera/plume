@@ -64,6 +64,12 @@ class PlayerUiState {
     var showingCaption by mutableStateOf(false)
     var focused by mutableStateOf(false)
 
+    /** OK je stisknuté v přehrávači (ťuknutí se pozná až při puštění, `handlePlayerKey`). */
+    var okDown = false
+
+    /** Stisknuté OK přešlo v podržení (zrychlení 2×). */
+    var okHeld = false
+
     /** Otevřený dialog (vlastní okno): fokus si po zavření vrací sám, ovládání zůstává vidět. */
     val dialogOpen: Boolean get() = choosingQuality || choosingChapter || showingCaption
 
@@ -307,6 +313,7 @@ private fun BoxScope.PlayerChrome(
         state.resumedFromMs?.let { resumedFrom.longValue = it }
         ResumeHint(resumedFrom.longValue)
     }
+    BoostHint(visible = state.boosting && !failed)
     upNext?.let { next ->
         UpNextCard(next, playback.upNext, Modifier.align(Alignment.BottomEnd).padding(end = SAFE_HORIZONTAL, bottom = SAFE_VERTICAL))
     }

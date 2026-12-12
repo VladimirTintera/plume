@@ -14,7 +14,7 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 | **ScrubPreview** — Náhled místa při přetáčení: dlaždice ze storyboardu, nebo samo video za prstem. | ✅ | ✅ | ✅ | ✅ |
 | **DoubleTapSeek** — Dvojí ťuknutí do strany obrazu skočí o krok. | ✅ | ✅ | — | — |
 | **Speed** — Rychlost přehrávání; pamatuje se pro další videa. | ✅ | ✅ | ✅ | ✅ |
-| **Boost** — Podržení zrychlí na 2×, puštění vrátí nastavenou rychlost. | ✅ | ✅ | ✅ | ⏳ |
+| **Boost** — Podržení zrychlí na 2×, puštění vrátí nastavenou rychlost. | ✅ | ✅ | ✅ | ✅ |
 | **Quality** — Kvalita videa: automatika podle sítě a ruční výběr. | ✅ | ✅ | ✅ | ✅ |
 | **Chapters** — Kapitoly z popisu videa: značky na posuvníku, seznam, kapitola pod cílem přetáčení. | ⏳ | ⏳ | ⏳ | ✅ |
 | **Queue** — Další a Předchozí video s historií (fronta sledování). | ✅ | ✅ | ✅ | ✅ |
@@ -35,7 +35,6 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 
 ## Zatím chybí
 
-- **Boost**, TV: podržení OK na ovladači zatím nezrychlí
 - **Chapters**, Android: session kapitoly čte, prohlížeč je nekreslí
 - **Chapters**, iOS: session kapitoly čte, prohlížeč je nekreslí
 - **Chapters**, Desktop: session kapitoly čte, prohlížeč je nekreslí

@@ -9,7 +9,7 @@ import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.media_video
 import eu.tintera.plume.video.SystemControl
 import eu.tintera.plume.video.VideoAction
-import eu.tintera.plume.ui.model.meaningfulFileName
+import eu.tintera.plume.ui.model.videoTitle
 import eu.tintera.plume.video.VideoSession
 import org.jetbrains.compose.resources.stringResource
 
@@ -36,9 +36,9 @@ internal fun PageOutsideApp(
 }
 
 /**
- * Název videa v notifikaci: první řádek popisku, bez popisku jméno souboru od odesílatele
- * (u souboru z disku jeho jméno) jako na televizi — jen když o videu něco říká
- * ([meaningfulFileName]: bez přípony, ne `VID_20261129_183512`) — a jinak „Video".
+ * Název videa v notifikaci ([videoTitle], totéž co karta „Právě hraje" na televizi): první
+ * řádek popisku, bez popisku jméno souboru od odesílatele (u souboru z disku jeho jméno), jen
+ * když o videu něco říká, a jinak „Video".
  */
 @Composable
 private fun title(caption: String, media: VideoPageMedia): String {
@@ -46,9 +46,7 @@ private fun title(caption: String, media: VideoPageMedia): String {
         is VideoPageMedia.Message -> media.video.fileName
         is VideoPageMedia.File -> media.path.substringAfterLast('/').substringAfterLast('\\')
     }
-    return caption.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
-        ?: meaningfulFileName(fileName)
-        ?: stringResource(Res.string.media_video)
+    return videoTitle(caption, fileName) ?: stringResource(Res.string.media_video)
 }
 
 /**

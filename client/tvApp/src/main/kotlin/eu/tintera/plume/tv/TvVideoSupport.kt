@@ -14,7 +14,7 @@ internal fun tvVideoSupport(feature: VideoFeature): VideoSupport = when (feature
     VideoFeature.ScrubPreview -> VideoSupport.Yes
     VideoFeature.DoubleTapSeek -> VideoSupport.NotApplicable // ovladač nemá dotyk
     VideoFeature.Speed -> VideoSupport.Yes
-    VideoFeature.Boost -> VideoSupport.NotYet // podržení OK na ovladači zatím nezrychlí
+    VideoFeature.Boost -> VideoSupport.Yes
     VideoFeature.Quality -> VideoSupport.Yes
     VideoFeature.Chapters -> VideoSupport.Yes
     VideoFeature.Queue -> VideoSupport.Yes

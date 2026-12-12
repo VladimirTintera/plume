@@ -20,6 +20,7 @@ import eu.tintera.plume.core.di.APP_SCOPE
 import eu.tintera.plume.core.storage.AutoStorageCleaner
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.FileRepository
+import eu.tintera.plume.ui.model.videoTitle
 import eu.tintera.plume.video.ExoVideoEngine
 import eu.tintera.plume.video.HostCommand
 import eu.tintera.plume.video.SystemControl
@@ -185,6 +186,7 @@ class TvVideoPlayback(
             onEnded = queue::onEnded,
         )
         current = request
+        host.showing(videoTitle(request.caption, request.video.fileName))
     }
 
     private fun endSession() {
