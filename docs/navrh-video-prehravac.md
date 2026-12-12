@@ -33,7 +33,7 @@ bere ho i hudba). Všechno ostatní si ale každý klient píše sám, a to v co
 | Oblast | Telefon / desktop / iOS | Televize |
 |---|---|---|
 | Kapitoly | parser je v `:client:video`, **nikdo ho nevolá** | značky na posuvníku, dialog |
-| Další video | sousední video v prohlížeči (`adjacentVideoIndex`; video se spoilerem nepřeskočí), bez historie | fronta `videoQueue` (50 videí, spoiler vynechá) s historií |
+| Další video | sousední video v prohlížeči (`adjacentVideoIndex`; video se spoilerem nepřeskočí), bez historie — od kroku 7 `VideoQueue` s historií | fronta `videoQueue` (50 videí, spoiler vynechá) s historií |
 | Odpočet dalšího videa | společný `UpNextCountdown` (6 s), prstenec kolem Další | společný `UpNextCountdown`, karta |
 | Předchozí do 3 s, potom od začátku | společné `restartsInsteadOfPrevious` (`VideoSkip`) | společné `restartsInsteadOfPrevious` (`TvVideoPlayback.previous`) |
 | Klávesy | `videoKey()` → `VideoKey` / `VideoCommand` (i Shift+N / P a mediální Další / Předchozí) | `handlePlayerKey` |
@@ -460,7 +460,7 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
      pauza drží pozici, skok v pauze zůstane v pauze, rychlost 1,5× nastavená v pauze platí po
      spuštění, tah posuvníkem v pauze ukazuje snímky; náhled GIFu (`loop`, `silent`) hraje dokola
      a fokus nebere. Desktopová aplikace a televize po změnách `ExoVideoEngine` ručně ověřené nejsou.
-7. ✅ (bez fronty) **`VideoPage` na session**: přetáčení tahem (`Live`), dvojí ťuknutí, 2×, kvalita, reklamy
+7. ✅ **`VideoPage` na session**: přetáčení tahem (`Live`), dvojí ťuknutí, 2×, kvalita, reklamy
    z `MediaViewerViewModel`, `VideoHost` s PiP, zapnutou obrazovkou a celou obrazovkou okna.
    Prohlížeč přejde z `adjacentVideoIndex` na `VideoQueue` (Další, Předchozí a odpočet už má,
    přibude historie a jedno pravidlo pro spoiler). Nově pro uživatele (samostatné PR):
@@ -476,8 +476,13 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
    - **Odchylky**: engine je dál jeden na stránku (`rememberVideoPlayer`), ne jeden pro celý
      prohlížeč; zapnutý displej (`KeepScreenOn`) zůstal composable ve stránce, ne služba hosta;
      PiP na desktopu bere dál `VideoPlayer` (okénko ho drží déle než stránka).
-   - **Zbývá na samostatná PR**: `VideoQueue` v prohlížeči místo `adjacentVideoIndex`
-     a MediaSession / Now Playing pro video na telefonu.
+   - **Fronta prohlížeče** (druhé PR kroku 7): prohlížeč jede na `VideoQueue` (`rememberViewerVideoQueue`,
+     položkou je id zprávy, „pustit" je posun pageru). Fronta k tomu dostala `previousOf`
+     (předchozí bez historie — prohlížeč zná video před hrajícím, televize ne), `playsAlone`
+     (odpočet přeskočí zakryté video; Další na něj vede dál) a `follow` (přelistování tahem
+     vezme stránku za hrající bez spuštění a historii zahodí). Prohlížeč tím získal historii;
+     `videoSkip` a `rememberVideoUpNext` zmizely.
+   - **Zbývá na samostatné PR**: MediaSession / Now Playing pro video na telefonu.
    - **Ověřeno na emulátoru** (Pixel 10, Android 17, 12. 12. 2026): stream 610MB videa,
      jedno načtení, samo se schovávající ovládání, pauza, dvojí ťuknutí (+10 s), cyklus
      rychlosti, tah posuvníkem v pauze, návrat do galerie (pauza, uvolněný fokus),

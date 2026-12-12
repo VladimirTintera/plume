@@ -13,7 +13,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.utf16CodePoint
 import eu.tintera.plume.video.PlayerCommand
 import eu.tintera.plume.video.SeekKeys
-import eu.tintera.plume.video.UpNextCountdown
 import eu.tintera.plume.video.VideoKey
 import eu.tintera.plume.video.VideoKeyContext
 import eu.tintera.plume.video.VideoSession
@@ -99,28 +98,22 @@ internal fun rememberVideoKeys(): ViewerVideoKeys = remember { ViewerVideoKeys()
 /**
  * Klávesa na stránce s videem: co udělá, rozhodne společná tabulka `videoKeyCommands` (táž jako
  * na televizi, šipky a číslice skáčou hned — [SeekKeys.Jump]); tady se jen provede. Další
- * a Předchozí jdou na sousední video prohlížeče ([skip]), Předchozí bez něj vrátí video na začátek.
+ * a Předchozí jdou po frontě prohlížeče ([skip]), Předchozí bez ní vrátí video na začátek.
  */
-internal fun runVideoKey(
-    key: VideoKey,
-    session: VideoSession,
-    upNext: UpNextCountdown<() -> Unit>,
-    skip: VideoSkip?,
-    restart: () -> Unit,
-) {
+internal fun runVideoKey(key: VideoKey, session: VideoSession, skip: VideoSkip?, restart: () -> Unit) {
     val context = VideoKeyContext(
         state = session.state.value,
-        upNextRunning = upNext.state.value.running,
-        hasNext = skip?.onNext != null,
+        upNextRunning = skip?.upNext?.state?.value?.running == true,
+        hasNext = skip?.hasNext == true,
         seekKeys = SeekKeys.Jump,
     )
     for (command in videoKeyCommands(key, context).commands) {
         when (command) {
             is PlayerCommand.Session -> session.dispatch(command.action)
-            PlayerCommand.Next -> skip?.onNext?.invoke()
+            PlayerCommand.Next -> skip?.next()
             PlayerCommand.Previous -> skip?.previous(session.progress.value.positionMs, restart) ?: restart()
-            PlayerCommand.PlayUpNext -> upNext.playNow()?.invoke()
-            PlayerCommand.CancelUpNext -> upNext.cancel()
+            PlayerCommand.PlayUpNext -> skip?.playUpNext()
+            PlayerCommand.CancelUpNext -> skip?.upNext?.cancel()
             // Výběr kvality a řada akcí jsou ovladač televize; klávesnice telefonu je nemá.
             PlayerCommand.OpenQuality, PlayerCommand.OpenActions, PlayerCommand.CloseActions -> Unit
         }
