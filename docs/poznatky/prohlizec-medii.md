@@ -80,7 +80,9 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   - **Ukázka mini aplikace hrála se zvukem** (`load(path, loop = true)` bez `muted`): smyčka
     v profilu bota si řekla o fokus zvuku a zastavila hudbu. Teď hraje potichu jako GIF.
   - Ověřeno na emulátoru (Pixel 10, 12. 12. 2026): náhled GIFu podržením ve výběru GIFů
-    běží a aplikace si o fokus zvuku neřekne (`dumpsys audio`).
+    i odeslaný GIF v bublině (Uložené zprávy) běží dokola a aplikace si o fokus zvuku neřekne
+    ani nezaloží zvukovou stopu (`dumpsys audio`). Tiché kolečko a ukázka mini aplikace jen
+    přeložené.
 - **Klávesy přehrávače jsou jedna tabulka** (`videoKeyCommands`, `VideoKeyMap.kt`, krok 4):
   logická klávesa (`VideoKey`) a stav před stiskem (`VideoKeyContext`) → povely
   (`PlayerCommand`: session, fronta, rozhraní) a jestli se klávesa spotřebovala. Pořadí
