@@ -91,6 +91,13 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   i chyba zavolají `onEnded` jednou. Dřív tři smyčky (50, 50 a 100 ms), konec každý jinak
   a chybu znala jen televize: kolečko, které na telefonu nešlo přehrát, viselo jako hrající.
   Testy `ClipSessionTest`.
+  - Ověřeno na emulátoru (Pixel 10, 12. 12. 2026), kolečko nahrané do Uložených zpráv: náhled
+    po ■ hraje potichu dokola, ▶ ho pustí se zvukem (prstenec a čas jedou, po dohrání zpátky
+    do smyčky a fokus zvuku se vrátí); v bublině se zvukem, dock po odscrollování (čas
+    i obraz), pauza z docku drží pozici a pustí fokus, další ťuknutí pokračuje. Kolečko na
+    televizi jen přeložené.
+  - **První snímek náhledu na emulátoru je prázdný kruh**: virtuální scéna kamery začíná
+    bílá, takže to vypadá jako nehrající přehrávač. Po vteřině se obraz objeví.
 - **Klávesy přehrávače jsou jedna tabulka** (`videoKeyCommands`, `VideoKeyMap.kt`, krok 4):
   logická klávesa (`VideoKey`) a stav před stiskem (`VideoKeyContext`) → povely
   (`PlayerCommand`: session, fronta, rozhraní) a jestli se klávesa spotřebovala. Pořadí
