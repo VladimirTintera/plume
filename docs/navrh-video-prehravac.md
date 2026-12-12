@@ -47,7 +47,7 @@ bere ho i hudba). Všechno ostatní si ale každý klient píše sám, a to v co
 | Nápověda „Pokračuje od…" | `RESUME_HINT_MS` 6 s (`VideoHints`) | `RESUME_HINT_MS` 6 s (kopie) |
 | Rychlost | `AppSettings.videoSpeed` | vlastní `SharedPreferences` „tv_playback" |
 | Čas z odkazu (`t=1:23`) | ano | `linkStartMs = 0` natvrdo |
-| Systémové ovládání (MediaSession) | **není** | je |
+| Systémové ovládání (MediaSession) | **není** (od kroku 7 je na Androidu) | je |
 | Zmenšení do rohu / PiP | PiP (Android, iOS, desktop okno) | zmenšení do rohu |
 
 ### Co je rozjeté uvnitř enginů (chyby, ne vkus)
@@ -482,7 +482,10 @@ na televizi stojí — dostane hotové API a jen ho rozšíří o své funkce.
      (odpočet přeskočí zakryté video; Další na něj vede dál) a `follow` (přelistování tahem
      vezme stránku za hrající bez spuštění a historii zahodí). Prohlížeč tím získal historii;
      `videoSkip` a `rememberVideoUpNext` zmizely.
-   - **Zbývá na samostatné PR**: MediaSession / Now Playing pro video na telefonu.
+   - ✅ **MediaSession pro video na Androidu** (samostatné PR, 12. 12. 2026): notifikace
+     přehrávání ve `VideoPlaybackService`, na pozadí video stojí a Přehrát z relace zmizí,
+     viz „MediaSession pro video" v `docs/poznatky/prohlizec-medii.md`. Now Playing na iOS
+     čeká na `AvVideoEngine`.
    - **Ověřeno na emulátoru** (Pixel 10, Android 17, 12. 12. 2026): stream 610MB videa,
      jedno načtení, samo se schovávající ovládání, pauza, dvojí ťuknutí (+10 s), cyklus
      rychlosti, tah posuvníkem v pauze, návrat do galerie (pauza, uvolněný fokus),
