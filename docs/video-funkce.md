@@ -30,7 +30,7 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 | **ControlsLock** — Zámek ovládání proti nechtěnému dotyku. | ✅ | ✅ | ✅ | — |
 | **Pip** — Obraz v obraze: okénko nad jinými aplikacemi, na desktopu samostatné okno. | ✅ | ✅ | ✅ | — |
 | **Minimize** — Zmenšení do rohu nad aplikací (sledování dál při procházení). | — | — | — | ✅ |
-| **SystemControls** — Systémové ovládání přehrávání: MediaSession, Now Playing, mediální klávesy systému. | ✅ | ⏳ | ⏳ | ✅ |
+| **SystemControls** — Systémové ovládání přehrávání: MediaSession, Now Playing, mediální klávesy systému. | ✅ | ✅ | ⏳ | ✅ |
 | **WindowFullscreen** — Celá obrazovka okna aplikace. | — | — | ✅ | — |
 | **Rotation** — Tlačítko otočení obrazovky. | ✅ | ⏳ | — | — |
 | **Brightness** — Jas obrazovky svislým tahem. | ✅ | ✅ | — | — |
@@ -38,7 +38,6 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 
 ## Zatím chybí
 
-- **SystemControls**, iOS: Now Playing pro video chybí
 - **SystemControls**, Desktop: mediální klávesy a ovládání přehrávání v systému chybí
 - **Rotation**, iOS: vynucení orientace chybí (screenOrientationLockSupported je false)
 - **Volume**, iOS: hlasitost tahem chybí (rememberMediaVolume vrací null)

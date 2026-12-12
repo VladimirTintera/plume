@@ -431,7 +431,8 @@ obrazovky, sluchátek a hodinek. Na Androidu přes Media3 MediaSession, na iOS p
 - **iOS: `UIBackgroundModes: audio`** v Info.plist, kategorie relace je Playback
   (`AudioEngine`). Systém si pozici dopočítává z posledního hlášení, a proto
   `NowPlayingControls` hlásí pozici při každé změně a za přehrávání každých pět vteřin.
-  Posun v bublině by se na zamykací obrazovce jinak neukázal.
+  Posun v bublině by se na zamykací obrazovce jinak neukázal. Totéž centrum obsluhuje
+  i video z prohlížeče, které má přednost (viz „MediaSession pro video" v `prohlizec-medii.md`).
 - **Ověřeno na emulátoru** (Android 17, dvě skladby od bota v chatu s Notifikátorem):
   - skladba hraje dál na ploše (`isForeground=true`, `types=0x2`, šablona MediaStyle);
   - druhá skladba sama naváže a po poslední se relace i služba ukončí;

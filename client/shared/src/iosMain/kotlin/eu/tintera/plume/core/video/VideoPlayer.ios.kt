@@ -228,6 +228,9 @@ actual class VideoPlayer {
 
     actual val isPlaying: Boolean get() = player.rate != 0f
 
+    /** Skutečná rychlost přehrávání (i zrychlení podržením); při pauze a čekání na data nula. Pro Now Playing. */
+    internal val playbackRate: Float get() = player.rate
+
     /** AVPlayer „dohráno" nehlásí stavem — nese ho oznámení o konci položky ([reachedEnd]). */
     actual val isEnded: Boolean
         get() = reachedEnd && !isPlaying
