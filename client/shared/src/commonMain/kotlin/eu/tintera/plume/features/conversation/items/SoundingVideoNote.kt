@@ -18,7 +18,10 @@ import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.ui.rememberFileState
 import eu.tintera.plume.core.video.VideoPlayer
 import eu.tintera.plume.core.video.rememberVideoPlayer
-import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberCoroutineScope
+import co.touchlab.kermit.Logger
+import eu.tintera.plume.video.ClipSession
+import eu.tintera.plume.video.EnginePhase
 
 /**
  * Video kolečko, které hraje se zvukem.
@@ -29,10 +32,11 @@ import kotlinx.coroutines.delay
  * ([docked]). **Vždycky jen jedna**: na Androidu jde video do jediného `TextureView`, a plocha,
  * která by o něj přišla, by zůstala viset na posledním snímku.
  *
- * Průběh je [VoicePlayback] (pozice, délka, hraje), aby ho dock kreslil stejně jako hlasovku.
+ * Průběh je [VoicePlayback] (pozice, délka, hraje), aby ho dock kreslil stejně jako hlasovku;
+ * počítá ho [ClipSession] z `:client:video` (tatáž jako u kolečka na televizi a náhledu nahrávky).
  */
 @Stable
-internal class SoundingVideoNote(val key: VoiceKey, val player: VideoPlayer) {
+internal class SoundingVideoNote(val key: VoiceKey, val player: VideoPlayer, private val clip: ClipSession) {
     var playback by mutableStateOf(VoicePlayback(key))
         internal set
 
@@ -40,17 +44,15 @@ internal class SoundingVideoNote(val key: VoiceKey, val player: VideoPlayer) {
     var docked by mutableStateOf(false)
 
     /** Pozastavené kolečko pustí dál, hrající pozastaví. */
-    fun toggle() {
-        if (playback.playing) player.pause() else player.play()
-        playback = playback.copy(playing = !playback.playing)
-    }
+    fun toggle() = clip.toggle()
 }
 
 /**
  * Přehrávač kolečka [messageId], které má hrát se zvukem; `null`, když nehraje žádné.
  *
  * **Odchod z obrazovky zvuk vrátí** ([onEnded]): přehrávač s kompozicí obrazovky skončí, a kdyby
- * ViewModel dál věřil, že kolečko hraje, rozeznělo by se po návratu samo. Totéž po dohrání.
+ * ViewModel dál věřil, že kolečko hraje, rozeznělo by se po návratu samo. Totéž po dohrání
+ * i po chybě přehrávače (dřív kolečko, které nešlo přehrát, viselo jako hrající).
  */
 @Composable
 internal fun rememberSoundingVideoNote(
@@ -72,34 +74,37 @@ private fun soundingVideoNote(
     onEnded: (messageId: Long) -> Unit,
 ): SoundingVideoNote {
     val player = rememberVideoPlayer()
-    val holder = remember(player) { SoundingVideoNote(key, player) }
+    val scope = rememberCoroutineScope()
     val ended by rememberUpdatedState(onEnded)
     val start by rememberUpdatedState(startMs)
-    DisposableEffect(holder) { onDispose { ended(key.messageId) } }
-
-    val path = (rememberFileState(note.fileId) as? FileState.Ready)?.path
-    LaunchedEffect(holder, path) {
-        if (path == null) return@LaunchedEffect
-        player.load(path, loop = false, muted = false)
-        val from = start()
-        if (from > 0) player.seekTo(from)
-        player.play()
-        while (true) {
-            delay(PROGRESS_TICK_MS)
-            holder.playback = VoicePlayback(
-                key = key,
-                loading = false,
-                playing = player.isPlaying,
-                positionMs = player.positionMs,
-                durationMs = player.durationMs.coerceAtLeast(0),
-            )
-            if (player.isEnded) {
-                ended(key.messageId)
-                break
-            }
+    val clip = remember(player) {
+        ClipSession(player.videoEngine, scope, knownDurationMs = note.durationSeconds * 1000L) { finished ->
+            finished.error?.let { logger.w(it) { "Kolečko ${key.messageId} nejde přehrát." } }
+            ended(key.messageId)
         }
     }
+    val holder = remember(clip) { SoundingVideoNote(key, player, clip) }
+    DisposableEffect(holder) {
+        onDispose {
+            clip.close()
+            ended(key.messageId)
+        }
+    }
+    LaunchedEffect(holder) {
+        clip.state.collect { state ->
+            holder.playback = VoicePlayback(
+                key = key,
+                loading = state.loading,
+                playing = state.playWhenReady && state.phase != EnginePhase.Ended,
+                positionMs = state.positionMs,
+                durationMs = state.durationMs,
+            )
+        }
+    }
+
+    val path = (rememberFileState(note.fileId) as? FileState.Ready)?.path
+    LaunchedEffect(clip, path) { if (path != null) clip.play(path, start()) }
     return holder
 }
 
-private const val PROGRESS_TICK_MS = 50L
+private val logger = Logger.withTag("SoundingVideoNote")
