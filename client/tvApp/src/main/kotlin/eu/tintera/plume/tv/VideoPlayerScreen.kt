@@ -48,7 +48,7 @@ import eu.tintera.plume.resources.tv_seek_confirm_hint
 import eu.tintera.plume.resources.tv_video_downloading_whole
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
-import eu.tintera.plume.ui.model.meaningfulFileName
+import eu.tintera.plume.ui.model.videoCaption
 
 /**
  * Stav obrazovky přehrávače, který platí pro celé sledování (ne pro jedno video): co je otevřené
@@ -227,8 +227,8 @@ private fun BoxScope.PlayerChrome(
     val video = session.video
     // Popisek se do dvou řádků v liště nevešel: v řadě akcí je tlačítko Popisek.
     var captionTruncated by remember(session) { mutableStateOf(false) }
-    // Popisek zprávy, a když není, název souboru — jen když o videu něco říká (`meaningfulFileName`).
-    val caption = request.caption.ifBlank { meaningfulFileName(video.fileName).orEmpty() }
+    // Popisek zprávy, a když není, název souboru — jen když o videu něco říká (`videoCaption`).
+    val caption = videoCaption(request.caption, video.fileName)
     // Odkud video je (chat, odesílatel, den); kapitoly z popisku a storyboard čte session.
     val origin = rememberVideoOrigin(request.chatId, request.messageId)
     val chapters = state.chapters
@@ -270,7 +270,7 @@ private fun BoxScope.PlayerChrome(
             durationMs = progress.durationMs,
             downloaded = downloadedSpan(progress.file),
             chapters = chapters,
-            endsAt = endsAtLabel(progress.remainingMs),
+            endsAt = endsAtLabel(progress),
             onCaptionTruncated = { captionTruncated = it },
             scrub = scrub?.let { { ScrubPreview(session, state, storyboard, it, seekHint) } },
             actions = if (!ui.actionsOpen) null else {
@@ -344,7 +344,7 @@ private fun PlayerDialogs(playback: TvVideoPlayback, session: VideoSession, stat
         )
     }
     if (ui.showingCaption) {
-        CaptionDialog(request.caption.ifBlank { meaningfulFileName(session.video.fileName).orEmpty() }, onDismiss = close)
+        CaptionDialog(videoCaption(request.caption, session.video.fileName), onDismiss = close)
     }
     val quality = state.quality
     if (ui.choosingQuality && quality != null) {

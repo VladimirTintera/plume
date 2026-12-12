@@ -42,6 +42,12 @@ enum class VideoFeature {
     /** Pokračování od zapamatované pozice s nápovědou „Pokračuje od…“. */
     ResumeHint,
 
+    /** Název videa v ovládání: popisek, bez něj jméno souboru, které o videu něco říká. */
+    Title,
+
+    /** Kdy video dohraje při nastavené rychlosti („Konec 21:34", [endsAtEpochSeconds]). */
+    EndsAt,
+
     /** Čas z odkazu na zprávu (`t=1:23`). */
     LinkStart,
 

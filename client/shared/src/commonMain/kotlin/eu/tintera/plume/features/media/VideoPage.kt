@@ -5,6 +5,7 @@ import androidx.compose.runtime.SideEffect
 import eu.tintera.plume.core.video.PictureInPicture
 import eu.tintera.plume.video.EnginePhase
 import eu.tintera.plume.video.HostCommand
+import eu.tintera.plume.ui.model.videoCaption
 import eu.tintera.plume.video.VideoAction
 import eu.tintera.plume.video.VideoKey
 import eu.tintera.plume.video.VideoProgress
@@ -570,9 +571,11 @@ internal fun VideoPage(
         }
     }
 
+    // Název v liště i popisek pod kartou: bez popisku jméno souboru, které o videu něco říká.
+    val title = videoCaption(caption, (media as? VideoPageMedia.Message)?.video?.fileName)
     MediaPageLayout(
         aspectRatio = shownAspect,
-        caption = caption,
+        caption = title,
         reservedTop = placement.reservedTop,
         reservedBottom = placement.reservedBottom,
         immersion = immersion,
@@ -797,53 +800,7 @@ internal fun VideoPage(
                             )
                         }
                         val extras: @Composable RowScope.() -> Unit = {
-                            qualityMenu?.let { menu ->
-                                VideoQualityChip(
-                                    menu = menu,
-                                    expanded = qualityMenuOpen,
-                                    onExpandedChange = { open ->
-                                        qualityMenuOpen = open
-                                        dispatch(VideoAction.HoldControls(open))
-                                    },
-                                )
-                            }
-                            // Rychlost a zvuk za časem, jako u hlasovky; bílé na tmavém přechodu karty.
-                            SpeedChip(
-                                speed = state.speed,
-                                accent = Color.White,
-                                onAccent = Color.Black,
-                                onClick = {
-                                    dispatch(VideoAction.CycleSpeed)
-                                    dispatch(VideoAction.ShowControls)
-                                },
-                            )
-                            if (pip?.supported == true) {
-                                IconButton(
-                                    onClick = { dispatch(VideoAction.Host(HostCommand.EnterPip)) },
-                                    colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(
-                                        painterResource(Res.drawable.picture_in_picture_alt_24dp),
-                                        contentDescription = stringResource(Res.string.media_picture_in_picture),
-                                    )
-                                }
-                            }
-                            mute?.onToggle?.let { toggle ->
-                                IconButton(
-                                    onClick = {
-                                        toggle()
-                                        dispatch(VideoAction.ShowControls)
-                                    },
-                                    colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(
-                                        painterResource(if (muted) Res.drawable.volume_off_24dp else Res.drawable.volume_up_24dp),
-                                        contentDescription = stringResource(if (muted) Res.string.media_unmute else Res.string.media_mute),
-                                    )
-                                }
-                            }
+                            VideoBarExtras(qualityMenu, qualityMenuOpen, { qualityMenuOpen = it }, state.speed, pip?.supported == true, mute, dispatch)
                         }
                         /*
                          * Na úzké stránce (telefon na výšku) se do jednoho řádku s časy a tlačítky
@@ -857,6 +814,7 @@ internal fun VideoPage(
                              * Při tahu po posuvníku snímek z místa pod prstem (storyboard od serveru).
                              * Jede nad posuvníkem s prstem a u okrajů se zastaví, aby nevyjel z karty.
                              */
+                            VideoBarTitle(title, played)
                             val seeking = seek.fraction
                             if (board != null && seeking != null) {
                                 val thumbWidth = STORYBOARD_THUMB_WIDTH.coerceAtMost(width)

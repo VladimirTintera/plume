@@ -46,7 +46,9 @@ import eu.tintera.plume.resources.media_pause
 import eu.tintera.plume.resources.media_play
 import eu.tintera.plume.resources.pause_24dp
 import eu.tintera.plume.resources.play_arrow_24dp
-import eu.tintera.plume.resources.tv_player_ends_at
+import eu.tintera.plume.resources.media_video_ends_at
+import eu.tintera.plume.video.VideoProgress
+import eu.tintera.plume.video.endsAtEpochSeconds
 import eu.tintera.plume.resources.tv_player_more
 import eu.tintera.plume.ui.model.formatDuration
 
@@ -223,13 +225,13 @@ fun downloadedSpan(state: FileState): ClosedFloatingPointRange<Float>? = when (s
 private val CHAPTER_GAP = 3.dp
 
 /**
- * „Konec 21:34": kdy video dohraje; zbývající čas při nastavené rychlosti počítá session
- * (`VideoProgress.remainingMs`, u krátkých videí `null` — jen by zabíral místo).
+ * „Konec 21:34": kdy video dohraje (`endsAtEpochSeconds` z `:client:video`, totéž co prohlížeč
+ * na telefonu a desktopu); u krátkých videí `null` — jen by zabíral místo.
  */
 @Composable
-fun endsAtLabel(remainingMs: Long?): String? {
-    if (remainingMs == null) return null
-    return stringResource(Res.string.tv_player_ends_at, ((System.currentTimeMillis() + remainingMs) / 1000).toInt().asTimeOfDay())
+fun endsAtLabel(progress: VideoProgress): String? {
+    val seconds = progress.endsAtEpochSeconds(System.currentTimeMillis()) ?: return null
+    return stringResource(Res.string.media_video_ends_at, seconds.toInt().asTimeOfDay())
 }
 
 /** Čas přehrávání: `m:ss`, u hodinových videí `h:mm:ss`. */

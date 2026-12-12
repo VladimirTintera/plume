@@ -27,6 +27,8 @@ internal fun phoneVideoSupport(feature: VideoFeature, platform: PhonePlatform): 
     VideoFeature.Queue -> VideoSupport.Yes
     VideoFeature.UpNext -> VideoSupport.Yes
     VideoFeature.ResumeHint -> VideoSupport.Yes
+    VideoFeature.Title -> VideoSupport.Yes
+    VideoFeature.EndsAt -> VideoSupport.Yes
     VideoFeature.LinkStart -> VideoSupport.Yes
     VideoFeature.Ads -> VideoSupport.Yes
     VideoFeature.Mute -> VideoSupport.Yes

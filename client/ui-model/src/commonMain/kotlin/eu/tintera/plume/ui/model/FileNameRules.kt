@@ -4,8 +4,8 @@ package eu.tintera.plume.ui.model
  * Název souboru, když o videu něco říká, jinak `null`. Telegram ho u videí většinou nenese,
  * a když ano, bývá vygenerovaný fotoaparátem nebo aplikací (`video.mp4`,
  * `VID_20261129_183512.mp4`, `WhatsApp Video 2026-11-29 at 18.35.12.mp4`, hash) — takový by
- * místo popisku jen překážel. Přípona se odřízne. Ukazuje ho přehrávač na televizi
- * místo chybějícího popisku a notifikace videa na telefonu (`PageOutsideApp`).
+ * místo popisku jen překážel. Přípona se odřízne. Ukazuje ho přehrávač místo chybějícího
+ * popisku ([videoCaption], [videoTitle]).
  */
 fun meaningfulFileName(fileName: String?): String? {
     // Přípon může být víc (Pixel: `PXL_…TS.mp4`); odřízne se každá krátká s písmenem, čas
@@ -32,6 +32,12 @@ private val GENERATED_PREFIX = Regex(
         "(?:[ _-]?\\d|$|[ _-])|\\bat\\b",
     RegexOption.IGNORE_CASE,
 )
+
+/**
+ * Název videa v ovládání přehrávače (`VideoFeature.Title`; telefon, desktop i televize):
+ * celý popisek, a když chybí, [meaningfulFileName]; prázdný = název se neukazuje.
+ */
+fun videoCaption(caption: String, fileName: String?): String = caption.ifBlank { meaningfulFileName(fileName).orEmpty() }
 
 /**
  * Název videa jedním řádkem, jak ho ukazuje systémové ovládání (notifikace na telefonu, karta

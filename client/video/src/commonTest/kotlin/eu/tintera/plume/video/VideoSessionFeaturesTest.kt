@@ -172,6 +172,12 @@ class VideoSessionFeaturesTest {
     }
 
     @Test
+    fun endsAtIsNowPlusTheRemainingTime() {
+        assertEquals(1_000_090L, VideoProgress(positionMs = 30_000, durationMs = 120_000, remainingMs = 90_000).endsAtEpochSeconds(nowMs = 1_000_000_000))
+        assertNull(VideoProgress(durationMs = 30_000).endsAtEpochSeconds(nowMs = 1_000_000_000), "krátké video konec neukazuje")
+    }
+
+    @Test
     fun linkTimeWinsOverTheRememberedPositionWithoutTheHint() = runTest {
         val h = harness(remembered = mapOf(KEY to 30_000L), linkStartMs = 90_000)
         playing(h, atMs = 90_000)

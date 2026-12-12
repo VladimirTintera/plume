@@ -581,6 +581,25 @@ nebo soubor na disku ze sdílení a náhledu přílohy — ten jde přes `localP
   Fronta prohlížeče je `VideoQueue`, viz „Předchozí a Další video". Now Playing na iOS čeká
   na `AvVideoEngine`.
 
+### Název a konec videa v liště
+
+Na celé obrazovce je nad posuvníkem název videa a vpravo „Konec 21:34" (`VideoBarTitle`
+ve `VideoBarParts.kt`), jako na televizi; funkce `Title` a `EndsAt` ve `VideoFeature`.
+
+- **Pravidla jsou jednou pro všechny platformy.** Název je `videoCaption` z ui-model (celý
+  popisek, bez něj jméno souboru přes `meaningfulFileName`), čas konce
+  `VideoProgress.endsAtEpochSeconds(now)` z `:client:video` nad `remainingMs` (při nastavené
+  rychlosti, u videí pod minutu `null`). Platforma dosadí hodiny a čas naformátuje
+  (`asTimeOfDay`), text je společný `media_video_ends_at`.
+- **Popisek pod kartou mimo celou obrazovku dostane jméno souboru taky**, když popisek chybí —
+  `VideoPage` dává `MediaPageLayout` už `videoCaption`, ne holý popisek.
+- **Řádek se v liště nekreslí, když nemá co ukázat** (krátké video bez popisku i bez
+  smysluplného jména), aby nad posuvníkem nezůstala prázdná mezera.
+- **Tlačítka za posuvníkem jsou `VideoBarExtras`** ve stejném souboru: `VideoPage` byl na hraně
+  limitu velikosti a nový řádek se do něj vešel jen tak, že tlačítka odešla ven.
+- Ověřeno na emulátoru telefonu (kanál s 40minutovým videem: název a „Ends at 17:22" nad
+  posuvníkem). Desktop a iOS jen přeložené.
+
 ### MediaSession pro video
 
 Video v prohlížeči na Androidu má systémové ovládání jako hudba: notifikaci přehrávání

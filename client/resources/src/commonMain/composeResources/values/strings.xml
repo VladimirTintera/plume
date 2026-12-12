@@ -5157,7 +5157,7 @@
     <string name="tv_player_quality">Quality %1$s</string>
     <string name="tv_player_chapters">Chapters</string>
     <string name="tv_player_caption">Caption</string>
-    <string name="tv_player_ends_at">Ends at %1$s</string>
+    <string name="media_video_ends_at">Ends at %1$s</string>
     <string name="tv_time_chapter">%1$s · %2$s</string>
     <string name="tv_player_minimize">Mini player</string>
     <string name="tv_player_restore_hint">OK: full screen</string>
