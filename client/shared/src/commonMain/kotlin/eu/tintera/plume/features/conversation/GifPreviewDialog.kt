@@ -13,7 +13,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,8 +22,7 @@ import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.GifItem
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.rememberFileState
-import eu.tintera.plume.core.video.VideoSurface
-import eu.tintera.plume.core.video.rememberVideoPlayer
+import eu.tintera.plume.core.video.LoopingVideo
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.bookmark_24dp
 import eu.tintera.plume.resources.bookmark_filled_24dp
@@ -127,12 +125,5 @@ internal fun LoopingGif(animation: MessageMedia.Animation, path: String?) {
             modifier = Modifier.fillMaxSize(),
         )
     }
-    if (path != null) {
-        val player = rememberVideoPlayer()
-        LaunchedEffect(player, path) {
-            player.load(path, loop = true, muted = true)
-            player.play()
-        }
-        VideoSurface(player, Modifier.coverAspect(animation.width, animation.height))
-    }
+    if (path != null) LoopingVideo(path, Modifier.coverAspect(animation.width, animation.height))
 }
