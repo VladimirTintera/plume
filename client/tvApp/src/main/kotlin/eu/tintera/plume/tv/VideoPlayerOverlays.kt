@@ -41,6 +41,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import eu.tintera.plume.resources.media_speed_boost
 import eu.tintera.plume.resources.media_video_from_start
 import eu.tintera.plume.resources.media_video_resumed
 import eu.tintera.plume.resources.play_arrow_24dp
@@ -134,6 +139,27 @@ fun ResumeHint(fromMs: Long) {
             color = Color.White,
         )
         OkPill(Res.drawable.replay_24dp, stringResource(Res.string.media_video_from_start), horizontalPadding = 16.dp, spacing = 8.dp)
+    }
+}
+
+/**
+ * „Rychlost 2×" nahoře uprostřed, dokud je podržené OK (`VideoState.boosting`); na místě
+ * „Pokračuje od…", spolu být nemůžou (s nápovědou podržení nezrychlí).
+ */
+@Composable
+fun BoxScope.BoostHint(visible: Boolean) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(200)),
+        exit = fadeOut(tween(300)),
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = SAFE_VERTICAL + PLAYER_HEADER_HEIGHT + 16.dp),
+    ) {
+        Text(
+            stringResource(Res.string.media_speed_boost),
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White,
+            modifier = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 24.dp, vertical = 12.dp),
+        )
     }
 }
 

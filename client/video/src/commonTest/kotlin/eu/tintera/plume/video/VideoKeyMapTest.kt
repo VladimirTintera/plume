@@ -118,4 +118,33 @@ class VideoKeyMapTest {
         assertEquals(session(VideoAction.SeekToFraction(0.5f)), commands(VideoKey.Digit(5), keyboard))
         assertEquals(session(VideoAction.SeekBy(-1)), commands(VideoKey.J, keyboard))
     }
+
+    @Test
+    fun heldOkBoostsPlayingVideoUntilReleased() {
+        val hold = videoKeyCommands(VideoKey.OkHold, VideoKeyContext(playing))
+        assertEquals(session(VideoAction.Boost(held = true)), hold.commands, "zrychlení ovládání neukazuje")
+        assertTrue(hold.consumed)
+        val boosting = VideoKeyContext(playing.copy(boosting = true))
+        assertEquals(session(VideoAction.Boost(held = false)), videoKeyCommands(VideoKey.OkRelease, boosting).commands)
+        assertEquals(emptyList(), videoKeyCommands(VideoKey.OkHold, boosting).commands, "opakované podržení nezrychlí znovu")
+        assertEquals(emptyList(), videoKeyCommands(VideoKey.OkRelease, VideoKeyContext(playing)).commands)
+    }
+
+    @Test
+    fun heldOkLeavesWhatWaitsForOkAlone() {
+        val notBoosting = listOf(
+            VideoKeyContext(VideoState(phase = EnginePhase.Paused)),
+            VideoKeyContext(playing.copy(scrub = VideoScrub(targetMs = 10_000, fromMs = 0))),
+            VideoKeyContext(playing.copy(resumedFromMs = 5_000)),
+            VideoKeyContext(playing, upNextRunning = true),
+        )
+        notBoosting.forEach { context ->
+            val result = videoKeyCommands(VideoKey.OkHold, context)
+            assertEquals(emptyList(), result.commands, "$context")
+            assertTrue(result.consumed)
+        }
+        // Zmenšený přehrávač a řada akcí OK nechávají svým tlačítkům.
+        assertFalse(videoKeyCommands(VideoKey.OkHold, VideoKeyContext(playing, minimized = true)).consumed)
+        assertFalse(videoKeyCommands(VideoKey.OkHold, VideoKeyContext(playing, actionsOpen = true)).consumed)
+    }
 }

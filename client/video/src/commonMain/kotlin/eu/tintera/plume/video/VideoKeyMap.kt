@@ -9,6 +9,15 @@ sealed interface VideoKey {
     /** OK / Enter: potvrdí, co je zrovna otevřené (cíl přetáčení, odpočet, „Od začátku"), jinak přepne přehrávání. */
     data object Ok : VideoKey
 
+    /**
+     * OK podržené (ovladač televize: první opakování stisku). Hrající video zrychlí na 2×
+     * ([VideoAction.Boost]) do [OkRelease]; jinak nic a puštění platí jako [Ok].
+     */
+    data object OkHold : VideoKey
+
+    /** Puštění podrženého OK: zrychlení skončí. */
+    data object OkRelease : VideoKey
+
     /** Mezerník: přepne přehrávání jako OK, ale nic nepotvrzuje. */
     data object Space : VideoKey
 
@@ -135,11 +144,14 @@ enum class SeekKeys {
  * 5. OK potvrdí cíl přetáčení — před odpočtem i „Od začátku", ty během přetáčení nejsou vidět.
  * 6. Během odpočtu OK pustí další video; cokoli jiného odpočet zruší a udělá, co dělá vždycky.
  * 7. Během „Pokračuje od…" OK pustí video od začátku.
- * 8. Zbytek: přehrávání, skoky ±10 s (přetáčení, J a L), cíl přetáčení šipkami a číslicemi
+ * 8. Podržené OK zrychlí hrající video na 2× ([VideoKey.OkHold]), puštění vrátí rychlost; ovládání
+ *    se kvůli tomu neukazuje. Ověřuje se tu, ne v platformě, kdy podržení zrychlit smí.
+ * 9. Zbytek: přehrávání, skoky ±10 s (přetáčení, J a L), cíl přetáčení šipkami a číslicemi
  *    (na klávesnici telefonu a desktopu skok hned, [SeekKeys]), rychlost, nahoru výběr kvality,
  *    dolů řada akcí.
  */
 fun videoKeyCommands(key: VideoKey, context: VideoKeyContext): VideoKeyResult {
+    holdCommands(key, context)?.let { return it }
     val commands = mutableListOf<PlayerCommand>(PlayerCommand.Session(VideoAction.ShowControls))
     fun done(vararg more: PlayerCommand) = VideoKeyResult(commands + more, consumed = true)
     val notMine = VideoKeyResult(commands, consumed = false)
@@ -198,6 +210,25 @@ fun videoKeyCommands(key: VideoKey, context: VideoKeyContext): VideoKeyResult {
         // Zpět řeší obrazovka (zrušit přetáčení, zavřít přehrávač); Další bez fronty nic
         // (Předchozí se vyřídilo výš).
         VideoKey.Back, VideoKey.Next, VideoKey.Previous, VideoKey.Other -> return notMine
+        VideoKey.OkHold, VideoKey.OkRelease -> return done()
     }
     return if (action == null) done() else done(PlayerCommand.Session(action))
+}
+
+/**
+ * Podržené a puštěné OK ([VideoKey.OkHold], [VideoKey.OkRelease]); `null` = jiná klávesa.
+ * Zrychlí jen hrající video, na které se nic nečeká: přetáčení, odpočet, „Od začátku" a chyba
+ * chtějí OK jako potvrzení. Zmenšený přehrávač a řada akcí OK nechávají svým tlačítkům.
+ */
+private fun holdCommands(key: VideoKey, context: VideoKeyContext): VideoKeyResult? {
+    if (key != VideoKey.OkHold && key != VideoKey.OkRelease) return null
+    if (context.minimized || context.actionsOpen) return VideoKeyResult(emptyList(), consumed = false)
+    val state = context.state
+    val boost = when (key) {
+        VideoKey.OkHold -> state.playing && !state.boosting && state.scrub == null && state.failure == null &&
+            state.resumedFromMs == null && !context.upNextRunning
+        else -> state.boosting
+    }
+    val commands = if (boost) listOf(PlayerCommand.Session(VideoAction.Boost(held = key == VideoKey.OkHold))) else emptyList()
+    return VideoKeyResult(commands, consumed = true)
 }
