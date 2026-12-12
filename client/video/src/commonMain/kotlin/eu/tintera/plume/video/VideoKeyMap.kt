@@ -1,0 +1,174 @@
+package eu.tintera.plume.video
+
+/**
+ * Logická klávesa přehrávače. Platforma převede své kódy kláves (ovladač televize, klávesnice
+ * desktopu) na [VideoKey] a co z ní plyne, rozhodne JEDNA tabulka [videoKeyCommands] (krok 4
+ * návrhu `docs/navrh-video-prehravac.md`; telefon a desktop na ni přejdou v kroku 7).
+ */
+sealed interface VideoKey {
+    /** OK / Enter: potvrdí, co je zrovna otevřené (cíl přetáčení, odpočet, „Od začátku"), jinak přepne přehrávání. */
+    data object Ok : VideoKey
+
+    /** Mezerník: přepne přehrávání jako OK, ale nic nepotvrzuje. */
+    data object Space : VideoKey
+
+    data object Back : VideoKey
+
+    data object Up : VideoKey
+
+    data object Down : VideoKey
+
+    /** Šipka do strany; [repeatCount] podržené klávesy zrychlí přetáčení ([ScrubEvent.Step]). */
+    data class Left(val repeatCount: Int = 0) : VideoKey
+
+    data class Right(val repeatCount: Int = 0) : VideoKey
+
+    /** Číslice 0–9: cíl přetáčení na desetinu délky. */
+    data class Digit(val digit: Int) : VideoKey
+
+    /** J a L jako na YouTube: o krok zpět a vpřed. */
+    data object J : VideoKey
+
+    data object L : VideoKey
+
+    /** `>` a `<`: rychlost o stupeň. */
+    data object Faster : VideoKey
+
+    data object Slower : VideoKey
+
+    // Tlačítka médií (ovladač, klávesnice, sluchátka): fungují i se zmenšeným přehrávačem.
+    data object PlayPause : VideoKey
+
+    data object Play : VideoKey
+
+    data object Pause : VideoKey
+
+    data object Rewind : VideoKey
+
+    data object FastForward : VideoKey
+
+    data object Next : VideoKey
+
+    data object Previous : VideoKey
+
+    /** Klávesa, kterou přehrávač nezná: jen ukáže ovládání a zruší odpočet, nespotřebuje se. */
+    data object Other : VideoKey
+
+    /** Tlačítko médií, které zmenšený přehrávač obsluhuje dál (ostatní klávesy patří aplikaci). */
+    val isMedia: Boolean
+        get() = this == PlayPause || this == Play || this == Pause || this == Rewind ||
+            this == FastForward || this == Next || this == Previous
+}
+
+/** Co klávesa udělá: povel session, frontě, nebo rozhraní přehrávače. */
+sealed interface PlayerCommand {
+    /** Povel hrajícímu videu. */
+    data class Session(val action: VideoAction) : PlayerCommand
+
+    /** Další video z fronty (i cíl odpočtu). */
+    data object Next : PlayerCommand
+
+    /** Předchozí video, nebo hrající od začátku ([VideoQueue.previous]). */
+    data object Previous : PlayerCommand
+
+    /** Pustit cíl odpočtu hned. */
+    data object PlayUpNext : PlayerCommand
+
+    data object CancelUpNext : PlayerCommand
+
+    /** Výběr kvality. */
+    data object OpenQuality : PlayerCommand
+
+    /** Řada akcí pod lištou (Předchozí, Rychlost, Zmenšit…). */
+    data object OpenActions : PlayerCommand
+
+    data object CloseActions : PlayerCommand
+}
+
+/** Výsledek klávesy: povely v pořadí a jestli klávesu přehrávač spotřeboval. */
+data class VideoKeyResult(val commands: List<PlayerCommand>, val consumed: Boolean)
+
+/** Co tabulka potřebuje vědět o přehrávači v okamžiku stisku (PŘED povely z něj). */
+data class VideoKeyContext(
+    /** Stav hrajícího videa před stiskem; z něj i to, jestli bylo vidět ovládání. */
+    val state: VideoState,
+    /** Běží odpočet dalšího videa. */
+    val upNextRunning: Boolean = false,
+    /** Fronta má kam pokračovat ([VideoQueue.upcoming]). */
+    val hasNext: Boolean = false,
+    /** Přehrávač je zmenšený do rohu: bere jen OK a tlačítka médií. */
+    val minimized: Boolean = false,
+    /** Je otevřená řada akcí: šipky do strany a OK patří jejím tlačítkům. */
+    val actionsOpen: Boolean = false,
+    /** Kvalitu jde vybrat ručně (šipka nahoru otevře výběr). */
+    val canChooseQuality: Boolean = false,
+)
+
+/**
+ * Tabulka kláves přehrávače (dřív `handlePlayerKey` na televizi). Pořadí pravidel je pořadí
+ * priorit:
+ *
+ * 1. Každý stisk ukáže ovládání ([VideoAction.ShowControls]); první OK při schovaném ovládání
+ *    ho JEN ukáže (pozastavené video přepne hned), jako u systémových přehrávačů.
+ * 2. Zmenšený přehrávač: OK ho vrátí přes celou obrazovku, tlačítka médií fungují, ostatní
+ *    klávesy patří aplikaci pod ním.
+ * 3. Otevřená řada akcí: Zpět a nahoru ji zavřou, dolů nic, šipky do strany a OK patří jejím
+ *    tlačítkům (nespotřebují se).
+ * 4. Předchozí a Další jdou do fronty (Předchozí zruší přetáčení).
+ * 5. OK potvrdí cíl přetáčení — před odpočtem i „Od začátku", ty během přetáčení nejsou vidět.
+ * 6. Během odpočtu OK pustí další video; cokoli jiného odpočet zruší a udělá, co dělá vždycky.
+ * 7. Během „Pokračuje od…" OK pustí video od začátku.
+ * 8. Zbytek: přehrávání, skoky ±10 s (přetáčení, J a L), cíl přetáčení šipkami a číslicemi,
+ *    rychlost, nahoru výběr kvality, dolů řada akcí.
+ */
+fun videoKeyCommands(key: VideoKey, context: VideoKeyContext): VideoKeyResult {
+    val commands = mutableListOf<PlayerCommand>(PlayerCommand.Session(VideoAction.ShowControls))
+    fun done(vararg more: PlayerCommand) = VideoKeyResult(commands + more, consumed = true)
+    val notMine = VideoKeyResult(commands, consumed = false)
+    val state = context.state
+
+    if (context.minimized) {
+        if (key == VideoKey.Ok) return done(PlayerCommand.Session(VideoAction.Host(HostCommand.Restore)))
+        if (!key.isMedia) return notMine
+    }
+    if (context.actionsOpen) {
+        when (key) {
+            VideoKey.Back, VideoKey.Up -> return done(PlayerCommand.CloseActions)
+            VideoKey.Down -> return done()
+            is VideoKey.Left, is VideoKey.Right, VideoKey.Ok -> return notMine
+            else -> Unit
+        }
+    }
+    if (key == VideoKey.Previous) return done(PlayerCommand.Session(VideoAction.Scrub(ScrubEvent.Cancel)), PlayerCommand.Previous)
+    if (key == VideoKey.Next && context.hasNext) return done(PlayerCommand.Next)
+    if (key == VideoKey.Ok && state.scrub != null) return done(PlayerCommand.Session(VideoAction.Scrub(ScrubEvent.Commit)))
+    if (context.upNextRunning) {
+        if (key == VideoKey.Ok) return done(PlayerCommand.PlayUpNext)
+        commands += PlayerCommand.CancelUpNext
+    }
+    if (key == VideoKey.Ok && state.resumedFromMs != null) return done(PlayerCommand.Session(VideoAction.FromBeginning))
+
+    val controlsShown = state.controlsVisible
+    val action: VideoAction? = when (key) {
+        // První OK při schovaném ovládání ho jen ukáže (pozastavené video přepne hned).
+        VideoKey.Ok, VideoKey.Space -> VideoAction.TogglePlay.takeIf { controlsShown || !state.playing }
+        VideoKey.PlayPause -> VideoAction.TogglePlay
+        VideoKey.Play -> VideoAction.Play
+        VideoKey.Pause -> VideoAction.Pause
+        VideoKey.Rewind, VideoKey.J -> VideoAction.SeekBy(-1)
+        VideoKey.FastForward, VideoKey.L -> VideoAction.SeekBy(1)
+        is VideoKey.Left -> VideoAction.Scrub(ScrubEvent.Step(forward = false, repeatCount = key.repeatCount))
+        is VideoKey.Right -> VideoAction.Scrub(ScrubEvent.Step(forward = true, repeatCount = key.repeatCount))
+        is VideoKey.Digit -> VideoAction.Scrub(ScrubEvent.ToTenth(key.digit))
+        VideoKey.Faster -> VideoAction.StepSpeed(faster = true)
+        VideoKey.Slower -> VideoAction.StepSpeed(faster = false)
+        // Nahoru při vidět ovládání otevře výběr kvality, jinak nahoru a dolů jen ukážou
+        // ovládání; jinam fokus nemá kam jít.
+        VideoKey.Up -> return if (controlsShown && context.canChooseQuality) done(PlayerCommand.OpenQuality) else done()
+        VideoKey.Down -> return if (state.failure == null) done(PlayerCommand.OpenActions) else done()
+        // Zpět řeší obrazovka (zrušit přetáčení, zavřít přehrávač); Další bez fronty nic
+        // (Předchozí se vyřídilo výš).
+        VideoKey.Back, VideoKey.Next, VideoKey.Previous, VideoKey.Other -> return notMine
+    }
+    return if (action == null) done() else done(PlayerCommand.Session(action))
+}

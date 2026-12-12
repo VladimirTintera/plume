@@ -34,6 +34,17 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   jen `dispatch(VideoAction)`. Čísla časovačů jsou ve `VideoTimings`, závislosti
   (`FileRepository`, úložiště pozic, strop sítě, volba kvality, dekodér, scope) ve
   `VideoSessionDeps`. Testy ve virtuálním čase `VideoSessionTest` a `VideoSessionFeaturesTest`.
+- **`VideoQueue`** (krok 4, zatím jen televize): fronta pro celé sledování nad session
+  jednotlivých videí — Další (cíl odpočtu, jinak další z fronty), Předchozí s historií
+  a pravidlem „do 3 s předchozí, potom začátek" (`restartsInsteadOfPrevious` z ui-model),
+  odpočet dalšího videa (`UpNextCountdown`). Položka je generická (televize `VideoRequest`),
+  platforma dodá jen „co je další" a „pusť položku" (tam vzniká session). Testy `VideoQueueTest`.
+- **Klávesy přehrávače jsou jedna tabulka** (`videoKeyCommands`, `VideoKeyMap.kt`, krok 4):
+  logická klávesa (`VideoKey`) a stav před stiskem (`VideoKeyContext`) → povely
+  (`PlayerCommand`: session, fronta, rozhraní) a jestli se klávesa spotřebovala. Pořadí
+  pravidel je pořadí priorit (zmenšený přehrávač, řada akcí, fronta, OK potvrzuje cíl
+  přetáčení, odpočet, „Od začátku"). Televize jen převádí kódy kláves; telefon a desktop
+  (`videoKey()` ve `shared`) přejdou v kroku 7. Testy `VideoKeyMapTest`.
   - **Co se odvozuje z cíle přetáčení, počítá session** (`VideoScrub.chapter`, `.frame`,
     `.deltaMs`), ne každá platforma zvlášť; z pozice totéž `VideoProgress.chapter`
     a `.remainingMs`.

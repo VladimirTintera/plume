@@ -300,9 +300,9 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 - **Skladba přehrávače** (30. 11. 2026 rozdělený z jednoho souboru o 1 300 řádcích):
   - `TvVideoPlayback` (`VideoPlayback.kt`) v `TvNavigation`: JEDEN ExoPlayer a jedna
     `MediaSession` po celou dobu, kdy je přehrávač otevřený; videa z fronty se v nich střídají
-    (`play` zvenčí, `next`, `previous`). Drží i to, co platí pro celé sledování: historii pro
-    Předchozí (fronta vede jen dopředu), odpočet dalšího videa (`upNext`), ruční volbu
-    kvality, zmenšení do rohu a fokus. Rychlost pamatuje `TvVideoSpeedStore` (`SharedPreferences`,
+    (`play` zvenčí, `next`, `previous`). Drží i to, co platí pro celé sledování: frontu
+    s historií pro Předchozí a odpočtem dalšího videa (`queue`, `VideoQueue` z `:client:video`
+    od kroku 4), ruční volbu kvality, zmenšení do rohu a fokus. Rychlost pamatuje `TvVideoSpeedStore` (`SharedPreferences`,
     nastavení aplikace ze `shared` televize nemá) a mění ji session. Relace nabízí další/předchozí z fronty (obal
     `ForwardingPlayer`, jako `TvAudioPlayer`).
   - **Pravidla JEDNOHO videa jsou `VideoSession` z `:client:video`** (od 11. 12. 2026, krok 2
@@ -312,12 +312,17 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
     session zavře (zapíše pozici, zruší stahování opuštěného souboru), engine vyprázdní a založí
     novou — nic z předchozího videa do dalšího nepřeteče. Obrazovka čte `session.state`
     (mění se po povelu nebo události) a `session.progress` (pozice a soubor, jen lišta, náhled
-    a proužek minipřehrávače) a mění je jen `dispatch`; klávesy převádí na povely
-    `handlePlayerKey`. Zmenšení a návrat jdou přes `VideoAction.Host` — session před zmenšením
+    a proužek minipřehrávače) a mění je jen `dispatch`. Klávesy: `handlePlayerKey` převede kód
+    klávesy na `VideoKey` (`videoKeyOf`) a vykoná povely, které vrátí společná tabulka
+    `videoKeyCommands` z `:client:video` (krok 4; pořadí priorit a testy `VideoKeyMapTest` tam). Zmenšení a návrat jdou přes `VideoAction.Host` — session před zmenšením
     zruší přetáčení a nápovědu, `TvVideoPlayback` jako `VideoHost` jen přepne okno. Pozici při
     odchodu do pozadí zapíše `rememberTvVideoPlayback` (`ON_STOP` → `session.save()`). Do
     prosince 2026 to byly `VideoItemState`, `VideoSourceLoader` a `VideoProgressTracker`
     v composable funkcích. Viz „Modul :client:video" v `docs/poznatky/prohlizec-medii.md`.
+  - **Krok 4 ověřen 12. 12. 2026** (fronta a tabulka kláves) na témže emulátoru: první OK
+    jen ukáže ovládání, druhé pozastaví, `MEDIA_PREVIOUS` po pár minutách vrátí video na 0:00,
+    číslice nastaví cíl s náhledem a OK skočí, Zpět přehrávač zavře. Další video a odpočet na
+    zařízení neověřené (na účtu nebyl chat s videi za sebou), drží je `VideoQueueTest`.
   - **Krok 3 ověřen 12. 12. 2026** na témže emulátoru s 53minutovým videem z Rozkoukaných:
     ovládání zmizí po 4 s, první OK ho jen ukáže (video hraje dál), s otevřenou řadou akcí
     zůstává a po jejím zavření zmizí; Rychlost 1× → 1,5× přepočítá „končí v" a znovu otevřené
@@ -601,9 +606,11 @@ v `prohlizec-medii.md`). Po pauze, konci nebo zavření videa se hudba sama roze
   `onExit` skupiny a Zpět dojde k `BackHandler` jako dřív.
 - **Předchozí: do 3 s přehrávání předchozí video, potom začátek toho, co hraje**
   (`RESTART_INSTEAD_OF_PREVIOUS_MS`), jako u hudebních přehrávačů. Fronta vede jen dopředu,
-  takže si přehraná videa pamatuje `TvNavigation` (`playedBefore`): „Další" (tlačítko, karta,
-  `MEDIA_NEXT`) přidá právě hrající, Předchozí ho vrátí. Nové spuštění videa i zavření
-  přehrávače historii zahodí. Totéž dělá tlačítko „předchozí" na ovladači (`MEDIA_PREVIOUS`),
+  takže si přehraná videa pamatuje historie `VideoQueue` (dřív `TvNavigation.playedBefore`,
+  pak `TvVideoPlayback.history`): „Další" (tlačítko, karta, `MEDIA_NEXT`) přidá právě
+  hrající, Předchozí ho vrátí. Nové spuštění videa i zavření přehrávače historii zahodí.
+  **Předchozí, které video jen vrátí na začátek, zruší odpočet dalšího** (od kroku 4): po
+  dohrání se dřív video pustilo od začátku a odpočet ho za pár vteřin stejně přeskočil. Totéž dělá tlačítko „předchozí" na ovladači (`MEDIA_PREVIOUS`),
   dřív ho přehrávač nebral a `MediaSession` jen vrátila video na začátek.
 - **Krajní tlačítko bylo zaostřené useknuté** (na Shieldu nalezl uživatel: levé vlevo, pravé
   vpravo). Zaostřené tlačítko z tv-material se zvětší asi o 10 %, ale řada roluje

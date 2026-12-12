@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,6 +28,7 @@ import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.video.ExoVideoEngine
 import eu.tintera.plume.video.HostCommand
 import eu.tintera.plume.video.UpNextCountdown
+import eu.tintera.plume.video.VideoQueue
 import eu.tintera.plume.video.VideoAction
 import eu.tintera.plume.video.VideoQualityChoice
 import eu.tintera.plume.video.VideoSession
@@ -41,7 +41,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import eu.tintera.plume.video.VideoTimings
 import eu.tintera.plume.video.mediaCodecVideoDecoder
-import eu.tintera.plume.ui.model.restartsInsteadOfPrevious
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -63,8 +62,8 @@ import org.koin.core.qualifier.named
  * videem zanikla a vznikla znovu. Teď se mění jen [current] a session videa ([session], pravidla
  * přehrávání z `:client:video`); box s fokusem i relace zůstávají.
  *
- * Drží i to, co platí pro celé sledování, ne pro jedno video: historii pro Předchozí (fronta
- * vede jen dopředu), odpočet dalšího videa, ruční volbu kvality a zmenšení do rohu. Rychlost se
+ * Drží i to, co platí pro celé sledování, ne pro jedno video: frontu s historií a odpočtem
+ * dalšího videa ([queue], `VideoQueue` z `:client:video`), ruční volbu kvality a zmenšení do rohu. Rychlost se
  * pamatuje v úložišti ([TvVideoSpeedStore]) a mění ji session.
  * Zavření ([close]) je všechno vrátí a přehrávač uvolní.
  */
@@ -104,10 +103,13 @@ class TvVideoPlayback(
         private set
 
     /**
-     * Kanál jako pořad: po dohrání odpočet do dalšího videa z fronty. Jeden pro celé sledování;
-     * výměna videa ho zruší.
+     * Kanál jako pořad: Další, Předchozí s historií a po dohrání odpočet do dalšího videa
+     * (pravidla v `VideoQueue`). Položku pouští [show]; zvenčí se spouští přes [play].
      */
-    val upNext = UpNextCountdown<VideoRequest>(scope, play = ::next)
+    val queue = VideoQueue<VideoRequest>(scope, nextOf = { it.next() }, show = ::show)
+
+    /** Odpočet dalšího videa; jeden pro celé sledování, výměna videa ho zruší. */
+    val upNext: UpNextCountdown<VideoRequest> get() = queue.upNext
 
     /**
      * Přehrávač (`ExoVideoEngine` z `:client:video`), dokud je video otevřené; `null` po zavření.
@@ -119,47 +121,25 @@ class TvVideoPlayback(
     /** Fokus přehrávače: jeden po celou dobu, navigace jím umí poslat šipku na zmenšené okno. */
     val focus = FocusRequester()
 
-    /** Videa z fronty, která už hrála (nejnovější na konci): Předchozí se vrací po nich. */
-    private val history = mutableStateListOf<VideoRequest>()
     private var mediaSession: MediaSession? = null
 
     val isOpen: Boolean get() = current != null
     val fullScreen: Boolean get() = current != null && !minimized
     val miniShown: Boolean get() = current != null && minimized
-    val hasPrevious: Boolean get() = history.isNotEmpty()
 
     /** Spustí video zvenčí (zpráva, karta, Rozkoukaná videa): přes celou obrazovku, bez historie. */
     fun play(request: VideoRequest) {
-        history.clear()
         minimized = false
         ensurePlayer()
-        show(request)
+        queue.start(request)
     }
 
-    /** Další video (z odpočtu, tlačítka nebo ovladače); hrající jde do historie. */
-    fun next(request: VideoRequest) {
-        current?.let(history::add)
-        show(request)
-    }
+    /** Další video (cíl odpočtu, jinak další z fronty); `false`, když není kam. */
+    fun next(): Boolean = queue.next()
 
-    /** Další video z fronty hrajícího; `false`, když ve frontě nic není. */
-    fun next(): Boolean {
-        val upcoming = current?.next() ?: return false
-        next(upcoming)
-        return true
-    }
-
-    /**
-     * Předchozí: do pár vteřin přehrávání předchozí video z historie (je-li), jinak zpátky na
-     * začátek hrajícího — jako u hudebních přehrávačů.
-     */
+    /** Předchozí z historie, nebo (po pár vteřinách přehrávání) hrající od začátku. */
     fun previous() {
-        val position = engine?.position() ?: 0L
-        if (restartsInsteadOfPrevious(position, hasPrevious = history.isNotEmpty())) {
-            session?.dispatch(VideoAction.SeekTo(0))
-        } else {
-            show(history.removeAt(history.lastIndex))
-        }
+        queue.previous(engine?.position() ?: 0L) { session?.dispatch(VideoAction.SeekTo(0)) }
     }
 
     /** Zmenšení do rohu (řada akcí); přes session, ta uklidí přetáčení a nápovědu. */
@@ -181,7 +161,7 @@ class TvVideoPlayback(
         current = null
         minimized = false
         qualityChoice.value = VideoQualityChoice.Auto
-        history.clear()
+        queue.close()
         mediaSession?.release()
         mediaSession = null
         engine?.release()
@@ -208,13 +188,12 @@ class TvVideoPlayback(
             messageId = request.messageId,
             deps = deps,
             host = host,
-            onEnded = { upNext.onEnded(request.next()) },
+            onEnded = queue::onEnded,
         )
         current = request
     }
 
     private fun endSession() {
-        upNext.cancel()
         session?.close()
         session = null
     }

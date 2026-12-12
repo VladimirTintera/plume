@@ -269,14 +269,14 @@ private fun BoxScope.PlayerChrome(
             scrub = scrub?.let { { ScrubPreview(session, state, storyboard, it, seekHint) } },
             actions = if (!ui.actionsOpen) null else {
                 {
-                    val next = upNext ?: request.next()
+                    val hasNext = playback.queue.upcoming() != null
                     PlayerActions(
                         firstFocus = firstAction,
                         onPrevious = {
                             session.dispatch(VideoAction.Scrub(ScrubEvent.Cancel))
                             playback.previous()
                         },
-                        onNext = next?.let { { playback.next(it) } },
+                        onNext = if (hasNext) { { playback.next() } } else null,
                         speed = state.speed.rate,
                         // Stupně dokola; pamatuje se pro další videa (session, `TvVideoSpeedStore`).
                         onSpeed = { session.dispatch(VideoAction.CycleSpeed) },
