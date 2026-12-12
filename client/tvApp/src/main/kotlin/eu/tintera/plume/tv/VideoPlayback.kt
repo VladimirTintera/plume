@@ -16,7 +16,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import eu.tintera.plume.core.connectivity.AutoDownloadPolicy
+import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.di.APP_SCOPE
+import eu.tintera.plume.video.VideoAdRotation
 import eu.tintera.plume.core.storage.AutoStorageCleaner
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.FileRepository
@@ -69,6 +71,8 @@ class TvVideoPlayback(
     private val context: Context,
     /** Z čeho skládat session každého videa (volbu kvality drží přehrávání). */
     private val sessionDeps: (choice: StateFlow<VideoQualityChoice>) -> VideoSessionDeps,
+    /** Reklamy nad videem pro sledování v chatu (`VideoAdRotation` z `:client:video`). */
+    private val adsFor: (chatId: Long) -> VideoAdRotation,
     scope: CoroutineScope,
 ) {
     /** Hrající video; `null` = přehrávač je zavřený. */
@@ -116,6 +120,13 @@ class TvVideoPlayback(
     var engine by mutableStateOf<ExoVideoEngine?>(null)
         private set
 
+    /**
+     * Reklamy nad videem pro celé sledování: další video z fronty téhož kanálu je nezačíná znovu
+     * (specifikace), nové sledování zvenčí ([play]) ano. `null` = přehrávač je zavřený.
+     */
+    var ads by mutableStateOf<VideoAdRotation?>(null)
+        private set
+
     /** Fokus přehrávače: jeden po celou dobu, navigace jím umí poslat šipku na zmenšené okno. */
     val focus = FocusRequester()
 
@@ -126,6 +137,8 @@ class TvVideoPlayback(
 
     /** Spustí video zvenčí (zpráva, karta, Rozkoukaná videa): přes celou obrazovku, bez historie. */
     fun play(request: VideoRequest) {
+        ads?.setPlaying(null)
+        ads = adsFor(request.chatId)
         host.perform(HostCommand.Restore)
         ensurePlayer()
         queue.start(request)
@@ -154,6 +167,8 @@ class TvVideoPlayback(
 
     /** Zavře přehrávač: všechno zpátky na začátek, přehrávač a relace se uvolní. */
     fun close() {
+        ads?.setPlaying(null)
+        ads = null
         endSession()
         current = null
         qualityChoice.value = VideoQualityChoice.Auto
@@ -254,6 +269,16 @@ fun rememberTvVideoPlayback(): TvVideoPlayback {
                     timings = TV_VIDEO_TIMINGS,
                 )
             },
+            adsFor = { chatId ->
+                VideoAdRotation(
+                    chatId = chatId,
+                    enabled = true,
+                    scope = scope,
+                    appScope = appScope,
+                    repository = conversations,
+                    logger = adsLogger,
+                )
+            },
             scope = scope,
         )
     }
@@ -284,6 +309,8 @@ class TvVideoSpeedStore(context: Context) : VideoSpeedStore {
         prefs.edit().putString(KEY_SPEED, speed.name).apply()
     }
 }
+
+private val adsLogger = Logger.withTag("TvVideoAds")
 
 private const val PREFS = "tv_playback"
 private const val KEY_SPEED = "video_speed"

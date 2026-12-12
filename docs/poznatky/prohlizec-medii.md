@@ -183,7 +183,8 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
 
 - **`MediaViewerViewModel` drží načítání a stránkování, ucelené skupiny akcí jsou části**
   (`features/media`, ViewModel na ně deleguje jednořádkovými funkcemi jako u konverzace):
-  `ViewerDownloads` (stažení před akcí), `ViewerVideoAds` (reklamy ve videu),
+  `ViewerDownloads` (stažení před akcí), `ViewerVideoAds` (reklamy ve videu: nahlášení
+  nad společným `VideoAdRotation` z `:client:video`),
   `ViewerPhotoReading` (text z fotky a popis fotky), `ViewerStickers` (samolepka z fotky,
   samolepky na médiu), `ViewerProfilePhotos` (hlavní, nahlášení a smazání profilovky),
   `ViewerSources` (příloha ankety, médium článku, příběh, reklama a profilovky místo fotek chatu),
@@ -2259,8 +2260,12 @@ nejvýš `max_display_duration`; zavřít ji uživatel smí až po `min_display_
 
 - **Čas je čas PŘEHRÁVÁNÍ.** Pozastavené video, galerie i zavřený prohlížeč časovače stojí —
   příklad ve specifikaci to počítá právě tak. Plán (`VideoAdSchedule`, testy
-  `VideoAdScheduleTest`) proto dostává jen úseky, kdy video hrálo; tiká `ViewerVideoAds` po
-  250 ms, dokud prohlížeč hlásí hrající video (`onVideoPlaying`).
+  `VideoAdScheduleTest`) proto dostává jen úseky, kdy video hrálo; tiká `VideoAdRotation` po
+  250 ms, dokud platforma hlásí hrající video (`setPlaying`; telefon z `onVideoPlaying`).
+- **Kdy se která reklama ukáže, je jedna logika pro telefon i televizi**: `VideoAdRotation`
+  v `:client:video` (načtení, plán, zhlédnutí, kliknutí, zavření po minimu, držení). Telefon
+  ho obaluje `ViewerVideoAds` jen kvůli nahlášení (`ReportFlow` je ve `shared`), televize ho
+  drží v `TvVideoPlayback.ads` — viz „Reklamy v přehrávači" v `docs/poznatky/android-tv.md`.
 - **Plán patří prohlížeči, ne videu.** Další video téhož kanálu se na reklamy neptá znovu a plán
   nezačíná od nuly (specifikace). Video bez reklam se zkusí jen jednou.
 - **Zhlédnutí jde, jakmile se rámeček ukáže**, jednou za reklamu — rámeček ukazuje text celý,

@@ -1,4 +1,4 @@
-package eu.tintera.plume.features.media
+package eu.tintera.plume.video
 
 import eu.tintera.plume.core.telegram.VideoAd
 import eu.tintera.plume.core.telegram.VideoAds

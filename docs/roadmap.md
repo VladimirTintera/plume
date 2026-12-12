@@ -928,6 +928,8 @@ a se serverem, takže přednostně:
   `viewVideoMessageAdvertisement`, `clickVideoMessageAdvertisement`,
   `reportVideoMessageAdvertisement`)~~ — hotovo (`docs/poznatky/prohlizec-medii.md`, „Reklamy
   ve videu"); skutečnou reklamu od serveru zatím nevrátil žádný kanál, ověřeno s podstrčenou.
+  Na televizi jsou taky (`docs/poznatky/android-tv.md`, „Reklamy v přehrávači"), ale **bez
+  nahlášení**: televize nemá průvodce nahlášením vůbec.
   ~~**„Informace o sponzorovi"** u reklamy v kanálu a u bota (`sponsor.info`,
   `additional_info`)~~ — hotovo, v ⋮ (`docs/poznatky/konverzace-zobrazeni.md`,
   „Sponzorované zprávy"); se skutečnou reklamou, která informace nese, ověřené není.

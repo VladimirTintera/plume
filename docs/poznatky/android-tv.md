@@ -1851,6 +1851,27 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   zálohou, příště naposledy zaostřený). Bez toho šipka z textu vybrala komentář podle polohy
   — kterýkoli, který zrovna ležel naproti.
 
+## Reklamy v přehrávači
+
+Video z kanálu má na televizi reklamy jako na telefonu (`VideoFeature.Ads`): pořadí, časy,
+zhlédnutí a kliknutí jsou společné `VideoAdRotation` z `:client:video` (viz „Reklamy ve videu"
+v `docs/poznatky/prohlizec-medii.md`), televize jen kreslí (`VideoAds.kt`).
+
+- **Plán patří sledování, ne videu**: `TvVideoPlayback.ads` vzniká v `play()` (sledování
+  zvenčí) a končí v `close()`; další video z fronty téhož kanálu reklamy nezačíná znovu.
+- **Čas běží jen při přehrávání přes celou obrazovku** — ve zmenšeném okně, při pauze a během
+  odpočtu dalšího videa stojí. Řada akcí a dialog reklamy ji drží, jinak by po maximu zmizela
+  i s tlačítkem, na které uživatel míří.
+- **Karta vpravo nahoře, akce v řadě akcí** (šipka dolů): Otevřít reklamu, Zavřít reklamu (až
+  po minimu) a Informace o sponzorovi. Karta fokus nebere — přehrávač má jediný cíl fokusu.
+  Když je reklama vidět, je v řadě první a fokus dostane „Otevřít reklamu".
+- **Odkaz jako QR kód** (`QrCard` z `:client:ui-components`): televize odkazy otevírat neumí;
+  „Otevřít" nahlásí kliknutí a ukáže kód s adresou pro telefon.
+- **Nahlášení chybí**, televize nemá průvodce nahlášením nikde (roadmap).
+- Ověřeno 12. 12. 2026 na `Google_TV_1080p_API_36` s dočasně podstrčenou reklamou
+  (necommitovanou): karta po 3 s přehrávání, řada s fokusem na reklamě, QR kód, informace
+  o sponzorovi, zavření po minimu. Skutečná reklama od serveru ani fotka inzerenta ověřené nejsou.
+
 ## Živé změny: kotva seznamu podle klíče
 
 Nalezeno při focení snímků do Play 28. 11. 2026 a opravené: nové zprávy se v otevřené konverzaci

@@ -62,6 +62,8 @@ class PlayerUiState {
     var choosingQuality by mutableStateOf(false)
     var choosingChapter by mutableStateOf(false)
     var showingCaption by mutableStateOf(false)
+    /** Dialog k reklamě nad videem (odkaz jako QR, informace o sponzorovi); `null` = žádný. */
+    var adDialog by mutableStateOf<TvAdDialog?>(null)
     var focused by mutableStateOf(false)
 
     /** OK je stisknuté v přehrávači (ťuknutí se pozná až při puštění, `handlePlayerKey`). */
@@ -71,7 +73,7 @@ class PlayerUiState {
     var okHeld = false
 
     /** Otevřený dialog (vlastní okno): fokus si po zavření vrací sám, ovládání zůstává vidět. */
-    val dialogOpen: Boolean get() = choosingQuality || choosingChapter || showingCaption
+    val dialogOpen: Boolean get() = choosingQuality || choosingChapter || showingCaption || adDialog != null
 
     /** Otevřené je něco, co ovládání potřebuje (session ho drží vidět, [VideoAction.HoldControls]). */
     val holdsControls: Boolean get() = dialogOpen || actionsOpen
@@ -179,9 +181,11 @@ fun VideoPlayerScreen(
         } else {
             PlayerStatusLayer(session, state)
             PlayerChrome(playback, session, state, ui, upNext, firstAction, onShowInChat)
+            TvVideoAdCard(playback)
         }
     }
     PlayerDialogs(playback, session, state, ui)
+    TvVideoAds(playback, session, state, ui, upNextShown = upNext != null)
 }
 
 
@@ -277,6 +281,7 @@ private fun BoxScope.PlayerChrome(
                     val hasNext = playback.queue.upcoming() != null
                     PlayerActions(
                         firstFocus = firstAction,
+                        ad = rememberAdActions(playback, ui),
                         onPrevious = {
                             session.dispatch(VideoAction.Scrub(ScrubEvent.Cancel))
                             playback.previous()

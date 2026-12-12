@@ -24,7 +24,7 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 | **EndsAt** — Kdy video dohraje při nastavené rychlosti („Konec 21:34", [endsAtEpochSeconds]). | ✅ | ✅ | ✅ | ✅ |
 | **WholeFileFallback** — Stream se nerozběhl: hlášení, že se stahuje celé video, s průběhem. | ✅ | ✅ | ✅ | ✅ |
 | **LinkStart** — Čas z odkazu na zprávu (`t=1:23`). | ✅ | ✅ | ✅ | — |
-| **Ads** — Reklamy ve videu. | ✅ | ✅ | ✅ | ⏳ |
+| **Ads** — Reklamy ve videu. | ✅ | ✅ | ✅ | ✅ |
 | **Mute** — Ztlumení videa tlačítkem. | ✅ | ✅ | ✅ | — |
 | **Keys** — Ovládání klávesnicí nebo dálkovým ovladačem. | ✅ | ✅ | ✅ | ✅ |
 | **ControlsLock** — Zámek ovládání proti nechtěnému dotyku. | ✅ | ✅ | ✅ | — |
@@ -38,7 +38,6 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 
 ## Zatím chybí
 
-- **Ads**, TV: reklamy ve videu jen v prohlížeči telefonu
 - **SystemControls**, iOS: Now Playing pro video chybí
 - **SystemControls**, Desktop: mediální klávesy a ovládání přehrávání v systému chybí
 - **Rotation**, iOS: vynucení orientace chybí (screenOrientationLockSupported je false)
