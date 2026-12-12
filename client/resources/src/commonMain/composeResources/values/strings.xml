@@ -5144,7 +5144,7 @@
     <string name="tv_up_next_older">Older post in %1$d s</string>
     <string name="tv_up_next_play">Play now</string>
     <string name="tv_video_quality_title">Video quality</string>
-    <string name="tv_video_downloading_whole">This video can't play while downloading. Downloading it whole… %1$d %</string>
+    <string name="media_video_downloading_whole">This video can't play while downloading. Downloading it whole… %1$d %</string>
     <string name="tv_loading">Loading…</string>
     <string name="tv_seek_confirm_hint">OK to jump · Back to cancel</string>
     <string name="tv_seek_delta_back">−%1$s</string>
@@ -5156,7 +5156,8 @@
     <string name="tv_player_speed">Speed %1$s×</string>
     <string name="tv_player_quality">Quality %1$s</string>
     <string name="tv_player_chapters">Chapters</string>
-    <string name="tv_player_caption">Caption</string>
+    <string name="media_caption">Caption</string>
+    <string name="media_caption_show_full">Show full caption</string>
     <string name="media_video_ends_at">Ends at %1$s</string>
     <string name="tv_time_chapter">%1$s · %2$s</string>
     <string name="tv_player_minimize">Mini player</string>

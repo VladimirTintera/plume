@@ -600,6 +600,30 @@ ve `VideoBarParts.kt`), jako na televizi; funkce `Title` a `EndsAt` ve `VideoFea
 - Ověřeno na emulátoru telefonu (kanál s 40minutovým videem: název a „Ends at 17:22" nad
   posuvníkem). Desktop a iOS jen přeložené.
 
+### Odpočet, celý popisek a stahování celého videa jako na televizi
+
+Tři věci, které měla jen televize, má od prosince 2026 i prohlížeč na telefonu a desktopu.
+
+- **Odpočet dalšího videa říká, co přijde** (`UpNextPill` ve `VideoHints.kt`): „Další video
+  za 5 s", pod tím název dalšího videa (`VideoSkip.titleOf` → `videoTitle` z ui-model, totéž
+  pravidlo jako karta na televizi) a Zrušit. Název drží i během mizení karty.
+  - **Směr („Novější/Starší příspěvek") telefon neříká.** Pager prohlížeče je chronologický,
+    další stránka je vždycky novější zpráva, takže směr by nic nepřidal; na televizi kanál
+    jede oběma směry (`QueueOrder`).
+- **Dlouhý popisek se ťuknutím otevře celý** (`ExpandableCaption` a `CaptionSheet` v `core/ui`):
+  pod kartou (fotka i video, `MediaPageLayout`, 4 řádky) i v liště videa na celé obrazovce
+  (2 řádky). Ťuknout jde jen na popisek, který se nevešel (`hasVisualOverflow`), a jen dokud
+  je vidět — na celé obrazovce patří ťuknutí obrazu. Sheet má nadpis Popisek (`media_caption`,
+  společný s tlačítkem na televizi) a text jde vybrat. Odkazy a formátování v něm nejsou:
+  prohlížeč nese popisek jako holý text.
+- **Stream, který se nerozběhl, se vysvětlí** (`VideoLoadingIndicator`): pod kolečkem
+  „Video nejde přehrát během stahování. Stahuji ho celé… 42 %". Kdy, rozhoduje
+  `VideoState.downloadingWhole` (`:client:video`, funkce `WholeFileFallback`); dřív tu
+  podmínku měla jen televize v UI a telefon ukazoval samotné kolečko.
+- Ověřeno na emulátoru telefonu: odpočet s názvem po dohrání videa v kanálu, sheet s celým
+  popiskem fotky. Hláška o stahování celého videa jen testem session (vyvolat ji chce video,
+  jehož stream selže); desktop a iOS jen přeložené.
+
 ### MediaSession pro video
 
 Video v prohlížeči na Androidu má systémové ovládání jako hudba: notifikaci přehrávání

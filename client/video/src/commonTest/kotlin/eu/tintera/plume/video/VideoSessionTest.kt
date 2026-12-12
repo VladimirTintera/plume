@@ -192,6 +192,7 @@ class VideoSessionTest {
         runCurrent()
         assertNull(h.session.state.value.failure)
         assertTrue(h.session.state.value.load.waitingForWholeFile)
+        assertTrue(h.session.state.value.downloadingWhole, "UI má říct, že se stahuje celé video")
 
         file.value = FileState.Ready("/video.mp4")
         runCurrent()

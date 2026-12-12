@@ -48,6 +48,9 @@ enum class VideoFeature {
     /** Kdy video dohraje při nastavené rychlosti („Konec 21:34", [endsAtEpochSeconds]). */
     EndsAt,
 
+    /** Stream se nerozběhl: hlášení, že se stahuje celé video, s průběhem. */
+    WholeFileFallback,
+
     /** Čas z odkazu na zprávu (`t=1:23`). */
     LinkStart,
 

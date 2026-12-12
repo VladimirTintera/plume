@@ -29,7 +29,7 @@ import androidx.tv.material3.Text
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.tv_player_chapters
-import eu.tintera.plume.resources.tv_player_caption
+import eu.tintera.plume.resources.media_caption
 import eu.tintera.plume.ui.model.formatDuration
 import eu.tintera.plume.video.VideoChapter
 import eu.tintera.plume.video.chapterAt
@@ -76,7 +76,7 @@ fun ChaptersDialog(chapters: List<VideoChapter>, current: VideoChapter?, onChoos
 fun CaptionDialog(caption: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = WideDialog) {
         DialogPanel {
-            Text(stringResource(Res.string.tv_player_caption), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(Res.string.media_caption), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(16.dp))
             val paragraphs = remember(caption) { caption.split('\n').filter { it.isNotBlank() } }
             val first = remember { FocusRequester() }

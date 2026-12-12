@@ -56,7 +56,7 @@ import eu.tintera.plume.resources.tv_up_next_cancel
 import eu.tintera.plume.resources.tv_up_next_newer
 import eu.tintera.plume.resources.tv_up_next_older
 import eu.tintera.plume.resources.tv_up_next_play
-import eu.tintera.plume.ui.model.videoCaption
+import eu.tintera.plume.ui.model.videoTitle
 import eu.tintera.plume.ui.model.QueueOrder
 
 /**
@@ -105,9 +105,8 @@ fun UpNextCard(next: VideoRequest, countdown: UpNextCountdown<VideoRequest>, mod
                 style = MaterialTheme.typography.labelLarge.tabularNums(),
                 color = Color.White.copy(alpha = 0.75f),
             )
-            val title = videoCaption(next.caption, next.video.fileName)
-                .lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
-            if (title.isNotEmpty()) {
+            val title = videoTitle(next.caption, next.video.fileName)
+            if (title != null) {
                 Spacer(Modifier.height(4.dp))
                 Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

@@ -2,13 +2,15 @@ package eu.tintera.plume.core.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -69,12 +71,15 @@ fun MediaPageLayout(
             card,
             {
                 if (caption.isNotBlank()) {
-                    Text(
+                    // Celý popisek ťuknutím, jen dokud je vidět (na celé obrazovce patří ťuknutí obrazu).
+                    val latestImmersion by rememberUpdatedState(immersion)
+                    val shown by remember { derivedStateOf { latestImmersion() == 0f } }
+                    ExpandableCaption(
                         text = caption,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White,
                         maxLines = CAPTION_MAX_LINES,
-                        overflow = TextOverflow.Ellipsis,
+                        enabled = shown,
                         modifier = Modifier
                             .graphicsLayer { alpha = captionAlpha() * (1f - immersion()) }
                             .padding(horizontal = 4.dp),

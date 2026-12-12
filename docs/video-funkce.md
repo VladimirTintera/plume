@@ -22,6 +22,7 @@ každá platforma o každé rozhodne úplným `when` (prohlížeč `phoneVideoSu
 | **ResumeHint** — Pokračování od zapamatované pozice s nápovědou „Pokračuje od…“. | ✅ | ✅ | ✅ | ✅ |
 | **Title** — Název videa v ovládání: popisek, bez něj jméno souboru, které o videu něco říká. | ✅ | ✅ | ✅ | ✅ |
 | **EndsAt** — Kdy video dohraje při nastavené rychlosti („Konec 21:34", [endsAtEpochSeconds]). | ✅ | ✅ | ✅ | ✅ |
+| **WholeFileFallback** — Stream se nerozběhl: hlášení, že se stahuje celé video, s průběhem. | ✅ | ✅ | ✅ | ✅ |
 | **LinkStart** — Čas z odkazu na zprávu (`t=1:23`). | ✅ | ✅ | ✅ | — |
 | **Ads** — Reklamy ve videu. | ✅ | ✅ | ✅ | ⏳ |
 | **Mute** — Ztlumení videa tlačítkem. | ✅ | ✅ | ✅ | — |

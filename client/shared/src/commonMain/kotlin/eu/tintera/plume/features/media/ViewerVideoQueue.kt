@@ -13,6 +13,7 @@ import androidx.compose.runtime.snapshotFlow
 import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.ui.model.adjacentVideoIndex
 import eu.tintera.plume.ui.model.showsUncovered
+import eu.tintera.plume.ui.model.videoTitle
 import eu.tintera.plume.video.UpNextCountdown
 import eu.tintera.plume.video.VideoQueue
 
@@ -80,7 +81,7 @@ internal fun VideoQueue<Long>.skipFor(items: List<ViewerItem>, messageId: Long):
     val isVideo = { item: ViewerItem -> item.media is MessageMedia.Video }
     val hasPrevious = adjacentVideoIndex(items, page, -1, isVideo) != null
     val hasNext = adjacentVideoIndex(items, page, 1, isVideo) != null
-    return VideoSkip(this, hasNext).takeIf { hasPrevious || hasNext }
+    return VideoSkip(this, hasNext, items).takeIf { hasPrevious || hasNext }
 }
 
 /**
@@ -88,9 +89,20 @@ internal fun VideoQueue<Long>.skipFor(items: List<ViewerItem>, messageId: Long):
  * ([rememberViewerVideoQueue]): ví, která videa v chatu jsou kolem, a skok je posun pageru.
  */
 @Stable
-internal data class VideoSkip(private val queue: VideoQueue<Long>, val hasNext: Boolean) {
+internal data class VideoSkip(
+    private val queue: VideoQueue<Long>,
+    val hasNext: Boolean,
+    private val items: List<ViewerItem>,
+) {
     /** Odpočet do dalšího videa po dohrání; jeden pro celé sledování. */
     val upNext: UpNextCountdown<Long> get() = queue.upNext
+
+    /**
+     * Název videa ze zprávy [messageId] pro odpočet („Další video za 5 s" a pod tím co):
+     * `videoTitle` jako na televizi; `null` = video bez popisku i smysluplného jména souboru.
+     */
+    fun titleOf(messageId: Long): String? =
+        items.firstOrNull { it.messageId == messageId }?.let { videoTitle(it.caption, it.fileName) }
 
     /** Další video (cíl běžícího odpočtu, jinak sousední). */
     fun next() {
