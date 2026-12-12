@@ -1,5 +1,6 @@
 package eu.tintera.plume.video
 
+import eu.tintera.plume.core.audio.VoiceSpeed
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.VideoQuality
 import eu.tintera.plume.core.ui.UiText
@@ -22,8 +23,16 @@ data class VideoState(
     val resumedFromMs: Long? = null,
     /** Probíhající přetáčení; `null` = nepřetáčí se. */
     val scrub: VideoScrub? = null,
-    /** Drží se dvojnásobná rychlost ([VideoAction.Boost]). */
+    /** Nastavená rychlost (pamatuje se pro všechna videa, [VideoSpeedStore]). */
+    val speed: VoiceSpeed = VoiceSpeed.Normal,
+    /** Drží se dvojnásobná rychlost ([VideoAction.Boost]); [speed] zůstává nastavená. */
     val boosting: Boolean = false,
+    /** Je vidět ovládání (pravidla v [ControlsVisibility]: drží se při pauze a přetáčení). */
+    val controlsVisible: Boolean = true,
+    /** Kapitoly z časů v popisku zprávy ([videoChapters]); prázdné = video kapitoly nemá. */
+    val chapters: List<VideoChapter> = emptyList(),
+    /** Mapa storyboardu pro náhled přetáčení; `null` = video ho nemá, nebo se ještě čte. */
+    val storyboard: StoryboardTiles? = null,
     /** Video nejde přehrát; `null` = v pořádku. */
     val failure: VideoFailure? = null,
     /** Co hlavní přehrávač hraje (náhled přetáčení čte týž soubor); `null` = ještě nic. */
@@ -43,8 +52,20 @@ data class VideoState(
  * Přetáčení: [targetMs] kam se míří, [fromMs] odkud (pozice videa při prvním kroku — rozdíl je
  * posun, který náhled ukazuje, „−5:00"; od pozice V TU CHVÍLI by se měnil, jak video hraje dál).
  * [live] = tah prstem ([ScrubEvent.MoveTo]), jinak krokování s potvrzením.
+ *
+ * [chapter] a [frame] dopočítá session pro cíl (kapitola do náhledu, dlaždice storyboardu),
+ * ať si je každá platforma nehledá sama.
  */
-data class VideoScrub(val targetMs: Long, val fromMs: Long, val live: Boolean = false)
+data class VideoScrub(
+    val targetMs: Long,
+    val fromMs: Long,
+    val live: Boolean = false,
+    val chapter: VideoChapter? = null,
+    val frame: StoryboardFrame? = null,
+) {
+    /** Posun od místa, odkud se přetáčí („+0:30"). */
+    val deltaMs: Long get() = targetMs - fromMs
+}
 
 /** Proč video nejde přehrát, když to víme (dochází místo); [message] `null` = obecná hláška. */
 data class VideoFailure(val message: UiText? = null)
@@ -59,6 +80,13 @@ data class VideoProgress(
     /** 0 = neznámá. */
     val durationMs: Long = 0,
     val file: FileState = FileState.Pending,
+    /** Kapitola, ve které video právě je; `null` = video kapitoly nemá (nebo je před první). */
+    val chapter: VideoChapter? = null,
+    /**
+     * Za jak dlouho skutečného času video dohraje při nastavené rychlosti („Konec 21:34");
+     * `null` u videí pod minutu ([ENDS_AT_MIN_DURATION_MS]) — tam by údaj jen zabíral místo.
+     */
+    val remainingMs: Long? = null,
 ) {
     /** Přehraná část, 0..1. */
     val fraction: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -95,4 +123,13 @@ fun playedQuality(
     val auto = pickVideoQuality(options, VideoQualityChoice.Auto, maxLines, originalDownloaded)
     val playing = if (choice == VideoQualityChoice.Auto) auto else pickVideoQuality(options, choice, maxLines, originalDownloaded)
     return PlayedQuality(options, auto, playing, choice)
+}
+
+/** Od jaké délky má smysl ukazovat, kdy video dohraje ([VideoProgress.remainingMs]). */
+const val ENDS_AT_MIN_DURATION_MS = 60_000L
+
+/** Zbývající skutečný čas do konce při rychlosti [rate]; `null` u krátkých videí. */
+internal fun remainingMs(positionMs: Long, durationMs: Long, rate: Float): Long? {
+    if (durationMs < ENDS_AT_MIN_DURATION_MS) return null
+    return ((durationMs - positionMs).coerceAtLeast(0) / rate).toLong()
 }

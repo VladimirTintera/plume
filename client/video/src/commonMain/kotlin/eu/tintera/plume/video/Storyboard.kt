@@ -1,5 +1,12 @@
 package eu.tintera.plume.video
 
+import eu.tintera.plume.core.telegram.FileRepository
+import eu.tintera.plume.core.telegram.FileState
+import eu.tintera.plume.core.telegram.VideoStoryboard
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlin.coroutines.cancellation.CancellationException
+
 /** Dlaždice storyboardu platná od [atMs]: levý horní roh v obrázku ([left], [top], px). */
 data class StoryboardFrame(val atMs: Long, val left: Int, val top: Int)
 
@@ -33,4 +40,34 @@ fun List<StoryboardFrame>.frameAt(ms: Long): StoryboardFrame? {
         if (this[mid].atMs <= ms) low = mid else high = mid - 1
     }
     return this[low]
+}
+
+/**
+ * Storyboard hrajícího videa, jak ho čte UI ([VideoState.storyboard]): dlaždice podle času
+ * ([frames]) v obrázku [imageFileId], každá [tileWidth] × [tileHeight] px. Obrázek si načítá UI
+ * (dekódování bitmapy je věc platformy), mapu dlaždic session.
+ */
+data class StoryboardTiles(
+    val frames: List<StoryboardFrame>,
+    val imageFileId: Int,
+    val tileWidth: Int,
+    val tileHeight: Int,
+)
+
+/**
+ * Dočte mapu storyboardu: počká na stažení souboru mapy (odběr `files.file` stahování spustí)
+ * a rozebere ho. `null`, když se mapu nepodařilo přečíst nebo je prázdná — přetáčení pak
+ * ukáže snímek z náhledového přehrávače, ne prázdný rámeček.
+ */
+internal suspend fun loadStoryboard(
+    files: FileRepository,
+    storyboard: VideoStoryboard,
+    readText: suspend (path: String) -> String,
+): StoryboardTiles? {
+    val path = files.file(storyboard.mapFileId).filterIsInstance<FileState.Ready>().first().path
+    val frames = runCatching { parseStoryboardMap(readText(path)) }
+        .onFailure { if (it is CancellationException) throw it }
+        .getOrDefault(emptyList())
+    if (frames.isEmpty()) return null
+    return StoryboardTiles(frames, storyboard.imageFileId, storyboard.tileWidth, storyboard.tileHeight)
 }

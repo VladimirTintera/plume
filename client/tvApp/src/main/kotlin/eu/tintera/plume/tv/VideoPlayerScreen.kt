@@ -1,6 +1,5 @@
 package eu.tintera.plume.tv
 
-import eu.tintera.plume.video.chapterAt
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -53,7 +52,7 @@ import eu.tintera.plume.ui.model.meaningfulFileName
 
 /**
  * Stav obrazovky přehrávače, který platí pro celé sledování (ne pro jedno video): co je otevřené
- * (řada akcí, dialogy), jestli je vidět ovládání a jestli má box fokus. Stav videa nese
+ * (řada akcí, dialogy) a jestli má box fokus. Stav videa i to, kdy je vidět ovládání, nese
  * session ([TvVideoPlayback.session]).
  */
 @Stable
@@ -63,21 +62,20 @@ class PlayerUiState {
     var choosingQuality by mutableStateOf(false)
     var choosingChapter by mutableStateOf(false)
     var showingCaption by mutableStateOf(false)
-
-    /** Čas posledního stisku: ovládání se po něm ukáže a po chvíli zase schová. */
-    var lastInteraction by mutableLongStateOf(0L)
-    var controlsVisible by mutableStateOf(true)
     var focused by mutableStateOf(false)
 
     /** Otevřený dialog (vlastní okno): fokus si po zavření vrací sám, ovládání zůstává vidět. */
     val dialogOpen: Boolean get() = choosingQuality || choosingChapter || showingCaption
 
-    /** Ovládání (lišta i hlavička) je vidět. */
-    val chromeVisible: Boolean get() = controlsVisible || dialogOpen || actionsOpen
-}
+    /** Otevřené je něco, co ovládání potřebuje (session ho drží vidět, [VideoAction.HoldControls]). */
+    val holdsControls: Boolean get() = dialogOpen || actionsOpen
 
-/** Jak dlouho zůstane ovládání vidět, když video hraje a nikdo nesahá na ovladač. */
-private const val CONTROLS_TIMEOUT_MS = 4_000L
+    /**
+     * Ovládání (lišta i hlavička) je vidět: podle session, a s otevřeným dialogem nebo řadou
+     * akcí hned (session se o držení dozví až z efektu, o snímek později).
+     */
+    fun chromeVisible(state: VideoState): Boolean = state.controlsVisible || holdsControls
+}
 
 /**
  * Přehrávač videa: poskládání částí kolem JEDNOHO boxu s fokusem, který zůstává po celou dobu
@@ -90,7 +88,8 @@ private const val CONTROLS_TIMEOUT_MS = 4_000L
  *   ([PlayerActions]), „Pokračuje od…" ([ResumeHint]), odpočet ([UpNextCard]), zmenšené okno
  *   ([MiniPlayerOverlay]); dialogy kvality, kapitol a popisku.
  *
- * Ovládání se po čtyřech vteřinách přehrávání schová a vrátí se s každým stiskem. `MediaSession`
+ * Kdy je vidět ovládání, rozhoduje session (`VideoState.controlsVisible`): na televizi zmizí po
+ * čtyřech vteřinách přehrávání ([TV_VIDEO_TIMINGS]) a vrátí se s každým stiskem. `MediaSession`
  * dává přehrávač systému — tlačítka médií a karta „Právě hraje" fungují i bez fokusu v aplikaci.
  */
 @Composable
@@ -115,7 +114,6 @@ fun VideoPlayerScreen(
         ui.actionsOpen = false
         ui.choosingChapter = false
         ui.showingCaption = false
-        ui.lastInteraction = System.nanoTime()
     }
     // Dohrané video: řada akcí se zavře (vepředu je odpočet dalšího videa, nebo konec).
     LaunchedEffect(state.phase) { if (state.phase == EnginePhase.Ended) ui.actionsOpen = false }
@@ -128,16 +126,9 @@ fun VideoPlayerScreen(
     BackHandler(enabled = state.scrub != null) { session.dispatch(VideoAction.Scrub(ScrubEvent.Cancel)) }
     BackHandler(enabled = ui.actionsOpen) { ui.actionsOpen = false }
 
-    // Ovládání: vidět při pauze, čekání a chvíli po každém stisku; během přetáčení a s otevřenou
-    // řadou akcí zůstává.
-    val scrubbing = state.scrub != null
-    LaunchedEffect(playing, ui.lastInteraction, scrubbing, ui.actionsOpen) {
-        ui.controlsVisible = true
-        if (playing && !scrubbing && !ui.actionsOpen) {
-            delay(CONTROLS_TIMEOUT_MS)
-            ui.controlsVisible = false
-        }
-    }
+    // Řada akcí a dialogy drží ovládání vidět (pauza a přetáčení ho drží v session samy).
+    val holds = ui.holdsControls
+    LaunchedEffect(session, holds) { session.dispatch(VideoAction.HoldControls(holds)) }
 
     val canChooseQuality = state.quality?.choosable == true
     Box(
@@ -232,12 +223,12 @@ private fun BoxScope.PlayerChrome(
     var captionTruncated by remember(session) { mutableStateOf(false) }
     // Popisek zprávy, a když není, název souboru — jen když o videu něco říká (`meaningfulFileName`).
     val caption = request.caption.ifBlank { meaningfulFileName(video.fileName).orEmpty() }
-    // Odkud video je (chat, odesílatel, den) a kapitoly z časů v popisku.
-    val origin = rememberVideoOrigin(request.chatId, request.messageId, video.durationSeconds * 1000L)
-    val chapters = origin?.chapters.orEmpty()
-    val storyboard = rememberTvStoryboard(video.storyboard)
+    // Odkud video je (chat, odesílatel, den); kapitoly z popisku a storyboard čte session.
+    val origin = rememberVideoOrigin(request.chatId, request.messageId)
+    val chapters = state.chapters
+    val storyboard = rememberTvStoryboard(state.storyboard)
     val failed = state.failure != null
-    val chromeVisible = ui.chromeVisible && !failed && upNext == null
+    val chromeVisible = ui.chromeVisible(state) && !failed && upNext == null
     AnimatedVisibility(
         visible = origin != null && chromeVisible,
         enter = fadeIn(tween(200)),
@@ -273,9 +264,9 @@ private fun BoxScope.PlayerChrome(
             durationMs = progress.durationMs,
             downloaded = downloadedSpan(progress.file),
             chapters = chapters,
-            endsAt = endsAtLabel(progress.positionMs, progress.durationMs, playback.speed.rate),
+            endsAt = endsAtLabel(progress.remainingMs),
             onCaptionTruncated = { captionTruncated = it },
-            scrub = scrub?.let { { ScrubPreview(session, state, storyboard, chapters, it, seekHint) } },
+            scrub = scrub?.let { { ScrubPreview(session, state, storyboard, it, seekHint) } },
             actions = if (!ui.actionsOpen) null else {
                 {
                     val next = upNext ?: request.next()
@@ -286,9 +277,9 @@ private fun BoxScope.PlayerChrome(
                             playback.previous()
                         },
                         onNext = next?.let { { playback.next(it) } },
-                        speed = playback.speed.rate,
-                        // Stupně dokola (`VoiceSpeed.next` z core, jako telefon).
-                        onSpeed = { playback.changeSpeed(playback.speed.next()) },
+                        speed = state.speed.rate,
+                        // Stupně dokola; pamatuje se pro další videa (session, `TvVideoSpeedStore`).
+                        onSpeed = { session.dispatch(VideoAction.CycleSpeed) },
                         quality = quality?.playing?.takeIf { quality.choosable }?.let { qualityLabel(it) },
                         onQuality = { ui.choosingQuality = true },
                         onChapters = if (chapters.isEmpty()) null else { { ui.choosingChapter = true } },
@@ -330,15 +321,14 @@ private fun PlayerDialogs(playback: TvVideoPlayback, session: VideoSession, stat
         ui.choosingChapter = false
         ui.showingCaption = false
         ui.actionsOpen = false
-        ui.lastInteraction = System.nanoTime()
+        session.dispatch(VideoAction.ShowControls)
         runCatching { playback.focus.requestFocus() }
         Unit
     }
     if (ui.choosingChapter) {
-        val chapters = rememberVideoOrigin(request.chatId, request.messageId, session.video.durationSeconds * 1000L)?.chapters.orEmpty()
         ChaptersDialog(
-            chapters = chapters,
-            current = chapters.chapterAt(session.progress.value.positionMs),
+            chapters = state.chapters,
+            current = session.progress.value.chapter,
             onChoose = { chapter ->
                 session.dispatch(VideoAction.SeekTo(chapter.startMs))
                 close()

@@ -1,7 +1,6 @@
 package eu.tintera.plume.features.media
 
 import androidx.compose.ui.input.key.Key
-import eu.tintera.plume.core.audio.VoiceSpeed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -65,13 +64,6 @@ class VideoKeyTest {
     fun menseAVetsiMeniRychlost() {
         assertEquals(VideoKey.Speed(faster = false), key(Key.Comma, '<', shift = true))
         assertEquals(VideoKey.Speed(faster = true), key(Key.Period, '>', shift = true))
-    }
-
-    @Test
-    fun rychlostNaKrajiZustane() {
-        assertEquals(VoiceSpeed.Fast, VoiceSpeed.Normal.step(faster = true))
-        assertEquals(VoiceSpeed.Double, VoiceSpeed.Double.step(faster = true))
-        assertEquals(VoiceSpeed.Normal, VoiceSpeed.Normal.step(faster = false))
     }
 
     @Test

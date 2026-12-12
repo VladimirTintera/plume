@@ -301,12 +301,14 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
   - `TvVideoPlayback` (`VideoPlayback.kt`) v `TvNavigation`: JEDEN ExoPlayer a jedna
     `MediaSession` po celou dobu, kdy je přehrávač otevřený; videa z fronty se v nich střídají
     (`play` zvenčí, `next`, `previous`). Drží i to, co platí pro celé sledování: historii pro
-    Předchozí (fronta vede jen dopředu), odpočet dalšího videa (`upNext`), rychlost, ruční volbu
-    kvality, zmenšení do rohu a fokus. Relace nabízí další/předchozí z fronty (obal
+    Předchozí (fronta vede jen dopředu), odpočet dalšího videa (`upNext`), ruční volbu
+    kvality, zmenšení do rohu a fokus. Rychlost pamatuje `TvVideoSpeedStore` (`SharedPreferences`,
+    nastavení aplikace ze `shared` televize nemá) a mění ji session. Relace nabízí další/předchozí z fronty (obal
     `ForwardingPlayer`, jako `TvAudioPlayer`).
   - **Pravidla JEDNOHO videa jsou `VideoSession` z `:client:video`** (od 11. 12. 2026, krok 2
     návrhu `docs/navrh-video-prehravac.md`): kvalita a soubor, načítání, pozice a Rozkoukaná
-    videa, dohrání a chyba, přetáčení, skoky, „Pokračuje od…". `TvVideoPlayback.show` starou
+    videa, dohrání a chyba, přetáčení, skoky, „Pokračuje od…"; od kroku 3 i rychlost, kdy je
+    vidět ovládání, kapitoly z popisku, mapa storyboardu a „končí v". `TvVideoPlayback.show` starou
     session zavře (zapíše pozici, zruší stahování opuštěného souboru), engine vyprázdní a založí
     novou — nic z předchozího videa do dalšího nepřeteče. Obrazovka čte `session.state`
     (mění se po povelu nebo události) a `session.progress` (pozice a soubor, jen lišta, náhled
@@ -316,6 +318,11 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
     odchodu do pozadí zapíše `rememberTvVideoPlayback` (`ON_STOP` → `session.save()`). Do
     prosince 2026 to byly `VideoItemState`, `VideoSourceLoader` a `VideoProgressTracker`
     v composable funkcích. Viz „Modul :client:video" v `docs/poznatky/prohlizec-medii.md`.
+  - **Krok 3 ověřen 12. 12. 2026** na témže emulátoru s 53minutovým videem z Rozkoukaných:
+    ovládání zmizí po 4 s, první OK ho jen ukáže (video hraje dál), s otevřenou řadou akcí
+    zůstává a po jejím zavření zmizí; Rychlost 1× → 1,5× přepočítá „končí v" a znovu otevřené
+    video ji má; náhled přetáčení ukáže cíl s posunem. Kapitoly a dlaždice storyboardu na
+    zařízení neověřené (video je nemělo), drží je testy session.
   - **Ověřeno se session 11. 12. 2026** na emulátoru Google TV (API 36) s tříhodinovým videem
     v komentáři kanálu (stream za běhu stahování, jedna kvalita): navázání a „Pokračuje od…"
     i s Od začátku, přetáčení s náhledem a skok na OK (i během nápovědy, kterou přetáčení
@@ -356,7 +363,10 @@ jen spořič. Společné kousky jsou v `HiddenMedia.kt`.
 - **Obraz** v `PlayerView` bez vlastního ovládání (jen povrch a poměr stran), ovládání v Compose. OK / Přehrát-Pozastavit přepíná, šipky vlevo a vpravo
   (i přetáčení na ovladači) přetáčejí po 10 s (viz „Přetáčení s náhledem snímku"), Zpět zavře. Ovládání se po 4 s přehrávání schová,
   vrátí se s každým stiskem; první OK při schovaném ovládání ho jen ukáže, jako u systémových
-  přehrávačů. „Sluchátka vytažena" řeší ExoPlayer, fokus zvuku `VideoAudioFocus` z `:client:video`
+  přehrávačů. Rozhoduje o tom session (`VideoState.controlsVisible`, `TV_VIDEO_TIMINGS` mají
+  4 s místo výchozích 3 s telefonu); klávesa přečte viditelnost PŘED stiskem a teprve pak pošle
+  `ShowControls`, jinak by první OK ovládání ukázalo a zároveň video pozastavilo. Řada akcí
+  a dialogy ovládání drží (`HoldControls` z efektu obrazovky). „Sluchátka vytažena" řeší ExoPlayer, fokus zvuku `VideoAudioFocus` z `:client:video`
   (viz „Fokus zvuku videa" níž).
 - **Tlačítka médií na ovladači přepínají vždycky**, i se schovaným ovládáním: klávesa se
   v `onPreviewKeyEvent` spotřebuje a `MediaSession` ji už nedostane, takže pravidlo „první stisk

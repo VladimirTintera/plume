@@ -12,6 +12,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.utf16CodePoint
 import eu.tintera.plume.core.audio.VoiceSpeed
 import eu.tintera.plume.core.settings.AppSettings
+import eu.tintera.plume.video.step
 import kotlinx.coroutines.flow.MutableSharedFlow
 import org.koin.compose.koinInject
 
@@ -83,10 +84,6 @@ internal fun videoKey(
         else -> null
     }
 }
-
-/** Další rychlost směrem [faster]; na kraji zůstane. */
-internal fun VoiceSpeed.step(faster: Boolean): VoiceSpeed =
-    VoiceSpeed.entries[(ordinal + if (faster) 1 else -1).coerceIn(0, VoiceSpeed.entries.lastIndex)]
 
 /**
  * Obsluha kláves videa pro prohlížeč: vrací `true`, když klávesu vzala. Posuny jdou hrající

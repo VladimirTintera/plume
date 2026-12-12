@@ -24,15 +24,19 @@ pozice a oba narazili na tytéž pasti (stav starého souboru u nové kvality) k
   zatím jen televize; telefon přejde v kroku 6. Stav počítá z celého přehrávače po každé
   události a tiká po 250 ms, dokud hraje nebo čeká, takže opožděná událost předchozího videa
   po `unload` nic nespustí. Testy logiky nad ním s `FakeVideoEngine` (`EngineVideoSinkTest`).
-- **`VideoSession`** (krok 2 návrhu, zatím jen televize): všechna pravidla jednoho
+- **`VideoSession`** (kroky 2 a 3 návrhu, zatím jen televize): všechna pravidla jednoho
   přehrávaného videa nad enginem — kvalita (`playedQuality`) a odběr jejího souboru, načítání
   (`VideoLoadController`), pozice (`VideoProgressRecorder`), dohrání a chyba na přechodu fáze,
-  přetáčení s potvrzením i živé (`ScrubEvent`), skoky, 2× (`Boost`), „Pokračuje od…"
-  a služby platformy (`VideoHost`, `HostCommand`). UI čte `state` (`VideoState`, mění se po
+  přetáčení s potvrzením i živé (`ScrubEvent`), skoky, 2× (`Boost`), „Pokračuje od…",
+  rychlost (`VideoSpeedStore`), kdy je vidět ovládání (`ControlsVisibility`), kapitoly
+  z popisku, storyboard, „končí v" a služby platformy (`VideoHost`, `HostCommand`). UI čte `state` (`VideoState`, mění se po
   povelu nebo události) a `progress` (`VideoProgress`, pozice a soubor ~4× za vteřinu) a mění
   jen `dispatch(VideoAction)`. Čísla časovačů jsou ve `VideoTimings`, závislosti
   (`FileRepository`, úložiště pozic, strop sítě, volba kvality, dekodér, scope) ve
-  `VideoSessionDeps`. Testy ve virtuálním čase `VideoSessionTest`.
+  `VideoSessionDeps`. Testy ve virtuálním čase `VideoSessionTest` a `VideoSessionFeaturesTest`.
+  - **Co se odvozuje z cíle přetáčení, počítá session** (`VideoScrub.chapter`, `.frame`,
+    `.deltaMs`), ne každá platforma zvlášť; z pozice totéž `VideoProgress.chapter`
+    a `.remainingMs`.
   - **Stav se skládá synchronně po každé změně** (`publish()`), ne `combine` toků: klávesa hned
     po povelu (OK po kroku přetáčení) musí vidět nový stav, ne ten před ním.
   - **Zavření (`close`) uklidí, co by přeteklo do dalšího videa**: zapíše pozici, zruší odběry

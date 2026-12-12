@@ -20,6 +20,8 @@ data class VideoTimings(
     val fastScrubAfterRepeats: Int = 8,
     /** …a o kolik. */
     val fastScrubStepMs: Long = 30_000,
+    /** Za jak dlouho po posledním doteku zmizí ovládání hrajícího videa. */
+    val controlsHideMs: Long = 3_000,
 ) {
     companion object {
         val Default = VideoTimings()

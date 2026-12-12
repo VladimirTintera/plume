@@ -31,7 +31,9 @@ private fun isConfirm(key: Int) =
  */
 fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, session: VideoSession, ui: PlayerUiState, canChooseQuality: Boolean): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
-    ui.lastInteraction = System.nanoTime()
+    // Jak to bylo PŘED stiskem: první OK při schovaném ovládání ho jen ukáže.
+    val controlsShown = session.state.value.controlsVisible
+    session.dispatch(VideoAction.ShowControls)
     val key = event.nativeKeyEvent.keyCode
     if (playback.minimized) {
         when {
@@ -91,7 +93,7 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, session: VideoSe
     val action: VideoAction? = when (key) {
         AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER, AndroidKeyEvent.KEYCODE_SPACE ->
             // První OK při schovaném ovládání ho jen ukáže (pozastavené video přepne hned).
-            VideoAction.TogglePlay.takeIf { ui.controlsVisible || !state.playing }
+            VideoAction.TogglePlay.takeIf { controlsShown || !state.playing }
         AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> VideoAction.TogglePlay
         AndroidKeyEvent.KEYCODE_MEDIA_PLAY -> VideoAction.Play
         AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> VideoAction.Pause
@@ -103,7 +105,7 @@ fun handlePlayerKey(event: KeyEvent, playback: TvVideoPlayback, session: VideoSe
         // Šipka nahoru při vidět ovládání otevře výběr kvality, jinak šipky nahoru a dolů jen
         // ukážou ovládání; jinam fokus nemá kam jít.
         AndroidKeyEvent.KEYCODE_DPAD_UP -> {
-            if (ui.controlsVisible && canChooseQuality) ui.choosingQuality = true
+            if (controlsShown && canChooseQuality) ui.choosingQuality = true
             null
         }
         AndroidKeyEvent.KEYCODE_DPAD_DOWN -> {

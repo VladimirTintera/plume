@@ -1,6 +1,8 @@
 package eu.tintera.plume.video
 
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.core.audio.VoiceSpeed
+import eu.tintera.plume.core.telegram.ConversationRepository
 import eu.tintera.plume.core.telegram.FileRepository
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.MessageMedia
@@ -61,8 +63,12 @@ class VideoSessionDeps(
     val cleanupScope: CoroutineScope,
     /** Před stahováním kvality: zkontrolovat volné místo (videa po sobě stáhnou i gigabajty). */
     val checkStorage: () -> Unit = {},
-    /** Nastavená rychlost; na ni se vrací puštění [VideoAction.Boost]. */
-    val playbackRate: () -> Float = { 1f },
+    /** Kde se pamatuje rychlost (pro všechna videa, i po zavření přehrávače). */
+    val speed: VideoSpeedStore = MemoryVideoSpeedStore(),
+    /** Odkud dočíst zprávu s videem kvůli kapitolám z popisku; `null` = bez kapitol. */
+    val conversations: ConversationRepository? = null,
+    /** Přečte textový soubor (mapa storyboardu) mimo hlavní vlákno; `null` = bez storyboardu. */
+    val readText: (suspend (path: String) -> String)? = null,
     val timings: VideoTimings = VideoTimings.Default,
     val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 )
@@ -79,7 +85,11 @@ class VideoSessionDeps(
  * - **Stav přehrávače**: pozice a Rozkoukaná videa ([VideoProgressRecorder]), dohrání a chyba
  *   na PŘECHODU fáze (jednou, ne s každým tiknutím), stream, který se nerozběhl, přejde na
  *   čekání na celý soubor.
- * - **Přetáčení** s potvrzením i živě ([ScrubEvent]), skoky, „Pokračuje od…".
+ * - **Přetáčení** s potvrzením i živě ([ScrubEvent]), skoky, „Pokračuje od…", a k cíli
+ *   přetáčení kapitola a dlaždice storyboardu.
+ * - **Rychlost** (pamatovaná pro všechna videa, [VideoSpeedStore]) a podržené 2×.
+ * - **Ovládání**: kdy je vidět a kdy zmizí ([ControlsVisibility]).
+ * - **Kapitoly** z popisku zprávy a **storyboard** (mapa dlaždic), oboje dočtené na pozadí.
  *
  * Engine bývá jeden pro víc videí po sobě (fronta televize): kdo video mění, starou session
  * zavře ([close]) a engine vyprázdní dřív, než založí novou — nová tak nevidí dohrání starého.
@@ -90,8 +100,8 @@ class VideoSessionDeps(
 class VideoSession(
     private val engine: VideoEngine,
     val video: MessageMedia.Video,
-    chatId: Long,
-    messageId: Long,
+    private val chatId: Long,
+    private val messageId: Long,
     private val deps: VideoSessionDeps,
     private val host: VideoHost = VideoHost {},
     /** Čas z odkazu ve zprávě (výslovná žádost má přednost před pamatovanou pozicí). */
@@ -124,6 +134,11 @@ class VideoSession(
     private var scrub: VideoScrub? = null
     private var scrubIdle: Job? = null
     private var boosting = false
+    private var speed: VoiceSpeed = deps.speed.speed.value
+    private val controls = ControlsVisibility(scope, timings.controlsHideMs, onChange = ::publish)
+    private val chapters = MutableStateFlow<List<VideoChapter>>(emptyList())
+    private var storyboard: StoryboardTiles? = null
+    private val speedFlow = MutableStateFlow(speed)
     private var failure: VideoFailure? = null
     private var closed = false
 
@@ -138,14 +153,24 @@ class VideoSession(
     val state: StateFlow<VideoState> = mutableState.asStateFlow()
 
     /** Pozice, délka a soubor: ~4× za vteřinu a se stahováním. */
-    val progress: StateFlow<VideoProgress> = combine(recorder.progress, file) { played, current ->
-        VideoProgress(played.positionMs, played.durationMs, current)
+    val progress: StateFlow<VideoProgress> = combine(recorder.progress, file, chapters, speedFlow) { played, current, list, rate ->
+        VideoProgress(
+            positionMs = played.positionMs,
+            durationMs = played.durationMs,
+            file = current,
+            chapter = list.chapterAt(played.positionMs),
+            remainingMs = remainingMs(played.positionMs, played.durationMs, rate.rate),
+        )
     }.stateIn(scope, SharingStarted.Eagerly, VideoProgress(durationMs = recorder.progress.value.durationMs))
 
     init {
+        engine.setSpeed(speed.rate)
         publish()
         scope.launch { followEngine() }
         scope.launch { followQuality() }
+        scope.launch { followSpeed() }
+        scope.launch { loadChapters() }
+        scope.launch { loadStoryboardMap() }
         if (resumeHint) scope.launch { hideResumeHint() }
     }
 
@@ -179,6 +204,12 @@ class VideoSession(
                 resumeHint = false
             }
             is VideoAction.Boost -> boost(action.held)
+            is VideoAction.SetSpeed -> changeSpeed(action.speed)
+            VideoAction.CycleSpeed -> changeSpeed(speed.next())
+            is VideoAction.StepSpeed -> changeSpeed(speed.step(action.faster))
+            VideoAction.ShowControls -> controls.touch()
+            VideoAction.HideControls -> controls.hide()
+            is VideoAction.HoldControls -> controls.hold(action.held)
             is VideoAction.Host -> {
                 when (action.command) {
                     HostCommand.EnterPip, HostCommand.Minimize -> {
@@ -208,7 +239,7 @@ class VideoSession(
         recorder.save()
         if (scrub?.live == true) engine.setScrubbing(false)
         // Engine bývá sdílený s dalším videem: to nemá začít na 2×.
-        if (boosting) engine.setSpeed(deps.playbackRate())
+        if (boosting) engine.setSpeed(speed.rate)
         job.cancel()
         chosenFileId?.let(::abandon)
     }
@@ -222,7 +253,44 @@ class VideoSession(
     private fun boost(held: Boolean) {
         if (held == boosting) return
         boosting = held
-        engine.setSpeed(if (held) BOOST_RATE else deps.playbackRate())
+        engine.setSpeed(if (held) BOOST_RATE else speed.rate)
+    }
+
+    /** Rychlost platí hned (úložiště může zapisovat na pozadí) a pamatuje se pro další videa. */
+    private fun changeSpeed(value: VoiceSpeed) {
+        applySpeed(value)
+        deps.speed.set(value)
+    }
+
+    private fun applySpeed(value: VoiceSpeed) {
+        speed = value
+        speedFlow.value = value
+        // Podržené 2× zůstává; nastavená rychlost se projeví po puštění.
+        if (!boosting) engine.setSpeed(value.rate)
+    }
+
+    /** Rychlost změněná jinde (jiné zařízení přes synchronizaci nastavení, druhý přehrávač). */
+    private suspend fun followSpeed() {
+        deps.speed.speed.collect { value ->
+            if (value != speed) {
+                applySpeed(value)
+                publish()
+            }
+        }
+    }
+
+    private suspend fun loadChapters() {
+        val conversations = deps.conversations ?: return
+        val message = conversations.message(chatId, messageId).getOrNull() ?: return
+        chapters.value = videoChapters(message.text, message.entities, video.durationSeconds * 1000L)
+        publish()
+    }
+
+    private suspend fun loadStoryboardMap() {
+        val map = video.storyboard ?: return
+        val readText = deps.readText ?: return
+        storyboard = loadStoryboard(deps.files, map, readText) ?: return
+        publish()
     }
 
     private fun scrub(event: ScrubEvent) {
@@ -417,14 +485,24 @@ class VideoSession(
     private fun publish() {
         if (closed) return
         val hasPlayed = recorder.hasPlayed.value
+        val phase = engine.state.value.phase
+        val chapterList = chapters.value
+        val currentScrub = scrub
         mutableState.value = VideoState(
-            phase = engine.state.value.phase,
+            phase = phase,
             load = loader.state.value,
             quality = quality,
             hasPlayed = hasPlayed,
             resumedFromMs = rememberedMs?.takeIf { resumeHint && hasPlayed },
-            scrub = scrub,
+            scrub = currentScrub?.copy(
+                chapter = chapterList.chapterAt(currentScrub.targetMs),
+                frame = storyboard?.frames?.frameAt(currentScrub.targetMs),
+            ),
+            speed = speed,
             boosting = boosting,
+            controlsVisible = controls.visible(pinnedByPlayback = phase != EnginePhase.Playing || currentScrub != null),
+            chapters = chapterList,
+            storyboard = storyboard,
             failure = failure,
             source = source,
         )
