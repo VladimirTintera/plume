@@ -588,6 +588,9 @@ Video v prohlížeči na Androidu má systémové ovládání jako hudba: notifi
 (`PageOutsideApp` → `VideoSystemControls`), `VideoPlaybackService` nad ním drží `MediaSession`
 s `VideoSessionPlayer`.
 
+- **Název je první řádek popisku**, bez popisku jméno souboru jako v přehrávači na televizi
+  (`meaningfulFileName` z ui-model: bez přípony a jen když o videu něco říká, ne
+  `VID_20261129_183512`), jinak „Video".
 - **Jen vybrané načtené video, které smí z aplikace ven** — stejné pravidlo jako obraz
   v obraze (`pictureInPicture != null`): mizející médium notifikaci nedostane. Přihlášené video
   je vždy nejvýš jedno (`VideoNowPlaying`); odhlásí se zavřením prohlížeče i přelistováním

@@ -5,7 +5,7 @@ package eu.tintera.plume.ui.model
  * a když ano, bývá vygenerovaný fotoaparátem nebo aplikací (`video.mp4`,
  * `VID_20261129_183512.mp4`, `WhatsApp Video 2026-11-29 at 18.35.12.mp4`, hash) — takový by
  * místo popisku jen překážel. Přípona se odřízne. Ukazuje ho přehrávač na televizi
- * místo chybějícího popisku.
+ * místo chybějícího popisku a notifikace videa na telefonu (`PageOutsideApp`).
  */
 fun meaningfulFileName(fileName: String?): String? {
     // Přípon může být víc (Pixel: `PXL_…TS.mp4`); odřízne se každá krátká s písmenem, čas
