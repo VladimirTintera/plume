@@ -64,11 +64,16 @@ class TdlTransferMonitor(
     private val _downloads = MutableStateFlow(TransferActivity.Idle)
     override val uploads: StateFlow<TransferActivity> = _uploads.asStateFlow()
     override val downloads: StateFlow<TransferActivity> = _downloads.asStateFlow()
+    private val _uploadQueue = MutableStateFlow<Map<Int, QueuedUpload>>(emptyMap())
+    override val uploadQueue: StateFlow<Map<Int, QueuedUpload>> = _uploadQueue.asStateFlow()
 
     private val mutex = Mutex()
 
     /** Rozesílané zprávy (chat, id) a soubory, které nahrávají. */
     private val sending = mutableMapOf<Pair<Long, Long>, List<Int>>()
+
+    /** Komu nahrávaný soubor patří — pro frontu („čeká na fotku v chatu …"). */
+    private val owners = mutableMapOf<Int, UploadOwner>()
 
     /** Soubory, o kterých přišel update; snímek po startu ([Event.Restored]) je nepřepíše. */
     private val liveFiles = mutableSetOf<Int>()
@@ -135,11 +140,12 @@ class TdlTransferMonitor(
                 val files = message.content.uploadedFileIds()
                 if (files.isEmpty()) return
                 sending[message.chatId to message.id] = files
+                message.content.uploadOwner(message.chatId, message.id)?.let { owner -> files.forEach { owners[it] = owner } }
                 publishUploads()
             }
 
             is Event.Sent -> {
-                event.messageIds.forEach { sending.remove(event.chatId to it) }
+                event.messageIds.forEach { id -> sending.remove(event.chatId to id)?.forEach(owners::remove) }
                 publishUploads()
             }
 
@@ -147,6 +153,7 @@ class TdlTransferMonitor(
                 liveFiles.clear()
                 uploadTracker.clear()
                 sending.clear()
+                owners.clear()
                 publishUploads()
                 _downloads.value = downloadTracker.clear()
             }
@@ -191,6 +198,13 @@ class TdlTransferMonitor(
         val active = uploadTracker.activeFileIds
         val ofMessages = sending.values.flatten().toSet()
         _uploads.value = summary.copy(cancellable = active.count { it in ofMessages })
+        _uploadQueue.value = uploadTracker.queue().mapValues { (fileId, slot) ->
+            QueuedUpload(
+                position = slot.position,
+                chatId = owners[fileId]?.chatId,
+                waitingFor = slot.waitingForFileId?.let { ActiveUpload(it, slot.waitingForFraction, owners[it]) },
+            )
+        }
     }
 
     /**
@@ -234,4 +248,20 @@ private fun MessageContent.uploadedFileIds(): List<Int> = when (this) {
     is MessageVideoNote -> listOf(videoNote.video.id)
     is MessageSticker -> listOf(sticker.sticker.id)
     else -> emptyList()
+}
+
+/** Kdo soubor nahrává, aby šlo říct, na co fronta čeká; typ, který tu chybí, zůstane bez popisu. */
+private fun MessageContent.uploadOwner(chatId: Long, messageId: Long): UploadOwner? {
+    val (kind, name) = when (this) {
+        is MessagePhoto -> UploadKind.Photo to null
+        is MessageVideo -> UploadKind.Video to null
+        is MessageDocument -> UploadKind.Document to document.fileName
+        is MessageAudio -> UploadKind.Audio to audio.fileName
+        is MessageAnimation -> UploadKind.Animation to null
+        is MessageVoiceNote -> UploadKind.Voice to null
+        is MessageVideoNote -> UploadKind.VideoNote to null
+        is MessageSticker -> UploadKind.Sticker to null
+        else -> return null
+    }
+    return UploadOwner(chatId = chatId, messageId = messageId, kind = kind, fileName = name?.takeIf { it.isNotBlank() })
 }

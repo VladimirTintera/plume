@@ -62,7 +62,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/Stage
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StickerPicker.kt StickerPickerSheet 185
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/StickerSetSheet.kt StickerSetSheet 129
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/TranslationSheet.kt TranslationSheet 137
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/Attachments.kt MessageAttachment 267
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/Attachments.kt MessageAttachment 263
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/GiveawayCard.kt GiveawayCard 103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageFrame.kt MessageFrame 218
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/VideoThumbnail.kt VideoThumbnail 103

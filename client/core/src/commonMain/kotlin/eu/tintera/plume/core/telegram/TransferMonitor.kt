@@ -20,6 +20,13 @@ interface TransferMonitor {
     val downloads: StateFlow<TransferActivity>
 
     /**
+     * Nahrávané soubory, které čekají ve frontě, podle `fileId` ([QueuedUpload]); soubor, který
+     * se nahrává nebo připravuje, v mapě není. TDLib nahrává po jednom souboru, takže při pomalé
+     * síti druhý soubor stojí celou dobu prvního.
+     */
+    val uploadQueue: StateFlow<Map<Int, QueuedUpload>>
+
+    /**
      * Zruší odesílání: smaže rozesílané zprávy, jejichž soubory se právě nahrávají — totéž jako
      * křížek u zprávy. Zprávy z minulého běhu, které TDLib rozesílá po startu, nezná (nepřišly
      * updatem), viz [TransferActivity.cancellable].
@@ -104,6 +111,29 @@ class TransferTracker(private val onlyListed: Boolean = false) {
 
     /** Poslední souhrn, bez změny stavu. */
     fun summary(): TransferActivity = summarize()
+
+    /**
+     * Soubory, které čekají ve frontě ([QueuedUpload]): nemají nahraný ani bajt a před nimi je
+     * soubor, který se dal do přenosu dřív. Pořadí je pořadí, v jakém TDLib přenos ohlásil
+     * (mapa drží pořadí vložení a update ho nemění) — nový soubor ty starší nepředběhne, ověřeno
+     * na emulátoru. Na soubor bez nahraných bajtů jako první se nečeká: ten se připravuje.
+     */
+    fun queue(): Map<Int, QueueSlot> {
+        val files = (if (onlyListed) active.filterKeys { it in inList } else active).entries.toList()
+        if (files.size < 2) return emptyMap()
+        // Drží frontu ten, kdo už nahrává; když ještě nikdo, první v pořadí (připravuje se).
+        val holder = files.firstOrNull { it.value.transferred > 0 } ?: files.first()
+        val holderFraction = holder.value.takeIf { it.total > 0 }
+            ?.let { (it.transferred.toDouble() / it.total).toFloat().coerceIn(0f, 1f) }
+        var position = 0
+        return buildMap {
+            // Čekající má nulu bajtů, kdežto ten, kdo frontu drží, je buď první, nebo už nahrává.
+            files.drop(1).filter { it.value.transferred == 0L }.forEach { (fileId, _) ->
+                position += 1
+                put(fileId, QueueSlot(position, holder.key, holderFraction))
+            }
+        }
+    }
 
     /** Zapomene všechno (výměna klienta: `fileId` platí jen v jedné databázi). */
     fun clear(): TransferActivity {

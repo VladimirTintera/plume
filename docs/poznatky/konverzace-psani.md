@@ -257,6 +257,8 @@ album. Bublina ukazuje průběh nahrávání.
   (`CircularWavyProgressIndicator`) na tmavém kolečku přes fotku, u souboru místo náhledu. Dokud
   TDLib nahrávání neohlásí, točí se neurčitě. Průběh je i na každé dlaždici alba — dlaždice
   nahrávají každá sama za sebe.
+  Soubor, který čeká ve frontě, má u kolečka odznak s pořadím a pod ním (nebo v řádku souboru)
+  na co čeká, viz „Fronta nahrávání".
 - **Zrušení = smazání rozepsané zprávy** (`deleteMessages`, křížek uprostřed kolečka průběhu).
   TDLib tím zastaví i nahrávání a pošle `UpdateDeleteMessages`, takže zpráva zmizí jako každá
   smazaná. U alba se ruší jen ťuknutá položka, zbytek odejde.
@@ -452,6 +454,39 @@ v `ConnectionController` spojení znovu otevře a TDLib pokračuje sám). Proces
   `input keyevent KEYCODE_DPAD_DOWN` na položku a `KEYCODE_ENTER`. Sdílení souboru přes
   `am start -a android.intent.action.SEND --grant-read-uri-permission` s URI z MediaStore
   nepomůže — shell práva k URI předat nesmí a Plume ukáže „The shared files couldn't be read".
+
+### Fronta nahrávání
+
+TDLib nahrává soubory jednoho účtu PO JEDNOM. Na pomalé síti tak druhá poslaná fotka stojí celou
+dobu první a bublina ukazovala jen prázdné kolečko — nedalo se poznat, jestli se něco děje.
+Teď soubor ve frontě nese odznak s pořadím u kolečka a pod ním „Ve frontě · 2." a „Čeká na
+„fronta1.bin" v chatu Uložené zprávy (45 %)" (`UploadIndicator`, `TransferMonitor.uploadQueue`).
+
+- **Proč po jednom (zdroj TDLib, master 12/2026):** všechna nahrávání sdílí rozpočet 4 MB
+  rozpracovaných dílů (`MAX_UPLOAD_RESOURCE_LIMIT = 4 << 20` ve `FileUploadManager::start_up`)
+  a `ResourceManager` v režimu `Greedy` (`Baseline` s `keep_media_order`) ho dává souboru, který
+  ho dostal dřív. Další se rozjede, až prvnímu zbývá míň, než kolik rozpočet unese.
+- **Že soubor čeká, TDLib NEŘEKNE.** `remoteFile.is_uploading_active` je `FileNode::is_uploading()`
+  = nenulová priorita nahrávání, takže je pravda i u souboru, který ještě nedostal jediný díl.
+  Rozeznat jde jen podle `uploaded_size == 0`, když se před ním nahrává jiný soubor.
+- **Odvozuje se v `core`** (`TransferTracker.queue`, testy `TransferTrackerTest`): čeká soubor
+  s nulou bajtů, před kterým je v pořadí ohlášení jiný aktivní soubor. Na první soubor s nulou
+  se nečeká, ten se připravuje (kolečko se dál točí neurčitě). Co nahrává před ním, vede
+  `TdlTransferMonitor` ze zpráv ve stavu odesílání (`UploadOwner`: chat, druh, jméno souboru).
+  Zprávy z minulého běhu monitor nezná, u nich zbyde „Čeká na jiný soubor".
+- **Ověřeno na emulátoru** (Pixel, Android 17, 12/2026, dočasný log `updateFile`): dva soubory
+  po 300 MB, první do Uložených, o 88 s později druhý botovi. Druhý stál dvě minuty na 0 B,
+  první jel sám (~1,5 MB/s) a druhý se rozjel 2 s před jeho koncem (zbývalo ~0,1 MB). Nový
+  soubor starší NEPŘEDBĚHL, takže pořadí odeslání = pořadí fronty. **Neověřené:** tři a víc
+  souborů, alba, dvě zprávy v jednom chatu, iOS a desktop.
+  Hotovou bublinu ověřil týž scénář: řádek souboru u bota ukázal „In queue · #1 · 300 MB"
+  a „Waiting for “fronta1.bin” in Saved Messages (34 %)" s odznakem 1 u kolečka, procenta
+  rostla a po doběhnutí prvního souboru odznak i text zmizely a kolečko začalo plnit průběh.
+- **`adb emu network speed` mobilní data emulátoru citelně nezpomalí** (s vypnutou Wi-Fi jelo
+  nahrávání pořád ~1,5 MB/s); na dlouhé nahrávání je potřeba velký soubor.
+- **Sdílení souboru z `adb shell am start -a SEND` s URI z MediaStore skončí „soubory nejde
+  přečíst"**, když soubor vyrobil shell (`dd` do `Download`): shell nemá k URI právo, které by
+  předal. Soubor se pak posílá přes sponku a výběr souboru.
 
 ### Jméno odesílaného videa
 

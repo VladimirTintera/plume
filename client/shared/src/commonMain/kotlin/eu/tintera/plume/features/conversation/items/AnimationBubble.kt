@@ -113,7 +113,7 @@ internal fun AnimationBubble(
         // Symbol přehrání jen dokud GIF neběží: u hrajícího by překážel obrazu. Při nahrávání
         // je na jeho místě průběh — odesílaný GIF už leží na disku a hraje.
         if (file.uploading) {
-            UploadIndicator(fileId = animation.fileId, onCancel = file.onCancelUpload)
+            UploadIndicator(fileId = animation.fileId, onCancel = file.onCancelUpload, caption = true)
         } else if (!hidden && (path == null || paused)) {
             Surface(
                 shape = RoundedCornerShape(percent = 50),

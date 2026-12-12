@@ -136,4 +136,63 @@ class TransferTrackerTest {
         assertEquals(tracker.summary(), tracker.summary())
         assertEquals(1, tracker.summary().started)
     }
+
+    @Test
+    fun laterFileWaitsWhileTheFirstUploads() {
+        val tracker = TransferTracker()
+        tracker.update(fileId = 1, transferring = true, transferredBytes = 134, totalBytes = 300)
+        tracker.update(fileId = 2, transferring = true, transferredBytes = 0, totalBytes = 300)
+
+        // Změřené chování TDLib: druhý soubor stojí na nule, dokud první nedojede.
+        assertEquals(mapOf(2 to QueueSlot(position = 1, waitingForFileId = 1, waitingForFraction = 134f / 300f)), tracker.queue())
+    }
+
+    @Test
+    fun queuePositionsFollowTheOrderOfSending() {
+        val tracker = TransferTracker()
+        tracker.update(fileId = 1, transferring = true, transferredBytes = 10, totalBytes = 100)
+        tracker.update(fileId = 3, transferring = true, transferredBytes = 0, totalBytes = 100)
+        tracker.update(fileId = 2, transferring = true, transferredBytes = 0, totalBytes = 100)
+        // Update dřívějšího souboru ho ve frontě neposune dozadu.
+        tracker.update(fileId = 3, transferring = true, transferredBytes = 0, totalBytes = 100)
+
+        val queue = tracker.queue()
+        assertEquals(1, queue.getValue(3).position)
+        assertEquals(2, queue.getValue(2).position)
+    }
+
+    @Test
+    fun fileThatStartedUploadingLeavesTheQueue() {
+        val tracker = TransferTracker()
+        tracker.update(fileId = 1, transferring = true, transferredBytes = 99, totalBytes = 100)
+        tracker.update(fileId = 2, transferring = true, transferredBytes = 0, totalBytes = 100)
+        tracker.update(fileId = 3, transferring = true, transferredBytes = 0, totalBytes = 100)
+        // Druhý se rozjede, když prvnímu zbývá míň než rozpočet TDLib; oba pak nahrávají.
+        tracker.update(fileId = 2, transferring = true, transferredBytes = 1, totalBytes = 100)
+
+        assertEquals(mapOf(3 to QueueSlot(position = 1, waitingForFileId = 1, waitingForFraction = 0.99f)), tracker.queue())
+
+        tracker.update(fileId = 1, transferring = false, transferredBytes = 100, totalBytes = 100)
+        assertEquals(QueueSlot(position = 1, waitingForFileId = 2, waitingForFraction = 0.01f), tracker.queue()[3])
+    }
+
+    @Test
+    fun loneOrPreparingFileIsNotQueued() {
+        val tracker = TransferTracker()
+        tracker.update(fileId = 1, transferring = true, transferredBytes = 0, totalBytes = 100)
+        assertTrue(tracker.queue().isEmpty())
+
+        // Nic se zatím nenahrává: první se připravuje, druhý čeká na něj.
+        tracker.update(fileId = 2, transferring = true, transferredBytes = 0, totalBytes = 0)
+        assertEquals(mapOf(2 to QueueSlot(position = 1, waitingForFileId = 1, waitingForFraction = 0f)), tracker.queue())
+    }
+
+    @Test
+    fun unknownSizeLeavesTheFractionEmpty() {
+        val tracker = TransferTracker()
+        tracker.update(fileId = 1, transferring = true, transferredBytes = 10, totalBytes = 0)
+        tracker.update(fileId = 2, transferring = true, transferredBytes = 0, totalBytes = 100)
+
+        assertNull(tracker.queue().getValue(2).waitingForFraction)
+    }
 }
