@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.media
 
+import eu.tintera.plume.video.ShownVideoAd
 import eu.tintera.plume.core.ocr.TextRecognizer
 import eu.tintera.plume.core.ui.TextClipboard
 import co.touchlab.kermit.Logger
@@ -122,7 +123,7 @@ class MediaViewerViewModel(
     )
 
     /** Reklama nad hrajícím videem; `null` = žádná. */
-    val videoAd: StateFlow<ViewerVideoAd?> = videoAds.shown
+    val videoAd: StateFlow<ShownVideoAd?> = videoAds.shown
 
     /** Průvodce nahlášením reklamy nad videem; kreslí ho obrazovka. */
     val videoAdReportFlow get() = videoAds.reportFlow

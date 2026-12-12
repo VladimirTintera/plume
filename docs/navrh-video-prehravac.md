@@ -37,7 +37,7 @@ bere ho i hudba). Všechno ostatní si ale každý klient píše sám, a to v co
 | Odpočet dalšího videa | společný `UpNextCountdown` (6 s), prstenec kolem Další | společný `UpNextCountdown`, karta |
 | Předchozí do 3 s, potom od začátku | společné `restartsInsteadOfPrevious` (`VideoSkip`) | společné `restartsInsteadOfPrevious` (`TvVideoPlayback.previous`) |
 | Klávesy | `videoKey()` → `VideoKey` / `VideoCommand` (i Shift+N / P a mediální Další / Předchozí) | `handlePlayerKey` |
-| Reklamy ve videu | `VideoAdSchedule`, `ViewerVideoAds` | nejsou |
+| Reklamy ve videu | společné `VideoAdRotation` (`:client:video`), ⋮ s nahlášením | společné `VideoAdRotation`, akce v řadě, odkaz jako QR, bez nahlášení |
 | Přetáčení | tah posuvníkem, šipky ±5 s, čísla skočí hned | krok s potvrzením OK, zrychlení po 8 opakováních, čísla jen nastaví cíl |
 | Náhled při přetáčení bez storyboardu | živé přetáčení hlavního přehrávače (jen Android) | druhý ztlumený ExoPlayer |
 | Načtení storyboardu | `rememberStoryboard` | `rememberTvStoryboard` (kopie) |

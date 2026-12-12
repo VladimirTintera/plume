@@ -419,7 +419,7 @@ private fun ViewerContent(
     /** Tlačítko reklamy pod snímkem; kreslí se jen u reklamy ([MediaViewerState.sponsored]). */
     onSponsoredButton: () -> Unit,
     /** Reklama nad hrajícím videem z kanálu; `null` = žádná. */
-    videoAd: ViewerVideoAd?,
+    videoAd: eu.tintera.plume.video.ShownVideoAd?,
     videoAdActions: VideoAdActions,
     startSeconds: Int,
     onReopenAt: ((messageId: Long, seconds: Int) -> Unit)?,
@@ -907,7 +907,7 @@ private fun ViewerContent(
         ) {
             // Poslední zobrazená zůstane vidět, dokud rámeček neodjede. Obyčejný držák, ne stav:
             // zápis stavu během kompozice by ji spustil znovu.
-            val last = remember { arrayOfNulls<ViewerVideoAd>(1) }
+            val last = remember { arrayOfNulls<eu.tintera.plume.video.ShownVideoAd>(1) }
             if (videoAd != null) last[0] = videoAd
             last[0]?.let { shown ->
                 VideoAdBox(

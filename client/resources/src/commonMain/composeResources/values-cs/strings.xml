@@ -5362,6 +5362,8 @@
     <string name="media_video_downloading_whole">Video nejde přehrát během stahování. Stahuji ho celé… %1$d %</string>
     <string name="tv_loading">Načítání…</string>
     <string name="tv_seek_confirm_hint">OK přejít · Zpět zrušit</string>
+    <string name="tv_video_ad_open">Otevřít reklamu</string>
+    <string name="tv_video_ad_scan">Reklamu otevřeš naskenováním kódu telefonem.</string>
     <string name="tv_seek_delta_back">−%1$s</string>
     <string name="tv_seek_delta_forward">+%1$s</string>
     <string name="tv_video_sender_day">%1$s · %2$s</string>

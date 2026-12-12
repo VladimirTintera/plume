@@ -48,7 +48,7 @@ import eu.tintera.plume.resources.sponsored_report
 import eu.tintera.plume.resources.sponsored_info
 import eu.tintera.plume.resources.info_24dp
 import eu.tintera.plume.core.ui.SponsorInfoDialog
-import eu.tintera.plume.core.ui.sponsorInfoText
+import eu.tintera.plume.ui.model.sponsorInfoText
 import eu.tintera.plume.resources.sponsored_open
 import eu.tintera.plume.resources.sponsored_recommended
 import eu.tintera.plume.resources.sponsored_sponsored

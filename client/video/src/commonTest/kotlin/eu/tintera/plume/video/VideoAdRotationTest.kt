@@ -1,4 +1,4 @@
-package eu.tintera.plume.features.media
+package eu.tintera.plume.video
 
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.telegram.UnimplementedConversationRepository
@@ -18,9 +18,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Reklamy nad videem v prohlížeči: dotaz, čas jen při přehrávání, hlášení zhlédnutí a kliknutí. */
+/** Reklamy nad videem (telefon i televize): dotaz, čas jen při přehrávání, hlášení zhlédnutí a kliknutí. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ViewerVideoAdsTest {
+class VideoAdRotationTest {
 
     private class Repository : UnimplementedConversationRepository() {
         val asked = mutableListOf<Long>()
@@ -44,9 +44,9 @@ class ViewerVideoAdsTest {
         }
     }
 
-    private fun TestScope.ads(repository: Repository, enabled: Boolean = true): Pair<ViewerVideoAds, CoroutineScope> {
+    private fun TestScope.ads(repository: Repository, enabled: Boolean = true): Pair<VideoAdRotation, CoroutineScope> {
         val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
-        return ViewerVideoAds(1, enabled, scope, scope, repository, Logger.withTag("test")) to scope
+        return VideoAdRotation(1, enabled, scope, scope, repository, Logger.withTag("test")) to scope
     }
 
     @Test

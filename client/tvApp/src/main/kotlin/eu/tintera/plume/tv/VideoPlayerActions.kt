@@ -62,17 +62,26 @@ import eu.tintera.plume.resources.tv_player_next
 import eu.tintera.plume.resources.tv_player_previous
 import eu.tintera.plume.resources.tv_player_quality
 import eu.tintera.plume.resources.tv_player_speed
+import eu.tintera.plume.resources.tv_video_ad_open
+import eu.tintera.plume.resources.sponsored_close
+import eu.tintera.plume.resources.sponsored_info
+import eu.tintera.plume.resources.open_in_new_24dp
+import eu.tintera.plume.resources.close_24dp
+import eu.tintera.plume.resources.info_24dp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
- * Řada akcí pod průběhem (šipka dolů): Předchozí, Další, Rychlost, Kvalita (jen má-li video víc
+ * Řada akcí pod průběhem (šipka dolů): reklama nad videem, když je vidět (otevřít, zavřít,
+ * informace o sponzorovi), Předchozí, Další, Rychlost, Kvalita (jen má-li video víc
  * kvalit), Ukázat v chatu. Tlačítka jsou cíle fokusu, chodí se mezi nimi šipkami a OK je spustí;
  * šipka nahoru nebo Zpět řadu zavře (obsluhuje přehrávač).
  */
 @Composable
 fun PlayerActions(
     firstFocus: FocusRequester,
+    /** Akce s reklamou nad videem, jsou první v řadě; `null` = žádná reklama. */
+    ad: TvAdActions?,
     onPrevious: () -> Unit,
     /** `null` = ve frontě nic dalšího není (tlačítko zešedne). */
     onNext: (() -> Unit)?,
@@ -107,7 +116,18 @@ fun PlayerActions(
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = ACTION_ROW_BLEED),
     ) {
-        PlayerActionButton(Res.drawable.skip_previous_24dp, stringResource(Res.string.tv_player_previous), onPrevious, Modifier.focusRequester(firstFocus))
+        // Reklama napřed a s fokusem: řada se otevírá hlavně kvůli ní, když je vidět.
+        if (ad != null) {
+            PlayerActionButton(Res.drawable.open_in_new_24dp, stringResource(Res.string.tv_video_ad_open), ad.onOpen, Modifier.focusRequester(firstFocus))
+            ad.onClose?.let { PlayerActionButton(Res.drawable.close_24dp, stringResource(Res.string.sponsored_close), it) }
+            ad.onInfo?.let { PlayerActionButton(Res.drawable.info_24dp, stringResource(Res.string.sponsored_info), it) }
+        }
+        PlayerActionButton(
+            Res.drawable.skip_previous_24dp,
+            stringResource(Res.string.tv_player_previous),
+            onPrevious,
+            if (ad == null) Modifier.focusRequester(firstFocus) else Modifier,
+        )
         PlayerActionButton(Res.drawable.skip_next_24dp, stringResource(Res.string.tv_player_next), onNext ?: {}, enabled = onNext != null)
         if (onChapters != null) PlayerActionButton(Res.drawable.format_list_bulleted_24dp, stringResource(Res.string.media_chapters), onChapters)
         val locale = LocalConfiguration.current.locales[0]

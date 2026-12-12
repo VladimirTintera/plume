@@ -10,15 +10,7 @@ import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.common_close
 import eu.tintera.plume.resources.sponsored_info
 import org.jetbrains.compose.resources.stringResource
-
-/**
- * „Informace o sponzorovi" u reklamy: kdo ji platí (`sponsor.info`) a doplňující text od
- * Telegramu (`additional_info`, třeba na čem je reklama založená). Podle
- * [specifikace](https://core.telegram.org/api/sponsored-messages) je klient musí nabídnout, kdykoli
- * je aspoň jedno vyplněné. Prázdný výsledek = volba se nenabízí.
- */
-fun sponsorInfoText(sponsorInfo: String?, additionalInfo: String?): String =
-    listOfNotNull(sponsorInfo, additionalInfo).filter { it.isNotBlank() }.joinToString("\n\n")
+import eu.tintera.plume.ui.model.sponsorInfoText
 
 /** Dialog s [sponsorInfoText] — společný pro reklamu v kanálu, u bota i ve videu. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

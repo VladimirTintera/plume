@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.media
 
+import eu.tintera.plume.video.ShownVideoAd
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +37,7 @@ import eu.tintera.plume.core.ui.MenuAction
 import eu.tintera.plume.core.ui.RemoteImage
 import eu.tintera.plume.core.ui.WithTooltip
 import eu.tintera.plume.core.ui.SponsorInfoDialog
-import eu.tintera.plume.core.ui.sponsorInfoText
+import eu.tintera.plume.ui.model.sponsorInfoText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.close_24dp
 import eu.tintera.plume.resources.flag_24dp
@@ -64,7 +65,7 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun VideoAdBox(
-    shown: ViewerVideoAd,
+    shown: ShownVideoAd,
     onOpen: () -> Unit,
     onClose: () -> Unit,
     onReport: () -> Unit,
