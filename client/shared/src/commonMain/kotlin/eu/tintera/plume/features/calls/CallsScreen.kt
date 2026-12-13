@@ -48,6 +48,7 @@ import eu.tintera.plume.core.accounts.AccountBadge
 import eu.tintera.plume.core.accounts.AccountScope
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.adaptive.ContentWidth
+import eu.tintera.plume.core.adaptive.ReportNothingToPick
 import eu.tintera.plume.core.telegram.AccountInfo
 import eu.tintera.plume.core.telegram.isFailure
 import eu.tintera.plume.core.telegram.title
@@ -222,6 +223,8 @@ private fun CallsContent(
     // Opakované hovory po sobě jsou jeden řádek; stránkování počítá řádky, ne hovory.
     val groups = remember(calls) { calls?.let(::groupSourcedCallHistory) }
     val merged = sources.size > 1
+    // Jen prázdná historie, ne prázdný filtr: přepnutí čipu by jinak přestavělo rozvržení.
+    ReportNothingToPick(!state.onlyMissed && groups?.isEmpty() == true)
     val listState = rememberLazyListState()
     // Dojíždí se ke konci: další stránka s předstihem, ať seznam při rychlém scrollu nedojede.
     LaunchedEffect(listState, groups?.size) {

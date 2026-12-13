@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.accounts.AccountTopAppBar
 import eu.tintera.plume.core.adaptive.ContentWidth
+import eu.tintera.plume.core.adaptive.ReportNothingToPick
 import eu.tintera.plume.core.telegram.CommunityRepository
 import eu.tintera.plume.core.telegram.CommunityRole
 import eu.tintera.plume.core.ui.Avatar
@@ -51,6 +52,8 @@ fun CommunitiesScreen(
 ) {
     val repository = koinInject<CommunityRepository>()
     val communities by repository.joined.collectAsStateWithLifecycle()
+    // Seznam nemá stav načítání: komunity se dočtou hned po přihlášení, ne až s obrazovkou.
+    ReportNothingToPick(communities.isEmpty())
 
     Scaffold(
         modifier = modifier,

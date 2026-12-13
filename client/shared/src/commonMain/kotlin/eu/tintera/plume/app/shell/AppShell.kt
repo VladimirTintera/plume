@@ -97,7 +97,6 @@ import eu.tintera.plume.core.navigation.SettingsSection
 import eu.tintera.plume.core.navigation.SettingsSectionRoute
 import eu.tintera.plume.core.navigation.TopLevelRoute
 import eu.tintera.plume.core.ui.LocalPanesSideBySide
-import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.features.share.SharedContentStrip
 import eu.tintera.plume.core.share.SharedContent
 import eu.tintera.plume.features.videochat.VideoChatAccountScope
@@ -135,9 +134,12 @@ fun AppShell(modifier: Modifier = Modifier) {
      * tohoto dekorátoru žily ViewModely obrazovek v úložišti Activity napořád a `onCleared` se
      * při odchodu z konverzace nevolal.
      */
+    // Seznamy z menu účtu hlásí, že z nich není co vybrat (`EmptyListPanes`).
+    val emptyListPanes = remember { EmptyListPanes() }
     val entryDecorators = listOf<NavEntryDecorator<NavKey>>(
         rememberSaveableStateHolderNavEntryDecorator(),
         rememberViewModelStoreNavEntryDecorator(),
+        rememberEmptyListPanesDecorator(emptyListPanes),
     )
 
     /*
@@ -243,6 +245,7 @@ fun AppShell(modifier: Modifier = Modifier) {
             entryDecorators = entryDecorators,
             sharedContent = incomingShare?.takeIf { it.carried },
             shareRequests = shareRequests,
+            emptyListPanes = emptyListPanes,
             // Pruh hovoru i videochatu obsah odsune, ne překryje: ležel by přes hlavičku
             // obrazovky i se šipkou zpět a během hovoru by aplikace nešla ovládat. Stavovou
             // lištu má pruh nad sebou, obsah ji proto dostane jako spotřebovanou (jinak
@@ -290,6 +293,7 @@ private fun ShellContent(
     /** Sdílení bez vybraného chatu, které nese čip nahoře; `null`, když žádné není. */
     sharedContent: SharedContent?,
     shareRequests: ShareRequests,
+    emptyListPanes: EmptyListPanes,
     modifier: Modifier = Modifier,
 ) {
     val slot = LocalAccount.current.slot
@@ -346,21 +350,9 @@ private fun ShellContent(
          * natáhly přes celý rozložený Fold. Otevření chatu tak navíc nemění rozvržení, jen obsah
          * pravého panelu.
          */
-        /*
-         * Výjimka: seznam, ze kterého není co vybrat. Prázdný archiv (nebo prázdný hlavní
-         * seznam) vedle placeholderu „vyber chat vlevo" by byly dva prázdné stavy vedle sebe
-         * a ten pravý by radil něco, co udělat nejde. Scéna proto přejde na jeden panel
-         * a prázdný stav seznamu dostane celou plochu. Počítá se jen se seznamem, který je
-         * vidět (poslední list panel), a jen bez otevřené konverzace. Načítání prázdné není —
-         * jinak by se rozvržení přepínalo tam a zpátky, než seznam dorazí.
-         */
-        val chatRepository = koinInject<ChatRepository>()
-        val shownFolder = chatsStack.shownChatFolder()
-        val shownList by remember(shownFolder) { chatRepository.chats(shownFolder) }.collectAsStateWithLifecycle()
-        // Otevřená konverzace se hledá jen v TÉ větvi, jejíž seznam je vidět — viz hasOpenConversation.
-        val nothingToPick = navigation.section == ChatsRoute &&
-            !chatsStack.hasOpenConversation(shownFolder) &&
-            (shownList as? ChatListState.Ready)?.chats?.isEmpty() == true
+        // Výjimka: seznam, ze kterého není co vybrat — viz `rememberNothingToPick`.
+        LaunchedEffect(chatsStack.size) { emptyListPanes.retain(chatsStack) }
+        val nothingToPick = rememberNothingToPick(navigation.section == ChatsRoute, chatsStack, emptyListPanes)
 
         val twoPane = wide && !nothingToPick
 
@@ -518,7 +510,7 @@ private fun ShellContent(
         // Široká plocha se hlásí dolů: obrazovky podle ní poznají, že se nevyměňují,
         // a sdílený prvek nezaloží — viz LocalPanesSideBySide.
         // Id Uložených zpráv pro všechno, co kreslí chat (název, záložka místo fotky).
-        val savedMessagesChatId by chatRepository.savedMessagesChatId.collectAsStateWithLifecycle()
+        val savedMessagesChatId by koinInject<ChatRepository>().savedMessagesChatId.collectAsStateWithLifecycle()
 
         // Plocha okna: leží na ní seznam a vedle něj karta (`PaneCard`).
         if (wide) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.surfaceContainer))

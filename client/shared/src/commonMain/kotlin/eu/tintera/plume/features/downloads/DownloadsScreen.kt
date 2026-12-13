@@ -47,6 +47,7 @@ import eu.tintera.plume.core.accounts.AccountBadge
 import eu.tintera.plume.core.accounts.AccountScope
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.adaptive.ContentWidth
+import eu.tintera.plume.core.adaptive.ReportNothingToPick
 import eu.tintera.plume.core.telegram.AccountInfo
 import eu.tintera.plume.core.telegram.FileDownloadItem
 import eu.tintera.plume.core.telegram.FileRepository
@@ -126,6 +127,7 @@ internal fun DownloadsScreen(
 ) {
     val states = sources.map { source -> key(source.account.slot) { source.viewModel.state.collectAsStateWithLifecycle().value } }
     val merged = remember(states) { mergeDownloads(states) }
+    ReportNothingToPick(merged?.isEmpty == true)
     val snackbarHostState = remember { SnackbarHostState() }
     // Snackbar s „Vrátit" běží mimo efekt: spotřebování události mění stav a efekt by ho zrušil.
     val snackbarScope = rememberCoroutineScope()

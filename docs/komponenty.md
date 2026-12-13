@@ -610,6 +610,10 @@ Scény panelů, hlavičky, šířky a místo pro tlačítka okna.
 
 - `Modifier.listPaneInsets` — Seznam vlevo v dvoupanelu nestojí u pravého okraje, takže tamní inset (výřez kamery, navigační lišta naležato) mu nepatří — patří panelu vpravo. Bez konzumace se o něj zúžila vyhledávací pilulka nad seznamem a přestala lícovat s chaty pod…
 
+### NothingToPick.kt
+
+- `ReportNothingToPick` — Seznamový panel ohlásí, jestli z něj teď není co vybrat ([nothing]: NAČTENÝ a prázdný seznam). Na široké ploše pak shell přejde na jeden panel a prázdný stav dostane celou plochu: vedle by stál placeholder „vyber chat vlevo" a dva prázdné…
+
 ### PaneBand.kt
 
 - `PaneBandActions` — Místo pro akce konverzace na konci lišty bočního sloupce, který stojí v pásu vedle ní ([PaneBand]); akce samotné kreslí scéna ([PaneBandEnd]). Patří do slotu `actions` KAŽDÉ lišty, kterou může sloupec v Chatech mít (profil, kalendář…

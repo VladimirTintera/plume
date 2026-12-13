@@ -16,13 +16,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.adaptive.ContentWidth
+import eu.tintera.plume.core.adaptive.ReportNothingToPick
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * Obsah obrazovky se seznamem řádků bloku uprostřed v šířce pro čtení ([ContentWidth.Reading];
  * přehled kanálů): do načtení ([items] `null`) čekání, prázdný seznam jako
  * [IntroEmptyState], jinak seznam. Bez vodorovného okraje — řádky bloku (`groupedItem`) si ho
- * dávají samy.
+ * dávají samy. Prázdný seznam to ohlásí shellu ([ReportNothingToPick]): na široké ploše pak
+ * prázdný stav dostane celou plochu místo panelu vedle placeholderu.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -34,6 +36,7 @@ internal fun <T> ReadingListBody(
     emptyText: String,
     content: LazyListScope.(List<T>) -> Unit,
 ) {
+    ReportNothingToPick(items?.isEmpty() == true)
     Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
         val width = Modifier.widthIn(max = ContentWidth.Reading)
         when {

@@ -238,7 +238,7 @@ internal fun shellEntryMetadata(
     val role = if ((route as? ConversationRoute)?.beside == true) EntryPane.Extra else pane
     var metadata = when (role) {
         EntryPane.None -> emptyMap()
-        EntryPane.List -> Panes.list(sceneKey)
+        EntryPane.List -> Panes.list(sceneKey) + listRouteMetadata(route)
         EntryPane.Detail -> Panes.detail(sceneKey)
         EntryPane.Extra -> Panes.extra(sceneKey)
     }
