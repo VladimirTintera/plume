@@ -8,8 +8,12 @@ import eu.tintera.plume.core.navigation.MediaRoute
 import eu.tintera.plume.core.navigation.ShellEntry
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Fotky a videa ze všech chatů (menu účtu): mřížka vlevo, médium přes celou plochu v prohlížeči. */
-@ShellEntry(pane = EntryPane.List)
+/**
+ * Fotky a videa ze všech chatů (menu účtu): mřížka přes celou plochu, médium přes celou plochu
+ * v prohlížeči. Ne seznamový panel: výběr by vpravo nic neukázal, takže vedle 360dp mřížky
+ * zůstávala cizí konverzace nebo „vyber chat vlevo" (jako u Rozkoukaných videí).
+ */
+@ShellEntry(pane = EntryPane.None)
 @Composable
 internal fun ChatsEntryScope.GalleryEntry(route: GalleryRoute) {
     GalleryScreen(

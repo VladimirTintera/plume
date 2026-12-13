@@ -380,7 +380,7 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 ### ReadingListBody.kt
 
-- `ReadingListBody` — Obsah obrazovky se seznamem řádků bloku uprostřed v šířce pro čtení ([ContentWidth.Reading]; přehled kanálů, rozkoukaná videa): do načtení ([items] `null`) čekání, prázdný seznam jako [IntroEmptyState], jinak seznam. Bez vodorovného okraje…
+- `ReadingListBody` — Obsah obrazovky se seznamem řádků bloku uprostřed v šířce pro čtení ([ContentWidth.Reading]; přehled kanálů): do načtení ([items] `null`) čekání, prázdný seznam jako [IntroEmptyState], jinak seznam. Bez vodorovného okraje — řádky bloku…
 
 ### RememberLast.kt
 
@@ -742,6 +742,10 @@ Jen nad Compose foundation, bere je telefon, TV i hodinky (barvy z `LocalPlumeCo
 ### TgsSticker.kt
 
 - `TgsSticker` — Animovaná samolepka ve formátu `.tgs` ze staženého souboru [path] (`null`, dokud se stahuje).
+
+### WatchedBar.kt
+
+- `WatchedBar` — Proužek zhlédnutého přes spodek náhledu videa ([fraction] 0–1, kam až uživatel dokoukal), jako na YouTube — na telefonu, desktopu, iOS i televizi (bublina, karta příspěvku, Rozkoukaná videa).
 
 ### Waveform.kt
 

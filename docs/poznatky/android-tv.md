@@ -1170,7 +1170,8 @@ v `:client:ui-*` (`docs/poznatky/sdilene-ui.md`, „Metadata zprávy").
   Jen u videa, které opravdu hrálo — otevření a zavření bez puštění by zapsalo začátek, a tím
   smazalo pozici z telefonu. Pozice z posledního tiknutí, přehrávač už může být uvolněný.
 - **Proužek zhlédnutého a „0:23 / 1:02:08"** v bublině videa i na kartě příspěvku kanálu
-  (`rememberWatched`, `WatchedBar`), jako na telefonu.
+  (`rememberWatched`, `WatchedBar`), jako na telefonu. Proužek sám je sdílený
+  (`WatchedBar` v `:client:ui-components`), televize jen bere silnější `WatchedBarHeightTv`.
 - **Záložka Rozkoukaná videa** hned za Všemi chaty, jen když nějaká jsou (vybraná zůstane
   i s prázdným seznamem, ať odebrání posledního videa neschová záložku pod fokusem). Mřížka karet
   po třech (`ContinueWatchingPane`): OK pustí video rovnou, podržení OK nabídne Otevřít chat

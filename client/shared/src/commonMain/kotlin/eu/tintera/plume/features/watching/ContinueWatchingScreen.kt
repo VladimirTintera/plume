@@ -1,25 +1,26 @@
 package eu.tintera.plume.features.watching
 
-import eu.tintera.plume.core.ui.ReadingListBody
-import eu.tintera.plume.video.WatchingItem
-import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShapeDefaults
@@ -43,16 +44,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.accounts.AccountTopAppBar
+import eu.tintera.plume.core.adaptive.ContentWidth
+import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.ui.ExpressiveMenu
+import eu.tintera.plume.core.ui.IntroEmptyState
 import eu.tintera.plume.core.ui.MenuAction
+import eu.tintera.plume.core.ui.OverflowMenuButton
 import eu.tintera.plume.core.ui.RemoteImage
-import eu.tintera.plume.core.ui.WithTooltip
 import eu.tintera.plume.core.ui.contextClickable
-import eu.tintera.plume.core.ui.groupRow
-import eu.tintera.plume.core.ui.groupedItem
-import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.core.ui.resolve
-import eu.tintera.plume.video.WATCHING_TITLE_MAX_LINES
+import eu.tintera.plume.core.ui.tabularNumbers
+import eu.tintera.plume.features.conversation.items.SpoilerOverlay
+import eu.tintera.plume.features.conversation.items.rememberSpoilerBlurStyle
+import eu.tintera.plume.features.conversation.items.spoilerBlur
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chat_24dp
 import eu.tintera.plume.resources.close_24dp
@@ -63,8 +67,13 @@ import eu.tintera.plume.resources.continue_watching_removed
 import eu.tintera.plume.resources.continue_watching_title
 import eu.tintera.plume.resources.continue_watching_undo
 import eu.tintera.plume.resources.media_show_in_chat
+import eu.tintera.plume.resources.play_arrow_24dp
 import eu.tintera.plume.resources.resume_24dp
 import eu.tintera.plume.resources.saved_messages
+import eu.tintera.plume.ui.components.WatchedBar
+import eu.tintera.plume.ui.model.hasSpoilerCover
+import eu.tintera.plume.video.WATCHING_TITLE_MAX_LINES
+import eu.tintera.plume.video.WatchingItem
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
@@ -72,7 +81,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Rozkoukaná videa (menu účtu): videa ze zpráv, která uživatel nedokoukal, nejnověji sledovaná
- * nahoře. Ťuknutí otevře video v prohlížeči — ten sám pokračuje z pamatované pozice („Pokračuje
+ * první, jako mřížka karet přes celou plochu ([WatchingGridBody]). Ťuknutí otevře video v prohlížeči — ten sám pokračuje z pamatované pozice („Pokračuje
  * od 12:34 · Od začátku"). Odebrání jen zapomene pozici (zmizí i proužek v bublině), zpráva
  * ani soubor se nemažou; s „Vrátit".
  */
@@ -115,18 +124,10 @@ internal fun ContinueWatchingScreen(
             )
         },
     ) { padding ->
-        ReadingListBody(
-            padding = padding,
-            items = state.items,
-            emptyIcon = Res.drawable.resume_24dp,
-            emptyTitle = stringResource(Res.string.continue_watching_empty_title),
-            emptyText = stringResource(Res.string.continue_watching_empty),
-        ) { items ->
-            itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
-                WatchingRow(
+        WatchingGridBody(padding, state.items) { items ->
+            items(items, key = { it.key }) { item ->
+                WatchingCard(
                     item = item,
-                    index = index,
-                    count = items.size,
                     onOpen = { onOpenVideo(item.chatId, item.messageId) },
                     onShowInChat = { onShowInChat(item.chatId, item.messageId) },
                     onRemove = { viewModel.remove(item) },
@@ -137,117 +138,151 @@ internal fun ContinueWatchingScreen(
     }
 }
 
+/**
+ * Obsah pod lištou: do načtení ([items] `null`) čekání, prázdný seznam jako [IntroEmptyState],
+ * jinak mřížka karet. Sloupců je tolik, kolik se jich vejde ([CARD_MIN_WIDTH]): na telefonu
+ * jeden s velkým náhledem, na rozloženém Foldu dva až tři, na desktopu víc — jako mřížka karet
+ * na televizi. Obrazovka je přes celou plochu, ne seznamový panel: vedle by nebylo co ukázat
+ * (video se pouští v prohlížeči přes celou plochu), zbyla by tam cizí konverzace nebo „vyber chat".
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun WatchingRow(
+private fun WatchingGridBody(
+    padding: PaddingValues,
+    items: List<WatchingItem>?,
+    content: LazyGridScope.(List<WatchingItem>) -> Unit,
+) {
+    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        val width = Modifier.widthIn(max = ContentWidth.Reading)
+        when {
+            items == null -> Box(width.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            items.isEmpty() -> IntroEmptyState(
+                icon = Res.drawable.resume_24dp,
+                title = stringResource(Res.string.continue_watching_empty_title),
+                text = stringResource(Res.string.continue_watching_empty),
+                modifier = width.padding(top = 48.dp),
+            )
+            else -> LazyVerticalGrid(
+                columns = GridCells.Adaptive(CARD_MIN_WIDTH),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) { content(items) }
+        }
+    }
+}
+
+/**
+ * Karta rozkoukaného videa: náhled 16 : 9 s proužkem zhlédnutého, pod ním chat, o čem video je
+ * a „Vy · 0:42 / 1:02:08" ([WatchingItem.title], [WatchingItem.details] — totéž co karta na
+ * televizi). Ťuknutí pustí video, ⋮ i podržení nabídnou Zobrazit v chatu a Odebrat.
+ */
+@Composable
+private fun WatchingCard(
     item: WatchingItem,
-    index: Int,
-    count: Int,
     onOpen: () -> Unit,
     onShowInChat: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val container = MaterialTheme.colorScheme.groupRow
     var menu by remember { mutableStateOf(false) }
+    val showInChat = stringResource(Res.string.media_show_in_chat)
+    val remove = stringResource(Res.string.continue_watching_remove)
+    // Táž nabídka pod ⋮ (zavírá se sama) i podržením karty (zavírá ji [close]).
+    val actions = { close: () -> Unit ->
+        listOf(
+            listOf(
+                MenuAction(showInChat, Res.drawable.chat_24dp) { close(); onShowInChat() },
+                MenuAction(remove, Res.drawable.close_24dp) { close(); onRemove() },
+            ),
+        )
+    }
     Box(modifier) {
-        ListItem(
-            supportingContent = {
-                Column {
-                    // O čem video je (popisek, bez něj jméno souboru): bez toho zbyde jen kanál a náhled.
-                    if (item.title.isNotEmpty()) {
-                        Text(
-                            item.title,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = WATCHING_TITLE_MAX_LINES,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Text(
-                        item.details.map { it.resolve() }.joinToString(" · "),
-                        style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            },
-            leadingContent = { WatchingThumbnail(item) },
-            trailingContent = {
-                val label = stringResource(Res.string.continue_watching_remove)
-                WithTooltip(label) {
-                    IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(Res.drawable.close_24dp), contentDescription = label)
-                    }
-                }
-            },
-            colors = ListItemDefaults.colors(containerColor = container),
-            modifier = Modifier.groupedItem(index, count, container).contextClickable(onClick = onOpen, onLongClick = { menu = true }),
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(ShapeDefaults.Large)
+                .contextClickable(onClick = onOpen, onLongClick = { menu = true }),
         ) {
+            WatchingThumbnail(item, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(ShapeDefaults.Large))
+            Row(Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp)) {
+                WatchingCardText(item, Modifier.weight(1f).padding(top = 2.dp))
+                OverflowMenuButton(groups = actions {})
+            }
+        }
+        ExpressiveMenu(expanded = menu, onDismiss = { menu = false }, groups = actions { menu = false })
+    }
+}
+
+@Composable
+private fun WatchingCardText(item: WatchingItem, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(
+            if (item.isSavedMessages) stringResource(Res.string.saved_messages) else item.chatTitle,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        // O čem video je (popisek, bez něj jméno souboru): bez toho zbyde jen kanál a náhled.
+        if (item.title.isNotEmpty()) {
             Text(
-                if (item.isSavedMessages) stringResource(Res.string.saved_messages) else item.chatTitle,
-                maxLines = 1,
+                item.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = WATCHING_TITLE_MAX_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        ExpressiveMenu(
-            expanded = menu,
-            onDismiss = { menu = false },
-            groups = listOf(
-                listOf(
-                    MenuAction(stringResource(Res.string.media_show_in_chat), Res.drawable.chat_24dp) {
-                        menu = false
-                        onShowInChat()
-                    },
-                    MenuAction(stringResource(Res.string.continue_watching_remove), Res.drawable.close_24dp) {
-                        menu = false
-                        onRemove()
-                    },
-                ),
-            ),
+        Text(
+            item.details.map { it.resolve() }.joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 /**
- * Náhled videa s proužkem zhlédnutého dole — totéž, co ukazuje bublina v konverzaci. Bílý na
- * tmavé dráze: leží na libovolném obrázku a barva z motivu by na něm nebyla čitelná.
+ * Náhled videa s tlačítkem přehrát a proužkem zhlédnutého dole ([WatchedBar], totéž co bublina
+ * v konverzaci a karta na televizi). Video se spoilerem nebo citlivé zůstane zakryté (rozostření
+ * a štítek jako v bublině); ťuknutí ho pustí — výběr rozkoukaného videa je vědomá volba.
  */
 @Composable
-private fun WatchingThumbnail(item: WatchingItem) {
-    Box(
-        Modifier
-            .size(width = THUMBNAIL_WIDTH, height = THUMBNAIL_HEIGHT)
-            .clip(ShapeDefaults.Small)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-    ) {
-        val thumbnail = item.video.thumbnailFileId
+private fun WatchingThumbnail(item: WatchingItem, modifier: Modifier = Modifier) {
+    val video = item.video
+    val hidden = video.hasSpoilerCover
+    val spoilerStyle = rememberSpoilerBlurStyle()
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+        val thumbnail = video.thumbnailFileId
         if (thumbnail != null) {
             RemoteImage(
                 fileId = thumbnail,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                placeholder = item.video.minithumbnail,
-                modifier = Modifier.fillMaxSize(),
+                placeholder = video.minithumbnail,
+                modifier = Modifier.fillMaxSize().spoilerBlur(hidden, revealed = false, spoilerStyle),
             )
+        }
+        if (hidden) {
+            SpoilerOverlay(visible = true, sensitive = video.isSensitive)
         } else {
-            Icon(
-                painterResource(Res.drawable.resume_24dp),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.Center),
-            )
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .size(PLAY_BADGE_SIZE)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(Res.drawable.play_arrow_24dp), contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+            }
         }
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .height(WATCHED_BAR_HEIGHT)
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f)),
-        ) {
-            Box(Modifier.fillMaxWidth(item.position.fraction).fillMaxHeight().background(Color.White))
-        }
+        WatchedBar(item.position.fraction, Modifier.align(Alignment.BottomCenter))
     }
 }
 
-private val THUMBNAIL_WIDTH = 96.dp
-private val THUMBNAIL_HEIGHT = 54.dp
-private val WATCHED_BAR_HEIGHT = 3.dp
+/** Nejužší karta: na telefonu (do ~600 dp) vyjde jeden sloupec, na rozloženém Foldu dva. */
+private val CARD_MIN_WIDTH = 280.dp
+private val PLAY_BADGE_SIZE = 48.dp
