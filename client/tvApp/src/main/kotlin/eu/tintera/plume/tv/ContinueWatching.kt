@@ -59,6 +59,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import eu.tintera.plume.video.positionKey
+import eu.tintera.plume.ui.components.WatchedBar as SharedWatchedBar
+import eu.tintera.plume.ui.components.WatchedBarHeightTv
 
 /**
  * Rozkoukaná videa účtu, nejnověji sledovaná první: pozice ze zprávy tohoto účtu (i z telefonu,
@@ -218,12 +220,10 @@ fun rememberWatched(video: MessageMedia.Video): VideoPosition? {
     return all.firstOrNull { it.key == key }
 }
 
-/** Proužek zhlédnutého přes spodek náhledu: bílý na tmavé dráze, jako posuvník přehrávače. */
+/** Proužek zhlédnutého přes spodek náhledu: sdílený [SharedWatchedBar] v síle pro televizi. */
 @Composable
 fun WatchedBar(position: VideoPosition, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(4.dp).background(Color.Black.copy(alpha = 0.5f))) {
-        Box(Modifier.fillMaxWidth(position.fraction).height(4.dp).background(Color.White))
-    }
+    SharedWatchedBar(position.fraction, modifier, height = WatchedBarHeightTv)
 }
 
 /** „0:42 / 1:02:08" — kde se skončilo a celá délka ([progressText], totéž co rozkoukaná videa). */

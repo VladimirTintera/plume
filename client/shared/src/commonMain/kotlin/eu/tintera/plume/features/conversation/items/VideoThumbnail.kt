@@ -2,8 +2,6 @@ package eu.tintera.plume.features.conversation.items
 
 import eu.tintera.plume.ui.model.hasSpoilerCover
 import androidx.compose.material3.ShapeDefaults
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import eu.tintera.plume.core.video.VideoPosition
 import eu.tintera.plume.core.video.VideoPositions
 import androidx.compose.foundation.background
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -52,6 +49,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import eu.tintera.plume.video.positionKey
+import eu.tintera.plume.ui.components.WatchedBar
 
 /**
  * Náhled videa v bublině nebo dlaždici alba: obrázek, uprostřed tlačítko přehrávání (u odesílaného
@@ -124,7 +122,8 @@ internal fun VideoThumbnail(
             SpoilerOverlay(visible = !revealed, sensitive = video.isSensitive)
         }
         if (!isSelfDestruct && revealed && !video.isSecret) {
-            WatchedBar(video, Modifier.align(Alignment.BottomStart))
+            // Kam až uživatel video dokoukal, jako na YouTube; číslem totéž říká odznak s časem.
+            watchedPosition(video)?.let { WatchedBar(it.fraction, Modifier.align(Alignment.BottomStart)) }
         }
         if (download != null && !downloaded) {
             VideoDownloadButton(
@@ -185,24 +184,3 @@ private fun watchedPosition(video: MessageMedia.Video): VideoPosition? {
     val all by positions.all.collectAsState()
     return remember(all, key) { all.firstOrNull { it.key == key } }
 }
-
-/**
- * Proužek přes spodek náhledu: kam až uživatel video dokoukal ([VideoPositions]), jako na
- * YouTube. Bílý na tmavé dráze jako posuvník v přehrávači — leží na libovolném obrázku a barva
- * z motivu by na něm nebyla čitelná. Jen u videí s pamatovanou pozicí, ostatní ho nemají vůbec.
- * Číslem totéž říká odznak s časem („12:34 / 1:02:08").
- */
-@Composable
-private fun WatchedBar(video: MessageMedia.Video, modifier: Modifier = Modifier) {
-    val fraction = watchedPosition(video)?.fraction ?: return
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(WATCHED_BAR_HEIGHT)
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f)),
-    ) {
-        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Color.White))
-    }
-}
-
-private val WATCHED_BAR_HEIGHT = 3.dp

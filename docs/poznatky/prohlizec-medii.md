@@ -2007,12 +2007,27 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
     s telefonem přes úložiště bota): `android-tv.md`, „Rozkoukaná videa".
   - **Rozkoukaná videa** (menu účtu, `ContinueWatchingRoute`, `features/watching`, třída účtu
     `ContinueWatching` v `:client:video`, společná s televizí): videa ze zpráv, která uživatel nedokoukal, nejnověji
-    sledovaná nahoře. Řádek: náhled s proužkem, chat, text příspěvku (nejvýš dva řádky),
-    odesílatel a „0:42 / 1:02:08". Ťuknutí
-    otevře `MediaRoute` — prohlížeč pokračuje sám z pamatované pozice. Odebrání (✕ nebo podržení)
+    sledovaná první. Karta: náhled 16 : 9 s proužkem, pod ním chat, text příspěvku (nejvýš dva
+    řádky), odesílatel a „0:42 / 1:02:08". Ťuknutí
+    otevře `MediaRoute` — prohlížeč pokračuje sám z pamatované pozice. Odebrání (⋮ nebo podržení)
     jen zapomene pozici (`ContinueWatching.remove`, zmizí i proužek v bublině), s „Vrátit"
-    (`restore` na původní místo; novější zápis téhož souboru vyhrává). Podržení nabídne i
-    „Zobrazit v chatu".
+    (`restore` na původní místo; novější zápis téhož souboru vyhrává). ⋮ i podržení nabídnou
+    i „Zobrazit v chatu".
+    - **Mřížka karet přes celou plochu, ne seznamový panel** (`EntryPane.None`,
+      `GridCells.Adaptive(280 dp)`): na telefonu jeden sloupec velkých karet, na rozloženém
+      Foldu dva, na desktopu víc — jako mřížka na televizi. Do prosince 2026 to byl seznam
+      (`EntryPane.List`) s náhledem 96 × 54 v 360dp sloupci, a vpravo nebylo co ukázat: ťuknutí
+      nenaplní detail, video jde do prohlížeče přes celou plochu. Vedle seznamu tak zůstávala
+      konverzace otevřená předtím, nebo placeholder „vyber chat vlevo", který radil něco, co
+      na téhle obrazovce udělat nejde. List-detail patří obrazovkám, kde výběr vlevo ukáže
+      detail vpravo; vlastní dvoupanel s přehrávačem vpravo by byla druhá cesta k videu vedle
+      prohlížeče (pokračování, odpočet, Od začátku), proto ne.
+    - **Video se spoilerem nebo citlivé zůstane na kartě zakryté** (rozostření a štítek jako
+      v bublině, jako na televizi); ťuknutí ho pustí, výběr rozkoukaného videa je vědomá volba.
+      Starý řádek ukazoval náhled ostře.
+    - **Proužek zhlédnutého je jeden pro všechny** (`WatchedBar` v `:client:ui-components`:
+      bublina, karta Rozkoukaných, na televizi karta i příspěvek kanálu, televize jen silnější
+      `WatchedBarHeightTv`). Dřív tři kopie s jinou výškou i průhledností dráhy.
     - **Z id souboru zprávu dohledat nejde** (TDLib na to dotaz nemá), proto pozice nově nese
       zdroj (`VideoPosition.source`: účet, chat, zpráva). Zapisuje ho jen prohlížeč nad zprávou
       chatu (`MediaRoute.showsChatMessages`, stejná podmínka jako „Zobrazit v chatu") — příběh,
@@ -2440,7 +2455,7 @@ zvednutý na 500), takže je prohlížeč ukáže hned a čtečka je přečte u 
 
 ## Galerie přes všechny chaty
 
-Menu účtu → **Fotky a videa** (`GalleryRoute`, seznamový panel jako Rozkoukaná videa): fotky
+Menu účtu → **Fotky a videa** (`GalleryRoute`, seznamový panel): fotky
 a videa ze všech chatů v jedné mřížce od nejnovějších, rozdělené po měsících, u videa délka.
 Ťuknutí otevře prohlížeč, podržení nabídne „Zobrazit v chatu" (`GalleryScreen`,
 `GalleryViewModel`, testy `GalleryViewModelTest`).

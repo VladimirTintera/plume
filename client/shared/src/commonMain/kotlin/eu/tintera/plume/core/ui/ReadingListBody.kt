@@ -20,7 +20,7 @@ import org.jetbrains.compose.resources.DrawableResource
 
 /**
  * Obsah obrazovky se seznamem řádků bloku uprostřed v šířce pro čtení ([ContentWidth.Reading];
- * přehled kanálů, rozkoukaná videa): do načtení ([items] `null`) čekání, prázdný seznam jako
+ * přehled kanálů): do načtení ([items] `null`) čekání, prázdný seznam jako
  * [IntroEmptyState], jinak seznam. Bez vodorovného okraje — řádky bloku (`groupedItem`) si ho
  * dávají samy.
  */
