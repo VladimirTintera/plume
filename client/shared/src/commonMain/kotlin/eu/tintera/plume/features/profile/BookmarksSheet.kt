@@ -2,10 +2,9 @@ package eu.tintera.plume.features.profile
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.itemsIndexed
+import eu.tintera.plume.core.ui.AdaptiveModalSheet
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
-import eu.tintera.plume.core.ui.rememberExpandedSheetState
-import eu.tintera.plume.core.ui.SheetTitle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -78,8 +76,8 @@ internal fun BookmarksSheet(
     /** Názvy chatů podle id — jen v přehledu přes všechny chaty; `null` = záložky jednoho chatu. */
     chatTitles: Map<Long, String>? = null,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberExpandedSheetState()) {
-        SheetTitle(stringResource(Res.string.profile_bookmarks), modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp))
+    // Na široké ploše zprava: zpráva se otevře vedle seznamu chatů (nebo pod profilem), který zůstane vidět.
+    AdaptiveModalSheet(title = stringResource(Res.string.profile_bookmarks), onDismissRequest = onDismiss) {
         // Blok zaoblených řádků, jako výsledky hledání: dřív holé řádky na ploše sheetu.
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(bottom = 16.dp)) {
             itemsIndexed(bookmarks, key = { _, it -> "${it.chatId}/${it.messageId}" }) { index, bookmark ->

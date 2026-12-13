@@ -1,12 +1,12 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.ui.rememberAdaptiveSheetState
+import eu.tintera.plume.core.ui.AdaptiveModalSheet
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.groupRow
-import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.lazy.itemsIndexed
 import eu.tintera.plume.core.ui.groupedItem
-import eu.tintera.plume.core.ui.SheetTitle
 import eu.tintera.plume.resources.tag_24dp
 import eu.tintera.plume.resources.mode_comment_24dp
 import eu.tintera.plume.resources.drafts_comment_on
@@ -36,7 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -145,7 +144,7 @@ internal fun DraftsSheet(
     error: UiText? = null,
     onErrorShown: () -> Unit = {},
 ) {
-    val sheetState = rememberExpandedSheetState()
+    val sheetState = rememberAdaptiveSheetState()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val currentDrafts by rememberUpdatedState(drafts)
@@ -190,13 +189,13 @@ internal fun DraftsSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        var confirmDeleteAll by rememberSaveable { mutableStateOf(false) }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 24.dp, end = 16.dp, bottom = 8.dp),
-        ) {
-            SheetTitle(stringResource(Res.string.chats_drafts), modifier = Modifier.weight(1f))
+    var confirmDeleteAll by rememberSaveable { mutableStateOf(false) }
+    // Na široké ploše zprava: koncept se otevře vedle seznamu chatů, který zůstane vidět.
+    AdaptiveModalSheet(
+        title = stringResource(Res.string.chats_drafts),
+        onDismissRequest = onDismiss,
+        state = sheetState,
+        actions = {
             // Od dvou konceptů: jeden se smaže svým křížkem, a to i s „Vrátit".
             if (drafts.size > 1) {
                 TextButton(
@@ -205,7 +204,8 @@ internal fun DraftsSheet(
                     shapes = ButtonDefaults.shapes(),
                 ) { Text(stringResource(Res.string.chats_drafts_delete_all)) }
             }
-        }
+        },
+    ) {
         if (confirmDeleteAll) {
             ConfirmDialog(
                 title = stringResource(Res.string.chats_drafts_delete_all_title),

@@ -19,6 +19,11 @@ Komponenty nad Material 3 pro `:client:shared`.
 - `ActionButtonGroup` — **Tlačítka vedle sebe jako M3 Expressive `ButtonGroup`**: stisknuté se roztáhne a sousedé uhnou, takže dvojice „Teď ne / Aktualizovat" reaguje jako jeden prvek, ne jako dvě nezávislá tlačítka v `Row`. Co se nevejde, spadne do nabídky za…
 - `GroupActionText` — Popisek tlačítka v [ActionButtonGroup]. Když se stiskne soused, tlačítko se smrskne o svoje odsazení a popisek by se zalomil na dva řádky — řada by poskočila (ověřeno v úpravě fotky, „Celá fotka" při stisku „Otočit"). Proto jeden řádek…
 
+### AdaptiveSheet.kt
+
+- `AdaptiveModalSheet` — **Modální sheet, který se na široké ploše vysune zprava** (M3 modal side sheet), jinak vyjede zdola jako `ModalBottomSheet`. Pro seznamy, ze kterých se vybírá to, co se pak otevře v panelu vedle seznamu (Koncepty, Záložky): na široké ploše…
+- `rememberAdaptiveSheetState` — Stav [AdaptiveModalSheet]; spodní podoba se otevírá rovnou celá ([rememberExpandedSheetState]).
+
 ### AnimatedSticker.kt
 
 - `AnimatedSticker` — Animovaná samolepka `.tgs` podle id souboru TDLib: stáhne ho ([rememberFileState]) a kreslí sdíleným [TgsSticker] z `:client:ui-components` (tam je i přehrávač a jeho poučení; televize ho bere taky). Parametry viz [TgsSticker].
