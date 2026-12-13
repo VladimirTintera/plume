@@ -69,7 +69,9 @@ a zamčeného nic nevidí.
   notifikace, list-detail), a programové „zpět" Navigation3 nemá.
 - **Přehled zamčených** je `LockedChatsRoute` v list panelu (jako historie hovorů), chat se
   otevírá v hlavním zásobníku. Položka v menu účtu je jen tehdy, když nějaký zamčený chat je,
-  a **bez počtu nepřečtených**.
+  a **bez počtu nepřečtených**. Prázdný pravý panel vedle něj radí „Odemkni zamčené chaty
+  a vyber chat vlevo" (`detailPlaceholderFor` v `app/shell/DetailPlaceholders.kt`): před
+  odemčením je vlevo číselník, ne chaty. Text platí v obou stavech, shell stav sezení nečte.
 
 ## Notifikace na Androidu
 

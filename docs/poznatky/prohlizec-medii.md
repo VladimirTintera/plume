@@ -2771,6 +2771,12 @@ seznam souborů, které si uživatel stáhl z chatů, rozdělený na „Stahuje 
 a pozastavením) a „Nedávno staženo". Seznam vede TDLib (`addFileToDownloads`,
 `searchFileDownloads`, `toggleDownloadIsPaused`, `removeFileFromDownloads`).
 
+- **Zůstává seznamovým panelem** (`EntryPane.List`), na rozdíl od Rozkoukaných videí a Galerie:
+  rozestahovaný soubor a „Zobrazit v chatu" otevřou zprávu se souborem v konverzaci vedle
+  seznamu (stažený soubor jde do prohlížeče nebo jiné aplikace, a když to nejde, taky do
+  konverzace). Prázdný pravý panel proto neříká „vyber chat vlevo" — chaty tu vybírat nejde —,
+  ale kde se zpráva ukáže a jak ji otevřít (`detailPlaceholderFor` v `app/shell/DetailPlaceholders.kt`
+  podle seznamu vlevo).
 - **Do seznamu jde jen VÝSLOVNÉ stažení souboru ze zprávy** (`ConversationDocuments`:
   otevřít, sdílet, uložit jako, a tlačítko stažení u videa — viz „Stažení videa z náhledu"). Ten pak stahování spustí sám; když se přidat nepovede, stáhne
   se postaru přes `retryDownload`. Náhledy, fotky v konverzaci, streamované video ani soubor
