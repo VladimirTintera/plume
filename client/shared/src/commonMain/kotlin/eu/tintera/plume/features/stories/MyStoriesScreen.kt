@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.stories
 
+import eu.tintera.plume.core.adaptive.ContentWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Alignment
 import eu.tintera.plume.core.ui.SnackbarMessage
 import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.accounts.AccountTopAppBar
@@ -173,8 +176,14 @@ fun MyStoriesScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            // Přepínač nejvýš v šířce formuláře a uprostřed: obrazovka je přes celou plochu
+            // a dvě tlačítka s `weight` by se na desktopu roztáhla přes celé okno.
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .widthIn(max = ContentWidth.Form)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
             ) {
                 MyStoriesTab.entries.forEachIndexed { index, tab ->

@@ -9,10 +9,13 @@ import eu.tintera.plume.core.navigation.ShellEntry
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Moje příběhy (menu účtu): mřížka přes list panel, prohlížeč z ní přes celou plochu (jako
- * z profilu). Routa účet nenese, obrazovka je v účtu shellu.
+ * Moje příběhy (menu účtu): mřížka přes celou plochu, prohlížeč z ní taky (jako z profilu).
+ * Routa účet nenese, obrazovka je v účtu shellu.
+ *
+ * Ne seznamový panel: výběr by vpravo nic neukázal (příběh jde do prohlížeče přes celou plochu),
+ * takže vedle zůstávala cizí konverzace nebo „vyber chat vlevo" (jako u Galerie).
  */
-@ShellEntry(pane = EntryPane.List)
+@ShellEntry(pane = EntryPane.None)
 @Composable
 internal fun ChatsEntryScope.MyStoriesEntry(route: MyStoriesRoute) {
     val slot = LocalAccount.current.slot
