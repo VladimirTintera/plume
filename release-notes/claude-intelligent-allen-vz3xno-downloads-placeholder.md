@@ -1,3 +1,3 @@
 type: fix
-cs: Vedle Stahování už prázdný panel neradí vybrat chat, ale říká, jak otevřít zprávu se souborem
-en: The empty panel next to Downloads explains how to open a file's message instead of asking for a chat
+cs: Prázdný panel vedle Stahování a Komunit už neradí vybrat chat, ale co tam opravdu udělat
+en: The empty panel next to Downloads and Communities now says what to pick there, not a chat

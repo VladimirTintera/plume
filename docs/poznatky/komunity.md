@@ -110,6 +110,9 @@ patří účtu a server ji rozešle i ostatním zařízením.
   v chatu otevřeném z komunity by jinak přidala druhou kopii a zpět by vedlo na stejnou
   obrazovku. Starší kopie se odebere a nová jde navrch — na telefonu se tak komunita ukáže
   i nad konverzací, na široké ploše zůstane vlevo.
+- **Prázdný pravý panel vedle SEZNAMU komunit neradí „vyber chat vlevo"**, ale „vyber komunitu
+  vlevo a v ní chat" (`detailPlaceholderFor` v `app/shell/DetailPlaceholders.kt`): chat se vybírá
+  až v detailu komunity. Vedle detailu zůstává obyčejný placeholder, tam chaty vlevo jsou.
 
 ## Pravidla a pasti
 
