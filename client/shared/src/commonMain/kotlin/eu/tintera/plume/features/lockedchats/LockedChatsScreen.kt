@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.accounts.AccountTopAppBar
 import eu.tintera.plume.core.adaptive.ContentWidth
+import eu.tintera.plume.core.adaptive.ReportNothingToPick
 import eu.tintera.plume.core.lock.LockedChatsSession
 import eu.tintera.plume.core.settings.AccountSettings
 import eu.tintera.plume.core.telegram.ChatFolder
@@ -76,6 +77,8 @@ fun LockedChatsScreen(
     val repository = koinInject<ChatRepository>()
     val unlocked by session.unlocked.collectAsStateWithLifecycle()
     val list by remember(repository) { repository.chats(ChatFolder.Locked) }.collectAsStateWithLifecycle()
+    // Zamčené sezení prázdné není: vedle odemčení placeholder radí, co dál.
+    ReportNothingToPick(unlocked && (list as? ChatListState.Ready)?.chats?.isEmpty() == true)
 
     Scaffold(
         modifier = modifier,

@@ -1066,6 +1066,17 @@ snackbar s „Vrátit".
   jeden panel. Placeholder „vyber chat vlevo" by vedle prázdného stavu radil něco, co udělat
   nejde. Rozhoduje se až nad `Ready` — `Loading` za prázdný nepočítat, jinak se rozvržení
   přepne tam a zpátky, než seznam dorazí. Výjimka z pravidla „dva panely vždycky" (viz „Navigace").
+  - **Totéž platí pro seznamy z menu účtu** (Zamčené chaty, Přehled kanálů, Hovory, Stahování,
+    Komunity). Shell jejich data nezná, takže prázdnotu HLÁSÍ SAMY: `ReportNothingToPick(…)`
+    v obsahu obrazovky (`core/adaptive/NothingToPick.kt`), adresu jim dává dekorátor položek
+    (`EmptyListPanes.kt`, routa jde přes metadata, `NavEntry` klíč ven nedává). Rozhoduje
+    seznam, který je vlevo vidět, a jen když nad ním nic neleží (`shownListReport`, testy
+    `EmptyListPanesTest`): konverzace otevřená z něj by na jednom panelu zůstala sama.
+    Konverzace POD ním nevadí — Zamčené chaty nad otevřeným chatem mají vpravo placeholder.
+  - **Prázdné je jen to, co uživatel nemůže změnit na místě.** Zamčené sezení prázdné není
+    (vpravo radí odemknout), prázdný filtr „Zmeškané" v Hovorech taky ne — přepnutí čipu by
+    přestavělo celé rozvržení. Nová obrazovka s výběrem vlevo hlásí stejně; bez hlášení
+    zůstane ve dvou panelech s placeholderem (`detailPlaceholderFor`).
 - **„Otevřená konverzace" se od rozdělení scén musí ptát NA VĚTEV, ne na zásobník jako celek**
   (`hasOpenConversation`). Dokud podmínka brala archivní i hlavní konverzaci
   najednou, držela otevřená konverzace hlavního seznamu dvoupanel i nad PRÁZDNÝM archivem —
