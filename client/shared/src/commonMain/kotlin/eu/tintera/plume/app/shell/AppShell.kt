@@ -47,7 +47,6 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import eu.tintera.plume.core.adaptive.rememberBookHinge
 import eu.tintera.plume.core.adaptive.LocalPaneNeighbours
-import eu.tintera.plume.core.adaptive.PaneCard
 import eu.tintera.plume.core.adaptive.PaneNeighbours
 import eu.tintera.plume.core.adaptive.PROFILE_CARD_MARGINS
 import eu.tintera.plume.core.adaptive.RESERVE_BESIDE_LIST
@@ -99,7 +98,6 @@ import eu.tintera.plume.core.navigation.SettingsSectionRoute
 import eu.tintera.plume.core.navigation.TopLevelRoute
 import eu.tintera.plume.core.ui.LocalPanesSideBySide
 import eu.tintera.plume.core.telegram.ChatListState
-import eu.tintera.plume.features.conversation.ConversationPlaceholder
 import eu.tintera.plume.features.share.SharedContentStrip
 import eu.tintera.plume.core.share.SharedContent
 import eu.tintera.plume.features.videochat.VideoChatAccountScope
@@ -639,7 +637,7 @@ private fun ShellContent(
                                             instant = instantPaneBounds,
                                             hingeGap = hingeGap,
                                         ),
-                                        detailPlaceholder = ChatDetailPlaceholder,
+                                        detailPlaceholder = detailPlaceholderFor(shownListRoute),
                                         conversationActions = true,
                                     )
                                 }
@@ -704,10 +702,5 @@ private fun shellEntryProvider(
     // a `SettingsEntries.kt`).
     chatsEntries(ShellChatsEntryScope(chatsStack, settingsStack, navigation, twoPane = twoPane, wide = wide, closeShare = closeShare, paneOf = paneOf))
     settingsEntries(ShellSettingsEntryScope(settingsStack, navigation, twoPane = twoPane, selectedSection = selectedSettingsSection))
-}
-
-/** Pravý panel Chatů bez otevřeného chatu („vyber chat vlevo") pro scénu Chatů. */
-private val ChatDetailPlaceholder: @Composable () -> Unit = {
-    PaneCard(PaneRole.Detail, ownSurface = true, headerOutside = true) { ConversationPlaceholder() }
 }
 

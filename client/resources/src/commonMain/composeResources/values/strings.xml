@@ -1292,6 +1292,8 @@
     <string name="call_unmute">Unmute microphone</string>
     <string name="call_back">Call back</string>
     <string name="downloads_title">Downloads</string>
+    <string name="downloads_placeholder_title">No message open</string>
+    <string name="downloads_placeholder_text">The message with the file shows up here. Use Show in chat, or tap a download in progress.</string>
     <string name="downloads_in_progress">Downloading</string>
     <string name="downloads_completed">Recently downloaded</string>
     <string name="downloads_empty_title">Nothing downloaded</string>

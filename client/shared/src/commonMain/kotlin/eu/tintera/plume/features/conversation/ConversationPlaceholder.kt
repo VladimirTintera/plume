@@ -14,6 +14,8 @@ import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.conversation_pick_chat
 import eu.tintera.plume.resources.conversation_placeholder_title
 import eu.tintera.plume.resources.forum_filled_24dp
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -25,15 +27,21 @@ import org.jetbrains.compose.resources.stringResource
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConversationPlaceholder(modifier: Modifier = Modifier) {
+fun ConversationPlaceholder(
+    modifier: Modifier = Modifier,
+    /** Co v panelu chybí a jak ho naplnit — výchozí „vyber chat vlevo"; seznam, ze kterého se chat nevybírá, má vlastní. */
+    icon: DrawableResource = Res.drawable.forum_filled_24dp,
+    title: StringResource = Res.string.conversation_placeholder_title,
+    text: StringResource = Res.string.conversation_pick_chat,
+) {
     Column(modifier) {
         // Prázdná hlavička výšky hlavičky konverzace: karta tak má stejnou geometrii jako otevřený
         // chat (začíná pod hlavičkou, viz `Panes.headerOutside`) a při otevření chatu neposkočí.
         PaneHeader { Spacer(Modifier.fillMaxWidth().height(TopAppBarDefaults.TopAppBarExpandedHeight)) }
         IntroEmptyState(
-            icon = Res.drawable.forum_filled_24dp,
-            title = stringResource(Res.string.conversation_placeholder_title),
-            text = stringResource(Res.string.conversation_pick_chat),
+            icon = icon,
+            title = stringResource(title),
+            text = stringResource(text),
             modifier = Modifier.weight(1f),
         )
     }
