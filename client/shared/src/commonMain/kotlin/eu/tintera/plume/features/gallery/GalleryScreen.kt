@@ -134,7 +134,9 @@ internal fun GalleryScreen(
                     text = stringResource(Res.string.gallery_empty),
                     modifier = content.padding(top = 48.dp),
                 )
-                else -> GalleryGrid(state, viewModel::loadMore, onOpen, onShowInChat, content.fillMaxSize())
+                // Mřížka bez stropu šířky: dlaždic přibývá se šířkou okna, jako galerie v telefonu
+                // a na počítači. Strop platí jen pro prázdný stav a chybu (text uprostřed).
+                else -> GalleryGrid(state, viewModel::loadMore, onOpen, onShowInChat, Modifier.fillMaxSize())
             }
         }
     }

@@ -2455,7 +2455,7 @@ zvednutý na 500), takže je prohlížeč ukáže hned a čtečka je přečte u 
 
 ## Galerie přes všechny chaty
 
-Menu účtu → **Fotky a videa** (`GalleryRoute`, seznamový panel): fotky
+Menu účtu → **Fotky a videa** (`GalleryRoute`, přes celou plochu jako Rozkoukaná videa): fotky
 a videa ze všech chatů v jedné mřížce od nejnovějších, rozdělené po měsících, u videa délka.
 Ťuknutí otevře prohlížeč, podržení nabídne „Zobrazit v chatu" (`GalleryScreen`,
 `GalleryViewModel`, testy `GalleryViewModelTest`).
@@ -2473,6 +2473,10 @@ a videa ze všech chatů v jedné mřížce od nejnovějších, rozdělené po m
 - **Zamčené chaty galerie neukazuje** (`AccountSettings.lockedChats`, jako hledání fotek podle
   obsahu). Filtruje se při zobrazení, takže zamknutí se projeví hned; dokud se sada čte, galerie
   neukáže nic, aby zamčená fotka neprobleskla.
+- **Přes celou plochu, ne seznamový panel** (`EntryPane.None`, od prosince 2026): ťuknutí
+  nenaplní detail, médium jde do prohlížeče přes celou plochu, takže vedle 360dp mřížky zůstávala
+  konverzace otevřená předtím nebo „vyber chat vlevo" (viz Rozkoukaná videa). Mřížka nemá strop
+  šířky, dlaždic přibývá se šířkou okna; strop `ContentWidth.Reading` mají jen prázdný stav a chyba.
 - **Prohlížeč listuje médii jednoho chatu** — toho, odkud fotka je (`MediaRoute` jako ze
   sdílených médií). Prohlížeč přes víc chatů by potřeboval vlastní zdroj položek s chatem
   u každé (`ViewerItem` chat nenese) — zatím ne.
