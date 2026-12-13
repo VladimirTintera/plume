@@ -1324,6 +1324,7 @@
     <string name="call_back">Zavolat zpět</string>
     <string name="downloads_title">Stahování</string>
     <string name="communities_placeholder_text">Vyber komunitu vlevo a v ní chat.</string>
+    <string name="locked_chats_placeholder_text">Odemkni zamčené chaty a vyber chat vlevo.</string>
     <string name="downloads_placeholder_title">Žádná zpráva není otevřená</string>
     <string name="downloads_placeholder_text">Tady se ukáže zpráva se souborem. Otevře ji Zobrazit v chatu nebo ťuknutí na rozestahovaný soubor.</string>
     <string name="downloads_in_progress">Stahuje se</string>

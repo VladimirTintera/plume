@@ -1,3 +1,3 @@
 type: fix
-cs: Prázdný panel vedle Stahování a Komunit už neradí vybrat chat, ale co tam opravdu udělat
-en: The empty panel next to Downloads and Communities now says what to pick there, not a chat
+cs: Prázdný panel vedle Stahování, Komunit a Zamčených chatů radí, co tam opravdu udělat
+en: The empty panel next to Downloads, Communities and Locked chats says what to do there

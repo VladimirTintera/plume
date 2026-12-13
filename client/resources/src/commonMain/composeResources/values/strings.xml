@@ -1293,6 +1293,7 @@
     <string name="call_back">Call back</string>
     <string name="downloads_title">Downloads</string>
     <string name="communities_placeholder_text">Pick a community on the left, then a chat in it.</string>
+    <string name="locked_chats_placeholder_text">Unlock your locked chats, then pick one on the left.</string>
     <string name="downloads_placeholder_title">No message open</string>
     <string name="downloads_placeholder_text">The message with the file shows up here. Use Show in chat, or tap a download in progress.</string>
     <string name="downloads_in_progress">Downloading</string>
