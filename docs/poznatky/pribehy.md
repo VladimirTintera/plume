@@ -202,7 +202,12 @@ i vypršelé) a tatáž mřížka jako záložka „Příběhy" v profilu (`Prof
 - **Po návratu z prohlížeče se mřížka načte znovu** (`LifecycleResumeEffect`): odebraný z profilu
   nebo nově připnutý příběh se má hned projevit.
 - **Přepínač je connected button group** (dvě vzájemně se vylučující volby), jako výběr sítě
-  u přenesených dat.
+  u přenesených dat. Nejvýš v šířce `ContentWidth.Form` a uprostřed — obrazovka je přes celou
+  plochu a dvě tlačítka s `weight` by se jinak na desktopu roztáhla přes celé okno.
+- **Přes celou plochu, ne seznamový panel** (`EntryPane.None`, od prosince 2026): ťuknutí
+  nenaplní detail, příběh jde do prohlížeče přes celou plochu, takže vedle 360dp mřížky zůstávala
+  konverzace otevřená předtím nebo „vyber chat vlevo". Mřížka (`GridCells.Adaptive`) přidá
+  sloupce sama. Totéž Rozkoukaná videa a Galerie (`prohlizec-medii.md`).
 
 ## Skrytí autora do archivu
 
