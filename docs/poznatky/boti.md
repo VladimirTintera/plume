@@ -370,8 +370,17 @@ se spamem od neznámého.
   nevyřazují — TDLib neříká, kdo bota spustil, dokud se nezeptá na každý chat zvlášť.
 - **Výběr a odeslání vlastníkem ověřené** (týž pokus, emulátor `Plume_Prepinace`): odkaz
   z Uložených otevřel výběr, „Invite (1)" odeslalo a odmítnutí přišlo s hláškou.
-  **Servisní zpráva a pruh u pozvaného ověřené NEJSOU**: chtějí účet, který Notifikátora ještě
-  nespustil — oba testovací účty („VT" …527 i „VT2") ho spuštěný mají a dostaly totéž odmítnutí.
+- **Skutečná pozvánka u pozvaného** (14. 12. 2026, nový bot @PlumeInviteTestBot, kterého nikdo
+  nespustil, pozvaný …527 na `Plume_Barvy`): chat s botem přibyl v hlavním seznamu (ne
+  v archivu) a servisní zpráva „Já tě pozval(a) k tomuto botovi" je v něm i v náhledu seznamu.
+  **Pruh server NENASTAVIL** (`actionBar` null, sonda ve `chatBar`): pozvaný má zvoucího
+  v kontaktech, a pruhy proti spamu chodí jen od cizích. Pruh tedy ověřený jen podstrčeným
+  stavem; nahlášení a vrácení z archivu se serverem ne.
+- **Pozvaný vidí Start, ne pole zprávy** (`showsBotStart`, test `pozvankaKBotoviStartNeskryje`):
+  Start se dřív ukazoval jen v prázdném chatu a servisní oznámení o pozvání ho schovalo — pozvaný
+  pak mohl psát botovi, kterého nespustil. Teď stačí, že v chatu nejsou jiné než servisní zprávy.
+  Profil bota přes celou plochu zůstává jen pro opravdu prázdný chat, jinak by oznámení
+  o pozvání zakryl.
 
 ## Inline boti
 

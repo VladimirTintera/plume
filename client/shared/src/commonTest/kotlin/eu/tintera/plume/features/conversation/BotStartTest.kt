@@ -22,6 +22,19 @@ class BotStartTest {
     }
 
     @Test
+    fun pozvankaKBotoviStartNeskryje() {
+        // Pozvaný má v chatu jen servisní „X tě pozval(a) k tomuto botovi" — bot nespuštěný.
+        val invite = testMessage(1, text = "").copy(isService = true)
+        val state = ConversationState(timeline = MessageTimeline(messages = listOf(invite), reachedStart = true), botIntro = bot, loading = false)
+        assertTrue(showsBotStart(state))
+        // Profil bota přes celou plochu ne: oznámení o pozvání musí zůstat vidět.
+        assertFalse(showsBotIntro(state))
+        // Jakmile je v chatu skutečná zpráva, Start zmizí.
+        val written = state.copy(timeline = state.timeline.copy(messages = listOf(invite, testMessage(2))))
+        assertFalse(showsBotStart(written))
+    }
+
+    @Test
     fun predPrvnimNactenimSeStartNenabizi() {
         // Výchozí stav je prázdný a nenačítá — historie ale ještě nebyla ani vyžádaná.
         assertFalse(showsBotStart(ConversationState(botIntro = bot)))

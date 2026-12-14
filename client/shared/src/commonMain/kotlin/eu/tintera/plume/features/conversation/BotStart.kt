@@ -5,8 +5,9 @@ import eu.tintera.plume.core.telegram.ChatInfo
 /**
  * Nabídnout místo vstupního pole tlačítko Start?
  *
- * Jen v chatu s botem ([ConversationState.botIntro]), a to když je chat PRÁZDNÝ (bot ještě
- * nespuštěný — psát mu nemá smysl, dokud nedostane `/start`), nebo když čeká parametr ze
+ * Jen v chatu s botem ([ConversationState.botIntro]), a to když v chatu není nic kromě
+ * servisních oznámení (bot ještě nespuštěný — psát mu nemá smysl, dokud nedostane `/start`;
+ * pozvánka k botovi takové oznámení zanechá), nebo když čeká parametr ze
  * startovacího odkazu: ten se botovi dostane jen tlačítkem, i v chatu, kde už se psalo.
  * Prázdnou historii dokazuje až [ConversationState.reachedStart] (načítání došlo na začátek
  * a nic nenašlo): stav před prvním načtením je taky prázdný a `loading` v něm ještě neplatí,
@@ -15,7 +16,9 @@ import eu.tintera.plume.core.telegram.ChatInfo
 internal fun showsBotStart(state: ConversationState): Boolean {
     if (state.botIntro == null) return false
     if (state.botStartParameter != null) return true
-    return showsBotIntro(state)
+    // Samo servisní oznámení bota nespustí: pozvaný k botovi (`MessageBotInvite`) má v chatu
+    // jen „X tě pozval(a)" a psát mu nemá smysl, dokud nedostane `/start` (ověřeno pozvánkou).
+    return state.reachedStart && !state.loading && state.messages.all { it.isService }
 }
 
 /**
