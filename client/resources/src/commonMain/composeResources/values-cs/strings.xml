@@ -3468,6 +3468,7 @@
     <string name="bot_invite_title">Pozvat k botovi</string>
     <string name="bot_invite_confirm_count">Pozvat (%1$d)</string>
     <string name="bot_invite_failed">Pozvánky se nepodařilo poslat.</string>
+    <string name="error_bot_invite_already_started">Někdo z vybraných už s tímto botem píše. Pozvat jde jen toho, kdo ho ještě nespustil.</string>
     <string name="bot_invite_limit">Najednou jde pozvat nejvýš %1$d lidí.</string>
     <string name="add_subscribers_title">Přidat odběratele</string>
     <string name="add_members_search">Hledat lidi</string>

@@ -363,8 +363,15 @@ se spamem od neznámého.
   náhled se značkou a hláška pro nevlastníka. **Sondou** (necommituje se: kontrola vlastnictví
   vypnutá a chatu s Notifikátorem podstrčený pruh): pruh s tím, kdo zval, a s vlastníkem, výběr
   lidí a strop deseti (jedenácté zaškrtnutí neprojde a ukáže hlášku). Neodeslalo se nic.
-  **Skutečná pozvánka ověřená NENÍ**: chce účet, který bota vlastní (Notifikátor patří
-  skutečnému účtu), a servisní zprávu i pruh pak ukáže až účet, který pozvánku dostal.
+- **Kdo už s botem píše, pozvat nejde**: server odmítne CELÝ požadavek s
+  `BOT_INVITE_ALREADY_STARTED` (ověřeno 14. 12. 2026: skutečný účet, vlastník Notifikátora, zval
+  účet …527, který s Notifikátorem dávno píše). Hláška to říká vlastní větou
+  (`error_bot_invite_already_started`), ne obecným „nepodařilo se". Z výběru se takoví lidé
+  nevyřazují — TDLib neříká, kdo bota spustil, dokud se nezeptá na každý chat zvlášť.
+- **Výběr a odeslání vlastníkem ověřené** (týž pokus, emulátor `Plume_Prepinace`): odkaz
+  z Uložených otevřel výběr, „Invite (1)" odeslalo a odmítnutí přišlo s hláškou.
+  **Servisní zpráva a pruh u pozvaného ověřené NEJSOU**: chtějí účet, který Notifikátora ještě
+  nespustil.
 
 ## Inline boti
 

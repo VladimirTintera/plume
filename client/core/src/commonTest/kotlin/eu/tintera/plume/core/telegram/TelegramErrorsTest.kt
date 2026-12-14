@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import eu.tintera.plume.resources.error_bot_invite_already_started
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.chats_action_failed
@@ -37,6 +38,14 @@ class TelegramErrorsTest {
         assertEquals(
             UiText(Res.string.error_phone_code_invalid),
             IllegalStateException("PHONE_CODE_INVALID").userMessage(fallback),
+        )
+    }
+
+    @Test
+    fun `pozvany uz s botem pise`() {
+        assertEquals(
+            UiText(Res.string.error_bot_invite_already_started),
+            IllegalStateException("BOT_INVITE_ALREADY_STARTED").userMessage(fallback),
         )
     }
 

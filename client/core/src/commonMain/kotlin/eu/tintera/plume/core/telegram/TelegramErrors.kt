@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import eu.tintera.plume.resources.error_bot_invite_already_started
 import eu.tintera.plume.resources.auth_error_generic
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
@@ -164,6 +165,9 @@ internal fun errorText(raw: String?, fallback: StringResource): UiText {
         // (dokumentace `composeTextWithAi` / `fixTextWithAi`).
         "AICOMPOSE_FLOOD_PREMIUM" -> Res.string.error_ai_compose_premium
         "CHAT_ADMIN_REQUIRED" -> Res.string.error_admin_required
+        // `inviteUsersToBot`: pozvaný už s botem píše (ověřeno 14. 12. 2026 pozvánkou účtu, který
+        // bota dávno spustil). Server pak odmítne celý požadavek.
+        "BOT_INVITE_ALREADY_STARTED" -> Res.string.error_bot_invite_already_started
         "PHONE_NUMBER_INVALID" -> Res.string.error_phone_number_invalid
         // Změna čísla (dokumentace `account.sendChangePhoneCode` a `account.changePhone`).
         "PHONE_NUMBER_OCCUPIED" -> Res.string.error_phone_number_occupied

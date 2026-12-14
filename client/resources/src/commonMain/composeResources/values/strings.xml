@@ -3355,6 +3355,7 @@
     <string name="bot_invite_title">Invite to bot</string>
     <string name="bot_invite_confirm_count">Invite (%1$d)</string>
     <string name="bot_invite_failed">Couldn't send the invitations.</string>
+    <string name="error_bot_invite_already_started">Someone you picked already chats with this bot. Invite only people who haven't started it.</string>
     <string name="bot_invite_limit">You can invite up to %1$d people at once.</string>
     <string name="add_subscribers_title">Add subscribers</string>
     <string name="add_members_search">Search people</string>
