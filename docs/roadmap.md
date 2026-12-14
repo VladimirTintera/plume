@@ -745,7 +745,10 @@ Co zbývá:
   ověřit se skutečnou pozvánkou.
 - **Nastavení bota** (`setBotSettings`, `BotSetting…`: inline režim, skupiny, témata, strážní
   bot…) — pro správu vlastních botů.
-- **Filtry témat** (`getForumTopics`: ikona, otevřená / zavřená; `getForumTopicPopularIcons`).
+- ~~**Filtry témat**~~ — hotovo: čipy Otevřená / Uzavřená a oblíbené ikony pod hledáním
+  v seznamu témat (`docs/poznatky/typy-zprav.md`, „Filtr témat"); panel a záložky témat je nemají.
+- **Nastavení bota** odloženo za filtry: Plume správu vlastních botů nemá vůbec, takže jde
+  o celou novou oblast (seznam „Moji boti", úprava jména, popisu, příkazů), ne o přepínač.
 - **Počty zpráv v chatu** (`getChatMessageCounts`) — porovnat se statistikou spočtenou z historie
   (`docs/poznatky/profil-chatu.md`).
 - **Parametry psaní v chatu** (`Chat.textCompositionParameters`, `setChatTextCompositionParameters`)

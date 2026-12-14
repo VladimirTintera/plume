@@ -3562,6 +3562,10 @@
     <string name="forum_topic_delete_body">The topic and all its messages will be deleted for all members. This can't be undone.</string>
     <string name="forum_bot_topic_delete_body">The topic and all its messages will be deleted for you and the bot. This can't be undone.</string>
     <string name="forum_topics_search">Search topics</string>
+    <string name="forum_topics_filter">Filter topics</string>
+    <string name="forum_topics_filter_open">Open</string>
+    <string name="forum_topics_filter_closed">Closed</string>
+    <string name="forum_topics_filter_icon">Topics with this icon</string>
     <string name="forum_topics_nothing_found">No topic found</string>
     <string name="forum_topic_create_failed">Couldn't create the topic.</string>
     <string name="forum_topic_action_failed">Couldn't change the topic.</string>

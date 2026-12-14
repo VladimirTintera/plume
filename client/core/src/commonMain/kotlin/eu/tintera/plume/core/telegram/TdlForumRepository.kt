@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.Stickers
 import dev.g000sha256.tdl.dto.Update
 import dev.g000sha256.tdl.dto.UpdateChatReadInbox
 import dev.g000sha256.tdl.dto.UpdateForumTopic
@@ -79,12 +80,13 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
                 )
             }
 
-    override suspend fun search(chatId: Long, query: String): Result<List<ForumTopic>> =
+    override suspend fun search(chatId: Long, query: String, filter: TopicFilter): Result<List<ForumTopic>> =
         client.getForumTopics(
             chatId = chatId,
             query = query,
-            iconCustomEmojiId = 0L,
-            excludeOpen = false,
+            iconCustomEmojiId = filter.iconCustomEmojiId ?: 0L,
+            excludeOpen = filter.excludeOpen,
+            // Jen otevřená se filtrují tady, ne na serveru — viz [TopicFilter.excludeOpen].
             excludeClosed = false,
             offsetDate = 0,
             offsetMessageId = 0L,
@@ -92,7 +94,7 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
             limit = TOPICS_PAGE,
         )
             .toResult()
-            .map { page -> page.topics.filterNotNull().toDomain().sortedTopics() }
+            .map { page -> page.topics.filterNotNull().toDomain().filter(filter::accepts).sortedTopics() }
 
     override suspend fun rights(chatId: Long): Result<TopicRights> = runCatching {
         val chat = client.getChat(chatId = chatId).toResult().getOrThrow()
@@ -141,9 +143,10 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
         ).toResult().map { }
 
     override suspend fun defaultIcons(): Result<List<Long>> =
-        client.getForumTopicDefaultIcons().toResult().map { found ->
-            found.stickers.filterNotNull().mapNotNull { (it.fullType as? StickerFullTypeCustomEmoji)?.customEmojiId }
-        }
+        client.getForumTopicDefaultIcons().toResult().map { it.customEmojiIds() }
+
+    override suspend fun popularIcons(chatId: Long): Result<List<Long>> =
+        client.getForumTopicPopularIcons(chatId = chatId).toResult().map { it.customEmojiIds() }
 
     override suspend fun link(chatId: Long, topicId: Int): Result<String> =
         client.getForumTopicLink(chatId = chatId, forumTopicId = topicId).toResult().map { it.link }
@@ -344,3 +347,6 @@ internal suspend fun TdlClient.opensAsTopics(chat: Chat): Boolean =
 /** Bot, se kterým je soukromý chat; jiný chat (i soukromý s člověkem) `null`. Lokální dotaz. */
 internal suspend fun TdlClient.chatBot(chat: Chat): UserTypeBot? =
     (chat.type as? ChatTypePrivate)?.let { getUser(userId = it.userId).toResult().getOrNull()?.type as? UserTypeBot }
+
+private fun Stickers.customEmojiIds(): List<Long> =
+    stickers.filterNotNull().mapNotNull { (it.fullType as? StickerFullTypeCustomEmoji)?.customEmojiId }

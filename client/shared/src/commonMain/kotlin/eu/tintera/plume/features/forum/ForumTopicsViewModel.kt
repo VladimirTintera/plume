@@ -16,7 +16,9 @@ import eu.tintera.plume.core.telegram.PendingJoinRequests
 import eu.tintera.plume.core.telegram.NotificationSettingsRepository
 import eu.tintera.plume.core.telegram.NO_TOPIC_EMOJI
 import eu.tintera.plume.core.telegram.TOPIC_COLORS
+import eu.tintera.plume.core.telegram.TopicFilter
 import eu.tintera.plume.core.telegram.TopicRights
+import eu.tintera.plume.core.telegram.TopicStateFilter
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.telegram.withPage
 import eu.tintera.plume.core.telegram.withTopic
@@ -47,6 +49,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -66,8 +69,12 @@ data class ForumTopicsState(
     val rights: TopicRights = TopicRights(),
     /** Obecné téma, i skryté — správce ho může vrátit (`null` = zatím nenačtené). */
     val general: ForumTopic? = null,
-    /** Výsledky hledání podle názvu; `null` = nehledá se. */
+    /** Výsledky hledání podle názvu a filtru; `null` = nehledá se ani nefiltruje. */
     val searchResults: List<ForumTopic>? = null,
+    /** Zúžení seznamu stavem a ikonou ([TopicFilter]); výsledky jsou v [searchResults]. */
+    val filter: TopicFilter = TopicFilter(),
+    /** Ikony nejčastější ve skupině, nabídka filtru (`getForumTopicPopularIcons`); prázdné = žádné. */
+    val popularIcons: List<Long> = emptyList(),
     /** Otevřený formulář tématu; `null` = zavřený. */
     val editor: TopicEditor? = null,
     /**
@@ -162,6 +169,7 @@ class ForumTopicsViewModel(
      */
     private val deletedTopics = mutableSetOf<Int>()
     private val query = MutableStateFlow("")
+    private val filter = MutableStateFlow(TopicFilter())
     private var notificationsJob: Job? = null
 
     init {
@@ -172,21 +180,34 @@ class ForumTopicsViewModel(
         }
         viewModelScope.launch { forums.rightsUpdates(chatId).collect { rights -> _state.update { it.copy(rights = rights) } } }
         // Hledá server; rozepsaný dotaz další znak zahodí, takže pomalá odpověď na „ko"
-        // nepřepíše výsledky pro „kotlin" (stejně jako hledání chatů).
+        // nepřepíše výsledky pro „kotlin" (stejně jako hledání chatů). Filtr hledá hned.
         viewModelScope.launch {
-            query.transformLatest { text ->
-                if (text.isBlank()) {
+            combine(query, filter, ::Pair).transformLatest { (text, chosen) ->
+                if (text.isBlank() && !chosen.isActive) {
                     emit(null)
                 } else {
-                    delay(SEARCH_DELAY_MS)
-                    emit(forums.search(chatId, text.trim()).getOrNull() ?: emptyList())
+                    if (text.isNotBlank()) delay(SEARCH_DELAY_MS)
+                    emit(forums.search(chatId, text.trim(), chosen).getOrNull() ?: emptyList())
                 }
             }.collect { results -> _state.update { it.copy(searchResults = results?.filterNot { topic -> topic.id in deletedTopics }) } }
         }
+        // Nabídka filtru podle ikony; skupina bez vlastních ikon (nebo chat s botem) ji nemá.
+        viewModelScope.launch { forums.popularIcons(chatId).onSuccess { icons -> _state.update { it.copy(popularIcons = icons) } } }
     }
 
     fun search(text: String) {
         query.value = text
+    }
+
+    /** Čip stavu (otevřená / uzavřená); vybraný ťuknutím vypne. */
+    fun toggleStateFilter(chosen: TopicStateFilter) = setFilter(filter.value.toggled(chosen))
+
+    /** Čip ikony; vybraný ťuknutím vypne. */
+    fun toggleIconFilter(customEmojiId: Long) = setFilter(filter.value.toggledIcon(customEmojiId))
+
+    private fun setFilter(chosen: TopicFilter) {
+        filter.value = chosen
+        _state.update { it.copy(filter = chosen) }
     }
 
     /** Další stránka témat; volá ji seznam, když se blíží ke konci. */
