@@ -357,6 +357,14 @@ se spamem od neznámého.
   proč. Chyba od serveru po odeslání by zahodila celý výběr.
 - **Náhled odkazu** (`LinkPreviewTypeBotInvite`) má značku „Pozvat k botovi"
   (`LinkPreviewTarget.BotInvite`).
+- **Odkaz má tvar `t.me/botinvite/<bot>`** (`tg://botinvite?username=<bot>`; `LinkManager.cpp`).
+  Server k němu dává náhled „Invite Users / Invite users to @bot".
+- **Ověřeno na emulátoru** (14. 12. 2026, účet …527, odkaz na Notifikátor v Uložených):
+  náhled se značkou a hláška pro nevlastníka. **Sondou** (necommituje se: kontrola vlastnictví
+  vypnutá a chatu s Notifikátorem podstrčený pruh): pruh s tím, kdo zval, a s vlastníkem, výběr
+  lidí a strop deseti (jedenácté zaškrtnutí neprojde a ukáže hlášku). Neodeslalo se nic.
+  **Skutečná pozvánka ověřená NENÍ**: chce účet, který bota vlastní (Notifikátor patří
+  skutečnému účtu), a servisní zprávu i pruh pak ukáže až účet, který pozvánku dostal.
 
 ## Inline boti
 
