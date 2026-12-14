@@ -363,6 +363,11 @@ s hlavičkou (Zprávy, Mail, Finder). Plume to od přechodu na **JetBrains Runti
   a s tlačítky okna přes obsah `windowInsets = WindowInsets(0)` (na telefonu dál
   `TopAppBarDefaults.windowInsets`); strana tlačítek se za běhu nemění, takže se inset lišty
   nevyměňuje. Kdo přidá další obrazovku přes celé okno s `TopAppBar`, udělá totéž.
+- **Stránky z menu účtu přes celé okno taky** (Moje příběhy, Fotky a videa, Rozkoukaná videa,
+  `@ShellEntry(pane = EntryPane.None)`): nejsou v `PaneCard`, takže jim inset titulku nikdo
+  nezkonzumoval a nadpis stál pod prázdným pruhem, kdežto Přehled kanálů (seznamový panel) ho
+  měl v řádku s tlačítky. `AccountTopAppBar(fullWindow = true)` udělá totéž co mini aplikace.
+  Ověřeno na Windows ve všech třech.
 - **Sbalený seznam chatů (jen avatary) je užší než semafory**, vedle nich se nic nevejde:
   `Modifier.belowWindowControls()` ho odsadí pod ně o výšku titulku
   (`WindowControlsClearance.height`). Bez toho ležely semafory přes avatar účtu.

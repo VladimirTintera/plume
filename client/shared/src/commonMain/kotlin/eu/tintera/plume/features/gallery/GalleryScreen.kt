@@ -107,6 +107,7 @@ internal fun GalleryScreen(
                 navigationIcon = {
                     BackButton(onBack)
                 },
+                fullWindow = true,
             )
         },
     ) { padding ->
