@@ -7,15 +7,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.telegram.BotManagement
+import eu.tintera.plume.core.telegram.OutgoingAttachment
+import eu.tintera.plume.core.telegram.OwnBotPhoto
 import eu.tintera.plume.core.telegram.OwnBotSetting
 import eu.tintera.plume.core.telegram.OwnBotSettings
 import eu.tintera.plume.core.telegram.OwnBotTexts
+import eu.tintera.plume.core.telegram.ProfilePhotoFile
 import eu.tintera.plume.core.telegram.userMessage
+import eu.tintera.plume.core.ui.CropRegion
+import eu.tintera.plume.core.ui.ProfilePhotoCrop
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.bot_edit_load_failed
 import eu.tintera.plume.resources.bot_edit_save_failed
 import eu.tintera.plume.resources.bot_edit_setting_failed
+import eu.tintera.plume.resources.edit_chat_photo_failed
 import kotlinx.coroutines.launch
 
 /**
@@ -26,8 +32,10 @@ import kotlinx.coroutines.launch
  * přepínač se vrátí a obrazovka řekne proč. Nápověda inline dotazu je text, ten jde s Uložit.
  */
 class BotEditViewModel(
-    private val botUserId: Long,
+    val botUserId: Long,
     private val bots: BotManagement,
+    /** Výběr a ořez fotky na čtverec — tentýž jako u fotky skupiny a profilu. */
+    val photoCrop: ProfilePhotoCrop,
 ) : ViewModel() {
     private val logger = Logger.withTag("BotEdit")
 
@@ -57,6 +65,12 @@ class BotEditViewModel(
     var notice by mutableStateOf<UiText?>(null)
         private set
 
+    /** Fotka bota; `null` = nemá. Živě z `updateUser`, takže po změně se nemusí číst znovu. */
+    var photo by mutableStateOf<OwnBotPhoto?>(null)
+        private set
+    var photoBusy by mutableStateOf(false)
+        private set
+
     val canSave: Boolean
         get() {
             val before = original ?: return false
@@ -81,6 +95,7 @@ class BotEditViewModel(
                     notice = failure.userMessage(Res.string.bot_edit_load_failed)
                 }
         }
+        viewModelScope.launch { bots.ownBotPhoto(botUserId).collect { photo = it } }
         // Potvrzení od serveru i změna z jiného klienta (BotFather) přepíše přepínače.
         viewModelScope.launch { bots.ownBotSettings(botUserId).collect { fresh -> if (fresh != null) settings = fresh } }
     }
@@ -116,6 +131,39 @@ class BotEditViewModel(
                 }
             saving = false
         }
+    }
+
+    /** Z výběru příloh: první fotka nebo video jde do ořezu ([photoCrop]). */
+    fun pickPhoto(attachments: List<OutgoingAttachment>) = photoAction {
+        photoCrop.openOrNotice(attachments) { it.userMessage(Res.string.edit_chat_photo_failed) }?.let { notice = it }
+    }
+
+    /** Ořez na čtverec, jako u fotky skupiny: fotka se kreslí v kruhu a každý klient by ořízl jinak. */
+    fun cropPhoto(region: CropRegion) = photoAction {
+        photoCrop.cropAnd(region) { bots.setBotPhoto(botUserId, it.file).getOrThrow() }
+            .onFailure { failed(it) }
+    }
+
+    /** Fotka z emoji ([EmojiPhotoSheet]) jde rovnou, bez ořezu — obrázek vyrobí server. */
+    fun setEmojiPhoto(file: ProfilePhotoFile) = photoAction { bots.setBotPhoto(botUserId, file).onFailure { failed(it) } }
+
+    fun deletePhoto() = photoAction { bots.setBotPhoto(botUserId, null).onFailure { failed(it) } }
+
+    fun reportError(message: UiText) {
+        notice = message
+    }
+
+    private fun photoAction(action: suspend () -> Unit) {
+        photoBusy = true
+        viewModelScope.launch {
+            action()
+            photoBusy = false
+        }
+    }
+
+    private fun failed(failure: Throwable) {
+        logger.w(failure) { "Fotku bota $botUserId se nepodařilo změnit." }
+        notice = failure.userMessage(Res.string.edit_chat_photo_failed)
     }
 
     fun noticeShown() {

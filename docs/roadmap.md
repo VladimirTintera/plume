@@ -749,7 +749,7 @@ Co zbývá:
   v seznamu témat (`docs/poznatky/typy-zprav.md`, „Filtr témat"); panel a záložky témat je nemají.
 - ~~**Nastavení bota**~~ — hotovo: „Upravit" v profilu vlastního bota, texty a přepínače
   (`docs/poznatky/boti.md`, „Úprava vlastního bota"). ~~Seznam „Moji boti"~~ — hotovo (menu účtu).
-  Zbývá fotka bota, příkazy a náhledy médií.
+  ~~Fotka bota~~ — hotovo. Zbývá příkazy a náhledy médií.
 - ~~**Počty zpráv v chatu** (`getChatMessageCounts`)~~ — hotovo: počty sdíleného obsahu v profilu
   a ve statistice jedním dotazem a napřed lokálně (`docs/poznatky/profil-chatu.md`, „Sdílená
   média v profilu").

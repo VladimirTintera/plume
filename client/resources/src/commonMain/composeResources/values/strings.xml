@@ -3363,6 +3363,7 @@
     <string name="my_bots_empty">Bots you create with BotFather appear here.</string>
     <string name="my_bots_placeholder_title">No bot open</string>
     <string name="my_bots_placeholder_text">Pick a bot on the left. You can edit it from its profile.</string>
+    <string name="bot_edit_delete_photo_body">The bot will then show its initials instead of a photo.</string>
     <string name="bot_edit_title">Edit bot</string>
     <string name="bot_edit_name">Name</string>
     <string name="bot_edit_about">About</string>

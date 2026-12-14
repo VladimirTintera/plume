@@ -71,6 +71,17 @@ internal class TdlBotManagement(private val holder: TelegramClientHolder) : BotM
         }
     }
 
+    override fun ownBotPhoto(botUserId: Long): Flow<OwnBotPhoto?> =
+        holder.changes { it is UpdateUser && it.user.id == botUserId }
+            .map {
+                client.getUser(userId = botUserId).toResult().getOrNull()?.profilePhoto
+                    ?.let { OwnBotPhoto(fileId = it.big.id, thumbnailFileId = it.small.id) }
+            }
+            .distinctUntilChanged()
+
+    override suspend fun setBotPhoto(botUserId: Long, photo: ProfilePhotoFile?): Result<Unit> =
+        client.setBotProfilePhoto(botUserId = botUserId, photo = photo?.toInputChatPhoto()).toResult().map { }
+
     override suspend fun setBotSetting(botUserId: Long, change: OwnBotSetting): Result<Unit> =
         client.setBotSettings(botUserId = botUserId, settings = arrayOf(change.toTdl())).toResult().map { }
 

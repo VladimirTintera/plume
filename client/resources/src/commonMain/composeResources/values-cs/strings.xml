@@ -3476,6 +3476,7 @@
     <string name="my_bots_empty">Boti, které založíš u BotFathera, se objeví tady.</string>
     <string name="my_bots_placeholder_title">Žádný bot není otevřený</string>
     <string name="my_bots_placeholder_text">Vyber bota vlevo. Upravit ho jde v jeho profilu.</string>
+    <string name="bot_edit_delete_photo_body">Bot pak bude mít místo fotky iniciály.</string>
     <string name="bot_edit_title">Upravit bota</string>
     <string name="bot_edit_name">Jméno</string>
     <string name="bot_edit_about">Krátký popis</string>

@@ -28,6 +28,16 @@ interface BotManagement {
     suspend fun setBotTexts(botUserId: Long, before: OwnBotTexts, after: OwnBotTexts): Result<Unit> =
         Result.failure(UnsupportedOperationException())
 
+    /**
+     * Fotka bota živě (`updateUser`): velká a náhled jako u profilu; `null`, když fotku nemá.
+     * Po [setBotPhoto] dorazí sama, obrazovka ji nemusí číst znovu.
+     */
+    fun ownBotPhoto(botUserId: Long): Flow<OwnBotPhoto?> = flowOf(null)
+
+    /** Nová fotka bota (`setBotProfilePhoto`); `null` ji odebere. */
+    suspend fun setBotPhoto(botUserId: Long, photo: ProfilePhotoFile?): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
+
     /** Změní jedno nastavení; ostatní zůstanou (`setBotSettings` mění jen poslané). */
     suspend fun setBotSetting(botUserId: Long, change: OwnBotSetting): Result<Unit> =
         Result.failure(UnsupportedOperationException())
@@ -40,6 +50,9 @@ interface BotManagement {
 data class OwnBotTexts(val name: String, val about: String, val description: String)
 
 data class OwnBot(val texts: OwnBotTexts, val settings: OwnBotSettings)
+
+/** Fotka bota: [fileId] velká (do úpravy), [thumbnailFileId] malá, dokud se velká nestáhne. */
+data class OwnBotPhoto(val fileId: Int, val thumbnailFileId: Int)
 
 /** Řádek seznamu vlastních botů: [chatId] je soukromý chat s ním (shodný s id bota). */
 data class OwnedBot(val userId: Long, val chatId: Long, val name: String, val username: String?, val avatarFileId: Int?)
