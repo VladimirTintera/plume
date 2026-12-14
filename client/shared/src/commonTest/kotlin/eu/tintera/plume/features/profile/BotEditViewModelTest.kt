@@ -2,6 +2,7 @@ package eu.tintera.plume.features.profile
 
 import eu.tintera.plume.core.telegram.BotManagement
 import eu.tintera.plume.core.telegram.OwnBot
+import eu.tintera.plume.core.telegram.OwnBotCommand
 import eu.tintera.plume.core.telegram.OwnBotSetting
 import eu.tintera.plume.core.telegram.OwnBotSettings
 import eu.tintera.plume.core.telegram.OwnBotTexts
@@ -149,5 +150,15 @@ class BotEditViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf<ProfilePhotoFile?>(emoji, null), bots.photoChanges)
         assertFalse(viewModel.photoBusy)
+    }
+
+    @Test
+    fun prikazyAOdkazDoBotFatheraSeNactou() = runTest {
+        val bot = OwnBot(texts, settings, commands = listOf(OwnBotCommand("start", "Spustí")), editCommandsUrl = "https://t.me/BotFather?start=x", editCommandsDirect = true)
+        val viewModel = BotEditViewModel(1, bots = FakeBots(bot), photoCrop = crop)
+        advanceUntilIdle()
+        assertEquals(listOf(OwnBotCommand("start", "Spustí")), viewModel.commands)
+        assertEquals("https://t.me/BotFather?start=x", viewModel.editCommandsUrl)
+        assertTrue(viewModel.editCommandsDirect)
     }
 }

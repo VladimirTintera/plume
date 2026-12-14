@@ -17,6 +17,7 @@ import eu.tintera.plume.core.navigation.ChatPlacesRoute
 import eu.tintera.plume.core.navigation.ChatStatisticsRoute
 import eu.tintera.plume.core.navigation.ChatsEntryScope
 import eu.tintera.plume.core.navigation.EditChatRoute
+import eu.tintera.plume.core.navigation.LinkOpenRequests
 import eu.tintera.plume.core.navigation.EntryPane
 import eu.tintera.plume.core.navigation.EventLogRoute
 import eu.tintera.plume.core.navigation.InviteLinksRoute
@@ -96,9 +97,11 @@ internal fun ChatsEntryScope.EditChatEntry(route: EditChatRoute) {
     // Soukromý chat má id uživatele (kladné) a úpravu z něj profil nabízí jen u vlastního bota
     // (`ChatProfile.editsBot`) — skupiny a kanály mají id záporné.
     if (route.chatId > 0) {
+        val links = koinInject<LinkOpenRequests>()
         BotEditScreen(
             viewModel = koinViewModel(key = "bot-edit-${route.chatId}", parameters = { parametersOf(route.chatId) }),
             onBack = { back(route) },
+            onOpenLink = { url -> links.request(url, route.slot) },
         )
         return
     }

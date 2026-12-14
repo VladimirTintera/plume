@@ -408,8 +408,18 @@ chatu (soukromý chat má id uživatele; úpravu z něj profil nabízí jen u vl
   Ověřeno na emulátoru (`Plume_Galerie_Fold`, @PlumeInviteTestBot): fotka z emoji se ukázala
   hned v úpravě i v profilu vedle, „Odebrat fotku" s potvrzením vrátil iniciály. Nahrání fotky
   z galerie s ořezem ověřené není (cesta je tatáž jako u skupiny).
-- **Co úprava neumí:** příkazy (`setCommands`), náhledy médií a token (ten TDLib nevydá vůbec,
-  zůstává u BotFathera).
+- **Příkazy jen ke čtení, upravují se v BotFatherovi.** `setCommands` a `deleteCommands` jsou
+  v TDLib „for bots only" — přihlášený bot si je mění sám, vlastník z uživatelského účtu ne.
+  Server vlastníkovi dává odkaz (`BotInfo.editCommandsLink`, převod na adresu `getInternalLink`)
+  a úprava ho nabízí jako „Upravit v BotFatherovi"; otevírá se jako odkaz zvenčí
+  (`LinkOpenRequests`). Nad ním seznam současných příkazů (`BotInfo.commands`, výchozí rozsah
+  a jazyk).
+- **Odkaz od serveru u testovacích botů nepřišel** (`editCommandsLink` null u Notifikátora,
+  14. 12. 2026). Tlačítko pak otevře jen chat s BotFatherem (`BOT_FATHER_URL`) a nápověda
+  řekne „pošli mu /setcommands" (`OwnBot.editCommandsDirect`). Obyčejný odkaz na chat nic
+  neposílá — ověřeno na emulátoru. Odkaz od serveru by byl start s parametrem a u existujícího
+  chatu ho TDLib pošle rovnou (`autostart`), tedy zprávu z účtu; s tím ověřené není nic.
+- **Co úprava neumí:** náhledy médií a token (ten TDLib nevydá vůbec, zůstává u BotFathera).
 - **Moji boti** (menu účtu, `MyBotsScreen`, `MyBotsRoute`, list panel jako Komunity): seznam
   z `getOwnedBots`, ťuknutí otevře bota jako chat vedle — odtud profil a Upravit. Položka v menu
   jen tehdy, když účet nějakého bota vlastní (`rememberAccountMenuPresence`, jako zamčené chaty

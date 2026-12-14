@@ -47,7 +47,15 @@ internal class TdlBotManagement(private val holder: TelegramClientHolder) : BotM
             val about = async { client.getBotInfoShortDescription(botUserId = botUserId, languageCode = "").toResult().getOrThrow().text }
             val description = async { client.getBotInfoDescription(botUserId = botUserId, languageCode = "").toResult().getOrThrow().text }
             val settings = settings(botUserId) ?: error("Bota $botUserId účet nevlastní.")
-            OwnBot(OwnBotTexts(name.await(), about.await(), description.await()), settings)
+            val info = client.getUserFullInfo(userId = botUserId).toResult().getOrNull()?.botInfo
+            val editUrl = info?.editCommandsLink?.let { client.getInternalLink(type = it, isHttp = true).toResult().getOrNull()?.url }
+            OwnBot(
+                texts = OwnBotTexts(name.await(), about.await(), description.await()),
+                settings = settings,
+                commands = info?.commands?.filterNotNull()?.map { OwnBotCommand(it.command, it.description) }.orEmpty(),
+                editCommandsUrl = editUrl ?: BOT_FATHER_URL,
+                editCommandsDirect = editUrl != null,
+            )
         }
     }
 
