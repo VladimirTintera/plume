@@ -378,14 +378,15 @@ internal class ConversationAttachments(
      *
      * Nic se neposílá — uživatel má vidět, co odejde, a k souborům napsat popisek. Rozepsaný
      * koncept se **doplní, nepřepíše**: kdo sdílí odkaz do chatu, kde má něco rozepsaného,
-     * nechce o to přijít.
+     * nechce o to přijít. Text, kterým koncept už končí, se nepřidá znovu — dvakrát otevřený
+     * odkaz s `?text=` nebo opakované „Nový bot" v Mých botech by ho jinak zdvojily.
      */
     fun receiveShared(content: SharedContent) {
         // Tentýž chat může být v zásobníku dvakrát (zmínka tam a zpátky) a obě konverzace
         // odebírají totéž doručení — vloží ho jen ta, která si ho vyzvedla první.
         if (!shareRequests.consume(content.id)) return
         content.attachments?.takeIf { it.isNotEmpty() }?.let(::addAttachments)
-        content.text?.let { shared ->
+        content.text?.takeUnless { composer.draft.text.endsWithLine(it) }?.let { shared ->
             val text = if (composer.draft.text.isBlank()) shared else composer.draft.text.trimEnd() + "\n" + shared
             // Formátování konceptu platí dál — sdílený text se připojuje až za něj.
             val formats = if (composer.draft.text.isBlank()) emptyList() else composer.draft.formats.within(text.length)
@@ -564,3 +565,10 @@ internal class ConversationAttachments(
 
 /** Jak dlouho po posledním písmenu se nedávné soubory hledají. */
 private const val RECENT_FILES_SEARCH_DELAY_MS = 300L
+
+/** Koncept končí celým řádkem (či řádky) [shared] — jeho opakované vložení by nic nepřidalo. */
+private fun String.endsWithLine(shared: String): Boolean {
+    val existing = trimEnd()
+    val added = shared.trim()
+    return added.isNotEmpty() && (existing == added || existing.endsWith("\n$added"))
+}

@@ -1,5 +1,20 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.share.ShareRequests
+import eu.tintera.plume.core.share.ShareTarget
+import eu.tintera.plume.core.telegram.BOT_FATHER_NEW_BOT_COMMAND
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import eu.tintera.plume.core.navigation.LinkOpenRequests
+import eu.tintera.plume.core.telegram.BOT_FATHER_NEW_BOT_URL
+import eu.tintera.plume.core.telegram.BotManagement
+import eu.tintera.plume.resources.add_24dp
+import eu.tintera.plume.resources.my_bots_new
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,23 +66,46 @@ import org.koin.compose.koinInject
 @ShellEntry(pane = EntryPane.List)
 @Composable
 internal fun ChatsEntryScope.MyBotsEntry(route: MyBotsRoute) {
-    MyBotsScreen(onBack = { back(route) }, onOpenBot = { chatId -> openConversation(route.slot, chatId) })
+    val links = koinInject<LinkOpenRequests>()
+    val shares = koinInject<ShareRequests>()
+    val bots = koinInject<ProfileRepository>()
+    val scope = rememberCoroutineScope()
+    MyBotsScreen(
+        onBack = { back(route) },
+        onOpenBot = { chatId -> openConversation(route.slot, chatId) },
+        onNewBot = {
+            // Jako bot ze seznamu: BotFather vedle seznamu, `/newbot` v poli stejnou cestou jako
+            // `?text=` z odkazu. Odkaz zvenčí by seznam botů vyměnil za seznam chatů.
+            scope.launch {
+                val botFather = bots.botFatherChatId()
+                if (botFather == null) {
+                    links.request(BOT_FATHER_NEW_BOT_URL, route.slot)
+                } else {
+                    shares.start(BOT_FATHER_NEW_BOT_COMMAND, hasFiles = false, target = ShareTarget(route.slot, botFather, confirm = false))
+                    openConversation(route.slot, botFather)
+                }
+            }
+        },
+    )
 }
 
 /**
- * Boti, které účet vlastní (`getOwnedBots`). Bez ViewModelu: seznam se čte jednou při otevření,
- * jako počty v menu účtu ([rememberAccountMenuPresence]); nový bot od BotFathera přibude při
- * dalším otevření. Úprava bota je v jeho profilu („Upravit"), ne tady.
+ * Boti, které účet vlastní (`getOwnedBots`). Bez ViewModelu: seznam se čte při otevření a znovu
+ * s každou zprávou od BotFathera ([BotManagement.ownedBotsLive]), takže nový bot přibude, jakmile
+ * ho BotFather potvrdí. Úprava bota je v jeho profilu („Upravit"), ne tady. Nového bota zakládá
+ * BotFather: FAB otevře chat s ním a `/newbot` připravený v poli ([BOT_FATHER_NEW_BOT_COMMAND]).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun MyBotsScreen(onBack: () -> Unit, onOpenBot: (chatId: Long) -> Unit, modifier: Modifier = Modifier) {
+fun MyBotsScreen(onBack: () -> Unit, onOpenBot: (chatId: Long) -> Unit, onNewBot: () -> Unit, modifier: Modifier = Modifier) {
     val profiles = koinInject<ProfileRepository>()
     // `null` = načítá se; chyba je prázdný seznam (menu položku stejně ukazuje jen s boty).
     val bots by produceState<List<OwnedBot>?>(null, profiles) {
-        value = profiles.ownedBots().getOrElse { failure ->
-            Logger.withTag("MyBots").w(failure) { "Vlastní boty se nepodařilo načíst." }
-            emptyList()
+        profiles.ownedBotsLive().collect { result ->
+            value = result.getOrElse { failure ->
+                Logger.withTag("MyBots").w(failure) { "Vlastní boty se nepodařilo načíst." }
+                value ?: emptyList()
+            }
         }
     }
     ReportNothingToPick(bots?.isEmpty() == true)
@@ -76,6 +114,14 @@ fun MyBotsScreen(onBack: () -> Unit, onOpenBot: (chatId: Long) -> Unit, modifier
         modifier = modifier,
         topBar = {
             AccountTopAppBar(title = { Text(stringResource(Res.string.my_bots_title)) }, navigationIcon = { BackButton(onBack) })
+        },
+        floatingActionButton = {
+            // Obsahová varianta, ne `text`/`icon`: ta popisek skrývá před čtečkou obrazovky.
+            ExtendedFloatingActionButton(onClick = onNewBot) {
+                Icon(painterResource(Res.drawable.add_24dp), contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(Res.string.my_bots_new))
+            }
         },
     ) { padding ->
         val shown = bots
@@ -96,7 +142,7 @@ fun MyBotsScreen(onBack: () -> Unit, onOpenBot: (chatId: Long) -> Unit, modifier
 @Composable
 private fun BotList(bots: List<OwnedBot>, padding: PaddingValues, onOpenBot: (Long) -> Unit) {
     Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(Modifier.fillMaxSize().widthIn(max = ContentWidth.Reading), contentPadding = PaddingValues(vertical = 8.dp)) {
+        LazyColumn(Modifier.fillMaxSize().widthIn(max = ContentWidth.Reading), contentPadding = PaddingValues(top = 8.dp, bottom = FAB_CLEARANCE)) {
             itemsIndexed(bots, key = { _, bot -> bot.userId }) { index, bot ->
                 ListItem(
                     headlineContent = { Text(bot.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -113,3 +159,6 @@ private fun BotList(bots: List<OwnedBot>, padding: PaddingValues, onOpenBot: (Lo
 }
 
 private val AVATAR_SIZE = 48.dp
+
+/** Poslední bot nesmí zůstat pod FAB. */
+private val FAB_CLEARANCE = 88.dp

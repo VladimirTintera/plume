@@ -446,9 +446,24 @@ chatu (soukromý chat má id uživatele; úpravu z něj profil nabízí jen u vl
 - **Moji boti** (menu účtu, `MyBotsScreen`, `MyBotsRoute`, list panel jako Komunity): seznam
   z `getOwnedBots`, ťuknutí otevře bota jako chat vedle — odtud profil a Upravit. Položka v menu
   jen tehdy, když účet nějakého bota vlastní (`rememberAccountMenuPresence`, jako zamčené chaty
-  a komunity). Vlastnictví nemá v TDLib update, takže se čte jednou při otevření seznamu chatů;
-  nový bot od BotFathera přibude při dalším. Bota, se kterým vlastník nikdy nepsal, TDLib jako
+  a komunity). Vlastnictví nemá v TDLib update; položka v menu se čte jednou při otevření seznamu chatů. Bota, se kterým vlastník nikdy nepsal, TDLib jako
   chat nezná — `ownedBots` mu chat založí lokálně (`createPrivateChat`), jinak by se neotevřel.
+- **„Nový bot" (FAB) otevře BotFathera s `/newbot` v poli**, odeslat musí uživatel. Bota zakládá
+  jen BotFather: `createBot` v TDLib umí jen bota spravovaného jiným botem (`managerBotUserId`),
+  a start parametr `?start=newbot` nikde zdokumentovaný není (a start by se v existujícím chatu
+  rovnou odeslal). Text se vkládá cestou odkazu `?text=` (`ShareRequests` s cílem, bez
+  potvrzení) a chat se otevírá jako bot ze seznamu (`openConversation`): **odkaz zvenčí
+  (`LinkOpenRequests`) by seznam botů vyměnil za seznam chatů** a zpět by vedlo tam.
+  Odkaz `BOT_FATHER_NEW_BOT_URL` zůstává jen pro případ, že se chat s BotFatherem nenajde.
+- **Seznam se po zprávě od BotFathera načte znovu** (`ownedBotsLive`). Na vlastnictví update
+  není, založení ale BotFather vždy potvrdí zprávou, takže nový bot vedle chatu s ním přibude
+  sám. Na skutečném založení neověřené (zakládat bota kvůli zkoušce nešlo).
+- **Opakovaný sdílený text se do konceptu nepřidá** (`endsWithLine` v `ConversationAttachments`):
+  koncept se doplňuje, ne přepisuje, takže druhé ťuknutí na FAB dalo `/newbot` dvakrát. Platí
+  i pro dvakrát otevřený odkaz s `?text=`.
+- **Ověřeno na emulátoru** (`Plume_Galerie_Fold`, skutečný účet): BotFather vedle seznamu
+  s `/newbot` v poli, nic neodešlo, opakované ťuknutí text nezdvojí; koncept se po zkoušce smazal.
+  Pozor při zkoušení: otevřená klávesnice leží přes FAB a ťuknutí na jeho místo trefí klávesnici.
 - **Vedle seznamu vlastní zástupný text** (`detailPlaceholderFor` → „Žádný bot není otevřený /
   Vyber bota vlevo. Upravit ho jde v jeho profilu."): výchozí „Vyber chat vlevo" tu nesedělo,
   vlevo jsou boti (připomínka uživatele ze snímku).
