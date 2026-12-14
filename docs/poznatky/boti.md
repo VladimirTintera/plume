@@ -371,7 +371,7 @@ se spamem od neznámého.
 - **Výběr a odeslání vlastníkem ověřené** (týž pokus, emulátor `Plume_Prepinace`): odkaz
   z Uložených otevřel výběr, „Invite (1)" odeslalo a odmítnutí přišlo s hláškou.
   **Servisní zpráva a pruh u pozvaného ověřené NEJSOU**: chtějí účet, který Notifikátora ještě
-  nespustil.
+  nespustil — oba testovací účty („VT" …527 i „VT2") ho spuštěný mají a dostaly totéž odmítnutí.
 
 ## Inline boti
 
