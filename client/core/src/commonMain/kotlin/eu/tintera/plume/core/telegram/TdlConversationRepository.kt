@@ -230,16 +230,12 @@ class TdlConversationRepository(
     }
     override suspend fun visualMedia(chatId: Long, messageId: Long, older: Int, newer: Int): Result<List<ChatMessage>> = media.visualMedia(chatId, messageId, older, newer)
     override suspend fun visualMediaPosition(chatId: Long, messageId: Long): Result<PhotoPosition?> = media.visualMediaPosition(chatId, messageId)
-    override suspend fun sharedMedia(
-        chatId: Long,
-        kind: SharedMediaKind,
-        fromMessageId: Long,
-        query: String,
-        offset: Int,
-    ): Result<SharedMediaPage> = media.sharedMedia(chatId, kind, fromMessageId, query, offset)
+    override suspend fun sharedMedia(chatId: Long, kind: SharedMediaKind, fromMessageId: Long, query: String, offset: Int): Result<SharedMediaPage> =
+        media.sharedMedia(chatId, kind, fromMessageId, query, offset)
     override suspend fun sharedMediaPositions(chatId: Long, kind: SharedMediaKind): Result<SharedMediaPositions> = media.sharedMediaPositions(chatId, kind)
     override suspend fun galleryMedia(offset: String): Result<GalleryPage> = media.galleryMedia(offset)
     override suspend fun sharedMediaCounts(chatId: Long): Result<SharedMediaCounts> = media.sharedMediaCounts(chatId)
+    override suspend fun localSharedMediaCounts(chatId: Long): SharedMediaCounts? = media.localSharedMediaCounts(chatId)
     override suspend fun mediaCalendar(chatId: Long, fromMessageId: Long, kind: SharedMediaKind): Result<MediaCalendarPage> = media.mediaCalendar(chatId, fromMessageId, kind)
     override suspend fun messageCountsByDay(
         chatId: Long,

@@ -58,6 +58,12 @@ interface ChatMediaQueries {
     suspend fun sharedMediaCounts(chatId: Long): Result<SharedMediaCounts>
 
     /**
+     * Totéž bez sítě, z lokální databáze TDLib — profil podle nich ukáže řádky hned a server je
+     * pak upřesní ([sharedMediaCounts]). `null`, když TDLib některý druh lokálně nezná.
+     */
+    suspend fun localSharedMediaCounts(chatId: Long): SharedMediaCounts? = null
+
+    /**
      * Zprávy druhu [kind] (výchozí fotky a videa) po dnech, od nejnovějšího dne
      * (`getChatMessageCalendar`) — pro kalendář ve sdílených médiích a v konverzaci. [fromMessageId]
      * `0` začíná u nejnovější zprávy, jinak se pokračuje od [MediaCalendarPage.nextFromMessageId].

@@ -221,12 +221,14 @@ class ChatProfileViewModel(
         }
         viewModelScope.launch {
             // Počty rozhodují, které záložky vůbec budou — proto hned při otevření, ne až
-            // s první stránkou. Selhání se nehlásí: profil je k užitku i bez sdíleného obsahu.
+            // s první stránkou: napřed lokální (bez sítě, řádky jsou hned), pak ze serveru.
+            // Selhání se nehlásí: profil je k užitku i bez sdíleného obsahu.
+            conversations.localSharedMediaCounts(chatId)?.let { local -> _state.update { it.copy(counts = local) } }
             conversations.sharedMediaCounts(chatId)
                 .onSuccess { counts -> _state.update { it.copy(counts = counts) } }
                 .onFailure { failure ->
                     logger.w(failure) { "Počty sdíleného obsahu se nepodařilo načíst." }
-                    _state.update { it.copy(counts = SharedMediaCounts.Empty) }
+                    _state.update { it.copy(counts = it.counts ?: SharedMediaCounts.Empty) }
                 }
         }
     }

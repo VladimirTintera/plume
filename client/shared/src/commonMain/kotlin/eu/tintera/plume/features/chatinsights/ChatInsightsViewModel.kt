@@ -102,6 +102,7 @@ class ChatInsightsViewModel(
         _state.value = ChatInsightsState()
         job = viewModelScope.launch {
             launch {
+                repository.localSharedMediaCounts(chatId)?.let { local -> _state.update { it.copy(mediaCounts = local) } }
                 repository.sharedMediaCounts(chatId).onSuccess { counts -> _state.update { it.copy(mediaCounts = counts) } }
             }
             privateChat = repository.chatInfo(chatId).getOrNull()?.let { !it.isGroup && !it.isChannel && !it.isSavedMessages } == true

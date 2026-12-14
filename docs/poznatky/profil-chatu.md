@@ -896,7 +896,7 @@ obsahu za celou historii. Výpočet `features/chatinsights/ChatInsights.kt`, sta
 - **Z každé zprávy jen otisk** (`ConversationRepository.messageStats` → `MessageStat`:
   odesílatel, čas, hrubý druh, délka textu, reakce), ne `ChatMessage` — převod tisíců zpráv
   s jmény a náhledy by byl práce navíc. Servisní oznámení se nepočítají.
-- **Počty obsahu jsou přesné za celou historii** (`sharedMediaCounts`, `getChatMessageCount`),
+- **Počty obsahu jsou přesné za celou historii** (`sharedMediaCounts`, `getChatMessageCounts`),
   zbytek jen z prošlého úseku — proto sekce „Za celou historii" zvlášť a nahoře věta, z čeho
   je statistika spočtená.
 - **Odpovědi a začátky jen v soukromém chatu** (`ChatInfo`: ne skupina, kanál ani Uložené).
@@ -1095,10 +1095,16 @@ dlaždic), `SharedLists.kt` (soubory, hudba, hlasovky a odkazy), `ProfileMembers
 a jejich štítky) a `SharedMediaTabs.kt` (rám záložky s hledáním, související chaty a společné
 kousky řádků).
 
-- **Nabízejí se jen neprázdné záložky.** Počty se čtou naráz (`getChatMessageCount` na všechny
-  druhy současně) a teprve podle nich se záložky vykreslí; prázdná záložka by slibovala obsah,
-  který chat nemá. Dokud počty nedorazí, nejsou žádné — záložka, která by po chvíli zmizela,
-  vypadá jako chyba.
+- **Nabízejí se jen neprázdné záložky.** Počty se čtou naráz a teprve podle nich se záložky
+  vykreslí; prázdná záložka by slibovala obsah, který chat nemá. Dokud počty nedorazí, nejsou
+  žádné — záložka, která by po chvíli zmizela, vypadá jako chyba.
+- **Všechny druhy jedním dotazem** (`getChatMessageCounts`, TDLib 1.8.71; dřív osm souběžných
+  `getChatMessageCount`). **Napřed lokální počty** (`returnLocal`, `localSharedMediaCounts`):
+  TDLib je zná z dřívějška a záložky jsou hned, bez čekání na síť; server je pak upřesní. Neví-li
+  TDLib lokálně některý druh (`-1`), lokální odpověď se zahodí celá (`SharedMediaCounts.of`,
+  testy `SharedMediaCountsTest`) — z poloviční by zmizela záložka, která v chatu je. Totéž
+  dělá statistika chatu. Odpověď serveru je teď celá, nebo žádná: dřív druh, na který server
+  neodpověděl, dostal nulu a ostatní zůstaly.
 - **Profil kvůli tomu NENÍ `LazyColumn`.** Obsah záložky je sám svislý seznam a dva svislé
   scrolly do sebe Compose nezměří, když vnitřní dostane nekonečnou výšku (`Vertically scrollable
   component was measured with an infinity maximum height constraints`). Profil je proto

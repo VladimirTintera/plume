@@ -67,7 +67,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/MessageFrame.kt MessageFrame 218
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/conversation/items/VideoThumbnail.kt VideoThumbnail 103
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/devices/DevicesSettings.kt DevicesSettings 156
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt ForumTopicsScreen 195
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/forum/ForumTopicsScreen.kt ForumTopicsScreen 187
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/instantview/InstantViewScreen.kt InstantViewScreen 107
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/lock/LockScreen.kt LockScreen 137
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/media/MediaViewerScreen.kt MediaViewerScreen 208
