@@ -466,14 +466,15 @@ a nepřijde jediná další odpověď ani update. Spolknout ji proto nejde, mus�
 - **iOS obcházku NEMÁ** (`tdlibJsonRepairWired = false`): Kotlin/Native klib přepsat nejde.
   Další pole téhož druhu by tam aplikaci shazovalo, dokud ho neopraví wrapper (dárek bez
   pozadí opravil 17.0.0). **Komunita bez fotky tam dnes shodí aplikaci**, jakmile se zeptá na
-  plné údaje komunity — obrazovka komunit na iOS počká na opravu ve wrapperu.
+  plné údaje komunity — obrazovka komunit na iOS počká na opravu ve wrapperu. **A zpráva
+  s odkazem na aplikaci v obchodě bez obrázku** (`linkPreviewTypeApp.photo`) tam shodí aplikaci
+  při načtení chatu; tomu se předejít nedá, jen čekat na wrapper.
 - **Kandidáti téhož druhu** (sken zdroje TDLib 1.8.67: `nullptr` do konstruktoru, dokumentace
   o null mlčí; za běhu neověřené, aplikace je nevolá): `product_info` u
   `starTransactionTypeBotInvoicePurchase/Sale` — u `…BotSubscriptionPurchase/Sale` je od
   wrapperu 17.0.0 nullable. Z tdlib/td#3817 (stejná oprava dokumentace jako u komunity) ještě
-  `linkPreviewTypeApp.photo` a `starSubscriptionTypeBot.photo`; u náhledu odkazu na aplikaci
-  je to **ověřené ve zdroji** (`WebPagesManager.cpp` předá `get_photo_object`, který pro
-  prázdnou fotku vrací `nullptr`) a wrapper 19.0.0 ho čte jako povinné.
+  `starSubscriptionTypeBot.photo` (seznam předplatných, aplikace ho nevolá); třetí pole z téže
+  opravy, `linkPreviewTypeApp.photo`, už je v tabulce (viz „Známý případ" výš).
 - **Při bumpu wrapperu**: u řádků v tabulce (a kandidátů výš) se podívat, jestli je
   `TdlDeserializer.kt` ze zdrojového jaru (`tdl-coroutines-android-<ver>-sources.jar`) čte
   přes `getObjectNullable`; když ano, řádek pryč. Instrumentace i kontrola po přihlášení
