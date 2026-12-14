@@ -1213,8 +1213,8 @@ Oprava PŘEPISU hlasovky (`fixRecognizedTextWithAi`) je táž repository, ale ji
     (`is_valid_text_composition_style_name` v `LinkManager.cpp`), `t.me/addstyle/formal` je pro
     ni „Not Found" a odkaz skončí v prohlížeči.
   - **Založit a upravit vlastní styl Plume neumí** (`createTextCompositionStyle`,
-    `editTextCompositionStyle`: název, pokyn, ikona z vlastního emoji). Stejně tak výchozí
-    parametry přepisu pro chat (`setChatTextCompositionParameters`).
+    `editTextCompositionStyle`: název, pokyn, ikona z vlastního emoji). Výchozí úprava pro chat
+    viz „Výchozí úprava textu v chatu".
   - **Ověřeno na emulátoru jen zčásti** (`Plume_A11`, …029): ikony u čipů, odkaz s vymyšleným
     jménem došel až do náhledu a ten ukázal „Styl se nepodařilo načíst"
     (`AICOMPOSE_TONE_SLUG_INVALID`). Testovací účty vlastní styl nemají a veřejný odkaz na
@@ -1224,6 +1224,33 @@ Oprava PŘEPISU hlasovky (`fixRecognizedTextWithAi`) je táž repository, ale ji
   serverovou řadou, styly dorazily, oprava se zvýrazněním, styl, „Použít" nahradil koncept.
   Na Foldu (s Gemmou) obě řady a kontrola tónu; serverové volby tam nezkoušené (skutečný účet).
   **Neověřeno:** limit bez Premium, tajný chat, iOS.
+
+### Výchozí úprava textu v chatu
+
+Server si pro každý chat pamatuje výchozí úpravu textu (`Chat.textCompositionParameters`,
+`setChatTextCompositionParameters`, TDLib 1.8.71): překlad, styl, emoji a opravu chyb. Platí
+pro účet, takže ji vidí i jiná zařízení a jiní klienti. V Plume ji drží `ChatCompositionDefaults`
+(`DraftRewriteDefaults.kt`), jádro `AiTextRepository.compositionDefaults` / `setCompositionDefaults`.
+
+- **„Jako obvykle: …" je první čip řady Telegram AI**, když chat výchozí úpravu má (souhrn:
+  „opravit chyby · přeložit do: angličtina · Formal · doplnit emoji"). Přepíše až na ťuknutí,
+  jako ostatní čipy — **text na server nikdy neodejde sám**, i když výchozí úprava existuje.
+- **Kombinace jde jedním přepisem** (`composeWith`, testy `CompositionDefaultsTest`): napřed
+  oprava chyb (`fixTextWithAi`), pak jedním `composeTextWithAi` překlad, styl a emoji. Oprava
+  první, ať překlad a styl dostanou opravený text. Sheet sám nabízí volby po jedné; kombinaci
+  uloží jiný klient.
+- **Ukládá se jen výslovně**: pod výsledkem přepisu od serveru je „Používat v tomto chatu", a když
+  je ta volba už výchozí, „Nepoužívat v tomto chatu" (uloží `null`). Přepis v telefonu server
+  neuloží (`asDefaults`, testy `RewriteDefaultsTest`).
+- **V tajném chatu nic**: vstupní pole dostává id chatu jen mimo tajný chat (`serverAiChatId`,
+  dřív `serverAiAllowed`); bez něj sheet server nenabízí vůbec.
+- **Styl, který účet v nabídce nemá** (výchozí úprava od jiného klienta s cizím vlastním stylem),
+  se v čipu ukáže aspoň jménem.
+- **Ověřeno na emulátoru `Plume_Barvy`** (…527, Uložené zprávy, 14. 12. 2026): „Přidat emoji" →
+  „Používat v tomto chatu" → server poslal update a čip „Jako obvykle: doplnit emoji" se objevil
+  hned, tlačítko se přepnulo na „Nepoužívat"; čip přepsal koncept („Uvidime se zitra v osm 👋");
+  výchozí úprava přežila restart aplikace; „Nepoužívat" čip odebral. Koncept pak smazaný.
+  **Neověřené:** výchozí úprava nastavená jiným klientem (kombinace víc voleb), tajný chat, iOS.
 
 ### Překlad konceptu v telefonu
 

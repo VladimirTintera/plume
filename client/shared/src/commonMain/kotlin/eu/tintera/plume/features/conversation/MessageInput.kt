@@ -210,8 +210,8 @@ internal fun MessageInput(
      * blok i s návrhy odpovědi, viz `ConversationBottomBar`), tady jen pás pro letící fotku.
      */
     glass: Modifier,
-    /** Smí koncept na server Telegramu k AI úpravám? Ne v tajném chatu. */
-    serverAiAllowed: Boolean = true,
+    /** Chat, jehož koncept smí na server Telegramu k AI úpravám; `null` = nesmí (tajný chat). */
+    serverAiChatId: Long? = null,
     /** Odpověď, která se píše; `null` = žádná. */
     reply: ReplyControls?,
     flight: MessageFlight?,
@@ -252,7 +252,7 @@ internal fun MessageInput(
      * text se jen VLOŽÍ do pole, jako návrh odpovědi. Formátování nese jen výsledek od serveru
      * (posunuté na nový text); model v telefonu vrací holý text a formátování konceptu zahodí.
      */
-    val rewrite = rememberDraftRewrite(serverAllowed = serverAiAllowed)
+    val rewrite = rememberDraftRewrite(serverChatId = serverAiChatId)
     DraftRewriteSheet(rewrite) { result ->
         composer.fill(result.text, result.formats)
         field.onDraftChanged(composer.composed)

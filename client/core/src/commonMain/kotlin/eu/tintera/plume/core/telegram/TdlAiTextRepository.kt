@@ -7,11 +7,16 @@ import dev.g000sha256.tdl.dto.DiffEntityTypeInsert
 import dev.g000sha256.tdl.dto.DiffEntityTypeReplace
 import dev.g000sha256.tdl.dto.FormattedText
 import dev.g000sha256.tdl.dto.InternalLinkTypeTextCompositionStyle
+import dev.g000sha256.tdl.dto.TextCompositionParameters
 import dev.g000sha256.tdl.dto.TextCompositionStyle
+import dev.g000sha256.tdl.dto.UpdateChatTextCompositionParameters
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -72,6 +77,25 @@ class TdlAiTextRepository(
             addEmojis = addEmojis,
         ).toResult().map { it.toComposedText() }
 
+    /** Jako pruh nad konverzací: odběr před prvním čtením, po updatu se čte chat znovu. */
+    override fun compositionDefaults(chatId: Long): Flow<CompositionDefaults?> =
+        holder.changes { it is UpdateChatTextCompositionParameters && it.chatId == chatId }
+            .map { client.getChat(chatId = chatId).toResult().getOrNull()?.textCompositionParameters?.toDefaults() }
+            .distinctUntilChanged()
+
+    override suspend fun setCompositionDefaults(chatId: Long, defaults: CompositionDefaults?): Result<Unit> =
+        client.setChatTextCompositionParameters(
+            chatId = chatId,
+            textCompositionParameters = defaults?.takeUnless { it.isEmpty }?.let {
+                TextCompositionParameters(
+                    translateToLanguageCode = it.translateTo,
+                    styleName = it.styleName,
+                    addEmojis = it.addEmojis,
+                    fixText = it.fixText,
+                )
+            },
+        ).toResult().map { }
+
     override suspend fun style(name: String): Result<TextStyleDetails> =
         client.searchTextCompositionStyle(name = name).toResult().map { style ->
             TextStyleDetails(
@@ -123,3 +147,6 @@ internal fun ComposedText.toFormattedText(): FormattedText =
  */
 internal fun FormattedText.toComposedText(): ComposedText =
     toBody().let { body -> ComposedText(body.text, draftFormatsOf(body.text, body.entities)) }
+
+private fun TextCompositionParameters.toDefaults(): CompositionDefaults? =
+    CompositionDefaults(translateToLanguageCode, styleName, addEmojis, fixText).takeUnless { it.isEmpty }
