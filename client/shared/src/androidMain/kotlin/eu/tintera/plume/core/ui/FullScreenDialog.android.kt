@@ -9,18 +9,18 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 
 @Composable
-actual fun FullScreenDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+actual fun FullScreenDialog(onDismiss: () -> Unit, lightSystemBarIcons: Boolean, content: @Composable () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        // Okno dialogu má vlastní lišty; obsah je tmavý, ikony světlé.
+        // Okno dialogu má vlastní lišty a ikony na nich volí podle obsahu volající.
         val view = LocalView.current
         SideEffect {
             val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = false
-                isAppearanceLightNavigationBars = false
+                isAppearanceLightStatusBars = !lightSystemBarIcons
+                isAppearanceLightNavigationBars = !lightSystemBarIcons
             }
         }
         content()

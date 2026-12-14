@@ -996,6 +996,8 @@ upravená, kdy ji protějšek přečetl, kdo ji zhlédl a odkaz na ni (`MessageI
   nalezená zpráva v hledání (`onMessageClick`): chat se otevře na zprávě. Ověřeno na emulátoru
   (…527): záložka v soukromém chatu a v kanálu, „Záložky 2" v menu, otevření obou, odebrání
   ze sheetu, po posledním sheet i položka zmizí.
+- **Na široké ploše se Záložky vysunou zprava** (`AdaptiveModalSheet`, viz „Přehled konceptů"
+  v `seznam-chatu.md`), z menu účtu i z profilu chatu.
 - **V hledání v seznamu chatů mají záložky vlastní blok** („Záložky", mezi veřejnými chaty
   a zprávami; `foundBookmarks` v `ChatSearchBar`). Hledá se LOKÁLNĚ v textu uloženém se záložkou,
   bez diakritiky (`foldDiacritics`) a i uprostřed slova — „plumezust" najde záložku, kterou

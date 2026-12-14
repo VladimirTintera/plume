@@ -938,6 +938,21 @@ všemi známými chaty (`all` v `TdlChatRepository`), ne nad jednou složkou.
 - **Sheet, ne obrazovka jako archiv.** Archiv je seznam, ve kterém se žije (vlastní rodina rout,
   konverzace vedle v dvoupanelu). Koncepty jsou rozcestník; konverzace se otevře v hlavním seznamu
   přes `onChatClick` / `onForumClick`, sheet napřed odjede a teprve pak se chat otevře.
+- **Na široké ploše postranní sheet zprava** (`AdaptiveModalSheet` v `core/ui`, totéž u Záložek).
+  Spodní sheet ležel uprostřed přes seznam i konverzaci; zprava nechá seznam chatů vidět a chat
+  vybraný z konceptu se otevře vedle něj. Material3 pro Compose postranní sheet nemá (ani 1.13),
+  proto vlastní: okno přes `FullScreenDialog` jako spodní sheet (zpět a Esc dostane on),
+  šířka seznamu (`ContentWidth.Pane`), plocha `surfaceContainerLow`, zaoblení na straně do
+  obrazovky, křížek v hlavičce místo úchytu. Ztmavení dává okno dialogu podle platformy.
+  - **Kdy zprava, rozhoduje `LocalPanesSideBySide` A šířka okna** (`TWO_PANE_MIN_WIDTH`): okno
+    chatu (`BubbleShell`) hlásí panely vedle sebe vždycky, i jako úzká bublina na Androidu.
+  - **Hlavičku kreslí sheet**, ne obsah (`title`, `actions` — u Konceptů „Smazat vše"), ať je
+    v obou podobách stejná a křížek má kam přijít. `hide()` stavu odveze tu podobu, která je vidět.
+  - **Zavírá se bez překmitu** (effects spec): pružina se zákmitem by sheet na chvíli odtrhla
+    od pravého okraje.
+  - Vzhled ověřený na desktopu snímkem (`ImageComposeScene`), **na zařízení zatím ne**: na
+    Androidu jde o okno dialogu s vlastními lištami (ikony podle plochy sheetu,
+    `lightSystemBarIcons` u `FullScreenDialog`).
 - **Položka v menu je jen s koncepty** a nese jejich počet v NEUTRÁLNÍ barvě — koncept je náš
   rozdělaný text, nic, co by volalo o pozornost jako nepřečtené v archivu.
 - **Text konceptu na tři řádky**, ne jeden jako v řádku seznamu: tady je to jediné, co řádek říká.

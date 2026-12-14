@@ -9,7 +9,7 @@ import androidx.compose.ui.window.DialogProperties
  * inset); obsah si insety bere sám, jako na iOS.
  */
 @Composable
-actual fun FullScreenDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+actual fun FullScreenDialog(onDismiss: () -> Unit, lightSystemBarIcons: Boolean, content: @Composable () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, usePlatformInsets = false),
