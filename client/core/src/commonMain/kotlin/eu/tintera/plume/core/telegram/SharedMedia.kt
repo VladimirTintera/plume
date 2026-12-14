@@ -90,6 +90,25 @@ data class SharedMediaCounts(
 
     companion object {
         val Empty = SharedMediaCounts(media = 0, files = 0, links = 0, music = 0)
+
+        /**
+         * Počty z `getChatMessageCounts` v pořadí [SharedMediaKind.entries] (tak se ptá
+         * repository). `-1` je „lokálně neznámé" (`returnLocal`); s jediným neznámým druhem vrací
+         * `null` — profil by z poloviční odpovědi schoval řádek, který v chatu je.
+         */
+        fun of(counts: IntArray): SharedMediaCounts? {
+            if (counts.size != SharedMediaKind.entries.size || counts.any { it < 0 }) return null
+            val byKind = SharedMediaKind.entries.zip(counts.toList()).toMap()
+            return SharedMediaCounts(
+                media = byKind.getValue(SharedMediaKind.Media),
+                files = byKind.getValue(SharedMediaKind.Files),
+                links = byKind.getValue(SharedMediaKind.Links),
+                music = byKind.getValue(SharedMediaKind.Music),
+                gifs = byKind.getValue(SharedMediaKind.Gifs),
+                videoNotes = byKind.getValue(SharedMediaKind.VideoNotes),
+                voice = byKind.getValue(SharedMediaKind.Voice),
+            )
+        }
     }
 }
 

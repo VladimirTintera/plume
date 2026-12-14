@@ -28,9 +28,6 @@ import dev.g000sha256.tdl.dto.SearchMessagesFilterUrl
 import dev.g000sha256.tdl.dto.SearchMessagesFilterVideoNote
 import dev.g000sha256.tdl.dto.SearchMessagesFilterVoiceNote
 import dev.g000sha256.tdl.toResult
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -212,27 +209,24 @@ internal class TdlChatMedia(
             .onFailure { logger.w(it) { "Galerii se nepodařilo načíst." } }
 
     /**
-     * Počty se ptají naráz, ne jeden po druhém — jsou to tři nezávislé dotazy na server a profil
-     * podle nich teprve vykreslí řádky. Druh, na který server neodpoví, má nulu: řádek se
-     * neukáže, ale ostatní se tím nezahodí.
+     * Počty všech druhů JEDNÍM dotazem (`getChatMessageCounts`, TDLib 1.8.71; dřív osm souběžných
+     * `getChatMessageCount`). S [local] bez sítě, z toho, co TDLib ví — `null`, když nějaký druh
+     * nezná. Celý chat, i v repository tématu: počty kreslí profil a statistika chatu.
      */
-    suspend fun sharedMediaCounts(chatId: Long): Result<SharedMediaCounts> = runCatching {
-        coroutineScope {
-            val counts = SharedMediaKind.entries
-                .map { kind -> async { kind to countOf(chatId, kind) } }
-                .awaitAll()
-                .toMap()
-            SharedMediaCounts(
-                media = counts.getValue(SharedMediaKind.Media),
-                files = counts.getValue(SharedMediaKind.Files),
-                links = counts.getValue(SharedMediaKind.Links),
-                music = counts.getValue(SharedMediaKind.Music),
-                gifs = counts.getValue(SharedMediaKind.Gifs),
-                videoNotes = counts.getValue(SharedMediaKind.VideoNotes),
-                voice = counts.getValue(SharedMediaKind.Voice),
-            )
-        }
-    }
+    suspend fun sharedMediaCounts(chatId: Long): Result<SharedMediaCounts> =
+        counts(chatId, local = false).map { it ?: SharedMediaCounts.Empty }
+
+    suspend fun localSharedMediaCounts(chatId: Long): SharedMediaCounts? = counts(chatId, local = true).getOrNull()
+
+    private suspend fun counts(chatId: Long, local: Boolean): Result<SharedMediaCounts?> =
+        client.getChatMessageCounts(
+            chatId = chatId,
+            topicId = null,
+            filters = SharedMediaKind.entries.map { it.toFilter() }.toTypedArray(),
+            returnLocal = local,
+        )
+            .toResult()
+            .map { SharedMediaCounts.of(it.counts) }
 
     suspend fun mediaCalendar(chatId: Long, fromMessageId: Long, kind: SharedMediaKind): Result<MediaCalendarPage> {
         val isGroup = isGroup(chatId)
@@ -378,11 +372,6 @@ internal class TdlChatMedia(
         return HistoryWalk(items, end.oldestMessageId, end.reachedEnd)
     }
 
-    private suspend fun countOf(chatId: Long, kind: SharedMediaKind): Int =
-        client.getChatMessageCount(chatId = chatId, filter = kind.toFilter(), returnLocal = false)
-            .toResult()
-            .map { it.count }
-            .getOrDefault(0)
 }
 
 /** Zpráv na stránku sdíleného obsahu. Mřížka jich na obrazovku vezme pár desítek. */

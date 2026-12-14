@@ -749,8 +749,9 @@ Co zbývá:
   v seznamu témat (`docs/poznatky/typy-zprav.md`, „Filtr témat"); panel a záložky témat je nemají.
 - **Nastavení bota** odloženo za filtry: Plume správu vlastních botů nemá vůbec, takže jde
   o celou novou oblast (seznam „Moji boti", úprava jména, popisu, příkazů), ne o přepínač.
-- **Počty zpráv v chatu** (`getChatMessageCounts`) — porovnat se statistikou spočtenou z historie
-  (`docs/poznatky/profil-chatu.md`).
+- ~~**Počty zpráv v chatu** (`getChatMessageCounts`)~~ — hotovo: počty sdíleného obsahu v profilu
+  a ve statistice jedním dotazem a napřed lokálně (`docs/poznatky/profil-chatu.md`, „Sdílená
+  média v profilu").
 - **Parametry psaní v chatu** (`Chat.textCompositionParameters`, `setChatTextCompositionParameters`)
   a **modely přepisu řeči** (`getSpeechRecognitionModels`) — navázat na úpravy od Telegramu
   a přepis (`docs/poznatky/ai-v-zarizeni.md`).
