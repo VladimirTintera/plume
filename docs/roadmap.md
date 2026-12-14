@@ -733,6 +733,27 @@ stejně jako záložky. Co zbývá:
   (`docs/poznatky/emoji-samolepky-reakce.md`, „Emoji a samolepky"); vlastní tabulka zůstala jen
   pro psaný text.
 
+**Co přinesl wrapper 19.0.0 (TDLib 1.8.71)** — rozdíl zdrojových jarů 18.0.0 a 19.0.0
+(14. 12. 2026): 1099 → 1114 funkcí; ubyly `withdrawUpgradedGift` a
+`getUpgradedGiftWithdrawalUrl` (aplikace je nevolala, nahradilo je ražení `mintGift`). Při bumpu
+opravené jen `getForumTopics` (nové filtry, předávají se vypnuté) a sbalitelná citace v článku
+(`PageBlockExpandableBlockQuote` nese místo textu bloky, kreslí se jako obyčejná citace).
+Co zbývá:
+
+- **Pozvání uživatelů k botovi** (`inviteUsersToBot`, zpráva `MessageBotInvite`, náhled odkazu
+  `LinkPreviewTypeBotInvite`, odkaz `InternalLinkTypeBotInvite`, pruh `ChatActionBarBotInvite`)
+  — aplikace je zatím nezná.
+- **Nastavení bota** (`setBotSettings`, `BotSetting…`: inline režim, skupiny, témata, strážní
+  bot…) — pro správu vlastních botů.
+- **Filtry témat** (`getForumTopics`: ikona, otevřená / zavřená; `getForumTopicPopularIcons`).
+- **Počty zpráv v chatu** (`getChatMessageCounts`) — porovnat se statistikou spočtenou z historie
+  (`docs/poznatky/profil-chatu.md`).
+- **Parametry psaní v chatu** (`Chat.textCompositionParameters`, `setChatTextCompositionParameters`)
+  a **modely přepisu řeči** (`getSpeechRecognitionModels`) — navázat na úpravy od Telegramu
+  a přepis (`docs/poznatky/ai-v-zarizeni.md`).
+- **Sběratelské dárky na blockchainu** (ražení, nabídky a prodej přes TON, `withdrawGrams`,
+  `sendTonWalletTransaction`) — spadá pod „Vědomě mimo", jako dřív stažení do TON.
+
 **Co uživatele zablokuje nebo vypadá jako chyba** — přednostně:
 
 - ~~**Přihlášení s e-mailovým kódem.**~~ — hotovo (zadání adresy, kód, oprava adresy, reset

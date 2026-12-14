@@ -36,6 +36,7 @@ class TonContentTextTest {
         amount = amount,
         comment = comment,
         isCommentEncrypted = encrypted,
+        onRampProviderName = "",
     )
 
     private fun preview(content: MessageContent) =

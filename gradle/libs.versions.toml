@@ -15,7 +15,7 @@ cmake = "3.31.0"
 agp = "9.5.0"
 
 # Kotlin — musí být ≥ verze, ze které je publikovaný TDLib wrapper, jinak se jeho iOS klib
-# nenačte. `dev.g000sha256:tdl-coroutines:18.0.0` je z Kotlinu 2.3.21 (17.0.0 byl z 2.4.21,
+# nenačte. `dev.g000sha256:tdl-coroutines:19.0.0` (i 18.0.0) je z Kotlinu 2.3.21 (17.0.0 byl z 2.4.21,
 # autor kvůli macOS 11 sestoupil), takže 2.4.21 už vynucená není — drží ji i jiné knihovny
 # (AboutLibraries 15.3.0 chce kotlin-stdlib 2.4.21). Při bumpu TDLib wrapperu vždycky zkontroluj Kotlin verzi v jeho
 # Gradle metadatech:
@@ -153,7 +153,7 @@ gson = { strictly = "2.13.2" }
 
 # TDLib wrapper. Upstream TDLib dělá breaking changes i v patch verzích — proto je celý wrapper
 # schovaný za :client:shared/core/telegram a nikde jinde se jeho typy neobjevují.
-tdl = "18.0.0"
+tdl = "19.0.0"
 # Licence knihoven v „O aplikaci" (docs/poznatky/nastaveni.md, „Licence knihoven"). Jen plugin
 # (sběr z grafu závislostí) a datová knihovna, UI je vlastní. Kotlin musí sedět jako u ostatních:
 # 15.3.0 chce kotlin-stdlib 2.4.21.

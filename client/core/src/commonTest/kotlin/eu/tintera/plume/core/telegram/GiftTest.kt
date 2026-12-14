@@ -170,8 +170,11 @@ class GiftTest {
             ),
             originalDetails = null,
             colors = null,
+            usesOnChainResale = false,
             resaleParameters = null,
+            feeBasisPoints = 0,
             canSendPurchaseOffer = false,
+            minOnChainPurchaseOfferGramAmount = 0,
             craftProbabilityPerMille = 0,
             valueCurrency = "",
             valueAmount = 0,
@@ -192,7 +195,7 @@ class GiftTest {
             dropOriginalDetailsStarCount = 0,
             nextTransferDate = 0,
             nextResaleDate = 0,
-            exportDate = 0,
+            mintDate = 0,
             craftDate = 0,
         ).toMedia(senderName)
 
