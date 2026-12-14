@@ -106,8 +106,11 @@ interface ForumRepository {
      */
     fun topicChanges(chatId: Long): Flow<Int?>
 
-    /** Témata, jejichž název obsahuje [query] — hledá server, jen první stránka. */
-    suspend fun search(chatId: Long, query: String): Result<List<ForumTopic>>
+    /**
+     * Témata, jejichž název obsahuje [query] a která projdou [filter] — hledá server, jen první
+     * stránka. Prázdný dotaz s filtrem vrátí všechna témata, která filtrem projdou.
+     */
+    suspend fun search(chatId: Long, query: String, filter: TopicFilter = TopicFilter()): Result<List<ForumTopic>>
 
     /** Co smí přihlášený účet s tématy v téhle skupině ([topicRights]). */
     suspend fun rights(chatId: Long): Result<TopicRights>
@@ -137,6 +140,12 @@ interface ForumRepository {
      * S Premium jde jakékoli vlastní emoji; to Plume nenabízí — ověřit by se nedalo.
      */
     suspend fun defaultIcons(): Result<List<Long>>
+
+    /**
+     * Ikony (vlastní emoji), které témata téhle skupiny používají nejčastěji
+     * (`getForumTopicPopularIcons`) — nabídka pro filtr podle ikony ([TopicFilter.iconCustomEmojiId]).
+     */
+    suspend fun popularIcons(chatId: Long): Result<List<Long>> = Result.failure(UnsupportedOperationException())
 
     /** Odkaz na téma (`getForumTopicLink`, offline): veřejná skupina `t.me/jméno/id`, jinak `t.me/c/…`. */
     suspend fun link(chatId: Long, topicId: Int): Result<String>
@@ -363,3 +372,40 @@ internal fun viewedByTopic(messages: List<ViewedMessage>): Map<Int, List<Long>> 
         .groupBy { it.topicId!! }
         .filterValues { group -> group.any { !it.isOutgoing } }
         .mapValues { (_, group) -> group.map { it.id } }
+
+/** Jen otevřená, jen uzavřená, nebo všechna témata. */
+enum class TopicStateFilter { All, Open, Closed }
+
+/**
+ * Zúžení seznamu témat (`getForumTopics`, TDLib 1.8.71): stav a ikona. V chatu s botem filtrovat
+ * nejde (dokumentace: ikona 0, oba přepínače false), seznam ho tam nenabízí.
+ */
+data class TopicFilter(
+    val state: TopicStateFilter = TopicStateFilter.All,
+    /** Jen témata s touhle ikonou (vlastní emoji); `null` = s jakoukoli. */
+    val iconCustomEmojiId: Long? = null,
+) {
+    val isActive: Boolean get() = state != TopicStateFilter.All || iconCustomEmojiId != null
+
+    /**
+     * `getForumTopics.excludeOpen`: jen uzavřená filtruje server. **Jen otevřená ne**
+     * (`excludeClosed` zůstává vypnutý): server s ním 14. 12. 2026 vrátil ze tří otevřených témat
+     * jen General (`total=1`, dočasný log v `search`) — nejspíš bere za otevřená jen témata,
+     * jejichž stav se někdy měnil. Otevřená se proto vyřazují z výsledku ([accepts]).
+     */
+    val excludeOpen: Boolean get() = state == TopicStateFilter.Closed
+
+    /** Projde téma stavem? Pojistka nad výsledkem serveru a jediný filtr otevřených. */
+    fun accepts(topic: ForumTopic): Boolean = when (state) {
+        TopicStateFilter.All -> true
+        TopicStateFilter.Open -> !topic.isClosed
+        TopicStateFilter.Closed -> topic.isClosed
+    }
+
+    /** Ťuknutí na čip stavu: vybraný se vypne, jiný nahradí ten dosavadní. */
+    fun toggled(chosen: TopicStateFilter): TopicFilter = copy(state = if (state == chosen) TopicStateFilter.All else chosen)
+
+    /** Ťuknutí na ikonu: vybraná se vypne, jiná nahradí tu dosavadní. */
+    fun toggledIcon(customEmojiId: Long): TopicFilter =
+        copy(iconCustomEmojiId = if (iconCustomEmojiId == customEmojiId) null else customEmojiId)
+}

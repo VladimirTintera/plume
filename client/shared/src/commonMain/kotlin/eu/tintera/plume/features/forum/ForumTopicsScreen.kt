@@ -24,13 +24,10 @@ import eu.tintera.plume.resources.search_off_24dp
 import eu.tintera.plume.core.ui.GroupEmptyRow
 import androidx.compose.foundation.layout.Spacer
 import eu.tintera.plume.resources.visibility_24dp
-import eu.tintera.plume.resources.chats_search_clear
-import eu.tintera.plume.resources.forum_topics_search
 import eu.tintera.plume.resources.forum_topics_nothing_found
 import eu.tintera.plume.resources.forum_topic_show_general
 import eu.tintera.plume.resources.forum_topic_new
 import eu.tintera.plume.resources.add_24dp
-import eu.tintera.plume.core.ui.SearchPill
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
@@ -274,11 +271,6 @@ fun ForumTopicsScreen(
                 verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_SPACING),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                /*
-                 * Hledání podle názvu jako první položka seznamu, ne v liště: odjede s obsahem
-                 * a u pár témat nepřekáží. Hledá server (`getForumTopics` s dotazem), takže
-                 * najde i téma, které ještě není načtené.
-                 */
                 if (reorder != null) {
                     item(key = "reorder-hint") { ReorderHint(stringResource(Res.string.forum_topics_reorder_hint)) }
                     reorderItems(
@@ -304,15 +296,7 @@ fun ForumTopicsScreen(
                         )
                     }
                 }
-                item(key = "search") {
-                    SearchPill(
-                        initialQuery = "",
-                        onQueryChange = viewModel::search,
-                        placeholder = stringResource(Res.string.forum_topics_search),
-                        clearDescription = stringResource(Res.string.chats_search_clear),
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    )
-                }
+                topicSearchItems(state, viewModel)
                 if (state.rights.inBotChat && state.searchResults == null) {
                     item(key = "all-messages") {
                         AllMessagesRow(onClick = onOpenAllMessages, modifier = Modifier.animateItem().padding(bottom = 12.dp))

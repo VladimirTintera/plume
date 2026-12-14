@@ -493,6 +493,30 @@ funkce v `ForumTopics.kt` (testy `ForumTopicsTest`).
   přečtení nenahlásí, protože se viditelné položky nezmění. Skok vloží předěl nepřečtených,
   viditelné položky se tím změní a hlášení odejde — ověřeno pokusem v krátké skupině s botem.
 
+#### Filtr témat
+
+Pod hledáním v seznamu témat je řada čipů (`TopicFilterRow`, TDLib 1.8.71): **Otevřená**,
+**Uzavřená** a ikony, které témata skupiny používají nejčastěji (`getForumTopicPopularIcons`,
+`ForumRepository.popularIcons`). Výsledky dává server (`getForumTopics` s `excludeOpen`,
+`excludeClosed` a `iconCustomEmojiId`), stejně jako hledání podle názvu, a obojí se kombinuje
+(`TopicFilter`, testy `TopicFilterTest`).
+
+- **Jeden stav a jedna ikona naráz, ťuknutí na vybraný čip ho vypne** — „Vše" by jen zabíral
+  místo (jako filtr štítků v seznamu chatů). Oba stavy naráz by vyloučily všechna témata.
+- **Jen první stránka**, jako hledání. Filtr na rozdíl od psaného dotazu hledá hned, bez prodlevy.
+- **V chatu s botem čipy nejsou**: dokumentace `getForumTopics` tam chce ikonu 0 a oba přepínače
+  vypnuté.
+- **„Jen otevřená" server nefiltruje správně, filtruje je aplikace** (`TopicFilter.accepts`).
+  Se `excludeClosed` vrátil server ze tří otevřených témat „Plume test soukromi" jen General
+  (`total=1`, dočasný log v `search`, 14. 12. 2026); nejspíš bere za otevřená jen témata, jejichž
+  stav se někdy měnil. Dotaz proto jde bez filtru stavu a uzavřená se vyřadí z výsledku.
+  „Jen uzavřená" (`excludeOpen`) jde přes server — uzavřených bývá málo a server tak najde
+  i starší, než je první stránka; výsledek se přesto přefiltruje.
+- **Ověřeno na emulátoru** (…527, „Plume test soukromi"): Otevřená ukáže všechna tři témata,
+  Uzavřená „Žádné téma nenalezeno", vypnutí čipu vrátí seznam. **Filtr podle ikony ověřený NENÍ**:
+  testovací skupina nemá témata s vlastními emoji, takže `getForumTopicPopularIcons` nic nevrátil
+  a čipy ikon se neukázaly. Uzavřené téma k ověření „Uzavřená" chybí (…527 témata zavírat nesmí).
+
 #### Správa témat
 
 Seznam témat má nahoře hledání podle názvu, dole „Nové téma" a podržení řádku otevře nabídku
