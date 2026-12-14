@@ -218,4 +218,16 @@ class BotEditViewModelTest {
         assertEquals(listOf(101), viewModel.previews?.map { it.fileId })
         assertFalse(viewModel.previewsBusy)
     }
+
+    @Test
+    fun vicUkazekNarazStojiVPoradiVyberu() = runTest {
+        val bots = FakeBots(OwnBot(texts, settings, hasMainWebApp = true))
+        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop, storyPhoto = storyPhoto, storyVideo = storyVideo)
+        advanceUntilIdle()
+        viewModel.addPreview(listOf(OutgoingAttachment.Photo("/1.jpg", 9, 16), OutgoingAttachment.Photo("/2.jpg", 9, 16)))
+        advanceUntilIdle()
+        // Server dává novou na začátek: druhá se posílá první, aby v řadě stála první vybraná.
+        assertEquals(listOf<StoryMedia>(StoryMedia.Photo("/2.jpg.story.jpg"), StoryMedia.Photo("/1.jpg.story.jpg")), bots.added)
+        assertEquals(listOf(102, 101), viewModel.previews?.map { it.fileId })
+    }
 }

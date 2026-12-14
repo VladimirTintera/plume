@@ -182,28 +182,34 @@ class BotEditViewModel(
     fun deletePhoto() = photoAction { bots.setBotPhoto(botUserId, null).onFailure { failed(it) } }
 
     /**
-     * Ukázka z výběru příloh: fotka nebo video převedené do formátu příběhu (`addBotMediaPreview`
-     * bere `inputStoryContent`), vyplněné na celou plochu jako v obchodě s aplikacemi.
+     * Ukázky z výběru příloh: fotky a videa převedená do formátu příběhu (`addBotMediaPreview`
+     * bere `inputStoryContent`), vyplněná na celou plochu jako v obchodě s aplikacemi. Server
+     * dává novou ukázku na začátek, proto se přidávají odzadu — v řadě pak stojí v pořadí výběru.
+     * První chyba přidávání zastaví; co prošlo, zůstane.
      */
     fun addPreview(attachments: List<OutgoingAttachment>) = previewAction {
-        val media = runCatching {
-            when (val picked = attachments.firstOrNull()) {
-                is OutgoingAttachment.Photo -> StoryMedia.Photo(storyPhoto.render(picked.path, fill = true))
-                // Video převede jen platforma s kodérem; desktop ho nemá.
-                is OutgoingAttachment.Video -> if (!storyVideo.supported) {
-                    notice = UiText(Res.string.bot_edit_preview_video_unsupported)
-                    return@previewAction
-                } else {
-                    storyVideo.render(picked.path, fill = true).let { StoryMedia.Video(it.path, it.durationSeconds, it.hasAudio) }
-                }
-                else -> null
-            }
-        }.getOrElse { previewFailed(it); return@previewAction }
-        if (media == null) {
+        if (attachments.none { it is OutgoingAttachment.Photo || it is OutgoingAttachment.Video }) {
             notice = UiText(Res.string.edit_profile_not_photo)
             return@previewAction
         }
-        bots.addBotPreview(botUserId, media).onSuccess { reloadPreviews() }.onFailure { previewFailed(it) }
+        for (picked in attachments.asReversed()) {
+            val media = runCatching { storyMedia(picked) }.getOrElse { previewFailed(it); break } ?: continue
+            if (bots.addBotPreview(botUserId, media).onFailure { previewFailed(it) }.isFailure) break
+        }
+        reloadPreviews()
+    }
+
+    /** `null` = příloha, která ukázkou být nemůže (soubor), nebo video tam, kde ho převést nejde. */
+    private suspend fun storyMedia(picked: OutgoingAttachment): StoryMedia? = when (picked) {
+        is OutgoingAttachment.Photo -> StoryMedia.Photo(storyPhoto.render(picked.path, fill = true))
+        // Video převede jen platforma s kodérem; desktop ho nemá.
+        is OutgoingAttachment.Video -> if (storyVideo.supported) {
+            storyVideo.render(picked.path, fill = true).let { StoryMedia.Video(it.path, it.durationSeconds, it.hasAudio) }
+        } else {
+            notice = UiText(Res.string.bot_edit_preview_video_unsupported)
+            null
+        }
+        else -> null
     }
 
     fun deletePreview(fileId: Int) = previewAction {

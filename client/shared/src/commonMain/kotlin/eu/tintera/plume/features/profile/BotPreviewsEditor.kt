@@ -35,8 +35,8 @@ import eu.tintera.plume.resources.bot_edit_preview_delete
 import eu.tintera.plume.resources.bot_edit_preview_delete_body
 import eu.tintera.plume.resources.bot_edit_previews_help
 import eu.tintera.plume.resources.close_24dp
+import eu.tintera.plume.resources.common_delete
 import eu.tintera.plume.resources.delete_24dp
-import eu.tintera.plume.resources.edit_profile_delete_photo_confirm
 import eu.tintera.plume.resources.profile_app_previews
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -90,7 +90,7 @@ internal fun BotPreviewsEditor(viewModel: BotEditViewModel) {
         ConfirmDialog(
             title = stringResource(Res.string.bot_edit_preview_delete),
             text = stringResource(Res.string.bot_edit_preview_delete_body),
-            confirmLabel = stringResource(Res.string.edit_profile_delete_photo_confirm),
+            confirmLabel = stringResource(Res.string.common_delete),
             onConfirm = {
                 deleting = null
                 viewModel.deletePreview(preview.fileId)
