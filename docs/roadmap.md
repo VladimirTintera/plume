@@ -743,8 +743,6 @@ Co zbývá:
 - ~~**Pozvání uživatelů k botovi**~~ — hotovo: servisní zpráva, pruh proti spamu, náhled
   a výběr lidí z odkazu pro vlastníka (`docs/poznatky/boti.md`, „Pozvání k botovi"). Zbývá
   ověřit se skutečnou pozvánkou.
-- **Nastavení bota** (`setBotSettings`, `BotSetting…`: inline režim, skupiny, témata, strážní
-  bot…) — pro správu vlastních botů.
 - ~~**Filtry témat**~~ — hotovo: čipy Otevřená / Uzavřená a oblíbené ikony pod hledáním
   v seznamu témat (`docs/poznatky/typy-zprav.md`, „Filtr témat"); panel a záložky témat je nemají.
 - ~~**Nastavení bota**~~ — hotovo: „Upravit" v profilu vlastního bota, texty a přepínače
@@ -761,6 +759,9 @@ Co zbývá:
   zatím bez využití: Plume přepisuje řeč systémem nebo Gemmou, ne knihovnou Telegramu.
 - **Sběratelské dárky na blockchainu** (ražení, nabídky a prodej přes TON, `withdrawGrams`,
   `sendTonWalletTransaction`) — spadá pod „Vědomě mimo", jako dřív stažení do TON.
+  ~~Oznámení o nabídce přes TON~~ — hotovo: věta s dárkem, částkou a stavem
+  (`docs/poznatky/typy-zprav.md`, „Dárek"), dřív „neumíme zobrazit". Původ dárku
+  (`UpgradedGiftOriginOnChain…`) Plume neukazuje vůbec.
 
 **Co uživatele zablokuje nebo vypadá jako chyba** — přednostně:
 

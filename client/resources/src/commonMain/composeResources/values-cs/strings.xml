@@ -1728,6 +1728,12 @@
     <string name="service_gift_offer">Nabídka na koupi dárku</string>
     <string name="service_gift_offer_rejected">Nabídka na koupi dárku byla odmítnuta</string>
     <string name="service_gift_offer_expired">Nabídka na koupi dárku vypršela</string>
+    <string name="service_gift_onchain_offer_received">Nabídka na koupi dárku %1$s za %2$s TON</string>
+    <string name="service_gift_onchain_offer_sent">Tvoje nabídka na dárek %1$s za %2$s TON</string>
+    <string name="service_gift_onchain_offer_accepted">Nabídka na koupi dárku %1$s za %2$s TON byla přijata</string>
+    <string name="service_gift_onchain_offer_declined">Nabídka na koupi dárku %1$s za %2$s TON byla odmítnuta</string>
+    <string name="service_gift_onchain_offer_expired">Nabídka na koupi dárku %1$s za %2$s TON vypršela</string>
+    <string name="service_gift_onchain_offer_canceled">Nabídka na koupi dárku %1$s za %2$s TON byla zrušena</string>
     <string name="service_bot_created">Vznikl nový bot</string>
     <string name="service_web_app_data">Botovi se odeslala data</string>
     <string name="service_passport_data">Odeslaly se údaje z Telegram Passportu</string>

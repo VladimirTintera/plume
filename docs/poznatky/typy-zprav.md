@@ -983,6 +983,13 @@ a komu, vzkaz a stav. Dřív z nich zbylo jen „Byl poslán dárek".
   V profilu se mazání nenabízí: Plume dárky ukazuje jen u cizích profilů a kanálů.
   **Neověřeno na skutečném dárku** (testovací účty žádný smazatelný nemají) — co se po smazání
   stane se zprávou (zmizí, nebo jen ztratí tlačítko), ukáže až první skutečný.
+- **Nabídka koupě dárku přes TON** (`MessageUpgradedGiftOnChainPurchaseOffer`, TDLib 1.8.71)
+  je jen oznámení: který dárek, za kolik a jak dopadla (čeká / přijata i provedena / odmítnuta
+  / vypršela / zrušena i rušená), u čekající zvlášť přijatá a moje odeslaná. Přijmout ani poslat
+  ji Plume neumí — TON je vědomě mimo. Bez věty spadla do „tuhle zprávu neumíme zobrazit"
+  (v seznamu a notifikaci „Nová zpráva"). Nabídky dárků mají jednu pomocnou funkci
+  (`giftOfferText`), `serviceText` je na limitu délky. Ověřeno jen testem (`GiftTest`): vyvolat
+  ji jde až nabídkou z TON peněženky.
 - **TON chodí v nanoTON** (10⁹ na TON); `tonParts` dá celou část a nejvýš čtyři desetinná místa
   bez koncových nul, oddělovač dodá jazyk (`decimal_number`).
 - **Karty mají stejnou šířku** (do 280 dp přes celou plochu), ne podle obsahu: karta „Dárek" vedle

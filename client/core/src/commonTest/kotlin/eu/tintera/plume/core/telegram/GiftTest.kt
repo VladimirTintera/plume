@@ -1,5 +1,21 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferState
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferStatePending
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferStateSettled
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferStateDeclined
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferStateExpired
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferStateCanceling
+import dev.g000sha256.tdl.dto.MessageUpgradedGiftOnChainPurchaseOffer
+import eu.tintera.plume.core.ui.UiText
+import eu.tintera.plume.resources.Res
+import org.jetbrains.compose.resources.StringResource
+import eu.tintera.plume.resources.service_gift_onchain_offer_received
+import eu.tintera.plume.resources.service_gift_onchain_offer_sent
+import eu.tintera.plume.resources.service_gift_onchain_offer_accepted
+import eu.tintera.plume.resources.service_gift_onchain_offer_declined
+import eu.tintera.plume.resources.service_gift_onchain_offer_expired
+import eu.tintera.plume.resources.service_gift_onchain_offer_canceled
 import dev.g000sha256.tdl.dto.File
 import dev.g000sha256.tdl.dto.FormattedText
 import dev.g000sha256.tdl.dto.Gift
@@ -140,46 +156,7 @@ class GiftTest {
 
     @Test
     fun sberatelskyDarekBereSamolepkuModeluABarvyPozadi() = runTest {
-        val upgraded = UpgradedGift(
-            id = 2,
-            regularGiftId = 1,
-            publisherChatId = 0,
-            title = "Plush Pepe",
-            name = "PlushPepe-42",
-            number = 1_042,
-            totalUpgradedCount = 0,
-            maxUpgradedCount = 0,
-            isBurned = false,
-            isCrafted = false,
-            isPremium = false,
-            isThemeAvailable = false,
-            usedThemeChatId = 0,
-            hostId = null,
-            ownerId = null,
-            ownerAddress = "",
-            ownerName = "",
-            giftAddress = "",
-            canBeTonWalletCardBackground = false,
-            model = UpgradedGiftModel(name = "Ninja", sticker = sticker(21), rarity = UpgradedGiftAttributeRarityRare(), isCrafted = false),
-            symbol = UpgradedGiftSymbol(name = "Hvězda", sticker = sticker(22), rarity = UpgradedGiftAttributeRarityRare()),
-            backdrop = UpgradedGiftBackdrop(
-                id = 3,
-                name = "Smaragd",
-                colors = UpgradedGiftBackdropColors(centerColor = 0x22AA44, edgeColor = 0x115522, symbolColor = 0, textColor = 0),
-                rarity = UpgradedGiftAttributeRarityRare(),
-            ),
-            originalDetails = null,
-            colors = null,
-            usesOnChainResale = false,
-            resaleParameters = null,
-            feeBasisPoints = 0,
-            canSendPurchaseOffer = false,
-            minOnChainPurchaseOfferGramAmount = 0,
-            craftProbabilityPerMille = 0,
-            valueCurrency = "",
-            valueAmount = 0,
-            valueUsdAmount = 0,
-        )
+        val upgraded = upgradedGift()
         val media = MessageUpgradedGift(
             gift = upgraded,
             senderId = MessageSenderChat(-100),
@@ -273,4 +250,68 @@ class GiftTest {
         assertEquals(0L to "1234", tonParts(123_456_789))
         assertEquals(0L to "", tonParts(10))
     }
+
+    @Test
+    fun nabidkaPresTonRikaDarekCastkuAStav() {
+        fun offer(state: GiftOnChainPurchaseOfferState, isBuyer: Boolean = false) = MessageUpgradedGiftOnChainPurchaseOffer(
+            gift = upgradedGift(),
+            isBuyer = isBuyer,
+            state = state,
+            offerAddress = "",
+            gramAmount = 2_500_000_000,
+            feeBasisPoints = 0,
+            expirationDate = 0,
+            offerMessageId = 0,
+        ).serviceText(isChannelPost = false)
+        fun expected(res: StringResource) = UiText(res, "Plush Pepe #1042", tonAmount(2_500_000_000))
+
+        assertEquals(expected(Res.string.service_gift_onchain_offer_received), offer(GiftOnChainPurchaseOfferStatePending()))
+        assertEquals(expected(Res.string.service_gift_onchain_offer_sent), offer(GiftOnChainPurchaseOfferStatePending(), isBuyer = true))
+        assertEquals(expected(Res.string.service_gift_onchain_offer_accepted), offer(GiftOnChainPurchaseOfferStateSettled()))
+        assertEquals(expected(Res.string.service_gift_onchain_offer_declined), offer(GiftOnChainPurchaseOfferStateDeclined(refundAmount = -1)))
+        assertEquals(expected(Res.string.service_gift_onchain_offer_expired), offer(GiftOnChainPurchaseOfferStateExpired(refundAmount = -1)))
+        assertEquals(expected(Res.string.service_gift_onchain_offer_canceled), offer(GiftOnChainPurchaseOfferStateCanceling()))
+    }
+
+    private fun upgradedGift() = UpgradedGift(
+        id = 2,
+        regularGiftId = 1,
+        publisherChatId = 0,
+        title = "Plush Pepe",
+        name = "PlushPepe-42",
+        number = 1_042,
+        totalUpgradedCount = 0,
+        maxUpgradedCount = 0,
+        isBurned = false,
+        isCrafted = false,
+        isPremium = false,
+        isThemeAvailable = false,
+        usedThemeChatId = 0,
+        hostId = null,
+        ownerId = null,
+        ownerAddress = "",
+        ownerName = "",
+        giftAddress = "",
+        canBeTonWalletCardBackground = false,
+        model = UpgradedGiftModel(name = "Ninja", sticker = sticker(21), rarity = UpgradedGiftAttributeRarityRare(), isCrafted = false),
+        symbol = UpgradedGiftSymbol(name = "Hvězda", sticker = sticker(22), rarity = UpgradedGiftAttributeRarityRare()),
+        backdrop = UpgradedGiftBackdrop(
+            id = 3,
+            name = "Smaragd",
+            colors = UpgradedGiftBackdropColors(centerColor = 0x22AA44, edgeColor = 0x115522, symbolColor = 0, textColor = 0),
+            rarity = UpgradedGiftAttributeRarityRare(),
+        ),
+        originalDetails = null,
+        colors = null,
+        usesOnChainResale = false,
+        resaleParameters = null,
+        feeBasisPoints = 0,
+        canSendPurchaseOffer = false,
+        minOnChainPurchaseOfferGramAmount = 0,
+        craftProbabilityPerMille = 0,
+        valueCurrency = "",
+        valueAmount = 0,
+        valueUsdAmount = 0,
+    )
+
 }
