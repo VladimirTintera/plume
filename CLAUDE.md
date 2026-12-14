@@ -425,6 +425,12 @@ a nepřijde jediná další odpověď ani update. Spolknout ji proto nejde, mus�
   Autor opravil dokumentaci v TDLib 1.8.69 (tdlib/td#3761) a **od wrapperu 17.0.0 je pole
   nullable** (`deserializeGift` čte `getObjectNullable`) — na všech platformách, i na iOS.
   Řádek z tabulky obcházky proto zmizel; mechanismus zůstává pro další případ.
+- **Známý případ: `linkPreviewTypeApp.photo`** (wrapper 18.0.0 i 19.0.0). Náhled odkazu na
+  aplikaci v obchodě bez obrázku: TDLib (`WebPagesManager.cpp`) předá `get_photo_object`, který
+  pro prázdnou fotku vrací `nullptr`, takže pole `photo` chybí, a wrapper ho čte `getObject`.
+  **Ověřené ve zdroji, ne pádem** — zpráva s takovým odkazem by shodila proces při každém
+  načtení chatu. Dokumentaci opravil tdlib/td#3817 spolu s komunitou. Obcházka doplní prázdnou
+  `photo` (bez velikostí), ze které náhled obrázek nedostane (`photoMedia` vrátí `null`).
 - **Známý případ: `communityFullInfo.photo`** (wrapper 18.0.0, TDLib 1.8.70). Komunita bez
   fotky přijde v `updateCommunityFullInfo` (i v odpovědi na `getCommunityFullInfo`) BEZ pole
   `photo`; wrapper ho čte `getObject` a vyhodí `IllegalArgumentException: Required value

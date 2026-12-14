@@ -12,7 +12,7 @@ import kotlin.test.assertSame
 
 /**
  * Mechanismus opravy nad tabulkou, kterou měla do wrapperu 17.0.0 (`gift.background`), a skutečná
- * tabulka (`communityFullInfo.photo` od wrapperu 18.0.0).
+ * tabulka (`communityFullInfo.photo` od wrapperu 18.0.0, `linkPreviewTypeApp.photo`).
  */
 class TdlibJsonRepairTest {
 
@@ -144,6 +144,33 @@ class TdlibJsonRepairTest {
     @Test
     fun komunitaBezFullInfoSeNeopravuje() {
         val json = """{"@type":"updateCommunity","community":{"@type":"community","id":"1","name":"x"}}"""
+        assertSame(json, TdlibJsonRepair.repair(json))
+    }
+
+    // Náhled odkazu na aplikaci bez obrázku: TDLib pole `photo` vynechá (`get_photo_object`
+    // vrací pro prázdnou fotku nullptr), wrapper ho čte jako povinné.
+    private val appLinkPreviewWithoutPhoto =
+        """{"@type":"message","id":1048576,"content":{"@type":"messageText","text":""" +
+            """{"@type":"formattedText","text":"https://apps.apple.com/app/id1","entities":[]},""" +
+            """"link_preview":{"@type":"linkPreview","url":"https://apps.apple.com/app/id1",""" +
+            """"type":{"@type":"linkPreviewTypeApp"}}}}"""
+
+    @Test
+    fun nahledAplikaceBezFotkyDostanePrazdnouFotku() {
+        val type = Json.parseToJsonElement(TdlibJsonRepair.repair(appLinkPreviewWithoutPhoto))
+            .jsonObject.getValue("content").jsonObject
+            .getValue("link_preview").jsonObject.getValue("type").jsonObject
+
+        val photo = type.getValue("photo").jsonObject
+        assertEquals("photo", photo.getValue("@type").jsonPrimitive.content)
+        // Pole, která wrapper u photo čte jako povinná: has_stickers, sizes.
+        assertEquals("false", photo.getValue("has_stickers").jsonPrimitive.content)
+        assertEquals(0, photo.getValue("sizes").jsonArray.size)
+    }
+
+    @Test
+    fun nahledAplikaceSFotkouSeNeprepisuje() {
+        val json = """{"@type":"linkPreviewTypeApp","photo":{"@type":"photo","has_stickers":false,"sizes":[]}}"""
         assertSame(json, TdlibJsonRepair.repair(json))
     }
 }

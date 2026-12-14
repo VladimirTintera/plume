@@ -35,6 +35,11 @@ object TdlibJsonRepair {
      *   fotky přišla v `updateCommunityFullInfo` bez pole `photo` a `getObject` vyhodil
      *   „Required value 'photo' is missing". Doplní se prázdná fotka (bez velikostí), kterou
      *   nikdo nekreslí; `Community.photo` (náhled v seznamu) je nullable a nedotkne se jí to.
+     * - `linkPreviewTypeApp.photo` (wrapper 18.0.0 i 19.0.0) — ověřeno ve zdroji TDLib:
+     *   `WebPagesManager.cpp` předá `get_photo_object`, který pro prázdnou fotku vrací `nullptr`
+     *   (dokumentaci opravil tdlib/td#3817). Zpráva s odkazem na aplikaci v obchodě bez obrázku
+     *   by shodila proces. Doplněná fotka nemá velikosti, takže náhled obrázek nedostane
+     *   (`photoMedia` vrátí `null`), stejně jako kdyby pole přišlo jako null.
      *
      * Dřívější `gift.background` čte wrapper od 17.0.0 jako nullable (g000sha256/tdl-coroutines#162).
      */
@@ -44,6 +49,13 @@ object TdlibJsonRepair {
                 put("@type", "chatPhoto")
                 put("id", "0")
                 put("added_date", 0)
+                put("sizes", JsonArray(emptyList()))
+            },
+        ),
+        "linkPreviewTypeApp" to mapOf(
+            "photo" to buildJsonObject {
+                put("@type", "photo")
+                put("has_stickers", false)
                 put("sizes", JsonArray(emptyList()))
             },
         ),
