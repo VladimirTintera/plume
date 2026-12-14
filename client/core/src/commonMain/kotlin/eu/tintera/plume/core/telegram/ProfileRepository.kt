@@ -23,7 +23,8 @@ interface ProfileRepository :
     WelcomeMessageActions,
     ChatEditingQueries,
     ProfilePhotoHistory,
-    ChatAdminActions {
+    ChatAdminActions,
+    BotManagement {
     suspend fun profile(chatId: Long): Result<ChatProfile>
 
     /**

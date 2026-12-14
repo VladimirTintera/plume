@@ -71,6 +71,8 @@ data class ChatProfile(
     val canAddMembers: Boolean = false,
     /** Bot má hlavní mini aplikaci (`UserTypeBot.hasMainWebApp`): profil nabídne „Otevřít aplikaci". */
     val hasMainWebApp: Boolean = false,
+    /** Vlastní bot (`UserTypeBot.canBeEdited`): profil nabídne úpravu bota ([BotManagement]). */
+    val editsBot: Boolean = false,
     /** Diskusní skupina kanálu, u skupiny kanál, ke kterému patří; `null` = žádný. */
     val linkedChat: LinkedChat? = null,
     /** Komunita, do které skupina nebo kanál patří (`SupergroupFullInfo.communityId`); `null` = žádná. */

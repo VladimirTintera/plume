@@ -747,8 +747,9 @@ Co zbývá:
   bot…) — pro správu vlastních botů.
 - ~~**Filtry témat**~~ — hotovo: čipy Otevřená / Uzavřená a oblíbené ikony pod hledáním
   v seznamu témat (`docs/poznatky/typy-zprav.md`, „Filtr témat"); panel a záložky témat je nemají.
-- **Nastavení bota** odloženo za filtry: Plume správu vlastních botů nemá vůbec, takže jde
-  o celou novou oblast (seznam „Moji boti", úprava jména, popisu, příkazů), ne o přepínač.
+- ~~**Nastavení bota**~~ — hotovo: „Upravit" v profilu vlastního bota, texty a přepínače
+  (`docs/poznatky/boti.md`, „Úprava vlastního bota"). Zbývá seznam „Moji boti" (`getOwnedBots`),
+  fotka bota, příkazy a náhledy médií.
 - ~~**Počty zpráv v chatu** (`getChatMessageCounts`)~~ — hotovo: počty sdíleného obsahu v profilu
   a ve statistice jedním dotazem a napřed lokálně (`docs/poznatky/profil-chatu.md`, „Sdílená
   média v profilu").

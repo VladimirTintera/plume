@@ -1,0 +1,87 @@
+package eu.tintera.plume.core.telegram
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+
+/**
+ * Správa vlastního bota (`UserTypeBot.canBeEdited`): jméno a popisy (`setBotName`,
+ * `setBotInfoShortDescription`, `setBotInfoDescription`) a nastavení (`setBotSettings`, TDLib
+ * 1.8.71) — to, co dřív šlo jen přes BotFathera.
+ *
+ * Texty jsou ty výchozí (jazyk `""`); překlady pro jednotlivé jazyky Plume nenabízí.
+ */
+interface BotManagement {
+    /** Jméno, popisy a nastavení vlastního bota; selže, když ho účet nevlastní. */
+    suspend fun ownBot(botUserId: Long): Result<OwnBot> = Result.failure(UnsupportedOperationException())
+
+    /** Nastavení bota živě (`updateUser`); `null`, dokud není známé nebo když bota účet nevlastní. */
+    fun ownBotSettings(botUserId: Long): Flow<OwnBotSettings?> = flowOf(null)
+
+    /** Uloží jméno ([OwnBotTexts.name]), krátký popis a popis — jen ty, které se změnily proti [before]. */
+    suspend fun setBotTexts(botUserId: Long, before: OwnBotTexts, after: OwnBotTexts): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
+
+    /** Změní jedno nastavení; ostatní zůstanou (`setBotSettings` mění jen poslané). */
+    suspend fun setBotSetting(botUserId: Long, change: OwnBotSetting): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
+}
+
+/**
+ * Texty bota: [name] v hlavičce, [about] (krátký popis) v profilu a při sdílení, [description]
+ * v prázdném chatu s botem („Co tenhle bot umí").
+ */
+data class OwnBotTexts(val name: String, val about: String, val description: String)
+
+data class OwnBot(val texts: OwnBotTexts, val settings: OwnBotSettings)
+
+/**
+ * Nastavení bota, která TDLib umí přečíst (`UserTypeBot`) — jen ta se nabízejí; nastavení bez
+ * čitelné hodnoty (komunikace s boty, režim callbacků, inline zpětná vazba) by obrazovka nemohla
+ * ukázat pravdivě.
+ */
+data class OwnBotSettings(
+    val canJoinGroups: Boolean,
+    val canReadAllGroupMessages: Boolean,
+    val isGuard: Boolean,
+    val isInline: Boolean,
+    val inlinePlaceholder: String,
+    val needLocation: Boolean,
+    val supportsGuestQueries: Boolean,
+    val hasTopics: Boolean,
+    val allowsUsersToCreateTopics: Boolean,
+    val hasTopicSidebar: Boolean,
+    val canConnectToBusiness: Boolean,
+    val canManageBots: Boolean,
+) {
+    /** Stav po [change] — obrazovka ho ukáže hned, server ho potvrdí updatem. */
+    fun with(change: OwnBotSetting): OwnBotSettings = when (change) {
+        is OwnBotSetting.JoinGroups -> copy(canJoinGroups = change.on)
+        is OwnBotSetting.ReadAllGroupMessages -> copy(canReadAllGroupMessages = change.on)
+        is OwnBotSetting.Guard -> copy(isGuard = change.on)
+        is OwnBotSetting.Inline -> copy(isInline = change.on)
+        is OwnBotSetting.InlinePlaceholder -> copy(inlinePlaceholder = change.text)
+        is OwnBotSetting.NeedLocation -> copy(needLocation = change.on)
+        is OwnBotSetting.GuestQueries -> copy(supportsGuestQueries = change.on)
+        is OwnBotSetting.Topics -> copy(hasTopics = change.on)
+        is OwnBotSetting.UsersCreateTopics -> copy(allowsUsersToCreateTopics = change.on)
+        is OwnBotSetting.TopicSidebar -> copy(hasTopicSidebar = change.on)
+        is OwnBotSetting.ConnectToBusiness -> copy(canConnectToBusiness = change.on)
+        is OwnBotSetting.ManageBots -> copy(canManageBots = change.on)
+    }
+}
+
+/** Jedna změna nastavení bota (`BotSetting…`). */
+sealed interface OwnBotSetting {
+    data class JoinGroups(val on: Boolean) : OwnBotSetting
+    data class ReadAllGroupMessages(val on: Boolean) : OwnBotSetting
+    data class Guard(val on: Boolean) : OwnBotSetting
+    data class Inline(val on: Boolean) : OwnBotSetting
+    data class InlinePlaceholder(val text: String) : OwnBotSetting
+    data class NeedLocation(val on: Boolean) : OwnBotSetting
+    data class GuestQueries(val on: Boolean) : OwnBotSetting
+    data class Topics(val on: Boolean) : OwnBotSetting
+    data class UsersCreateTopics(val on: Boolean) : OwnBotSetting
+    data class TopicSidebar(val on: Boolean) : OwnBotSetting
+    data class ConnectToBusiness(val on: Boolean) : OwnBotSetting
+    data class ManageBots(val on: Boolean) : OwnBotSetting
+}

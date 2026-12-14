@@ -24,6 +24,8 @@ import eu.tintera.plume.features.profile.RemovedMembersViewModel
 import eu.tintera.plume.features.profile.InviteLinksViewModel
 import eu.tintera.plume.features.profile.ChatActionsViewModel
 import eu.tintera.plume.features.profile.ChatAutosaveViewModel
+import eu.tintera.plume.core.telegram.ProfileRepository
+import eu.tintera.plume.features.profile.BotEditViewModel
 import eu.tintera.plume.features.profile.EditChatViewModel
 import eu.tintera.plume.features.profile.MemberRightsViewModel
 import eu.tintera.plume.core.settings.AccountSettings
@@ -75,6 +77,8 @@ internal fun chatManagementViewModels() = module {
 
     viewModel { parameters -> ChatAutosaveViewModel(chatId = parameters.get(), autosave = get()) }
 
+    // Vlastní bot: správa jde přes ProfileRepository (BotManagement).
+    viewModel { parameters -> BotEditViewModel(botUserId = parameters.get(), bots = get<ProfileRepository>()) }
     viewModel { parameters ->
         EditChatViewModel(
             chatId = parameters.get(),

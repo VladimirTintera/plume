@@ -1,0 +1,99 @@
+package eu.tintera.plume.core.telegram
+
+import dev.g000sha256.tdl.TdlClient
+import dev.g000sha256.tdl.dto.BotSetting
+import dev.g000sha256.tdl.dto.BotSettingAllowsUsersToCreateTopics
+import dev.g000sha256.tdl.dto.BotSettingCanConnectToBusiness
+import dev.g000sha256.tdl.dto.BotSettingCanJoinGroups
+import dev.g000sha256.tdl.dto.BotSettingCanManageBots
+import dev.g000sha256.tdl.dto.BotSettingCanReadAllGroupMessages
+import dev.g000sha256.tdl.dto.BotSettingHasTopicSidebar
+import dev.g000sha256.tdl.dto.BotSettingHasTopics
+import dev.g000sha256.tdl.dto.BotSettingInlineQueryPlaceholder
+import dev.g000sha256.tdl.dto.BotSettingIsGuard
+import dev.g000sha256.tdl.dto.BotSettingIsInline
+import dev.g000sha256.tdl.dto.BotSettingNeedLocation
+import dev.g000sha256.tdl.dto.BotSettingSupportsGuestQueries
+import dev.g000sha256.tdl.dto.UpdateUser
+import dev.g000sha256.tdl.dto.UserTypeBot
+import dev.g000sha256.tdl.toResult
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+/** [BotManagement] nad TDLib; [TdlProfileRepository] na ni deleguje. */
+internal class TdlBotManagement(private val holder: TelegramClientHolder) : BotManagement {
+    private val client: TdlClient get() = holder.client
+
+    override suspend fun ownBot(botUserId: Long): Result<OwnBot> = runCatching {
+        coroutineScope {
+            val name = async { client.getBotName(botUserId = botUserId, languageCode = "").toResult().getOrThrow().text }
+            val about = async { client.getBotInfoShortDescription(botUserId = botUserId, languageCode = "").toResult().getOrThrow().text }
+            val description = async { client.getBotInfoDescription(botUserId = botUserId, languageCode = "").toResult().getOrThrow().text }
+            val settings = settings(botUserId) ?: error("Bota $botUserId účet nevlastní.")
+            OwnBot(OwnBotTexts(name.await(), about.await(), description.await()), settings)
+        }
+    }
+
+    /** Jako pruh nad konverzací: odběr před prvním čtením, po updatu se bot čte znovu. */
+    override fun ownBotSettings(botUserId: Long): Flow<OwnBotSettings?> =
+        holder.changes { it is UpdateUser && it.user.id == botUserId }
+            .map { settings(botUserId) }
+            .distinctUntilChanged()
+
+    override suspend fun setBotTexts(botUserId: Long, before: OwnBotTexts, after: OwnBotTexts): Result<Unit> = runCatching {
+        if (after.name != before.name) {
+            client.setBotName(botUserId = botUserId, languageCode = "", name = after.name).toResult().getOrThrow()
+        }
+        if (after.about != before.about) {
+            client.setBotInfoShortDescription(botUserId = botUserId, languageCode = "", shortDescription = after.about)
+                .toResult().getOrThrow()
+        }
+        if (after.description != before.description) {
+            client.setBotInfoDescription(botUserId = botUserId, languageCode = "", description = after.description)
+                .toResult().getOrThrow()
+        }
+    }
+
+    override suspend fun setBotSetting(botUserId: Long, change: OwnBotSetting): Result<Unit> =
+        client.setBotSettings(botUserId = botUserId, settings = arrayOf(change.toTdl())).toResult().map { }
+
+    /** `null` = není to bot, nebo ho účet nevlastní. */
+    private suspend fun settings(botUserId: Long): OwnBotSettings? =
+        (client.getUser(userId = botUserId).toResult().getOrNull()?.type as? UserTypeBot)
+            ?.takeIf { it.canBeEdited }
+            ?.let { bot ->
+                OwnBotSettings(
+                    canJoinGroups = bot.canJoinGroups,
+                    canReadAllGroupMessages = bot.canReadAllGroupMessages,
+                    isGuard = bot.isGuard,
+                    isInline = bot.isInline,
+                    inlinePlaceholder = bot.inlineQueryPlaceholder,
+                    needLocation = bot.needLocation,
+                    supportsGuestQueries = bot.supportsGuestQueries,
+                    hasTopics = bot.hasTopics,
+                    allowsUsersToCreateTopics = bot.allowsUsersToCreateTopics,
+                    hasTopicSidebar = bot.hasTopicSidebar,
+                    canConnectToBusiness = bot.canConnectToBusiness,
+                    canManageBots = bot.canManageBots,
+                )
+            }
+}
+
+/** Bez `else`: nové nastavení v doméně musí rozbít překlad, ne tiše nic neposlat. */
+private fun OwnBotSetting.toTdl(): BotSetting = when (this) {
+    is OwnBotSetting.JoinGroups -> BotSettingCanJoinGroups(canJoinGroups = on)
+    is OwnBotSetting.ReadAllGroupMessages -> BotSettingCanReadAllGroupMessages(canReadAllGroupMessages = on)
+    is OwnBotSetting.Guard -> BotSettingIsGuard(isGuard = on)
+    is OwnBotSetting.Inline -> BotSettingIsInline(isInline = on)
+    is OwnBotSetting.InlinePlaceholder -> BotSettingInlineQueryPlaceholder(placeholder = text)
+    is OwnBotSetting.NeedLocation -> BotSettingNeedLocation(needLocation = on)
+    is OwnBotSetting.GuestQueries -> BotSettingSupportsGuestQueries(supportsGuestQueries = on)
+    is OwnBotSetting.Topics -> BotSettingHasTopics(hasTopics = on)
+    is OwnBotSetting.UsersCreateTopics -> BotSettingAllowsUsersToCreateTopics(allowsUsersToCreateTopics = on)
+    is OwnBotSetting.TopicSidebar -> BotSettingHasTopicSidebar(hasTopicSidebar = on)
+    is OwnBotSetting.ConnectToBusiness -> BotSettingCanConnectToBusiness(canConnectToBusiness = on)
+    is OwnBotSetting.ManageBots -> BotSettingCanManageBots(canManageBots = on)
+}

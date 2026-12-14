@@ -60,7 +60,8 @@ class TdlProfileRepository(
     WelcomeMessageActions by TdlWelcomeMessageActions(holder),
     ChatEditingQueries by TdlChatEditingQueries(holder),
     ProfilePhotoHistory by TdlProfilePhotoHistory(holder),
-    ChatAdminActions by TdlChatAdminActions(holder) {
+    ChatAdminActions by TdlChatAdminActions(holder),
+    BotManagement by TdlBotManagement(holder) {
 
     private val client: TdlClient get() = holder.client
 
@@ -188,9 +189,15 @@ class TdlProfileRepository(
         val full = client.getUserFullInfo(userId = userId).toResult().getOrNull()
         val me = client.getMe().toResult().getOrNull()?.id
         val isBot = user.type is UserTypeBot
-        // Bot bio nemá; o sobě říká v krátkém popisu.
+        // Bot bio nemá; o sobě říká v krátkém popisu. Vlastní bot ho bere přímo
+        // (`getBotInfoShortDescription`): `UserFullInfo` po úpravě ještě chvíli vrací starý.
+        val ownBotAbout = if ((user.type as? UserTypeBot)?.canBeEdited == true) {
+            client.getBotInfoShortDescription(botUserId = userId, languageCode = "").toResult().getOrNull()?.text
+        } else {
+            null
+        }
         val about = full?.bio?.takeIf { it.text.isNotBlank() }?.toBody()
-            ?: full?.botInfo?.shortDescription?.let { describe(it) }
+            ?: (ownBotAbout ?: full?.botInfo?.shortDescription)?.let { describe(it) }
             ?: MessageBody.Empty
         return base.withAbout(about).copy(
             kind = when {
@@ -214,6 +221,7 @@ class TdlProfileRepository(
             verification = user.verificationStatus.toVerification(),
             botVerification = botVerificationNote(full?.botVerification),
             hasMainWebApp = (user.type as? UserTypeBot)?.hasMainWebApp == true,
+            editsBot = (user.type as? UserTypeBot)?.canBeEdited == true,
             firstProfileAudio = full?.firstProfileAudio?.toMedia(fallbackName = getString(Res.string.content_audio)),
             business = full?.businessInfo?.toDetails(),
             // Vlastní dárky (Uložené zprávy) se tu neukazují — spravují se v oficiální aplikaci.

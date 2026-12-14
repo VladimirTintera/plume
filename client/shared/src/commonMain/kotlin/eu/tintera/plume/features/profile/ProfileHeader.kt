@@ -433,7 +433,7 @@ private val HEADER_AVATAR_SIZE = 112.dp
 @Composable
 internal fun ProfileEditButton(profile: ChatProfile, onEdit: () -> Unit, onEditContact: () -> Unit) {
     val (label, onClick) = when {
-        profile.editRights.any -> Res.string.profile_edit to onEdit
+        profile.editRights.any || profile.editsBot -> Res.string.profile_edit to onEdit
         profile.kind == ProfileKind.User && profile.userId != null && profile.contact != null -> Res.string.contact_edit to onEditContact
         else -> return
     }

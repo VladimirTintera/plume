@@ -382,6 +382,43 @@ se spamem od neznámého.
   Profil bota přes celou plochu zůstává jen pro opravdu prázdný chat, jinak by oznámení
   o pozvání zakryl.
 
+### Úprava vlastního bota
+
+Vlastník bota (`UserTypeBot.canBeEdited`) má v profilu bota tužku „Upravit" (`ChatProfile.editsBot`)
+a ta otevře `BotEditScreen` místo úpravy skupiny — `EditChatEntry` to pozná podle kladného id
+chatu (soukromý chat má id uživatele; úpravu z něj profil nabízí jen u vlastního bota). Jádro je
+`BotManagement` (`TdlBotManagement`, deleguje na ni `ProfileRepository`).
+
+- **Texty tlačítkem Uložit**: jméno (`setBotName`), krátký popis (`setBotInfoShortDescription`,
+  v profilu a při sdílení) a popis (`setBotInfoDescription`, v prázdném chatu). Posílají se jen
+  změněné a jen výchozí jazyk (`""`); překlady pro jazyky Plume nenabízí.
+- **Přepínače hned** (`setBotSettings`, TDLib 1.8.71, jedno nastavení na volání — ostatní zůstanou):
+  skupiny (smí do skupin, čte všechny zprávy, strážní bot), inline režim (inline dotazy, poloha,
+  dotazy z kteréhokoli chatu, nápověda v poli — ta jde s Uložit), témata (témata, zakládání
+  uživateli, panel po straně), firemní účty a správa jiných botů. Přepnutí se ukáže hned
+  (`OwnBotSettings.with`, testy `OwnBotSettingsTest`), server ho potvrdí `updateUser`; když selže,
+  přepínač se vrátí s hláškou (testy `BotEditViewModelTest`).
+- **Jen nastavení, která jde přečíst** (`UserTypeBot`). `BotSettingCanCommunicateWithBots`,
+  `CallbackQueryMode` a `InlineFeedback` TDLib nikde nevrací, takže by obrazovka nemohla ukázat
+  pravdivý stav — Plume je nenabízí.
+- **Co úprava neumí:** fotku bota (`setBotProfilePhoto`), příkazy (`setCommands`), náhledy médií,
+  token (ten TDLib nevydá vůbec, zůstává u BotFathera) a seznam vlastních botů (`getOwnedBots`).
+- **Profil vlastního bota bere krátký popis přímo** (`getBotInfoShortDescription`), ne
+  z `UserFullInfo.botInfo`. Server po `setBotInfoShortDescription` v `users.getFullUser` ještě
+  chvíli vrací starý text: TDLib (`SetBotInfoQuery`) plné údaje zneplatní a načte znovu, pošle
+  `updateUserFullInfo`, profil se obnoví — a přečte prázdný popis; další update už nepřijde
+  (dočasný log, 14. 12. 2026). `getBotInfo` vrací nový hned. Platí jen pro vlastníka, ostatní
+  dostanou popis s plnými údaji jako dřív.
+- **Uložit musí číst stav Compose** (`BotEditViewModel.original` je `mutableStateOf`): `canSave`
+  ho čte první a dokud je `null`, vrátí `false` bez čtení čehokoli dalšího. S obyčejnou
+  proměnnou si lišta nezapsala žádnou závislost a tlačítko zůstalo vypnuté i po načtení
+  a úpravě textu — na emulátoru se Uložit nedalo zmáčknout.
+- **Ověřeno na emulátoru** (`Plume_Galerie_Fold`, skutečný účet, vlastní testovací bot
+  @PlumeInviteTestBot, 14. 12. 2026): tužka v profilu bota, načtení jména, popisů a přepínačů,
+  inline dotazy zapnout (ukáže polohu a nápovědu) a po znovuotevření zůstanou zapnuté, krátký
+  popis uložit a smazat (profil se obnoví hned). Bot je pak vrácený do původního stavu.
+  **Neověřené:** ostatní přepínače se serverem, jméno a popis, nápověda inline dotazu, iOS.
+
 ## Inline boti
 
 `@bot dotaz` na začátku pole (`@gif kočka`, `@wiki Praha`, `@pic cat`) ukáže nad polem výsledky
