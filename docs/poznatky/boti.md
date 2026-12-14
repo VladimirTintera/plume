@@ -401,8 +401,22 @@ chatu (soukromý chat má id uživatele; úpravu z něj profil nabízí jen u vl
 - **Jen nastavení, která jde přečíst** (`UserTypeBot`). `BotSettingCanCommunicateWithBots`,
   `CallbackQueryMode` a `InlineFeedback` TDLib nikde nevrací, takže by obrazovka nemohla ukázat
   pravdivý stav — Plume je nenabízí.
-- **Co úprava neumí:** fotku bota (`setBotProfilePhoto`), příkazy (`setCommands`), náhledy médií,
-  token (ten TDLib nevydá vůbec, zůstává u BotFathera) a seznam vlastních botů (`getOwnedBots`).
+- **Co úprava neumí:** fotku bota (`setBotProfilePhoto`), příkazy (`setCommands`), náhledy médií
+  a token (ten TDLib nevydá vůbec, zůstává u BotFathera).
+- **Moji boti** (menu účtu, `MyBotsScreen`, `MyBotsRoute`, list panel jako Komunity): seznam
+  z `getOwnedBots`, ťuknutí otevře bota jako chat vedle — odtud profil a Upravit. Položka v menu
+  jen tehdy, když účet nějakého bota vlastní (`rememberAccountMenuPresence`, jako zamčené chaty
+  a komunity). Vlastnictví nemá v TDLib update, takže se čte jednou při otevření seznamu chatů;
+  nový bot od BotFathera přibude při dalším. Bota, se kterým vlastník nikdy nepsal, TDLib jako
+  chat nezná — `ownedBots` mu chat založí lokálně (`createPrivateChat`), jinak by se neotevřel.
+- **Vedle seznamu vlastní zástupný text** (`detailPlaceholderFor` → „Žádný bot není otevřený /
+  Vyber bota vlevo. Upravit ho jde v jeho profilu."): výchozí „Vyber chat vlevo" tu nesedělo,
+  vlevo jsou boti (připomínka uživatele ze snímku).
+- **Podmíněné položky menu účtu jsou jedna skupina** (`AccountMenuPlaces`: zamčené chaty,
+  komunity, boti), ne parametr na každou: `AccountMenu` jich má kolem dvaceti a funkce
+  `ChatListScreen` je na limitu délky.
+- **Ověřeno na emulátoru** (`Plume_Galerie_Fold`, skutečný účet): menu účtu → Moji boti, tři
+  boti (i @PlumeSyncBot, se kterým se z účtu nepsalo), ťuknutí otevře chat s botem vedle.
 - **Profil vlastního bota bere krátký popis přímo** (`getBotInfoShortDescription`), ne
   z `UserFullInfo.botInfo`. Server po `setBotInfoShortDescription` v `users.getFullUser` ještě
   chvíli vrací starý text: TDLib (`SetBotInfoQuery`) plné údaje zneplatní a načte znovu, pošle

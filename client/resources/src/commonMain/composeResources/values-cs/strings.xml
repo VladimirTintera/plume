@@ -3471,6 +3471,11 @@
     <string name="invite_links_primary">Hlavní odkaz</string>
     <string name="invite_links_primary_help">Kdo má odkaz, může se přidat.</string>
     <string name="profile_share_contact">Sdílet kontakt</string>
+    <string name="my_bots_title">Moji boti</string>
+    <string name="my_bots_empty_title">Žádní boti</string>
+    <string name="my_bots_empty">Boti, které založíš u BotFathera, se objeví tady.</string>
+    <string name="my_bots_placeholder_title">Žádný bot není otevřený</string>
+    <string name="my_bots_placeholder_text">Vyber bota vlevo. Upravit ho jde v jeho profilu.</string>
     <string name="bot_edit_title">Upravit bota</string>
     <string name="bot_edit_name">Jméno</string>
     <string name="bot_edit_about">Krátký popis</string>

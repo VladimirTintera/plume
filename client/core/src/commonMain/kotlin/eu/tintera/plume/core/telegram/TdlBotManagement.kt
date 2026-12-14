@@ -27,6 +27,20 @@ import kotlinx.coroutines.flow.map
 internal class TdlBotManagement(private val holder: TelegramClientHolder) : BotManagement {
     private val client: TdlClient get() = holder.client
 
+    override suspend fun ownedBots(): Result<List<OwnedBot>> = runCatching {
+        client.getOwnedBots().toResult().getOrThrow().userIds.toList().mapNotNull { userId ->
+            val user = client.getUser(userId = userId).toResult().getOrNull() ?: return@mapNotNull null
+            val chatId = client.createPrivateChat(userId = userId, force = false).toResult().getOrNull()?.id ?: userId
+            OwnedBot(
+                userId = userId,
+                chatId = chatId,
+                name = user.fullName(),
+                username = user.usernames?.activeUsernames?.firstOrNull(),
+                avatarFileId = user.profilePhoto?.small?.id,
+            )
+        }
+    }
+
     override suspend fun ownBot(botUserId: Long): Result<OwnBot> = runCatching {
         coroutineScope {
             val name = async { client.getBotName(botUserId = botUserId, languageCode = "").toResult().getOrThrow().text }
