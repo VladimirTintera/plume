@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.LinkPreviewTypeBotInvite
 import dev.g000sha256.tdl.dto.LinkPreview as TdlLinkPreview
 import dev.g000sha256.tdl.dto.LinkPreviewTypeArticle
 import dev.g000sha256.tdl.dto.LinkPreviewTypeEmbeddedAnimationPlayer
@@ -146,6 +147,7 @@ internal fun LinkPreviewType.target(): LinkPreviewTarget? = when (this) {
     is LinkPreviewTypeWebApp, is LinkPreviewTypeApp -> LinkPreviewTarget.App
     is LinkPreviewTypeMessage -> LinkPreviewTarget.Message
     is LinkPreviewTypeStory, is LinkPreviewTypeLiveStory -> LinkPreviewTarget.Story
+    is LinkPreviewTypeBotInvite -> LinkPreviewTarget.BotInvite
     else -> null
 }
 

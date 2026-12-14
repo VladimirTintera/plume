@@ -1,8 +1,8 @@
 package eu.tintera.plume.app.shell
 
+import eu.tintera.plume.core.navigation.toRoute
 import eu.tintera.plume.features.conversation.webAppRoute
 import eu.tintera.plume.core.accounts.AccountSlot
-import eu.tintera.plume.core.navigation.AddBotToGroupRoute
 import eu.tintera.plume.core.navigation.ChatProfileRoute
 import eu.tintera.plume.core.navigation.ConversationRoute
 import eu.tintera.plume.core.navigation.ForumTopicsRoute
@@ -33,9 +33,6 @@ internal fun AppNavigation.openExternal(slot: AccountSlot, destination: External
             if (destination.request.guardQueryId == 0L) add(ConversationRoute(slot, bot))
             add(webAppRoute(slot, bot, destination.request, archive = false))
         }
-        is ExternalDestination.AddBotToGroup -> openOverChats {
-            val link = destination.link
-            add(AddBotToGroupRoute(slot, link.url, link.botChatId, link.asAdmin))
-        }
+        is ExternalDestination.BotPicker -> openOverChats { add(destination.link.toRoute(slot)) }
     }
 }

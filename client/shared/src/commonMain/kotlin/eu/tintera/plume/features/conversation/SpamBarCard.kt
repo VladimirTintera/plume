@@ -55,6 +55,9 @@ import eu.tintera.plume.resources.profile_block_title
 import eu.tintera.plume.resources.spam_bar_add_contact
 import eu.tintera.plume.resources.spam_bar_emoji_status
 import eu.tintera.plume.resources.spam_bar_text
+import eu.tintera.plume.resources.bot_invite_bar_owner
+import eu.tintera.plume.resources.service_bot_invite
+import eu.tintera.plume.resources.service_bot_invite_named
 import eu.tintera.plume.resources.spam_report_body
 import eu.tintera.plume.resources.spam_report_confirm
 import eu.tintera.plume.resources.spam_report_delete
@@ -80,6 +83,9 @@ import org.jetbrains.compose.resources.stringResource
  * Pod nadpisem jsou údaje, které server o protějšku poslal ([SpamBar.account]): podle nich se
  * pozná čerstvě založený nebo ukradený účet dřív, než uživatel na zprávu odpoví. Nad nimi
  * upozornění, že emoji status u jména nic neověřuje ([SpamBar.warnsEmojiStatus]).
+ *
+ * **Pozvání k botovi** ([SpamBar.botInvite]) má místo „není v kontaktech" větu, kdo uživatele
+ * pozval, a pod ní vlastníka bota, když je jiný. Nahlášení míří na toho, kdo zval; blokuje se bot.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -101,10 +107,23 @@ internal fun SpamBarCard(
          */
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)) {
             Column(Modifier.weight(1f).padding(top = 10.dp)) {
+                val invite = bar.botInvite
                 Text(
-                    text = stringResource(Res.string.spam_bar_text),
+                    // Jméno do lokální proměnné: smart cast na vlastnost třídy z `core` nefunguje.
+                    text = when (val inviter = invite?.inviterName) {
+                        null -> stringResource(if (invite == null) Res.string.spam_bar_text else Res.string.service_bot_invite)
+                        else -> stringResource(Res.string.service_bot_invite_named, inviter)
+                    },
                     style = MaterialTheme.typography.titleSmall,
                 )
+                invite?.ownerName?.let { owner ->
+                    Text(
+                        text = stringResource(Res.string.bot_invite_bar_owner, owner),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 if (bar.warnsEmojiStatus) {
                     Text(
                         text = stringResource(Res.string.spam_bar_emoji_status),

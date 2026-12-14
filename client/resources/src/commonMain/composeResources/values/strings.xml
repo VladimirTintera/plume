@@ -255,6 +255,7 @@
     <string name="report_messages_title">Choose the messages</string>
     <string name="report_messages_body">Telegram needs to know which messages are the problem. Long-press a message in the chat and choose Report.</string>
     <string name="spam_bar_text">Not in your contacts</string>
+    <string name="bot_invite_bar_owner">Bot owner: %1$s</string>
     <string name="spam_bar_emoji_status">The emoji next to the name is an emoji status. Anyone with Telegram Premium can set one — it doesn’t verify anything.</string>
     <string name="spam_bar_add_contact">Add contact</string>
     <string name="spam_bar_registered">On Telegram since %1$s %2$d</string>
@@ -742,6 +743,7 @@
     <string name="conversation_join_failed">Couldn't join.</string>
     <string name="conversation_link_failed">Couldn't open this link.</string>
     <string name="conversation_link_user_not_found">This person isn't on Telegram, or keeps their number hidden.</string>
+    <string name="bot_invite_not_owner">Only the bot's owner can invite people to it.</string>
     <string name="invite_request">Request to join</string>
     <string name="invite_request_sent">Request sent. An admin will review it.</string>
     <string name="join_guard_declined">The bot guarding this chat didn't let you in.</string>
@@ -1218,6 +1220,8 @@
     <string name="service_message_pinned">A message was pinned</string>
     <string name="service_screenshot">A screenshot was taken</string>
     <string name="service_contact_joined">A contact joined Telegram</string>
+    <string name="service_bot_invite">You were invited to this bot</string>
+    <string name="service_bot_invite_named">%1$s invited you to this bot</string>
     <string name="service_nearby">Proximity alert: %1$s</string>
     <string name="service_video_chat_started">The video chat started</string>
     <string name="service_video_chat_ended">The video chat ended</string>
@@ -3348,6 +3352,11 @@
     <string name="invite_links_primary_help">Anyone with the link can join.</string>
     <string name="profile_share_contact">Share contact</string>
     <string name="add_members_title">Add members</string>
+    <string name="bot_invite_title">Invite to bot</string>
+    <string name="bot_invite_confirm_count">Invite (%1$d)</string>
+    <string name="bot_invite_failed">Couldn't send the invitations.</string>
+    <string name="error_bot_invite_already_started">Someone you picked already chats with this bot. Invite only people who haven't started it.</string>
+    <string name="bot_invite_limit">You can invite up to %1$d people at once.</string>
     <string name="add_subscribers_title">Add subscribers</string>
     <string name="add_members_search">Search people</string>
     <string name="add_members_confirm_count">Add (%1$d)</string>
@@ -4554,6 +4563,7 @@
     <string name="link_preview_view_group">View group</string>
     <string name="link_preview_send_message">Send message</string>
     <string name="link_preview_open_bot">Open bot</string>
+    <string name="link_preview_invite_to_bot">Invite to bot</string>
     <string name="link_preview_view_stickers">View stickers</string>
     <string name="link_preview_open_app">Open app</string>
     <string name="link_preview_view_message">View message</string>

@@ -740,9 +740,9 @@ opravené jen `getForumTopics` (nové filtry, předávají se vypnuté) a sbalit
 (`PageBlockExpandableBlockQuote` nese místo textu bloky, kreslí se jako obyčejná citace).
 Co zbývá:
 
-- **Pozvání uživatelů k botovi** (`inviteUsersToBot`, zpráva `MessageBotInvite`, náhled odkazu
-  `LinkPreviewTypeBotInvite`, odkaz `InternalLinkTypeBotInvite`, pruh `ChatActionBarBotInvite`)
-  — aplikace je zatím nezná.
+- ~~**Pozvání uživatelů k botovi**~~ — hotovo: servisní zpráva, pruh proti spamu, náhled
+  a výběr lidí z odkazu pro vlastníka (`docs/poznatky/boti.md`, „Pozvání k botovi"). Zbývá
+  ověřit se skutečnou pozvánkou.
 - **Nastavení bota** (`setBotSettings`, `BotSetting…`: inline režim, skupiny, témata, strážní
   bot…) — pro správu vlastních botů.
 - **Filtry témat** (`getForumTopics`: ikona, otevřená / zavřená; `getForumTopicPopularIcons`).

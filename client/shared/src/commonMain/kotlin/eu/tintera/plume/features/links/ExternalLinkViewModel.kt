@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.links
 
+import eu.tintera.plume.resources.bot_invite_not_owner
+import eu.tintera.plume.core.telegram.NotBotOwnerException
 import eu.tintera.plume.resources.ton_wallet_unsupported
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.accounts.Accounts
@@ -116,6 +118,7 @@ class ExternalLinkViewModel(
                     is LinkUserNotFoundException -> UiText(Res.string.conversation_link_user_not_found)
                     is ContactLinkExpiredException -> UiText(Res.string.contact_link_expired)
                     is UnsupportedProxyException -> UiText(Res.string.proxy_unsupported)
+                    is NotBotOwnerException -> UiText(Res.string.bot_invite_not_owner)
                     else -> failure.reported(Res.string.conversation_link_failed)
                 }
                 _state.update { it.copy(message = message) }
@@ -164,7 +167,7 @@ class ExternalLinkViewModel(
                 botStartRequests.request(link.chatId, link.parameter)
                 navigate(ExternalDestination.Chat(ChatTarget(link.chatId)))
             }
-            is InternalLink.BotStartInGroup -> navigate(ExternalDestination.AddBotToGroup(link))
+            is InternalLink.BotPicker -> navigate(ExternalDestination.BotPicker(link))
             is InternalLink.MainWebApp -> navigate(
                 ExternalDestination.WebApp(
                     WebAppRequest(link.botUserId, url = "", launch = false, main = true, startParameter = link.startParameter),
@@ -365,7 +368,8 @@ sealed interface ExternalDestination {
     /** Mini aplikace bota; pod ní chat s botem, aby zpět vedlo k němu. */
     data class WebApp(val request: WebAppRequest) : ExternalDestination
 
-    data class AddBotToGroup(val link: InternalLink.BotStartInGroup) : ExternalDestination
+    /** Odkaz na bota s vlastním výběrem (skupina k přidání, lidé k pozvání). */
+    data class BotPicker(val link: InternalLink.BotPicker) : ExternalDestination
 
     data class Screen(val screen: AppScreen) : ExternalDestination
 }

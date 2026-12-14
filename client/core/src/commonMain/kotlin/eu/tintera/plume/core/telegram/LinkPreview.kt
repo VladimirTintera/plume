@@ -66,6 +66,8 @@ enum class LinkPreviewTarget(val avatar: Boolean) {
     App(avatar = false),
     Message(avatar = false),
     Story(avatar = false),
+    /** Odkaz, kterým vlastník bota zve lidi do chatu s ním (`t.me/bot?botinvite`). */
+    BotInvite(avatar = false),
 }
 
 /** Kolik samolepek ukáže náhled odkazu na sadu — víc se do řádku popisu nevejde. */

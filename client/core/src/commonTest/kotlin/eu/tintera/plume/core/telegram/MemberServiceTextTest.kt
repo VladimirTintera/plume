@@ -1,5 +1,8 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.MessageBotInvite
+import eu.tintera.plume.resources.service_bot_invite
+import eu.tintera.plume.resources.service_bot_invite_named
 import dev.g000sha256.tdl.dto.MessageChatAddMembers
 import dev.g000sha256.tdl.dto.MessageChatDeleteMember
 import dev.g000sha256.tdl.dto.MessageChatJoinByLink
@@ -68,6 +71,20 @@ class MemberServiceTextTest {
             UiText(Res.string.service_you_accepted),
             MessageChatJoinByRequest().memberServiceText(actorId = 9, people = mapOf(9L to me)),
         )
+    }
+
+    @Test
+    fun pozvaniKBotoviJmenujeToHoKdoZval() {
+        val bot = ServicePerson("Pomocník")
+        val invite = MessageBotInvite(inviterUserId = 1)
+        assertEquals(listOf(1L), invite.memberServiceUserIds())
+        assertEquals(
+            UiText(Res.string.service_bot_invite_named, "Alice"),
+            invite.memberServiceText(actorId = 7, people = mapOf(7L to bot, 1L to alice)),
+        )
+        // Zval sám sebe (vlastník u vlastního bota): zůstane bezejmenná věta ze serviceText.
+        assertNull(invite.memberServiceText(actorId = 7, people = mapOf(7L to bot, 1L to me)))
+        assertEquals(UiText(Res.string.service_bot_invite), invite.serviceText(isChannelPost = false))
     }
 
     @Test

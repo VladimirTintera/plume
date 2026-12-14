@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import eu.tintera.plume.resources.service_bot_invite_named
+import dev.g000sha256.tdl.dto.MessageBotInvite
 import dev.g000sha256.tdl.dto.Message
 import dev.g000sha256.tdl.dto.MessageChatAddMembers
 import dev.g000sha256.tdl.dto.MessageChatDeleteMember
@@ -47,6 +49,8 @@ internal fun MessageContent.memberServiceUserIds(): List<Long>? = when (this) {
     is MessageChatJoinByLink, is MessageChatJoinByRequest -> emptyList()
     // Pozvaní do videochatu jsou taky „lidi z oznámení": aktér pozval, ve zprávě jsou id pozvaných.
     is MessageInviteVideoChatParticipants -> userIds.toList()
+    // Pozvání k botovi: aktér je bot (zprávu píše do vlastního chatu), jméno patří tomu, kdo zval.
+    is MessageBotInvite -> listOf(inviterUserId)
     else -> null
 }
 
@@ -118,6 +122,11 @@ internal fun MessageContent.memberServiceText(actorId: Long, people: Map<Long, S
                 member.isMe -> UiText(Res.string.service_removed_you, actor.name)
                 else -> UiText(Res.string.service_member_removed, actor.name, member.name)
             }
+        }
+        // Zpráva stojí v chatu pozvaného, takže „ty" je vždycky pozvaný; kdyby zval on sám
+        // (vlastník si otevře vlastního bota), zůstane bezejmenná věta.
+        is MessageBotInvite -> people[inviterUserId]?.takeUnless { it.isMe }?.let {
+            UiText(Res.string.service_bot_invite_named, it.name)
         }
         else -> null
     }

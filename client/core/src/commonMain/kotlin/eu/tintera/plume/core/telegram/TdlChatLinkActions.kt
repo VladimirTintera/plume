@@ -89,6 +89,9 @@ internal class TdlChatLinkActions(private val holder: TelegramClientHolder) : Ch
             .toResult().getOrThrow()
         Unit
     }
+
+    override suspend fun inviteUsersToBot(botUserId: Long, userIds: List<Long>): Result<Unit> =
+        client.inviteUsersToBot(botUserId = botUserId, userIds = userIds.toLongArray()).toResult().map { }
 }
 
 /** Bot jako „@jméno", jinak celé jméno; lokální dotaz, TDLib ho zná s odpovědí. */

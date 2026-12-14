@@ -1,5 +1,6 @@
 package eu.tintera.plume.di
 
+import eu.tintera.plume.features.chats.BotInviteViewModel
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.accounts.Accounts
 import eu.tintera.plume.core.di.APP_SCOPE
@@ -322,6 +323,8 @@ internal fun accountExtrasViewModels() = module {
             chats = get(),
         )
     }
+
+    viewModel { parameters -> BotInviteViewModel(botUserId = parameters.get(), chats = get()) }
 
     // Odkaz, bot a jestli chce správce jdou z routy; indexem, `get()` by bral podle typu.
     viewModel { parameters ->

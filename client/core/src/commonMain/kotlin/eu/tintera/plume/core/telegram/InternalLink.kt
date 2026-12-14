@@ -65,7 +65,17 @@ sealed interface InternalLink {
      * bot chce být rovnou správcem (odkaz nese práva, `administratorRights`). Odkaz ([url]) se
      * nese celý: práva i parametr si při přidání přečte znovu hranice TDLib ([ChatRepository.addBotToGroup]).
      */
-    data class BotStartInGroup(val url: String, val botChatId: Long, val asAdmin: Boolean) : InternalLink
+    data class BotStartInGroup(val url: String, val botChatId: Long, val asAdmin: Boolean) : BotPicker
+
+    /** Odkaz na bota, který otevře vlastní výběr (skupiny, lidí); obrazovky ho vedou jednou cestou. */
+    sealed interface BotPicker : InternalLink
+
+    /**
+     * Pozvánka k botovi (`InternalLinkTypeBotInvite`): vlastník bota vybere až
+     * [BOT_INVITE_LIMIT] lidí, kterým se otevře chat s ním ([ChatRepository.inviteUsersToBot]).
+     * Kdo bota nevlastní, dostane místo toho [NotBotOwnerException].
+     */
+    data class BotInvite(val botUserId: Long) : BotPicker
 
     /**
      * Hlavní mini aplikace bota (`t.me/bot?startapp=…`). Soukromý chat s botem má id bota, takže
@@ -181,6 +191,15 @@ class LinkUserNotFoundException : IllegalStateException("Uživatel z odkazu na T
  * [ContactLink]), takže skoro vždycky jde o prošlý kód — věta o skrytém čísle by tu mátla.
  */
 class ContactLinkExpiredException : IllegalStateException("Kontaktní odkaz už neplatí.")
+
+/**
+ * Pozvánka k botovi, kterého uživatel nevlastní (nebo to vůbec není bot). Zvát smí jen vlastník
+ * (`UserTypeBot.canBeEdited`); dokumentace TDLib chce v tom případě hlášku, ne otevřený chat.
+ */
+class NotBotOwnerException : IllegalStateException("Pozvánka k botovi, kterého uživatel nevlastní.")
+
+/** Kolik lidí jde k botovi pozvat naráz (`inviteUsersToBot`, dokumentace TDLib). */
+const val BOT_INVITE_LIMIT = 10
 
 /**
  * Co řekne pozvánka do sdílené složky (`checkChatFolderInviteLink`).

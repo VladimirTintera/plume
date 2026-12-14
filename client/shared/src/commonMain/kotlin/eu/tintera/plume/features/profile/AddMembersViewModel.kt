@@ -211,11 +211,11 @@ class AddMembersViewModel(
 }
 
 data class AddMembersState(
-    val query: String = "",
-    val loading: Boolean = true,
-    val contacts: List<ChatSummary> = emptyList(),
-    val others: List<ChatSummary> = emptyList(),
-    val selected: Set<Long> = emptySet(),
+    override val query: String = "",
+    override val loading: Boolean = true,
+    override val contacts: List<ChatSummary> = emptyList(),
+    override val others: List<ChatSummary> = emptyList(),
+    override val selected: Set<Long> = emptySet(),
     /** Kanál: přidávají se odběratelé, ne členové (jiné texty). */
     val isChannel: Boolean = false,
     /** Pozvánka, kterou jde poslat těm, koho server nepřidal; `null` = uživatel ji nevidí. */
@@ -225,8 +225,10 @@ data class AddMembersState(
     val refused: List<ChatSummary> = emptyList(),
     /** Boti vybraní do kanálu — přidat je jde jen jako správce; neprázdné = dialog (před [refused]). */
     val pendingBots: List<ChatSummary> = emptyList(),
-    val error: UiText? = null,
-)
+    override val error: UiText? = null,
+) : PeopleSelectionState {
+    override val busy: Boolean get() = adding
+}
 
 /** Co dostane bot přidaný do kanálu: zveřejňovat, upravovat a mazat příspěvky. */
 private val BOT_CHANNEL_RIGHTS = AdminRights(postMessages = true, editMessages = true, deleteMessages = true)

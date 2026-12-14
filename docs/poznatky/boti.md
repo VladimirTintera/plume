@@ -336,6 +336,52 @@ a pošle mu `/start` s parametrem (`ChatRepository.addBotToGroup`). Pak se otev�
   skupině** (bot z ní napřed odešel přes Bot API `leaveChat`): „Do skupiny přibyli členové",
   `/start@bot` a Bot API `getChatMember` → `member`. Do skutečných skupin se nic nepřidává.
 
+### Pozvání k botovi
+
+TDLib 1.8.71 dovolí vlastníkovi bota pozvat až deset lidí do soukromého chatu s botem
+(`inviteUsersToBot`). Pozvaný tím dostane chat s cizím botem, a proto se s ním zachází jako
+se spamem od neznámého.
+
+- **U pozvaného**: v chatu je servisní zpráva `MessageBotInvite` („Alice tě pozval(a) k tomuto
+  botovi", jméno přes `memberServiceUserIds` jako u zpráv o členech; bez jména „Někdo tě pozval…")
+  a nad ním pruh `ChatActionBarBotInvite`. Ten jde do `SpamBar` s `botInvite`
+  (`BotInviteNotice`): nadpis říká, kdo zval, pod ním vlastník bota, jen když je jiný. Tlačítka
+  jsou ta spamová: **Nahlásit míří na toho, kdo zval** (`reportChat` s prázdnou volbou,
+  dokumentace TDLib), **Zablokovat blokuje bota**, a když server chat sám archivoval
+  (`canUnarchive`), místo nahlášení „Vrátit mezi chaty". Proto je pruh i v `reportsSpamDirectly`.
+- **U vlastníka**: odkaz `InternalLinkTypeBotInvite` (`InternalLink.BotInvite`) otevře výběr lidí
+  (`BotInviteRoute`, `BotInviteScreen` nad `ChatPicker`, kandidáti jako u přidání členů bez bota
+  samotného). Vlastnictví se ověří při rozboru odkazu (`UserTypeBot.canBeEdited`); komu bot
+  nepatří, dostane hlášku (`NotBotOwnerException`), ne chat — tak to chce dokumentace TDLib.
+- **Strop deseti hlídá výběr** (`BOT_INVITE_LIMIT`): jedenácté zaškrtnutí se neprovede a řekne
+  proč. Chyba od serveru po odeslání by zahodila celý výběr.
+- **Náhled odkazu** (`LinkPreviewTypeBotInvite`) má značku „Pozvat k botovi"
+  (`LinkPreviewTarget.BotInvite`).
+- **Odkaz má tvar `t.me/botinvite/<bot>`** (`tg://botinvite?username=<bot>`; `LinkManager.cpp`).
+  Server k němu dává náhled „Invite Users / Invite users to @bot".
+- **Ověřeno na emulátoru** (14. 12. 2026, účet …527, odkaz na Notifikátor v Uložených):
+  náhled se značkou a hláška pro nevlastníka. **Sondou** (necommituje se: kontrola vlastnictví
+  vypnutá a chatu s Notifikátorem podstrčený pruh): pruh s tím, kdo zval, a s vlastníkem, výběr
+  lidí a strop deseti (jedenácté zaškrtnutí neprojde a ukáže hlášku). Neodeslalo se nic.
+- **Kdo už s botem píše, pozvat nejde**: server odmítne CELÝ požadavek s
+  `BOT_INVITE_ALREADY_STARTED` (ověřeno 14. 12. 2026: skutečný účet, vlastník Notifikátora, zval
+  účet …527, který s Notifikátorem dávno píše). Hláška to říká vlastní větou
+  (`error_bot_invite_already_started`), ne obecným „nepodařilo se". Z výběru se takoví lidé
+  nevyřazují — TDLib neříká, kdo bota spustil, dokud se nezeptá na každý chat zvlášť.
+- **Výběr a odeslání vlastníkem ověřené** (týž pokus, emulátor `Plume_Prepinace`): odkaz
+  z Uložených otevřel výběr, „Invite (1)" odeslalo a odmítnutí přišlo s hláškou.
+- **Skutečná pozvánka u pozvaného** (14. 12. 2026, nový bot @PlumeInviteTestBot, kterého nikdo
+  nespustil, pozvaný …527 na `Plume_Barvy`): chat s botem přibyl v hlavním seznamu (ne
+  v archivu) a servisní zpráva „Já tě pozval(a) k tomuto botovi" je v něm i v náhledu seznamu.
+  **Pruh server NENASTAVIL** (`actionBar` null, sonda ve `chatBar`): pozvaný má zvoucího
+  v kontaktech, a pruhy proti spamu chodí jen od cizích. Pruh tedy ověřený jen podstrčeným
+  stavem; nahlášení a vrácení z archivu se serverem ne.
+- **Pozvaný vidí Start, ne pole zprávy** (`showsBotStart`, test `pozvankaKBotoviStartNeskryje`):
+  Start se dřív ukazoval jen v prázdném chatu a servisní oznámení o pozvání ho schovalo — pozvaný
+  pak mohl psát botovi, kterého nespustil. Teď stačí, že v chatu nejsou jiné než servisní zprávy.
+  Profil bota přes celou plochu zůstává jen pro opravdu prázdný chat, jinak by oznámení
+  o pozvání zakryl.
+
 ## Inline boti
 
 `@bot dotaz` na začátku pole (`@gif kočka`, `@wiki Praha`, `@pic cat`) ukáže nad polem výsledky

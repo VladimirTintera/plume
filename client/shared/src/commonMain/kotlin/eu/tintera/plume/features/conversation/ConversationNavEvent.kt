@@ -39,8 +39,8 @@ sealed interface ConversationNavEvent {
     /** Příběh v prohlížeči (citace odpovědi, odkaz na příběh). */
     data class OpenStory(val target: StoryTarget) : ConversationNavEvent
 
-    /** Odkaz `t.me/bot?startgroup=…` — výběr skupiny. */
-    data class AddBotToGroup(val link: InternalLink.BotStartInGroup) : ConversationNavEvent
+    /** Odkaz na bota s vlastním výběrem: skupina (`?startgroup=…`), lidé k pozvání (`?botinvite`). */
+    data class BotPicker(val link: InternalLink.BotPicker) : ConversationNavEvent
 
     /** Tlačítko bota s inline dotazem do jiného chatu — výběr chatu. */
     data class SwitchInline(val pick: SwitchInlinePick) : ConversationNavEvent

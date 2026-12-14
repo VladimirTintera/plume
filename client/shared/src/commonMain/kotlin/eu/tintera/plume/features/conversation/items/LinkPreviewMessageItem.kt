@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.resources.person_add_24dp
+import eu.tintera.plume.resources.link_preview_invite_to_bot
 import eu.tintera.plume.ui.model.LINK_PREVIEW_DESCRIPTION_LINES
 import eu.tintera.plume.ui.model.LINK_PREVIEW_TITLE_LINES
 import eu.tintera.plume.ui.model.linkCardParts
@@ -314,6 +316,7 @@ internal fun LinkPreviewTarget.mark(): Pair<DrawableResource, StringResource>? =
     LinkPreviewTarget.App -> Res.drawable.apps_24dp to Res.string.link_preview_open_app
     LinkPreviewTarget.Message -> Res.drawable.chat_bubble_24dp to Res.string.link_preview_view_message
     LinkPreviewTarget.Story -> Res.drawable.motion_photos_on_24dp to Res.string.link_preview_view_story
+    LinkPreviewTarget.BotInvite -> Res.drawable.person_add_24dp to Res.string.link_preview_invite_to_bot
     LinkPreviewTarget.Boost -> null
 }
 

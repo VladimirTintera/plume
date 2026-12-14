@@ -262,6 +262,7 @@
     <string name="report_messages_title">Vyber zprávy</string>
     <string name="report_messages_body">Telegram potřebuje vědět, které zprávy jsou problém. V chatu podrž zprávu a zvol Nahlásit.</string>
     <string name="spam_bar_text">Není mezi tvými kontakty</string>
+    <string name="bot_invite_bar_owner">Vlastník bota: %1$s</string>
     <string name="spam_bar_emoji_status">Emoji za jménem je emoji status. Nastavit si ho může kdokoli s Telegram Premium — nic neověřuje.</string>
     <string name="spam_bar_add_contact">Přidat kontakt</string>
     <string name="spam_bar_registered">Na Telegramu od %1$s %2$d</string>
@@ -762,6 +763,7 @@
     <string name="conversation_join_failed">Přidat se nepodařilo.</string>
     <string name="conversation_link_failed">Odkaz se nepodařilo otevřít.</string>
     <string name="conversation_link_user_not_found">Tenhle člověk na Telegramu není, nebo své číslo skrývá.</string>
+    <string name="bot_invite_not_owner">Lidi k tomuto botovi může zvát jen jeho vlastník.</string>
     <string name="invite_request">Požádat o přijetí</string>
     <string name="invite_request_sent">Žádost odeslána, schválí ji správce.</string>
     <string name="join_guard_declined">Bot, který chat hlídá, vstup nepovolil.</string>
@@ -1248,6 +1250,8 @@
     <string name="service_message_pinned">Připnuta zpráva</string>
     <string name="service_screenshot">Pořízen snímek obrazovky</string>
     <string name="service_contact_joined">Kontakt se připojil k Telegramu</string>
+    <string name="service_bot_invite">Někdo tě pozval k tomuto botovi</string>
+    <string name="service_bot_invite_named">%1$s tě pozval(a) k tomuto botovi</string>
     <string name="service_nearby">Upozornění na blízkost: %1$s</string>
     <string name="service_video_chat_started">Videochat začal</string>
     <string name="service_video_chat_ended">Videochat skončil</string>
@@ -3461,6 +3465,11 @@
     <string name="invite_links_primary_help">Kdo má odkaz, může se přidat.</string>
     <string name="profile_share_contact">Sdílet kontakt</string>
     <string name="add_members_title">Přidat členy</string>
+    <string name="bot_invite_title">Pozvat k botovi</string>
+    <string name="bot_invite_confirm_count">Pozvat (%1$d)</string>
+    <string name="bot_invite_failed">Pozvánky se nepodařilo poslat.</string>
+    <string name="error_bot_invite_already_started">Někdo z vybraných už s tímto botem píše. Pozvat jde jen toho, kdo ho ještě nespustil.</string>
+    <string name="bot_invite_limit">Najednou jde pozvat nejvýš %1$d lidí.</string>
     <string name="add_subscribers_title">Přidat odběratele</string>
     <string name="add_members_search">Hledat lidi</string>
     <string name="add_members_confirm_count">Přidat (%1$d)</string>
@@ -4710,6 +4719,7 @@
     <string name="link_preview_view_group">Zobrazit skupinu</string>
     <string name="link_preview_send_message">Napsat zprávu</string>
     <string name="link_preview_open_bot">Otevřít bota</string>
+    <string name="link_preview_invite_to_bot">Pozvat k botovi</string>
     <string name="link_preview_view_stickers">Zobrazit samolepky</string>
     <string name="link_preview_open_app">Otevřít aplikaci</string>
     <string name="link_preview_view_message">Zobrazit zprávu</string>
