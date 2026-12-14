@@ -78,7 +78,13 @@ internal fun chatManagementViewModels() = module {
     viewModel { parameters -> ChatAutosaveViewModel(chatId = parameters.get(), autosave = get()) }
 
     // Vlastní bot: správa jde přes ProfileRepository (BotManagement).
-    viewModel { parameters -> BotEditViewModel(botUserId = parameters.get(), bots = get<ProfileRepository>(), photoCrop = get()) }
+    viewModel { parameters -> BotEditViewModel(
+            botUserId = parameters.get(),
+            bots = get<ProfileRepository>(),
+            photoCrop = get(),
+            storyPhoto = get(),
+            storyVideo = get(),
+        ) }
     viewModel { parameters ->
         EditChatViewModel(
             chatId = parameters.get(),

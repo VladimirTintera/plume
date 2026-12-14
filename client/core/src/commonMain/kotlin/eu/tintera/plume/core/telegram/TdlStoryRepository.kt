@@ -13,8 +13,6 @@ import dev.g000sha256.tdl.dto.CanPostStoryResultPremiumNeeded
 import dev.g000sha256.tdl.dto.CanPostStoryResultWeeklyLimitExceeded
 import dev.g000sha256.tdl.dto.ChatActiveStories
 import dev.g000sha256.tdl.dto.InputFileLocal
-import dev.g000sha256.tdl.dto.InputStoryContentPhoto
-import dev.g000sha256.tdl.dto.InputStoryContentVideo
 import dev.g000sha256.tdl.dto.MessageSenderChat
 import dev.g000sha256.tdl.dto.MessageSenderUser
 import dev.g000sha256.tdl.dto.ReportStoryResultOk
@@ -295,17 +293,6 @@ class TdlStoryRepository(
         ).toResult()
             .onFailure { logger.w(it) { "editStory s obsahem $posterChatId/$storyId" } }
             .map { }
-
-    private fun StoryMedia.toInput() = when (this) {
-        is StoryMedia.Photo -> InputStoryContentPhoto(photo = InputFileLocal(path = path), addedStickerFileIds = intArrayOf())
-        is StoryMedia.Video -> InputStoryContentVideo(
-            video = InputFileLocal(path = path),
-            addedStickerFileIds = intArrayOf(),
-            duration = durationSeconds,
-            coverFrameTimestamp = coverSeconds,
-            isAnimation = !hasAudio,
-        )
-    }
 
     override suspend fun post(draft: StoryDraft): Result<Unit> {
         val poster = draft.posterChatId ?: myChatId() ?: return Result.failure(IllegalStateException("Účet není známý"))

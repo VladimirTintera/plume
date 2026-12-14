@@ -419,7 +419,20 @@ chatu (soukromý chat má id uživatele; úpravu z něj profil nabízí jen u vl
   řekne „pošli mu /setcommands" (`OwnBot.editCommandsDirect`). Obyčejný odkaz na chat nic
   neposílá — ověřeno na emulátoru. Odkaz od serveru by byl start s parametrem a u existujícího
   chatu ho TDLib pošle rovnou (`autostart`), tedy zprávu z účtu; s tím ověřené není nic.
-- **Co úprava neumí:** náhledy médií a token (ten TDLib nevydá vůbec, zůstává u BotFathera).
+- **Ukázky mini aplikace** (`BotPreviewsEditor`, `addBotMediaPreview`, `deleteBotMediaPreviews`):
+  tatáž řada jako v profilu (`AppPreviewTile`), vpředu dlaždice Přidat, u každé křížek se
+  smazáním po potvrzení. **Jen u bota s hlavní mini aplikací** (`UserTypeBot.hasMainWebApp`,
+  `OwnBot.hasMainWebApp`); jinak sekce chybí, protože server by volání odmítl.
+- **Ukázka bere obsah příběhu** (`InputStoryContent`), takže se příloha převádí stejně jako
+  v editoru příběhů: fotka na JPEG 1080 × 1920, video na MP4 720 × 1280 (`StoryPhoto`,
+  `StoryVideo`, vždy vyplnit s ořezem krajů). Převod na `InputStoryContent` je jeden pro obojí
+  (`StoryMedia.toInput()` v `StoryContentInput.kt`). Desktop video převést neumí
+  (`StoryVideo.supported`), proto tam místo tichého nic přijde hláška.
+- **Maže se podle id souboru** (`fileIds`): u fotky největší velikost, u videa samotné video
+  (`toOwnPreview` v `TdlBotManagement`). Nová ukázka jde na začátek (tak ji řadí server), seznam
+  se po každé změně načte znovu. Jen výchozí jazyk (`languageCode` prázdný); ukázky pro
+  jednotlivé jazyky ani přeřazení (`reorderBotMediaPreviews`) úprava nemá.
+- **Co úprava neumí:** token (ten TDLib nevydá vůbec, zůstává u BotFathera).
 - **Moji boti** (menu účtu, `MyBotsScreen`, `MyBotsRoute`, list panel jako Komunity): seznam
   z `getOwnedBots`, ťuknutí otevře bota jako chat vedle — odtud profil a Upravit. Položka v menu
   jen tehdy, když účet nějakého bota vlastní (`rememberAccountMenuPresence`, jako zamčené chaty

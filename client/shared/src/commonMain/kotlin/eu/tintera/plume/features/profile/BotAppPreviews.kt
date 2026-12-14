@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -63,27 +64,37 @@ internal fun BotAppPreviews(previews: List<MessageMedia>, onOpen: (Int) -> Unit)
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 0.dp)) {
             itemsIndexed(previews) { index, media ->
-                Box(
-                    Modifier
-                        .height(PREVIEW_HEIGHT)
-                        .aspectRatio(PREVIEW_ASPECT)
-                        .clip(ShapeDefaults.Large)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .clickable { onOpen(index) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PreviewStill(media, ContentScale.Crop)
-                    if (media is MessageMedia.Video) {
-                        Icon(
-                            painterResource(Res.drawable.play_arrow_24dp),
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(32.dp).background(Color.Black.copy(alpha = 0.4f), ShapeDefaults.ExtraLarge).padding(4.dp),
-                        )
-                    }
-                }
+                AppPreviewTile(media, Modifier.clickable { onOpen(index) })
             }
         }
+    }
+}
+
+/**
+ * Jedna ukázka v řadě: náhled na výšku, u videa značka přehrání. V profilu se na ni ťuká,
+ * v úpravě bota ([BotPreviewsEditor]) nese navíc smazání ([content]).
+ */
+@Composable
+internal fun AppPreviewTile(media: MessageMedia?, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {}) {
+    Box(
+        Modifier
+            .height(PREVIEW_HEIGHT)
+            .aspectRatio(PREVIEW_ASPECT)
+            .clip(ShapeDefaults.Large)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (media != null) PreviewStill(media, ContentScale.Crop)
+        if (media is MessageMedia.Video) {
+            Icon(
+                painterResource(Res.drawable.play_arrow_24dp),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(32.dp).background(Color.Black.copy(alpha = 0.4f), ShapeDefaults.ExtraLarge).padding(4.dp),
+            )
+        }
+        content()
     }
 }
 

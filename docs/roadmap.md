@@ -750,7 +750,8 @@ Co zbývá:
 - ~~**Nastavení bota**~~ — hotovo: „Upravit" v profilu vlastního bota, texty a přepínače
   (`docs/poznatky/boti.md`, „Úprava vlastního bota"). ~~Seznam „Moji boti"~~ — hotovo (menu účtu).
   ~~Fotka bota~~ — hotovo. ~~Příkazy~~ — hotovo (jen ke čtení a odkaz do BotFathera; víc TDLib
-  vlastníkovi nedovolí). Zbývá náhledy médií.
+  vlastníkovi nedovolí). ~~Ukázky mini aplikace~~ — hotovo (přidat a smazat, výchozí jazyk;
+  přeřazení a ukázky po jazycích zbývají).
 - ~~**Počty zpráv v chatu** (`getChatMessageCounts`)~~ — hotovo: počty sdíleného obsahu v profilu
   a ve statistice jedním dotazem a napřed lokálně (`docs/poznatky/profil-chatu.md`, „Sdílená
   média v profilu").
