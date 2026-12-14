@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.ChatActionBarBotInvite
 import dev.g000sha256.tdl.dto.UpdateChatActionBar
 import dev.g000sha256.tdl.dto.UpdateChatBusinessBotManageBar
 import co.touchlab.kermit.Logger
@@ -38,7 +39,7 @@ internal class TdlChatBarActions(private val holder: TelegramClientHolder) : Cha
      */
     override fun chatBar(chatId: Long): Flow<ChatBar?> =
         holder.changes { it is UpdateChatActionBar && it.chatId == chatId }
-            .map { client.getChat(chatId = chatId).toResult().getOrNull()?.chatBar() }
+            .map { client.getChat(chatId = chatId).toResult().getOrNull()?.chatBar(client) }
             .distinctUntilChanged()
 
     override suspend fun dismissChatBar(chatId: Long): Result<Unit> =
@@ -182,8 +183,8 @@ internal class TdlChatBarActions(private val holder: TelegramClientHolder) : Cha
     }
 }
 
-/** Pruh nad konverzací; `null` u pruhů, které aplikace nekreslí. */
-private fun Chat.chatBar(): ChatBar? = when (val bar = actionBar) {
+/** Pruh nad konverzací; `null` u pruhů, které aplikace nekreslí. Jména pozvání k botovi dočte z [client]. */
+private suspend fun Chat.chatBar(client: TdlClient): ChatBar? = when (val bar = actionBar) {
     is ChatActionBarSharePhoneNumber -> SharePhoneBar
     is ChatActionBarInviteMembers -> InviteMembersBar
     is ChatActionBarJoinRequest -> JoinRequestBar(
@@ -215,7 +216,28 @@ private fun Chat.chatBar(): ChatBar? = when (val bar = actionBar) {
         },
     )
     is ChatActionBarAddContact -> SpamBar(canReportSpam = false, canBlock = false, canAddContact = true)
+    // Nahlášení míří na toho, kdo pozval (`reportChat` s prázdnou volbou), blokuje se bot.
+    is ChatActionBarBotInvite -> SpamBar(
+        canReportSpam = true,
+        canBlock = blockableUserId() != null,
+        canAddContact = false,
+        canUnarchive = bar.canUnarchive,
+        botInvite = botInviteNotice(client, inviterUserId = bar.inviterUserId, ownerUserId = bar.ownerUserId),
+    )
     else -> null
+}
+
+/**
+ * Jména z pruhu pozvání k botovi, lokálně (TDLib je zná s pruhem). Vlastník se jmenuje, jen když
+ * je jiný než ten, kdo zval — obvykle zve vlastník sám a druhý řádek by říkal totéž.
+ */
+internal suspend fun botInviteNotice(client: TdlClient, inviterUserId: Long, ownerUserId: Long): BotInviteNotice {
+    suspend fun name(userId: Long) =
+        client.getUser(userId = userId).toResult().getOrNull()?.fullName()?.takeIf { it.isNotBlank() }
+    return BotInviteNotice(
+        inviterName = name(inviterUserId),
+        ownerName = if (ownerUserId == 0L || ownerUserId == inviterUserId) null else name(ownerUserId),
+    )
 }
 
 /**
@@ -224,3 +246,14 @@ private fun Chat.chatBar(): ChatBar? = when (val bar = actionBar) {
  * status usage must be shown"). Status jde koupit s Premium a vypadá jako odznak u jména.
  */
 private fun Chat.warnsEmojiStatus(): Boolean = blockableUserId() != null && emojiStatus.statusEmojiId() != null
+
+/**
+ * Jde chat nahlásit jako spam JEDNÍM voláním?
+ *
+ * Rozhoduje action bar, ne `canBeReported`: ten říká jen „tohle jde nahlásit", zatímco
+ * jednokrokové nahlášení s prázdnou volbou i seznamem zpráv slibuje dokumentace právě
+ * u spamového action baru — a u pozvání k botovi, kde se nahlásí ten, kdo pozval. Pravidlo
+ * projektu je nenabízet akci, která skončí chybou od serveru.
+ */
+internal fun Chat.reportsSpamDirectly(): Boolean =
+    actionBar is ChatActionBarReportSpam || actionBar is ChatActionBarReportAddBlock || actionBar is ChatActionBarBotInvite

@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.chats
 
+import eu.tintera.plume.core.navigation.BotInviteRoute
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import eu.tintera.plume.core.adaptive.listPaneInsets
@@ -96,6 +97,17 @@ internal fun ChatsEntryScope.AddBotToGroupEntry(route: AddBotToGroupRoute) {
         ),
         onBack = { back(route) },
         onAdded = { chatId -> replaceWithChat(route, route.slot, chatId) },
+    )
+}
+
+/** Pozvání lidí k vlastnímu botovi; po odeslání se vrátí, odkud přišel. */
+@ShellEntry
+@Composable
+internal fun ChatsEntryScope.BotInviteEntry(route: BotInviteRoute) {
+    BotInviteScreen(
+        viewModel = koinViewModel(key = "bot-invite-${route.botUserId}", parameters = { parametersOf(route.botUserId) }),
+        onBack = { back(route) },
+        onDone = { back(route) },
     )
 }
 

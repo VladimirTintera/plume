@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import eu.tintera.plume.resources.service_bot_invite
+import dev.g000sha256.tdl.dto.MessageBotInvite
 import dev.g000sha256.tdl.dto.MessageBasicGroupChatCreate
 import dev.g000sha256.tdl.dto.MessageBotWriteAccessAllowed
 import dev.g000sha256.tdl.dto.MessageSuggestBirthdate
@@ -249,12 +251,13 @@ internal fun MessageContent.serviceText(isChannelPost: Boolean): UiText? = when 
     is MessageSupergroupChatCreate -> UiText(supergroupCreatedText(isChannelPost), title)
     // Převod na supergrupu se uživateli jeví jako jedna a tatáž skupina, takže nemá cenu
     // vysvětlovat, co se změnilo pod kapotou.
-    is MessageChatUpgradeTo -> UiText(Res.string.service_group_upgraded)
-    is MessageChatUpgradeFrom -> UiText(Res.string.service_group_upgraded)
+    is MessageChatUpgradeTo, is MessageChatUpgradeFrom -> UiText(Res.string.service_group_upgraded)
 
     is MessagePinMessage -> UiText(Res.string.service_message_pinned)
     is MessageScreenshotTaken -> UiText(Res.string.service_screenshot)
     is MessageContactRegistered -> UiText(Res.string.service_contact_joined)
+    // Kdo pozval, doplní se jménem v [memberServiceText]; bez jména aspoň to, proč chat vznikl.
+    is MessageBotInvite -> UiText(Res.string.service_bot_invite)
     is MessageProximityAlertTriggered -> UiText(Res.string.service_nearby, distanceUiText(distance))
 
     // Videochat kanálu je živé vysílání — tak ho jmenuje i pruh nad konverzací.

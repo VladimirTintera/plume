@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.InternalLinkTypeBotInvite
 import co.touchlab.kermit.Logger
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.TdlResult
@@ -76,6 +77,21 @@ internal class TdlLinkResolver(
     private val summariesFor: suspend (LongArray) -> List<ChatSummary>,
 ) {
     private val client: TdlClient get() = holder.client
+
+    /** Bot s hlavní mini aplikací ji otevře; bez ní (nebo jiný účet) se otevře jen chat. */
+    private suspend fun mainWebAppLink(botUsername: String, startParameter: String): Result<InternalLink> =
+        client.searchPublicChat(username = botUsername).toResult().map { chat ->
+            val bot = client.getUser(userId = chat.id).toResult().getOrNull()?.type as? UserTypeBot
+            if (bot?.hasMainWebApp == true) InternalLink.MainWebApp(chat.id, startParameter) else InternalLink.Chat(chat.id)
+        }
+
+    /** Zvát smí jen vlastník bota; jinému by výběr lidí skončil chybou až po odeslání. */
+    private suspend fun botInviteLink(botUsername: String): Result<InternalLink> =
+        client.searchPublicChat(username = botUsername).toResult().mapCatching { chat ->
+            val bot = client.getUser(userId = chat.id).toResult().getOrNull()?.type as? UserTypeBot
+            if (bot?.canBeEdited != true) throw NotBotOwnerException()
+            InternalLink.BotInvite(chat.id)
+        }
 
     suspend fun resolveLink(url: String): Result<InternalLink?> {
         // Neinterní odkaz TDLib hlásí chybou — to není selhání, jen adresa pro prohlížeč.
@@ -161,6 +177,8 @@ internal class TdlLinkResolver(
                     InternalLink.BotStart(chat.id, type.startParameter, type.autostart)
                 }
 
+            is InternalLinkTypeBotInvite -> botInviteLink(type.botUsername)
+
             is InternalLinkTypeBotStartInGroup ->
                 client.searchPublicChat(username = type.botUsername).toResult().map { chat ->
                     InternalLink.BotStartInGroup(url, chat.id, asAdmin = type.administratorRights != null)
@@ -169,11 +187,7 @@ internal class TdlLinkResolver(
             // Režim (kompaktní / přes celou obrazovku) se neřeší: Plume mini aplikaci kreslí vždy
             // přes celou obrazovku. Panel s podmínkami pro boty v nabídce příloh
             // (`getAttachmentMenuBot`) taky ne — nabídku příloh botů Plume nemá.
-            is InternalLinkTypeMainWebApp ->
-                client.searchPublicChat(username = type.botUsername).toResult().map { chat ->
-                    val bot = client.getUser(userId = chat.id).toResult().getOrNull()?.type as? UserTypeBot
-                    if (bot?.hasMainWebApp == true) InternalLink.MainWebApp(chat.id, type.startParameter) else InternalLink.Chat(chat.id)
-                }
+            is InternalLinkTypeMainWebApp -> mainWebAppLink(type.botUsername, type.startParameter)
 
             // Odkaz na pojmenovanou mini aplikaci: tady se jen ověří, že je to bot. Jestli ji bot
             // má, řekne `searchWebApp` až obrazovka mini aplikace (tam je i souhlas a chyba).

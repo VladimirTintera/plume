@@ -112,7 +112,20 @@ data class SpamBar(
     val warnsEmojiStatus: Boolean = false,
     /** Co server o protějšku prozradil, když napsal poprvé; `null` = nic. */
     val account: CounterpartAccount? = null,
+    /** Chat s botem, ke kterému uživatele někdo pozval (`ChatActionBarBotInvite`); `null` = jiný pruh. */
+    val botInvite: BotInviteNotice? = null,
 ) : ChatBar
+
+/**
+ * Kdo uživatele k botovi pozval. Pruh to říká nahoře, protože je to jediné vysvětlení, proč chat
+ * s neznámým botem vůbec je — a nahlášení míří právě na [inviterName], ne na bota.
+ */
+data class BotInviteNotice(
+    /** Kdo pozvánku poslal; `null`, když jméno TDLib nezná. */
+    val inviterName: String?,
+    /** Vlastník bota, jen když je jiný než [inviterName] a jméno je známé. */
+    val ownerName: String?,
+)
 
 /**
  * Údaje o cizím účtu, který napsal poprvé (`AccountInfo` u `ChatActionBarReportAddBlock`).

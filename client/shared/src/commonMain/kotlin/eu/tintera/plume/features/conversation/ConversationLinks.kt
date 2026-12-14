@@ -1,5 +1,7 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.resources.bot_invite_not_owner
+import eu.tintera.plume.core.telegram.NotBotOwnerException
 import eu.tintera.plume.core.navigation.ChatTarget
 import eu.tintera.plume.resources.ton_wallet_unsupported
 import eu.tintera.plume.core.accounts.AccountSlot
@@ -131,8 +133,8 @@ internal class ConversationLinks(
                         InternalLink.TonWallet -> state.update { it.copy(notice = UiText(Res.string.ton_wallet_unsupported)) }
                         is InternalLink.Proxy -> openProxy(link.config)
                         is InternalLink.BotStart -> openBotStart(link)
-                        // Skupinu vybírá obrazovka výběru; přidání se potvrzuje až tam.
-                        is InternalLink.BotStartInGroup -> navigate(ConversationNavEvent.AddBotToGroup(link))
+                        // Skupinu nebo lidi vybírá obrazovka výběru; potvrzuje se až tam.
+                        is InternalLink.BotPicker -> navigate(ConversationNavEvent.BotPicker(link))
                         is InternalLink.MainWebApp -> requestWebApp(
                             WebAppRequest(link.botUserId, url = "", launch = false, main = true, startParameter = link.startParameter),
                         )
@@ -156,6 +158,7 @@ internal class ConversationLinks(
                         is LinkUserNotFoundException -> UiText(Res.string.conversation_link_user_not_found)
                         is ContactLinkExpiredException -> UiText(Res.string.contact_link_expired)
                         is UnsupportedProxyException -> UiText(Res.string.proxy_unsupported)
+                        is NotBotOwnerException -> UiText(Res.string.bot_invite_not_owner)
                         else -> failure.reported(logger, Res.string.conversation_link_failed)
                     }
                     state.update { it.copy(error = message) }

@@ -57,4 +57,12 @@ interface ChatLinkActions {
      * když je odkaz chce — a spustí ho tam s parametrem (`sendBotStartMessage`).
      */
     suspend fun addBotToGroup(url: String, groupChatId: Long): Result<Unit>
+
+    /**
+     * Pozve [userIds] (nejvýš [BOT_INVITE_LIMIT]) do soukromého chatu s botem [botUserId], kterého
+     * uživatel vlastní. Pozvaným se chat otevře se zprávou o pozvání a pruhem, přes který můžou
+     * pozvánku nahlásit jako spam.
+     */
+    suspend fun inviteUsersToBot(botUserId: Long, userIds: List<Long>): Result<Unit> =
+        Result.failure(UnsupportedOperationException())
 }

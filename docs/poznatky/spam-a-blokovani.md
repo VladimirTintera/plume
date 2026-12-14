@@ -171,6 +171,9 @@ to má vědět předem.
   (správce skupiny nebo kanálu, kam uživatel žádal o vstup — jinak by zpráva od něj vypadala
   jako spam). Křížek je u všech `removeChatActionBar`. `InviteMembersBar` (čerstvě založená
   skupina) vede na výběr lidí, viz „Přidání členů".
+- **Pozvání k botovi je taky `SpamBar`** (`ChatActionBarBotInvite`, `SpamBar.botInvite`): nadpis
+  místo „Není v kontaktech" říká, kdo k botovi pozval, nahlášení míří na něj a blokuje se bot.
+  Viz „Pozvání k botovi" v `docs/poznatky/boti.md`.
 - **Nespamové pruhy jsou pilulka jako připnuté, ne karta** (`ChatNoticeBarCard` nad `BarPill`,
   týž tvar mají videochat a žádosti o vstup): odznak s ikonou, nadpis v barvě akcentu, jeden
   řádek textu, křížek. Akci nese ťuknutí na celý pruh a nadpis ji pojmenovává („Pozvat členy",

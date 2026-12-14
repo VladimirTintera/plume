@@ -1,10 +1,10 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.navigation.toRoute
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.accounts.SharedChats
-import eu.tintera.plume.core.navigation.AddBotToGroupRoute
 import eu.tintera.plume.core.navigation.AddMembersRoute
 import eu.tintera.plume.core.navigation.ChatCalendarRoute
 import eu.tintera.plume.core.navigation.ChatExportRoute
@@ -134,7 +134,7 @@ private fun ChatsEntryScope.conversationNavigation(
         onUnarchived = { if (route.archive) moveToMain(route) },
         onOpenWebApp = { request -> push(webAppRoute(slot, route.chatId, request, archive = route.archive)) },
         onOpenBotShare = { request -> push(botShareRoute(slot, route.chatId, request)) },
-        onAddBotToGroup = { link -> push(AddBotToGroupRoute(slot, link.url, link.botChatId, link.asAdmin)) },
+        onBotPicker = { link -> push(link.toRoute(slot)) },
         onOpenScreen = { screen -> openScreen(slot, screen, archive = route.archive) },
         onOpenCommunity = { communityId -> openCommunity(slot, communityId) },
         onSwitchInline = { pick -> push(pick.toRoute(slot)) },

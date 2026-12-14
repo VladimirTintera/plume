@@ -84,8 +84,8 @@ data class ConversationNavigation(
     val onOpenWebApp: (WebAppRequest) -> Unit = {},
     /** Tlačítko bota „vyber lidi / chat": výběr nad konverzací. */
     val onOpenBotShare: (BotShareRequest) -> Unit = {},
-    /** Odkaz `t.me/bot?startgroup=…`: výběr skupiny, do které bota přidat. */
-    val onAddBotToGroup: (InternalLink.BotStartInGroup) -> Unit = {},
+    /** Odkaz na bota s vlastním výběrem: skupina, do které ho přidat, nebo lidé, které k němu pozvat. */
+    val onBotPicker: (InternalLink.BotPicker) -> Unit = {},
     /** Odkaz na obrazovku aplikace (`tg://settings/…`, `tg://new/group`) — navigaci řeší shell. */
     val onOpenScreen: (AppScreen) -> Unit = {},
     /** Detail komunity (servisní zpráva „Chat přidán do komunity", „… se připojil(a) z komunity"). */
@@ -167,7 +167,7 @@ internal fun ConversationEvents(
                 is ConversationNavEvent.OpenChat -> nav.onOpenChat(event.target)
                 is ConversationNavEvent.OpenScreen -> nav.onOpenScreen(event.screen)
                 is ConversationNavEvent.OpenStory -> nav.onOpenStory(event.target)
-                is ConversationNavEvent.AddBotToGroup -> nav.onAddBotToGroup(event.link)
+                is ConversationNavEvent.BotPicker -> nav.onBotPicker(event.link)
                 is ConversationNavEvent.SwitchInline -> nav.onSwitchInline(event.pick)
                 is ConversationNavEvent.OpenProfile -> nav.onOpenUserProfile(event.chatId)
                 is ConversationNavEvent.OpenCommunity -> nav.onOpenCommunity(event.communityId)

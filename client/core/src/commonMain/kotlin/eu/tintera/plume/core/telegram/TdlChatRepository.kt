@@ -51,8 +51,6 @@ import dev.g000sha256.tdl.dto.SecretChatStateReady
 import dev.g000sha256.tdl.dto.SecretChatStatePending
 import dev.g000sha256.tdl.dto.SecretChatStateClosed
 import dev.g000sha256.tdl.dto.SecretChatState
-import dev.g000sha256.tdl.dto.ChatActionBarReportAddBlock
-import dev.g000sha256.tdl.dto.ChatActionBarReportSpam
 import dev.g000sha256.tdl.dto.DraftMessage
 import dev.g000sha256.tdl.dto.DraftMessageContentText
 import dev.g000sha256.tdl.dto.MessageSender
@@ -1250,16 +1248,6 @@ internal fun Chat.blockableUserId(): Long? = when (val type = type) {
     is ChatTypeSecret -> type.userId
     else -> null
 }
-
-/**
- * Jde chat nahlásit jako spam JEDNÍM voláním?
- *
- * Rozhoduje action bar, ne `canBeReported`: ten říká jen „tohle jde nahlásit", zatímco
- * jednokrokové nahlášení s prázdnou volbou i seznamem zpráv slibuje dokumentace právě
- * u spamového action baru. Pravidlo projektu je nenabízet akci, která skončí chybou od serveru.
- */
-private fun Chat.reportsSpamDirectly(): Boolean =
-    actionBar is ChatActionBarReportSpam || actionBar is ChatActionBarReportAddBlock
 
 /** `getChatOwnerAfterLeaving`: vlastnictví nemá kdo převzít. */
 private const val FUTURE_CREATOR_NONE = "FUTURE_CREATOR_NONE"

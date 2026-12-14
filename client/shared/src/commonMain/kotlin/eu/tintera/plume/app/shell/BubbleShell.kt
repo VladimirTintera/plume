@@ -175,7 +175,7 @@ private fun BubbleContent(
         onCreateChecklist = { onOpenInApp(route.chatId) },
         onOpenWebApp = { onOpenInApp(route.chatId) },
         onOpenBotShare = { onOpenInApp(route.chatId) },
-        onAddBotToGroup = { onOpenInApp(route.chatId) },
+        onBotPicker = { onOpenInApp(route.chatId) },
         onOpenScreen = { onOpenInApp(route.chatId) },
         onSwitchInline = { onOpenInApp(route.chatId) },
         onAddMembers = { onOpenInApp(route.chatId) },

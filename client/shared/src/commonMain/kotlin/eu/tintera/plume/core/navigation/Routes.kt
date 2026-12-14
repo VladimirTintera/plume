@@ -571,13 +571,6 @@ data class AddMembersRoute(override val slot: AccountSlot, val chatId: Long) : A
 data class ShareContactRoute(override val slot: AccountSlot, val userId: Long) : AccountRoute
 
 /**
- * Výběr skupiny, do které přidat bota ze startovacího odkazu (`t.me/bot?startgroup=…`). Bez
- * metadat scény, jako přeposílání; po přidání ho nahradí konverzace skupiny.
- */
-@Serializable
-data class AddBotToGroupRoute(override val slot: AccountSlot, val url: String, val botChatId: Long, val asAdmin: Boolean) : AccountRoute
-
-/**
  * Výběr chatu pro tlačítko bota s inline dotazem do jiného chatu. Druhy chatu, které bot
  * dovolil, nese routa rozložené — `SwitchInlineTarget` je doména a serializovat se nemá.
  */

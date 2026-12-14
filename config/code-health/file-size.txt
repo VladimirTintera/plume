@@ -2,14 +2,14 @@
 # Čísla smějí jen klesat; po zmenšení souboru je sníží ./gradlew updateCodeHealth.
 client/calls/src/jvmMain/kotlin/eu/tintera/plume/core/calls/DesktopCallMedia.kt 622
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlCallRepository.kt 761
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt 1360
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt 1348
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 2673
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStickerRepository.kt 740
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStoryRepository.kt 605
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlTelegramSession.kt 773
 client/shared/src/androidMain/kotlin/eu/tintera/plume/core/ui/AttachmentPicker.android.kt 713
 client/shared/src/commonMain/kotlin/eu/tintera/plume/app/shell/AppShell.kt 699
-client/shared/src/commonMain/kotlin/eu/tintera/plume/core/navigation/Routes.kt 759
+client/shared/src/commonMain/kotlin/eu/tintera/plume/core/navigation/Routes.kt 752
 client/shared/src/commonMain/kotlin/eu/tintera/plume/core/settings/AppSettings.kt 886
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatActionsSheet.kt 652
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScreen.kt 758

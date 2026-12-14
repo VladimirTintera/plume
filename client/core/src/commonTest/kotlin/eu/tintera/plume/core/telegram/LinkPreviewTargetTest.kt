@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.LinkPreviewTypeBotInvite
 import dev.g000sha256.tdl.dto.Animation
 import dev.g000sha256.tdl.dto.ChatPhoto
 import dev.g000sha256.tdl.dto.File
@@ -60,6 +61,12 @@ class LinkPreviewTargetTest {
         assertEquals(LinkPreviewTarget.Message, LinkPreviewTypeMessage().target())
         assertEquals(LinkPreviewTarget.Stickers, LinkPreviewTypeStickerSet(emptyArray()).target())
         assertNull(LinkPreviewTypeMessage().previewPhoto())
+    }
+
+    @Test
+    fun pozvankaKBotoviMaVlastniCil() {
+        assertEquals(LinkPreviewTarget.BotInvite, LinkPreviewTypeBotInvite().target())
+        assertNull(LinkPreviewTypeBotInvite().previewPhoto())
     }
 
     private fun file(id: Int) = File(id, 0, 0, LocalFile("", false, false, false, false, 0, 0, 0), RemoteFile("", "", false, false, 0))
