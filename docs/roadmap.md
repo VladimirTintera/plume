@@ -752,9 +752,10 @@ Co zbývá:
 - ~~**Počty zpráv v chatu** (`getChatMessageCounts`)~~ — hotovo: počty sdíleného obsahu v profilu
   a ve statistice jedním dotazem a napřed lokálně (`docs/poznatky/profil-chatu.md`, „Sdílená
   média v profilu").
-- **Parametry psaní v chatu** (`Chat.textCompositionParameters`, `setChatTextCompositionParameters`)
-  a **modely přepisu řeči** (`getSpeechRecognitionModels`) — navázat na úpravy od Telegramu
-  a přepis (`docs/poznatky/ai-v-zarizeni.md`).
+- ~~**Parametry psaní v chatu**~~ — hotovo: „Jako obvykle" a „Používat v tomto chatu" v sheetu
+  přepisu (`docs/poznatky/ai-v-zarizeni.md`, „Výchozí úprava textu v chatu").
+- **Modely přepisu řeči** (`getSpeechRecognitionModels`: soubory modelů pro přepis v zařízení) —
+  zatím bez využití: Plume přepisuje řeč systémem nebo Gemmou, ne knihovnou Telegramu.
 - **Sběratelské dárky na blockchainu** (ražení, nabídky a prodej přes TON, `withdrawGrams`,
   `sendTonWalletTransaction`) — spadá pod „Vědomě mimo", jako dřív stažení do TON.
 

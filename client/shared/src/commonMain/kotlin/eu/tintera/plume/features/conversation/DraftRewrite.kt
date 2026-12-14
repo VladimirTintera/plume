@@ -1,5 +1,9 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.CompositionDefaults
+import eu.tintera.plume.core.telegram.composeWith
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import eu.tintera.plume.core.ui.rememberRestoringScrollState
 import eu.tintera.plume.core.ai.variantsFor
 import eu.tintera.plume.core.ai.variantFor
@@ -9,7 +13,6 @@ import eu.tintera.plume.core.ui.GroupAction
 import eu.tintera.plume.core.ui.ActionButtonGroup
 import eu.tintera.plume.core.ui.rememberExpandedSheetState
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.ShapeDefaults
 import eu.tintera.plume.core.ui.SheetTitle
 import eu.tintera.plume.resources.rewrite_emoji_changed_text
 import eu.tintera.plume.core.ai.onlyEmojiAdded
@@ -17,14 +20,10 @@ import eu.tintera.plume.core.translation.OnDeviceTranslator
 import eu.tintera.plume.core.translation.deviceTranslationCode
 import eu.tintera.plume.core.language.LanguageDetector
 import eu.tintera.plume.core.telegram.platformLanguageCode
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import eu.tintera.plume.resources.translation_device_unsupported
 import eu.tintera.plume.resources.translation_device_same
 import eu.tintera.plume.resources.translation_device_download_failed
-import eu.tintera.plume.resources.translation_device_download_text
-import eu.tintera.plume.resources.translation_device_download
-import eu.tintera.plume.resources.translation_device_downloading
 import eu.tintera.plume.resources.translation_failed
 import eu.tintera.plume.resources.rewrite_translate_disclaimer
 import org.jetbrains.compose.resources.painterResource
@@ -52,7 +51,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,16 +59,13 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -78,10 +73,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
 import eu.tintera.plume.core.telegram.AiTextRepository
 import eu.tintera.plume.resources.delete_24dp
 import eu.tintera.plume.resources.rewrite_style_remove
@@ -95,10 +86,8 @@ import eu.tintera.plume.resources.rewrite_style_copy_link
 import eu.tintera.plume.core.ui.ConfirmDialog
 import eu.tintera.plume.core.ui.CustomEmojiIcon
 import eu.tintera.plume.core.ui.TextClipboard
-import eu.tintera.plume.core.telegram.within
 import eu.tintera.plume.core.telegram.FormatSpan
 import eu.tintera.plume.core.telegram.ComposedText
-import eu.tintera.plume.core.telegram.DraftChange
 import eu.tintera.plume.core.telegram.DraftDiff
 import eu.tintera.plume.core.telegram.TextStyleOption
 import eu.tintera.plume.core.telegram.userMessage
@@ -129,13 +118,10 @@ import eu.tintera.plume.resources.common_close
 import eu.tintera.plume.resources.rewrite_disclaimer
 import eu.tintera.plume.resources.rewrite_failed
 import eu.tintera.plume.resources.rewrite_fix
-import eu.tintera.plume.resources.rewrite_pick
 import eu.tintera.plume.resources.rewrite_polite
 import eu.tintera.plume.resources.rewrite_shorter
 import eu.tintera.plume.resources.rewrite_title
-import eu.tintera.plume.resources.rewrite_unchanged
 import eu.tintera.plume.resources.rewrite_use
-import eu.tintera.plume.resources.summary_model_missing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -187,6 +173,9 @@ sealed interface RewriteChoice {
     data class ServerTranslate(val languageCode: String) : RewriteChoice
 
     data object ServerEmoji : RewriteChoice
+
+    /** Výchozí úprava chatu ([ChatCompositionDefaults]): oprava, překlad, styl i emoji naráz. */
+    data class ServerDefaults(val defaults: CompositionDefaults) : RewriteChoice
 
     /** Text odchází na server Telegramu (sheet to pod výsledkem říká). */
     val onServer: Boolean get() = this !is Local && this !is LocalTranslate
@@ -256,6 +245,9 @@ class DraftRewriteViewModel(
 
     /** Styly psaní od serveru Telegramu; prázdné = nabízí se jen oprava chyb. */
     val serverStyles: StateFlow<List<TextStyleOption>> = aiText.styles
+
+    /** Výchozí úprava textu otevřeného chatu, uložená na serveru. */
+    val chatDefaults = ChatCompositionDefaults(aiText, viewModelScope)
 
     private val _styleNotice = MutableStateFlow<UiText?>(null)
 
@@ -375,6 +367,7 @@ class DraftRewriteViewModel(
                 is RewriteChoice.ServerTranslate ->
                     composeOnServer(choice) { aiText.compose(draft, translateTo = choice.languageCode) }
                 RewriteChoice.ServerEmoji -> composeOnServer(choice) { aiText.compose(draft, addEmojis = true) }
+                is RewriteChoice.ServerDefaults -> composeOnServer(choice) { aiText.composeWith(draft, choice.defaults) }
             }
         }
     }
@@ -562,10 +555,11 @@ internal class DraftRewrite(
  * „Zásobník pro každou sekci"), a stav nese jen otevřený sheet, ne nic z chatu.
  */
 @Composable
-internal fun rememberDraftRewrite(serverAllowed: Boolean): DraftRewrite {
+internal fun rememberDraftRewrite(serverChatId: Long?): DraftRewrite {
     val viewModel: DraftRewriteViewModel = koinViewModel(key = "draft-rewrite")
     val available = viewModel.available.collectAsStateWithLifecycle()
-    return remember(viewModel) { DraftRewrite(viewModel, available) }.also { it.serverAllowed = serverAllowed }
+    viewModel.chatDefaults.bind(serverChatId)
+    return remember(viewModel) { DraftRewrite(viewModel, available) }.also { it.serverAllowed = serverChatId != null }
 }
 
 /**
@@ -583,6 +577,7 @@ internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (ComposedText) -> U
     // sheetu položil. Jednou na text, ne při každém složení.
     LaunchedEffect(source) { rewrite.viewModel.checkTone(source) }
     val serverStyles by rewrite.viewModel.serverStyles.collectAsStateWithLifecycle()
+    val chatDefaults by rewrite.viewModel.chatDefaults.defaults.collectAsStateWithLifecycle()
     val sheetState = rememberExpandedSheetState()
     // Výběr jazyka překladu je sheet NAD tímhle, jako u překladu zprávy. Drží, KTERÝ překlad
     // se vybírá (v telefonu, nebo na serveru); `null` = výběr zavřený.
@@ -643,6 +638,10 @@ internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (ComposedText) -> U
             }
             if (rewrite.serverAllowed) {
                 ChoiceRow(title = Res.string.rewrite_on_server.takeIf { local }) {
+                    chatDefaults?.let { defaults ->
+                        val option = RewriteChoice.ServerDefaults(defaults)
+                        DefaultsChip(defaults, serverStyles, selected = option == choice) { rewrite.viewModel.rewrite(draft, option) }
+                    }
                     FilterChip(
                         selected = choice == RewriteChoice.ServerFix,
                         onClick = { rewrite.viewModel.rewrite(draft, RewriteChoice.ServerFix) },
@@ -673,66 +672,13 @@ internal fun DraftRewriteSheet(rewrite: DraftRewrite, onUse: (ComposedText) -> U
                 }
             }
 
-            when (val s = state) {
-                RewriteState.Idle -> Text(
-                    stringResource(Res.string.rewrite_pick),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                is RewriteState.Working -> RewriteResult(s.text, working = true)
-                is RewriteState.Done -> {
-                    RewriteResult(s.text, working = false, diff = s.diff, formats = s.formats)
-                    if (s.text == source.trim()) {
-                        Text(
-                            stringResource(Res.string.rewrite_unchanged),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                RewriteState.ModelMissing -> Text(
-                    stringResource(Res.string.summary_model_missing),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                is RewriteState.NeedsDownload -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        stringResource(Res.string.translation_device_download_text),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    FilledTonalButton(onClick = { rewrite.viewModel.downloadModels(source) }, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(Res.string.translation_device_download))
-                    }
-                }
-                is RewriteState.Downloading -> Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    LoadingIndicator(Modifier.size(32.dp))
-                    Text(stringResource(Res.string.translation_device_downloading), style = MaterialTheme.typography.bodyLarge)
-                }
-                is RewriteState.Failed -> {
-                    Text(
-                        stringResource(
-                            if (s.choice is RewriteChoice.LocalTranslate || s.choice is RewriteChoice.ServerTranslate) {
-                                Res.string.translation_failed
-                            } else {
-                                Res.string.rewrite_failed
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        s.reason.resolve(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            RewriteStateContent(state, source, onDownload = { rewrite.viewModel.downloadModels(source) })
 
             // Vybraný vlastní styl jde sdílet odkazem a odebrat z nabídky.
             ((choice as? RewriteChoice.ServerStyle)?.style)?.takeIf { it.isCustom }?.let { style ->
                 CustomStyleActions(style, rewrite.viewModel)
             }
+            if (state is RewriteState.Done) ChatDefaultsAction(choice, rewrite.viewModel.chatDefaults)
 
             val close = stringResource(Res.string.common_close)
             val use = stringResource(Res.string.rewrite_use)
@@ -827,80 +773,6 @@ private fun ChoiceRow(title: StringResource?, chips: @Composable () -> Unit) {
             )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
-    }
-}
-
-/**
- * Změny z opravy na serveru přímo v textu: vložené a nahrazené na podkladu `primaryContainer`,
- * smazané přeškrtnuté chybovou barvou. Rozsahy jsou v UTF-16 jako u entit; mimo text se oříznou.
- */
-@Composable
-private fun diffText(diff: DraftDiff): AnnotatedString {
-    val added = SpanStyle(
-        background = MaterialTheme.colorScheme.primaryContainer,
-        color = MaterialTheme.colorScheme.onPrimaryContainer,
-    )
-    val removed = SpanStyle(
-        color = MaterialTheme.colorScheme.error,
-        textDecoration = TextDecoration.LineThrough,
-    )
-    return buildAnnotatedString {
-        append(diff.text)
-        diff.changes.forEach { change ->
-            val start = change.offset.coerceIn(0, diff.text.length)
-            val end = (change.offset + change.length).coerceIn(start, diff.text.length)
-            addStyle(if (change.kind == DraftChange.Kind.Delete) removed else added, start, end)
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun RewriteResult(text: String, working: Boolean, diff: DraftDiff? = null, formats: List<FormatSpan> = emptyList()) {
-    Surface(
-        shape = ShapeDefaults.Large,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(16.dp),
-        ) {
-            if (text.isNotEmpty()) {
-                // Barva výslovně: zděděná vyšla v sheetu šedá jako původní text nad kartou
-                // (ověřeno na emulátoru) a výsledek, o kterém se rozhoduje, nesmí vypadat potlačeně.
-                SelectionContainer {
-                    if (diff != null && diff.changes.isNotEmpty()) {
-                        Text(diffText(diff), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                    } else {
-                        Text(
-                            formattedDraft(ComposedText(text, formats)),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-            }
-            if (working) LoadingIndicator(Modifier.size(32.dp))
-        }
-    }
-}
-
-/**
- * Koncept i s formátováním, jak ho kreslí pole ([draftSpanStyle]) — ať je před „Použít" vidět,
- * že tučné a odkazy přepis přežily.
- */
-@Composable
-private fun formattedDraft(draft: ComposedText): AnnotatedString {
-    val content = MaterialTheme.colorScheme.onSurface
-    val accent = MaterialTheme.colorScheme.primary
-    return remember(draft, content, accent) {
-        buildAnnotatedString {
-            append(draft.text)
-            draft.formats.within(draft.text.length).forEach { span ->
-                span.format.draftSpanStyle(content, accent)?.let { addStyle(it, span.start, span.end) }
-            }
-        }
     }
 }
 

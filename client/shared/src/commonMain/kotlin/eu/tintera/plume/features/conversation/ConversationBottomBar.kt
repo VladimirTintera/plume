@@ -535,7 +535,7 @@ internal fun ConversationBottomBar(
     MessageInput(
         gestureHints = gestureHints,
         // AI úpravy od serveru tajný chat nesmí (dokumentace `composeTextWithAi`).
-        serverAiAllowed = state.info?.isSecret != true,
+        serverAiChatId = viewModel.chatId.takeIf { state.info?.isSecret != true },
         senderSlot = senderSlot(
             accounts = chatAccounts.takeIf { it.size > 1 && switchAccount != null }?.let { accounts ->
                 { modifier -> AccountSwitchButton(accounts, currentSlot, { target -> switchAccount?.invoke(target.slot, target.chatId, viewModel.positionForAccountSwitch().takeIf { target.chatId == viewModel.chatId }) }, modifier) }

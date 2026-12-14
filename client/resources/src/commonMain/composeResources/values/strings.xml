@@ -2533,6 +2533,13 @@
     <string name="rewrite_server_translate">Translate…</string>
     <string name="rewrite_server_translate_to">Translate: %1$s</string>
     <string name="rewrite_server_emoji">Add emoji</string>
+    <string name="rewrite_defaults_chip">As usual: %1$s</string>
+    <string name="rewrite_defaults_fix">fix mistakes</string>
+    <string name="rewrite_defaults_translate">translate to %1$s</string>
+    <string name="rewrite_defaults_emoji">add emoji</string>
+    <string name="rewrite_defaults_save">Use in this chat</string>
+    <string name="rewrite_defaults_clear">Stop using in this chat</string>
+    <string name="rewrite_defaults_failed">Couldn't save the default for this chat.</string>
     <string name="rewrite_style_custom">Custom style</string>
     <string name="rewrite_style_copy_link">Copy link</string>
     <string name="rewrite_style_remove">Remove</string>

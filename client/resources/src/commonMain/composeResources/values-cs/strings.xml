@@ -2603,6 +2603,13 @@
     <string name="rewrite_server_translate">Přeložit…</string>
     <string name="rewrite_server_translate_to">Přeložit: %1$s</string>
     <string name="rewrite_server_emoji">Přidat emoji</string>
+    <string name="rewrite_defaults_chip">Jako obvykle: %1$s</string>
+    <string name="rewrite_defaults_fix">opravit chyby</string>
+    <string name="rewrite_defaults_translate">přeložit do: %1$s</string>
+    <string name="rewrite_defaults_emoji">doplnit emoji</string>
+    <string name="rewrite_defaults_save">Používat v tomto chatu</string>
+    <string name="rewrite_defaults_clear">Nepoužívat v tomto chatu</string>
+    <string name="rewrite_defaults_failed">Výchozí úpravu pro chat se nepodařilo uložit.</string>
     <string name="rewrite_style_custom">Vlastní styl</string>
     <string name="rewrite_style_copy_link">Kopírovat odkaz</string>
     <string name="rewrite_style_remove">Odebrat</string>
