@@ -3471,6 +3471,7 @@
     <string name="invite_links_primary">Hlavní odkaz</string>
     <string name="invite_links_primary_help">Kdo má odkaz, může se přidat.</string>
     <string name="profile_share_contact">Sdílet kontakt</string>
+    <string name="my_bots_new">Nový bot</string>
     <string name="my_bots_title">Moji boti</string>
     <string name="my_bots_empty_title">Žádní boti</string>
     <string name="my_bots_empty">Boti, které založíš u BotFathera, se objeví tady.</string>

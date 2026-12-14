@@ -3358,6 +3358,7 @@
     <string name="invite_links_primary">Primary link</string>
     <string name="invite_links_primary_help">Anyone with the link can join.</string>
     <string name="profile_share_contact">Share contact</string>
+    <string name="my_bots_new">New bot</string>
     <string name="my_bots_title">My bots</string>
     <string name="my_bots_empty_title">No bots</string>
     <string name="my_bots_empty">Bots you create with BotFather appear here.</string>

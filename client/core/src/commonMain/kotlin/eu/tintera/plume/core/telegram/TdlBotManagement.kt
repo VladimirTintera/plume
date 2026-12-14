@@ -1,5 +1,10 @@
 package eu.tintera.plume.core.telegram
 
+import co.touchlab.kermit.Logger
+
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import dev.g000sha256.tdl.dto.UpdateNewMessage
 import dev.g000sha256.tdl.dto.StoryContent
 import dev.g000sha256.tdl.dto.StoryContentPhoto
 import dev.g000sha256.tdl.dto.StoryContentVideo
@@ -43,6 +48,20 @@ internal class TdlBotManagement(private val holder: TelegramClientHolder) : BotM
             )
         }
     }
+
+    override fun ownedBotsLive(): Flow<Result<List<OwnedBot>>> = flow {
+        // Chat s BotFatherem se zjistí jednou; nenajde-li se, zůstane jen první čtení.
+        val botFather = botFatherChatId()
+        emitAll(
+            holder.changes { it is UpdateNewMessage && it.message.chatId == botFather && !it.message.isOutgoing }
+                .map { ownedBots() },
+        )
+    }
+
+    override suspend fun botFatherChatId(): Long? =
+        client.searchPublicChat(username = BOT_FATHER_USERNAME).toResult()
+            .onFailure { Logger.withTag("Bots").w(it) { "Chat s BotFatherem se nepodařilo najít." } }
+            .getOrNull()?.id
 
     override suspend fun ownBot(botUserId: Long): Result<OwnBot> = runCatching {
         coroutineScope {

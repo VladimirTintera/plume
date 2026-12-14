@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -17,6 +18,16 @@ interface BotManagement {
      * TDLib jako chat nezná, a ťuknutí ho otevírá jako chat.
      */
     suspend fun ownedBots(): Result<List<OwnedBot>> = Result.failure(UnsupportedOperationException())
+
+    /**
+     * [ownedBots] živě: přečte se hned a znovu s každou příchozí zprávou od BotFathera. TDLib
+     * o nově vlastněném botovi update nepošle; založení ale BotFather vždy potvrdí zprávou
+     * („Done! Congratulations…"), takže seznam vedle chatu s ním nového bota doplní sám.
+     */
+    fun ownedBotsLive(): Flow<Result<List<OwnedBot>>> = flow { emit(ownedBots()) }
+
+    /** Chat s BotFatherem (`searchPublicChat`); `null`, když se ho nepodařilo najít. */
+    suspend fun botFatherChatId(): Long? = null
 
     /** Jméno, popisy a nastavení vlastního bota; selže, když ho účet nevlastní. */
     suspend fun ownBot(botUserId: Long): Result<OwnBot> = Result.failure(UnsupportedOperationException())
@@ -83,6 +94,19 @@ data class OwnBotPreview(val fileId: Int, val media: MessageMedia)
 
 /** Chat s BotFatherem: tam se mění, co vlastník z aplikace měnit nesmí (příkazy). */
 const val BOT_FATHER_URL = "https://t.me/BotFather"
+
+/** Uživatelské jméno BotFathera, podle něj se hledá jeho chat. */
+const val BOT_FATHER_USERNAME = "BotFather"
+
+/**
+ * Příkaz, kterým BotFather zakládá bota; Moji boti ho vloží do pole chatu s BotFatherem, odeslat
+ * ho musí uživatel. Jinou cestu Telegram nemá — `createBot` v TDLib umí jen bota spravovaného
+ * jiným botem.
+ */
+const val BOT_FATHER_NEW_BOT_COMMAND = "/newbot"
+
+/** Totéž jako odkaz (`?text=`, `InternalLink.Chat.draftText`), když se chat s BotFatherem nenajde. */
+const val BOT_FATHER_NEW_BOT_URL = "https://t.me/BotFather?text=%2Fnewbot"
 
 /** Příkaz vlastního bota: `/command` a popis v nabídce příkazů. */
 data class OwnBotCommand(val command: String, val description: String) {

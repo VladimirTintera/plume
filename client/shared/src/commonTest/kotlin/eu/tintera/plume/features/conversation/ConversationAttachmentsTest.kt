@@ -506,4 +506,18 @@ class ConversationAttachmentsTest {
         assertEquals("koncept\nhttps://example.com", parts.composer.draft.text)
         assertNull(shares.incoming.value, "sdílení je vyřízené")
     }
+
+    @Test
+    fun textKterymKonceptKonciSeZnovuNepripoji() = runTest {
+        val state = stateIn(testChatInfo())
+        val parts = parts(state)
+        parts.composer.onDraftChanged(ComposedText("ahoj\n/newbot"))
+        val id = shares.start("/newbot", hasFiles = false)
+
+        parts.attachments.receiveShared(SharedContent(id = id, text = "/newbot", attachments = emptyList()))
+
+        assertEquals("ahoj\n/newbot", parts.composer.draft.text)
+        assertNull(state.value.inputFill, "pole zůstane, jak je")
+        assertNull(shares.incoming.value, "sdílení je vyřízené")
+    }
 }
