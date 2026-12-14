@@ -1,5 +1,20 @@
 package eu.tintera.plume.features.profile
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import eu.tintera.plume.core.telegram.ChatKind
+import eu.tintera.plume.core.ui.Avatar
+import eu.tintera.plume.core.ui.ConfirmDialog
+import eu.tintera.plume.core.ui.EditablePhoto
+import eu.tintera.plume.core.ui.PhotoCropOverlay
+import eu.tintera.plume.core.ui.rememberAttachmentPicker
+import eu.tintera.plume.resources.bot_edit_delete_photo_body
+import eu.tintera.plume.resources.delete_24dp
+import eu.tintera.plume.resources.edit_chat_delete_photo
+import eu.tintera.plume.resources.edit_profile_delete_photo_confirm
+import eu.tintera.plume.ui.components.avatarShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,6 +86,8 @@ fun BotEditScreen(viewModel: BotEditViewModel, onBack: () -> Unit, modifier: Mod
     LaunchedEffect(viewModel.saved) { if (viewModel.saved) currentOnBack() }
     SnackbarMessage(viewModel.notice, snackbarHostState) { viewModel.noticeShown() }
 
+    // Ořez fotky leží přes celou obrazovku, nad Scaffoldem (jako v úpravě skupiny).
+    Box(modifier.fillMaxSize()) {
     ProfileSubpageScaffold(
         title = stringResource(Res.string.bot_edit_title),
         subtitle = null,
@@ -80,7 +97,6 @@ fun BotEditScreen(viewModel: BotEditViewModel, onBack: () -> Unit, modifier: Mod
                 Text(stringResource(Res.string.edit_profile_save))
             }
         },
-        modifier = modifier,
         snackbarHostState = snackbarHostState,
     ) { padding ->
         val settings = viewModel.settings
@@ -90,10 +106,66 @@ fun BotEditScreen(viewModel: BotEditViewModel, onBack: () -> Unit, modifier: Mod
             }
             return@ProfileSubpageScaffold
         }
-        FormColumn(padding) {
+        FormColumn(padding, horizontalAlignment = Alignment.CenterHorizontally) {
+            BotPhoto(viewModel)
             BotTexts(viewModel)
             BotSettingGroups(settings, viewModel)
         }
+    }
+    PhotoCropOverlay(viewModel.photoCrop, onConfirm = viewModel::cropPhoto)
+    }
+}
+
+/**
+ * Fotka bota: výběr s ořezem na čtverec, fotka z emoji a odebrání s potvrzením — tytéž cesty
+ * jako fotka skupiny ([EditablePhoto]). Novou fotku přinese `updateUser` sám.
+ */
+@Composable
+private fun BotPhoto(viewModel: BotEditViewModel) {
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var showEmoji by rememberSaveable { mutableStateOf(false) }
+    val picker = rememberAttachmentPicker(onPicked = viewModel::pickPhoto, onError = viewModel::reportError)
+    val photo = viewModel.photo
+    EditablePhoto(
+        busy = viewModel.photoBusy,
+        avatarSize = AVATAR_SIZE,
+        onPick = picker::pickMedia,
+        onEmoji = { showEmoji = true },
+        onDelete = if (photo != null) ({ confirmDelete = true }) else null,
+        deleteLabel = stringResource(Res.string.edit_chat_delete_photo),
+    ) {
+        Avatar(
+            chatId = viewModel.botUserId,
+            title = viewModel.name,
+            avatarFileId = photo?.fileId,
+            size = AVATAR_SIZE,
+            shape = ChatKind.Private.avatarShape(),
+        )
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = stringResource(Res.string.edit_chat_delete_photo),
+            text = stringResource(Res.string.bot_edit_delete_photo_body),
+            confirmLabel = stringResource(Res.string.edit_profile_delete_photo_confirm),
+            onConfirm = {
+                confirmDelete = false
+                viewModel.deletePhoto()
+            },
+            onDismiss = { confirmDelete = false },
+            icon = Res.drawable.delete_24dp,
+            destructive = true,
+        )
+    }
+    if (showEmoji) {
+        EmojiPhotoSheet(
+            forChat = true,
+            previewShape = ChatKind.Private.avatarShape(),
+            onSet = { file ->
+                showEmoji = false
+                viewModel.setEmojiPhoto(file)
+            },
+            onDismiss = { showEmoji = false },
+        )
     }
 }
 
@@ -194,6 +266,8 @@ private fun BotSettingGroups(settings: OwnBotSettings, viewModel: BotEditViewMod
         ) { toggle(OwnBotSetting.ManageBots(it)) }
     }
 }
+
+private val AVATAR_SIZE = 112.dp
 
 /** Limity BotFathera: jméno 64, krátký popis 120, popis 512 znaků. */
 private const val NAME_MAX_LENGTH = 64

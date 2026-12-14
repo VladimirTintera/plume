@@ -5,6 +5,11 @@ import eu.tintera.plume.core.telegram.OwnBot
 import eu.tintera.plume.core.telegram.OwnBotSetting
 import eu.tintera.plume.core.telegram.OwnBotSettings
 import eu.tintera.plume.core.telegram.OwnBotTexts
+import eu.tintera.plume.core.telegram.ProfilePhotoFile
+import eu.tintera.plume.core.ui.CropRegion
+import eu.tintera.plume.core.ui.ProfilePhotoCrop
+import eu.tintera.plume.core.ui.ProfileVideo
+import eu.tintera.plume.core.ui.SquarePhoto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -46,6 +51,14 @@ class BotEditViewModelTest {
         canConnectToBusiness = false,
         canManageBots = false,
     )
+    private val crop = ProfilePhotoCrop(
+        object : SquarePhoto { override suspend fun crop(path: String, region: CropRegion?): String = path },
+        object : ProfileVideo {
+            override suspend fun durationMs(path: String): Long = 0
+            override suspend fun frame(path: String, atMs: Long, edge: Int): String = path
+            override suspend fun crop(path: String, region: CropRegion?, startMs: Long): String = path
+        },
+    )
     private val texts = OwnBotTexts(name = "Pomocník", about = "Pomáhá", description = "Umí pomáhat.")
 
     private class FakeBots(
@@ -60,6 +73,11 @@ class BotEditViewModelTest {
             settingChanges += change
             return settingResult
         }
+        val photoChanges = mutableListOf<ProfilePhotoFile?>()
+        override suspend fun setBotPhoto(botUserId: Long, photo: ProfilePhotoFile?): Result<Unit> {
+            photoChanges += photo
+            return Result.success(Unit)
+        }
         override suspend fun setBotTexts(botUserId: Long, before: OwnBotTexts, after: OwnBotTexts): Result<Unit> {
             textChanges += before to after
             return Result.success(Unit)
@@ -68,7 +86,7 @@ class BotEditViewModelTest {
 
     @Test
     fun nacteniVyplniPoleAUlozitJeVypnute() = runTest {
-        val viewModel = BotEditViewModel(1, FakeBots(OwnBot(texts, settings)))
+        val viewModel = BotEditViewModel(1, bots = FakeBots(OwnBot(texts, settings)), photoCrop = crop)
         advanceUntilIdle()
         assertEquals("Pomocník", viewModel.name)
         assertEquals(settings, viewModel.settings)
@@ -78,7 +96,7 @@ class BotEditViewModelTest {
     @Test
     fun prepnutiSeUkazeHnedAOdejde() = runTest {
         val bots = FakeBots(OwnBot(texts, settings))
-        val viewModel = BotEditViewModel(1, bots)
+        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop)
         advanceUntilIdle()
         viewModel.toggle(OwnBotSetting.Inline(true))
         assertTrue(viewModel.settings?.isInline == true)
@@ -88,7 +106,7 @@ class BotEditViewModelTest {
 
     @Test
     fun nepovedenePrepnutiSeVratiAHlasiChybu() = runTest {
-        val viewModel = BotEditViewModel(1, FakeBots(OwnBot(texts, settings), Result.failure(RuntimeException("INTERNAL"))))
+        val viewModel = BotEditViewModel(1, bots = FakeBots(OwnBot(texts, settings), Result.failure(RuntimeException("INTERNAL"))), photoCrop = crop)
         advanceUntilIdle()
         viewModel.toggle(OwnBotSetting.JoinGroups(false))
         advanceUntilIdle()
@@ -99,7 +117,7 @@ class BotEditViewModelTest {
     @Test
     fun ulozeniPosleZmeneneTextyANapovedu() = runTest {
         val bots = FakeBots(OwnBot(texts, settings.copy(isInline = true)))
-        val viewModel = BotEditViewModel(1, bots)
+        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop)
         advanceUntilIdle()
         viewModel.about = "  Pomáhá rychle  "
         viewModel.placeholder = "Hledat…"
@@ -113,9 +131,23 @@ class BotEditViewModelTest {
 
     @Test
     fun prazdneJmenoNejdeUlozit() = runTest {
-        val viewModel = BotEditViewModel(1, FakeBots(OwnBot(texts, settings)))
+        val viewModel = BotEditViewModel(1, bots = FakeBots(OwnBot(texts, settings)), photoCrop = crop)
         advanceUntilIdle()
         viewModel.name = "  "
         assertFalse(viewModel.canSave)
+    }
+
+    @Test
+    fun fotkaZEmojiAOdebraniJdouNaServerAPakUzNicNeceka() = runTest {
+        val bots = FakeBots(OwnBot(texts, settings))
+        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop)
+        advanceUntilIdle()
+        val emoji = ProfilePhotoFile.Still("emoji.png")
+        viewModel.setEmojiPhoto(emoji)
+        advanceUntilIdle()
+        viewModel.deletePhoto()
+        advanceUntilIdle()
+        assertEquals(listOf<ProfilePhotoFile?>(emoji, null), bots.photoChanges)
+        assertFalse(viewModel.photoBusy)
     }
 }

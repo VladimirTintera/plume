@@ -401,8 +401,15 @@ chatu (soukromý chat má id uživatele; úpravu z něj profil nabízí jen u vl
 - **Jen nastavení, která jde přečíst** (`UserTypeBot`). `BotSettingCanCommunicateWithBots`,
   `CallbackQueryMode` a `InlineFeedback` TDLib nikde nevrací, takže by obrazovka nemohla ukázat
   pravdivý stav — Plume je nenabízí.
-- **Co úprava neumí:** fotku bota (`setBotProfilePhoto`), příkazy (`setCommands`), náhledy médií
-  a token (ten TDLib nevydá vůbec, zůstává u BotFathera).
+- **Fotka bota** (`setBotProfilePhoto`, `BotManagement.setBotPhoto`): nahoře v úpravě, tytéž
+  cesty jako fotka skupiny — výběr s ořezem na čtverec (`ProfilePhotoCrop`, `PhotoCropOverlay`),
+  fotka z emoji (`EmojiPhotoSheet`) a odebrání s potvrzením. Ukládá se hned, ne s Uložit; novou
+  fotku přinese `updateUser` sám (`ownBotPhoto`), obrazovka ji nečte znovu.
+  Ověřeno na emulátoru (`Plume_Galerie_Fold`, @PlumeInviteTestBot): fotka z emoji se ukázala
+  hned v úpravě i v profilu vedle, „Odebrat fotku" s potvrzením vrátil iniciály. Nahrání fotky
+  z galerie s ořezem ověřené není (cesta je tatáž jako u skupiny).
+- **Co úprava neumí:** příkazy (`setCommands`), náhledy médií a token (ten TDLib nevydá vůbec,
+  zůstává u BotFathera).
 - **Moji boti** (menu účtu, `MyBotsScreen`, `MyBotsRoute`, list panel jako Komunity): seznam
   z `getOwnedBots`, ťuknutí otevře bota jako chat vedle — odtud profil a Upravit. Položka v menu
   jen tehdy, když účet nějakého bota vlastní (`rememberAccountMenuPresence`, jako zamčené chaty
