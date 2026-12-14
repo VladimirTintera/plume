@@ -13,6 +13,7 @@ import eu.tintera.plume.core.navigation.ChatSearchRoute
 import eu.tintera.plume.core.navigation.ChatsEntryScope
 import eu.tintera.plume.core.navigation.ChatsRoute
 import eu.tintera.plume.core.navigation.CommunitiesRoute
+import eu.tintera.plume.core.navigation.MyBotsRoute
 import eu.tintera.plume.core.navigation.ContinueWatchingRoute
 import eu.tintera.plume.core.navigation.CreateChatRoute
 import eu.tintera.plume.core.navigation.DownloadsRoute
@@ -80,6 +81,7 @@ internal fun ChatsEntryScope.ChatListEntry(route: ChatsRoute) {
             onOpenContinueWatching = { open(ContinueWatchingRoute(slot)) },
             onOpenGallery = { open(GalleryRoute(slot)) },
             onOpenCommunities = { open(CommunitiesRoute(slot)) },
+            onOpenMyBots = { open(MyBotsRoute(slot)) },
             onOpenCommunity = { communitySlot, communityId -> openCommunity(communitySlot, communityId) },
             onOpenDrafts = { openSheet(DraftsRoute(slot)) },
             onOpenBookmarks = { openSheet(BookmarksRoute(slot)) },

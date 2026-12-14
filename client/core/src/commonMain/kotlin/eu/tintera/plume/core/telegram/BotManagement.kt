@@ -11,6 +11,13 @@ import kotlinx.coroutines.flow.flowOf
  * Texty jsou ty výchozí (jazyk `""`); překlady pro jednotlivé jazyky Plume nenabízí.
  */
 interface BotManagement {
+    /**
+     * Boti, které účet vlastní (`getOwnedBots`), pro seznam „Moji boti" v menu účtu. Každý má
+     * soukromý chat (`createPrivateChat`, lokálně) — bota, se kterým vlastník nikdy nepsal,
+     * TDLib jako chat nezná, a ťuknutí ho otevírá jako chat.
+     */
+    suspend fun ownedBots(): Result<List<OwnedBot>> = Result.failure(UnsupportedOperationException())
+
     /** Jméno, popisy a nastavení vlastního bota; selže, když ho účet nevlastní. */
     suspend fun ownBot(botUserId: Long): Result<OwnBot> = Result.failure(UnsupportedOperationException())
 
@@ -33,6 +40,9 @@ interface BotManagement {
 data class OwnBotTexts(val name: String, val about: String, val description: String)
 
 data class OwnBot(val texts: OwnBotTexts, val settings: OwnBotSettings)
+
+/** Řádek seznamu vlastních botů: [chatId] je soukromý chat s ním (shodný s id bota). */
+data class OwnedBot(val userId: Long, val chatId: Long, val name: String, val username: String?, val avatarFileId: Int?)
 
 /**
  * Nastavení bota, která TDLib umí přečíst (`UserTypeBot`) — jen ta se nabízejí; nastavení bez

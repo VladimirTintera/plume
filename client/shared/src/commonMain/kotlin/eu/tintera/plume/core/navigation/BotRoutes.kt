@@ -15,6 +15,10 @@ data class AddBotToGroupRoute(override val slot: AccountSlot, val url: String, v
 @Serializable
 data class BotInviteRoute(override val slot: AccountSlot, val botUserId: Long) : AccountRoute
 
+/** Boti, které účet vlastní (menu účtu); bot se otevře jako chat vedle. */
+@Serializable
+data class MyBotsRoute(override val slot: AccountSlot) : AccountRoute
+
 /** Obrazovka výběru pro odkaz na bota — z konverzace i z odkazu zvenčí. */
 fun InternalLink.BotPicker.toRoute(slot: AccountSlot): AccountRoute = when (this) {
     is InternalLink.BotStartInGroup -> AddBotToGroupRoute(slot, url, botChatId, asAdmin)

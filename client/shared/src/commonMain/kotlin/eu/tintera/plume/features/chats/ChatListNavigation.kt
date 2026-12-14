@@ -46,6 +46,8 @@ data class ChatListNavigation(
     val onOpenGallery: () -> Unit = {},
     /** Menu účtu → Komunity (položka jen tehdy, když je účet v nějaké komunitě). */
     val onOpenCommunities: () -> Unit = {},
+    /** Menu účtu → Moji boti (položka jen tehdy, když účet nějakého bota vlastní). */
+    val onOpenMyBots: () -> Unit = {},
     /** Položka sbalené komunity v seznamu chatů (`ChatSummary.community`): detail komunity v účtu. */
     val onOpenCommunity: (AccountSlot, Long) -> Unit = { _, _ -> },
     /** Menu účtu → Koncepty, Záložky a Můj QR kód: sheety jako navigační destinace (`SheetRoute`). */
