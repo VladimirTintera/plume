@@ -1,5 +1,13 @@
 package eu.tintera.plume.features.profile
 
+import eu.tintera.plume.core.telegram.MessageMedia
+import eu.tintera.plume.core.telegram.OutgoingAttachment
+import eu.tintera.plume.core.telegram.OwnBotPreview
+import eu.tintera.plume.core.telegram.StoryMedia
+import eu.tintera.plume.core.ui.RenderedStoryVideo
+import eu.tintera.plume.core.ui.StoryPhoto
+import eu.tintera.plume.core.ui.StoryVideo
+import kotlin.test.assertNull
 import eu.tintera.plume.core.telegram.BotManagement
 import eu.tintera.plume.core.telegram.OwnBot
 import eu.tintera.plume.core.telegram.OwnBotCommand
@@ -60,6 +68,15 @@ class BotEditViewModelTest {
             override suspend fun crop(path: String, region: CropRegion?, startMs: Long): String = path
         },
     )
+    private val storyPhoto = object : StoryPhoto {
+        override suspend fun render(path: String, fill: Boolean): String = "$path.story.jpg"
+    }
+    private val storyVideo = object : StoryVideo {
+        override val supported = true
+        override suspend fun durationMs(path: String): Long = 0
+        override suspend fun frame(path: String, atMs: Long, edge: Int): String = path
+        override suspend fun render(path: String, fill: Boolean, startMs: Long) = RenderedStoryVideo("$path.story.mp4", 5.0, hasAudio = false)
+    }
     private val texts = OwnBotTexts(name = "Pomocník", about = "Pomáhá", description = "Umí pomáhat.")
 
     private class FakeBots(
@@ -79,6 +96,18 @@ class BotEditViewModelTest {
             photoChanges += photo
             return Result.success(Unit)
         }
+        val previews = mutableListOf<OwnBotPreview>()
+        val added = mutableListOf<StoryMedia>()
+        override suspend fun ownBotPreviews(botUserId: Long): Result<List<OwnBotPreview>> = Result.success(previews.toList())
+        override suspend fun addBotPreview(botUserId: Long, media: StoryMedia): Result<Unit> {
+            added += media
+            previews.add(0, OwnBotPreview(100 + added.size, MessageMedia.Photo(fileId = 1, thumbnailFileId = null, fullFileId = 1, width = 9, height = 16)))
+            return Result.success(Unit)
+        }
+        override suspend fun deleteBotPreview(botUserId: Long, fileId: Int): Result<Unit> {
+            previews.removeAll { it.fileId == fileId }
+            return Result.success(Unit)
+        }
         override suspend fun setBotTexts(botUserId: Long, before: OwnBotTexts, after: OwnBotTexts): Result<Unit> {
             textChanges += before to after
             return Result.success(Unit)
@@ -87,7 +116,7 @@ class BotEditViewModelTest {
 
     @Test
     fun nacteniVyplniPoleAUlozitJeVypnute() = runTest {
-        val viewModel = BotEditViewModel(1, bots = FakeBots(OwnBot(texts, settings)), photoCrop = crop)
+        val viewModel = BotEditViewModel(1, bots = FakeBots(OwnBot(texts, settings)), photoCrop = crop, storyPhoto = storyPhoto, storyVideo = storyVideo)
         advanceUntilIdle()
         assertEquals("Pomocník", viewModel.name)
         assertEquals(settings, viewModel.settings)
@@ -97,7 +126,7 @@ class BotEditViewModelTest {
     @Test
     fun prepnutiSeUkazeHnedAOdejde() = runTest {
         val bots = FakeBots(OwnBot(texts, settings))
-        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop)
+        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop, storyPhoto = storyPhoto, storyVideo = storyVideo)
         advanceUntilIdle()
         viewModel.toggle(OwnBotSetting.Inline(true))
         assertTrue(viewModel.settings?.isInline == true)
@@ -107,7 +136,7 @@ class BotEditViewModelTest {
 
     @Test
     fun nepovedenePrepnutiSeVratiAHlasiChybu() = runTest {
-        val viewModel = BotEditViewModel(1, bots = FakeBots(OwnBot(texts, settings), Result.failure(RuntimeException("INTERNAL"))), photoCrop = crop)
+        val viewModel = BotEditViewModel(1, bots = FakeBots(OwnBot(texts, settings), Result.failure(RuntimeException("INTERNAL"))), photoCrop = crop, storyPhoto = storyPhoto, storyVideo = storyVideo)
         advanceUntilIdle()
         viewModel.toggle(OwnBotSetting.JoinGroups(false))
         advanceUntilIdle()
@@ -118,7 +147,7 @@ class BotEditViewModelTest {
     @Test
     fun ulozeniPosleZmeneneTextyANapovedu() = runTest {
         val bots = FakeBots(OwnBot(texts, settings.copy(isInline = true)))
-        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop)
+        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop, storyPhoto = storyPhoto, storyVideo = storyVideo)
         advanceUntilIdle()
         viewModel.about = "  Pomáhá rychle  "
         viewModel.placeholder = "Hledat…"
@@ -132,7 +161,7 @@ class BotEditViewModelTest {
 
     @Test
     fun prazdneJmenoNejdeUlozit() = runTest {
-        val viewModel = BotEditViewModel(1, bots = FakeBots(OwnBot(texts, settings)), photoCrop = crop)
+        val viewModel = BotEditViewModel(1, bots = FakeBots(OwnBot(texts, settings)), photoCrop = crop, storyPhoto = storyPhoto, storyVideo = storyVideo)
         advanceUntilIdle()
         viewModel.name = "  "
         assertFalse(viewModel.canSave)
@@ -141,7 +170,7 @@ class BotEditViewModelTest {
     @Test
     fun fotkaZEmojiAOdebraniJdouNaServerAPakUzNicNeceka() = runTest {
         val bots = FakeBots(OwnBot(texts, settings))
-        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop)
+        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop, storyPhoto = storyPhoto, storyVideo = storyVideo)
         advanceUntilIdle()
         val emoji = ProfilePhotoFile.Still("emoji.png")
         viewModel.setEmojiPhoto(emoji)
@@ -155,10 +184,50 @@ class BotEditViewModelTest {
     @Test
     fun prikazyAOdkazDoBotFatheraSeNactou() = runTest {
         val bot = OwnBot(texts, settings, commands = listOf(OwnBotCommand("start", "Spustí")), editCommandsUrl = "https://t.me/BotFather?start=x", editCommandsDirect = true)
-        val viewModel = BotEditViewModel(1, bots = FakeBots(bot), photoCrop = crop)
+        val viewModel = BotEditViewModel(1, bots = FakeBots(bot), photoCrop = crop, storyPhoto = storyPhoto, storyVideo = storyVideo)
         advanceUntilIdle()
         assertEquals(listOf(OwnBotCommand("start", "Spustí")), viewModel.commands)
         assertEquals("https://t.me/BotFather?start=x", viewModel.editCommandsUrl)
         assertTrue(viewModel.editCommandsDirect)
+    }
+
+    @Test
+    fun ukazkyJenUBotaSMiniAplikaci() = runTest {
+        val viewModel = BotEditViewModel(1, bots = FakeBots(OwnBot(texts, settings)), photoCrop = crop, storyPhoto = storyPhoto, storyVideo = storyVideo)
+        advanceUntilIdle()
+        assertNull(viewModel.previews)
+    }
+
+    @Test
+    fun ukazkaSePrevedeNaFormatPribehuPridaASmaze() = runTest {
+        val bots = FakeBots(OwnBot(texts, settings, hasMainWebApp = true))
+        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop, storyPhoto = storyPhoto, storyVideo = storyVideo)
+        advanceUntilIdle()
+        assertEquals(emptyList(), viewModel.previews)
+
+        viewModel.addPreview(listOf(OutgoingAttachment.Photo("/a.jpg", 900, 1600)))
+        advanceUntilIdle()
+        assertEquals(listOf<StoryMedia>(StoryMedia.Photo("/a.jpg.story.jpg")), bots.added)
+        viewModel.addPreview(listOf(OutgoingAttachment.Video("/b.mp4", 720, 1280, 5, thumbnail = null, streamable = false)))
+        advanceUntilIdle()
+        assertEquals(StoryMedia.Video("/b.mp4.story.mp4", 5.0, hasAudio = false), bots.added.last())
+        assertEquals(listOf(102, 101), viewModel.previews?.map { it.fileId })
+
+        viewModel.deletePreview(102)
+        advanceUntilIdle()
+        assertEquals(listOf(101), viewModel.previews?.map { it.fileId })
+        assertFalse(viewModel.previewsBusy)
+    }
+
+    @Test
+    fun vicUkazekNarazStojiVPoradiVyberu() = runTest {
+        val bots = FakeBots(OwnBot(texts, settings, hasMainWebApp = true))
+        val viewModel = BotEditViewModel(1, bots = bots, photoCrop = crop, storyPhoto = storyPhoto, storyVideo = storyVideo)
+        advanceUntilIdle()
+        viewModel.addPreview(listOf(OutgoingAttachment.Photo("/1.jpg", 9, 16), OutgoingAttachment.Photo("/2.jpg", 9, 16)))
+        advanceUntilIdle()
+        // Server dává novou na začátek: druhá se posílá první, aby v řadě stála první vybraná.
+        assertEquals(listOf<StoryMedia>(StoryMedia.Photo("/2.jpg.story.jpg"), StoryMedia.Photo("/1.jpg.story.jpg")), bots.added)
+        assertEquals(listOf(102, 101), viewModel.previews?.map { it.fileId })
     }
 }

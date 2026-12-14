@@ -3482,6 +3482,12 @@
     <string name="bot_edit_commands_edit">Upravit v BotFatherovi</string>
     <string name="bot_edit_commands_edit_help">Příkazy mění jen BotFather, aplikace to nedovolí.</string>
     <string name="bot_edit_commands_edit_hint">Příkazy mění jen BotFather: pošli mu /setcommands.</string>
+    <string name="bot_edit_preview_add">Přidat ukázku</string>
+    <string name="bot_edit_preview_delete">Smazat ukázku</string>
+    <string name="bot_edit_preview_delete_body">Lidé ji v profilu bota už neuvidí.</string>
+    <string name="bot_edit_previews_help">Fotky a videa mini aplikace v profilu bota. Nová jde na začátek.</string>
+    <string name="bot_edit_preview_failed">Ukázku se nepodařilo změnit.</string>
+    <string name="bot_edit_preview_video_unsupported">Video ukázku jde přidat jen v telefonu.</string>
     <string name="bot_edit_title">Upravit bota</string>
     <string name="bot_edit_name">Jméno</string>
     <string name="bot_edit_about">Krátký popis</string>

@@ -129,6 +129,7 @@ fun BotEditScreen(
         FormColumn(padding, horizontalAlignment = Alignment.CenterHorizontally) {
             BotPhoto(viewModel)
             BotTexts(viewModel)
+            BotPreviewsEditor(viewModel)
             BotCommands(viewModel.commands, viewModel.editCommandsDirect) { onOpenLink(viewModel.editCommandsUrl) }
             BotSettingGroups(settings, viewModel)
         }

@@ -3369,6 +3369,12 @@
     <string name="bot_edit_commands_edit">Edit in BotFather</string>
     <string name="bot_edit_commands_edit_help">Telegram lets only BotFather change commands.</string>
     <string name="bot_edit_commands_edit_hint">Commands are changed only in BotFather: send it /setcommands.</string>
+    <string name="bot_edit_preview_add">Add preview</string>
+    <string name="bot_edit_preview_delete">Delete preview</string>
+    <string name="bot_edit_preview_delete_body">People will no longer see it in the bot profile.</string>
+    <string name="bot_edit_previews_help">Photos and videos of the mini app, shown in the bot profile. New ones go first.</string>
+    <string name="bot_edit_preview_failed">Couldn't change the preview.</string>
+    <string name="bot_edit_preview_video_unsupported">A video preview can be added only on the phone.</string>
     <string name="bot_edit_title">Edit bot</string>
     <string name="bot_edit_name">Name</string>
     <string name="bot_edit_about">About</string>

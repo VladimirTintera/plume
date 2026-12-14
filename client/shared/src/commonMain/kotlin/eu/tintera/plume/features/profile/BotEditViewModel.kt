@@ -11,6 +11,8 @@ import eu.tintera.plume.core.telegram.BotManagement
 import eu.tintera.plume.core.telegram.OutgoingAttachment
 import eu.tintera.plume.core.telegram.OwnBotCommand
 import eu.tintera.plume.core.telegram.OwnBotPhoto
+import eu.tintera.plume.core.telegram.OwnBotPreview
+import eu.tintera.plume.core.telegram.StoryMedia
 import eu.tintera.plume.core.telegram.OwnBotSetting
 import eu.tintera.plume.core.telegram.OwnBotSettings
 import eu.tintera.plume.core.telegram.OwnBotTexts
@@ -18,12 +20,17 @@ import eu.tintera.plume.core.telegram.ProfilePhotoFile
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.CropRegion
 import eu.tintera.plume.core.ui.ProfilePhotoCrop
+import eu.tintera.plume.core.ui.StoryPhoto
+import eu.tintera.plume.core.ui.StoryVideo
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.bot_edit_load_failed
 import eu.tintera.plume.resources.bot_edit_save_failed
 import eu.tintera.plume.resources.bot_edit_setting_failed
+import eu.tintera.plume.resources.bot_edit_preview_failed
+import eu.tintera.plume.resources.bot_edit_preview_video_unsupported
 import eu.tintera.plume.resources.edit_chat_photo_failed
+import eu.tintera.plume.resources.edit_profile_not_photo
 import kotlinx.coroutines.launch
 
 /**
@@ -38,6 +45,9 @@ class BotEditViewModel(
     private val bots: BotManagement,
     /** Výběr a ořez fotky na čtverec — tentýž jako u fotky skupiny a profilu. */
     val photoCrop: ProfilePhotoCrop,
+    /** Převod ukázky mini aplikace do formátu příběhu — jako v editoru příběhů. */
+    private val storyPhoto: StoryPhoto,
+    private val storyVideo: StoryVideo,
 ) : ViewModel() {
     private val logger = Logger.withTag("BotEdit")
 
@@ -83,6 +93,12 @@ class BotEditViewModel(
     var photoBusy by mutableStateOf(false)
         private set
 
+    /** Ukázky mini aplikace; `null` = bot mini aplikaci nemá (sekce se neukáže). */
+    var previews by mutableStateOf<List<OwnBotPreview>?>(null)
+        private set
+    var previewsBusy by mutableStateOf(false)
+        private set
+
     val canSave: Boolean
         get() {
             val before = original ?: return false
@@ -101,6 +117,7 @@ class BotEditViewModel(
                     placeholder = bot.settings.inlinePlaceholder
                     settings = bot.settings
                     commands = bot.commands
+                    if (bot.hasMainWebApp) reloadPreviews()
                     editCommandsUrl = bot.editCommandsUrl
                     editCommandsDirect = bot.editCommandsDirect
                 }
@@ -163,6 +180,62 @@ class BotEditViewModel(
     fun setEmojiPhoto(file: ProfilePhotoFile) = photoAction { bots.setBotPhoto(botUserId, file).onFailure { failed(it) } }
 
     fun deletePhoto() = photoAction { bots.setBotPhoto(botUserId, null).onFailure { failed(it) } }
+
+    /**
+     * Ukázky z výběru příloh: fotky a videa převedená do formátu příběhu (`addBotMediaPreview`
+     * bere `inputStoryContent`), vyplněná na celou plochu jako v obchodě s aplikacemi. Server
+     * dává novou ukázku na začátek, proto se přidávají odzadu — v řadě pak stojí v pořadí výběru.
+     * První chyba přidávání zastaví; co prošlo, zůstane.
+     */
+    fun addPreview(attachments: List<OutgoingAttachment>) = previewAction {
+        if (attachments.none { it is OutgoingAttachment.Photo || it is OutgoingAttachment.Video }) {
+            notice = UiText(Res.string.edit_profile_not_photo)
+            return@previewAction
+        }
+        for (picked in attachments.asReversed()) {
+            val media = runCatching { storyMedia(picked) }.getOrElse { previewFailed(it); break } ?: continue
+            if (bots.addBotPreview(botUserId, media).onFailure { previewFailed(it) }.isFailure) break
+        }
+        reloadPreviews()
+    }
+
+    /** `null` = příloha, která ukázkou být nemůže (soubor), nebo video tam, kde ho převést nejde. */
+    private suspend fun storyMedia(picked: OutgoingAttachment): StoryMedia? = when (picked) {
+        is OutgoingAttachment.Photo -> StoryMedia.Photo(storyPhoto.render(picked.path, fill = true))
+        // Video převede jen platforma s kodérem; desktop ho nemá.
+        is OutgoingAttachment.Video -> if (storyVideo.supported) {
+            storyVideo.render(picked.path, fill = true).let { StoryMedia.Video(it.path, it.durationSeconds, it.hasAudio) }
+        } else {
+            notice = UiText(Res.string.bot_edit_preview_video_unsupported)
+            null
+        }
+        else -> null
+    }
+
+    fun deletePreview(fileId: Int) = previewAction {
+        bots.deleteBotPreview(botUserId, fileId).onSuccess { reloadPreviews() }.onFailure { previewFailed(it) }
+    }
+
+    private fun reloadPreviews() {
+        viewModelScope.launch {
+            bots.ownBotPreviews(botUserId)
+                .onSuccess { previews = it }
+                .onFailure { logger.w(it) { "Ukázky bota $botUserId se nepodařilo načíst." } }
+        }
+    }
+
+    private fun previewAction(action: suspend () -> Unit) {
+        previewsBusy = true
+        viewModelScope.launch {
+            action()
+            previewsBusy = false
+        }
+    }
+
+    private fun previewFailed(failure: Throwable) {
+        logger.w(failure) { "Ukázku bota $botUserId se nepodařilo změnit." }
+        notice = failure.userMessage(Res.string.bot_edit_preview_failed)
+    }
 
     fun reportError(message: UiText) {
         notice = message

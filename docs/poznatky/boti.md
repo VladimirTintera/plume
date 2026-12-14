@@ -419,7 +419,30 @@ chatu (soukromý chat má id uživatele; úpravu z něj profil nabízí jen u vl
   řekne „pošli mu /setcommands" (`OwnBot.editCommandsDirect`). Obyčejný odkaz na chat nic
   neposílá — ověřeno na emulátoru. Odkaz od serveru by byl start s parametrem a u existujícího
   chatu ho TDLib pošle rovnou (`autostart`), tedy zprávu z účtu; s tím ověřené není nic.
-- **Co úprava neumí:** náhledy médií a token (ten TDLib nevydá vůbec, zůstává u BotFathera).
+- **Ukázky mini aplikace** (`BotPreviewsEditor`, `addBotMediaPreview`, `deleteBotMediaPreviews`):
+  tatáž řada jako v profilu (`AppPreviewTile`), vpředu dlaždice Přidat, u každé křížek se
+  smazáním po potvrzení. **Jen u bota s hlavní mini aplikací** (`UserTypeBot.hasMainWebApp`,
+  `OwnBot.hasMainWebApp`); jinak sekce chybí, protože server by volání odmítl.
+- **Ukázka bere obsah příběhu** (`InputStoryContent`), takže se příloha převádí stejně jako
+  v editoru příběhů: fotka na JPEG 1080 × 1920, video na MP4 720 × 1280 (`StoryPhoto`,
+  `StoryVideo`, vždy vyplnit s ořezem krajů). Převod na `InputStoryContent` je jeden pro obojí
+  (`StoryMedia.toInput()` v `StoryContentInput.kt`). Desktop video převést neumí
+  (`StoryVideo.supported`), proto tam místo tichého nic přijde hláška.
+- **Maže se podle id souboru** (`fileIds`): u fotky největší velikost, u videa samotné video
+  (`toOwnPreview` v `TdlBotManagement`). Nová ukázka jde na začátek (tak ji řadí server), seznam
+  se po každé změně načte znovu. Jen výchozí jazyk (`languageCode` prázdný); ukázky pro
+  jednotlivé jazyky ani přeřazení (`reorderBotMediaPreviews`) úprava nemá.
+- **Výběr víc fotek naráz se posílá odzadu.** Výběr příloh dovolí víc položek a první verze
+  vzala jen první (zbytek tiše zahodila). Server dává každou novou ukázku na začátek, takže
+  aby v řadě stály v pořadí výběru, poslední vybraná jde na server první.
+- **Mini aplikace se zapíná jen v BotFatherovi** (Bot Settings → Configure Mini App → Enable,
+  pak adresa https). Testovací PlumeInviteTestBot ji má od 14. 12. 2026 s `https://example.com`;
+  vypne se zprávou `/empty` místo adresy. Pole v Plume zvětší první písmeno i při `adb shell
+  input text` („Https://…“), adresu je pak potřeba opravit.
+- **Ověřeno na emulátoru** (`Plume_Galerie_Fold`, skutečný účet, PlumeInviteTestBot): přidání
+  jedné fotky a dvou naráz (v pořadí výběru), smazání po potvrzení. Bot bez mini aplikace
+  (PlumeSyncBot) sekci nemá. Profil otevřený v panelu vedle úpravy ukázky po změně nenačte znovu.
+- **Co úprava neumí:** token (ten TDLib nevydá vůbec, zůstává u BotFathera).
 - **Moji boti** (menu účtu, `MyBotsScreen`, `MyBotsRoute`, list panel jako Komunity): seznam
   z `getOwnedBots`, ťuknutí otevře bota jako chat vedle — odtud profil a Upravit. Položka v menu
   jen tehdy, když účet nějakého bota vlastní (`rememberAccountMenuPresence`, jako zamčené chaty

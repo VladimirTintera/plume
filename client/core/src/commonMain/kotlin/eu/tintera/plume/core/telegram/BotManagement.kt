@@ -38,6 +38,18 @@ interface BotManagement {
     suspend fun setBotPhoto(botUserId: Long, photo: ProfilePhotoFile?): Result<Unit> =
         Result.failure(UnsupportedOperationException())
 
+    /**
+     * Ukázky mini aplikace (`getBotMediaPreviews`) i s id souboru, podle kterého se mažou. Jen
+     * u bota s hlavní mini aplikací ([OwnBot.hasMainWebApp]); výchozí jazyk.
+     */
+    suspend fun ownBotPreviews(botUserId: Long): Result<List<OwnBotPreview>> = Result.failure(UnsupportedOperationException())
+
+    /** Přidá ukázku na začátek (`addBotMediaPreview`); médium už ve formátu příběhu ([StoryMedia]). */
+    suspend fun addBotPreview(botUserId: Long, media: StoryMedia): Result<Unit> = Result.failure(UnsupportedOperationException())
+
+    /** Smaže ukázku (`deleteBotMediaPreviews`) podle [OwnBotPreview.fileId]. */
+    suspend fun deleteBotPreview(botUserId: Long, fileId: Int): Result<Unit> = Result.failure(UnsupportedOperationException())
+
     /** Změní jedno nastavení; ostatní zůstanou (`setBotSettings` mění jen poslané). */
     suspend fun setBotSetting(botUserId: Long, change: OwnBotSetting): Result<Unit> =
         Result.failure(UnsupportedOperationException())
@@ -60,9 +72,14 @@ data class OwnBot(
      * nedá (u testovacích botů nedal), chat s BotFatherem ([BOT_FATHER_URL]).
      */
     val editCommandsUrl: String = BOT_FATHER_URL,
+    /** Bot má hlavní mini aplikaci — jen pak má ukázky ([BotManagement.ownBotPreviews]). */
+    val hasMainWebApp: Boolean = false,
     /** [editCommandsUrl] je odkaz od serveru — vede rovnou k úpravě, ne jen do chatu s BotFatherem. */
     val editCommandsDirect: Boolean = false,
 )
+
+/** Ukázka mini aplikace: [fileId] je soubor média (podle něj ji TDLib maže), [media] k vykreslení. */
+data class OwnBotPreview(val fileId: Int, val media: MessageMedia)
 
 /** Chat s BotFatherem: tam se mění, co vlastník z aplikace měnit nesmí (příkazy). */
 const val BOT_FATHER_URL = "https://t.me/BotFather"

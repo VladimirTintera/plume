@@ -1,5 +1,8 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.StoryContent
+import dev.g000sha256.tdl.dto.StoryContentPhoto
+import dev.g000sha256.tdl.dto.StoryContentVideo
 import dev.g000sha256.tdl.TdlClient
 import dev.g000sha256.tdl.dto.BotSetting
 import dev.g000sha256.tdl.dto.BotSettingAllowsUsersToCreateTopics
@@ -55,6 +58,7 @@ internal class TdlBotManagement(private val holder: TelegramClientHolder) : BotM
                 commands = info?.commands?.filterNotNull()?.map { OwnBotCommand(it.command, it.description) }.orEmpty(),
                 editCommandsUrl = editUrl ?: BOT_FATHER_URL,
                 editCommandsDirect = editUrl != null,
+                hasMainWebApp = (client.getUser(userId = botUserId).toResult().getOrNull()?.type as? UserTypeBot)?.hasMainWebApp == true,
             )
         }
     }
@@ -89,6 +93,17 @@ internal class TdlBotManagement(private val holder: TelegramClientHolder) : BotM
 
     override suspend fun setBotPhoto(botUserId: Long, photo: ProfilePhotoFile?): Result<Unit> =
         client.setBotProfilePhoto(botUserId = botUserId, photo = photo?.toInputChatPhoto()).toResult().map { }
+
+    override suspend fun ownBotPreviews(botUserId: Long): Result<List<OwnBotPreview>> =
+        client.getBotMediaPreviews(botUserId = botUserId).toResult().map { found ->
+            found.previews.filterNotNull().mapNotNull { it.content.toOwnPreview() }
+        }
+
+    override suspend fun addBotPreview(botUserId: Long, media: StoryMedia): Result<Unit> =
+        client.addBotMediaPreview(botUserId = botUserId, languageCode = "", content = media.toInput()).toResult().map { }
+
+    override suspend fun deleteBotPreview(botUserId: Long, fileId: Int): Result<Unit> =
+        client.deleteBotMediaPreviews(botUserId = botUserId, languageCode = "", fileIds = intArrayOf(fileId)).toResult().map { }
 
     override suspend fun setBotSetting(botUserId: Long, change: OwnBotSetting): Result<Unit> =
         client.setBotSettings(botUserId = botUserId, settings = arrayOf(change.toTdl())).toResult().map { }
@@ -129,4 +144,16 @@ private fun OwnBotSetting.toTdl(): BotSetting = when (this) {
     is OwnBotSetting.TopicSidebar -> BotSettingHasTopicSidebar(hasTopicSidebar = on)
     is OwnBotSetting.ConnectToBusiness -> BotSettingCanConnectToBusiness(canConnectToBusiness = on)
     is OwnBotSetting.ManageBots -> BotSettingCanManageBots(canManageBots = on)
+}
+
+/**
+ * Ukázka s id souboru, které `deleteBotMediaPreviews` čeká: u fotky největší velikost, u videa
+ * samotné video (TDLib je bere jako hlavní soubor obsahu). Živé vysílání ukázka být nemůže.
+ */
+private fun StoryContent.toOwnPreview(): OwnBotPreview? = when (this) {
+    is StoryContentPhoto -> photo.sizes.filterNotNull().maxByOrNull { it.width * it.height }?.let { largest ->
+        photo.toMedia()?.let { OwnBotPreview(largest.photo.id, it) }
+    }
+    is StoryContentVideo -> OwnBotPreview(video.video.id, video.toMedia())
+    else -> null
 }
