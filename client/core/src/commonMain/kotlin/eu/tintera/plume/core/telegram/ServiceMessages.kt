@@ -1,5 +1,18 @@
 package eu.tintera.plume.core.telegram
 
+import eu.tintera.plume.resources.service_gift_onchain_offer_accepted
+import eu.tintera.plume.resources.service_gift_onchain_offer_declined
+import eu.tintera.plume.resources.service_gift_onchain_offer_expired
+import eu.tintera.plume.resources.service_gift_onchain_offer_canceled
+import eu.tintera.plume.resources.service_gift_onchain_offer_sent
+import eu.tintera.plume.resources.service_gift_onchain_offer_received
+import dev.g000sha256.tdl.dto.MessageUpgradedGiftOnChainPurchaseOffer
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferStateAccepted
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferStateSettled
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferStateDeclined
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferStateExpired
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferStateCanceled
+import dev.g000sha256.tdl.dto.GiftOnChainPurchaseOfferStateCanceling
 import eu.tintera.plume.resources.service_bot_invite
 import dev.g000sha256.tdl.dto.MessageBotInvite
 import dev.g000sha256.tdl.dto.MessageBasicGroupChatCreate
@@ -345,10 +358,7 @@ internal fun MessageContent.serviceText(isChannelPost: Boolean): UiText? = when 
     is MessageGiftedStars -> starAmount(Res.plurals.service_gift_stars, starCount)
     is MessageGiveawayPrizeStars -> starAmount(Res.plurals.service_giveaway_prize_stars, starCount)
     is MessageGiftedGrams -> UiText(Res.string.service_gift_ton, tonAmount(gramAmount))
-    is MessageUpgradedGiftPurchaseOffer -> UiText(Res.string.service_gift_offer)
-    is MessageUpgradedGiftPurchaseOfferRejected -> UiText(
-        if (wasExpired) Res.string.service_gift_offer_expired else Res.string.service_gift_offer_rejected,
-    )
+    is MessageUpgradedGiftPurchaseOffer, is MessageUpgradedGiftPurchaseOfferRejected, is MessageUpgradedGiftOnChainPurchaseOffer -> giftOfferText()
     is MessageGiveawayCreated -> UiText(Res.string.service_giveaway_created)
     // Počet výherců (a nerozdaných cen) je to, co se z oznámení chce vědět. Jména výherců
     // nese až `MessageGiveawayWinners`, tahle zpráva jen počty.
@@ -540,5 +550,30 @@ private fun starSentence(resource: PluralStringResource, count: Long): UiText {
 internal fun MessageContent.upgradeLink(): GroupUpgradeLink? = when (this) {
     is MessageChatUpgradeFrom -> GroupUpgradeLink(chatId = -basicGroupId, toNewGroup = false)
     is MessageChatUpgradeTo -> GroupUpgradeLink(chatId = supergroupChatId(supergroupId), toNewGroup = true)
+    else -> null
+}
+
+/**
+ * Nabídky koupě sběratelského dárku. Ta přes TON (`MessageUpgradedGiftOnChainPurchaseOffer`,
+ * TDLib 1.8.71) říká i který dárek, za kolik a jak dopadla: Plume ji přijmout ani poslat neumí
+ * (TON je vědomě mimo), ale bez věty by v chatu stálo „tuhle zprávu neumíme zobrazit".
+ */
+private fun MessageContent.giftOfferText(): UiText? = when (this) {
+    is MessageUpgradedGiftPurchaseOffer -> UiText(Res.string.service_gift_offer)
+    is MessageUpgradedGiftPurchaseOfferRejected -> UiText(
+        if (wasExpired) Res.string.service_gift_offer_expired else Res.string.service_gift_offer_rejected,
+    )
+    is MessageUpgradedGiftOnChainPurchaseOffer -> UiText(
+        when (state) {
+            is GiftOnChainPurchaseOfferStateAccepted, is GiftOnChainPurchaseOfferStateSettled -> Res.string.service_gift_onchain_offer_accepted
+            is GiftOnChainPurchaseOfferStateDeclined -> Res.string.service_gift_onchain_offer_declined
+            is GiftOnChainPurchaseOfferStateExpired -> Res.string.service_gift_onchain_offer_expired
+            // Rušená = kupující už dostává peníze zpět; pro čtenáře je to totéž co zrušená.
+            is GiftOnChainPurchaseOfferStateCanceled, is GiftOnChainPurchaseOfferStateCanceling -> Res.string.service_gift_onchain_offer_canceled
+            else -> if (isBuyer) Res.string.service_gift_onchain_offer_sent else Res.string.service_gift_onchain_offer_received
+        },
+        "${gift.title} #${gift.number}",
+        tonAmount(gramAmount),
+    )
     else -> null
 }

@@ -1677,6 +1677,12 @@
     <string name="service_gift_offer">An offer to buy a gift</string>
     <string name="service_gift_offer_rejected">An offer to buy a gift was rejected</string>
     <string name="service_gift_offer_expired">An offer to buy a gift expired</string>
+    <string name="service_gift_onchain_offer_received">Offer to buy %1$s for %2$s TON</string>
+    <string name="service_gift_onchain_offer_sent">You offered %2$s TON for %1$s</string>
+    <string name="service_gift_onchain_offer_accepted">The offer to buy %1$s for %2$s TON was accepted</string>
+    <string name="service_gift_onchain_offer_declined">The offer to buy %1$s for %2$s TON was declined</string>
+    <string name="service_gift_onchain_offer_expired">The offer to buy %1$s for %2$s TON expired</string>
+    <string name="service_gift_onchain_offer_canceled">The offer to buy %1$s for %2$s TON was canceled</string>
     <string name="service_bot_created">A new bot was created</string>
     <string name="service_web_app_data">Data was sent to the bot</string>
     <string name="service_passport_data">Telegram Passport data was sent</string>
