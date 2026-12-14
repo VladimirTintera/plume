@@ -1,5 +1,19 @@
 package eu.tintera.plume.features.profile
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.ui.graphics.Color
+import eu.tintera.plume.core.telegram.OwnBotCommand
+import eu.tintera.plume.core.ui.GroupEmptyRow
+import eu.tintera.plume.resources.bot_edit_commands_edit
+import eu.tintera.plume.resources.bot_edit_commands_edit_help
+import eu.tintera.plume.resources.bot_edit_commands_edit_hint
+import eu.tintera.plume.resources.bot_edit_commands_empty
+import eu.tintera.plume.resources.bot_edit_commands_title
+import eu.tintera.plume.resources.open_in_new_24dp
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -80,7 +94,13 @@ import org.jetbrains.compose.resources.stringResource
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun BotEditScreen(viewModel: BotEditViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun BotEditScreen(
+    viewModel: BotEditViewModel,
+    onBack: () -> Unit,
+    /** Odkaz na úpravu v BotFatherovi (příkazy); otevře ho shell jako odkaz na Telegram. */
+    onOpenLink: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val snackbarHostState = remember { SnackbarHostState() }
     val currentOnBack by rememberUpdatedState(onBack)
     LaunchedEffect(viewModel.saved) { if (viewModel.saved) currentOnBack() }
@@ -109,6 +129,7 @@ fun BotEditScreen(viewModel: BotEditViewModel, onBack: () -> Unit, modifier: Mod
         FormColumn(padding, horizontalAlignment = Alignment.CenterHorizontally) {
             BotPhoto(viewModel)
             BotTexts(viewModel)
+            BotCommands(viewModel.commands, viewModel.editCommandsDirect) { onOpenLink(viewModel.editCommandsUrl) }
             BotSettingGroups(settings, viewModel)
         }
     }
@@ -200,6 +221,36 @@ private fun BotTexts(viewModel: BotEditViewModel) {
         keyboardOptions = sentences,
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/**
+ * Příkazy bota jen ke čtení a cesta do BotFathera: `setCommands` smí volat jen bot sám, vlastník
+ * z aplikace ne. Server k tomu dává odkaz (`editCommandsLink`), oficiální klienti jdou stejně.
+ */
+@Composable
+private fun BotCommands(commands: List<OwnBotCommand>, direct: Boolean, onEdit: () -> Unit) {
+    TitledGroup(Res.string.bot_edit_commands_title) {
+        if (commands.isEmpty()) {
+            GroupEmptyRow(stringResource(Res.string.bot_edit_commands_empty))
+        }
+        commands.forEach { command ->
+            ListItem(
+                headlineContent = { Text(command.text) },
+                supportingContent = command.description.takeIf { it.isNotBlank() }?.let { { Text(it) } },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
+        }
+        // Bez odkazu od serveru jen chat s BotFatherem — nápověda pak řekne, kterým příkazem.
+        ListItem(
+            headlineContent = { Text(stringResource(Res.string.bot_edit_commands_edit)) },
+            supportingContent = {
+                Text(stringResource(if (direct) Res.string.bot_edit_commands_edit_help else Res.string.bot_edit_commands_edit_hint))
+            },
+            leadingContent = { Icon(painterResource(Res.drawable.open_in_new_24dp), contentDescription = null) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier.clickable(onClick = onEdit),
+        )
+    }
 }
 
 /** Přepínače po skupinách; závislé volby (poloha u inline, zakládání témat) až když je hlavní zapnutá. */

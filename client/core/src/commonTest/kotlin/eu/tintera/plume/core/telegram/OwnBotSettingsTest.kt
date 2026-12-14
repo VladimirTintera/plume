@@ -40,3 +40,11 @@ class OwnBotSettingsTest {
         changes.forEach { (change, expected) -> assertEquals(expected, off.with(change), "$change") }
     }
 }
+
+/** Zápis příkazu vlastního bota ([OwnBotCommand.text]). */
+class OwnBotCommandTest {
+    @Test
+    fun prikazSePiseSLomitkemBezJmenaBota() {
+        assertEquals("/start", OwnBotCommand("start", "Spustí bota").text)
+    }
+}

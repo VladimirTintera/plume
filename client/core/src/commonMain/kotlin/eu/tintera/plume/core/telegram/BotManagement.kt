@@ -49,7 +49,29 @@ interface BotManagement {
  */
 data class OwnBotTexts(val name: String, val about: String, val description: String)
 
-data class OwnBot(val texts: OwnBotTexts, val settings: OwnBotSettings)
+data class OwnBot(
+    val texts: OwnBotTexts,
+    val settings: OwnBotSettings,
+    /** Příkazy bota (výchozí rozsah a jazyk), jak je server ukazuje lidem. */
+    val commands: List<OwnBotCommand> = emptyList(),
+    /**
+     * Kudy se příkazy upravují — vždy BotFather: `setCommands` smí volat jen bot sám, ne jeho
+     * vlastník. Odkaz od serveru (`BotInfo.editCommandsLink` → `getInternalLink`), a když ho
+     * nedá (u testovacích botů nedal), chat s BotFatherem ([BOT_FATHER_URL]).
+     */
+    val editCommandsUrl: String = BOT_FATHER_URL,
+    /** [editCommandsUrl] je odkaz od serveru — vede rovnou k úpravě, ne jen do chatu s BotFatherem. */
+    val editCommandsDirect: Boolean = false,
+)
+
+/** Chat s BotFatherem: tam se mění, co vlastník z aplikace měnit nesmí (příkazy). */
+const val BOT_FATHER_URL = "https://t.me/BotFather"
+
+/** Příkaz vlastního bota: `/command` a popis v nabídce příkazů. */
+data class OwnBotCommand(val command: String, val description: String) {
+    /** Jak se příkaz píše (`/start`) — jako [BotCommandItem.text] v soukromém chatu. */
+    val text: String get() = botCommandText(command, botUsername = null, inGroup = false)
+}
 
 /** Fotka bota: [fileId] velká (do úpravy), [thumbnailFileId] malá, dokud se velká nestáhne. */
 data class OwnBotPhoto(val fileId: Int, val thumbnailFileId: Int)

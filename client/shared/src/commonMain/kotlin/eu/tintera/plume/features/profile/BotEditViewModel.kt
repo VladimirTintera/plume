@@ -6,8 +6,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import eu.tintera.plume.core.telegram.BOT_FATHER_URL
 import eu.tintera.plume.core.telegram.BotManagement
 import eu.tintera.plume.core.telegram.OutgoingAttachment
+import eu.tintera.plume.core.telegram.OwnBotCommand
 import eu.tintera.plume.core.telegram.OwnBotPhoto
 import eu.tintera.plume.core.telegram.OwnBotSetting
 import eu.tintera.plume.core.telegram.OwnBotSettings
@@ -54,6 +56,16 @@ class BotEditViewModel(
 
     var settings by mutableStateOf<OwnBotSettings?>(null)
         private set
+
+    /** Příkazy bota; upravit je jde jen v BotFatherovi ([editCommandsUrl]). */
+    var commands by mutableStateOf<List<OwnBotCommand>>(emptyList())
+        private set
+    var editCommandsUrl by mutableStateOf(BOT_FATHER_URL)
+        private set
+
+    /** Odkaz vede rovnou k úpravě příkazů (od serveru), ne jen do chatu s BotFatherem. */
+    var editCommandsDirect by mutableStateOf(false)
+        private set
     var loadFailed by mutableStateOf(false)
         private set
     var saving by mutableStateOf(false)
@@ -88,6 +100,9 @@ class BotEditViewModel(
                     description = bot.texts.description
                     placeholder = bot.settings.inlinePlaceholder
                     settings = bot.settings
+                    commands = bot.commands
+                    editCommandsUrl = bot.editCommandsUrl
+                    editCommandsDirect = bot.editCommandsDirect
                 }
                 .onFailure { failure ->
                     logger.w(failure) { "Bota $botUserId se nepodařilo načíst." }
