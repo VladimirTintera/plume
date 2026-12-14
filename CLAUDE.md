@@ -435,6 +435,9 @@ a nepřijde jediná další odpověď ani update. Spolknout ji proto nejde, mus�
   Obcházka doplní prázdnou `chatPhoto` (`id` 0, bez velikostí); s ní `getCommunityFullInfo`
   na desktopu vrátil celé údaje. Nahlášené jako
   [g000sha256/tdl-coroutines#197](https://github.com/g000sha256/tdl-coroutines/issues/197).
+  Autor opravil dokumentaci v TDLib (tdlib/td#3817, sloučeno 1. 12. 2026), ale **wrapper
+  19.0.0 (TDLib 1.8.71) stojí na commitu TDLib z 21. 11.** (`f10611ee`, o 69 commitů starší),
+  takže pole čte dál `getObject` a řádek v tabulce zůstává do další verze wrapperu.
 - **Obcházka: odpověď se opraví dřív, než ji wrapper dostane** (`TdlibJsonRepair`, testy
   `TdlibJsonRepairTest` nad dřívějším řádkem `gift.background` i nad skutečnou tabulkou).
   Tabulka „typ → chybějící pole → výchozí objekt" doplní pole, které TDLib vynechal. Odpověď
@@ -461,7 +464,10 @@ a nepřijde jediná další odpověď ani update. Spolknout ji proto nejde, mus�
 - **Kandidáti téhož druhu** (sken zdroje TDLib 1.8.67: `nullptr` do konstruktoru, dokumentace
   o null mlčí; za běhu neověřené, aplikace je nevolá): `product_info` u
   `starTransactionTypeBotInvoicePurchase/Sale` — u `…BotSubscriptionPurchase/Sale` je od
-  wrapperu 17.0.0 nullable.
+  wrapperu 17.0.0 nullable. Z tdlib/td#3817 (stejná oprava dokumentace jako u komunity) ještě
+  `linkPreviewTypeApp.photo` a `starSubscriptionTypeBot.photo`; u náhledu odkazu na aplikaci
+  je to **ověřené ve zdroji** (`WebPagesManager.cpp` předá `get_photo_object`, který pro
+  prázdnou fotku vrací `nullptr`) a wrapper 19.0.0 ho čte jako povinné.
 - **Při bumpu wrapperu**: u řádků v tabulce (a kandidátů výš) se podívat, jestli je
   `TdlDeserializer.kt` ze zdrojového jaru (`tdl-coroutines-android-<ver>-sources.jar`) čte
   přes `getObjectNullable`; když ano, řádek pryč. Instrumentace i kontrola po přihlášení

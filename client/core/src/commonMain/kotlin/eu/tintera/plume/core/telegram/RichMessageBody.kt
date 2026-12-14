@@ -238,7 +238,7 @@ private class RichWriter(
             is PageBlockExpandableBlockQuote -> {
                 newLine()
                 styled(MessageEntityType.Quote(expandable = true)) {
-                    quotable(block.text)
+                    tight { block.blocks.forEach { block(it, indent) } }
                     credit(block.credit)
                 }
             }

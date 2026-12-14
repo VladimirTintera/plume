@@ -31,7 +31,7 @@ object TdlibJsonRepair {
      * Typ objektu → chybějící pole → co doplnit. Do tabulky patří jen pole ověřená ve zdroji
      * TDLib (konstruktor dostane `nullptr`) nebo pádem — nic preventivně.
      *
-     * - `communityFullInfo.photo` (wrapper 18.0.0, TDLib 1.8.70) — ověřeno pádem: komunita bez
+     * - `communityFullInfo.photo` (wrapper 18.0.0 i 19.0.0, TDLib 1.8.70–71) — ověřeno pádem: komunita bez
      *   fotky přišla v `updateCommunityFullInfo` bez pole `photo` a `getObject` vyhodil
      *   „Required value 'photo' is missing". Doplní se prázdná fotka (bez velikostí), kterou
      *   nikdo nekreslí; `Community.photo` (náhled v seznamu) je nullable a nedotkne se jí to.

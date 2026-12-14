@@ -137,6 +137,9 @@ class TdlTopicDrafts(
         client.getForumTopics(
             chatId = chatId,
             query = "",
+            iconCustomEmojiId = 0L,
+            excludeOpen = false,
+            excludeClosed = false,
             offsetDate = 0,
             offsetMessageId = 0L,
             offsetForumTopicId = 0,

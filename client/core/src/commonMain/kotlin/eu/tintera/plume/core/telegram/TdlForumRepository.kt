@@ -56,6 +56,9 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
         client.getForumTopics(
             chatId = chatId,
             query = "",
+            iconCustomEmojiId = 0L,
+            excludeOpen = false,
+            excludeClosed = false,
             offsetDate = offset?.date ?: 0,
             offsetMessageId = offset?.messageId ?: 0L,
             offsetForumTopicId = offset?.topicId ?: 0,
@@ -80,6 +83,9 @@ class TdlForumRepository(private val holder: TelegramClientHolder) : ForumReposi
         client.getForumTopics(
             chatId = chatId,
             query = query,
+            iconCustomEmojiId = 0L,
+            excludeOpen = false,
+            excludeClosed = false,
             offsetDate = 0,
             offsetMessageId = 0L,
             offsetForumTopicId = 0,
