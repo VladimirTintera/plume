@@ -93,6 +93,15 @@ internal fun ChatsEntryScope.ChatProfileEntry(route: ChatProfileRoute) {
 @ShellEntry(pane = EntryPane.Extra, headerOutside = true)
 @Composable
 internal fun ChatsEntryScope.EditChatEntry(route: EditChatRoute) {
+    // Soukromý chat má id uživatele (kladné) a úpravu z něj profil nabízí jen u vlastního bota
+    // (`ChatProfile.editsBot`) — skupiny a kanály mají id záporné.
+    if (route.chatId > 0) {
+        BotEditScreen(
+            viewModel = koinViewModel(key = "bot-edit-${route.chatId}", parameters = { parametersOf(route.chatId) }),
+            onBack = { back(route) },
+        )
+        return
+    }
     EditChatScreen(
         viewModel = koinViewModel(key = "edit-chat-${route.chatId}", parameters = { parametersOf(route.chatId) }),
         onBack = { back(route) },

@@ -168,7 +168,7 @@ internal fun ChatActions(
     val canShareContact = isPerson && !profile.phone.isNullOrBlank()
     // Úprava je jedna položka jako tužka v liště profilu ([ProfileEditButton]): úprava chatu, když
     // na ni je právo, jinak úprava kontaktu. Kontakt má vlastní položku, jen když úpravu bere chat.
-    val canEditChat = profile.editRights.any
+    val canEditChat = profile.editRights.any || profile.editsBot
     val canEditContact = isPerson && profile.contact != null
 
     val main = listOfNotNull(
