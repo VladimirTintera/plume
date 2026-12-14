@@ -463,7 +463,11 @@ chatu (soukromý chat má id uživatele; úpravu z něj profil nabízí jen u vl
   i pro dvakrát otevřený odkaz s `?text=`.
 - **Ověřeno na emulátoru** (`Plume_Galerie_Fold`, skutečný účet): BotFather vedle seznamu
   s `/newbot` v poli, nic neodešlo, opakované ťuknutí text nezdvojí; koncept se po zkoušce smazal.
-  Pozor při zkoušení: otevřená klávesnice leží přes FAB a ťuknutí na jeho místo trefí klávesnici.
+- **FAB se zvedá nad klávesnici** (`contentWindowInsets = ScaffoldDefaults.contentWindowInsets
+  .union(WindowInsets.ime)`, jako FAB v seznamu chatů). Na rozloženém Foldu je vedle seznamu
+  konverzace a její klávesnice FAB zakryla; ťuknutí na jeho místo pak trefilo klávesnici.
+  Popis insetů, ne čísla — past s rozložením Foldu (CLAUDE.md, Gotchas); ověřeno třemi cykly
+  `adb emu fold` / `unfold`.
 - **Vedle seznamu vlastní zástupný text** (`detailPlaceholderFor` → „Žádný bot není otevřený /
   Vyber bota vlevo. Upravit ho jde v jeho profilu."): výchozí „Vyber chat vlevo" tu nesedělo,
   vlevo jsou boti (připomínka uživatele ze snímku).

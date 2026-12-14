@@ -1,5 +1,9 @@
 package eu.tintera.plume.features.profile
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.union
+import androidx.compose.material3.ScaffoldDefaults
 import eu.tintera.plume.core.share.ShareRequests
 import eu.tintera.plume.core.share.ShareTarget
 import eu.tintera.plume.core.telegram.BOT_FATHER_NEW_BOT_COMMAND
@@ -112,6 +116,9 @@ fun MyBotsScreen(onBack: () -> Unit, onOpenBot: (chatId: Long) -> Unit, onNewBot
 
     Scaffold(
         modifier = modifier,
+        // Klávesnice z konverzace vedle (list-detail) by jinak FAB zakryla. Popis insetů, ne
+        // čísla: hodnota se nemění se změnou scény (past s rozložením Foldu, viz CLAUDE.md).
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
         topBar = {
             AccountTopAppBar(title = { Text(stringResource(Res.string.my_bots_title)) }, navigationIcon = { BackButton(onBack) })
         },
