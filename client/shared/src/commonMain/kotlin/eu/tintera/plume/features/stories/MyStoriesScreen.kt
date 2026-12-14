@@ -172,6 +172,7 @@ fun MyStoriesScreen(
                 navigationIcon = {
                     BackButton(onBack)
                 },
+                fullWindow = true,
             )
         },
     ) { padding ->

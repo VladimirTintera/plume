@@ -121,6 +121,7 @@ internal fun ContinueWatchingScreen(
                 navigationIcon = {
                     BackButton(onBack)
                 },
+                fullWindow = true,
             )
         },
     ) { padding ->

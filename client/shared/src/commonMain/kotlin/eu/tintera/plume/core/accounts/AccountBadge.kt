@@ -34,6 +34,11 @@ import eu.tintera.plume.core.ui.sharedNavElement
 import org.koin.compose.koinInject
 import eu.tintera.plume.core.adaptive.WindowControlsSpace
 import eu.tintera.plume.core.adaptive.WindowControlsEndSpace
+import eu.tintera.plume.core.adaptive.FullWindowControls
+import eu.tintera.plume.core.adaptive.LocalWindowControls
+import eu.tintera.plume.core.adaptive.WindowControlsSide
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.TopAppBarDefaults
 
 /**
  * Účet téhle části obrazovky ([LocalAccount]), když je v aplikaci víc účtů; s jedním `null`.
@@ -242,6 +247,11 @@ private const val STACKED_BADGE_STEP = 0.6f
  * účty): s víc účty nese pod nadpisem jméno účtu, s jedním je to obyčejná [TopAppBar]. Bez toho
  * nebylo poznat, čí historie hovorů nebo čí příběhy jsou. [showAccount] = `false` u společného
  * seznamu víc účtů, kde účet nese řádek.
+ *
+ * [fullWindow] = obrazovka přes celé okno mimo panely (`EntryPane.None`: Moje příběhy, Fotky
+ * a videa, Rozkoukaná videa). Inset titulku okna jí nezkonzumuje žádný `PaneCard`, takže lišta
+ * na desktopu stála pod prázdným pruhem se semafory; takhle leží v řádku s tlačítky okna
+ * ([FullWindowControls]) jako u stránek v panelu.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -250,18 +260,37 @@ fun AccountTopAppBar(
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     showAccount: Boolean = true,
+    fullWindow: Boolean = false,
+) {
+    if (fullWindow) {
+        // Strana tlačítek okna se za běhu nemění, insety lišty tedy taky ne (Gotchas v CLAUDE.md).
+        val insets = if (LocalWindowControls.current.side == WindowControlsSide.None) TopAppBarDefaults.windowInsets else WindowInsets(0)
+        FullWindowControls { AccountBar(title, navigationIcon, actions, showAccount, insets) }
+    } else {
+        AccountBar(title, navigationIcon, actions, showAccount, TopAppBarDefaults.windowInsets)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AccountBar(
+    title: @Composable () -> Unit,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    showAccount: Boolean,
+    windowInsets: WindowInsets,
 ) {
     val account = rememberShownAccount()?.takeIf { showAccount }
     if (account == null) {
         TopAppBar(title = title, navigationIcon = { WindowControlsSpace(navigationIcon = navigationIcon) }, actions = {
                 actions()
                 WindowControlsEndSpace()
-            })
+            }, windowInsets = windowInsets)
     } else {
         TopAppBar(title = title, subtitle = { Text(account.displayName) }, navigationIcon = { WindowControlsSpace(navigationIcon = navigationIcon) }, actions = {
                 actions()
                 WindowControlsEndSpace()
-            })
+            }, windowInsets = windowInsets)
     }
 }
 
