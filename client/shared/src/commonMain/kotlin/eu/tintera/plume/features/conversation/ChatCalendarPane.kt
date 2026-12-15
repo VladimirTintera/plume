@@ -4,6 +4,7 @@ import eu.tintera.plume.core.ui.BackButton
 import eu.tintera.plume.core.adaptive.paneHeaderOutside
 import eu.tintera.plume.core.adaptive.PaneHeader
 import eu.tintera.plume.core.adaptive.PaneBandActions
+import eu.tintera.plume.core.adaptive.inPaneBand
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -202,7 +203,7 @@ private fun ColumnScope.ChatCalendarContent(
         TopAppBar(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = paneHeaderContainerColor()),
             windowInsets = WindowInsets(0),
-            title = { Text(stringResource(Res.string.chat_calendar_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            title = { CalendarTitle() },
             navigationIcon = {
                 // Desktop: místo pro tlačítka okna, když hlavička leží v řádku s nimi.
                 WindowControlsSpace {
@@ -513,3 +514,11 @@ internal val MonthModifier = Modifier
 
 /** Průhlednost `primary` za dnem podle úrovně; nejvyšší je plná barva. */
 internal val HEAT_ALPHA = floatArrayOf(0f, 0.18f, 0.36f, 0.62f, 1f)
+
+/** Nadpis kalendáře; v pásu vedle konverzace žádný, jako každý boční panel (`ProfileSubpageTopBar`). */
+@Composable
+private fun CalendarTitle() {
+    if (!inPaneBand()) {
+        Text(stringResource(Res.string.chat_calendar_title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}

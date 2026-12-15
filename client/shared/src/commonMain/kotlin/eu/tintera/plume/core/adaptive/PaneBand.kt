@@ -38,7 +38,7 @@ import eu.tintera.plume.core.ui.LocalPanesSideBySide
  * ([publishToPaneBand]). Scéna je kreslí na pevném místě u pravého okraje oblasti chatu
  * ([PaneBandEnd]) a hlavička, která tam končí (konverzace bez bočního sloupce, sloupec s ním),
  * nechá na svém konci jen jejich místo ([PaneBandSpace], [PaneBandActions]). Řada je tak jedna:
- * „← konverzace | nadpis sloupce · akce sloupce · akce konverzace" a akce konverzace se při
+ * „← konverzace | akce sloupce · akce konverzace" (sloupec v pásu nadpis nemá) a akce konverzace se při
  * otevření ani zavření sloupce nehnou.
  *
  * Šipku zpět boční sloupec v pásu nemá ([inPaneBand]): zavírá ho přepínač panelu.
@@ -168,7 +168,10 @@ fun PaneBandEnd(band: PaneBand, rowHeight: Dp, endClearance: Dp, modifier: Modif
                 .padding(bottom = PANE_HEADER_GAP + band.belowActions)
                 .height(TopAppBarDefaults.TopAppBarExpandedHeight)
                 .padding(end = TOP_APP_BAR_END_PADDING + endClearance)
-                .onSizeChanged { band.actionsWidth = with(density) { it.width.toDp() } - endClearance },
+                // Měří se UVNITŘ odsazení, takže šířka tlačítek okna v ní není. Dřív se odečítala
+                // ještě jednou: na Windows (138 dp) vyšla záporná, mezera v hlavičkách nulová
+                // a „Uložit" v úpravě vedle konverzace leželo pod přepínačem panelu a ⋮.
+                .onSizeChanged { band.actionsWidth = with(density) { it.width.toDp() } },
         ) {
             CompositionLocalProvider(context) { actions() }
         }

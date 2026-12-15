@@ -18,7 +18,7 @@ ale **podčást konverzace**, ne třetí rovnocenný panel. Návrh to obrací:
 
 ```
 ┌ seznam ┐ ┌──────────── oblast chatu (jedna scéna) ─────────────┐
-│ pilulka│ │ ← konverzace (avatar, název)  │ nadpis panelu · akce · panel · ⋮ │  ← JEDNA lišta
+│ pilulka│ │ ← konverzace (avatar, název)  │ akce panelu · panel · ⋮          │  ← JEDNA lišta
 │ řádky  │ │ zprávy                        │ profil / úprava / kalendář        │
 └────────┘ └──────────────────────────────────────────────────────┘
 ```
