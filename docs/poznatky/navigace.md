@@ -626,6 +626,31 @@ zdrojových jarů v gradle keši — `ThreePaneScaffoldScene.kt`, `ThreePaneScaf
   kanálu stojí (telefon, okno zúžené až po otevření).
   **Šipku neschovávat**: bez ní nešla otevřená konverzace zavřít vůbec (zkusilo se, vrátilo se).
 
+### Konverzace jako vrstva
+
+Odkaz z obrazovky, ke které se má uživatel vrátit — úprava bota → „Upravit v BotFatherovi",
+záloha „Nový bot" v Mých botech — jde **nad to, co je otevřené**, ne nad srovnaný zásobník
+(`LinkOpenRequest.over`, `openOverCurrent` v `ExternalLinkNavigation.kt`). Dřív šel cestou
+odkazu zvenčí (`openOverChats` → `popToRoot`) a z úpravy bota uživatele vyhodil na seznam
+chatů; rozepsaná úprava byla pryč (hlášeno uživatelem).
+
+- **Nestačí cíl jen přidat navrch.** Na široké ploše by konverzace BotFathera zakryla boční
+  panel a `followProfile` by úpravu i profil pod ní odebral a dal tam profil BotFathera — zpět
+  by vedlo do konverzace bota bez úpravy. První přidaná konverzace je proto VRSTVA
+  (`ConversationRoute.layer`): `coveredExtras` se na ní zastaví, takže panel pod ní zůstane
+  ležet (scéna ho nekreslí, boční sloupec je jen NAD posledním detailem) a vedle seznamu je
+  BotFather sám. Zmínka otevřená z vrstvy převezme jen panel nad vrstvou.
+- **Šipka zpět ve vrstvě zavře jen ji** (`closeConversation`), ne celou větev až po seznam jako
+  u konverzace otevřené zmínkou: vrstva má rodiče, ke kterému se vrací. Esc a gesto jdou po
+  jedné položce jako vždy. Testy `LayerConversationTest`.
+- **Proč ne dialog nebo konverzace přes oba panely**: dialog s konverzací by byl celá aplikace
+  v okně (psaní, přílohy, odkazy na další chaty) a na telefonu stejně celoobrazovková vrstva;
+  přes oba panely by úpravu schovalo taky a scéna rozvržení „detail přes sloupec" nemá.
+  BotFather místo konverzace s úpravou dál vedle by porušil pravidlo, že sloupec patří
+  konverzaci pod ním (přepínač panelu a ⋮ v pásu by patřily BotFatherovi).
+- **Větev se bere z vrcholu zásobníku** (archivní bot otevře BotFathera v archivní větvi), jinak
+  by u archivního seznamu stál detail hlavní větve.
+
 ### Komentáře v bočním sloupci
 
 Čip „N komentářů" pod příspěvkem kanálu otevře na široké ploše (dva i tři panely) vlákno

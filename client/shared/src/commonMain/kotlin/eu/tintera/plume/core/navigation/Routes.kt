@@ -242,20 +242,6 @@ data class CommunitiesRoute(override val slot: AccountSlot) : AccountRoute
 data class CommunityRoute(override val slot: AccountSlot, val communityId: Long) : AccountRoute
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /**
  * Konverzace. V list-detail rozvržení je to detail panel vedle seznamu.
  *
@@ -291,6 +277,13 @@ data class ConversationRoute(
      */
     val restoreMessageId: Long? = null,
     override val archive: Boolean = false,
+    /**
+     * Konverzace otevřená jako VRSTVA nad bočním panelem (odkaz z úpravy bota na BotFathera,
+     * [LinkOpenRequest.over]): panel pod ní ji na široké ploše nenásleduje (`followProfile`)
+     * a zůstane i s rozepsaným obsahem; šipka zpět zavře jen ji, ne celou větev. Viz
+     * „Konverzace jako vrstva" v `docs/poznatky/navigace.md`.
+     */
+    val layer: Boolean = false,
 ) : ChatBranchRoute
 
 /**

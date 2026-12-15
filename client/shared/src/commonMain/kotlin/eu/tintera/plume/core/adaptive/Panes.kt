@@ -102,14 +102,17 @@ val NavEntry<*>.headerOutside: Boolean get() = metadata[HEADER_OUTSIDE_KEY] == t
  * shell (`followProfile`: panel přejde na profil nové konverzace).
  *
  * Indexy jdou OD KONCE, takže se jejich odebíráním po řadě neposunou.
+ *
+ * Detail, pro který platí [layer], je vrstva: co leží pod ním, se neprochází — boční panel pod
+ * vrstvou čeká, až se zpět vrátí k němu (`ConversationRoute.layer`).
  */
-fun <K> List<K>.coveredExtras(paneOf: (K) -> PaneInfo?): List<Int> {
+fun <K> List<K>.coveredExtras(layer: (K) -> Boolean = { false }, paneOf: (K) -> PaneInfo?): List<Int> {
     val coveredScenes = mutableSetOf<Any>()
     val covered = mutableListOf<Int>()
     for (index in indices.reversed()) {
         val info = paneOf(this[index]) ?: continue
         when (info.role) {
-            PaneRole.Detail -> coveredScenes += info.scene
+            PaneRole.Detail -> if (layer(this[index])) break else coveredScenes += info.scene
             PaneRole.Extra -> if (info.scene in coveredScenes) covered += index
             PaneRole.List -> Unit
         }

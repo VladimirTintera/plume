@@ -42,7 +42,8 @@ import org.koin.compose.koinInject
 fun ExternalLinkHost(
     viewModel: ExternalLinkViewModel,
     accepts: (LinkOpenRequest) -> Boolean,
-    onNavigate: (ExternalDestination) -> Unit,
+    /** Druhý argument: cíl nad tím, co je otevřené ([ExternalLinkState.destinationOver]). */
+    onNavigate: (ExternalDestination, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val requests = koinInject<LinkOpenRequests>()
@@ -59,7 +60,7 @@ fun ExternalLinkHost(
     LaunchedEffect(state.destination) {
         val destination = state.destination ?: return@LaunchedEffect
         viewModel.consumeDestination()
-        currentOnNavigate(destination)
+        currentOnNavigate(destination, state.destinationOver)
     }
 
     // Snackbar mimo efekt: vynulování mění klíč efektu a zrušilo by ho (past „Vrátit").

@@ -83,7 +83,7 @@ internal fun ChatsEntryScope.MyBotsEntry(route: MyBotsRoute) {
             scope.launch {
                 val botFather = bots.botFatherChatId()
                 if (botFather == null) {
-                    links.request(BOT_FATHER_NEW_BOT_URL, route.slot)
+                    links.request(BOT_FATHER_NEW_BOT_URL, route.slot, over = true)
                 } else {
                     shares.start(BOT_FATHER_NEW_BOT_COMMAND, hasFiles = false, target = ShareTarget(route.slot, botFather, confirm = false))
                     openConversation(route.slot, botFather)
