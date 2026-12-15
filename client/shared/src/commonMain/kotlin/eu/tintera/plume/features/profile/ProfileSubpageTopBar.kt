@@ -46,6 +46,11 @@ import eu.tintera.plume.core.adaptive.WindowControlsSpace
  * hlavičky konverzace začínal kartu níž — pás by se zlomil a podstránka vypadala jako cizí
  * okno. Název a podtitulek se do malého baru vejdou stejně jako jméno a stav v konverzaci.
  * V pásu (`PaneBand`) je bez šipky zpět a na konci nese akce konverzace ([PaneBandActions]).
+ *
+ * **V pásu nemá ani nadpis, jen své akce** (Uložit). Nadpis bočního panelu dělil řadu, kterou
+ * vlevo začíná hlavička konverzace, na dvě hlavičky, a v úzkém sloupci se s akcemi panelu, akcemi
+ * konverzace a tlačítky okna Windows stejně vešel jen jako „Upravit b…". Co panel je, říká jeho
+ * obsah a přepínač panelu v pásu.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -73,8 +78,9 @@ internal fun ProfileSubpageTopBar(
     PaneHeader {
         when {
             // Bez podtitulku (úprava chatu) obyčejný bar: prázdný podtitulek by název posunul nahoru.
-            LocalPanesSideBySide.current && subtitleText == null -> TopAppBar(
-                title = titleText,
+            // V pásu nadpis nemá vůbec (viz KDoc): řada patří konverzaci vlevo.
+            LocalPanesSideBySide.current && (subtitleText == null || inBand) -> TopAppBar(
+                title = { if (!inBand) titleText() },
                 navigationIcon = { WindowControlsSpace { back() } },
                 actions = {
                     actions()

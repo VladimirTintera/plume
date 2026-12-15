@@ -400,8 +400,18 @@ zdrojových jarů v gradle keši — `ThreePaneScaffoldScene.kt`, `ThreePaneScaf
       Fotka profilu (16 dp) a čipy kalendáře (12 dp) jinak narážely na hranu karty; seznamy
       podstránek si 8 dp nad prvním blokem přidávají samy.
     - **Konverzace a boční panel mají jednu lištu** (lišta scény `SceneBar`, akce `PaneBand`):
-      jedna řada „← konverzace | nadpis panelu · akce panelu · akce konverzace". Podrobnosti
+      jedna řada „← konverzace | akce panelu · akce konverzace". Podrobnosti
       v „Vlastní scéna Chatů" níž; tady jen pravidla pro obrazovky.
+      - **Boční panel v pásu nemá nadpis** (`inPaneBand()`: `ProfileSubpageTopBar`, profil člena,
+        kalendář). Nadpis dělil řadu, kterou vlevo začíná hlavička konverzace, na dvě hlavičky
+        (hlášeno uživatelem u úpravy bota) a v úzkém sloupci se vedle Uložit, akcí konverzace
+        a tlačítek okna Windows stejně vešel jen jako „Upravit b…". Co panel je, říká obsah.
+        Mimo pás (telefon, podstránky Nastavení) nadpis zůstává.
+      - **Místo pro akce konverzace se měří bez tlačítek okna** (`PaneBand.actionsWidth`,
+        `onSizeChanged` UVNITŘ odsazení v `PaneBandEnd`). Odečítalo se od něj ještě
+        `endClearance`, takže na Windows vyšlo záporné a mezera nulová: vlastní akce panelu
+        (Uložit) ležely pod přepínačem panelu a ⋮. Na Macu jsou tlačítka vlevo (`endClearance`
+        0), proto se na to přišlo až na Windows.
       - **Boční panel NEMÁ druhou lištu v kartě.** Dřív ležela lišta panelu (nadpis podstránky,
         Uložit, přepínač roku v kalendáři) v kartě pod pásem — úprava kanálu, kalendář
         i podstránky profilu měly dvě horní lišty pod sebou a uživatel to hlásil jako chybu.

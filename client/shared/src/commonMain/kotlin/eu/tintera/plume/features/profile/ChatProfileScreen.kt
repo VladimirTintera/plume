@@ -259,7 +259,8 @@ fun ChatProfileScreen(
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = paneHeaderContainerColor()),
                         title = {
                             AnimatedVisibility(
-                                visible = titleInBar && state.profile != null && !besideOwnConversation,
+                                // V pásu bez nadpisu, jako každý boční panel (`ProfileSubpageTopBar`).
+                                visible = titleInBar && state.profile != null && !besideOwnConversation && !inPaneBand(),
                                 enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
                                     slideInVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it / 2 },
                                 exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
