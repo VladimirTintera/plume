@@ -17,7 +17,7 @@ import eu.tintera.plume.core.accounts.AccountSlot
  * a otevře se v ní bez ptaní.
  */
 class LinkOpenRequests : GlobalRequests<LinkOpenRequest>() {
-    fun request(url: String, slot: AccountSlot? = null) = post(LinkOpenRequest(url, serial++, slot))
+    fun request(url: String, slot: AccountSlot? = null, over: Boolean = false) = post(LinkOpenRequest(url, serial++, slot, over))
 
     private var serial = 0L
 }
@@ -26,6 +26,11 @@ class LinkOpenRequests : GlobalRequests<LinkOpenRequest>() {
  * Odkaz k otevření. [serial] odliší dvakrát po sobě poslaný tentýž odkaz — druhé naskenování
  * stejného kódu se má otevřít znovu, ne splynout s prvním. [slot] je účet, kterým se odkaz
  * otevře; `null` = odkaz zvenčí, rozhodne výchozí účet.
+ *
+ * [over] = odkaz z obrazovky, ke které se má uživatel vrátit (úprava bota → BotFather): cíl
+ * jde NAD to, co je otevřené, a zpět vede zpátky. Bez něj se Chaty srovnají na seznam jako
+ * u odkazu zvenčí. Konverzace se otevře jako vrstva (`ConversationRoute.layer`), takže ji
+ * boční panel pod ní na široké ploše nenásleduje a zůstane i s rozepsaným obsahem.
  */
-data class LinkOpenRequest(val url: String, val serial: Long, val slot: AccountSlot? = null)
+data class LinkOpenRequest(val url: String, val serial: Long, val slot: AccountSlot? = null, val over: Boolean = false)
 

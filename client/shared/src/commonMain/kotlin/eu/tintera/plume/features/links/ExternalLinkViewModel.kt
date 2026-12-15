@@ -60,7 +60,8 @@ import org.jetbrains.compose.resources.StringResource
  *
  * Rozdíly proti odkazu ve zprávě:
  * - **Chat se otevře nad srovnaným zásobníkem**, jako z notifikace — odkaz zvenčí s tím, co
- *   bylo v Plume zrovna otevřené, nesouvisí.
+ *   bylo v Plume zrovna otevřené, nesouvisí. Odkaz z obrazovky, ke které se má jít zpátky
+ *   ([LinkOpenRequest.over], úprava bota → BotFather), jde naopak nad ni.
  * - **Bot se z odkazu nikdy nespouští sám** (`autostart`), chat jen nabídne Start. Odkaz zvenčí
  *   mohl poslat kdokoli a uživatel ho v Plume ještě neviděl.
  * - **Neznámý webový odkaz jde VÝSLOVNĚ do prohlížeče** ([UrlOpener.openInBrowser]). Systém
@@ -98,19 +99,22 @@ class ExternalLinkViewModel(
      */
     fun open(request: LinkOpenRequest) {
         requests.consume(request)
-        viewModelScope.launch { resolve(request.url, ask = request.slot == null && severalAccounts()) }
+        viewModelScope.launch { resolve(request.url, ask = request.slot == null && severalAccounts(), over = request.over) }
     }
 
     private fun severalAccounts() = accounts.all.value.size > 1
 
-    /** [ask] = odkaz zvenčí s víc účty: u odkazu, který jedná za účet, se napřed zeptat kterým. */
-    private suspend fun resolve(url: String, ask: Boolean) {
+    /**
+     * [ask] = odkaz zvenčí s víc účty: u odkazu, který jedná za účet, se napřed zeptat kterým.
+     * [over] = cíl jde nad to, co je otevřené ([LinkOpenRequest.over]).
+     */
+    private suspend fun resolve(url: String, ask: Boolean, over: Boolean) {
         chats.resolveLink(url)
             .onSuccess { link ->
                 if (ask && link != null && link.actsAsAccount()) {
                     _state.update { it.copy(accountChoice = AccountChoice(url, link)) }
                 } else {
-                    handle(url, link)
+                    handle(url, link, over)
                 }
             }
             .onFailure { failure ->
@@ -133,12 +137,12 @@ class ExternalLinkViewModel(
     fun chooseAccount(target: AccountSlot) {
         val choice = _state.value.accountChoice ?: return
         _state.update { it.copy(accountChoice = null) }
-        if (target == slot) viewModelScope.launch { handle(choice.url, choice.link) } else requests.request(choice.url, target)
+        if (target == slot) viewModelScope.launch { handle(choice.url, choice.link, over = false) } else requests.request(choice.url, target)
     }
 
     fun dismissAccountChoice() = _state.update { it.copy(accountChoice = null) }
 
-    private suspend fun handle(url: String, link: InternalLink?) {
+    private suspend fun handle(url: String, link: InternalLink?, over: Boolean) {
         when (link) {
             // Druh, který Plume neumí (platby, dárky…): webový do prohlížeče, `tg://` nikam.
             null -> if (!url.isWebUrl() || !urlOpener.openInBrowser(url)) {
@@ -149,10 +153,10 @@ class ExternalLinkViewModel(
                     shareRequests.start(text, hasFiles = false, target = ShareTarget(slot, link.chatId, confirm = false))
                 }
                 if (link.offerContact) contactOffers.offer(link.chatId)
-                navigate(ExternalDestination.Chat(chatTarget(link.chatId), profile = link.openProfile))
+                navigate(over, ExternalDestination.Chat(chatTarget(link.chatId), profile = link.openProfile))
             }
             is InternalLink.Message ->
-                navigate(ExternalDestination.Chat(ChatTarget(link.chatId, link.messageId, topicId = link.topicId)))
+                navigate(over, ExternalDestination.Chat(ChatTarget(link.chatId, link.messageId, topicId = link.topicId)))
             // Sdílení bez vybraného chatu: obsah nese čip v shellu (viz ShareRequests).
             is InternalLink.ShareText -> shareRequests.start(link.text, hasFiles = false)
             is InternalLink.Proxy -> proxyLinkFlow.open(link.config)
@@ -165,15 +169,15 @@ class ExternalLinkViewModel(
             InternalLink.TonWallet -> _state.update { it.copy(message = UiText(Res.string.ton_wallet_unsupported)) }
             is InternalLink.BotStart -> {
                 botStartRequests.request(link.chatId, link.parameter)
-                navigate(ExternalDestination.Chat(ChatTarget(link.chatId)))
+                navigate(over, ExternalDestination.Chat(ChatTarget(link.chatId)))
             }
-            is InternalLink.BotPicker -> navigate(ExternalDestination.BotPicker(link))
-            is InternalLink.MainWebApp -> navigate(
+            is InternalLink.BotPicker -> navigate(over, ExternalDestination.BotPicker(link))
+            is InternalLink.MainWebApp -> navigate(over, 
                 ExternalDestination.WebApp(
                     WebAppRequest(link.botUserId, url = "", launch = false, main = true, startParameter = link.startParameter),
                 ),
             )
-            is InternalLink.WebApp -> navigate(
+            is InternalLink.WebApp -> navigate(over, 
                 ExternalDestination.WebApp(
                     WebAppRequest(
                         link.botUserId,
@@ -184,19 +188,22 @@ class ExternalLinkViewModel(
                     ),
                 ),
             )
-            is InternalLink.Screen -> navigate(ExternalDestination.Screen(link.screen))
+            is InternalLink.Screen -> navigate(over, ExternalDestination.Screen(link.screen))
             is InternalLink.LoginWarning -> _state.update { it.copy(loginWarning = link.kind) }
             is InternalLink.DeepLinkInfo -> _state.update { it.copy(deepLinkInfo = link) }
-            is InternalLink.Story -> navigate(ExternalDestination.Story(link.posterChatId, link.storyId))
+            is InternalLink.Story -> navigate(over, ExternalDestination.Story(link.posterChatId, link.storyId))
         }
     }
 
     /** Skupina s tématy bez určeného tématu se otevře seznamem témat, jako ze seznamu chatů. */
     private suspend fun chatTarget(chatId: Long) = ChatTarget(chatId, forum = chats.opensAsTopics(chatId))
 
-    private fun navigate(destination: ExternalDestination) {
-        _state.update { it.copy(destination = destination) }
+    /** [over] = cíl nad tím, co je otevřené ([LinkOpenRequest.over]); jinak nad srovnaný zásobník. */
+    private fun navigate(over: Boolean, destination: ExternalDestination) {
+        _state.update { it.copy(destination = destination, destinationOver = over) }
     }
+
+    private fun navigate(destination: ExternalDestination) = navigate(over = false, destination)
 
     /** Shell cíl otevřel. */
     fun consumeDestination() = _state.update { it.copy(destination = null) }
@@ -315,7 +322,7 @@ class ExternalLinkViewModel(
     /** Odkaz uvnitř vysvětlení od serveru: zavře dialog a otevře se jako odkaz zvenčí. */
     fun openDeepLinkInfoLink(url: String) {
         dismissDeepLinkInfo()
-        viewModelScope.launch { resolve(url, ask = severalAccounts()) }
+        viewModelScope.launch { resolve(url, ask = severalAccounts(), over = false) }
     }
 
     private fun Throwable.reported(fallback: StringResource): UiText {
@@ -341,6 +348,8 @@ private fun String.isWebUrl(): Boolean {
 data class ExternalLinkState(
     /** Kam shell přejde; nuluje ho ([ExternalLinkViewModel.consumeDestination]). */
     val destination: ExternalDestination? = null,
+    /** [destination] jde nad to, co je otevřené, ne nad srovnaný zásobník ([LinkOpenRequest.over]). */
+    val destinationOver: Boolean = false,
     val invite: InviteSheetState? = null,
     val folderInvite: FolderInviteSheetState? = null,
     val stickerSet: Long? = null,

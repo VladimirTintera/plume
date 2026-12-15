@@ -101,7 +101,8 @@ internal fun ChatsEntryScope.EditChatEntry(route: EditChatRoute) {
         BotEditScreen(
             viewModel = koinViewModel(key = "bot-edit-${route.chatId}", parameters = { parametersOf(route.chatId) }),
             onBack = { back(route) },
-            onOpenLink = { url -> links.request(url, route.slot) },
+            // Nad úpravu, ne nad srovnaný seznam: zpět z BotFathera vede zpátky do úpravy.
+            onOpenLink = { url -> links.request(url, route.slot, over = true) },
         )
         return
     }

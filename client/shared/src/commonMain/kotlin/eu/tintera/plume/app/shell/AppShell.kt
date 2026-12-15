@@ -664,7 +664,7 @@ private fun ShellContent(
                     ExternalLinkHost(
                         viewModel = koinViewModel(),
                         accepts = { request -> request.slot == session.slot || (request.slot == null && session.slot == slot) },
-                        onNavigate = { destination -> navigation.openExternal(session.slot, destination, twoPane) },
+                        onNavigate = { destination, over -> navigation.openExternal(session.slot, destination, twoPane, over) },
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }

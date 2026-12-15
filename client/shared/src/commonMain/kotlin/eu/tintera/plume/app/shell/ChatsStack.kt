@@ -333,7 +333,8 @@ internal fun MutableList<NavKey>.toggleProfile(owner: NavKey, profile: NavKey, s
  * Téma nad seznamem témat se vrací do toho seznamu: je to jeho rodič, ne historie. Stejně
  * vlákno komentářů nad konverzací — otevřelo se čipem pod příspěvkem kanálu, takže zpět vede
  * do kanálu, ne až do seznamu. Vlákno přímo na seznamu (z přehledu konceptů) se zavře jako
- * každá jiná konverzace.
+ * každá jiná konverzace. Vrstva ([ConversationRoute.layer]) zavře jen sebe: uživatel se z ní
+ * vrací k obrazovce, ze které ji otevřel (úprava bota).
  */
 internal fun MutableList<NavKey>.closeConversation(route: NavKey, list: NavKey, sideBySide: Boolean): Boolean {
     val index = lastIndexOf(route)
@@ -342,6 +343,7 @@ internal fun MutableList<NavKey>.closeConversation(route: NavKey, list: NavKey, 
     val keep = when {
         parent is ForumTopicsRoute || parent is SavedTopicsRoute || parent is DirectTopicsRoute -> index
         route.isCommentThread() && parent is ConversationRoute -> index
+        isLayer(route) -> index
         else -> subList(0, index).lastIndexOf(list).takeIf { it >= 0 }?.plus(1) ?: return pop(route)
     }
     while (size > keep) removeAt(lastIndex)
@@ -368,7 +370,7 @@ internal fun MutableList<NavKey>.closeConversation(route: NavKey, list: NavKey, 
  * obyčejná historie a zpět se do něj vrací.
  */
 internal fun MutableList<NavKey>.followProfile(paneOf: (NavKey) -> PaneInfo?): Boolean {
-    val covered = coveredExtras(paneOf)
+    val covered = coveredExtras(layer = ::isLayer, paneOf = paneOf)
     if (covered.isEmpty()) return false
     // Kořen zakrytého sloupce v každé scéně: indexy jdou od konce, kořen má nejmenší.
     val roots = HashMap<Any, NavKey>()
@@ -394,7 +396,10 @@ internal fun MutableList<NavKey>.followProfile(paneOf: (NavKey) -> PaneInfo?): B
 
 /** [followProfile] nad kopií — co se kreslí, než efekt opraví skutečný zásobník. */
 internal fun List<NavKey>.withProfileFollowing(paneOf: (NavKey) -> PaneInfo?): List<NavKey> =
-    if (coveredExtras(paneOf).isEmpty()) this else toMutableList().apply { followProfile(paneOf) }
+    if (coveredExtras(layer = ::isLayer, paneOf = paneOf).isEmpty()) this else toMutableList().apply { followProfile(paneOf) }
+
+/** Konverzace otevřená jako vrstva ([ConversationRoute.layer]): boční panel pod ní zůstává. */
+private fun isLayer(route: NavKey): Boolean = route is ConversationRoute && route.layer
 
 /**
  * Kalendář chatu, který stojí v detailu; `null` = obrazovka bez kalendáře. Jen konverzace, kde
