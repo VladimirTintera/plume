@@ -1208,18 +1208,8 @@ class ConversationViewModel(
             _state.update { it.copy(customEmojiAllowed = allowed) }
         }
 
-        // Posouzení podvodu: nejnovější příchozí zprávy, jak se načítají a přicházejí. Starší
-        // historie ne — model by se pustil do všeho, co uživatel proscrolluje, a varování u
-        // zprávy z loňska nikomu nepomůže.
-        scamWarnings?.let { warnings ->
-            viewModelScope.launch {
-                _state.map { it.info to it.messages.take(SCAM_RECENT_MESSAGES) }
-                    .distinctUntilChanged()
-                    .collect { (info, recent) ->
-                        if (info != null && scamCheckApplies(info)) recent.forEach { warnings.check(chatId, it) }
-                    }
-            }
-        }
+        // Posouzení podvodu: nejnovější příchozí zprávy, jak se načítají a přicházejí.
+        scamWarnings?.watchConversation(chatId, viewModelScope, _state) { chatRepository.chatBar(chatId).first() }
 
         // Termíny z nejnovějších zpráv posoudí model (když je zapnutý a připravený); bez něj
         // nabízejí akce pravidla sama a tady se nic neděje.
@@ -2387,9 +2377,6 @@ private const val MAX_UNREAD_PAGES = 5
  * a stránku k novějším. Stejná jako výchozí `limit` v `ConversationRepository.history`.
  */
 private const val PAGE_SIZE = 30
-
-/** Kolik nejnovějších zpráv se posuzuje kvůli podvodu (viz [ScamWarnings]). */
-private const val SCAM_RECENT_MESSAGES = 20
 
 /**
  * Kolik nejnovějších zpráv dostane k termínu posudek modelu (viz [MessageContexts]). Starší

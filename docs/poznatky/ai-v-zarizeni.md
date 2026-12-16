@@ -1282,9 +1282,12 @@ Karta „Možný podvod" pod příchozí zprávou (`ScamWarnings`, prompt `ScamP
 `items/ScamWarning.kt`). Vlastní vypínač v Nastavení → Obecné → AI v zařízení, výchozí vypnuto —
 ze stejného důvodu jako návrhy odpovědí: model běží sám, bez ťuknutí.
 
-- **Model se ptá jen u kandidátů z předfiltru** (`isScamCandidate`): odkaz a jedno typické slovo,
-  nebo dvě typická slova (česky bez diakritiky a anglicky; krátká slova celá, jinak by „won"
-  chytilo „wonderful"). Běžná zpráva se k modelu nedostane, takže nestojí baterii a nemůže
+- **Model se ptá jen u kandidátů z předfiltru** (`isScamCandidate` v `ScamSignals.kt`): odkaz
+  a jedno typické slovo, nebo dvě typická slova (česky bez diakritiky a anglicky; krátká slova
+  celá, jinak by „won" chytilo „wonderful"). **Počítají se i tlačítka pod zprávou**: popisek jako
+  slova, tlačítko s adresou (URL, mini aplikace, přihlášení) jako odkaz — podvod rád schová
+  odkaz za „Ověřit účet". **Kmeny musí pokrýt i zápor a jiný vid**: „ověřování" ani
+  „neověřování" kmen `overen` nechytí (`overov`, `neoverov`). Běžná zpráva se k modelu nedostane, takže nestojí baterii a nemůže
   se u ní zmýlit. Neposuzují se odchozí zprávy, Uložené, kanály, ověřené chaty ani ověření
   odesílatelé — „Kód pro přihlášení" od služby Telegramu je přesně zpráva, u které by
   varování bylo nejhorší.
@@ -1298,6 +1301,28 @@ ze stejného důvodu jako návrhy odpovědí: model běží sám, bez ťuknutí.
   který ještě není `Ready`, zprávu nevyřadí — posoudí se při dalším otevření.
 - **Tok čte až položka** (`ConversationItemScope.scamWarning` je `@Composable` a sbírá
   `scamVerdicts` sama), ne `ConversationScreen` — ten je v dexu na hraně (viz „Gotchas").
+- **Za Telegram se vydávajícího odesílatele pozná PRAVIDLO, ne model** (`impersonatesTelegram`,
+  druh `ScamKind.Impersonation`, karta s vlastní větou a poznámkou „Poznáno podle jména
+  odesílatele" místo „Odhad modelu"). Neověřený účet se jménem blízkým „Telegram" (po převodu
+  cyrilice, řečtiny a číslic na latinku a „rn" na „m": slovo nejvýš dvě úpravy daleko, přehozená
+  písmena jsou jedna, nebo „telegram" nejvýš o jednu úpravu uvnitř slepeného jména), který
+  píše o účtu, ověření, kódu nebo má odkaz. Varování přijde hned, i bez staženého a připraveného
+  modelu — souhlas je ale tentýž (vypínač varování i AI v zařízení), pravidlo nic nezapíná
+  samo. Model tenhle druh nevrací (`parseScamVerdict` bere jen PHISHING / PRIZE / MONEY).
+  Vzor ze skutečného podvodu (prosinec 2026): „Telegarm", „Oznámení o účtu Telegram … účet byl
+  označen jako podezřelý z důvodu delšího neověřování", bez odkazu v textu a s návodem kliknout
+  na „X" vpravo nahoře — tím uživatel zavře pruh proti spamu (i s „Blokovat") a oficiální
+  klient teprve pak ukáže tlačítko. Text je v `ScamCandidateTest`. Vědomě chytí i „Telegraph"
+  a „Telegraf" (KDoc `looksLikeTelegram`).
+- **Model dostává kontext o odesílateli** (`ScamContext`, `scamContextOf`): jméno, jestli píše
+  poprvé někdo mimo kontakty (pruh proti spamu), stáří účtu v měsících a změnu jména do 30 dnů
+  (`CounterpartAccount`), tlačítka pod zprávou i s adresou. Fakta, ne závěry; prompt k nim
+  přidá jen větu, že cizí odesílatel nebo nový účet podvod JEN zvyšuje pravděpodobnost — jinak
+  by malý model varoval u každého, kdo píše poprvé. Pruh se čte až ve frontě, když na zprávu
+  dojde model (`chatRepository.chatBar(chatId).first()`; tok ve ViewModelu je `WhileSubscribed`
+  a začíná `null`), a jen mimo skupiny: údaje v něm patří protějšku soukromého chatu.
+  Stáří účtu se počítá v aplikaci, ne modelem — malý model s datem neumí počítat.
+  **Že kontext nezvedl falešná varování, na emulátoru ověřené NENÍ.**
 - **Ověřeno na emulátoru** (Gemma E2B na CPU, ~3 s na zprávu po načtení enginu): falešné
   zablokování účtu s odkazem → `PHISHING`, výhra s poštovným → `PRIZE`, kamarád posílá článek
   o bankovních poplatcích s odkazem (kandidát z předfiltru) → `SAFE`, bez varování. „Skrýt"

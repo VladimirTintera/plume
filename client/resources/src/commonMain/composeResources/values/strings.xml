@@ -1093,6 +1093,8 @@
     <string name="scam_warning_phishing">The message asks you to sign in, verify an account or send a code. Never share a code or password with anyone.</string>
     <string name="scam_warning_prize">It promises a prize or a gift you have to claim. Don't pay anything or enter your details.</string>
     <string name="scam_warning_money">It asks for money, an investment or a fee. Before paying, check the sender some other way.</string>
+    <string name="scam_warning_impersonation">The sender poses as Telegram, but this is not an official Telegram account. Telegram never asks you to verify your account through a message or a button.</string>
+    <string name="scam_warning_impersonation_note">Recognized by the sender’s name.</string>
     <string name="scam_warning_note">Estimated by the on-device model, it can be wrong.</string>
     <string name="scam_warning_dismiss">Hide</string>
     <string name="fact_check_source">Added by independent fact-checkers.</string>
@@ -2598,7 +2600,7 @@
     <string name="settings_background_photos">Describe photos in the background</string>
     <string name="settings_background_photos_summary">While charging, the model describes new photos from your chats so you can find them in search by what is in them. Photos stay on the device.</string>
     <string name="chats_search_section_photos">Photos by content</string>
-    <string name="settings_scam_warnings_summary">Incoming messages with links or phrases typical of scams are checked by the model on this device. They are not sent anywhere.</string>
+    <string name="settings_scam_warnings_summary">Incoming messages with links or phrases typical of scams are checked by the model on this device, and accounts posing as Telegram are flagged. Nothing is sent anywhere.</string>
     <string name="settings_on_device_ai_checking">Checking the model…</string>
     <string name="settings_on_device_ai_unsupported">This device does not have the selected model.</string>
     <string name="settings_on_device_ai_downloadable">The model needs to be downloaded first. It takes up gigabytes.</string>

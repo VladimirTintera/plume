@@ -22,6 +22,8 @@ import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.error_24dp
 import eu.tintera.plume.resources.scam_warning_dismiss
+import eu.tintera.plume.resources.scam_warning_impersonation
+import eu.tintera.plume.resources.scam_warning_impersonation_note
 import eu.tintera.plume.resources.scam_warning_money
 import eu.tintera.plume.resources.scam_warning_note
 import eu.tintera.plume.resources.scam_warning_phishing
@@ -38,7 +40,8 @@ import org.jetbrains.compose.resources.stringResource
  * - **Chybová role (`errorContainer`)** — jediná, která říká „pozor". Tvar a sazba jsou jinak
  *   tytéž jako u kontroly faktů, aby varování nevypadalo jako cizí prvek.
  * - **Věta je naše podle druhu podvodu**, ne text od modelu, a pod ní stojí, že jde o odhad.
- *   Model se umí splést a karta to nesmí zamlčet.
+ *   Model se umí splést a karta to nesmí zamlčet. U odesílatele, který se vydává za Telegram,
+ *   stojí místo toho, podle čeho to aplikace poznala (jméno) — model tam neposuzoval.
  * - **Skrýt jde jedním ťuknutím.** Varování u legitimní zprávy otravuje, tak ať je otrava krátká.
  */
 @Composable
@@ -79,6 +82,7 @@ internal fun ScamWarningCard(
                         ScamKind.Phishing -> Res.string.scam_warning_phishing
                         ScamKind.Prize -> Res.string.scam_warning_prize
                         ScamKind.Money -> Res.string.scam_warning_money
+                        ScamKind.Impersonation -> Res.string.scam_warning_impersonation
                     },
                 ),
                 style = MaterialTheme.typography.bodyMedium,
@@ -86,7 +90,10 @@ internal fun ScamWarningCard(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(Res.string.scam_warning_note),
+                    // Za Telegram se vydávajícího nepoznal model, ale pravidlo podle jména.
+                    text = stringResource(
+                        if (kind == ScamKind.Impersonation) Res.string.scam_warning_impersonation_note else Res.string.scam_warning_note,
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = content.copy(alpha = SCAM_WARNING_NOTE_ALPHA),
                     modifier = Modifier.weight(1f),

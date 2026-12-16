@@ -8,6 +8,8 @@ import co.touchlab.kermit.Logger
 import eu.tintera.plume.core.ai.scamVerdictOf
 import eu.tintera.ai.core.generateAnswer
 import eu.tintera.plume.core.ai.ScamAnswer
+import eu.tintera.plume.core.ai.ScamButton
+import eu.tintera.plume.core.ai.ScamContext
 import eu.tintera.ai.core.OnDeviceAi
 import eu.tintera.ai.core.OnDeviceAiStatus
 import eu.tintera.plume.core.ai.ScamKind
@@ -16,9 +18,7 @@ import eu.tintera.plume.core.ai.scamPrompt
 import eu.tintera.plume.core.settings.AppSettings
 import eu.tintera.plume.core.telegram.ChatInfo
 import eu.tintera.plume.core.telegram.ChatMessage
-import eu.tintera.plume.core.telegram.MessageEntityType
 import eu.tintera.plume.core.telegram.Verification
-import eu.tintera.plume.core.ui.foldDiacritics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -27,27 +27,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import eu.tintera.plume.core.telegram.ChatBar
+import kotlin.time.Clock
 import kotlinx.coroutines.withTimeoutOrNull
-
-/**
- * Stojí zpráva za to, aby ji posoudil model? Levný předfiltr, který rozhoduje, kdy model vůbec
- * běží: odkaz a aspoň jedno typické slovo, nebo aspoň dvě typická slova. Běžná zpráva („v kolik
- * přijdeš?") se k modelu nedostane, takže ho nestojí baterii a nemůže u ní zmýlit.
- *
- * Slova se porovnávají bez diakritiky, většinou jako ZAČÁTEK slova („prihlas" chytí „přihlásit"
- * i „přihlášení"); krátká slova celá, jinak by „won" chytilo „wonderful".
- */
-fun isScamCandidate(message: ChatMessage): Boolean {
-    if (message.isOutgoing || message.isService || message.text.isBlank()) return false
-    // Ověřený odesílatel (Telegram sám, banka s fajfkou) se neposuzuje: „Kód pro přihlášení"
-    // od služby Telegramu je přesně ta zpráva, u které by varování bylo nejhorší.
-    if (message.senderVerification is Verification.Verified) return false
-    val words = WORD.findAll(foldDiacritics(message.text).lowercase()).map { it.value }.toList()
-    val hits = SCAM_STEMS.count { stem -> words.any { it.startsWith(stem) } } +
-        SCAM_WORDS.count { it in words }
-    val hasLink = message.entities.any { it.type is MessageEntityType.Link } || LINK.containsMatchIn(message.text)
-    return hits >= 2 || (hasLink && hits >= 1)
-}
 
 /**
  * Posuzuje se v tomhle chatu vůbec? Ne ve vlastních Uložených zprávách, v kanálech (píše tam
@@ -61,7 +46,8 @@ fun scamCheckApplies(info: ChatInfo): Boolean =
  *
  * - **Obsah zprávy nikam neodchází**: posuzuje model v telefonu, nic se neposílá na server.
  * - **Jen se zapnutou volbou, zapnutou AI a modelem, který je PŘIPRAVENÝ.** Kvůli varování se
- *   nic nestahuje.
+ *   nic nestahuje. Výjimka je odesílatel, který se vydává za Telegram ([impersonatesTelegram]):
+ *   ten se pozná pravidlem, takže na model nečeká — souhlas (obě volby) ale platí i pro něj.
  * - **Model se ptá po jedné zprávě**, frontou v [appScope]: na emulátoru trvá posouzení vteřiny
  *   a souběžné dotazy by se jen předbíhaly. Fronta přežije zavření konverzace, takže rozjeté
  *   posouzení doběhne a výsledek se při dalším otevření rovnou ukáže.
@@ -90,7 +76,13 @@ class ScamWarnings(
     private val seen = MutableStateFlow<Set<Pair<Long, Long>>>(emptySet())
     private val queue = Channel<Request>(Channel.UNLIMITED)
 
-    private class Request(val chatId: Long, val messageId: Long, val text: String)
+    private class Request(
+        val chatId: Long,
+        val messageId: Long,
+        val text: String,
+        val buttons: List<ScamButton>,
+        val context: suspend () -> ScamContext,
+    )
 
     init {
         appScope.launch {
@@ -98,9 +90,22 @@ class ScamWarnings(
         }
     }
 
-    /** Zařadí zprávu k posouzení, pokud je to kandidát a ještě se neposuzovala. Levné. */
-    fun check(chatId: Long, message: ChatMessage) {
-        if (!enabled() || !isScamCandidate(message)) return
+    /**
+     * Zařadí zprávu k posouzení, pokud je to kandidát a ještě se neposuzovala. Levné.
+     *
+     * Za Telegram se vydávajícího odesílatele ([impersonatesTelegram]) pozná pravidlo hned, bez
+     * modelu — i když model ještě není stažený. Ostatní kandidáty posoudí model ve frontě;
+     * [context] (kdo píše, jak starý má účet) se zjistí až tam, ne u každé zprávy.
+     */
+    fun check(
+        chatId: Long,
+        message: ChatMessage,
+        senderName: String? = null,
+        context: suspend () -> ScamContext = { ScamContext(senderName = senderName) },
+    ) {
+        if (!enabled()) return
+        val impersonation = impersonatesTelegram(senderName, message)
+        if (!impersonation && !isScamCandidate(message)) return
         val key = chatId to message.id
         var added = false
         seen.update { current ->
@@ -108,7 +113,11 @@ class ScamWarnings(
             current + key
         }
         if (!added) return
-        queue.trySend(Request(chatId, message.id, message.text))
+        if (impersonation) {
+            _verdicts.update { it + (key to ScamKind.Impersonation) }
+            return
+        }
+        queue.trySend(Request(chatId, message.id, message.text, scamButtons(message), context))
     }
 
     /** Uživatel varování skryl; znovu se neukáže, dokud proces běží. */
@@ -129,11 +138,12 @@ class ScamWarnings(
             return
         }
         val kind = try {
+            val context = request.context().copy(buttons = request.buttons)
             withTimeoutOrNull(TIMEOUT_MS) {
                 ai.generateAnswer(
                     variant,
                     ScamAnswer::class,
-                    prompt = { structured -> scamPrompt(request.text, structured) },
+                    prompt = { structured -> scamPrompt(request.text, structured, context) },
                     fromStructured = ::scamVerdictOf,
                     fromText = ::parseScamVerdict,
                 )
@@ -152,18 +162,36 @@ class ScamWarnings(
     }
 }
 
-private val LINK = Regex("https?://|www\\.|t\\.me/", RegexOption.IGNORE_CASE)
+/** Kolik nejnovějších zpráv konverzace se posuzuje ([watchConversation]). */
+private const val SCAM_RECENT_MESSAGES = 20
 
-/** Začátky slov typických pro podvody, česky (bez diakritiky) a anglicky. */
-private val SCAM_STEMS = listOf(
-    // čeština
-    "overit", "overen", "overte", "overuj", "ucet", "uctu", "heslo", "hesla", "prihlas", "vyhr",
-    "vyher", "platb", "zaplat", "bank", "kart", "investi", "krypto", "bitcoin", "zablok",
-    "pozastav", "darek", "darku", "zdarma", "balik", "zasilk", "doplat", "vyzvedn", "odmen",
-    // angličtina
-    "verif", "account", "card", "password", "login", "winner", "prize", "gift", "payment", "invest",
-    "crypto", "suspend", "claim", "wallet", "parcel", "deliver", "reward", "urgent",
-)
-
-/** Krátká slova, která se porovnávají celá. */
-private val SCAM_WORDS = setOf("kod", "kodu", "kodem", "won", "free", "code")
+/**
+ * Posílá k posouzení nejnovější příchozí zprávy konverzace [chatId], jak se načítají
+ * a přicházejí. Starší historie ne — model by se pustil do všeho, co uživatel proscrolluje,
+ * a varování u zprávy z loňska nikomu nepomůže.
+ *
+ * Jméno odesílatele je v soukromém chatu název chatu (zpráva ho nenese). Pruh proti spamu
+ * ([chatBar]) se čte až ve frontě, když na zprávu dojde model, a jen mimo skupiny: údaje
+ * o účtu v něm patří protějšku soukromého chatu, ne každému členovi skupiny.
+ */
+internal fun ScamWarnings.watchConversation(
+    chatId: Long,
+    scope: CoroutineScope,
+    state: Flow<ConversationState>,
+    chatBar: suspend () -> ChatBar?,
+) {
+    scope.launch {
+        state.map { it.info to it.messages.take(SCAM_RECENT_MESSAGES) }
+            .distinctUntilChanged()
+            .collect { (info, recent) ->
+                if (info == null || !scamCheckApplies(info)) return@collect
+                recent.forEach { message ->
+                    val name = message.senderName ?: info.title.takeIf { !info.isGroup }
+                    check(chatId, message, name) {
+                        val bar = if (info.isGroup) null else chatBar()
+                        scamContextOf(name, bar, Clock.System.now().epochSeconds)
+                    }
+                }
+            }
+    }
+}

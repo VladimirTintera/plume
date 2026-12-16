@@ -1120,6 +1120,8 @@
     <string name="scam_warning_phishing">Zpráva chce přihlášení, ověření účtu nebo kód. Kód ani heslo nikomu neposílej.</string>
     <string name="scam_warning_prize">Slibuje výhru nebo dárek, který si máš vyzvednout. Nic neplať a nezadávej své údaje.</string>
     <string name="scam_warning_money">Chce peníze, investici nebo poplatek. Než zaplatíš, ověř si odesílatele jinou cestou.</string>
+    <string name="scam_warning_impersonation">Odesílatel se vydává za Telegram, ale oficiální účet Telegramu to není. Telegram nikdy nechce ověření účtu zprávou ani tlačítkem.</string>
+    <string name="scam_warning_impersonation_note">Poznáno podle jména odesílatele.</string>
     <string name="scam_warning_note">Odhad modelu v zařízení, může se mýlit.</string>
     <string name="scam_warning_dismiss">Skrýt</string>
     <string name="fact_check_source">Doplnili nezávislí ověřovatelé faktů.</string>
@@ -2671,7 +2673,7 @@
     <string name="settings_background_photos">Popisovat fotky na pozadí</string>
     <string name="settings_background_photos_summary">Při nabíjení model popíše nové fotky z chatů, aby šly v hledání najít podle toho, co na nich je. Fotky zařízení neopustí.</string>
     <string name="chats_search_section_photos">Fotky podle obsahu</string>
-    <string name="settings_scam_warnings_summary">Příchozí zprávy s odkazy nebo frázemi typickými pro podvody posoudí model v zařízení. Nikam se neposílají.</string>
+    <string name="settings_scam_warnings_summary">Příchozí zprávy s odkazy nebo frázemi typickými pro podvody posoudí model v zařízení, účty vydávající se za Telegram pozná aplikace sama. Nikam se neposílají.</string>
     <string name="settings_on_device_ai_checking">Zjišťuji stav modelu…</string>
     <string name="settings_on_device_ai_unsupported">Tohle zařízení zvolený model nemá.</string>
     <string name="settings_on_device_ai_downloadable">Model je potřeba nejdřív stáhnout. Zabere gigabajty.</string>
