@@ -5,6 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import eu.tintera.plume.resources.chats_search_remove_recent
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListScope
+import eu.tintera.plume.resources.history_24dp
+import eu.tintera.plume.resources.chats_search_queries
+import org.jetbrains.compose.resources.DrawableResource
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
 import eu.tintera.plume.resources.chats_search_remove_top
@@ -56,13 +60,15 @@ import eu.tintera.plume.core.ui.Avatar
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.close_24dp
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun Suggestions(
     search: ChatSearchState,
     onPick: (Long) -> Unit,
-    onPickTag: (String) -> Unit,
+    /** Hledaný výraz nebo hashtag z historie: vloží se do pole a hledá se znovu. */
+    onPickQuery: (String) -> Unit,
     actions: SuggestionActions,
 ) {
     var recommendedExpanded by rememberSaveable { mutableStateOf(false) }
@@ -82,6 +88,17 @@ internal fun Suggestions(
             }
         }
 
+        // Výrazy hned pod lidmi: je jich pár, kdežto nedávných chatů bývají desítky.
+        textHistory(
+            key = "query",
+            title = Res.string.chats_search_queries,
+            icon = Res.drawable.history_24dp,
+            entries = search.queries,
+            onPick = onPickQuery,
+            onRemove = actions.onRemoveQuery,
+            onClear = actions.onClearQueries,
+        )
+
         if (search.recent.isNotEmpty()) {
             item(key = "recent-header") {
                 SearchSectionTitle(stringResource(Res.string.chats_search_recent)) {
@@ -99,27 +116,15 @@ internal fun Suggestions(
             }
         }
 
-        if (search.tags.isNotEmpty()) {
-            item(key = "tags-header") {
-                SearchSectionTitle(stringResource(Res.string.chats_search_tags)) {
-                    TextButton(onClick = actions.onClearTags, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.chats_search_clear_recent)) }
-                }
-            }
-            itemsIndexed(search.tags, key = { _, tag -> "tag-$tag" }) { index, tag ->
-                ListItem(
-                    leadingContent = { Icon(painterResource(Res.drawable.tag_24dp), contentDescription = null) },
-                    trailingContent = {
-                        IconButton(onClick = { actions.onRemoveTag(tag) }, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Res.drawable.close_24dp), contentDescription = stringResource(Res.string.chats_search_remove_recent))
-                        }
-                    },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.animateItem()
-                        .groupedItem(index, search.tags.size, MaterialTheme.colorScheme.groupRow)
-                        .clickable { onPickTag(tag) },
-                ) { Text(tag, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            }
-        }
+        textHistory(
+            key = "tag",
+            title = Res.string.chats_search_tags,
+            icon = Res.drawable.tag_24dp,
+            entries = search.tags,
+            onPick = onPickQuery,
+            onRemove = actions.onRemoveTag,
+            onClear = actions.onClearTags,
+        )
 
         if (search.recommended.isNotEmpty()) {
             item(key = "recommended-header") {
@@ -137,6 +142,41 @@ internal fun Suggestions(
                 )
             }
         }
+    }
+}
+
+/**
+ * Sekce historie textů (hledané výrazy, hashtagy): nadpis s „Vymazat" a řádky s ikonou a křížkem.
+ * Ťuknutí na řádek vloží text do pole. Bez položek nic.
+ */
+private fun LazyListScope.textHistory(
+    key: String,
+    title: StringResource,
+    icon: DrawableResource,
+    entries: List<String>,
+    onPick: (String) -> Unit,
+    onRemove: (String) -> Unit,
+    onClear: () -> Unit,
+) {
+    if (entries.isEmpty()) return
+    item(key = "$key-header") {
+        SearchSectionTitle(stringResource(title)) {
+            TextButton(onClick = onClear, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.chats_search_clear_recent)) }
+        }
+    }
+    itemsIndexed(entries, key = { _, entry -> "$key-$entry" }) { index, entry ->
+        ListItem(
+            leadingContent = { Icon(painterResource(icon), contentDescription = null) },
+            trailingContent = {
+                IconButton(onClick = { onRemove(entry) }, shapes = IconButtonDefaults.shapes()) {
+                    Icon(painterResource(Res.drawable.close_24dp), contentDescription = stringResource(Res.string.chats_search_remove_recent))
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier.animateItem()
+                .groupedItem(index, entries.size, MaterialTheme.colorScheme.groupRow)
+                .clickable { onPick(entry) },
+        ) { Text(entry, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
 
@@ -197,6 +237,8 @@ class SuggestionActions(
     val onRemoveTop: (chatId: Long) -> Unit,
     val onRemoveTag: (tag: String) -> Unit = {},
     val onClearTags: () -> Unit = {},
+    val onRemoveQuery: (query: String) -> Unit = {},
+    val onClearQueries: () -> Unit = {},
 )
 
 private val TOP_CHAT_WIDTH = 76.dp

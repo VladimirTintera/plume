@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.chats
 
 import eu.tintera.plume.ui.model.ChatSearch
+import eu.tintera.plume.ui.model.SearchQueryHistory
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.tintera.plume.core.bookmarks.MessageBookmark
@@ -43,6 +44,8 @@ class ChatSearchViewModel(
     bookmarks: MessageBookmarks? = null,
     /** Fotky popsané modelem v zařízení; hledání je najde podle popisu. */
     photoDescriptions: PhotoDescriptions? = null,
+    /** Hledané výrazy v zařízení; bez ní se historie výrazů nevede. */
+    queryHistory: SearchQueryHistory? = null,
 ) : ViewModel() {
 
     /** Uložené zprávy: TDLib je zná pod jménem účtu, výsledky je hledají podle přeloženého názvu. */
@@ -69,7 +72,7 @@ class ChatSearchViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Hledání v hlavičce seznamu (chaty, veřejné chaty i zprávy, se sponzorovanými chaty). */
-    val search = ChatSearch(repository, viewModelScope, everywhere = true, sponsored = true)
+    val search = ChatSearch(repository, viewModelScope, everywhere = true, sponsored = true, queryHistory = queryHistory)
 
     /** Sponzorované chaty, jejichž zhlédnutí už odešlo — každé se hlásí jednou, ne při každém posunu. */
     private val seenSponsoredChats = HashSet<Long>()

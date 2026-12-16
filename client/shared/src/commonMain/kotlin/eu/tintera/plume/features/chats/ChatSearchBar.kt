@@ -385,8 +385,8 @@ internal data class LocalSearchSources(
 internal data class SearchResultClicks(
     val onPick: (chatId: Long, slot: AccountSlot?) -> Unit,
     val onMessageClick: (chatId: Long, messageId: Long, topicId: Int?, slot: AccountSlot?) -> Unit,
-    /** Hledaný hashtag z historie: hledá se znovu, jako by ho uživatel napsal. */
-    val onPickTag: (String) -> Unit,
+    /** Hledaný výraz nebo hashtag z historie: hledá se znovu, jako by ho uživatel napsal. */
+    val onPickQuery: (String) -> Unit,
     val onPickSponsored: (SponsoredSearchChat) -> Unit,
 )
 

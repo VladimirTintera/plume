@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Hledání chatů podle názvu a uživatelského jména. Sdílí ho hledání v seznamu chatů,
@@ -42,6 +44,9 @@ import kotlinx.coroutines.launch
  * — jen hlavní hledání v seznamu chatů, kde je specifikace reklam chce a kde se i hlásí jejich
  * zhlédnutí. Nová konverzace hledá veřejné chaty taky, ale reklama tam nepatří.
  *
+ * S [queryHistory] si pamatuje hledané výrazy (jen v zařízení, [SearchQueryHistory]) a ukazuje
+ * je mezi návrhy; zapisuje je volající ([recordQuery]), když s výsledkem dotazu něco udělá.
+ *
  * S prázdným dotazem ukazuje návrhy — nejčastější lidi a historii hledání —, ale jen když
  * o ně volající požádá ([setSuggestionsWanted]). Výběr pro přeposílání má pod prázdným hledáním
  * celý seznam chatů a návrhy by tam byly navíc.
@@ -54,6 +59,7 @@ class ChatSearch(
     private val scope: CoroutineScope,
     private val everywhere: Boolean = false,
     private val sponsored: Boolean = false,
+    private val queryHistory: SearchQueryHistory? = null,
 ) {
     private val logger = Logger.withTag("ChatSearch")
 
@@ -66,6 +72,9 @@ class ChatSearch(
 
     private val _state = MutableStateFlow(ChatSearchState())
     val state: StateFlow<ChatSearchState> = _state.asStateFlow()
+
+    /** Čtení a zápis historie výrazů se nesmí prolnout (dvě ťuknutí rychle po sobě). */
+    private val historyLock = Mutex()
 
     /** Dotažení další stránky zpráv. Nový dotaz ho ruší. */
     private var moreMessages: Job? = null
@@ -99,6 +108,7 @@ class ChatSearch(
         _state.value = ChatSearchState(
             top = repository.topChats().logged("topChats").orEmpty(),
             recent = repository.recentlyFoundChats().logged("recentlyFoundChats").orEmpty(),
+            queries = queryHistory?.queries().orEmpty(),
         )
         // Doporučení až po lidech a historii: jde se pro ně na server, a ty dva bloky jsou to,
         // pro co uživatel hledání otevírá. Jen v hlavním hledání, ne v archivu ani výběru chatu.
@@ -239,6 +249,37 @@ class ChatSearch(
         scope.launch { repository.addRecentlyFound(chatId).logged("addRecentlyFound") }
     }
 
+    /**
+     * Dotaz [query] do historie hledaných výrazů: uživatel z jeho výsledků otevřel zprávu, nebo
+     * hledání potvrdil klávesnicí. Ne při každém znaku — rozepsané „ja" by historii zaplnilo.
+     * Otevřený chat se nezapisuje jako výraz, ten jde do historie chatů ([recordFound]).
+     */
+    fun recordQuery(query: String) {
+        val history = queryHistory ?: return
+        if (withQuery(emptyList(), query).isEmpty()) return
+        scope.launch {
+            historyLock.withLock { history.setQueries(withQuery(history.queries(), query)) }
+        }
+    }
+
+    /** Hledaný výraz z historie pryč (křížek); návrhy se pak přečtou znovu. */
+    fun removeQuery(query: String) {
+        val history = queryHistory ?: return
+        scope.launch {
+            historyLock.withLock { history.setQueries(withoutQuery(history.queries(), query)) }
+            suggestionsVersion.value++
+        }
+    }
+
+    /** Celá historie hledaných výrazů pryč („Vymazat" u sekce). */
+    fun clearQueries() {
+        val history = queryHistory ?: return
+        scope.launch {
+            historyLock.withLock { history.setQueries(emptyList()) }
+            suggestionsVersion.value++
+        }
+    }
+
     /** Jeden chat z historie hledání pryč; návrhy se pak přečtou znovu. */
     fun removeRecent(chatId: Long) {
         scope.launch {
@@ -308,6 +349,8 @@ data class ChatSearchState(
     val searching: Boolean = false,
     val top: List<ChatSummary> = emptyList(),
     val recent: List<ChatSummary> = emptyList(),
+    /** Naposledy hledané výrazy v návrzích, nejnovější první (jen s [SearchQueryHistory]). */
+    val queries: List<String> = emptyList(),
     /** Naposledy hledané hashtagy v návrzích (jen hlavní hledání). */
     val tags: List<String> = emptyList(),
     /** Doporučené kanály v návrzích (jen hledání v hlavním seznamu); bez těch, které už odebírá. */

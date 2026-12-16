@@ -77,6 +77,25 @@ telefonu, hledání a přeposlání na televizi a hledání na hodinkách.
     doplní: dotaz bez mřížky by hledal obyčejné slovo, ne tag. Odebrání tvar s mřížkou bere.
   - Ověřeno na emulátoru: „#telegram" ve veřejných příspěvcích → v návrzích, ťuknutí hledá tag
     (s přepínačem Vaše chaty / Veřejné příspěvky), křížek ho odebere i po novém čtení.
+- **Pod Lidmi jsou hledané výrazy** (prosinec 2026, sekce „Hledané výrazy", `ChatSearchState.queries`,
+  testy `SearchQueryHistoryTest`). Telegram historii dotazů nevede — TDLib si pamatuje jen nalezené
+  chaty a hashtagy z veřejných příspěvků —, takže je **jen v zařízení**, ve volbách účtu
+  (`AccountSettings.searchQueries`, JSON pod klíčem se slotem) a nesynchronizuje se.
+  - **Zapisuje se, když dotaz posloužil**: otevřená zpráva z výsledků (i záložka a popsaná fotka)
+    nebo potvrzení klávesnicí (`onSearch`). Ne každý znak — rozepsané „ja" by historii zaplnilo.
+    Otevřený chat jde do historie chatů (`addRecentlyFoundChat`), výraz k němu by byl dvakrát.
+  - **Pravidla seznamu jsou ve společné vrstvě** (`withQuery` v `ui-model`): nejnovější první,
+    stejný výraz bez ohledu na velikost písmen se nezdvojí, nejvýš šest. Hashtag se nezapisuje,
+    ten má vlastní sekci od TDLib. Úložiště jen drží seznam (`SearchQueryHistory`); televize
+    a hodinky ho zatím nepředávají, sekci tedy nemají.
+  - **Zápis výrazu návrhy znovu nečte** (`suggestionsVersion` se nezvedá): s dotazem v poli by
+    změna verze pustila nové hledání a výsledky by se pod prstem přeskládaly. Návrhy se přečtou,
+    až se pole vyprázdní, nebo při dalším otevření hledání.
+  - **Odhlášením historie zmizí** (`AccountSearchHistory.start`): slot se použije pro další
+    přihlášení a ten by viděl čitelný text, co hledal předchozí účet. Ostatní volby účtu nesou
+    id chatů, která v cizím účtu nic neznamenají, a odhlášení přežívají.
+  - Ťuknutí na výraz ho vloží do pole a hledá znovu, křížek ho odebere, „Vymazat" smaže všechny
+    — stejný řádek jako u hashtagů (`textHistory` v `SearchSuggestions.kt`).
 - **Hledání zpráv napříč chaty tajné chaty vynechává** (`searchMessages` je neprochází; mají
   vlastní `searchSecretMessages` s jiným stránkováním). Slévat dvě stránkování podle data se
   zatím nedělalo — na účtu žádný tajný chat není, nešlo by to ověřit.

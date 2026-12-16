@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.chats
 
 import eu.tintera.plume.core.ui.BackButton
+import eu.tintera.plume.ui.model.ChatSearch
 import eu.tintera.plume.core.telegram.MessageSearchFilter
 import eu.tintera.plume.core.telegram.SearchCommunity
 import org.koin.compose.koinInject
@@ -268,7 +269,8 @@ internal fun ChatSearchScreen(
             ) {
                 SearchBarDefaults.InputField(
                     state = textFieldState,
-                    onSearch = {},
+                    // Potvrzení klávesnicí (Enter, lupa na klávesnici): dotaz do historie výrazů.
+                    onSearch = viewModel.search::recordQuery,
                     expanded = true,
                     onExpandedChange = {},
                     colors = colors.inputFieldColors,
@@ -374,9 +376,13 @@ internal fun ChatSearchScreen(
                         owner.search.recordFound(chatId)
                         navigation.onChatClick(chatId, chatSlot, forum)
                     },
-                    onMessageClick = navigation.onMessageClick,
-                    // Hledaný hashtag z historie: hledá se znovu, jako by ho uživatel napsal.
-                    onPickTag = { tag -> textFieldState.setTextAndPlaceCursorAtEnd(tag) },
+                    onMessageClick = { chatId, messageId, topicId, messageSlot ->
+                        // Zpráva z výsledků: dotaz posloužil, patří do historie výrazů (účtu hledání).
+                        viewModel.search.recordQuery(textFieldState.text.toString())
+                        navigation.onMessageClick(chatId, messageId, topicId, messageSlot)
+                    },
+                    // Hledaný výraz nebo hashtag z historie: hledá se znovu, jako by ho uživatel napsal.
+                    onPickQuery = { query -> textFieldState.setTextAndPlaceCursorAtEnd(query) },
                     onPickSponsored = { ad ->
                         // Otevření se hlásí dřív, než se chat otevře (specifikace reklam).
                         viewModel.sponsoredChatOpened(ad.uniqueId)
@@ -384,15 +390,7 @@ internal fun ChatSearchScreen(
                     },
                 ),
                 controls = controls,
-                suggestionActions = remember(viewModel) {
-                    SuggestionActions(
-                        onClear = viewModel.search::clearRecent,
-                        onRemoveRecent = viewModel.search::removeRecent,
-                        onRemoveTop = viewModel.search::removeTop,
-                        onRemoveTag = viewModel.search::removeTag,
-                        onClearTags = viewModel.search::clearTags,
-                    )
-                },
+                suggestionActions = remember(viewModel) { viewModel.search.suggestionActions() },
                 sponsoredActions = remember(viewModel) {
                     SponsoredActions(
                         onSeen = viewModel::sponsoredChatSeen,
@@ -444,6 +442,17 @@ private const val CONTENT_FADE_START = 0.35f
 
 /** O kolik výsledky přijedou zdola. */
 private val CONTENT_SHIFT = 24.dp
+
+/** Úklid návrhů pod prázdným dotazem (historie chatů, lidí, výrazů a hashtagů) nad hledáním účtu. */
+private fun ChatSearch.suggestionActions() = SuggestionActions(
+    onClear = ::clearRecent,
+    onRemoveRecent = ::removeRecent,
+    onRemoveTop = ::removeTop,
+    onRemoveTag = ::removeTag,
+    onClearTags = ::clearTags,
+    onRemoveQuery = ::removeQuery,
+    onClearQueries = ::clearQueries,
+)
 
 /** Klíč ViewModelu hledání účtu [slot] v úložišti položky hledání. */
 private fun searchViewModelKey(slot: AccountSlot): String = "chat-search-${slot.id}"
