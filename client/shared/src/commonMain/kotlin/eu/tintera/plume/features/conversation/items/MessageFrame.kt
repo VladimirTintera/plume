@@ -85,7 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.ui.Avatar
-import eu.tintera.plume.features.conversation.sendFlightTarget
+import eu.tintera.plume.features.conversation.landingFlight
 import eu.tintera.plume.features.conversation.MessageFlight
 import eu.tintera.plume.features.conversation.MessageMenu
 import eu.tintera.plume.features.conversation.reportSelectionTarget
@@ -148,6 +148,8 @@ internal data class MessageFrameData(
      * protějšek, takže jméno by jen opakovalo hlavičku; zvýrazněný čip stačí.
      */
     val namesReactors: Boolean = false,
+    /** Id poslední zprávy chatu, nese-li ji tenhle blok — vyroste z náhledu v řádku seznamu ([landingFlight]). */
+    val newestInChat: Long? = null,
 ) {
     /**
      * Zpráva je zvýrazněná: jednorázově po skoku ([highlighted]), nebo trvale jako ukázaný
@@ -485,11 +487,8 @@ private fun MessageFrame(
                                 scaleY = pulse.value
                                 transformOrigin = TransformOrigin(if (message.isOutgoing) 1f else 0f, 0.5f)
                             },
-                        // Cílová strana letu ze vstupního pole. Sdílí se CELÁ zpráva, ne jen text —
-                        // kdyby se sdílel jen text, doletěl by sám a pozadí by pod ním na konci
-                        // skokem naskočilo.
-                        beforeClip = frame.flight?.takeIf { it.targetVisible }
-                            ?.let { Modifier.sendFlightTarget(it) } ?: Modifier,
+                        // Cílová strana letu ze vstupního pole, nebo z náhledu v řádku seznamu chatů.
+                        beforeClip = Modifier.landingFlight(frame, bodyScope.shape),
                         /*
                          * Ťuknutí na VLASTNÍ zprávu si vyžádá odznak přečtení, druhé ho schová.
                          *

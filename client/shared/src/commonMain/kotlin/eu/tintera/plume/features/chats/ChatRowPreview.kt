@@ -23,6 +23,21 @@ import eu.tintera.plume.ui.model.Delivery
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.sender_you
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import eu.tintera.plume.core.ui.chatLastMessageSource
 
 /**
  * Kdo poslední zprávu napsal, jak to náhled v seznamu uvádí před textem („Jana: …", „Vy: …"),
@@ -93,3 +108,50 @@ private fun PreviewThumbnailImage(thumbnail: ChatPreviewThumbnail) {
 
 /** Obrázek je o kus větší než písmo, jako vlastní emoji, aby na něm bylo něco vidět. */
 private const val PREVIEW_THUMBNAIL_SIZE = 1.3f
+
+/**
+ * Náhled pod jménem v řádku chatu: poslední zpráva, činnost, koncept, nebo odložení.
+ *
+ * [lastMessageId] je vyplněné, jen když náhled ukazuje poslední zprávu: z něj pak při otevření
+ * chatu vyroste její bublina v konverzaci (`chatLastMessageSource`).
+ */
+@Composable
+internal fun ChatRowPreview(
+    text: AnnotatedString,
+    inlineContent: Map<String, InlineTextContent>,
+    color: Color,
+    lines: Int,
+    chatId: Long,
+    lastMessageId: Long?,
+    holdHeight: Boolean,
+) {
+    Text(
+        text = text,
+        inlineContent = inlineContent,
+        style = MaterialTheme.typography.bodyMedium,
+        color = color,
+        maxLines = lines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .chatLastMessageSource(chatId, lastMessageId)
+            // Jeden řádek se vejde do výšky avataru, řádek chatu tedy nemění výšku vůbec.
+            .then(if (lines > 1) Modifier.smoothPreviewHeight(chatId, holdHeight) else Modifier),
+    )
+}
+
+/**
+ * Víceřádkový náhled má výšku podle obsahu a mění ji plynule, řádky pod ním jedou s ním.
+ *
+ * Effects spec, ne spatial: překmit výšky by rozkýval celý seznam pod řádkem. Při [holdHeight]
+ * („píše…") drží poslední výšku: činnost je krátká a dlouhý náhled by se kvůli ní pokaždé
+ * smrskl a zase roztáhl.
+ */
+@Composable
+private fun Modifier.smoothPreviewHeight(chatId: Long, holdHeight: Boolean): Modifier {
+    var settledHeight by remember(chatId) { mutableIntStateOf(0) }
+    val minHeight = if (holdHeight) with(LocalDensity.current) { settledHeight.toDp() } else 0.dp
+    return fillMaxWidth()
+        .animateContentSize(MaterialTheme.motionScheme.defaultEffectsSpec())
+        .heightIn(min = minHeight)
+        .onSizeChanged { if (!holdHeight) settledHeight = it.height }
+}
