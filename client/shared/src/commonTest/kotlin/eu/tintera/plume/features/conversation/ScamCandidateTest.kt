@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.conversation
 
+import eu.tintera.plume.core.telegram.BotButton
+import eu.tintera.plume.core.telegram.BotButtonKind
+import eu.tintera.plume.core.telegram.BotKeyboard
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.MessageEntity
 import eu.tintera.plume.core.telegram.MessageEntityType
@@ -16,6 +19,7 @@ class ScamCandidateTest {
         outgoing: Boolean = false,
         entities: List<MessageEntity> = emptyList(),
         verification: Verification? = null,
+        keyboard: BotKeyboard? = null,
     ) = ChatMessage(
         id = 1L,
         isOutgoing = outgoing,
@@ -33,6 +37,7 @@ class ScamCandidateTest {
         timestamp = 1,
         isEdited = false,
         senderVerification = verification,
+        keyboard = keyboard,
     )
 
     @Test
@@ -61,5 +66,53 @@ class ScamCandidateTest {
         assertFalse(isScamCandidate(message(scam, outgoing = true)))
         assertFalse(isScamCandidate(message(scam, verification = Verification.Verified())))
         assertTrue(isScamCandidate(message(scam, verification = Verification.Scam)))
+    }
+
+    /**
+     * Skutečný podvod (prosinec 2026): falešné „oznámení o účtu" od „Telegarm" bez odkazu
+     * v textu. Tlačítko pod ním ukáže až zavření pruhu proti spamu, k čemuž zpráva navádí.
+     */
+    @Test
+    fun falesneOznameniOUctu() {
+        assertTrue(isScamCandidate(message(FAKE_ACCOUNT_NOTICE)))
+        // I samotné „neověřování" a „omezeny" stačí na dvě slova.
+        assertTrue(isScamCandidate(message("Kvůli neověřování budou funkce omezeny.")))
+    }
+
+    @Test
+    fun tlacitkoSOdkazemJeOdkaz() {
+        val button = BotKeyboard(listOf(listOf(BotButton("Ověřit", BotButtonKind.Url("https://example.com/v")))))
+        // Jedno slovo (popisek tlačítka) a odkaz v tlačítku.
+        assertTrue(isScamCandidate(message("Dokončete proces níže", keyboard = button)))
+        assertFalse(isScamCandidate(message("Dokončete proces níže")))
+    }
+
+    @Test
+    fun vydavaniSeZaTelegram() {
+        assertTrue(impersonatesTelegram("Telegarm", message(FAKE_ACCOUNT_NOTICE)))
+        assertTrue(impersonatesTelegram("Telegram Support", message("Your account will be restricted")))
+        // Jméno je Telegram, ale zpráva o účtu ani ověření nemluví.
+        assertFalse(impersonatesTelegram("Telegarm", message("Ahoj, jak se máš?")))
+        // Ověřený účet (oficiální Telegram s fajfkou) se neposuzuje.
+        assertFalse(impersonatesTelegram("Telegram", message(FAKE_ACCOUNT_NOTICE, verification = Verification.Verified())))
+        assertFalse(impersonatesTelegram("Jana", message(FAKE_ACCOUNT_NOTICE)))
+        assertFalse(impersonatesTelegram(null, message(FAKE_ACCOUNT_NOTICE)))
+    }
+
+    @Test
+    fun jmenoNapodobujiciTelegram() {
+        listOf(
+            "Telegram", "Telegarm", "Telegrarn", "TeIegram", "Te1egram", "Tělegram", "Telegram Support",
+            "TelegramSupport", "T.e.l.e.g.r.a.m", "Telegarm Security", "\u0422\u0435legram", "Teleqram",
+        ).forEach { assertTrue(looksLikeTelegram(it), it) }
+        listOf("Jana Nováková", "Tele", "Gram", "Integral", "Petr Telecký", "Grammar Telecom")
+            .forEach { assertFalse(looksLikeTelegram(it), it) }
+    }
+
+    private companion object {
+        const val FAKE_ACCOUNT_NOTICE = "⚠️ Oznámení o účtu Telegram: Váš účet byl označen jako podezřelý z důvodu " +
+            "delšího neověřování. Některé funkce budou brzy omezeny. Dokončete prosím proces ověření do 24 hodin " +
+            "pomocí tlačítka níže.\n\n🖥️Klikněte prosím na „X“ v pravém horním rohu ↗️, čímž zobrazíte tlačítko " +
+            "pro ověření.\n\n⬇️Zahajte proces ověřování⬇️"
     }
 }
