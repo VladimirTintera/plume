@@ -35,6 +35,8 @@ import eu.tintera.plume.core.calls.LiveStreamMedia
 import eu.tintera.plume.features.direct.DirectTopicsViewModel
 import eu.tintera.plume.features.auth.AuthViewModel
 import eu.tintera.plume.features.chats.ChatSearchViewModel
+import eu.tintera.plume.core.settings.AccountSearchHistory
+import eu.tintera.plume.core.telegram.TelegramSession
 import eu.tintera.plume.features.chats.ChatsViewModel
 import eu.tintera.plume.features.notices.AccountNoticesViewModel
 import eu.tintera.plume.features.chats.NowPlayingViewModel
@@ -115,7 +117,19 @@ internal fun chatListViewModels() = module {
         )
     }
     // Hledání v seznamu chatů (docs/navrh-hledani.md); dřív součást ChatsViewModel.
-    viewModel { ChatSearchViewModel(repository = get(), naturalSearch = get(), bookmarks = get(), photoDescriptions = get()) }
+    // Hledané výrazy jen v zařízení; odhlášením zmizí (`startAccount`).
+    single {
+        AccountSearchHistory(account = get(), authStage = get<TelegramSession>().authStage, scope = get(named(APP_SCOPE)))
+    }
+    viewModel {
+        ChatSearchViewModel(
+            repository = get(),
+            naturalSearch = get(),
+            bookmarks = get(),
+            photoDescriptions = get(),
+            queryHistory = get<AccountSearchHistory>(),
+        )
+    }
     // Sheety jako destinace (`SheetSceneStrategy`) mají vlastní úložiště ViewModelů, ten seznamu nevidí.
     viewModel { DraftsViewModel(repository = get(), topicDrafts = get(), commentDrafts = get(), workScope = get(named(APP_SCOPE))) }
     // Bez parametru záložky všech chatů (menu účtu), s id chatu jen toho (profil).

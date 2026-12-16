@@ -102,6 +102,17 @@ interface AccountSettings {
     fun markOneTimeKeyboardUsed(chatId: Long, messageId: Long)
 
     /**
+     * Naposledy hledané výrazy v seznamu chatů, nejnovější první (`AccountSearchHistory`,
+     * pravidla `withQuery` v ui-model). Jen v zařízení, nesynchronizuje se. Po účtech: hledání
+     * patří účtu a druhý účet v témže telefonu nemá vidět, co hledal první. Výchozí implementace
+     * nic nepamatuje (testovací náhražky).
+     */
+    suspend fun searchQueries(): List<String> = emptyList()
+
+    /** Zapíše [searchQueries]; prázdný seznam záznam smaže. Čeká, až je zapsáno. */
+    suspend fun setSearchQueries(queries: List<String>) = Unit
+
+    /**
      * Kdy naposledy proběhl automatický úklid médií tohoto účtu (sekundy od epochy), `null` =
      * nikdy. Po účtech, protože každý účet má vlastní databázi a úklid jednoho by jinak odložil
      * úklid ostatních. Úklid podle [AppSettings.keepMedia] stačí jednou denně.

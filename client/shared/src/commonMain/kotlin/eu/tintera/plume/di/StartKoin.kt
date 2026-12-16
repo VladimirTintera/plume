@@ -7,6 +7,7 @@ import eu.tintera.plume.core.connectivity.AppForeground
 import eu.tintera.plume.core.lock.AppLock
 import eu.tintera.plume.core.logging.configureLogging
 import eu.tintera.plume.core.settings.AutoDownloadSync
+import eu.tintera.plume.core.settings.AccountSearchHistory
 import eu.tintera.plume.core.storage.StorageCleaner
 import eu.tintera.plume.core.telegram.ConnectionController
 import eu.tintera.plume.core.notifications.NotificationPresenter
@@ -67,6 +68,9 @@ private fun startAccount(account: AccountSession) {
     // Automatické stahování ze serveru po přihlášení. Od startu, protože přihlášení
     // (a odhlášení, po kterém se má příště stáhnout) se nesmí propásnout.
     account.get<AutoDownloadSync>().start()
+
+    // Historie hledaných výrazů se odhlášením smaže; odhlášení se nesmí propásnout ani bez UI.
+    account.get<AccountSearchHistory>().start()
 
     // Synchronizace přes úložiště bota: po každém přihlášení i startu, pak při změnách.
     account.get<CloudSync>().start()

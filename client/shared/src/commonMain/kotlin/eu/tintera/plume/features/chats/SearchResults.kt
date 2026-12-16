@@ -99,7 +99,7 @@ internal fun SearchResults(
 
     // Prázdný dotaz s druhem obsahu (z hledání přirozeným jazykem) hledá zprávy, ne návrhy.
     if (trimmed.isEmpty() && search.filter.content == null) {
-        Suggestions(search, onPick = { onPickLatest(it, null) }, onPickTag = clicks.onPickTag, actions = suggestionActions)
+        Suggestions(search, onPick = { onPickLatest(it, null) }, onPickQuery = clicks.onPickQuery, actions = suggestionActions)
         return
     }
 

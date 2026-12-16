@@ -22,6 +22,7 @@ internal class DataStoreAccountSettings(slot: AccountSlot, store: PreferencesSto
     private val keyboardsKey = stringPreferencesKey(slot.secretName("used_one_time_keyboards"))
     private val storageCleanupKey = longPreferencesKey(slot.secretName("last_storage_cleanup"))
     private val cloudSyncBaseKey = stringPreferencesKey(slot.secretName("cloud_sync_base"))
+    private val searchQueriesKey = stringPreferencesKey(slot.secretName("search_queries"))
 
     override suspend fun cloudSyncBase(): String? = current()[cloudSyncBaseKey]
 
@@ -107,6 +108,18 @@ internal class DataStoreAccountSettings(slot: AccountSlot, store: PreferencesSto
                     .takeLast(MAX_USED_KEYBOARDS)
                     .joinToString(KEYBOARD_ENTRY_SEPARATOR) { "${it.key}$TONE_PAIR_SEPARATOR${it.value}" }
             }
+        }
+    }
+
+    // JSON, ne oddělovač: výraz smí obsahovat cokoli, i mezeru a čárku.
+    override suspend fun searchQueries(): List<String> {
+        val stored = current()[searchQueriesKey] ?: return emptyList()
+        return runCatching { storedListJson.decodeFromString<List<String>>(stored) }.getOrDefault(emptyList())
+    }
+
+    override suspend fun setSearchQueries(queries: List<String>) {
+        edit { preferences ->
+            if (queries.isEmpty()) preferences.remove(searchQueriesKey) else preferences[searchQueriesKey] = storedListJson.encodeToString(queries)
         }
     }
 

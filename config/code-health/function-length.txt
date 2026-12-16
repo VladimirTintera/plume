@@ -28,7 +28,7 @@ client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatListScre
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt ChatRow 242
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatRow.kt SwipeableChat 140
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchBar.kt ChatSearchBar 123
-client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchScreen.kt ChatSearchScreen 250
+client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/ChatSearchScreen.kt ChatSearchScreen 245
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CollapsedChatList.kt CollapsedChatList 124
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/CreateChatScreen.kt CreateChatScreen 128
 client/shared/src/commonMain/kotlin/eu/tintera/plume/features/chats/DraftsSheet.kt DraftsSheet 120
