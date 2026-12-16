@@ -9,11 +9,15 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +25,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Density
@@ -116,12 +121,98 @@ fun rememberChatContainerSource(chatId: Long): ChatContainerSource {
 @Composable
 fun ChatContainer(chatId: Long, fromList: Boolean, content: @Composable () -> Unit) {
     val shared = LocalSharedTransitionScope.current
-    val modifier = if (shared == null || !fromList || LocalPanesSideBySide.current) Modifier else chatContainerModifier(shared, chatId)
+    val grows = shared != null && fromList && !LocalPanesSideBySide.current
+    val modifier = if (shared == null || !grows) Modifier else chatContainerModifier(shared, chatId)
     // Obsah VŽDY z tohoto jediného místa, mění se jen modifikátor. Otočení telefonu přepne
     // `LocalPanesSideBySide` (jeden panel ↔ seznam vedle konverzace) a obsah volaný v každé větvi
     // zvlášť by Compose zahodil a složil znovu — i s rozepsanou zprávou (`rememberSaveable`
     // uvnitř téže položky stav nevrátí). Viz „Obsah přesouvaný mezi scénami" v navigace.md.
-    Box(modifier) { content() }
+    CompositionLocalProvider(LocalChatContainerChat provides chatId.takeIf { grows }) {
+        Box(modifier) { content() }
+    }
+}
+
+/**
+ * Chat, jehož obrazovka právě vyrůstá z řádku seznamu ([ChatContainer]); `null` jinde. Podle něj
+ * bublina poslední zprávy ví, že má z řádku přiletět ([chatLastMessageTarget]) — téma nad
+ * seznamem témat ani konverzace otevřená odjinud ji nemá.
+ */
+val LocalChatContainerChat = compositionLocalOf<Long?> { null }
+
+/**
+ * Klíč páru náhled poslední zprávy v řádku ↔ její bublina v konverzaci. Nese id zprávy: kdyby
+ * mezitím přišla nová, bublina staré zprávy se s náhledem nové nespáruje.
+ */
+@Composable
+private fun chatLastMessageKey(chatId: Long, messageId: Long): String =
+    "chat-last-message-${LocalAccount.current.slot.id}-$chatId-$messageId"
+
+/**
+ * Náhled poslední zprávy v řádku seznamu: odtud vyrůstá její bublina v konverzaci
+ * ([chatLastMessageTarget]), jako avatar a název letí do hlavičky.
+ *
+ * Kreslí se NA MÍSTĚ, ne v překryvu (`renderInOverlayDuringTransition = false`): je součástí
+ * obsahu řádku, takže s ním na začátku letu zmizí a při návratu se pod konverzací zase objeví
+ * ([rememberChatContainerSource]). Drží svou velikost (`skipToLookaheadSize`), jen udává, odkud
+ * bublina letí.
+ */
+@Composable
+fun Modifier.chatLastMessageSource(chatId: Long, messageId: Long?): Modifier {
+    if (messageId == null) return this
+    val shared = LocalSharedTransitionScope.current ?: return this
+    if (LocalPanesSideBySide.current) return this
+    val scope = LocalNavAnimatedContentScope.current
+    val state = with(shared) { rememberSharedContentState(key = sharedKey(chatLastMessageKey(chatId, messageId))) }
+    return with(shared) {
+        this@chatLastMessageSource
+            .sharedBounds(
+                sharedContentState = state,
+                animatedVisibilityScope = scope,
+                enter = EnterTransition.None,
+                exit = ExitTransition.None,
+                boundsTransform = { _, _ -> flightSpec },
+                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                renderInOverlayDuringTransition = false,
+            )
+            .skipToLookaheadSize()
+    }
+}
+
+/**
+ * Bublina poslední zprávy chatu, která za letu ze seznamu vyrůstá z náhledu v řádku
+ * ([chatLastMessageSource]) — container transform uvnitř container transformu, stejně jako let
+ * odeslané zprávy z pole (`sendFlightTarget`).
+ *
+ * **Letí v překryvu** nad konverzací, jako avatar a název: na místě by se kreslila POD hlavičkou
+ * konverzace, která na začátku letu leží přes řádek. Rozvrhne se jednou ve finální podobě
+ * (`skipToLookaheadSize`) a odkrývá ji ořez tvarem [shape] v animovaných hranicích. Průhlednost
+ * si řídí sama, vrstva kontejneru do překryvu nedosáhne: objeví se hned na startu místo
+ * mizejícího náhledu a zpátky zmizí až s konverzací, kdy už je skoro v řádku.
+ */
+@Composable
+fun Modifier.chatLastMessageTarget(messageId: Long, shape: Shape): Modifier {
+    val chatId = LocalChatContainerChat.current ?: return this
+    val shared = LocalSharedTransitionScope.current ?: return this
+    val scope = LocalNavAnimatedContentScope.current
+    val state = with(shared) { rememberSharedContentState(key = sharedKey(chatLastMessageKey(chatId, messageId))) }
+    val clip = remember(shared, shape) { shared.OverlayClip(shape) }
+    return with(shared) {
+        this@chatLastMessageTarget
+            .sharedBounds(
+                sharedContentState = state,
+                animatedVisibilityScope = scope,
+                // Hned od startu, ne až s konverzací: náhled v řádku mizí v prvních 60 ms a bublina
+                // ho vystřídá na témže místě. S objevením až s konverzací byla průhledná skoro
+                // celou cestu a let nebyl vidět (série snímků na emulátoru).
+                enter = fadeIn(tween(CONTENT_FADE_MS, easing = LinearEasing)),
+                exit = fadeOut(tween(CONTENT_FADE_MS, delayMillis = EXIT_FADE_DELAY_MS, easing = LinearEasing)),
+                boundsTransform = { _, _ -> flightSpec },
+                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                clipInOverlayDuringTransition = clip,
+                zIndexInOverlay = LAST_MESSAGE_Z,
+            )
+            .skipToLookaheadSize()
+    }
 }
 
 /** Sdílená plocha kontejneru, která vyrůstá z řádku seznamu, s ořezem a průhledností letu. */
@@ -218,6 +309,9 @@ private val CONTAINER_CORNER = GROUP_CORNER
  */
 private const val SOURCE_Z = -2f
 private const val TARGET_Z = -1f
+
+/** Bublina poslední zprávy: nad konverzací, pod avatarem a názvem. */
+private const val LAST_MESSAGE_Z = -0.5f
 
 private const val CONTENT_FADE_MS = 150
 private const val EXIT_FADE_DELAY_MS = 200

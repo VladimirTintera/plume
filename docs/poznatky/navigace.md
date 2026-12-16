@@ -184,6 +184,24 @@ s holým textem působily vytrženě; teď letí uvnitř plochy, která roste s 
     emulátor na let moc málo snímků), záznam `screenrecord --display-id`. Bez náhledu hlavičky
     se avatar i název objevily přes stavový řádek vlevo nahoře a doletěly; s ním je hlavička
     hotová od prvního snímku a s rohem se nic neděje.
+- **Z náhledu poslední zprávy vyroste její bublina** (`chatLastMessageSource` na náhledu v řádku,
+  `chatLastMessageTarget` na `MessageBox` nejnovější zprávy, výběr v `landingFlight`): container
+  transform uvnitř container transformu, jako let odeslané zprávy z pole. Klíč nese id zprávy,
+  takže bublina jiné zprávy (mezitím přišla nová, okno v historii, chat otevřený na nepřečtených)
+  se nespáruje a náhled jen zmizí s řádkem jako dřív. Bublinu nese jen nejnovější řádek, když
+  okno došlo k přítomnosti (`MessageFrameData.newestInChat`), a jen v konverzaci, která z řádku
+  roste (`LocalChatContainerChat` z `ChatContainer`).
+  - **Náhled se kreslí NA MÍSTĚ** (`renderInOverlayDuringTransition = false`), takže mizí
+    a vrací se s obsahem řádku. **Bublina letí v PŘEKRYVU**: na místě by ležela pod hlavičkou
+    konverzace, která na začátku letu leží přes řádek. Od Compose 1.13 se vnořený sdílený prvek
+    kreslí v překryvu sám (s ořezem rodiče, pokud nedostane vlastní), ne ve vrstvě kontejneru,
+    takže průhlednost kontejneru na něj nedosáhne a řídí si ji sám.
+  - **Bublina se objeví hned na startu**, ne až s konverzací (60 ms zpoždění): tak byla průhledná
+    skoro celou cestu a let nebyl vidět (série surových snímků `adb exec-out screencap`
+    s `animator_duration_scale 10`, Notifikator s poslední zprávou „Fronta 3"). Zpátky mizí až
+    s konverzací, kdy už je skoro v řádku.
+  - Ověřeno na emulátoru (Pixel 10 Pro XL) otevřením a návratem tlačítkem; gesto zpět, text
+    zprávy (testovací chat končí hudbou) a plynulost na telefonu ne.
 - **Bez páru (řádek odscrollovaný, chat se mezitím přesunul, chat v seznamu vůbec není) se
   konverzace jen prolne** přes seznam. Průhlednost si proto řídí `ChatContainer` sám a podle
   `isMatchFound` volí zpožděné mizení letu, nebo rychlý fade through. Spoléhat na

@@ -186,6 +186,8 @@ private fun buildItems(state: ConversationState): List<ConversationItem> {
                  */
                 selected = state.selection?.let { key in it.keys },
                 postStats = message.postStats?.shownIn(isChannel = info?.isChannel == true),
+                // Řádky jdou od nejnovějšího; u alba je poslední zprávou chatu jeho nejnovější díl.
+                newestInChat = row.messages.maxOf { it.id }.takeIf { index == 0 && state.reachedEnd && state.threadRootId == null },
             )
 
             messageItem(

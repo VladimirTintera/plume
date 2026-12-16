@@ -27,8 +27,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Shape
 import eu.tintera.plume.core.ui.LocalSharedTransitionScope
+import eu.tintera.plume.core.ui.chatLastMessageTarget
 import eu.tintera.plume.core.ui.flightSpec
+import eu.tintera.plume.features.conversation.items.MessageFrameData
 import eu.tintera.plume.core.ui.sharedKey
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.SendState
@@ -185,6 +188,18 @@ internal fun Modifier.sendFlightTarget(flight: MessageFlight): Modifier {
             .graphicsLayer { this.alpha = alpha.value }
     }
 }
+
+/**
+ * Let, který přistává na zprávě [frame]: odeslaná zpráva ze vstupního pole ([sendFlightTarget]),
+ * jinak nejnovější zpráva chatu, která při otevření ze seznamu vyrůstá z náhledu v řádku
+ * (`chatLastMessageTarget`). Sdílí se CELÁ zpráva, ne jen text — kdyby se sdílel jen text,
+ * doletěl by sám a pozadí by pod ním na konci skokem naskočilo.
+ */
+@Composable
+internal fun Modifier.landingFlight(frame: MessageFrameData, shape: Shape): Modifier =
+    frame.flight?.takeIf { it.targetVisible }?.let { sendFlightTarget(it) }
+        ?: frame.newestInChat?.let { chatLastMessageTarget(it, shape) }
+        ?: this
 
 /**
  * Kde přistává let: velikost cíle v jeho finálním rozvržení (nahoře vlevo v hranicích letu).

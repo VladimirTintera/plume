@@ -62,9 +62,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -90,7 +88,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -702,10 +699,11 @@ internal fun ChatRow(
                 // Vlastní emoji v náhledu (a konceptu) jako obrázek, ne náhradní znak.
                 val customEmoji = mutableSetOf<Long>()
                 val sender = chat.previewSender()
-                // Obrázek jen u náhledu poslední zprávy; činnost, koncept a odložení ho nemají.
-                val thumbnail = chat.lastMessageThumbnail
-                    ?.takeIf { marks.snooze !is RowSnooze.Sleeping && chat.activity == null && chat.draft == null }
                 val sleepingUntil = (marks.snooze as? RowSnooze.Sleeping)?.let { (it.until / 1000).asUpcomingTime() }
+                // Náhled je poslední zpráva, ne činnost, koncept ani odložení. Jen ten má obrázek
+                // a jen z něj vyroste v konverzaci bublina zprávy (`ChatRowPreview`).
+                val showsLastMessage = sleepingUntil == null && chat.activity == null && chat.draft == null
+                val thumbnail = chat.lastMessageThumbnail?.takeIf { showsLastMessage }
                 val subtitle: AnnotatedString? = sleepingUntil?.let { AnnotatedString(stringResource(Res.string.chats_snoozed_until, it)) }
                     ?: chat.activity?.let { AnnotatedString(it.label()) }
                     ?: chat.draft?.let { draft ->
@@ -739,10 +737,9 @@ internal fun ChatRow(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) {
                         subtitle?.let {
-                            Text(
+                            ChatRowPreview(
                                 text = it,
                                 inlineContent = customEmojiInlineContent(customEmoji) + previewThumbnailInlineContent(thumbnail),
-                                style = MaterialTheme.typography.bodyMedium,
                                 // Nepřečtený náhled se odliší barvou, ne řezem: s polotučným názvem nad
                                 // ním by byly na jednom řádku dvě úrovně tučnosti a blok by ztěžkl.
                                 color = when {
@@ -753,14 +750,10 @@ internal fun ChatRow(
                                     chat.hasUnread -> MaterialTheme.colorScheme.onSurface
                                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                                 },
-                                maxLines = previewLines,
-                                overflow = TextOverflow.Ellipsis,
-                                // Jeden řádek se vejde do výšky avataru, řádek chatu tedy nemění výšku vůbec.
-                                modifier = if (previewLines > 1) {
-                                    Modifier.smoothPreviewHeight(chat.id, holdHeight = chat.activity != null)
-                                } else {
-                                    Modifier
-                                },
+                                lines = previewLines,
+                                chatId = chat.id,
+                                lastMessageId = chat.lastMessageId?.takeIf { showsLastMessage },
+                                holdHeight = chat.activity != null,
                             )
                         }
                     }
@@ -772,23 +765,6 @@ internal fun ChatRow(
             }
         }
     }
-}
-
-/**
- * Víceřádkový náhled má výšku podle obsahu a mění ji plynule, řádky pod ním jedou s ním.
- *
- * Effects spec, ne spatial: překmit výšky by rozkýval celý seznam pod řádkem. Při [holdHeight]
- * („píše…") drží poslední výšku: činnost je krátká a dlouhý náhled by se kvůli ní pokaždé
- * smrskl a zase roztáhl.
- */
-@Composable
-private fun Modifier.smoothPreviewHeight(chatId: Long, holdHeight: Boolean): Modifier {
-    var settledHeight by remember(chatId) { mutableIntStateOf(0) }
-    val minHeight = if (holdHeight) with(LocalDensity.current) { settledHeight.toDp() } else 0.dp
-    return fillMaxWidth()
-        .animateContentSize(MaterialTheme.motionScheme.defaultEffectsSpec())
-        .heightIn(min = minHeight)
-        .onSizeChanged { if (!holdHeight) settledHeight = it.height }
 }
 
 /** Odložení chatu z pohledu řádku: ještě spí (do [Sleeping.until], ms od epochy), nebo se vynořil. */

@@ -70,6 +70,8 @@ Komponenty nad Material 3 pro `:client:shared`.
 ### ChatContainerTransform.kt
 
 - `ChatContainer` — Obrazovka chatu, která vyrůstá z řádku seznamu ([rememberChatContainerSource]).
+- `Modifier.chatLastMessageSource` — Náhled poslední zprávy v řádku seznamu: odtud vyrůstá její bublina v konverzaci ([chatLastMessageTarget]), jako avatar a název letí do hlavičky.
+- `Modifier.chatLastMessageTarget` — Bublina poslední zprávy chatu, která za letu ze seznamu vyrůstá z náhledu v řádku ([chatLastMessageSource]) — container transform uvnitř container transformu, stejně jako let odeslané zprávy z pole (`sendFlightTarget`).
 - `chatContainerKey` — Klíč páru řádek seznamu ↔ obrazovka chatu, s účtem: ve společném seznamu víc účtů je tentýž chat dvakrát (chat s týmž člověkem, společná skupina), jako u [chatAvatarKey].
 - `rememberChatContainerSource` — **Plocha řádku roste PŘEMĚŘOVÁNÍM** (`RemeasureToBounds`), aby vyplnila celý kontejner. Neprolíná se (`None`): leží POD obrazovkou chatu, která se na ní objeví, takže kontejner není v žádné chvíli průhledný a seznam jím neprosvítá.
 
