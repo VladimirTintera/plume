@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.core.ui.chatLastMessageSurfaceAlpha
 import eu.tintera.plume.ui.model.articleSegments
 import eu.tintera.plume.ui.model.ArticleSegment
 import eu.tintera.plume.ui.model.hasDetails
@@ -509,6 +510,8 @@ internal fun MessageBodyScope.QuotedBubble(
     val quoteColor = insetColor
     val onQuoteColor = MaterialTheme.colorScheme.onTertiaryContainer
     val bubble = bubbleColor
+    // Plochy se za letu ze seznamu dobarvují jako `BubbleSurface`.
+    val flightAlpha = chatLastMessageSurfaceAlpha(frame.newestInChat)
     // Výška citace z měření pro kreslení ploch. Pole, ne stav: kreslí se až po layoutu téhož snímku.
     val split = remember { floatArrayOf(0f) }
     Layout(
@@ -522,8 +525,9 @@ internal fun MessageBodyScope.QuotedBubble(
             },
         ),
         modifier = Modifier.drawBehind {
-            drawRect(quoteColor, size = Size(size.width, split[0]))
-            drawRect(bubble, topLeft = Offset(0f, split[0]), size = Size(size.width, size.height - split[0]))
+            val alpha = flightAlpha?.invoke() ?: 1f
+            drawRect(quoteColor, size = Size(size.width, split[0]), alpha = alpha)
+            drawRect(bubble, topLeft = Offset(0f, split[0]), size = Size(size.width, size.height - split[0]), alpha = alpha)
         },
     ) { (quoteMeasurables, contentMeasurables), constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)

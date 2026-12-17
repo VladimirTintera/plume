@@ -190,7 +190,7 @@ s holým textem působily vytrženě; teď letí uvnitř plochy, která roste s 
   takže bublina jiné zprávy (mezitím přišla nová, okno v historii, chat otevřený na nepřečtených)
   se nespáruje a náhled jen zmizí s řádkem jako dřív. Bublinu nese jen nejnovější řádek, když
   okno došlo k přítomnosti (`MessageFrameData.newestInChat`), a jen v konverzaci, která z řádku
-  roste (`LocalChatContainerChat` z `ChatContainer`).
+  roste (`LocalChatContainerFlight` z `ChatContainer`).
   - **Náhled se kreslí NA MÍSTĚ** (`renderInOverlayDuringTransition = false`), takže mizí
     a vrací se s obsahem řádku. **Bublina letí v PŘEKRYVU**: na místě by ležela pod hlavičkou
     konverzace, která na začátku letu leží přes řádek. Od Compose 1.13 se vnořený sdílený prvek
@@ -202,6 +202,26 @@ s holým textem působily vytrženě; teď letí uvnitř plochy, která roste s 
     s konverzací, kdy už je skoro v řádku.
   - Ověřeno na emulátoru (Pixel 10 Pro XL) otevřením a návratem tlačítkem; gesto zpět, text
     zprávy (testovací chat končí hudbou) a plynulost na telefonu ne.
+  - **Plocha bubliny se za letu DOBARVUJE** s průběhem otevření (`chatLastMessageSurfaceAlpha`,
+    čte `BubbleSurface` a karta s citací). Náhled v řádku žádnou plochu nemá: s plnou barvou
+    se z holého textu vynořil barevný obdélník a zpátky do řádku vletěl a pak zmizel. Prolíná se
+    jen plocha v barvě bubliny; obsah letí celý, malé vnitřní plochy (citace v textu, karta
+    odkazu) zůstávají.
+  - **Bublina se v překryvu ořezává kontejnerem POD JEHO HLAVIČKOU** (`LastMessageClip`). Vysoká
+    bublina (fotka) v konverzaci zajíždí pod hlavičku; v překryvu nad konverzací přes ni
+    přeletěla, hlavičku celou zakryla a na konci letu se pod ni propadla. Kde kontejner je, říká
+    jeho ořez z téhož snímku (`SharedContentState.clipPathInOverlay`, kreslí se dřív, má nižší
+    `zIndexInOverlay`); hlavička se hlásí z `PaneHeader` (`chatContainerHeader`) a s obsahem
+    kontejneru se škáluje na jeho šířku (`ScaleToBounds`), takže její spodek je horní hrana
+    kontejneru plus její výška v tom měřítku. Pruhy pod hlavičkou (připnuté, překlad) jsou
+    pilulky nad seznamem a ořez je nebere — bublina pod ně na konci zajede.
+  - Ověřeno na emulátoru (Pixel 10 Pro XL, `animator_duration_scale 10`, série `screencap`)
+    s fotkou vyšší než obrazovka od Notifikatoru: tam i zpět bublina hlavičku nepřekryje a plocha
+    se dobarví/vybledne; výpis z ořezu ukázal hranu na spodku hlavičky (351 px) po celou cestu.
+    **Na začátku návratu ale sklo hlavičky v prvních snímcích nic nekreslí** a vysoká bublina
+    pod ní je vidět ostře až po stavový řádek — kreslí se ještě na místě, ne v překryvu (ořez
+    má po celou dobu cestu kontejneru). Sklo (Haze) v překryvu sdíleného přechodu je zvláštní
+    problém, neřešený; při normální rychlosti jde o pár snímků a na telefonu neověřeno.
 - **Bez páru (řádek odscrollovaný, chat se mezitím přesunul, chat v seznamu vůbec není) se
   konverzace jen prolne** přes seznam. Průhlednost si proto řídí `ChatContainer` sám a podle
   `isMatchFound` volí zpožděné mizení letu, nebo rychlý fade through. Spoléhat na

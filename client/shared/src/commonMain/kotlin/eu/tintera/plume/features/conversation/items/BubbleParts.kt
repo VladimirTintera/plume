@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.core.ui.chatLastMessageSurfaceAlpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawOutline
 import eu.tintera.plume.features.conversation.flightContent
 import eu.tintera.plume.ui.model.showsSenderName
 import eu.tintera.plume.ui.components.originText
@@ -123,7 +126,19 @@ internal fun MessageBodyScope.BubbleSurface(
     shape: Shape = RectangleShape,
     content: @Composable () -> Unit,
 ) {
-    Surface(modifier = modifier, shape = shape, color = bubbleColor, contentColor = onBubbleColor) {
+    // Bublina poslední zprávy se za letu ze seznamu dobarvuje: náhled v řádku plochu nemá.
+    val flightAlpha = chatLastMessageSurfaceAlpha(frame.newestInChat)
+    val plate = if (flightAlpha == null) {
+        modifier
+    } else {
+        modifier.drawBehind { drawOutline(shape.createOutline(size, layoutDirection, this), bubbleColor, alpha = flightAlpha()) }
+    }
+    Surface(
+        modifier = plate,
+        shape = shape,
+        color = if (flightAlpha == null) bubbleColor else Color.Transparent,
+        contentColor = onBubbleColor,
+    ) {
         CompositionLocalProvider(LocalTextSelectionColors provides selectionColors, content = content)
     }
 }
