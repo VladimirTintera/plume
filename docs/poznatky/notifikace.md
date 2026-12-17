@@ -158,6 +158,27 @@ a odložené rušení prázdné notifikace.
   náhradou pak telefon neupozornil vůbec. Takhle náhrada stávající notifikaci jen přepíše.
   Upozornění se počítají v event logu, jde to i s vypnutým zvukem:
   `adb logcat -b events | grep notification_alert` (druhé číslo = vibrace, třetí = zvuk).
+- **Po DOČASNÉ notifikaci z pushe čeká prázdná notifikace na náhradu, dokud ji TDLib drží
+  odloženou** (`ChatNotification.isTemporary`, `NotificationRepository.hasPendingNotifications`,
+  strop 45 s). Dočasnou notifikaci TDLib odebere hned, jak zprávu dostane, ale skutečnou
+  (`NotificationTypeNewMessage`, `can_be_delayed`) pošle až po odkladu — když je účet online
+  jinde, nebo tam byl do 5 min, až o 30 s (`get_notification_delay_ms` v `NotificationManager.cpp`;
+  dočasná z pushe se neodkládá nikdy). S pevnou sekundou karta naskočila, do sekundy zmizela
+  i s ikonkou a za půl minuty se notifikace vrátila bez karty a bez zvuku (tichá náhrada výš).
+  Hlášeno 17. 12. 2026 z Pixel Foldu při běžícím emulátoru a minimalizovaném desktopu. Přečte-li
+  se zpráva během odkladu jinde, TDLib odloženou zahodí, příznak nevydaných spadne a notifikace
+  zmizí — jen později. Řádek, který není z pushe (přečtení skutečné notifikace jinde), se ruší
+  po sekundě dál.
+  **Příznak nevydaných je za celý účet**: drží-li TDLib odložené jiného chatu, nespadne. Po
+  stropu se proto notifikace neruší naslepo, ale podle stavu zprávy (`NotificationRepository.isUnread`,
+  jen lokální databáze: `lastReadInboxMessageId` a `getMessageLocally`): přečtená nebo smazaná
+  (i nezjistitelná) se zruší, nepřečtená zůstane, okno tiché náhrady se jí prodlouží a kontroluje
+  se znovu po dalším stropu. Úplně stálá (do přečtení, bez ohledu na TDLib) být nemá: pro
+  dočasnou notifikaci po zahození odložené TDLib žádné „přečteno" nepošle, takže by to byla
+  vlastní kopie jeho pravidel a každá díra v ní by nechala viset notifikaci navždy (smazaná
+  zpráva, zpráva, kterou TDLib záměrně neukáže). **Ověřeno jen testy** (`NotificationThreadsTest`); na telefonu se to vyvolá
+  účtem online jinde (emulátor s Plume v popředí bez otevřené konverzace), zmrazeným Plume
+  a zprávou od bota.
 - **Fotka ze zprávy se v notifikaci ukazuje** (`MessagingStyle.Message.setData`), varianta do
   800 px, stahuje se se stropem 3 s. Ne při vypnutém náhledu, u spoileru, tajné ani mizející
   fotky. Z pushe se většinou stáhnout nestihne (bez spojení) — obrázek pak přinese skutečná

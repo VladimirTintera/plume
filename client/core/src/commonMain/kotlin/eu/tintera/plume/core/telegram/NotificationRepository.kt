@@ -2,6 +2,7 @@ package eu.tintera.plume.core.telegram
 
 import eu.tintera.plume.core.accounts.AccountSlot
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Duration
 
 /**
@@ -17,6 +18,23 @@ import kotlin.time.Duration
 interface NotificationRepository {
 
     val updates: Flow<NotificationUpdate>
+
+    /**
+     * Má TDLib notifikace, které ještě nevydal — odložené (`notification_cloud_delay_ms`, až 30 s,
+     * když je účet online jinde), nebo z pushe čekající na zprávu ze serveru?
+     *
+     * Podle toho se pozná, jestli dočasná notifikace z pushe, kterou TDLib právě odebral, ještě
+     * dostane náhradu ([ChatNotification.isTemporary]).
+     */
+    val hasPendingNotifications: Flow<Boolean> get() = flowOf(false)
+
+    /**
+     * Je zpráva [messageId] v chatu [chatId] pořád nepřečtená a nesmazaná? `null`, když to nejde
+     * zjistit. Pojistka pro dočasnou notifikaci z pushe, na jejíž náhradu se čekalo déle, než
+     * TDLib odkládá ([hasPendingNotifications] drží odložené jiného chatu): zrušit ji naslepo by
+     * schovalo nepřečtenou zprávu, nechat ji bez kontroly by mohlo nechat viset přečtenou.
+     */
+    suspend fun isUnread(chatId: Long, messageId: Long): Boolean? = null
 
     /**
      * Zaregistruje zařízení pro push.
@@ -220,6 +238,12 @@ data class ChatNotification(
      * profilovku — ťuknutí otevře chat až po odemčení.
      */
     val isLocked: Boolean = false,
+    /**
+     * Dočasná notifikace z pushe (`NotificationTypeNewPushMessage`). Jakmile TDLib zprávu
+     * dostane, odebere ji a skutečnou pošle, až uplyne odklad — když je účet online jinde, až
+     * za 30 s. Do té doby má dočasná zůstat, jak je ([NotificationRepository.hasPendingNotifications]).
+     */
+    val isTemporary: Boolean = false,
 )
 
 /**
