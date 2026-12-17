@@ -42,11 +42,13 @@ class NotificationThreadsTest {
         override fun chatLocked(chatId: Long, groupIds: Set<Int>) = Unit
     }
 
-    /** V testu se volá jen [updates] a [hasPendingNotifications]. */
+    /** V testu se volá jen [updates], [hasPendingNotifications] a [isUnread]. */
     private class FakeRepository : NotificationRepository {
         val flow = MutableSharedFlow<NotificationUpdate>()
         override val updates = flow
         override val hasPendingNotifications = MutableStateFlow(false)
+        var unread: Boolean? = null
+        override suspend fun isUnread(chatId: Long, messageId: Long) = unread
         override suspend fun registerDevice(token: PushToken, otherUserIds: List<Long>) = TODO()
         override suspend fun processPush(payload: String) = TODO()
         override suspend fun awaitIncomingCall(timeout: Duration) = TODO()
@@ -154,7 +156,7 @@ class NotificationThreadsTest {
         assertEquals(listOf(GROUP), sink.cancelled)
     }
 
-    /** TDLib drží odložené jiného chatu: dočasná notifikace nečeká donekonečna. */
+    /** TDLib drží odložené jiného chatu a stav zprávy zjistit nejde: po stropu se notifikace zruší. */
     @Test
     fun temporaryNotificationWaitIsCapped() = runTest {
         val sink = FakeSink()
@@ -165,6 +167,41 @@ class NotificationThreadsTest {
         advanceTimeBy(40_000)
         assertTrue(sink.cancelled.isEmpty())
         advanceTimeBy(10_000)
+        assertEquals(listOf(GROUP), sink.cancelled)
+    }
+
+    /**
+     * TDLib drží odložené jiného chatu, zpráva z pushe je nepřečtená: po stropu notifikace
+     * zůstane a pozdní náhrada ji potichu přepíše (karta už upozornila).
+     */
+    @Test
+    fun unreadTemporaryNotificationOutlivesTheCap() = runTest {
+        val sink = FakeSink()
+        val (_, repository) = threads(sink)
+        repository.unread = true
+        emit(repository, NotificationUpdate.Added(listOf(note(1, 10, "z pushe", push = true))))
+        repository.hasPendingNotifications.value = true
+        emit(repository, NotificationUpdate.Removed(GROUP, listOf(1)))
+        advanceTimeBy(80_000)
+        assertTrue(sink.cancelled.isEmpty())
+        emit(repository, NotificationUpdate.Added(listOf(note(2, 10, "skutečná"))))
+        assertTrue(sink.shown.last().silent)
+        assertEquals(listOf("skutečná"), sink.shown.last().lines)
+    }
+
+    /** Po stropu se zpráva přečetla jinde: notifikace zmizí při další kontrole. */
+    @Test
+    fun temporaryNotificationGoesOnceTheMessageIsRead() = runTest {
+        val sink = FakeSink()
+        val (_, repository) = threads(sink)
+        repository.unread = true
+        emit(repository, NotificationUpdate.Added(listOf(note(1, 10, "z pushe", push = true))))
+        repository.hasPendingNotifications.value = true
+        emit(repository, NotificationUpdate.Removed(GROUP, listOf(1)))
+        advanceTimeBy(60_000)
+        assertTrue(sink.cancelled.isEmpty())
+        repository.unread = false
+        advanceTimeBy(45_000)
         assertEquals(listOf(GROUP), sink.cancelled)
     }
 

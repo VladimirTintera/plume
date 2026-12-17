@@ -87,6 +87,7 @@ class TdlNotificationRepository(
     // s příchodem pushe, aktuální hodnotu by se nedozvěděl.
     private val tdlibPending = MutableStateFlow(false)
     override val hasPendingNotifications: StateFlow<Boolean> = tdlibPending
+    override suspend fun isUnread(chatId: Long, messageId: Long) = client.isMessageUnread(chatId, messageId)
 
     /**
      * Kolik notifikačních updatů je rozpracovaných: přijaté od TDLib a ještě nevyřízené

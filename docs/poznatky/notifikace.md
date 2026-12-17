@@ -168,7 +168,15 @@ a odložené rušení prázdné notifikace.
   Hlášeno 17. 12. 2026 z Pixel Foldu při běžícím emulátoru a minimalizovaném desktopu. Přečte-li
   se zpráva během odkladu jinde, TDLib odloženou zahodí, příznak nevydaných spadne a notifikace
   zmizí — jen později. Řádek, který není z pushe (přečtení skutečné notifikace jinde), se ruší
-  po sekundě dál. **Ověřeno jen testy** (`NotificationThreadsTest`); na telefonu se to vyvolá
+  po sekundě dál.
+  **Příznak nevydaných je za celý účet**: drží-li TDLib odložené jiného chatu, nespadne. Po
+  stropu se proto notifikace neruší naslepo, ale podle stavu zprávy (`NotificationRepository.isUnread`,
+  jen lokální databáze: `lastReadInboxMessageId` a `getMessageLocally`): přečtená nebo smazaná
+  (i nezjistitelná) se zruší, nepřečtená zůstane, okno tiché náhrady se jí prodlouží a kontroluje
+  se znovu po dalším stropu. Úplně stálá (do přečtení, bez ohledu na TDLib) být nemá: pro
+  dočasnou notifikaci po zahození odložené TDLib žádné „přečteno" nepošle, takže by to byla
+  vlastní kopie jeho pravidel a každá díra v ní by nechala viset notifikaci navždy (smazaná
+  zpráva, zpráva, kterou TDLib záměrně neukáže). **Ověřeno jen testy** (`NotificationThreadsTest`); na telefonu se to vyvolá
   účtem online jinde (emulátor s Plume v popředí bez otevřené konverzace), zmrazeným Plume
   a zprávou od bota.
 - **Fotka ze zprávy se v notifikaci ukazuje** (`MessagingStyle.Message.setData`), varianta do

@@ -29,6 +29,14 @@ interface NotificationRepository {
     val hasPendingNotifications: Flow<Boolean> get() = flowOf(false)
 
     /**
+     * Je zpráva [messageId] v chatu [chatId] pořád nepřečtená a nesmazaná? `null`, když to nejde
+     * zjistit. Pojistka pro dočasnou notifikaci z pushe, na jejíž náhradu se čekalo déle, než
+     * TDLib odkládá ([hasPendingNotifications] drží odložené jiného chatu): zrušit ji naslepo by
+     * schovalo nepřečtenou zprávu, nechat ji bez kontroly by mohlo nechat viset přečtenou.
+     */
+    suspend fun isUnread(chatId: Long, messageId: Long): Boolean? = null
+
+    /**
      * Zaregistruje zařízení pro push.
      *
      * Musí se opakovat po každém startu aplikace (Telegram doporučuje i jednou za 24 hodin),

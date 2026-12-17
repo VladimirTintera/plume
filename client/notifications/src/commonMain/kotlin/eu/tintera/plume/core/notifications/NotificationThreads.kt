@@ -73,12 +73,14 @@ class NotificationThreads<P>(
      */
     private val recentlyRemoved = mutableListOf<RemovedLine>()
 
-    /** Má TDLib nevydané notifikace — viz [NotificationRepository.hasPendingNotifications]. */
-    private var pending: Flow<Boolean> = flowOf(false)
+    /** Repository z [start]: nevydané notifikace a stav přečtení pro čekání na náhradu. */
+    private var repository: NotificationRepository? = null
+
+    private val pending: Flow<Boolean> get() = repository?.hasPendingNotifications ?: flowOf(false)
 
     /** Odebírá updaty notifikací od TDLib a vede podle nich notifikace. */
     fun start(repository: NotificationRepository, beforeFirst: suspend () -> Unit = {}) {
-        pending = repository.hasPendingNotifications
+        this.repository = repository
         scope.launch(dispatcher) {
             beforeFirst()
             repository.updates.collect { update ->
@@ -166,6 +168,7 @@ class NotificationThreads<P>(
         thread.lines = thread.lines.filterNot { it.notificationId in removed }
         // Jen dočasné řádky z pushe: TDLib je nahradí skutečnými, ale třeba až po odkladu.
         val awaitReplacement = removedLines.isNotEmpty() && removedLines.all { it.isTemporary }
+        val removedMessages = removedLines.mapNotNull { it.messageId }
 
         // Vlastní odpověď z notifikace TDLib nezná, takže ji nikdy neodebere; přečtení chatu má
         // notifikaci zavřít, i když v ní odpověď ještě visí.
@@ -183,21 +186,38 @@ class NotificationThreads<P>(
          * online jinde (emulátor, nedávno aktivní desktop), až o 30 s. S pevnou sekundou karta
          * zmizela a za půl minuty se notifikace potichu vrátila (tichá náhrada). Čeká se, dokud
          * TDLib nějakou notifikaci drží; přečte-li se zpráva jinde, odloženou zahodí, příznak
-         * spadne a notifikace zmizí. Strop pro případ, že TDLib drží odložené jiného chatu.
+         * spadne a notifikace zmizí. Viz [awaitDelayedReplacement].
          */
         scope.launch(dispatcher) {
             delay(EMPTY_CANCEL_DELAY_MS)
-            if (awaitReplacement && pending.first()) {
-                withTimeoutOrNull(REPLACEMENT_WAIT_MS) { pending.first { !it } }
-                // Update se skupinou a příznak chodí různými proudy: náhrada smí dorazit až po něm.
-                delay(EMPTY_CANCEL_DELAY_MS)
-            }
+            if (awaitReplacement) awaitDelayedReplacement(groupId, thread, removedMessages)
             if (threads[groupId] === thread && thread.lines.all { it.isOwn }) {
                 threads.remove(groupId)
                 sink.cancel(groupId)
                 logger.d { "Skupina $groupId zůstala prázdná, ruším notifikaci." }
             }
         }
+    }
+
+    /**
+     * Čeká na skutečnou notifikaci za odebranou dočasnou z pushe, dokud ji TDLib drží odloženou.
+     * Příznak nevydaných je ale za celý účet: drží-li TDLib odložené jiného chatu (zprávy odjinud
+     * chodí pořád), nespadne. Po stropu se proto nerozhoduje naslepo — přečtená nebo smazaná
+     * zpráva (i když to zjistit nejde) notifikaci zruší, nepřečtená ji nechá a čeká se dál.
+     */
+    private suspend fun awaitDelayedReplacement(groupId: Int, thread: NotificationThread<P>, messageIds: List<Long>) {
+        while (pending.first()) {
+            if (withTimeoutOrNull(REPLACEMENT_WAIT_MS) { pending.first { !it } } != null) break
+            if (threads[groupId] !== thread || !thread.lines.all { it.isOwn }) return
+            if (messageIds.none { repository?.isUnread(thread.chatId, it) == true }) return
+            logger.d { "Skupina $groupId: zpráva z pushe je pořád nepřečtená, notifikace zůstává." }
+            // Náhrada po okně by upozornila znovu, karta přitom už upozornila: okno se prodlouží.
+            val now = elapsedMs()
+            recentlyRemoved.removeAll { it.groupId == groupId && it.messageId in messageIds }
+            messageIds.forEach { recentlyRemoved += RemovedLine(groupId, it, now) }
+        }
+        // Update se skupinou a příznak chodí různými proudy: náhrada smí dorazit až po něm.
+        delay(EMPTY_CANCEL_DELAY_MS)
     }
 
     private suspend fun appendOwnLine(groupId: Int, text: String, silent: Boolean, replacing: String?) {
@@ -248,8 +268,9 @@ class NotificationThreads<P>(
         const val EMPTY_CANCEL_DELAY_MS = 1_000L
 
         /**
-         * Nejdéle, kolik čeká notifikace po odebrané dočasné na odloženou náhradu. TDLib odkládá
-         * nejvýš o `notification_cloud_delay_ms` (30 s) od času zprávy; vejde se do okna náhrady.
+         * Jak dlouho čeká notifikace po odebrané dočasné na odloženou náhradu, než se podívá, jestli
+         * je zpráva přečtená. TDLib odkládá nejvýš o `notification_cloud_delay_ms` (30 s) od času
+         * zprávy; vejde se do okna náhrady.
          */
         const val REPLACEMENT_WAIT_MS = 45_000L
     }
