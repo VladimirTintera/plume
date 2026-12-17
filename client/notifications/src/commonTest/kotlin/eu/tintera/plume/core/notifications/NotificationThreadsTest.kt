@@ -7,6 +7,7 @@ import eu.tintera.plume.core.telegram.PushToken
 import kotlin.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -41,10 +42,11 @@ class NotificationThreadsTest {
         override fun chatLocked(chatId: Long, groupIds: Set<Int>) = Unit
     }
 
-    /** V testu se volá jen [updates]. */
+    /** V testu se volá jen [updates] a [hasPendingNotifications]. */
     private class FakeRepository : NotificationRepository {
         val flow = MutableSharedFlow<NotificationUpdate>()
         override val updates = flow
+        override val hasPendingNotifications = MutableStateFlow(false)
         override suspend fun registerDevice(token: PushToken, otherUserIds: List<Long>) = TODO()
         override suspend fun processPush(payload: String) = TODO()
         override suspend fun awaitIncomingCall(timeout: Duration) = TODO()
@@ -53,9 +55,10 @@ class NotificationThreadsTest {
         override suspend fun dismissGroup(groupId: Int, maxNotificationId: Int) = TODO()
     }
 
-    private fun note(id: Int, messageId: Long, text: String, time: Int = id, silent: Boolean = false, sender: String? = null) = ChatNotification(
+    private fun note(id: Int, messageId: Long, text: String, time: Int = id, silent: Boolean = false, sender: String? = null, push: Boolean = false) = ChatNotification(
         groupId = GROUP, notificationId = id, messageId = messageId, chatId = CHAT, chatTitle = "Chat",
         senderName = sender, text = text, isSilent = silent, timestamp = time, avatarPath = null, chatAvatarPath = null,
+        isTemporary = push,
     )
 
     private fun TestScope.threads(sink: FakeSink, maxLines: Int = 10, now: () -> Long = { testScheduler.currentTime }): Pair<NotificationThreads<Unit>, FakeRepository> {
@@ -110,6 +113,69 @@ class NotificationThreadsTest {
         emit(repository, NotificationUpdate.Added(listOf(note(1, 10, "zpráva"))))
         emit(repository, NotificationUpdate.Removed(GROUP, listOf(1)))
         assertTrue(sink.cancelled.isEmpty())
+        advanceTimeBy(1_500)
+        assertEquals(listOf(GROUP), sink.cancelled)
+    }
+
+    /**
+     * Účet je online jinde: TDLib dočasnou notifikaci z pushe odebere hned, skutečnou pošle až
+     * po 30s odkladu. Karta mezitím zůstane a náhrada ji potichu přepíše — dřív se po sekundě
+     * zrušila a za půl minuty se notifikace vrátila bez upozornění.
+     */
+    @Test
+    fun temporaryNotificationWaitsForDelayedReplacement() = runTest {
+        val sink = FakeSink()
+        val (_, repository) = threads(sink)
+        emit(repository, NotificationUpdate.Added(listOf(note(1, 10, "z pushe", push = true))))
+        repository.hasPendingNotifications.value = true
+        emit(repository, NotificationUpdate.Removed(GROUP, listOf(1)))
+        advanceTimeBy(30_000)
+        assertTrue(sink.cancelled.isEmpty())
+        emit(repository, NotificationUpdate.Added(listOf(note(2, 10, "skutečná"))))
+        repository.hasPendingNotifications.value = false
+        assertTrue(sink.shown.last().silent)
+        assertEquals(listOf("skutečná"), sink.shown.last().lines)
+        advanceTimeBy(60_000)
+        assertTrue(sink.cancelled.isEmpty())
+    }
+
+    /** Zpráva přečtená jinde během odkladu: TDLib odloženou zahodí a notifikace zmizí. */
+    @Test
+    fun temporaryNotificationGoesWhenTdlibDropsTheDelayedOne() = runTest {
+        val sink = FakeSink()
+        val (_, repository) = threads(sink)
+        emit(repository, NotificationUpdate.Added(listOf(note(1, 10, "z pushe", push = true))))
+        repository.hasPendingNotifications.value = true
+        emit(repository, NotificationUpdate.Removed(GROUP, listOf(1)))
+        advanceTimeBy(10_000)
+        assertTrue(sink.cancelled.isEmpty())
+        repository.hasPendingNotifications.value = false
+        advanceTimeBy(1_500)
+        assertEquals(listOf(GROUP), sink.cancelled)
+    }
+
+    /** TDLib drží odložené jiného chatu: dočasná notifikace nečeká donekonečna. */
+    @Test
+    fun temporaryNotificationWaitIsCapped() = runTest {
+        val sink = FakeSink()
+        val (_, repository) = threads(sink)
+        emit(repository, NotificationUpdate.Added(listOf(note(1, 10, "z pushe", push = true))))
+        repository.hasPendingNotifications.value = true
+        emit(repository, NotificationUpdate.Removed(GROUP, listOf(1)))
+        advanceTimeBy(40_000)
+        assertTrue(sink.cancelled.isEmpty())
+        advanceTimeBy(10_000)
+        assertEquals(listOf(GROUP), sink.cancelled)
+    }
+
+    /** Přečtení jinde ruší skutečnou notifikaci hned, i když TDLib drží odložené jiného chatu. */
+    @Test
+    fun readElsewhereIsNotDelayedByPendingNotifications() = runTest {
+        val sink = FakeSink()
+        val (_, repository) = threads(sink)
+        emit(repository, NotificationUpdate.Added(listOf(note(1, 10, "zpráva"))))
+        repository.hasPendingNotifications.value = true
+        emit(repository, NotificationUpdate.Removed(GROUP, listOf(1)))
         advanceTimeBy(1_500)
         assertEquals(listOf(GROUP), sink.cancelled)
     }

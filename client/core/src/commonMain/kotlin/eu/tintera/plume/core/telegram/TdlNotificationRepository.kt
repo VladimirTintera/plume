@@ -83,13 +83,10 @@ class TdlNotificationRepository(
 
     private val client: TdlClient get() = holder.client
 
-    /**
-     * Má TDLib notifikace, které ještě nevydal (odložené, nebo čekající na zprávu ze serveru)?
-     *
-     * Odebírá se od vzniku repository: update chodí jen na ZMĚNU, takže kdo by se přihlásil až
-     * s příchodem pushe, aktuální hodnotu by se nedozvěděl.
-     */
+    // Odebírá se od vzniku repository: update chodí jen na ZMĚNU, takže kdo by se přihlásil až
+    // s příchodem pushe, aktuální hodnotu by se nedozvěděl.
     private val tdlibPending = MutableStateFlow(false)
+    override val hasPendingNotifications: StateFlow<Boolean> = tdlibPending
 
     /**
      * Kolik notifikačních updatů je rozpracovaných: přijaté od TDLib a ještě nevyřízené
@@ -233,6 +230,7 @@ class TdlNotificationRepository(
                     canMute = false,
                     sound = soundOf(update.notificationSoundId),
                     isLocked = true,
+                    isTemporary = notification.type is NotificationTypeNewPushMessage,
                 )
             }
             if (notifications.isNotEmpty()) emitTracked(NotificationUpdate.Added(notifications))
@@ -303,6 +301,7 @@ class TdlNotificationRepository(
                 sound = sound,
                 topicId = content.topicId,
                 callBack = content.missedCallIsVideo?.let { video -> callPeer?.let { CallBack(it, video) } },
+                isTemporary = notification.type is NotificationTypeNewPushMessage,
             )
         }
 

@@ -13,8 +13,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlin.time.TimeSource
 
@@ -69,8 +73,12 @@ class NotificationThreads<P>(
      */
     private val recentlyRemoved = mutableListOf<RemovedLine>()
 
+    /** Má TDLib nevydané notifikace — viz [NotificationRepository.hasPendingNotifications]. */
+    private var pending: Flow<Boolean> = flowOf(false)
+
     /** Odebírá updaty notifikací od TDLib a vede podle nich notifikace. */
     fun start(repository: NotificationRepository, beforeFirst: suspend () -> Unit = {}) {
+        pending = repository.hasPendingNotifications
         scope.launch(dispatcher) {
             beforeFirst()
             repository.updates.collect { update ->
@@ -153,9 +161,11 @@ class NotificationThreads<P>(
         }
         val removed = ids.toSet()
         val now = elapsedMs()
-        thread.lines.filter { it.notificationId in removed }
-            .forEach { line -> line.messageId?.let { recentlyRemoved += RemovedLine(groupId, it, now) } }
+        val removedLines = thread.lines.filter { it.notificationId in removed }
+        removedLines.forEach { line -> line.messageId?.let { recentlyRemoved += RemovedLine(groupId, it, now) } }
         thread.lines = thread.lines.filterNot { it.notificationId in removed }
+        // Jen dočasné řádky z pushe: TDLib je nahradí skutečnými, ale třeba až po odkladu.
+        val awaitReplacement = removedLines.isNotEmpty() && removedLines.all { it.isTemporary }
 
         // Vlastní odpověď z notifikace TDLib nezná, takže ji nikdy neodebere; přečtení chatu má
         // notifikaci zavřít, i když v ní odpověď ještě visí.
@@ -168,9 +178,20 @@ class NotificationThreads<P>(
          * odebráním a hned přidáním skutečné (naměřeno 5 ms od sebe). Okamžité zrušení ji smazalo
          * dřív, než systém stihl upozornit, a náhrada je tichá: zařízení nezavibrovalo vůbec.
          * Když náhrada dorazí, jen stávající notifikaci přepíše a upozornění zůstane.
+         *
+         * Po DOČASNÉ notifikaci z pushe se čeká déle: skutečnou TDLib odkládá, a když je účet
+         * online jinde (emulátor, nedávno aktivní desktop), až o 30 s. S pevnou sekundou karta
+         * zmizela a za půl minuty se notifikace potichu vrátila (tichá náhrada). Čeká se, dokud
+         * TDLib nějakou notifikaci drží; přečte-li se zpráva jinde, odloženou zahodí, příznak
+         * spadne a notifikace zmizí. Strop pro případ, že TDLib drží odložené jiného chatu.
          */
         scope.launch(dispatcher) {
             delay(EMPTY_CANCEL_DELAY_MS)
+            if (awaitReplacement && pending.first()) {
+                withTimeoutOrNull(REPLACEMENT_WAIT_MS) { pending.first { !it } }
+                // Update se skupinou a příznak chodí různými proudy: náhrada smí dorazit až po něm.
+                delay(EMPTY_CANCEL_DELAY_MS)
+            }
             if (threads[groupId] === thread && thread.lines.all { it.isOwn }) {
                 threads.remove(groupId)
                 sink.cancel(groupId)
@@ -225,6 +246,12 @@ class NotificationThreads<P>(
 
         /** Jak dlouho prázdná notifikace čeká na náhradu, než se zruší. */
         const val EMPTY_CANCEL_DELAY_MS = 1_000L
+
+        /**
+         * Nejdéle, kolik čeká notifikace po odebrané dočasné na odloženou náhradu. TDLib odkládá
+         * nejvýš o `notification_cloud_delay_ms` (30 s) od času zprávy; vejde se do okna náhrady.
+         */
+        const val REPLACEMENT_WAIT_MS = 45_000L
     }
 }
 
@@ -343,6 +370,8 @@ class ThreadLine<P>(
     /** Zmeškaný hovor, kterému jde zavolat zpátky; po restartu procesu se nepřevezme. */
     val callBack: CallBack? = null,
     val pictures: P? = null,
+    /** Dočasný řádek z pushe ([ChatNotification.isTemporary]). */
+    val isTemporary: Boolean = false,
 )
 
 private fun <P> ChatNotification.toLine(pictures: P?) = ThreadLine(
@@ -354,6 +383,7 @@ private fun <P> ChatNotification.toLine(pictures: P?) = ThreadLine(
     imageCaption = imageCaption,
     callBack = callBack,
     pictures = pictures,
+    isTemporary = isTemporary,
 )
 
 private fun monotonicMs(): () -> Long {
