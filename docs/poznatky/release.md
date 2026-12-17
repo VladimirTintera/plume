@@ -338,6 +338,26 @@ nastavené na tytéž hostované runnery, takže na výsledku nic nemění.
   ho AGP bez odsouhlasené licence nesmí. Windows obraz tentýž build prošel. Na předinstalovaný
   obsah hostovaného obrazu se nespoléhat — mění se s každou verzí obrazu.
 
+### Paměť buildu na CI
+
+- **`ubuntu-latest` ve veřejném repu má 4 CPU a 16 GB RAM**, ne 2 CPU a 7 GB jako v privátním.
+  Limity v krocích „Limit Gradle memory for CI" ale zůstaly z doby privátního repa: Android
+  Release dával Kotlin daemonu 2 GB a jednoho workera.
+- **Na 2 GB to přestalo stačit u `:client:shared:compileAndroidMain`** (android-0.4.42-214,
+  17. 12. 2026): `OutOfMemoryError: Java heap space` z `BuildToolsApiCompilationWork` po
+  ~7 minutách, během nichž monitor ukazoval stále stejných 6,3 z 16 GB — daemon se točil v GC.
+  Dva běhy předtím (0.4.40, 0.4.41) se zrušily, než spadly. Stopa končila v `DumpIrTree`, ale
+  to je jen místo, kde došla halda, ne příčina. Build workflow přeložil tentýž kód se 4 GB.
+- **Dnes: Gradle 5 GB, Kotlin daemon 6 GB, dva workeři** (release), v Build workflow Gradle
+  4 GB a Kotlin 6 GB. 11 GB haldy nechává zbytek pro CMake (llama.cpp, dvě ABI) a systém;
+  špička s 2GB daemonem byla 7,2 GB. Kotlin daemon je jeden proces pro všechny překlady, takže
+  roste s největším modulem (`:client:shared`), ne s počtem workerů.
+- **Kotlin daemon má v obou workflow stejnou haldu a mění se v obou najednou.** Build na PR
+  překládá týž `compileAndroidMain` a je jediný, kdo by růst modulu ohlásil dřív než release.
+  Když měl release menší haldu (2 vs. 4 GB), Build procházel a o problému se vědělo až při vydání.
+- **Desktop Release má Kotlin daemon pořád 2 GB** (macOS runner 7 GB, Windows 16 GB). Zatím
+  prochází; spadne-li stejně, na Windows se dá přidat bez obav, na macOS jen opatrně.
+
 ### Dřív: vlastní runnery (do zveřejnění, listopad 2026)
 
 Dokud bylo repo soukromé, jely releasy na vývojářských strojích (Mac M3 Pro jako `plume-mac`,

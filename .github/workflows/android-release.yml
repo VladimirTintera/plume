@@ -125,9 +125,14 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-37.0 platforms;android-37.2 ndk;29.0.13846066 cmake;3.31.0'
 
-      # Privátní repo → hostovaný runner má 2 CPU / 7 GB RAM. Projektové gradle.properties počítá
-      # s vývojářským strojem (Gradle 4 GB + Kotlin daemon 8 GB), což se sem nevejde. Uživatelský
-      # ~/.gradle/gradle.properties má přednost před projektovým.
+      # Veřejné repo → hostovaný ubuntu-latest má 4 CPU / 16 GB RAM (monitor níž hlásí 15983 MB).
+      # Projektové gradle.properties počítá s vývojářským strojem (Gradle 4 GB + Kotlin daemon
+      # 8 GB). Uživatelský ~/.gradle/gradle.properties má přednost před projektovým.
+      # Kotlin daemon 6 GB: s 2 GB (z doby privátního repa a 7GB runneru) padal
+      # :client:shared:compileAndroidMain na OutOfMemoryError (android-0.4.42-214) a dva běhy
+      # předtím se v GC plazily tak dlouho, že se rušily. Build workflow staví tentýž překlad
+      # se stejnou hodnotou. Paměť: Gradle 5 + Kotlin 6 = 11 GB haldy, zbytek pro CMake
+      # (llama.cpp) a systém; víc viz docs/poznatky/release.md, „Paměť buildu na CI".
       # Jen na hostovaném: na self-hosted je ~/.gradle sdílený s lokální prací a `>>` by se
       # připisovalo každým během. Mac s projektovým nastavením staví i lokálně.
       - name: Limit Gradle memory for CI
@@ -135,9 +140,9 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           {
-            echo 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8 -XX:+UseParallelGC'
-            echo 'kotlin.daemon.jvmargs=-Xmx2g'
-            echo 'org.gradle.workers.max=1'
+            echo 'org.gradle.jvmargs=-Xmx5g -Dfile.encoding=UTF-8 -XX:+UseParallelGC'
+            echo 'kotlin.daemon.jvmargs=-Xmx6g -XX:+UseParallelGC'
+            echo 'org.gradle.workers.max=2'
           } >> ~/.gradle/gradle.properties
 
       # local.properties se na CI nevytváří — api_id/api_hash jdou do buildu přes ENV

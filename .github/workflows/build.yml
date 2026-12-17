@@ -101,12 +101,14 @@ jobs:
           packages: 'platform-tools platforms;android-37.0 platforms;android-37.2 ndk;29.0.13846066 cmake;3.31.0'
 
       # Projektové gradle.properties počítá s vývojářským strojem (Kotlin daemon 8 GB).
+      # Kotlin daemon stejně jako v android-release.yml (překlad :client:shared je týž), viz
+      # docs/poznatky/release.md, „Paměť buildu na CI".
       - name: Limit Gradle memory for CI
         run: |
           mkdir -p ~/.gradle
           {
             echo 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8 -XX:+UseParallelGC'
-            echo 'kotlin.daemon.jvmargs=-Xmx4g'
+            echo 'kotlin.daemon.jvmargs=-Xmx6g -XX:+UseParallelGC'
           } >> ~/.gradle/gradle.properties
 
       # `check` = kontroly zdrojáků a překladů, testy commonTest na JVM (androidHostTest, jvmTest)
