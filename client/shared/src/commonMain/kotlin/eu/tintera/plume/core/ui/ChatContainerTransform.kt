@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
@@ -25,9 +26,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
@@ -122,22 +127,84 @@ fun rememberChatContainerSource(chatId: Long): ChatContainerSource {
 fun ChatContainer(chatId: Long, fromList: Boolean, content: @Composable () -> Unit) {
     val shared = LocalSharedTransitionScope.current
     val grows = shared != null && fromList && !LocalPanesSideBySide.current
-    val modifier = if (shared == null || !grows) Modifier else chatContainerModifier(shared, chatId)
+    val flight = remember(chatId) { ChatContainerFlight(chatId) }
+    val modifier = if (shared == null || !grows) Modifier else chatContainerModifier(shared, flight)
     // Obsah VŽDY z tohoto jediného místa, mění se jen modifikátor. Otočení telefonu přepne
     // `LocalPanesSideBySide` (jeden panel ↔ seznam vedle konverzace) a obsah volaný v každé větvi
     // zvlášť by Compose zahodil a složil znovu — i s rozepsanou zprávou (`rememberSaveable`
     // uvnitř téže položky stav nevrátí). Viz „Obsah přesouvaný mezi scénami" v navigace.md.
-    CompositionLocalProvider(LocalChatContainerChat provides chatId.takeIf { grows }) {
-        Box(modifier) { content() }
+    CompositionLocalProvider(LocalChatContainerFlight provides flight.takeIf { grows }) {
+        // Za sdílenými hranicemi: souřadnice obsahu v plné velikosti, ne letící kontejner.
+        Box(modifier.onPlaced { flight.content = it }) { content() }
     }
 }
 
 /**
- * Chat, jehož obrazovka právě vyrůstá z řádku seznamu ([ChatContainer]); `null` jinde. Podle něj
+ * Let obrazovky chatu z řádku seznamu, jak ho potřebuje bublina poslední zprávy, která letí
+ * s ní ([chatLastMessageTarget]): průběh otevření, sdílené hranice kontejneru a kde v něm končí
+ * hlavička. Pole, ne stavy: čtou se až při kreslení letu, kdy se stejně kreslí každý snímek.
+ */
+@Stable
+class ChatContainerFlight internal constructor(val chatId: Long) {
+    /** 0 = obrazovka je ještě řádkem, 1 = je celá; jen za letu ze seznamu. */
+    internal var open: State<Float>? = null
+
+    /** Sdílené hranice kontejneru: jejich ořez v překryvu říká, kde kontejner právě je. */
+    internal var container: SharedTransitionScope.SharedContentState? = null
+
+    /** Bublina poslední zprávy, je-li v konverzaci vidět. */
+    internal var lastMessage: SharedTransitionScope.SharedContentState? = null
+
+    /** Obsah kontejneru v plné velikosti, a v něm hlavička obrazovky ([chatContainerHeader]). */
+    internal var content: LayoutCoordinates? = null
+    internal var header: LayoutCoordinates? = null
+
+    /**
+     * Průhlednost plochy bubliny poslední zprávy ([chatLastMessageSurfaceAlpha]): v řádku nemá
+     * náhled žádnou plochu, takže se bublina za letu dobarvuje s průběhem otevření.
+     */
+    internal fun lastMessageSurfaceAlpha(): Float {
+        val progress = open ?: return 1f
+        return if (lastMessage?.isMatchFound == true) progress.value.coerceIn(0f, 1f) else 1f
+    }
+
+    /** Spodní hrana hlavičky v obsahu kontejneru v plné velikosti, px; 0 = hlavička nehlášená. */
+    internal fun headerBottom(): Float {
+        val content = content?.takeIf { it.isAttached } ?: return 0f
+        val header = header?.takeIf { it.isAttached } ?: return 0f
+        return content.localBoundingBoxOf(header, clipBounds = false).bottom
+    }
+}
+
+/**
+ * Obrazovka chatu, která právě vyrůstá z řádku seznamu ([ChatContainer]); `null` jinde. Podle ní
  * bublina poslední zprávy ví, že má z řádku přiletět ([chatLastMessageTarget]) — téma nad
  * seznamem témat ani konverzace otevřená odjinud ji nemá.
  */
-val LocalChatContainerChat = compositionLocalOf<Long?> { null }
+val LocalChatContainerFlight = compositionLocalOf<ChatContainerFlight?> { null }
+
+/**
+ * Hlavička obrazovky, která vyrůstá z řádku seznamu ([ChatContainer]). Bublina poslední zprávy
+ * se za letu kreslí nad konverzací a přes hlavičku nesmí: v konverzaci pod ní zajíždí (vysoká
+ * fotka), takže by přes ni přeletěla a na konci se pod ni propadla ([chatLastMessageTarget]).
+ */
+@Composable
+fun Modifier.chatContainerHeader(): Modifier {
+    val flight = LocalChatContainerFlight.current ?: return this
+    return onPlaced { flight.header = it }
+}
+
+/**
+ * Průhlednost plochy bubliny [newestInChat] za letu ze seznamu, čtená při kreslení; `null` =
+ * bublina nikam neletí a plochu kreslí celou. Náhled v řádku žádnou plochu nemá — kdyby letěla
+ * celá, vynořil by se z holého textu barevný obdélník a zpátky by do řádku vletěl a zmizel.
+ */
+@Composable
+fun chatLastMessageSurfaceAlpha(newestInChat: Long?): (() -> Float)? {
+    if (newestInChat == null) return null
+    val flight = LocalChatContainerFlight.current ?: return null
+    return remember(flight) { { flight.lastMessageSurfaceAlpha() } }
+}
 
 /**
  * Klíč páru náhled poslední zprávy v řádku ↔ její bublina v konverzaci. Nese id zprávy: kdyby
@@ -185,17 +252,20 @@ fun Modifier.chatLastMessageSource(chatId: Long, messageId: Long?): Modifier {
  *
  * **Letí v překryvu** nad konverzací, jako avatar a název: na místě by se kreslila POD hlavičkou
  * konverzace, která na začátku letu leží přes řádek. Rozvrhne se jednou ve finální podobě
- * (`skipToLookaheadSize`) a odkrývá ji ořez tvarem [shape] v animovaných hranicích. Průhlednost
- * si řídí sama, vrstva kontejneru do překryvu nedosáhne: objeví se hned na startu místo
- * mizejícího náhledu a zpátky zmizí až s konverzací, kdy už je skoro v řádku.
+ * (`skipToLookaheadSize`) a odkrývá ji ořez tvarem [shape] v animovaných hranicích — a jen
+ * v kontejneru pod jeho hlavičkou ([LastMessageClip]). Průhlednost si řídí sama, vrstva
+ * kontejneru do překryvu nedosáhne: objeví se hned na startu místo mizejícího náhledu a zpátky
+ * zmizí až s konverzací, kdy už je skoro v řádku. Plochu bubliny dobarvuje průběh otevření
+ * ([chatLastMessageSurfaceAlpha]).
  */
 @Composable
 fun Modifier.chatLastMessageTarget(messageId: Long, shape: Shape): Modifier {
-    val chatId = LocalChatContainerChat.current ?: return this
+    val flight = LocalChatContainerFlight.current ?: return this
     val shared = LocalSharedTransitionScope.current ?: return this
     val scope = LocalNavAnimatedContentScope.current
-    val state = with(shared) { rememberSharedContentState(key = sharedKey(chatLastMessageKey(chatId, messageId))) }
-    val clip = remember(shared, shape) { shared.OverlayClip(shape) }
+    val state = with(shared) { rememberSharedContentState(key = sharedKey(chatLastMessageKey(flight.chatId, messageId))) }
+    SideEffect { flight.lastMessage = state }
+    val clip = remember(flight, shape) { LastMessageClip(shape, flight) }
     return with(shared) {
         this@chatLastMessageTarget
             .sharedBounds(
@@ -217,7 +287,7 @@ fun Modifier.chatLastMessageTarget(messageId: Long, shape: Shape): Modifier {
 
 /** Sdílená plocha kontejneru, která vyrůstá z řádku seznamu, s ořezem a průhledností letu. */
 @Composable
-private fun chatContainerModifier(shared: SharedTransitionScope, chatId: Long): Modifier {
+private fun chatContainerModifier(shared: SharedTransitionScope, flight: ChatContainerFlight): Modifier {
     val scope = LocalNavAnimatedContentScope.current
     // 0 = obrazovka je ještě řádkem, 1 = je celá. Táž pružina jako let, aby rohy dosedly s ním.
     val open = scope.transition.animateFloat(
@@ -254,7 +324,11 @@ private fun chatContainerModifier(shared: SharedTransitionScope, chatId: Long): 
         label = "chat-container-plain-alpha",
     ) { if (it == EnterExitState.Visible) 1f else 0f }
     val transition = scope.transition
-    val state = with(shared) { rememberSharedContentState(key = sharedKey(chatContainerKey(chatId))) }
+    val state = with(shared) { rememberSharedContentState(key = sharedKey(chatContainerKey(flight.chatId))) }
+    SideEffect {
+        flight.open = open
+        flight.container = state
+    }
     return with(shared) {
         Modifier.fillMaxSize().sharedBounds(
             sharedContentState = state,
@@ -297,6 +371,43 @@ private class ContainerClip(private val open: State<Float>) : SharedTransitionSc
         path.reset()
         path.addRoundRect(RoundRect(bounds, CornerRadius(corner)))
         return path
+    }
+}
+
+/**
+ * Ořez bubliny poslední zprávy v překryvu ([chatLastMessageTarget]): její tvar v animovaných
+ * hranicích, ale jen tam, kde je kontejner, a pod jeho hlavičkou.
+ *
+ * Vysoká bublina (fotka) v konverzaci zajíždí pod hlavičku. Bez toho přes ni za letu přeletěla
+ * celá, hlavičku zakryla, a na konci letu se pod ni propadla. Hlavička se s kontejnerem škáluje
+ * na jeho šířku a leží u jeho horní hrany (`ScaleToBounds` v [chatContainerModifier]), takže
+ * její spodek za letu je horní hrana kontejneru plus její výška v tomtéž měřítku.
+ */
+private class LastMessageClip(private val shape: Shape, private val flight: ChatContainerFlight) : SharedTransitionScope.OverlayClip {
+    // Tytéž objekty pro každý snímek, jak doporučuje dokumentace.
+    private val bubble = Path()
+    private val area = Path()
+    private val clip = Path()
+
+    override fun getClipPath(
+        sharedContentState: SharedTransitionScope.SharedContentState,
+        bounds: Rect,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Path {
+        bubble.reset()
+        bubble.addOutline(shape.createOutline(bounds.size, layoutDirection, density))
+        bubble.translate(bounds.topLeft)
+        // Kontejner se v překryvu kreslí dřív (nižší `zIndexInOverlay`), jeho ořez je z tohoto snímku.
+        val container = flight.container?.clipPathInOverlay?.getBounds() ?: return bubble
+        val fullWidth = flight.content?.takeIf { it.isAttached }?.size?.width ?: 0
+        val scale = if (fullWidth > 0) container.width / fullWidth else 1f
+        val top = (container.top + flight.headerBottom() * scale).coerceAtMost(container.bottom)
+        area.reset()
+        area.addRect(Rect(container.left, top, container.right, container.bottom))
+        clip.reset()
+        clip.op(bubble, area, PathOperation.Intersect)
+        return clip
     }
 }
 

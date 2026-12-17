@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.adaptive
 
+import eu.tintera.plume.core.ui.chatContainerHeader
 import androidx.compose.runtime.currentCompositionLocalContext
 import eu.tintera.plume.core.ui.PlumeMaterialTheme
 
@@ -104,6 +105,8 @@ fun PaneHeader(glass: Modifier? = null, content: @Composable () -> Unit) {
                     Modifier
                         .then(shownGlass ?: Modifier)
                         .then(if (target == null) Modifier.onSizeChanged { host?.height = it.height } else Modifier)
+                        // Bublina poslední zprávy za letu ze seznamu přes hlavičku nesmí (`ChatContainer`).
+                        .chatContainerHeader()
                         .padding(bottom = if (outside) PANE_HEADER_GAP else 0.dp),
                     contentAlignment = Alignment.BottomStart,
                 ) { content() }
