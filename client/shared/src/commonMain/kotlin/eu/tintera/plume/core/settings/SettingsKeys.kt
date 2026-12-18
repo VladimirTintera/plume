@@ -70,6 +70,7 @@ internal val SCAM_WARNINGS_ENABLED = booleanPreferencesKey("scam_warnings_enable
 internal val BACKGROUND_PHOTO_DESCRIPTIONS = booleanPreferencesKey("background_photo_descriptions")
 internal val CHAT_TRIAGE_ENABLED = booleanPreferencesKey("chat_triage_enabled")
 internal val MESSAGE_CONTEXT_ENABLED = booleanPreferencesKey("message_context_enabled")
+internal val DIGEST_MUTED_ONLY = booleanPreferencesKey("digest_muted_only")
 internal val ON_DEVICE_AI_PREVIEW = booleanPreferencesKey("on_device_ai_preview")
 internal val ON_DEVICE_AI_FAST = booleanPreferencesKey("on_device_ai_fast")
 /** Jediný poskytovatel z doby před [ON_DEVICE_AI_MODELS]; čte se jen jako výchozí. */

@@ -1,3 +1,3 @@
-type: fix
-cs: Přehled kanálů ukáže i kanály ztlumené celkově a celé shrnutí v označeném bloku
-en: Channel digest includes channels muted globally and shows full, clearly marked summaries
+type: feat
+cs: Přehled kanálů pro všechny nepřečtené kanály, s filtrem ztlumených a označením přečtených
+en: Channel digest covers all unread channels, with a muted filter and mark as read

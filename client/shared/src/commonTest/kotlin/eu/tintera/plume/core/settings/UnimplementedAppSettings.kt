@@ -108,6 +108,8 @@ open class UnimplementedAppSettings : AppSettings {
     override fun setChatTriageEnabled(enabled: Boolean): Unit = error("setChatTriageEnabled")
     override val messageContextEnabled: StateFlow<Boolean> get() = error("messageContextEnabled")
     override fun setMessageContextEnabled(enabled: Boolean): Unit = error("setMessageContextEnabled")
+    override val digestMutedOnly: StateFlow<Boolean> get() = error("digestMutedOnly")
+    override fun setDigestMutedOnly(mutedOnly: Boolean): Unit = error("setDigestMutedOnly")
     override val onDeviceAiModels: StateFlow<AiModels> get() = error("onDeviceAiModels")
     override fun setOnDeviceAiModels(models: AiModels): Unit = error("setOnDeviceAiModels")
     override val modelDownloadWifiOnly: StateFlow<Boolean> get() = error("modelDownloadWifiOnly")
