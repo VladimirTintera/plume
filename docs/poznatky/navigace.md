@@ -241,6 +241,18 @@ s holým textem působily vytrženě; teď letí uvnitř plochy, která roste s 
     celou cestu. **Řádek k ťuknutí hledat podle textu** (`uiautomator dump`), ne souřadnicí:
     pořadí v seznamu mění příchozí zprávy a ťuknutí otevřelo cizí konverzaci. Na telefonu
     neověřeno.
+  - **Text bubliny přistává NA textu náhledu** (`LastMessageFlight.kt`). Při návratu text
+    bubliny zprůhledněl a s řádkem pak „doskočil“ jinam. Dvě příčiny: (1) pružina letu dosedne
+    za ~200 ms, kontejner (a pod ním řádek) mizí až 200–350 ms — u řádku je ale kontejner nízký
+    a jeho hlavička zabírá víc než jeho výšku, takže náhled leží v ní a ořez hlavičkou bublinu
+    schoval celou dřív, než dosedla; (2) bublina dosedla levým horním rohem, tedy textem
+    o odsazení vedle a ve větším písmu (16 sp proti 14 sp náhledu). Teď hlavička a plovoucí
+    plochy ořezávají jen v míře otevření (u řádku nic), obsah bubliny se s cestou posouvá
+    a zmenšuje tak, aby začátek jejího textu (`chatLastMessageText` na `MessageText`) ležel na
+    začátku textu náhledu v jeho písmu (`chatPreviewTextStyle`), a rohy tvaru bubliny se u řádku
+    srovnají (jeden řádek textu by zakulatily). Náhled za „Jana: “ a obrázkem vyznačuje začátek
+    zprávy anotací (`appendPreviewMessage`) a sdílené hranice začínají tam. Bublina pak mizí
+    s konverzací PŘÍMO NAD náhledem, který se pod ní ukáže — prolnou se na místě.
 - **Bez páru (řádek odscrollovaný, chat se mezitím přesunul, chat v seznamu vůbec není) se
   konverzace jen prolne** přes seznam. Průhlednost si proto řídí `ChatContainer` sám a podle
   `isMatchFound` volí zpožděné mizení letu, nebo rychlý fade through. Spoléhat na

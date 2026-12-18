@@ -31,6 +31,7 @@ import eu.tintera.plume.core.telegram.MessageMedia
 import eu.tintera.plume.core.telegram.SpeechTranscript
 import eu.tintera.plume.core.telegram.SendState
 import eu.tintera.plume.core.ui.RichText
+import eu.tintera.plume.core.ui.chatLastMessageText
 import eu.tintera.plume.core.ui.QuoteBlockStyle
 import eu.tintera.plume.core.ui.TextHighlights
 import eu.tintera.plume.resources.Res
@@ -94,6 +95,8 @@ internal fun MessageBodyScope.MessageText(
                 padding = MESSAGE_PADDING_V,
                 indentAsPadding = wholeTextQuote,
             ),
+            // Na začátku textu přistává za letu ze seznamu text náhledu (jen u celého textu zprávy).
+            modifier = Modifier.chatLastMessageText(frame.newestInChat?.takeIf { segment == null }, style),
             maxLines = maxLines,
             onOverflow = onOverflow,
             overflow = overflow,

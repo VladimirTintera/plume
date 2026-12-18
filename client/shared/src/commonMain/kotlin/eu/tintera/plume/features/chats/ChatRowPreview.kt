@@ -38,6 +38,13 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.ui.chatLastMessageSource
+import eu.tintera.plume.core.ui.chatPreviewTextStyle
+import eu.tintera.plume.core.ui.appendWithCustomEmoji
+import eu.tintera.plume.core.telegram.MessageEntity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.LayoutDirection
 
 /**
  * Kdo poslední zprávu napsal, jak to náhled v seznamu uvádí před textem („Jana: …", „Vy: …"),
@@ -113,7 +120,8 @@ private const val PREVIEW_THUMBNAIL_SIZE = 1.3f
  * Náhled pod jménem v řádku chatu: poslední zpráva, činnost, koncept, nebo odložení.
  *
  * [lastMessageId] je vyplněné, jen když náhled ukazuje poslední zprávu: z něj pak při otevření
- * chatu vyroste její bublina v konverzaci (`chatLastMessageSource`).
+ * chatu vyroste její bublina v konverzaci (`chatLastMessageSource`), a to z místa, kde v náhledu
+ * začíná text zprávy ([appendPreviewMessage]) — za jménem odesílatele a obrázkem.
  */
 @Composable
 internal fun ChatRowPreview(
@@ -125,19 +133,47 @@ internal fun ChatRowPreview(
     lastMessageId: Long?,
     holdHeight: Boolean,
 ) {
-    Text(
-        text = text,
-        inlineContent = inlineContent,
-        style = MaterialTheme.typography.bodyMedium,
-        color = color,
-        maxLines = lines,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .chatLastMessageSource(chatId, lastMessageId)
-            // Jeden řádek se vejde do výšky avataru, řádek chatu tedy nemění výšku vůbec.
-            .then(if (lines > 1) Modifier.smoothPreviewHeight(chatId, holdHeight) else Modifier),
-    )
+    val messageStart = remember(text) { text.getStringAnnotations(PREVIEW_MESSAGE_TAG, 0, text.length).firstOrNull()?.start ?: 0 }
+    val messageX = remember { mutableFloatStateOf(0f) }
+    // Jeden řádek se vejde do výšky avataru, řádek chatu tedy nemění výšku vůbec.
+    Box(if (lines > 1) Modifier.smoothPreviewHeight(chatId, holdHeight) else Modifier) {
+        Text(
+            text = text,
+            inlineContent = inlineContent,
+            style = chatPreviewTextStyle(),
+            color = color,
+            maxLines = lines,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { messageX.floatValue = it.horizontalOffsetOf(messageStart) },
+        )
+        if (lastMessageId != null) {
+            Box(Modifier.matchParentSize().chatLastMessageSource(chatId, lastMessageId) { messageX.floatValue })
+        }
+    }
 }
+
+/**
+ * Text poslední zprávy v náhledu, vyznačený pro let do bubliny ([ChatRowPreview]): bublina
+ * přistává svým textem tam, kde v náhledu začíná, ne na začátku „Jana: “.
+ */
+internal fun AnnotatedString.Builder.appendPreviewMessage(text: String, entities: List<MessageEntity>): Set<Long> {
+    pushStringAnnotation(PREVIEW_MESSAGE_TAG, "")
+    val emoji = appendWithCustomEmoji(text, entities)
+    pop()
+    return emoji
+}
+
+/**
+ * Kde na prvním řádku začíná znak [offset], px zleva. Text zprávy na dalším řádku (dlouhé jméno)
+ * a text zprava doleva letí z levého okraje náhledu.
+ */
+private fun TextLayoutResult.horizontalOffsetOf(offset: Int): Float {
+    if (offset <= 0 || offset >= layoutInput.text.length) return 0f
+    if (layoutInput.layoutDirection == LayoutDirection.Rtl || getLineForOffset(offset) > 0) return 0f
+    return getHorizontalPosition(offset, usePrimaryDirection = true).coerceIn(0f, size.width.toFloat())
+}
+
+private const val PREVIEW_MESSAGE_TAG = "chat-preview-message"
 
 /**
  * Víceřádkový náhled má výšku podle obsahu a mění ji plynule, řádky pod ním jedou s ním.

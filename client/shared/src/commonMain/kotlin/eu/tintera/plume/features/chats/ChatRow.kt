@@ -728,7 +728,7 @@ internal fun ChatRow(
                                 append(' ')
                             }
                             // Jeden řádek se zamaskovaným spoilerem (`chatPreviewLine`); offsety emoji sedí dál.
-                            customEmoji += appendWithCustomEmoji(chatPreviewLine(preview, chat.lastMessagePreviewEntities), chat.lastMessagePreviewEntities)
+                            customEmoji += appendPreviewMessage(chatPreviewLine(preview, chat.lastMessagePreviewEntities), chat.lastMessagePreviewEntities)
                         }
                     }
 
