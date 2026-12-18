@@ -5151,6 +5151,8 @@
     <string name="digest_ai_off">Shrnutí píše model v zařízení. Zapnout ho jde v Nastavení.</string>
     <string name="digest_ai_missing">Ke shrnutí je potřeba stáhnout model v zařízení.</string>
     <string name="digest_open_settings">Otevřít nastavení</string>
+    <string name="digest_summary_label">Shrnutí</string>
+    <string name="digest_last_post_label">Poslední příspěvek</string>
     <string name="labels_title">Štítky</string>
     <string name="labels_explanation">Štítky vidíš jen ty. Zůstávají v tvých zařízeních, Telegram o nich neví.</string>
     <string name="labels_empty">Zatím žádné štítky. Založ si první a třiď si chaty.</string>

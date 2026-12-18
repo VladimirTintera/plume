@@ -3,6 +3,8 @@ package eu.tintera.plume.features.digest
 import eu.tintera.plume.core.ui.ReadingListBody
 import eu.tintera.plume.core.ui.BackButton
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,12 +18,15 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.accounts.AccountTopAppBar
 import eu.tintera.plume.core.ui.Avatar
+import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.asRelativeTime
 import eu.tintera.plume.core.ui.groupRow
 import eu.tintera.plume.core.ui.groupedItem
@@ -42,8 +48,10 @@ import eu.tintera.plume.resources.digest_ai_note
 import eu.tintera.plume.resources.digest_ai_off
 import eu.tintera.plume.resources.digest_empty
 import eu.tintera.plume.resources.digest_empty_title
+import eu.tintera.plume.resources.digest_last_post_label
 import eu.tintera.plume.resources.digest_open_settings
 import eu.tintera.plume.resources.digest_subtitle
+import eu.tintera.plume.resources.digest_summary_label
 import eu.tintera.plume.resources.digest_summarizing
 import eu.tintera.plume.resources.digest_title
 import eu.tintera.plume.resources.digest_unread
@@ -54,8 +62,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * **Přehled kanálů**: ztlumené kanály s novými příspěvky za posledních 24 hodin, u každého dvě
- * věty od modelu v zařízení, jak postupně dobíhají. Nahoře věta, že shrnutí píše model (a že se
+ * **Přehled kanálů**: ztlumené kanály s novými příspěvky za posledních 24 hodin, u každého
+ * shrnutí od modelu v zařízení (celé, v bloku se štítkem), jak postupně dobíhají. Nahoře věta, že shrnutí píše model (a že se
  * může splést), nebo kde model zapnout či stáhnout. Ťuknutí na kanál ho otevře.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -171,45 +179,92 @@ private fun DigestRow(channel: DigestChannel, index: Int, count: Int, onClick: (
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Spacer(Modifier.size(4.dp))
             when (val summary = channel.summary) {
-                is DigestSummary.Done -> SummaryText(summary.text)
-                is DigestSummary.Running -> if (summary.text.isBlank()) {
-                    Pending(stringResource(Res.string.digest_summarizing))
-                } else {
-                    SummaryText(summary.text)
+                is DigestSummary.Done -> SummaryBlock { SummaryText(summary.text) }
+                is DigestSummary.Running -> SummaryBlock {
+                    if (summary.text.isBlank()) Pending(stringResource(Res.string.digest_summarizing)) else SummaryText(summary.text)
                 }
-                DigestSummary.Waiting -> Pending(stringResource(Res.string.digest_waiting))
-                DigestSummary.Failed, DigestSummary.None -> Text(
-                    channel.lastPreview?.resolve().orEmpty().replace('\n', ' '),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                DigestSummary.Waiting -> SummaryBlock { Pending(stringResource(Res.string.digest_waiting)) }
+                DigestSummary.Failed, DigestSummary.None -> LastPost(channel.lastPreview?.resolve().orEmpty())
             }
         }
     }
 }
 
+/**
+ * Text od modelu v tónovém bloku se štítkem „✦ Shrnutí": má být na první pohled vidět, že to
+ * nenapsal kanál. Blok stojí už během čekání, takže při doběhnutí textu nic neposkočí.
+ */
+@Composable
+private fun SummaryBlock(content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .background(colors.tertiaryContainer, ShapeDefaults.Medium)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        // Akcent ověřený proti ploše bloku: v paletě se zvýšeným kontrastem `tertiary`
+        // na `tertiaryContainer` splývá (viz `accentOn`).
+        val accent = accentOn(colors.tertiaryContainer, colors.tertiary, colors.onTertiaryContainer)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painterResource(Res.drawable.auto_awesome_24dp),
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                stringResource(Res.string.digest_summary_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = accent,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+        }
+        CompositionLocalProvider(LocalContentColor provides colors.onTertiaryContainer) { content() }
+    }
+}
+
+/** Celé shrnutí, bez ořezu: přehled je na čtení a kanálů je v něm nejvýš osm. */
 @Composable
 private fun SummaryText(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = SUMMARY_MAX_LINES, overflow = TextOverflow.Ellipsis)
+    Text(text, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** Bez shrnutí (žádný model, chyba, samé fotky): začátek posledního příspěvku, označený jako takový. */
+@Composable
+private fun LastPost(preview: String) {
+    if (preview.isBlank()) return
+    Column(Modifier.padding(top = 4.dp)) {
+        Text(
+            stringResource(Res.string.digest_last_post_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            preview.replace('\n', ' '),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = LAST_POST_MAX_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Pending(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        LoadingIndicator(Modifier.size(20.dp))
+        LoadingIndicator(Modifier.size(20.dp), color = LocalContentColor.current)
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 8.dp),
         )
     }
 }
 
-/** Dvě věty se do čtyř řádků vejdou i v úzkém panelu; delší odpověď modelu se usekne. */
-private const val SUMMARY_MAX_LINES = 4
+/** Náhled poslední zprávy je jen ochutnávka — celý příspěvek je o ťuknutí dál, v kanálu. */
+private const val LAST_POST_MAX_LINES = 2

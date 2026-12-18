@@ -1375,7 +1375,7 @@ v zařízení, výchozí vypnuto — model běží sám, bez ťuknutí, jako u v
 ### Přehled kanálů
 
 Menu účtu → **Přehled kanálů** (`ChannelDigestRoute`, seznamový panel): ztlumené kanály (i celým
-rozsahem kanálů) s nepřečtenými příspěvky za posledních 24 hodin, u každého nejvýš dvě věty od modelu v zařízení
+rozsahem kanálů) s nepřečtenými příspěvky za posledních 24 hodin, u každého shrnutí od modelu v zařízení
 (`ChannelDigestViewModel`, prompt `ChannelDigestPrompt.kt`, testy `ChannelDigestViewModelTest`).
 Ťuknutí na kanál ho otevře. Telegram nic takového nemá; ztlumené kanály se jinak čtou po jednom.
 
@@ -1396,6 +1396,14 @@ rozsahem kanálů) s nepřečtenými příspěvky za posledních 24 hodin, u ka�
 - **Bez modelu zůstane seznamem** s počtem a náhledem poslední zprávy a nahoře řekne, že AI je
   vypnutá nebo model není stažený, s tlačítkem do Nastavení → AI v zařízení
   (`AppNavigation.openAiSettings`). Shrnutí chatu na to dřív mělo jen větu bez odkazu.
+- **Shrnutí je v řádku celé, v tónovém bloku se štítkem „✦ Shrnutí"** (`SummaryBlock`,
+  `tertiaryContainer`, štítek v akcentu přes `accentOn`). Dřív se ořezávalo na čtyři řádky
+  bez možnosti otevřít celé (prompt chce dvě věty, Gemma píše víc) a stálo stejným písmem
+  na stejném místě jako náhradní náhled poslední zprávy — nešlo poznat, co napsal model
+  a co kanál. Rozbalování ani sheet: ťuknutí na řádek otevírá kanál a gesta by se pletla;
+  přehled je na čtení a kanálů je nejvýš osm. Blok stojí už během čekání („Shrnuji…"), takže
+  při doběhnutí textu neposkočí. Náhradní náhled má štítek „Poslední příspěvek", bez bloku,
+  šedě a na dva řádky.
 - **Nad seznamem stojí, že shrnutí píše model a může se splést** (pravidla Google Play pro
   generativní AI).
 - **Jen hlavní seznam**: archivované kanály by chtěly načíst archiv (`chats(Archive)` je do

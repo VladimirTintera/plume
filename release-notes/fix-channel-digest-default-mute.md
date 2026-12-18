@@ -1,3 +1,3 @@
 type: fix
-cs: Přehled kanálů ukáže i kanály ztlumené celým nastavením upozornění pro kanály
-en: Channel digest also shows channels muted by the global channel notification setting
+cs: Přehled kanálů ukáže i kanály ztlumené celkově a celé shrnutí v označeném bloku
+en: Channel digest includes channels muted globally and shows full, clearly marked summaries
