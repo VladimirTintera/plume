@@ -1413,13 +1413,23 @@ kanály se jinak čtou po jednom.
 - **Bez modelu zůstane seznamem** s počtem a náhledem poslední zprávy a nahoře řekne, že AI je
   vypnutá nebo model není stažený, s tlačítkem do Nastavení → AI v zařízení
   (`AppNavigation.openAiSettings`). Shrnutí chatu na to dřív mělo jen větu bez odkazu.
-- **Shrnutí je v řádku celé, v tónovém bloku se štítkem „✦ Shrnutí"** (`SummaryBlock`,
+- **Shrnutí je celé, ve vlastním dílu karty se štítkem „✦ Shrnutí"** (`SummaryPart`,
   `tertiaryContainer`, štítek v akcentu přes `accentOn`). Dřív se ořezávalo na čtyři řádky
   bez možnosti otevřít celé (prompt chce dvě věty, Gemma píše víc) a stálo stejným písmem
   na stejném místě jako náhradní náhled poslední zprávy — nešlo poznat, co napsal model
   a co kanál. Rozbalování ani sheet: ťuknutí na řádek otevírá kanál a gesta by se pletla;
   přehled je na čtení. Blok stojí už během čekání („Shrnuji…"), takže při doběhnutí textu
   neposkočí. Náhradní náhled má štítek „Poslední příspěvek", bez bloku, šedě a na dva řádky.
+- **Kanál je jedna karta rozříznutá na dva díly, ne karta v kartě** (prosinec 2026). Shrnutí
+  bylo zaoblený tónový blok odsazený pod název uvnitř řádku — týž vzor, který konverzace opustila
+  u citace nad odpovědí i náhledu odkazu („tvar nese vnější karta, díly uvnitř jsou rovné"). Teď
+  je horní díl řádek kanálu (`groupRow`) a spodní díl shrnutí v `tertiaryContainer` přes celou
+  šířku, **bez spáry a bez vnitřních nároží**, jako citace nad odpovědí. Napřed to byly dva díly
+  bloku se spárou 2 dp (`groupedItem(0/1, 2)`) a vypadalo to jako dvě karty pod sebou, ne jedna
+  rozříznutá (uživatel). Text shrnutí má o šířku avataru víc místa. Každý kanál je samostatná
+  karta (`groupedItem(0, 1)`), od další ji dělí `GROUP_BREAK_SPACING`. Bez shrnutí je kanál jen
+  horní díl s posledním příspěvkem (vlastní text kanálu, jako náhled v seznamu chatů). Ťuknutí
+  kamkoli kanál otevře a stisknutá karta se vyčlení celá.
 - **Nad seznamem stojí, že shrnutí píše model a může se splést** (pravidla Google Play pro
   generativní AI).
 - **Jen hlavní seznam**: archivované kanály by chtěly načíst archiv (`chats(Archive)` je do
