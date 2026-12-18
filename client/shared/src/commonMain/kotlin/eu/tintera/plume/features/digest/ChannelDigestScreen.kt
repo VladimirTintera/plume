@@ -136,8 +136,7 @@ internal fun ChannelDigestScreen(
             itemsIndexed(shown, key = { _, channel -> channel.chatId }) { index, channel ->
                 DigestRow(
                     channel,
-                    index,
-                    shown.size,
+                    first = index == 0,
                     onClick = { onOpenChannel(channel.chatId) },
                     onMarkRead = { viewModel.markRead(channel.chatId) },
                     modifier = Modifier.animateItem(),

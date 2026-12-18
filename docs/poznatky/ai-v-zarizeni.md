@@ -1413,13 +1413,22 @@ kanály se jinak čtou po jednom.
 - **Bez modelu zůstane seznamem** s počtem a náhledem poslední zprávy a nahoře řekne, že AI je
   vypnutá nebo model není stažený, s tlačítkem do Nastavení → AI v zařízení
   (`AppNavigation.openAiSettings`). Shrnutí chatu na to dřív mělo jen větu bez odkazu.
-- **Shrnutí je v řádku celé, v tónovém bloku se štítkem „✦ Shrnutí"** (`SummaryBlock`,
+- **Shrnutí je celé, ve vlastním dílu karty se štítkem „✦ Shrnutí"** (`SummaryPart`,
   `tertiaryContainer`, štítek v akcentu přes `accentOn`). Dřív se ořezávalo na čtyři řádky
   bez možnosti otevřít celé (prompt chce dvě věty, Gemma píše víc) a stálo stejným písmem
   na stejném místě jako náhradní náhled poslední zprávy — nešlo poznat, co napsal model
   a co kanál. Rozbalování ani sheet: ťuknutí na řádek otevírá kanál a gesta by se pletla;
   přehled je na čtení. Blok stojí už během čekání („Shrnuji…"), takže při doběhnutí textu
   neposkočí. Náhradní náhled má štítek „Poslední příspěvek", bez bloku, šedě a na dva řádky.
+- **Kanál je rozdělená karta, ne karta v kartě** (prosinec 2026). Shrnutí bylo zaoblený tónový
+  blok odsazený pod název uvnitř řádku — týž vzor, který konverzace opustila u citace nad
+  odpovědí i náhledu odkazu („tvar nese vnější karta, díly uvnitř jsou rovné"). Teď je horní díl
+  řádek kanálu (`groupRow`) a spodní díl shrnutí přes celou šířku karty, spojené spárou bloku
+  (`groupedItem(0/1, 2)`); text má o šířku avataru víc místa. **Kanály od sebe dělí
+  `GROUP_BREAK_SPACING`, ne spára** — v jednom souvislém bloku by shrnutí kanálu a hlavička
+  dalšího vypadaly jako jedna karta. Bez shrnutí je kanál jen horní díl s posledním příspěvkem
+  (vlastní text kanálu, jako náhled v seznamu chatů). Ťuknutí na kterýkoli díl kanál otevře,
+  stisknutý díl se vyčlení sám.
 - **Nad seznamem stojí, že shrnutí píše model a může se splést** (pravidla Google Play pro
   generativní AI).
 - **Jen hlavní seznam**: archivované kanály by chtěly načíst archiv (`chats(Archive)` je do

@@ -1,7 +1,6 @@
 package eu.tintera.plume.features.digest
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.ui.Avatar
+import eu.tintera.plume.core.ui.GROUP_BREAK_SPACING
 import eu.tintera.plume.core.ui.WithTooltip
 import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.asRelativeTime
@@ -50,45 +49,71 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Řádek kanálu v přehledu: název (u ztlumeného se symbolem ztlumení jako v seznamu chatů), počet
- * nepřečtených, shrnutí v bloku, nebo poslední příspěvek. Ťuknutí kanál otevře, fajfky vpravo
- * ho označí jako přečtený — přehled je místo, kde se kanály vyřizují.
+ * Kanál v přehledu jako **rozdělená karta**: horní díl je řádek kanálu (název, u ztlumeného se
+ * symbolem ztlumení jako v seznamu chatů, počet nepřečtených, bez shrnutí i poslední příspěvek),
+ * spodní díl shrnutí od modelu přes celou šířku karty. Tvar nese karta, díly jsou rovné a dosedají
+ * na sebe spárou bloku — ne zaoblený blok vložený do řádku (karta v kartě, viz „Pás od kraje ke
+ * kraji, ne zaoblená plocha uvnitř" v `docs/poznatky/konverzace-zobrazeni.md`). Kanály od sebe
+ * dělí mezera bloku ([GROUP_BREAK_SPACING]), ne spára: jinak by shrnutí jednoho kanálu a hlavička
+ * dalšího vypadaly jako jedna karta. Ťuknutí na kterýkoli díl kanál otevře, fajfky vpravo ho
+ * označí jako přečtený — přehled je místo, kde se kanály vyřizují.
  */
 @Composable
 internal fun DigestRow(
     channel: DigestChannel,
-    index: Int,
-    count: Int,
+    first: Boolean,
     onClick: () -> Unit,
     onMarkRead: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    val summary = channel.summary
+    val hasSummary = summary is DigestSummary.Done || summary is DigestSummary.Running || summary == DigestSummary.Waiting
+    val parts = if (hasSummary) 2 else 1
+    Column(
         modifier
+            .padding(top = if (first) 0.dp else GROUP_BREAK_SPACING)
             .fillMaxWidth()
-            .groupedItem(index, count, MaterialTheme.colorScheme.groupRow)
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+    ) {
+        DigestChannelPart(channel, showLastPost = !hasSummary, parts = parts, onClick = onClick, onMarkRead = onMarkRead)
+        when (summary) {
+            is DigestSummary.Done -> SummaryPart(onClick) { SummaryText(summary.text) }
+            is DigestSummary.Running -> SummaryPart(onClick) {
+                if (summary.text.isBlank()) Pending(stringResource(Res.string.digest_summarizing)) else SummaryText(summary.text)
+            }
+            DigestSummary.Waiting -> SummaryPart(onClick) { Pending(stringResource(Res.string.digest_waiting)) }
+            DigestSummary.NotRequested, DigestSummary.Failed, DigestSummary.None -> Unit
+        }
+    }
+}
+
+/** Horní díl karty: avatar, hlavička, počet nepřečtených, bez shrnutí poslední příspěvek a fajfky. */
+@Composable
+private fun DigestChannelPart(
+    channel: DigestChannel,
+    showLastPost: Boolean,
+    parts: Int,
+    onClick: () -> Unit,
+    onMarkRead: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .groupedItem(0, parts, MaterialTheme.colorScheme.groupRow)
             .clickable(onClick = onClick)
             .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Avatar(chatId = channel.chatId, title = channel.title, avatarFileId = channel.avatarFileId, size = 48.dp)
         Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f).animateContentSize()) {
+        Column(Modifier.weight(1f)) {
             DigestRowHeader(channel)
             Text(
                 pluralStringResource(Res.plurals.digest_unread, channel.unread, channel.unread),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
-            when (val summary = channel.summary) {
-                is DigestSummary.Done -> SummaryBlock { SummaryText(summary.text) }
-                is DigestSummary.Running -> SummaryBlock {
-                    if (summary.text.isBlank()) Pending(stringResource(Res.string.digest_summarizing)) else SummaryText(summary.text)
-                }
-                DigestSummary.Waiting -> SummaryBlock { Pending(stringResource(Res.string.digest_waiting)) }
-                DigestSummary.NotRequested, DigestSummary.Failed, DigestSummary.None ->
-                    LastPost(channel.lastPreview?.resolve().orEmpty())
-            }
+            if (showLastPost) LastPost(channel.lastPreview?.resolve().orEmpty())
         }
         val readLabel = stringResource(Res.string.chats_action_mark_read)
         WithTooltip(readLabel) {
@@ -131,21 +156,22 @@ private fun DigestRowHeader(channel: DigestChannel) {
 }
 
 /**
- * Text od modelu v tónovém bloku se štítkem „✦ Shrnutí": má být na první pohled vidět, že to
- * nenapsal kanál. Blok stojí už během čekání, takže při doběhnutí textu nic neposkočí.
+ * Spodní díl karty: text od modelu v tónové ploše se štítkem „✦ Shrnutí" — má být na první pohled
+ * vidět, že to nenapsal kanál. Přes celou šířku karty (ne odsazený pod název), takže má text víc
+ * místa. Díl stojí už během čekání, takže při doběhnutí textu nic neposkočí.
  */
 @Composable
-private fun SummaryBlock(content: @Composable () -> Unit) {
+private fun SummaryPart(onClick: () -> Unit, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier
-            .padding(top = 8.dp)
             .fillMaxWidth()
-            .background(colors.tertiaryContainer, ShapeDefaults.Medium)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .groupedItem(1, 2, colors.tertiaryContainer)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // Akcent ověřený proti ploše bloku: v paletě se zvýšeným kontrastem `tertiary`
+        // Akcent ověřený proti ploše dílu: v paletě se zvýšeným kontrastem `tertiary`
         // na `tertiaryContainer` splývá (viz `accentOn`).
         val accent = accentOn(colors.tertiaryContainer, colors.tertiary, colors.onTertiaryContainer)
         Row(verticalAlignment = Alignment.CenterVertically) {
