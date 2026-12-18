@@ -147,6 +147,40 @@ class SharedComponentsScreenshotTest {
         }
     }
 
+    /**
+     * Karta s kotvou ([SectionedCard], `section(anchor = true)`): šířku dává snímek, hlavička
+     * i popisek delší než snímek se zalomí do jeho šířky — v obou stylech spoje.
+     */
+    @Test
+    fun sectionedCardAnchor() = assertScreenshot("sectioned-card-anchor") {
+        BothThemes {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (join in listOf(CardJoin.Seamless, CardJoin.Seam())) {
+                    val colors = MaterialTheme.colorScheme
+                    SectionedCard(shape = RoundedCornerShape(20.dp), color = colors.surfaceContainerHigh, join = join) {
+                        section {
+                            Text(
+                                "Forwarded from Jana",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.primary,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
+                        section(Color.Transparent, anchor = true) { Box(Modifier.size(width = 180.dp, height = 100.dp).background(colors.tertiaryContainer)) }
+                        section {
+                            Text(
+                                "A caption that is longer than the photo is wide wraps inside the card",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurface,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun waveform() = assertScreenshot("waveform") {
         BothThemes {
