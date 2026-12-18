@@ -133,7 +133,7 @@ internal fun chatManagementViewModels() = module {
     single { ChannelDigestCache() }
     // Výslovně, ne `viewModelOf`: ten chce z Koinu i parametr s výchozí hodnotou (`now`) a spadne
     // až za běhu na „No definition found for type Function0".
-    viewModel { ChannelDigestViewModel(chats = get(), conversations = get(), ai = get(), settings = get(), cache = get()) }
+    viewModel { ChannelDigestViewModel(chats = get(), conversations = get(), notifications = get(), ai = get(), settings = get(), cache = get()) }
 
     viewModel { parameters ->
         PostStatisticsViewModel(

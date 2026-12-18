@@ -18,21 +18,31 @@ import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.ConversationRepository
+import eu.tintera.plume.core.telegram.NotificationScope
+import eu.tintera.plume.core.telegram.NotificationSettingsRepository
+import eu.tintera.plume.core.telegram.isEffectivelyMuted
 import eu.tintera.plume.core.telegram.platformLanguageCode
+import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.resolveNow
+import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.chats_action_failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Clock
 
 /** Co ukáže řádek kanálu místo shrnutí, nebo shrnutí samo. */
 sealed interface DigestSummary {
+    /** Mimo dávku: shrne se až na „Shrnout další" — řádek zatím ukáže začátek posledního příspěvku. */
+    data object NotRequested : DigestSummary
+
     /** Čeká ve frontě na model. */
     data object Waiting : DigestSummary
 
@@ -54,12 +64,13 @@ data class DigestChannel(
     val chatId: Long,
     val title: String,
     val avatarFileId: Int?,
-    /** Nepřečtené příspěvky (může být víc než těch za 24 h). */
     val unread: Int,
     val lastTimestamp: Int,
     /** Náhled poslední zprávy ze seznamu chatů — když shrnutí není. */
     val lastPreview: UiText?,
     val summary: DigestSummary,
+    /** Ztlumený sám za sebe, nebo podle ztlumeného rozsahu kanálů (`isEffectivelyMuted`). */
+    val isMuted: Boolean = false,
 )
 
 /** Jak je na tom model v zařízení. */
@@ -79,10 +90,21 @@ enum class DigestAi {
 
 @Immutable
 data class ChannelDigestState(
-    /** `null` = čte se seznam chatů. */
+    /** Všechny kanály s nepřečtenými příspěvky, nejnovější napřed; `null` = čte se seznam chatů. */
     val channels: List<DigestChannel>? = null,
+    /** Čip „Ztlumené": ukázat jen ztlumené kanály. */
+    val mutedOnly: Boolean = false,
     val ai: DigestAi = DigestAi.Ready,
-)
+    /** Jednorázová hláška (nepovedlo se označit jako přečtené). */
+    val error: UiText? = null,
+) {
+    /** Kanály podle čipu. */
+    val visible: List<DigestChannel>? get() = if (mutedOnly) channels?.filter { it.isMuted } else channels
+
+    /** Zbývají kanály bez shrnutí, které model může shrnout — tlačítko „Shrnout další". */
+    val canSummarizeMore: Boolean
+        get() = ai == DigestAi.Ready && visible.orEmpty().any { it.summary == DigestSummary.NotRequested }
+}
 
 /**
  * Shrnutí, která už v tomto běhu aplikace vznikla, podle (kanál, poslední zpráva). Přehled se
@@ -100,16 +122,19 @@ class ChannelDigestCache {
 }
 
 /**
- * **Ranní přehled kanálů**: ztlumené kanály s novými příspěvky za posledních 24 hodin, u každého
- * dvě věty od modelu v zařízení (`channelDigestPrompt`). Telegram nic takového nemá; ztlumené
- * kanály se jinak čtou po jednom, nebo vůbec.
+ * **Přehled kanálů**: kanály s nepřečtenými příspěvky, u každého shrnutí od modelu v zařízení
+ * (`channelDigestPrompt`). Telegram nic takového nemá; kanály se jinak čtou po jednom, nebo vůbec.
  *
+ * - **Všechny kanály, čip „Ztlumené" jen ty ztišené** ([AppSettings.digestMutedOnly], pamatuje se).
+ *   Ztlumený je i kanál, který jede podle ztlumeného rozsahu kanálů ([channelsScopeMuted]).
+ * - **Shrnuje se po dávkách [BATCH] kanálů** — Gemma na jedno shrnutí potřebuje desítky sekund.
+ *   První dávka viditelných kanálů hned, další na [summarizeMore]; kanály mimo dávku ukazují
+ *   náhled poslední zprávy. Fronta bere napřed kanály, které jsou podle čipu vidět.
  * - **Počítá se při otevření, kanál po kanálu** a výsledek se streamuje do řádku. AICore pustí
  *   inferenci jen aplikaci v popředí, takže přes noc to nejde; a víc modelů naráz nejede tak jako tak.
  * - **Úloha na ťuknutí** (`variantFor(AiTask.Summary)`), ne automatická: přehled otevřel uživatel,
  *   takže se počítá i v úsporném režimu (jako shrnutí chatu). Nic se kvůli němu nestahuje.
- * - **Nejvýš [MAX_CHANNELS] kanálů a [MAX_POSTS] příspěvků na kanál** — na emulátoru Gemma
- *   trvala na jedno shrnutí desítky sekund.
+ * - **Přečteno** ([markRead], [markAllRead]) kanál přečte celý a z přehledu ho vyřadí.
  * - **Bez modelu** přehled zůstane seznamem s počty a náhledem poslední zprávy ([DigestAi]).
  * - **Jen hlavní seznam**: archivované kanály by chtěly vlastní načtení archivu; zamčené chaty
  *   v seznamu chatů nejsou (filtruje je core).
@@ -117,50 +142,125 @@ class ChannelDigestCache {
 class ChannelDigestViewModel(
     private val chats: ChatRepository,
     private val conversations: ConversationRepository,
+    private val notifications: NotificationSettingsRepository,
     private val ai: OnDeviceAi,
     private val settings: AppSettings,
     private val cache: ChannelDigestCache,
-    private val now: () -> Int = { Clock.System.now().epochSeconds.toInt() },
 ) : ViewModel() {
 
     private val logger = Logger.withTag("ChannelDigest")
 
-    private val _state = MutableStateFlow(ChannelDigestState())
+    private val _state = MutableStateFlow(ChannelDigestState(mutedOnly = settings.digestMutedOnly.value))
     val state: StateFlow<ChannelDigestState> = _state.asStateFlow()
+
+    /** Kanály z přehledu podle id — co model ke shrnutí potřebuje (počet nepřečtených, poslední zpráva). */
+    private val sources = mutableMapOf<Long, ChatSummary>()
 
     init {
         viewModelScope.launch { run() }
     }
 
     private suspend fun run() {
-        val since = now() - DAY_SECONDS
         val list = (chats.chats().first { it !is ChatListState.Loading } as? ChatListState.Ready)?.chats.orEmpty()
-        val picked = digestChannels(list, since)
+        val scopeMuted = channelsScopeMuted()
+        val picked = digestChannels(list)
+        picked.forEach { sources[it.id] = it }
         val variant = readyVariant()
-        _state.value = ChannelDigestState(
-            channels = picked.map { chat ->
-                val cached = cache.get(chat.id, chat.lastMessageId)
-                DigestChannel(
-                    chatId = chat.id,
-                    title = chat.title,
-                    avatarFileId = chat.avatarFileId,
-                    unread = chat.unreadCount,
-                    lastTimestamp = chat.lastMessageTimestamp ?: 0,
-                    lastPreview = chat.lastMessagePreview,
-                    summary = when {
-                        cached != null -> DigestSummary.Done(cached)
-                        variant != null -> DigestSummary.Waiting
-                        else -> DigestSummary.None
-                    },
-                )
-            },
-            ai = aiState(variant),
-        )
-        if (variant == null) return
-        for (chat in picked) {
-            if (cache.get(chat.id, chat.lastMessageId) != null) continue
-            summarize(chat, since, variant)
+        _state.update { current ->
+            current.copy(
+                channels = picked.map { chat ->
+                    val cached = cache.get(chat.id, chat.lastMessageId)
+                    DigestChannel(
+                        chatId = chat.id,
+                        title = chat.title,
+                        avatarFileId = chat.avatarFileId,
+                        unread = chat.unreadCount,
+                        lastTimestamp = chat.lastMessageTimestamp ?: 0,
+                        lastPreview = chat.lastMessagePreview,
+                        summary = when {
+                            cached != null -> DigestSummary.Done(cached)
+                            variant != null -> DigestSummary.NotRequested
+                            else -> DigestSummary.None
+                        },
+                        isMuted = chat.isEffectivelyMuted(scopeMuted),
+                    )
+                },
+                ai = aiState(variant),
+            )
         }
+        if (variant == null) return
+        requestFirstBatch()
+        work(variant)
+    }
+
+    /** Čip „Ztlumené": přepne filtr, zapamatuje ho a dá do fronty první dávku nově viditelných. */
+    fun setMutedOnly(mutedOnly: Boolean) {
+        settings.setDigestMutedOnly(mutedOnly)
+        _state.update { it.copy(mutedOnly = mutedOnly) }
+        if (_state.value.ai == DigestAi.Ready) requestFirstBatch()
+    }
+
+    /** „Shrnout další": dalších [BATCH] viditelných kanálů bez shrnutí do fronty. */
+    fun summarizeMore() {
+        request(_state.value.visible.orEmpty().filter { it.summary == DigestSummary.NotRequested }.take(BATCH))
+    }
+
+    /** Přečte kanál celý a vyřadí ho z přehledu. */
+    fun markRead(chatId: Long) {
+        viewModelScope.launch { read(chatId) }
+    }
+
+    /** Přečte všechny kanály, které jsou podle čipu vidět. */
+    fun markAllRead() {
+        val ids = _state.value.visible.orEmpty().map { it.chatId }
+        viewModelScope.launch { ids.forEach { read(it) } }
+    }
+
+    fun consumeError() = _state.update { it.copy(error = null) }
+
+    private suspend fun read(chatId: Long) {
+        chats.readChat(chatId)
+            .onSuccess { _state.update { current -> current.copy(channels = current.channels?.filterNot { it.chatId == chatId }) } }
+            .onFailure { failure ->
+                logger.w(failure) { "Kanál $chatId se nepodařilo označit jako přečtený." }
+                _state.update { it.copy(error = failure.userMessage(Res.string.chats_action_failed)) }
+            }
+    }
+
+    private fun requestFirstBatch() = request(_state.value.visible.orEmpty().take(BATCH))
+
+    private fun request(channels: List<DigestChannel>) {
+        val ids = channels.filter { it.summary == DigestSummary.NotRequested }.mapTo(HashSet()) { it.chatId }
+        if (ids.isEmpty()) return
+        _state.update { current ->
+            current.copy(channels = current.channels?.map { if (it.chatId in ids) it.copy(summary = DigestSummary.Waiting) else it })
+        }
+    }
+
+    /** Fronta: po jednom kanálu, napřed ty, které jsou podle čipu vidět. Skončí s ViewModelem. */
+    private suspend fun work(variant: ModelVariant) {
+        while (true) {
+            val next = _state.map { it.nextWaiting() }.filterNotNull().first()
+            val chat = sources[next] ?: return
+            summarize(chat, variant)
+        }
+    }
+
+    private fun ChannelDigestState.nextWaiting(): Long? =
+        (visible.orEmpty().firstOrNull { it.summary == DigestSummary.Waiting }
+            ?: channels.orEmpty().firstOrNull { it.summary == DigestSummary.Waiting })?.chatId
+
+    /**
+     * Jsou ztlumené kanály jako celek (Nastavení → Notifikace → Kanály)? Když nastavení rozsahu
+     * přečíst nejde, bere se jako zapnuté — za ztlumené pak platí jen kanály ztlumené samy za sebe.
+     */
+    private suspend fun channelsScopeMuted(): Boolean = try {
+        notifications.scopeSettings(NotificationScope.Channels).first()?.enabled == false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logger.w(e) { "Nastavení upozornění kanálů se nepodařilo přečíst." }
+        false
     }
 
     /** Model připravený ke shrnutí, nebo `null` (stav pro obrazovku řekne [aiState]). */
@@ -189,9 +289,14 @@ class ChannelDigestViewModel(
 
     private fun aiState(variant: ModelVariant?): DigestAi = if (variant != null) DigestAi.Ready else aiStatus
 
-    private suspend fun summarize(chat: ChatSummary, since: Int, variant: ModelVariant) {
+    /**
+     * Do modelu jdou nepřečtené příspěvky (nejvýš [MAX_POSTS], od nejstaršího). Bez omezení
+     * stářím: kanál, který uživatel tři dny neotevřel, má na čtení nejvíc.
+     */
+    private suspend fun summarize(chat: ChatSummary, variant: ModelVariant) {
+        setSummary(chat.id, DigestSummary.Running(""))
         val posts = conversations.history(chat.id, 0, limit = chat.unreadCount.coerceIn(1, MAX_POSTS)).getOrNull().orEmpty()
-            .filter { !it.isService && it.timestamp >= since }
+            .filter { !it.isService }
             .sortedBy { it.id }
             .map { post -> post.text.ifBlank { post.description?.resolveNow().orEmpty() } }
             .filter { it.isNotBlank() }
@@ -199,7 +304,6 @@ class ChannelDigestViewModel(
             setSummary(chat.id, DigestSummary.None)
             return
         }
-        setSummary(chat.id, DigestSummary.Running(""))
         val result = try {
             val maxChars = transcriptCharsFor(ai.info(variant)?.tokenLimit)
             val prompt = channelDigestPrompt(chat.title, posts, platformLanguageCode, maxChars)
@@ -233,18 +337,16 @@ class ChannelDigestViewModel(
 }
 
 /**
- * Kanály do přehledu: ztlumené, s nepřečteným a s poslední zprávou od [since]; nejnovější
- * napřed, nejvýš [MAX_CHANNELS]. Neztlumené kanály dávají vědět samy, přehled je pro ty, které
- * uživatel ztišil, ale číst je chce.
+ * Kanály do přehledu: s nepřečtenými příspěvky, nejnovější napřed. Stáří se neomezuje —
+ * kanál, který uživatel dny neotevřel, má na čtení nejvíc; kolik se shrne naráz, hlídá dávka.
  */
-internal fun digestChannels(chats: List<ChatSummary>, since: Int): List<ChatSummary> =
-    chats.filter { it.kind == ChatKind.Channel && it.isMuted && it.unreadCount > 0 && (it.lastMessageTimestamp ?: 0) >= since }
+internal fun digestChannels(chats: List<ChatSummary>): List<ChatSummary> =
+    chats.filter { it.kind == ChatKind.Channel && it.unreadCount > 0 }
         .sortedByDescending { it.lastMessageTimestamp ?: 0 }
-        .take(MAX_CHANNELS)
 
-internal const val MAX_CHANNELS = 8
+/** Kolik kanálů se shrne naráz (při otevření a na každé „Shrnout další"). */
+internal const val BATCH = 8
 internal const val MAX_POSTS = 20
-private const val DAY_SECONDS = 24 * 60 * 60
 
 /** Jedno shrnutí nejvýš minutu a půl — pak se řádek vzdá a ukáže náhled. */
 private const val TIMEOUT_MS = 90_000L

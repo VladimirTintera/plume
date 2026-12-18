@@ -1374,36 +1374,67 @@ v zařízení, výchozí vypnuto — model běží sám, bez ťuknutí, jako u v
 
 ### Přehled kanálů
 
-Menu účtu → **Přehled kanálů** (`ChannelDigestRoute`, seznamový panel): ztlumené kanály
-s nepřečtenými příspěvky za posledních 24 hodin, u každého nejvýš dvě věty od modelu v zařízení
-(`ChannelDigestViewModel`, prompt `ChannelDigestPrompt.kt`, testy `ChannelDigestViewModelTest`).
-Ťuknutí na kanál ho otevře. Telegram nic takového nemá; ztlumené kanály se jinak čtou po jednom.
+Menu účtu → **Přehled kanálů** (`ChannelDigestRoute`, seznamový panel): kanály s nepřečtenými
+příspěvky, u každého shrnutí od modelu v zařízení (`ChannelDigestViewModel`, řádek
+`ChannelDigestRow.kt`, prompt `ChannelDigestPrompt.kt`, testy `ChannelDigestViewModelTest`).
+Ťuknutí na kanál ho otevře, fajfky vpravo ho označí jako přečtený. Telegram nic takového nemá;
+kanály se jinak čtou po jednom.
 
+- **Všechny kanály, ne jen ztlumené.** Přehled byl napřed jen pro ztlumené kanály, ale
+  neztlumený kanál sice upozorní, přečtený tím ale není — kdo odebírá dvacet kanálů, shrnutí
+  potřebuje stejně. Ztlumení zůstalo jako **čip „Ztlumené"** vedle „Vše" a symbol ztlumení
+  u názvu (jako v seznamu chatů). Volba čipu se pamatuje (`AppSettings.digestMutedOnly`,
+  ověřeno na emulátoru znovuotevřením).
+- **Nepřečtené bez ohledu na stáří.** Dřív jen kanály a příspěvky za posledních 24 hodin —
+  kanál, který uživatel tři dny neotevřel, v přehledu chyběl, přestože toho v něm bylo na čtení
+  nejvíc. Do modelu jdou nepřečtené příspěvky (nejvýš 20 na kanál, od nejstaršího); když se
+  nevejdou, padají NEJSTARŠÍ.
+- **Shrnuje se po dávkách osmi kanálů** (`BATCH`) — Gemma na jedno shrnutí potřebuje desítky
+  sekund. První dávka viditelných kanálů hned, další na **„Shrnout další"** pod seznamem; kanál
+  mimo dávku (`DigestSummary.NotRequested`) ukazuje poslední příspěvek. Fronta (`work`) bere
+  vždy napřed kanál, který je podle čipu vidět, takže přepnutí na „Ztlumené" shrne nejdřív ty.
+  Jedno shrnutí má strop 90 s, pak řádek ukáže náhled poslední zprávy.
+- **Přečteno v řádku i v liště** („Označit vše jako přečtené" bere jen kanály vidět podle čipu):
+  přehled je místo, kde se kanály vyřizují, a přečtený kanál v seznamu chatů dál svítil s počtem.
+  `ChatRepository.readChat` přečte kanál celý; řádek zmizí až po úspěchu, chyba jde do snackbaru.
+  **Na emulátoru neověřené** — na účtu emulátoru by se přečtení propsalo do skutečných kanálů;
+  pokryté testy s falešným repository.
 - **Počítá se při otevření, kanál po kanálu**, a text se streamuje do řádku. AICore pustí
   inferenci jen aplikaci v popředí, takže přes noc dopředu to nejde.
 - **Úloha na ťuknutí, ne automatická** (`variantFor(AiTask.Summary)`, ne `proactiveVariant`):
   přehled otevřel uživatel, takže běží i v úsporném režimu, jako shrnutí chatu. Nic se kvůli
   němu nestahuje.
 - **Vlastní prompt, ne shrnutí konverzace**: to chce 3–6 odrážek se jmény mluvčích, příspěvky
-  kanálu píše jeden autor a řádek má být čitelný na první pohled. Do modelu jdou jen příspěvky
-  za 24 hodin (nejvýš 20 na kanál, od nejstaršího); když se nevejdou, padají NEJSTARŠÍ.
-  Odpověď se slije do jednoho odstavce (`digestLine`).
-- **Nejvýš 8 kanálů** (nejnovější napřed) — Gemma na jedno shrnutí potřebuje desítky sekund.
-  Jedno shrnutí má strop 90 s, pak řádek ukáže náhled poslední zprávy.
+  kanálu píše jeden autor a řádek má být čitelný na první pohled. Odpověď se slije do jednoho
+  odstavce (`digestLine`).
 - **Hotová shrnutí si pamatuje v paměti** (`ChannelDigestCache`, klíč kanál + poslední zpráva):
   znovu otevřený přehled model nepouští, nový příspěvek klíč změní. Na disk ne — ráno má být
   přehled čerstvý.
 - **Bez modelu zůstane seznamem** s počtem a náhledem poslední zprávy a nahoře řekne, že AI je
   vypnutá nebo model není stažený, s tlačítkem do Nastavení → AI v zařízení
   (`AppNavigation.openAiSettings`). Shrnutí chatu na to dřív mělo jen větu bez odkazu.
+- **Shrnutí je v řádku celé, v tónovém bloku se štítkem „✦ Shrnutí"** (`SummaryBlock`,
+  `tertiaryContainer`, štítek v akcentu přes `accentOn`). Dřív se ořezávalo na čtyři řádky
+  bez možnosti otevřít celé (prompt chce dvě věty, Gemma píše víc) a stálo stejným písmem
+  na stejném místě jako náhradní náhled poslední zprávy — nešlo poznat, co napsal model
+  a co kanál. Rozbalování ani sheet: ťuknutí na řádek otevírá kanál a gesta by se pletla;
+  přehled je na čtení. Blok stojí už během čekání („Shrnuji…"), takže při doběhnutí textu
+  neposkočí. Náhradní náhled má štítek „Poslední příspěvek", bez bloku, šedě a na dva řádky.
 - **Nad seznamem stojí, že shrnutí píše model a může se splést** (pravidla Google Play pro
   generativní AI).
 - **Jen hlavní seznam**: archivované kanály by chtěly načíst archiv (`chats(Archive)` je do
   `loadMore` prázdný); zamčené chaty v seznamu nejsou, filtruje je core.
-- **Ověřeno na emulátoru bez modelu** (Gemma 4 E2B nebyla stažená): ztlumený kanál s počtem
-  a náhledem, věta o chybějícím modelu, „Otevřít nastavení" vede do AI v zařízení, ťuknutí na
-  kanál ho otevře. Skutečné shrnutí Gemmou a Gemini Nano ověřené není — jen testy s falešným
-  modelem.
+- **Ztlumený je i kanál ztlumený celým rozsahem** (Nastavení → Notifikace → Kanály vypnuté),
+  ne jen ztlumený sám za sebe. `ChatSummary.isMuted` nese jen vlastní ztlumení
+  (`!useDefaultMuteFor && muteFor > 0`); kanál, který jede podle rozsahu, tam má `false`. Kdo
+  ztlumil všechny kanály naráz, neměl v přehledu nic. Teď nese řádek i `muteIsDefault`
+  (`useDefaultMuteFor`) a přehled se rozhoduje přes `isEffectivelyMuted(scopeMuted)` se stavem
+  rozsahu kanálů z `NotificationSettingsRepository.scopeSettings`. Kanál s vlastním „zapnuto"
+  ztlumený rozsah přebije. Nastavení rozsahu, které přečíst nejde, se bere jako zapnuté.
+- **Ověřeno na emulátoru bez modelu** (Gemma 4 E2B nebyla stažená): kanál s počtem, symbolem
+  ztlumení a posledním příspěvkem, čipy a jejich zapamatování, věta o chybějícím modelu,
+  „Otevřít nastavení" vede do AI v zařízení. Skutečné shrnutí Gemmou a Gemini Nano (blok,
+  dávky, „Shrnout další") ověřené není — jen testy s falešným modelem.
 
 ### Akce ze zpráv
 

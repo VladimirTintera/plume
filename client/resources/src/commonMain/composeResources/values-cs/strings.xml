@@ -5137,9 +5137,9 @@
         <item quantity="other">Skryto v %1$d chatech</item>
     </plurals>
     <string name="digest_title">Přehled kanálů</string>
-    <string name="digest_subtitle">Ztlumené kanály za posledních 24 hodin</string>
+    <string name="digest_subtitle">Kanály s nepřečtenými příspěvky</string>
     <string name="digest_empty_title">Nic nového</string>
-    <string name="digest_empty">Ve ztlumených kanálech za posledních 24 hodin nic nepřibylo.</string>
+    <string name="digest_empty">Všechno v kanálech máš přečtené.</string>
     <plurals name="digest_unread">
         <item quantity="one">%1$d nový příspěvek</item>
         <item quantity="few">%1$d nové příspěvky</item>
@@ -5151,6 +5151,13 @@
     <string name="digest_ai_off">Shrnutí píše model v zařízení. Zapnout ho jde v Nastavení.</string>
     <string name="digest_ai_missing">Ke shrnutí je potřeba stáhnout model v zařízení.</string>
     <string name="digest_open_settings">Otevřít nastavení</string>
+    <string name="digest_summary_label">Shrnutí</string>
+    <string name="digest_last_post_label">Poslední příspěvek</string>
+    <string name="digest_filter_all">Vše</string>
+    <string name="digest_filter_muted">Ztlumené</string>
+    <string name="digest_empty_muted">Ve ztlumených kanálech nic nepřečteného</string>
+    <string name="digest_summarize_more">Shrnout další</string>
+    <string name="digest_mark_all_read">Označit vše jako přečtené</string>
     <string name="labels_title">Štítky</string>
     <string name="labels_explanation">Štítky vidíš jen ty. Zůstávají v tvých zařízeních, Telegram o nich neví.</string>
     <string name="labels_empty">Zatím žádné štítky. Založ si první a třiď si chaty.</string>

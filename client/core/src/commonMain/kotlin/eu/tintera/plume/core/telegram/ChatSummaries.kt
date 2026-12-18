@@ -58,8 +58,16 @@ data class ChatSummary(
     val isArchived: Boolean = folder == ChatFolder.Archive,
     /** `fileId` malé varianty avataru, nebo `null` když chat obrázek nemá. */
     val avatarFileId: Int?,
-    /** Ztlumený chat notifikace nevydává. TDLib to řeší za nás, tohle je jen pro zobrazení. */
+    /**
+     * Chat je ztlumený SÁM ZA SEBE. Ztlumení celým rozsahem (Nastavení → Notifikace → Kanály)
+     * sem nepatří, to říká [muteIsDefault]. TDLib notifikace řeší za nás, tohle je pro zobrazení.
+     */
     val isMuted: Boolean,
+    /**
+     * Ztlumení chat nemá vlastní, jede podle výchozího nastavení svého rozsahu (`useDefaultMuteFor`).
+     * Jestli je pak ztlumený, rozhoduje rozsah — viz `isEffectivelyMuted`.
+     */
+    val muteIsDefault: Boolean = false,
     /** Ruční příznak „nepřečteno" — nezávislý na [unreadCount]. */
     val isMarkedAsUnread: Boolean,
     /** Soukromý chat, skupina, nebo kanál — podle toho filtr v seznamu a tvar avataru. */
@@ -273,3 +281,9 @@ sealed interface ChatActivity {
 fun interface DraftRestore {
     suspend fun restore(): Result<Unit>
 }
+
+/**
+ * Chat je opravdu ztlumený: sám za sebe, nebo jede podle rozsahu a ten je ztlumený
+ * ([scopeMuted], Nastavení → Notifikace). Chat s vlastním „zapnuto" ztlumený rozsah přebije.
+ */
+fun ChatSummary.isEffectivelyMuted(scopeMuted: Boolean): Boolean = isMuted || (muteIsDefault && scopeMuted)

@@ -4960,9 +4960,9 @@
         <item quantity="other">Hidden in %1$d chats</item>
     </plurals>
     <string name="digest_title">Channel digest</string>
-    <string name="digest_subtitle">Muted channels, last 24 hours</string>
+    <string name="digest_subtitle">Channels with unread posts</string>
     <string name="digest_empty_title">Nothing new</string>
-    <string name="digest_empty">No new posts in muted channels in the last 24 hours.</string>
+    <string name="digest_empty">You've read everything in your channels.</string>
     <plurals name="digest_unread">
         <item quantity="one">%1$d new post</item>
         <item quantity="other">%1$d new posts</item>
@@ -4973,6 +4973,13 @@
     <string name="digest_ai_off">Summaries are written by the on-device model. Turn it on in Settings.</string>
     <string name="digest_ai_missing">Summaries need the on-device model to be downloaded.</string>
     <string name="digest_open_settings">Open settings</string>
+    <string name="digest_summary_label">Summary</string>
+    <string name="digest_last_post_label">Latest post</string>
+    <string name="digest_filter_all">All</string>
+    <string name="digest_filter_muted">Muted</string>
+    <string name="digest_empty_muted">Nothing unread in muted channels</string>
+    <string name="digest_summarize_more">Summarize more</string>
+    <string name="digest_mark_all_read">Mark all as read</string>
     <string name="labels_title">Labels</string>
     <string name="labels_explanation">Only you can see labels. They stay on your devices; Telegram doesn't know about them.</string>
     <string name="labels_empty">No labels yet. Create one to sort your chats.</string>

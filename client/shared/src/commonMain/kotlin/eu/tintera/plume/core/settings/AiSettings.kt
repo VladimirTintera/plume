@@ -73,6 +73,15 @@ interface AiSettings {
     fun setMessageContextEnabled(enabled: Boolean)
 
     /**
+     * Přehled kanálů jen se ztlumenými kanály (čip „Ztlumené"), ne se všemi. Pamatuje se: kdo
+     * chce přehled jen toho, co ztišil, nemá čip přepínat při každém otevření. Výchozí `false`.
+     */
+    val digestMutedOnly: StateFlow<Boolean>
+
+    /** Přepne filtr přehledu kanálů. Neblokuje, jako [recordRecentEmoji]. */
+    fun setDigestMutedOnly(mutedOnly: Boolean)
+
+    /**
      * Zapnuté modely v zařízení (Gemini Nano, Gemma, i oba), jejich volby a ruční přiřazení
      * úloh. Funkce s modelem si z toho vybírá přes `variantFor(AiTask…)`, ne přímo. Výchozí
      * Gemini Nano, stabilní plná, všechno automaticky.
@@ -142,6 +151,16 @@ internal class DataStoreAiSettings(store: PreferencesStore) : StoredSettings(sto
     override fun setChatTriageEnabled(enabled: Boolean) {
         scope.launch {
             edit { preferences -> preferences[CHAT_TRIAGE_ENABLED] = enabled }
+        }
+    }
+
+    override val digestMutedOnly: StateFlow<Boolean> = value(false) { preferences ->
+        preferences[DIGEST_MUTED_ONLY] ?: false
+    }
+
+    override fun setDigestMutedOnly(mutedOnly: Boolean) {
+        scope.launch {
+            edit { preferences -> preferences[DIGEST_MUTED_ONLY] = mutedOnly }
         }
     }
 
