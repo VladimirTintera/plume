@@ -144,6 +144,19 @@ internal fun MessageBodyScope.BubbleSurface(
 }
 
 /**
+ * Barvy obsahu na ploše bubliny bez plochy samotné — pro díl [eu.tintera.plume.ui.components.SectionedCard],
+ * jehož plochu kreslí karta: barva popředí a barvy výběru textu jako u [BubbleSurface].
+ */
+@Composable
+internal fun MessageBodyScope.OnBubble(content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalContentColor provides onBubbleColor,
+        LocalTextSelectionColors provides selectionColors,
+        content = content,
+    )
+}
+
+/**
  * Jméno odesílatele — jen u první zprávy bloku a jen tam, kde ho TDLib vyplní (skupiny). Ve stálé
  * barvě odesílatele ([senderColor]), aby se dal poznat i bez čtení jména.
  *
@@ -358,15 +371,17 @@ private fun MessageBodyScope.ViaBotLabel(username: String) {
  * přidat hlavičku jen kvůli jménu by z fotky udělalo kartu.
  */
 @Composable
-internal fun MessageBodyScope.CardHeader(withName: Boolean) {
+internal fun MessageBodyScope.CardHeader(withName: Boolean, plate: Boolean = true) {
     val name = withName && showsSenderName
     if (!name && !message.hasOriginLabel) return
-    BubbleSurface {
+    val header: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().padding(start = MESSAGE_PADDING_H, end = MESSAGE_PADDING_H, top = 6.dp, bottom = 4.dp)) {
             if (name) SenderName(background = bubbleColor)
             OriginLabel()
         }
     }
+    // Bez vlastní plochy v dílu [eu.tintera.plume.ui.components.SectionedCard] — tam ji kreslí karta.
+    if (plate) BubbleSurface(content = header) else OnBubble(header)
 }
 
 /**

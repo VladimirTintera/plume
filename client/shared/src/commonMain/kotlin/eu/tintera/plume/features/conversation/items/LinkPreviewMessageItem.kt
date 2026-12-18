@@ -25,7 +25,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import eu.tintera.plume.core.ui.chatLastMessageSurfaceAlpha
+import eu.tintera.plume.ui.components.SectionedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -115,17 +118,10 @@ internal data class LinkPreviewMessageItem(
                         aspectRatio(photo.width, photo.height),
                         fillWidth = true,
                     )
-                    Column(Modifier.width(frameSize.width).clip(shape)) {
-                        CardParts(
-                            largePhoto = { LargePhoto(photo, frameSize) },
-                            thumbnail = null,
-                        )
-                    }
+                    LinkCard(Modifier.width(frameSize.width), largePhoto = { LargePhoto(photo, frameSize) }, thumbnail = null)
                 }
             } else {
-                Column(Modifier.width(IntrinsicSize.Max).clip(shape)) {
-                    CardParts(largePhoto = null, thumbnail = photo)
-                }
+                LinkCard(Modifier.width(IntrinsicSize.Max), largePhoto = null, thumbnail = photo)
             }
         }
     }
@@ -142,19 +138,29 @@ internal data class LinkPreviewMessageItem(
      * začínající textem.
      */
     @Composable
-    private fun MessageBodyScope.CardParts(
+    private fun MessageBodyScope.LinkCard(
+        modifier: Modifier,
         largePhoto: (@Composable () -> Unit)?,
         thumbnail: MessageMedia.Photo?,
     ) {
         val parts = linkCardParts(preview, largePhoto = largePhoto != null)
         val messageFirst = parts.first() == LinkCardPart.Message
-        if (!messageFirst) CardHeader(withName = true)
-        parts.forEachIndexed { index, part ->
-            val last = index == parts.lastIndex
-            when (part) {
-                LinkCardPart.Message -> MessagePart(withForward = messageFirst, last = last)
-                LinkCardPart.Photo -> largePhoto?.invoke()
-                LinkCardPart.Info -> InfoPart(thumbnail = thumbnail, last = last)
+        val insetColor = insetColor
+        // Plochy dílů kreslí karta ([SectionedCard]); za letu ze seznamu se dobarvují jako bublina.
+        SectionedCard(
+            shape = shape,
+            color = bubbleColor,
+            modifier = modifier,
+            backgroundAlpha = chatLastMessageSurfaceAlpha(frame.newestInChat),
+        ) {
+            if (!messageFirst) section { CardHeader(withName = true, plate = false) }
+            parts.forEachIndexed { index, part ->
+                val last = index == parts.lastIndex
+                when (part) {
+                    LinkCardPart.Message -> section { MessagePart(withForward = messageFirst, last = last) }
+                    LinkCardPart.Photo -> largePhoto?.let { section(Color.Transparent, it) }
+                    LinkCardPart.Info -> section(insetColor) { InfoPart(thumbnail = thumbnail, last = last) }
+                }
             }
         }
     }
@@ -176,9 +182,9 @@ internal data class LinkPreviewMessageItem(
         val forward = withForward && message.hasOriginLabel
         val name = withForward && showsSenderName
         if (message.text.isBlank() && !message.isEdited && !forward && !name) return
-        BubbleSurface(modifier = Modifier.fillMaxWidth()) {
+        OnBubble {
             Column(
-                Modifier.flightContent().padding(
+                Modifier.fillMaxWidth().flightContent().padding(
                     start = MESSAGE_PADDING_H,
                     end = MESSAGE_PADDING_H,
                     top = MESSAGE_PADDING_V,
@@ -199,14 +205,10 @@ internal data class LinkPreviewMessageItem(
         val hasInfo = preview.siteName != null || preview.title != null || preview.description != null
         if (!hasInfo && thumbnail == null) return
         val colors = MaterialTheme.colorScheme
-        Surface(
-            color = insetColor,
-            contentColor = colors.onTertiaryContainer,
-            modifier = Modifier.fillMaxWidth().then(openLink()),
-        ) {
+        CompositionLocalProvider(LocalContentColor provides colors.onTertiaryContainer) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.flightContent().padding(
+                modifier = Modifier.fillMaxWidth().then(openLink()).flightContent().padding(
                         start = MESSAGE_PADDING_H,
                         end = MESSAGE_PADDING_H,
                         top = MESSAGE_PADDING_V + 2.dp,

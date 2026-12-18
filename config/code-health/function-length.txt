@@ -127,5 +127,5 @@ client/tvApp/src/main/kotlin/eu/tintera/plume/tv/TvNavigation.kt TvNavigation 17
 client/ui-components/src/commonMain/kotlin/eu/tintera/plume/ui/components/MessageText.kt buildMessageText 111
 client/wearApp/src/main/kotlin/eu/tintera/plume/wear/ConversationScreen.kt ConversationScreen 130
 client/wearApp/src/main/kotlin/eu/tintera/plume/wear/ConversationScreen.kt MessageList 109
-client/wearApp/src/main/kotlin/eu/tintera/plume/wear/MessageBubble.kt MessageBubble 157
+client/wearApp/src/main/kotlin/eu/tintera/plume/wear/MessageBubble.kt MessageBubble 154
 client/wearApp/src/main/kotlin/eu/tintera/plume/wear/MessageMenuScreen.kt MessageMenuScreen 135

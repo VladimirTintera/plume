@@ -1427,7 +1427,8 @@ kanály se jinak čtou po jednom.
   šířku, **bez spáry a bez vnitřních nároží**, jako citace nad odpovědí. Napřed to byly dva díly
   bloku se spárou 2 dp (`groupedItem(0/1, 2)`) a vypadalo to jako dvě karty pod sebou, ne jedna
   rozříznutá (uživatel). Text shrnutí má o šířku avataru víc místa. Každý kanál je samostatná
-  karta (`groupedItem(0, 1)`), od další ji dělí `GROUP_BREAK_SPACING`. Bez shrnutí je kanál jen
+  karta (sdílená `SectionedCard` v tvaru řádku bloku, `animatedGroupItemShape`), od další ji
+  dělí `GROUP_BREAK_SPACING`. Bez shrnutí je kanál jen
   horní díl s posledním příspěvkem (vlastní text kanálu, jako náhled v seznamu chatů). Ťuknutí
   kamkoli kanál otevře a stisknutá karta se vyčlení celá.
 - **Nad seznamem stojí, že shrnutí píše model a může se splést** (pravidla Google Play pro

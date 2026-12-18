@@ -1140,7 +1140,9 @@ zprávy, a přitom ani jedno z toho většinou nic neříkalo.
 - **Pás od kraje ke kraji, ne zaoblená plocha uvnitř.** Zaoblený obdélník odsazený od okraje
   bubliny byl karta v kartě — přesně to, co už jednou musela opustit citace nad odpovědí
   („subkartička v bublině") i náhled odkazu („bez spár, části uvnitř jsou rovné"). Náprava je
-  pokaždé stejná: **tvar nese vnější karta a díly uvnitř jsou rovné a přes celou šířku.** Pás
+  pokaždé stejná: **tvar nese vnější karta a díly uvnitř jsou rovné a přes celou šířku.** Karty
+  z dílů pod sebou (citace nad odpovědí, karta odkazu) skládá sdílená `SectionedCard`, viz
+  „Karta z dílů" v `docs/poznatky/sdilene-ui.md`. Pás
   proto přetéká za text přesně o vnitřní odsazení bubliny, nemá vlastní zaoblení a na nároží ho
   ořízne tvar bubliny.
 - **Tónuje se INKOUSTEM, ne container rolí.** `tertiaryContainer` (`insetColor`) uvnitř bubliny

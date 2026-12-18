@@ -237,7 +237,7 @@ internal fun LinkPreviewInfoPart(preview: LinkPreview, onOpenLink: (String) -> U
     Column(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.tertiaryContainer)
+            // Plochu `tertiaryContainer` kreslí karta ([eu.tintera.plume.ui.components.SectionedCard]).
             .clickable { onOpenLink(preview.url) }
             // Vodorovně jako text v kartě (`CARD_PADDING_H`), ať se díly lícují.
             .padding(horizontal = 10.dp, vertical = 6.dp),

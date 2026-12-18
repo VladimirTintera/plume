@@ -1,7 +1,6 @@
 package eu.tintera.plume.features.digest
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +20,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,7 +34,8 @@ import eu.tintera.plume.core.ui.WithTooltip
 import eu.tintera.plume.core.ui.accentOn
 import eu.tintera.plume.core.ui.asRelativeTime
 import eu.tintera.plume.core.ui.groupRow
-import eu.tintera.plume.core.ui.groupedItem
+import eu.tintera.plume.core.ui.animatedGroupItemShape
+import eu.tintera.plume.core.ui.groupPress
 import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
@@ -45,19 +49,19 @@ import eu.tintera.plume.resources.digest_unread
 import eu.tintera.plume.resources.digest_waiting
 import eu.tintera.plume.resources.done_all_24dp
 import eu.tintera.plume.resources.notifications_off_24dp
+import eu.tintera.plume.ui.components.SectionedCard
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Kanál v přehledu jako **jedna karta rozříznutá na dva díly**: horní díl je řádek kanálu (název,
- * u ztlumeného se symbolem ztlumení jako v seznamu chatů, počet nepřečtených, bez shrnutí
- * i poslední příspěvek), spodní díl shrnutí od modelu v tónové ploše přes celou šířku. Tvar nese
- * karta, díly jsou rovné a dosedají na sebe bez spáry, jako citace nad odpovědí v konverzaci — ne
- * zaoblený blok vložený do řádku (karta v kartě, viz „Pás od kraje ke kraji, ne zaoblená plocha
- * uvnitř" v `docs/poznatky/konverzace-zobrazeni.md`). Každý kanál je samostatná karta, od dalšího
+ * Kanál v přehledu jako **karta rozdělená na díly** ([SectionedCard], jako citace nad odpovědí
+ * v konverzaci): horní díl je řádek kanálu (název, u ztlumeného se symbolem ztlumení jako v seznamu
+ * chatů, počet nepřečtených, bez shrnutí i poslední příspěvek), spodní díl shrnutí od modelu
+ * v tónové ploše přes celou šířku. Každý kanál je samostatná karta v tvaru řádku bloku, od další
  * ji dělí mezera bloku ([GROUP_BREAK_SPACING]). Ťuknutí kamkoli na kartu kanál otevře (a vyčlení
- * se celá), fajfky vpravo ho označí jako přečtený — přehled je místo, kde se kanály vyřizují.
+ * se celá, [animatedGroupItemShape]), fajfky vpravo ho označí jako přečtený — přehled je místo,
+ * kde se kanály vyřizují.
  */
 @Composable
 internal fun DigestRow(
@@ -68,24 +72,29 @@ internal fun DigestRow(
     modifier: Modifier = Modifier,
 ) {
     val summary = channel.summary
-    val hasSummary = summary is DigestSummary.Done || summary is DigestSummary.Running || summary == DigestSummary.Waiting
-    Column(
-        modifier
+    val summarizing = stringResource(Res.string.digest_summarizing)
+    val waiting = stringResource(Res.string.digest_waiting)
+    val summaryContent: (@Composable () -> Unit)? = when (summary) {
+        is DigestSummary.Done -> { { SummaryText(summary.text) } }
+        is DigestSummary.Running -> { { if (summary.text.isBlank()) Pending(summarizing) else SummaryText(summary.text) } }
+        DigestSummary.Waiting -> { { Pending(waiting) } }
+        DigestSummary.NotRequested, DigestSummary.Failed, DigestSummary.None -> null
+    }
+    val summaryColor = MaterialTheme.colorScheme.tertiaryContainer
+    var pressed by remember { mutableStateOf(false) }
+    SectionedCard(
+        shape = animatedGroupItemShape(first = true, last = true, selected = false, pressed = pressed),
+        color = MaterialTheme.colorScheme.groupRow,
+        modifier = modifier
             .padding(top = if (first) 0.dp else GROUP_BREAK_SPACING)
+            .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .groupedItem(0, 1, MaterialTheme.colorScheme.groupRow)
-            .clickable(onClick = onClick)
+            .groupPress { pressed = it }
             .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+        inner = Modifier.clickable(onClick = onClick),
     ) {
-        DigestChannelPart(channel, showLastPost = !hasSummary, onMarkRead = onMarkRead)
-        when (summary) {
-            is DigestSummary.Done -> SummaryPart { SummaryText(summary.text) }
-            is DigestSummary.Running -> SummaryPart {
-                if (summary.text.isBlank()) Pending(stringResource(Res.string.digest_summarizing)) else SummaryText(summary.text)
-            }
-            DigestSummary.Waiting -> SummaryPart { Pending(stringResource(Res.string.digest_waiting)) }
-            DigestSummary.NotRequested, DigestSummary.Failed, DigestSummary.None -> Unit
-        }
+        section { DigestChannelPart(channel, showLastPost = summaryContent == null, onMarkRead = onMarkRead) }
+        summaryContent?.let { section(summaryColor) { SummaryPart(it) } }
     }
 }
 
@@ -154,7 +163,7 @@ private fun DigestRowHeader(channel: DigestChannel) {
 }
 
 /**
- * Spodní díl karty: text od modelu v tónové ploše (rovná, tvar dává karta) se štítkem „✦ Shrnutí" — má být na první pohled
+ * Spodní díl karty: text od modelu v tónové ploše (plochu kreslí karta) se štítkem „✦ Shrnutí" — má být na první pohled
  * vidět, že to nenapsal kanál. Přes celou šířku karty (ne odsazený pod název), takže má text víc
  * místa. Díl stojí už během čekání, takže při doběhnutí textu nic neposkočí.
  */
@@ -164,7 +173,6 @@ private fun SummaryPart(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .background(colors.tertiaryContainer)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

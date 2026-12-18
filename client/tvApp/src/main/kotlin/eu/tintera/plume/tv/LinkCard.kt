@@ -1,5 +1,7 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.components.SectionedCard
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +48,8 @@ import org.jetbrains.compose.resources.stringResource
  *
  * Dřív televize kreslila popis webu jako tónovaný blok UVNITŘ bubliny (karta v kartě), jinak než
  * telefon i než vlastní karta odpovědi (citace v tónované ploše nad textem, `ReplyQuoteHeader`).
- * Tvar a prstenec fokusu nese celá karta ([modifier]), díly uvnitř jsou rovné, bez spár.
+ * Tvar nese celá karta ([SectionedCard] s tvarem [shape]), prstenec fokusu [modifier]; díly
+ * uvnitř jsou rovné, spoj dílů je společný všem kartám ([eu.tintera.plume.ui.components.LocalCardJoin]).
  *
  * **Velký obrázek se ukazuje se stropem výšky** ([LINK_PHOTO_MAX_HEIGHT]): dřív se vynechával,
  * protože bublina s ním byla vyšší než obrazovka. Karta s ním má pevnou šířku
@@ -61,16 +64,18 @@ internal fun LinkPreviewSplitCard(
     origins: List<MessageOrigin>,
     container: Color,
     content: Color,
+    shape: Shape,
     modifier: Modifier,
 ) {
     val parts = linkCardParts(preview)
     val width = if (LinkCardPart.Photo in parts) Modifier.width(LINK_CARD_PHOTO_WIDTH) else Modifier.width(IntrinsicSize.Max)
-    Column(modifier.then(width).background(container)) {
+    val infoColor = MaterialTheme.colorScheme.tertiaryContainer
+    SectionedCard(shape = shape, color = container, modifier = modifier.then(width)) {
         parts.forEach { part ->
             when (part) {
-                LinkCardPart.Message -> LinkMessagePart(text, sender, origins, content)
-                LinkCardPart.Photo -> preview.photo?.let { LinkLargePhoto(it) }
-                LinkCardPart.Info -> LinkInfoPart(preview, thumbnail = preview.photo.takeIf { LinkCardPart.Photo !in parts })
+                LinkCardPart.Message -> section { LinkMessagePart(text, sender, origins, content) }
+                LinkCardPart.Photo -> preview.photo?.let { photo -> section(Color.Transparent) { LinkLargePhoto(photo) } }
+                LinkCardPart.Info -> section(infoColor) { LinkInfoPart(preview, thumbnail = preview.photo.takeIf { LinkCardPart.Photo !in parts }) }
             }
         }
     }
@@ -110,7 +115,7 @@ private fun LinkLargePhoto(photo: MessageMedia.Photo) {
 }
 
 /**
- * Popis webu v ploše `tertiaryContainer`: web (název, jinak doména — `siteLabel`), titulek,
+ * Popis webu v ploše `tertiaryContainer` (kreslí ji karta): web (název, jinak doména — `siteLabel`), titulek,
  * popis a u článku výzva „OK: číst v aplikaci"; malý obrázek vpravo, když není velký.
  * Barvy jsou dvojice `onTertiaryContainer` na `tertiaryContainer`, kterou M3 garantuje
  * (`tertiary` na ní v paletě se zvýšeným kontrastem mizí, viz CLAUDE.md).
@@ -120,7 +125,7 @@ private fun LinkInfoPart(preview: LinkPreview, thumbnail: MessageMedia.Photo?) {
     val colors = MaterialTheme.colorScheme
     val onInfo = colors.onTertiaryContainer
     Row(
-        Modifier.fillMaxWidth().background(colors.tertiaryContainer).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
