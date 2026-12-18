@@ -1,6 +1,7 @@
 package eu.tintera.plume.features.digest
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,14 +50,14 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Kanál v přehledu jako **rozdělená karta**: horní díl je řádek kanálu (název, u ztlumeného se
- * symbolem ztlumení jako v seznamu chatů, počet nepřečtených, bez shrnutí i poslední příspěvek),
- * spodní díl shrnutí od modelu přes celou šířku karty. Tvar nese karta, díly jsou rovné a dosedají
- * na sebe spárou bloku — ne zaoblený blok vložený do řádku (karta v kartě, viz „Pás od kraje ke
- * kraji, ne zaoblená plocha uvnitř" v `docs/poznatky/konverzace-zobrazeni.md`). Kanály od sebe
- * dělí mezera bloku ([GROUP_BREAK_SPACING]), ne spára: jinak by shrnutí jednoho kanálu a hlavička
- * dalšího vypadaly jako jedna karta. Ťuknutí na kterýkoli díl kanál otevře, fajfky vpravo ho
- * označí jako přečtený — přehled je místo, kde se kanály vyřizují.
+ * Kanál v přehledu jako **jedna karta rozříznutá na dva díly**: horní díl je řádek kanálu (název,
+ * u ztlumeného se symbolem ztlumení jako v seznamu chatů, počet nepřečtených, bez shrnutí
+ * i poslední příspěvek), spodní díl shrnutí od modelu v tónové ploše přes celou šířku. Tvar nese
+ * karta, díly jsou rovné a dosedají na sebe bez spáry, jako citace nad odpovědí v konverzaci — ne
+ * zaoblený blok vložený do řádku (karta v kartě, viz „Pás od kraje ke kraji, ne zaoblená plocha
+ * uvnitř" v `docs/poznatky/konverzace-zobrazeni.md`). Každý kanál je samostatná karta, od dalšího
+ * ji dělí mezera bloku ([GROUP_BREAK_SPACING]). Ťuknutí kamkoli na kartu kanál otevře (a vyčlení
+ * se celá), fajfky vpravo ho označí jako přečtený — přehled je místo, kde se kanály vyřizují.
  */
 @Composable
 internal fun DigestRow(
@@ -68,20 +69,21 @@ internal fun DigestRow(
 ) {
     val summary = channel.summary
     val hasSummary = summary is DigestSummary.Done || summary is DigestSummary.Running || summary == DigestSummary.Waiting
-    val parts = if (hasSummary) 2 else 1
     Column(
         modifier
             .padding(top = if (first) 0.dp else GROUP_BREAK_SPACING)
             .fillMaxWidth()
+            .groupedItem(0, 1, MaterialTheme.colorScheme.groupRow)
+            .clickable(onClick = onClick)
             .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
     ) {
-        DigestChannelPart(channel, showLastPost = !hasSummary, parts = parts, onClick = onClick, onMarkRead = onMarkRead)
+        DigestChannelPart(channel, showLastPost = !hasSummary, onMarkRead = onMarkRead)
         when (summary) {
-            is DigestSummary.Done -> SummaryPart(onClick) { SummaryText(summary.text) }
-            is DigestSummary.Running -> SummaryPart(onClick) {
+            is DigestSummary.Done -> SummaryPart { SummaryText(summary.text) }
+            is DigestSummary.Running -> SummaryPart {
                 if (summary.text.isBlank()) Pending(stringResource(Res.string.digest_summarizing)) else SummaryText(summary.text)
             }
-            DigestSummary.Waiting -> SummaryPart(onClick) { Pending(stringResource(Res.string.digest_waiting)) }
+            DigestSummary.Waiting -> SummaryPart { Pending(stringResource(Res.string.digest_waiting)) }
             DigestSummary.NotRequested, DigestSummary.Failed, DigestSummary.None -> Unit
         }
     }
@@ -92,15 +94,11 @@ internal fun DigestRow(
 private fun DigestChannelPart(
     channel: DigestChannel,
     showLastPost: Boolean,
-    parts: Int,
-    onClick: () -> Unit,
     onMarkRead: () -> Unit,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .groupedItem(0, parts, MaterialTheme.colorScheme.groupRow)
-            .clickable(onClick = onClick)
             .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -156,18 +154,17 @@ private fun DigestRowHeader(channel: DigestChannel) {
 }
 
 /**
- * Spodní díl karty: text od modelu v tónové ploše se štítkem „✦ Shrnutí" — má být na první pohled
+ * Spodní díl karty: text od modelu v tónové ploše (rovná, tvar dává karta) se štítkem „✦ Shrnutí" — má být na první pohled
  * vidět, že to nenapsal kanál. Přes celou šířku karty (ne odsazený pod název), takže má text víc
  * místa. Díl stojí už během čekání, takže při doběhnutí textu nic neposkočí.
  */
 @Composable
-private fun SummaryPart(onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun SummaryPart(content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier
             .fillMaxWidth()
-            .groupedItem(1, 2, colors.tertiaryContainer)
-            .clickable(onClick = onClick)
+            .background(colors.tertiaryContainer)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

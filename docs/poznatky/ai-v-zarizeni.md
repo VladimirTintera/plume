@@ -1420,15 +1420,16 @@ kanály se jinak čtou po jednom.
   a co kanál. Rozbalování ani sheet: ťuknutí na řádek otevírá kanál a gesta by se pletla;
   přehled je na čtení. Blok stojí už během čekání („Shrnuji…"), takže při doběhnutí textu
   neposkočí. Náhradní náhled má štítek „Poslední příspěvek", bez bloku, šedě a na dva řádky.
-- **Kanál je rozdělená karta, ne karta v kartě** (prosinec 2026). Shrnutí bylo zaoblený tónový
-  blok odsazený pod název uvnitř řádku — týž vzor, který konverzace opustila u citace nad
-  odpovědí i náhledu odkazu („tvar nese vnější karta, díly uvnitř jsou rovné"). Teď je horní díl
-  řádek kanálu (`groupRow`) a spodní díl shrnutí přes celou šířku karty, spojené spárou bloku
-  (`groupedItem(0/1, 2)`); text má o šířku avataru víc místa. **Kanály od sebe dělí
-  `GROUP_BREAK_SPACING`, ne spára** — v jednom souvislém bloku by shrnutí kanálu a hlavička
-  dalšího vypadaly jako jedna karta. Bez shrnutí je kanál jen horní díl s posledním příspěvkem
-  (vlastní text kanálu, jako náhled v seznamu chatů). Ťuknutí na kterýkoli díl kanál otevře,
-  stisknutý díl se vyčlení sám.
+- **Kanál je jedna karta rozříznutá na dva díly, ne karta v kartě** (prosinec 2026). Shrnutí
+  bylo zaoblený tónový blok odsazený pod název uvnitř řádku — týž vzor, který konverzace opustila
+  u citace nad odpovědí i náhledu odkazu („tvar nese vnější karta, díly uvnitř jsou rovné"). Teď
+  je horní díl řádek kanálu (`groupRow`) a spodní díl shrnutí v `tertiaryContainer` přes celou
+  šířku, **bez spáry a bez vnitřních nároží**, jako citace nad odpovědí. Napřed to byly dva díly
+  bloku se spárou 2 dp (`groupedItem(0/1, 2)`) a vypadalo to jako dvě karty pod sebou, ne jedna
+  rozříznutá (uživatel). Text shrnutí má o šířku avataru víc místa. Každý kanál je samostatná
+  karta (`groupedItem(0, 1)`), od další ji dělí `GROUP_BREAK_SPACING`. Bez shrnutí je kanál jen
+  horní díl s posledním příspěvkem (vlastní text kanálu, jako náhled v seznamu chatů). Ťuknutí
+  kamkoli kanál otevře a stisknutá karta se vyčlení celá.
 - **Nad seznamem stojí, že shrnutí píše model a může se splést** (pravidla Google Play pro
   generativní AI).
 - **Jen hlavní seznam**: archivované kanály by chtěly načíst archiv (`chats(Archive)` je do
