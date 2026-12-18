@@ -18,10 +18,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.ui.tabularNumbers
+import eu.tintera.plume.ui.components.CardJoin
 import eu.tintera.plume.ui.components.ChatAvatar
 import eu.tintera.plume.ui.components.DeliveryIcon
 import eu.tintera.plume.ui.components.ReactionChip
 import eu.tintera.plume.ui.components.SameWidthStack
+import eu.tintera.plume.ui.components.SectionedCard
 import eu.tintera.plume.ui.components.Waveform
 import eu.tintera.plume.ui.model.Delivery
 import kotlin.test.Test
@@ -107,6 +109,41 @@ class SharedComponentsScreenshotTest {
                     )
                 },
             )
+        }
+    }
+
+    /**
+     * Karta z dílů ([SectionedCard]) v obou stylech spoje vedle sebe: bez spáry (výchozí) a se
+     * spárou. Citace je užší než fotka pod ní — její plocha se kreslí přes celou šířku karty; díl
+     * bez plochy (`Color.Transparent`) zastupuje fotku, odpověď pod ní se roztáhne na její šířku.
+     */
+    @Test
+    fun sectionedCard() = assertScreenshot("sectioned-card") {
+        BothThemes {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (join in listOf(CardJoin.Seamless, CardJoin.Seam())) {
+                    val colors = MaterialTheme.colorScheme
+                    SectionedCard(shape = RoundedCornerShape(20.dp), color = colors.surfaceContainerHigh, join = join) {
+                        section(colors.tertiaryContainer) {
+                            Text(
+                                "Jana: quoted line",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.onTertiaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
+                        section(Color.Transparent) { Box(Modifier.size(width = 220.dp, height = 60.dp).background(colors.primary)) }
+                        section {
+                            Text(
+                                "Reply under the photo",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurface,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 

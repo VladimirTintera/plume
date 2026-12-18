@@ -1,6 +1,9 @@
 package eu.tintera.plume.wear
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import eu.tintera.plume.core.telegram.LinkPreview
+import eu.tintera.plume.ui.components.SectionedCard
 import eu.tintera.plume.ui.model.linkCardParts
 import eu.tintera.plume.ui.model.LinkCardPart
 import eu.tintera.plume.ui.model.messageCardParts
@@ -170,13 +173,11 @@ internal fun MessageBubble(
     // Hlavička karty (`messageCardParts` z ui-model, jako telefon a TV); hodinky do ní dávají i jméno.
     val hasHeader = messageCardParts(message, quoted = quote != null).hasHeader || sender != null
     val hasBody = phoneOnly || (linkPreview != null && linkCard == null) || document != null || location != null || contact != null || call != null || poll != null || voiceNote != null || showsText || keyboard != null
-    val header: @Composable () -> Unit = {
+    // Jméno (bez citace) a značky původu na ploše bubliny; citace je díl karty sám o sobě.
+    val labels: @Composable () -> Unit = {
         if (hasHeader) {
             Column(Modifier.fillMaxWidth()) {
-                if (quote != null) {
-                    // Citace je horní, tónový díl karty; jméno odesílatele (je-li) v něm, jako na telefonu.
-                    QuotePart(quote, sender, chatTitle, snippet = message.replyQuote)
-                } else if (sender != null) {
+                if (quote == null && sender != null) {
                     Text(
                         sender,
                         style = MaterialTheme.typography.labelSmall,
@@ -252,16 +253,15 @@ internal fun MessageBubble(
     // Bublina nese obsah, metadata (reakce, „upraveno", doručení) leží pod ní na ploše — pravidlo
     // pro všechny klienty (docs/poznatky/sdilene-ui.md, „Metadata zprávy").
     Column(modifier.fillMaxWidth(), horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start) {
-        val card = Modifier
-            .fillMaxWidth(BUBBLE_WIDTH)
-            .clip(bubbleShape(outgoing, joinsPrevious, joinsNext))
-            .background(if (outgoing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+        val bubbleColor = if (outgoing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
+        val shape = bubbleShape(outgoing, joinsPrevious, joinsNext)
+        val click = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
         if (photo != null || video != null || isAlbum) {
             // Hlavička a tělo přesně v šířce snímku (`SameWidthStack` z :client:ui-components).
             SameWidthStack(
-                modifier = card,
-                above = header,
+                modifier = Modifier.fillMaxWidth(BUBBLE_WIDTH).clip(shape).background(bubbleColor).then(click),
+                // Citace je horní, tónový díl karty; jméno odesílatele (je-li) v něm, jako na telefonu.
+                above = { Column(Modifier.fillMaxWidth()) { if (quote != null) QuotePart(quote, sender, chatTitle, snippet = message.replyQuote); labels() } },
                 anchor = {
                     if (isAlbum) AlbumGrid(album)
                     if (photo != null) MessagePhoto(photo, shape = RectangleShape)
@@ -270,16 +270,48 @@ internal fun MessageBubble(
                 below = body,
             )
         } else {
-            Column(card) {
-                if (linkCard != null) {
-                    LinkCardParts(linkCard, { header(); body() }, onOpenLink)
-                } else {
-                    header()
-                    body()
-                }
-            }
+            PartsCard(
+                shape = shape,
+                color = bubbleColor,
+                inner = click,
+                quote = quote?.let { quoted -> { QuotePart(quoted, sender, chatTitle, snippet = message.replyQuote, plate = false) } },
+                message = { labels(); body() },
+                linkCard = linkCard,
+                onOpenLink = onOpenLink,
+            )
         }
         MessageMetaRow(meta, message.sendState)
+    }
+}
+
+/**
+ * Karta zprávy z dílů ([SectionedCard], jako telefon a televize): [quote] v tónové ploše, [message]
+ * (značky a tělo) v barvě bubliny, u karty odkazu popis webu (díly a pořadí z `linkCardParts`
+ * z :client:ui-model). Kompaktní karta odkazu je bez obrázku (displej je malý a obrázek by se musel
+ * stahovat). Dřív byl popis webu tónovaný blok uvnitř bubliny (karta v kartě).
+ */
+@Composable
+private fun PartsCard(
+    shape: Shape,
+    color: Color,
+    inner: Modifier,
+    quote: (@Composable () -> Unit)?,
+    message: @Composable () -> Unit,
+    linkCard: LinkPreview?,
+    onOpenLink: (String) -> Unit,
+) {
+    val inset = MaterialTheme.colorScheme.tertiaryContainer
+    SectionedCard(shape = shape, color = color, modifier = Modifier.fillMaxWidth(BUBBLE_WIDTH), inner = inner) {
+        if (quote != null) section(inset, quote)
+        val parts = if (linkCard != null) linkCardParts(linkCard, largePhoto = false, thumbnail = false) else listOf(LinkCardPart.Message)
+        parts.forEach { part ->
+            when (part) {
+                LinkCardPart.Message -> section(content = message)
+                LinkCardPart.Info -> linkCard?.let { preview -> section(inset) { LinkPreviewInfoPart(preview, onOpenLink) } }
+                // Velký obrázek hodinky nekreslí (`largePhoto = false`), do dílů se nedostane.
+                LinkCardPart.Photo -> Unit
+            }
+        }
     }
 }
 
@@ -309,25 +341,6 @@ private fun BareMessage(
             }
         }
         MessageMetaRow(meta, sendState)
-    }
-}
-
-/**
- * Karta odkazu ze dvou částí jako na telefonu a televizi (díly a pořadí z `linkCardParts`
- * z :client:ui-model): text zprávy v barvě bubliny ([message] — hlavička a tělo karty) a popis
- * webu v tónované ploše ([LinkPreviewInfoPart]), bez spár — tvar nese celá karta. Kompaktní:
- * bez obrázku (displej je malý a obrázek by se musel stahovat). Dřív byl popis webu tónovaný
- * blok uvnitř bubliny (karta v kartě).
- */
-@Composable
-private fun LinkCardParts(preview: LinkPreview, message: @Composable () -> Unit, onOpenLink: (String) -> Unit) {
-    linkCardParts(preview, largePhoto = false, thumbnail = false).forEach { part ->
-        when (part) {
-            LinkCardPart.Message -> message()
-            LinkCardPart.Info -> LinkPreviewInfoPart(preview, onOpenLink)
-            // Velký obrázek hodinky nekreslí (`largePhoto = false`), do dílů se nedostane.
-            LinkCardPart.Photo -> Unit
-        }
     }
 }
 
@@ -438,7 +451,7 @@ private const val CUSTOM_REACTION_FALLBACK = "⭐"
  * počítat s barvou bubliny; tónový díl má vlastní plochu i popředí.
  */
 @Composable
-private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String, snippet: String?) {
+private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String, snippet: String?, plate: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     // Autor a řádek citace: pravidla `quoteAuthor` a `quoteLine` z :client:ui-model (jako telefon
     // a televize); [snippet] je úryvek, který odpovídající vybral.
@@ -446,7 +459,8 @@ private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String, sn
     Column(
         Modifier
             .fillMaxWidth()
-            .background(colors.tertiaryContainer)
+            // V dílu [SectionedCard] plochu kreslí karta.
+            .then(if (plate) Modifier.background(colors.tertiaryContainer) else Modifier)
             .padding(start = CARD_PADDING_H, end = CARD_PADDING_H, top = 6.dp, bottom = 6.dp),
     ) {
         if (sender != null) {

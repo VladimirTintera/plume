@@ -1,24 +1,19 @@
 package eu.tintera.plume.features.conversation.items
 
 import eu.tintera.plume.core.ui.chatLastMessageSurfaceAlpha
+import eu.tintera.plume.ui.components.SectionedCard
 import eu.tintera.plume.ui.model.articleSegments
 import eu.tintera.plume.ui.model.ArticleSegment
 import eu.tintera.plume.ui.model.hasDetails
 import eu.tintera.plume.ui.model.quoteJumpTarget
 import eu.tintera.plume.features.conversation.flightContent
 import eu.tintera.plume.ui.model.hasOriginLabel
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.StringResource
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -495,51 +490,24 @@ private val ARTICLE_MEDIA_GAP = 8.dp
 
 /**
  * Karta odpovědi: [quote] nahoře v tónované ploše ([MessageBodyScope.insetColor]), [content] pod ní
- * v barvě bubliny.
- *
- * **Vlastní `Layout`, ne `IntrinsicSize`.** Obě plochy musí mít šířku té širší části, a pod
- * citací může být fotka nebo album v `BoxWithConstraints`, který intrinsické míry neumí (viz
- * „Gotchas"). Citace se změří v přirozené šířce, obsah pak dostane aspoň tu šířku jako minimum
- * (takže „upraveno" stojí u pravého okraje karty), a plochy kreslí karta sama za obsahem.
+ * v barvě bubliny — díly sdílené [SectionedCard] (šířka, plochy a spoj dílů jako všude jinde).
+ * Pod citací může být fotka nebo album v `BoxWithConstraints`, takže karta šířku neměří
+ * intrinsicky: obsah dostane aspoň šířku citace (takže „upraveno" stojí u pravého okraje karty).
  */
 @Composable
 internal fun MessageBodyScope.QuotedBubble(
     quote: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val quoteColor = insetColor
     val onQuoteColor = MaterialTheme.colorScheme.onTertiaryContainer
-    val bubble = bubbleColor
-    // Plochy se za letu ze seznamu dobarvují jako `BubbleSurface`.
-    val flightAlpha = chatLastMessageSurfaceAlpha(frame.newestInChat)
-    // Výška citace z měření pro kreslení ploch. Pole, ne stav: kreslí se až po layoutu téhož snímku.
-    val split = remember { floatArrayOf(0f) }
-    Layout(
-        contents = listOf(
-            { CompositionLocalProvider(LocalContentColor provides onQuoteColor) { quote() } },
-            {
-                CompositionLocalProvider(
-                    LocalContentColor provides onBubbleColor,
-                    LocalTextSelectionColors provides selectionColors,
-                ) { PaddedColumn(content = content) }
-            },
-        ),
-        modifier = Modifier.drawBehind {
-            val alpha = flightAlpha?.invoke() ?: 1f
-            drawRect(quoteColor, size = Size(size.width, split[0]), alpha = alpha)
-            drawRect(bubble, topLeft = Offset(0f, split[0]), size = Size(size.width, size.height - split[0]), alpha = alpha)
-        },
-    ) { (quoteMeasurables, contentMeasurables), constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val quotePlaceable = quoteMeasurables.first().measure(loose)
-        val contentPlaceable = contentMeasurables.first().measure(
-            loose.copy(minWidth = quotePlaceable.width.coerceAtMost(loose.maxWidth)),
-        )
-        split[0] = quotePlaceable.height.toFloat()
-        layout(maxOf(quotePlaceable.width, contentPlaceable.width), quotePlaceable.height + contentPlaceable.height) {
-            quotePlaceable.place(0, 0)
-            contentPlaceable.place(0, quotePlaceable.height)
-        }
+    SectionedCard(
+        shape = shape,
+        color = bubbleColor,
+        // Plochy se za letu ze seznamu dobarvují jako `BubbleSurface`.
+        backgroundAlpha = chatLastMessageSurfaceAlpha(frame.newestInChat),
+    ) {
+        section(insetColor) { CompositionLocalProvider(LocalContentColor provides onQuoteColor) { quote() } }
+        section { OnBubble { PaddedColumn(content = content) } }
     }
 }
 

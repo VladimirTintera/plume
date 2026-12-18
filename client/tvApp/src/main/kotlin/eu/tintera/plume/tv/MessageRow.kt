@@ -1,5 +1,6 @@
 package eu.tintera.plume.tv
 
+import eu.tintera.plume.ui.components.SectionedCard
 import eu.tintera.plume.ui.model.messageCardParts
 import eu.tintera.plume.ui.model.hasSpoilerCover
 import eu.tintera.plume.ui.model.isSelfDestruct
@@ -300,8 +301,8 @@ internal fun MessageRow(
         SideRow(focusModifier, outgoing) {
             MessageWithMeta(shownMeta, outgoing, focused) {
                 LinkPreviewSplitCard(
-                    linkPreview, richCaption, sender, origins, container, content,
-                    Modifier.widthIn(max = BUBBLE_MAX_WIDTH).focusRing(focused, shapes.ring).clip(shapes.bubble),
+                    linkPreview, richCaption, sender, origins, container, content, shapes.bubble,
+                    Modifier.widthIn(max = BUBBLE_MAX_WIDTH).focusRing(focused, shapes.ring),
                 )
             }
         }
@@ -325,20 +326,21 @@ internal fun MessageRow(
         return
     }
     SideRow(focusModifier, outgoing) {
-        // Odpověď je karta ze dvou částí, jako na telefonu: nahoře citace v tónované ploše, pod
-        // ní odpověď v barvě bubliny, bez čáry a bez vnořené kartičky. Obě části mají šířku
-        // širší z nich (`IntrinsicSize.Max`) — uvnitř bubliny není nic se `SubcomposeLayout`.
+        // Odpověď je karta ze dvou částí ([SectionedCard], jako na telefonu): nahoře citace
+        // v tónované ploše, pod ní odpověď v barvě bubliny, bez čáry a bez vnořené kartičky. Obě
+        // části mají šířku širší z nich (`IntrinsicSize.Max`) — uvnitř bubliny není nic se
+        // `SubcomposeLayout`.
         MessageWithMeta(shownMeta, outgoing, focused) {
-            Column(
-                Modifier
+            SectionedCard(
+                shape = shapes.bubble,
+                color = container,
+                modifier = Modifier
                     .widthIn(max = BUBBLE_MAX_WIDTH)
                     .width(IntrinsicSize.Max)
-                    .focusRing(focused, shapes.ring)
-                    .clip(shapes.bubble)
-                    .background(container),
+                    .focusRing(focused, shapes.ring),
             ) {
-                if (quote != null) ReplyQuoteHeader(sender, quote, chatTitle, message.replyQuote)
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                if (quote != null) section(colors.tertiaryContainer) { ReplyQuoteHeader(sender, quote, chatTitle, message.replyQuote, plate = false) }
+                section { Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     if (sender != null && quote == null) {
                         Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.primary)
                         Spacer(Modifier.height(4.dp))
@@ -378,7 +380,7 @@ internal fun MessageRow(
                         Spacer(Modifier.height(8.dp))
                         LinkPreviewCard(preview, content, accent)
                     }
-                }
+                } }
             }
         }
     }
@@ -499,12 +501,13 @@ private val STICKER_RING_SHAPE = focusRingShape(16.dp)
  * Má-li karta hlavičku, je jméno odesílatele [sender] v ní (jako na telefonu), ne nad odpovědí.
  */
 @Composable
-internal fun ReplyQuoteHeader(sender: String?, quote: ChatMessage, chatTitle: String, snippet: String?) {
+internal fun ReplyQuoteHeader(sender: String?, quote: ChatMessage, chatTitle: String, snippet: String?, plate: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier
             .fillMaxWidth()
-            .background(colors.tertiaryContainer)
+            // V dílu [SectionedCard] plochu kreslí karta.
+            .then(if (plate) Modifier.background(colors.tertiaryContainer) else Modifier)
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
     ) {
         if (sender != null) {

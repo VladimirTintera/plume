@@ -751,6 +751,10 @@ Jen nad Compose foundation, bere je telefon, TV i hodinky (barvy z `LocalPlumeCo
 - `chatTitle` — Název chatu, jak ho má vidět uživatel. Uložené zprávy nesou v TDLib jméno vlastního účtu; všichni klienti je ale ukazují jako „Uložené zprávy" — jméno uživatele by mátlo (hodinky je dřív ukazovaly jako chat se sebou samým).
 - `isSavedMessages`
 
+### SectionedCard.kt
+
+- `SectionedCard` — **Karta rozdělená na díly pod sebou** — citace nad odpovědí, zpráva s náhledem odkazu (text, obrázek, popis webu), kanál se shrnutím v přehledu. Telefon, televize i hodinky ji skládají odsud, takže pravidla níž platí všude stejně a styl…
+
 ### StorageCategories.kt
 
 - `CategoryIcon` — Ikona v tónovaném kruhu (`secondaryContainer`) na začátku řádku přehledu — druh souborů, databáze, „Ostatní chaty", na telefonu i Zařízení a přenesená data. Velikostí sedí s avatarem chatu, takže se řádky druhů a chatů pod sebou srovnají.

@@ -343,6 +343,45 @@ v `docs/navrh-sdilene-ui.md`.
 - **U zprávy s přílohou nebo citací zůstává náhled v bublině** jako tónovaný blok na všech
   klientech — tam by se karta s přílohou přela o to, co je hlavní obsah (`showsLinkPreviewCard`).
 
+## Karta z dílů: `SectionedCard`
+
+Karta rozdělená na díly pod sebou je **jedna komponenta pro všechny klienty**
+(`SectionedCard` v `:client:ui-components`, prosinec 2026): citace nad odpovědí a karta odkazu na
+telefonu, televizi i hodinkách a kanál se shrnutím v přehledu kanálů. Dřív to bylo sedm kopií na
+třech platformách a každá kreslila jinak (`drawBehind` s ručním dělením u citace na telefonu,
+`Surface` po dílech u karty odkazu, `background` na sloupci na televizi a hodinkách) — pravidlo
+„tvar nese karta, díly jsou rovné" se pak opravovalo kus po kusu (citace, náhled odkazu, digest).
+
+- **Styl spoje je na jednom místě**: `LocalCardJoin` (výchozí `CardJoin.Seamless`, jedna karta
+  rozříznutá bez spáry). `CardJoin.Seam` dá díly jako řádky bloku — spára a malá vnitřní nároží;
+  parametr `join` je na výjimku na jednom místě. Spára jde jen s tvarem z rohů
+  (`CornerBasedShape`), jinak karta zůstane bez spáry.
+- **Plochy dílů a ořez kreslí karta, obsah dílu jen barvu popředí.** Barvu popředí si díl dává
+  sám: material3, tv-material a wear mají každý vlastní `LocalContentColor` a sdílená komponenta
+  žádný nezná. Díl bez plochy je `Color.Transparent` (fotka), `Color.Unspecified` = plocha karty.
+  Díl s nulovou výškou (prázdný text) se nepočítá — nemá plochu ani spáru.
+- **Šířka se měří postupně shora**: díl dostane jako minimum šířku nejširšího dílu nad sebou a
+  plochy se kreslí přes celou šířku karty. Intrinsicky měřit nejde (v dílech bývá
+  `BoxWithConstraints`), takže **díl nad širším dílem se sám neroztáhne** — u dílu s vlastní
+  plochou to nevadí (plochu kreslí karta), u fotky ano: fotka má být díl, který šířku určuje
+  (karta odkazu s velkým obrázkem má pevnou šířku podle obrázku). Kde intrinsické míry jdou,
+  srovná všechny díly `Modifier.width(IntrinsicSize.Max)` na kartě (karta odkazu bez obrázku,
+  odpověď na televizi) — karta je implementuje sama.
+- **`modifier` je vně ořezu** (velikost, okraj, prstenec fokusu na televizi), **`inner` uvnitř**
+  (klikání: vlnka nepřeteče přes tvar ani přes spáry). Stisk a fokus si dává volající — digest
+  přes `animatedGroupItemShape` + `groupPress`, televize prstencem.
+- **`backgroundAlpha` ztlumí plochy, ne obsah** — bublina poslední zprávy se tak za letu ze
+  seznamu chatů dobarvuje. Karta odkazu na telefonu se dřív za letu dobarvovala jen v dílu
+  s textem, popis webu ne; teď obojí.
+- **Ověřeno snímky na stejném stroji před převodem a po něm**: karta odkazu na telefonu (čtyři
+  varianty, i náhled nad textem) pixel po pixelu shodná, bubliny s citací se liší v 0,03 %
+  pixelů jen na hranách nároží (karta ořezává uvnitř ořezu bubliny, vyhlazení hrany dvakrát).
+  Snímek obou stylů spoje je `sectioned-card` ve `SharedComponentsScreenshotTest`.
+- **Co na ni zatím nepřešlo**: karty s médiem, kde šířku určuje snímek (`SameWidthStack`:
+  fotka s hlavičkou a popiskem na telefonu, `MediaCard` na televizi, fotka v kartě na
+  hodinkách). Ty potřebují „kotvu" — díl změřený první, jehož šířku dostanou ostatní napevno —
+  a do té doby změnu stylu spoje nepřevezmou.
+
 ## Každá zpráva se nějak ukáže (fáze 9)
 
 - **Pravidlo pro všechny klienty: zpráva se nikdy neztratí.** Telefon kreslí všechny druhy;
