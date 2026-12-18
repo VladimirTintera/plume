@@ -2060,6 +2060,18 @@ i videi spolu (`SearchMessagesFilterPhotoAndVideo`).
       `OnDemandSync`: telefon `CloudSync`, televize její `CloudSyncEngine`): hned a pak každých
       30 s, dokud je otevřený. Úložiště
       bota změny neohlašuje, viz „Synchronizace nastavení mezi zařízeními bez vlastního backendu" v `nastaveni.md`.
+    - **Seznam pozorovatelný JE, i když synchronizace ne**: pozice jsou v DataStore
+      (`AppSettings.videoPositions`, `StateFlow`) a `ContinueWatching.positions` je `combine`
+      nad nimi, takže každý zápis z prohlížeče (pauza hned, za hraní po 10 s, zavření stránky)
+      seznam hned přepočítá. Neohlašuje změny jen úložiště bota — proto `sync` při otevření.
+    - **Nová karta nahoře se schovávala nad horní okraj** (prosinec 2026, nahlášeno: video
+      puštěné po dohrání předchozího se v seznamu „neobjevilo", po restartu tam bylo). Mřížka je
+      klíčovaná a drží pozici podle klíče první viditelné karty, nejnovější video jde nahoru —
+      tedy NAD ni. Data byla v pořádku, jen mřížka zůstala o kartu níž. Mřížka, která byla úplně
+      nahoře, proto při změně první karty požádá o začátek (`rememberTopStickyGridState`,
+      `requestScrollToItem` v kompozici jako u nových zpráv v konverzaci); odscrollovaná se
+      nehne. Neviditelná kotva jako první položka by šla taky, jen by za ní `spacedBy` nechal
+      mezeru a potřebovala by `span` přes řádek.
     - **Zpráva se načte jednou a pamatuje se** (`ContinueWatching.items`, každý odběr zvlášť):
       pozice se za přehrávání zapisuje každých 10 s a seznam by jinak pokaždé četl všechny zprávy
       znovu.
