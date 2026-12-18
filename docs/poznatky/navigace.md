@@ -213,15 +213,34 @@ s holým textem působily vytrženě; teď letí uvnitř plochy, která roste s 
     jeho ořez z téhož snímku (`SharedContentState.clipPathInOverlay`, kreslí se dřív, má nižší
     `zIndexInOverlay`); hlavička se hlásí z `PaneHeader` (`chatContainerHeader`) a s obsahem
     kontejneru se škáluje na jeho šířku (`ScaleToBounds`), takže její spodek je horní hrana
-    kontejneru plus její výška v tom měřítku. Pruhy pod hlavičkou (připnuté, překlad) jsou
-    pilulky nad seznamem a ořez je nebere — bublina pod ně na konci zajede.
-  - Ověřeno na emulátoru (Pixel 10 Pro XL, `animator_duration_scale 10`, série `screencap`)
-    s fotkou vyšší než obrazovka od Notifikatoru: tam i zpět bublina hlavičku nepřekryje a plocha
-    se dobarví/vybledne; výpis z ořezu ukázal hranu na spodku hlavičky (351 px) po celou cestu.
-    **Na začátku návratu ale sklo hlavičky v prvních snímcích nic nekreslí** a vysoká bublina
-    pod ní je vidět ostře až po stavový řádek — kreslí se ještě na místě, ne v překryvu (ořez
-    má po celou dobu cestu kontejneru). Sklo (Haze) v překryvu sdíleného přechodu je zvláštní
-    problém, neřešený; při normální rychlosti jde o pár snímků a na telefonu neověřeno.
+    kontejneru plus její výška v tom měřítku.
+  - **Z ořezu se vyřezávají i plovoucí skleněné plochy** (stoh pruhů — připnuté, překlad, spam —,
+    dock polohy a přehrávače; `chatContainerObstacle`). Bublina pod ně v konverzaci zajíždí, takže
+    za letu je překryla a na konci plocha přes bublinu skočila. Ohlašuje je `glassRim(tvar)`, které
+    má každá skleněná plocha se svým tvarem; poloha se počítá jako u hlavičky (vůči obsahu
+    kontejneru a zmenšená s ním).
+  - **Sklo za letu nic nepropouští a po dosednutí se rozsvítí** (`chatContainerGlassReveal`,
+    únik v `glassStyle` násobený průběhem). Bublina letí v překryvu, ne v seznamu, ze kterého sklo
+    bere obraz: pod hlavičkou i pruhy za letu nic nebylo a rozostřená fotka se pod nimi objevila
+    až s dosednutím bubliny — skokem, „sklo doskočí“. Při návratu průsvit spadne na 0 hned
+    (`snap`), bublina v tu chvíli z místa odlétá.
+  - **Pod sklem je za letu krycí plocha v jeho barvě** (`flightPlate` v `pillGlass`
+    a `headerGlass`). Sklo, které zrovna nemá zdroj, Haze nekreslí VŮBEC (delegát
+    `RenderEffect` bez vstupu skončí `return`, náhradní `Scrim` jen dokud se delegát nevybral):
+    na začátku návratu hlavička i pruhy na pár snímků zprůhledněly a pod nimi byla ostře vidět
+    bublina, ještě nespárovaná a kreslená na místě. Sklo s nulovým únikem má přesně barvu plochy,
+    takže krycí plocha pod ním není vidět jinak než ono.
+  - **Zjištěno logem Haze** (`HazeLogger.enabled = true`, tagy `HazeEffect`, `HazeSource`,
+    `BlurVisualEffect`): delegát se vybírá při prvním kreslení a znovu jen při změně stylu; zdroj
+    seznamu (`hazeSource(listHaze)`) se přihlásí až s načtenými zprávami — na emulátoru i 2–4 s po
+    otevření, do té doby je místo seznamu načítání a sklo kreslí náhradní plochu.
+  - Ověřeno na emulátoru (Pixel 10 Pro XL, `animator_duration_scale` 10 a 20, série
+    `screencap`) s fotkou vyšší než obrazovka a připnutou zprávou od Notifikatoru: tam i zpět
+    bublina hlavičku ani pilulku připnutých nepřekryje, plocha bubliny se dobarví/vybledne a sklo
+    se po dosednutí rozsvítí plynule. Výpis z ořezu ukázal hranu na spodku hlavičky (351 px) po
+    celou cestu. **Řádek k ťuknutí hledat podle textu** (`uiautomator dump`), ne souřadnicí:
+    pořadí v seznamu mění příchozí zprávy a ťuknutí otevřelo cizí konverzaci. Na telefonu
+    neověřeno.
 - **Bez páru (řádek odscrollovaný, chat se mezitím přesunul, chat v seznamu vůbec není) se
   konverzace jen prolne** přes seznam. Průhlednost si proto řídí `ChatContainer` sám a podle
   `isMatchFound` volí zpožděné mizení letu, nebo rychlý fade through. Spoléhat na
