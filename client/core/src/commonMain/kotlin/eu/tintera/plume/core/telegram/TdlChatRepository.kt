@@ -26,7 +26,6 @@ import dev.g000sha256.tdl.dto.ChatListArchive
 import dev.g000sha256.tdl.dto.ChatListFolder
 import dev.g000sha256.tdl.dto.ChatFolderInfo
 import dev.g000sha256.tdl.dto.ChatListMain
-import dev.g000sha256.tdl.dto.ChatNotificationSettings
 import dev.g000sha256.tdl.dto.ChatPosition
 import dev.g000sha256.tdl.dto.ChatType
 import dev.g000sha256.tdl.dto.ChatTypeBasicGroup
@@ -519,7 +518,7 @@ class TdlChatRepository(
         storeUpdates({ chatDraftMessageUpdates }) { draft.set(it.chatId, it.draftMessage?.toChatDraft()) }
         // Ztlumení a ruční nepřečtení se mění z nabídky akcí, ale potvrzení chodí updatem —
         // stav se tedy nepřepisuje lokálně, čeká se na TDLib jako u všeho ostatního.
-        storeUpdates({ chatNotificationSettingsUpdates }) { muted.set(it.chatId, it.notificationSettings.isMuted()) }
+        storeUpdates({ chatNotificationSettingsUpdates }) { muted.set(it.chatId, it.notificationSettings.toChatMute()) }
         storeUpdates({ chatIsMarkedAsUnreadUpdates }) { markedUnread.set(it.chatId, it.isMarkedAsUnread) }
         // „Zobrazit jako zprávy / jako témata": drží ji server, update přijde i z jiného zařízení
         // a když správce témata vypne nebo zapne (TDLib hodnotu skládá i z toho, jestli je chat fórum).
@@ -1199,6 +1198,7 @@ private suspend fun Chat.toSummary(): ChatSummary {
         order = 0L,
         avatarFileId = photo?.small?.id,
         isMuted = notificationSettings.isMuted(),
+        muteIsDefault = notificationSettings.useDefaultMuteFor,
         isMarkedAsUnread = isMarkedAsUnread,
         kind = type.chatKind(),
         isSecret = type is ChatTypeSecret,
@@ -1290,14 +1290,6 @@ private fun ChatFolderInfo.toTab(): ChatFolderTab {
         hasMyInviteLinks = hasMyInviteLinks,
     )
 }
-
-/**
- * Ztlumení se pozná z `muteFor`, ne z nějakého příznaku.
- *
- * `useDefaultMuteFor` znamená, že chat jede podle globálního nastavení a sám ztlumený není —
- * číst v tom případě `muteFor` nemá smysl, TDLib tam dává zbytek po předchozím nastavení.
- */
-private fun ChatNotificationSettings.isMuted(): Boolean = !useDefaultMuteFor && muteFor > 0
 
 /** Stav uživatele na doménovou dostupnost. Neznámé a prázdné stavy se tváří jako „dávno". */
 internal fun UserStatus.toPresence(): Presence = when (this) {

@@ -265,5 +265,3 @@ class TdlCommunityRepository(
         const val MUTE_FOREVER = Int.MAX_VALUE
     }
 }
-
-private fun ChatNotificationSettings.isMuted(): Boolean = !useDefaultMuteFor && muteFor > 0

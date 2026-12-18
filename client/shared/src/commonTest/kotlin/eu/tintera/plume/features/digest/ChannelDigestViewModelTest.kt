@@ -15,8 +15,11 @@ import eu.tintera.plume.core.telegram.ChatKind
 import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.ChatSummary
+import eu.tintera.plume.core.telegram.NotificationScope
+import eu.tintera.plume.core.telegram.ScopeSettings
 import eu.tintera.plume.core.telegram.UnimplementedChatRepository
 import eu.tintera.plume.core.telegram.UnimplementedConversationRepository
+import eu.tintera.plume.core.telegram.UnimplementedNotificationSettingsRepository
 import eu.tintera.plume.core.telegram.testMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +27,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -48,7 +52,14 @@ class ChannelDigestViewModelTest {
 
     private val now = 1_800_000_000
 
-    private fun chat(id: Long, kind: ChatKind = ChatKind.Channel, muted: Boolean = true, unread: Int = 3, ageSeconds: Int = 3600) = ChatSummary(
+    private fun chat(
+        id: Long,
+        kind: ChatKind = ChatKind.Channel,
+        muted: Boolean = true,
+        unread: Int = 3,
+        ageSeconds: Int = 3600,
+        muteIsDefault: Boolean = false,
+    ) = ChatSummary(
         id = id,
         title = "Kanál $id",
         unreadCount = unread,
@@ -57,6 +68,7 @@ class ChannelDigestViewModelTest {
         order = id,
         avatarFileId = null,
         isMuted = muted,
+        muteIsDefault = muteIsDefault,
         isMarkedAsUnread = false,
         kind = kind,
         lastMessageTimestamp = now - ageSeconds,
@@ -82,6 +94,18 @@ class ChannelDigestViewModelTest {
                     testMessage(chatId * 100 - 1, text = "Dřívější $chatId").copy(timestamp = now - 120),
                     testMessage(chatId * 100 - 2, text = "Včerejší staré").copy(timestamp = now - 2 * 86_400),
                 ).take(limit),
+            )
+        }
+    }
+
+    /** Rozsah kanálů: [channelsEnabled] = upozornění zapnutá (`null` = nastavení nejde přečíst). */
+    private class FakeNotifications(val channelsEnabled: Boolean? = true) : UnimplementedNotificationSettingsRepository() {
+        override fun scopeSettings(scope: NotificationScope): Flow<ScopeSettings?> {
+            assertEquals(NotificationScope.Channels, scope)
+            return flowOf(
+                channelsEnabled?.let {
+                    ScopeSettings(enabled = it, showPreview = true, pinnedMessages = true, mentions = true)
+                },
             )
         }
     }
@@ -116,9 +140,39 @@ class ChannelDigestViewModelTest {
                 chat(6, ageSeconds = 60),
             ),
             since = now - 86_400,
+            channelsMuted = false,
         )
         // Nejnovější napřed.
         assertEquals(listOf(6L, 1L), picked.map { it.id })
+    }
+
+    @Test
+    fun ztlumeneKanalyJakoCelek() {
+        val chats = listOf(
+            // Vlastní ztlumení.
+            chat(1),
+            // Podle výchozího nastavení kanálů.
+            chat(2, muted = false, muteIsDefault = true),
+            // Vlastní „zapnuto" přebije ztlumené kanály.
+            chat(3, muted = false),
+        )
+        assertEquals(listOf(1L, 2L), digestChannels(chats, since = now - 86_400, channelsMuted = true).map { it.id }.sorted())
+        assertEquals(listOf(1L), digestChannels(chats, since = now - 86_400, channelsMuted = false).map { it.id })
+    }
+
+    @Test
+    fun rozsahKanaluCteZNastaveni() = runTest(dispatcher) {
+        val list = listOf(chat(1, muted = false, muteIsDefault = true))
+        fun model(notifications: FakeNotifications) =
+            ChannelDigestViewModel(FakeChats(list), FakeConversations(), notifications, FakeAi(), FakeSettings(enabled = false), ChannelDigestCache(), now = { now })
+        val muted = model(FakeNotifications(channelsEnabled = false))
+        val enabled = model(FakeNotifications(channelsEnabled = true))
+        val unknown = model(FakeNotifications(channelsEnabled = null))
+        advanceUntilIdle()
+
+        assertEquals(listOf(1L), muted.state.value.channels!!.map { it.chatId })
+        assertEquals(emptyList(), enabled.state.value.channels!!.map { it.chatId })
+        assertEquals(emptyList(), unknown.state.value.channels!!.map { it.chatId })
     }
 
     @Test
@@ -126,7 +180,7 @@ class ChannelDigestViewModelTest {
         val ai = FakeAi()
         val conversations = FakeConversations()
         val cache = ChannelDigestCache()
-        val model = ChannelDigestViewModel(FakeChats(listOf(chat(1), chat(2, ageSeconds = 60))), conversations, ai, FakeSettings(), cache, now = { now })
+        val model = ChannelDigestViewModel(FakeChats(listOf(chat(1), chat(2, ageSeconds = 60))), conversations, FakeNotifications(), ai, FakeSettings(), cache, now = { now })
         advanceUntilIdle()
 
         val channels = model.state.value.channels!!
@@ -137,7 +191,7 @@ class ChannelDigestViewModelTest {
         assertTrue(ai.prompts.none { "Včerejší staré" in it })
 
         // Znovu otevřený přehled bere shrnutí z paměti, model nepouští.
-        val again = ChannelDigestViewModel(FakeChats(listOf(chat(1), chat(2, ageSeconds = 60))), conversations, ai, FakeSettings(), cache, now = { now })
+        val again = ChannelDigestViewModel(FakeChats(listOf(chat(1), chat(2, ageSeconds = 60))), conversations, FakeNotifications(), ai, FakeSettings(), cache, now = { now })
         advanceUntilIdle()
         assertEquals(2, ai.prompts.size)
         assertTrue(again.state.value.channels!!.all { it.summary is DigestSummary.Done })
@@ -145,8 +199,8 @@ class ChannelDigestViewModelTest {
 
     @Test
     fun bezModeluJenSeznam() = runTest(dispatcher) {
-        val off = ChannelDigestViewModel(FakeChats(listOf(chat(1))), FakeConversations(), FakeAi(), FakeSettings(enabled = false), ChannelDigestCache(), now = { now })
-        val missing = ChannelDigestViewModel(FakeChats(listOf(chat(1))), FakeConversations(), FakeAi(OnDeviceAiStatus.Downloadable), FakeSettings(), ChannelDigestCache(), now = { now })
+        val off = ChannelDigestViewModel(FakeChats(listOf(chat(1))), FakeConversations(), FakeNotifications(), FakeAi(), FakeSettings(enabled = false), ChannelDigestCache(), now = { now })
+        val missing = ChannelDigestViewModel(FakeChats(listOf(chat(1))), FakeConversations(), FakeNotifications(), FakeAi(OnDeviceAiStatus.Downloadable), FakeSettings(), ChannelDigestCache(), now = { now })
         advanceUntilIdle()
 
         assertEquals(DigestAi.Off, off.state.value.ai)

@@ -3,6 +3,7 @@ package eu.tintera.plume.core.telegram
 import eu.tintera.plume.core.ui.UiText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -48,6 +49,18 @@ class ChatStoresTest {
         assertEquals("Z updatu", row.title)
         assertEquals(4, row.unreadCount)
         assertTrue(row.isMuted)
+    }
+
+    @Test
+    fun muteFollowingTheScopeComesFromSnapshotAndUpdate() {
+        stores.fill(storedSnapshot(storedChat(id = 1).copy(muteIsDefault = true)))
+        assertTrue(stores.compose(1)!!.muteIsDefault)
+
+        // Uživatel kanál výslovně ztlumil: už nejede podle rozsahu.
+        stores.muted.set(1, ChatMute(isMuted = true, isDefault = false))
+        val row = stores.compose(1)!!
+        assertTrue(row.isMuted)
+        assertFalse(row.muteIsDefault)
     }
 
     @Test

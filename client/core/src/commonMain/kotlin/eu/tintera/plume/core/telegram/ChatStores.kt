@@ -1,5 +1,6 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.ChatNotificationSettings
 import eu.tintera.plume.core.ui.UiText
 
 /**
@@ -45,6 +46,19 @@ internal class ChatStore<T>(private val dirty: MutableSet<Long>) {
 
 /** Co se o chatu za jeho života nemění — bere se jen ze snímku. */
 internal data class ChatIdentity(val kind: ChatKind, val isSecret: Boolean, val avatarColorId: Long)
+
+/** Ztlumení chatu: vlastní ([isMuted]), nebo podle rozsahu ([isDefault]) — obojí z jednoho updatu. */
+internal data class ChatMute(val isMuted: Boolean, val isDefault: Boolean)
+
+internal fun ChatNotificationSettings.toChatMute() = ChatMute(isMuted = isMuted(), isDefault = useDefaultMuteFor)
+
+/**
+ * Ztlumení se pozná z `muteFor`, ne z nějakého příznaku.
+ *
+ * `useDefaultMuteFor` znamená, že chat jede podle globálního nastavení a sám ztlumený není —
+ * číst v tom případě `muteFor` nemá smysl, TDLib tam dává zbytek po předchozím nastavení.
+ */
+internal fun ChatNotificationSettings.isMuted(): Boolean = !useDefaultMuteFor && muteFor > 0
 
 /**
  * Snímek chatu (`Chat` od TDLib i s tím, co se dočítá lokálně) rozložený do úložišť. [summary]
@@ -106,7 +120,7 @@ internal class ChatStores {
     val viewAsTopics = store<Boolean>()
 
     /** `UpdateChatNotificationSettings`. */
-    val muted = store<Boolean>()
+    val muted = store<ChatMute>()
 
     /** `UpdateChatIsMarkedAsUnread`. */
     val markedUnread = store<Boolean>()
@@ -177,7 +191,7 @@ internal class ChatStores {
         avatar.fill(id, chat.avatarFileId)
         emojiStatus.fill(id, chat.emojiStatus)
         viewAsTopics.fill(id, chat.viewAsTopics)
-        muted.fill(id, chat.isMuted)
+        muted.fill(id, ChatMute(isMuted = chat.isMuted, isDefault = chat.muteIsDefault))
         markedUnread.fill(id, chat.isMarkedAsUnread)
         unread.fill(id, chat.unreadCount)
         readOutbox.fill(id, chat.lastReadOutboxMessageId)
@@ -213,7 +227,8 @@ internal class ChatStores {
             isPinned = false,
             order = 0L,
             avatarFileId = avatar[chatId],
-            isMuted = muted[chatId] == true,
+            isMuted = muted[chatId]?.isMuted == true,
+            muteIsDefault = muted[chatId]?.isDefault == true,
             isMarkedAsUnread = markedUnread[chatId] == true,
             kind = identity.kind,
             lastMessageTimestamp = last.timestamp,

@@ -18,6 +18,9 @@ import eu.tintera.plume.core.telegram.ChatListState
 import eu.tintera.plume.core.telegram.ChatRepository
 import eu.tintera.plume.core.telegram.ChatSummary
 import eu.tintera.plume.core.telegram.ConversationRepository
+import eu.tintera.plume.core.telegram.NotificationScope
+import eu.tintera.plume.core.telegram.NotificationSettingsRepository
+import eu.tintera.plume.core.telegram.isEffectivelyMuted
 import eu.tintera.plume.core.telegram.platformLanguageCode
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.resolveNow
@@ -113,10 +116,13 @@ class ChannelDigestCache {
  * - **Bez modelu** přehled zůstane seznamem s počty a náhledem poslední zprávy ([DigestAi]).
  * - **Jen hlavní seznam**: archivované kanály by chtěly vlastní načtení archivu; zamčené chaty
  *   v seznamu chatů nejsou (filtruje je core).
+ * - **Ztlumený je i kanál, který jede podle ztlumeného rozsahu kanálů** ([channelsScopeMuted]),
+ *   ne jen kanál ztlumený sám za sebe.
  */
 class ChannelDigestViewModel(
     private val chats: ChatRepository,
     private val conversations: ConversationRepository,
+    private val notifications: NotificationSettingsRepository,
     private val ai: OnDeviceAi,
     private val settings: AppSettings,
     private val cache: ChannelDigestCache,
@@ -135,7 +141,7 @@ class ChannelDigestViewModel(
     private suspend fun run() {
         val since = now() - DAY_SECONDS
         val list = (chats.chats().first { it !is ChatListState.Loading } as? ChatListState.Ready)?.chats.orEmpty()
-        val picked = digestChannels(list, since)
+        val picked = digestChannels(list, since, channelsMuted = channelsScopeMuted())
         val variant = readyVariant()
         _state.value = ChannelDigestState(
             channels = picked.map { chat ->
@@ -161,6 +167,19 @@ class ChannelDigestViewModel(
             if (cache.get(chat.id, chat.lastMessageId) != null) continue
             summarize(chat, since, variant)
         }
+    }
+
+    /**
+     * Jsou ztlumené kanály jako celek (Nastavení → Notifikace → Kanály)? Když nastavení rozsahu
+     * přečíst nejde, bere se jako zapnuté — přehled pak ukáže jen kanály ztlumené samy za sebe.
+     */
+    private suspend fun channelsScopeMuted(): Boolean = try {
+        notifications.scopeSettings(NotificationScope.Channels).first()?.enabled == false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logger.w(e) { "Nastavení upozornění kanálů se nepodařilo přečíst." }
+        false
     }
 
     /** Model připravený ke shrnutí, nebo `null` (stav pro obrazovku řekne [aiState]). */
@@ -235,10 +254,14 @@ class ChannelDigestViewModel(
 /**
  * Kanály do přehledu: ztlumené, s nepřečteným a s poslední zprávou od [since]; nejnovější
  * napřed, nejvýš [MAX_CHANNELS]. Neztlumené kanály dávají vědět samy, přehled je pro ty, které
- * uživatel ztišil, ale číst je chce.
+ * uživatel ztišil, ale číst je chce. Ztlumený je i kanál bez vlastního nastavení, když jsou
+ * ztlumené kanály jako celek ([channelsMuted]); vlastní „zapnuto" ho z přehledu vyřadí.
  */
-internal fun digestChannels(chats: List<ChatSummary>, since: Int): List<ChatSummary> =
-    chats.filter { it.kind == ChatKind.Channel && it.isMuted && it.unreadCount > 0 && (it.lastMessageTimestamp ?: 0) >= since }
+internal fun digestChannels(chats: List<ChatSummary>, since: Int, channelsMuted: Boolean): List<ChatSummary> =
+    chats.filter {
+        it.kind == ChatKind.Channel && it.isEffectivelyMuted(channelsMuted) && it.unreadCount > 0 &&
+            (it.lastMessageTimestamp ?: 0) >= since
+    }
         .sortedByDescending { it.lastMessageTimestamp ?: 0 }
         .take(MAX_CHANNELS)
 

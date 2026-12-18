@@ -1374,8 +1374,8 @@ v zařízení, výchozí vypnuto — model běží sám, bez ťuknutí, jako u v
 
 ### Přehled kanálů
 
-Menu účtu → **Přehled kanálů** (`ChannelDigestRoute`, seznamový panel): ztlumené kanály
-s nepřečtenými příspěvky za posledních 24 hodin, u každého nejvýš dvě věty od modelu v zařízení
+Menu účtu → **Přehled kanálů** (`ChannelDigestRoute`, seznamový panel): ztlumené kanály (i celým
+rozsahem kanálů) s nepřečtenými příspěvky za posledních 24 hodin, u každého nejvýš dvě věty od modelu v zařízení
 (`ChannelDigestViewModel`, prompt `ChannelDigestPrompt.kt`, testy `ChannelDigestViewModelTest`).
 Ťuknutí na kanál ho otevře. Telegram nic takového nemá; ztlumené kanály se jinak čtou po jednom.
 
@@ -1400,6 +1400,14 @@ s nepřečtenými příspěvky za posledních 24 hodin, u každého nejvýš dv�
   generativní AI).
 - **Jen hlavní seznam**: archivované kanály by chtěly načíst archiv (`chats(Archive)` je do
   `loadMore` prázdný); zamčené chaty v seznamu nejsou, filtruje je core.
+- **Ztlumený je i kanál ztlumený celým rozsahem** (Nastavení → Notifikace → Kanály vypnuté),
+  ne jen ztlumený sám za sebe. `ChatSummary.isMuted` nese jen vlastní ztlumení
+  (`!useDefaultMuteFor && muteFor > 0`); kanál, který jede podle rozsahu, tam má `false`. Kdo
+  ztlumil všechny kanály naráz, měl proto přehled prázdný. Teď nese řádek i `muteIsDefault`
+  (`useDefaultMuteFor`) a přehled se rozhoduje přes `isEffectivelyMuted(scopeMuted)` se stavem
+  rozsahu kanálů z `NotificationSettingsRepository.scopeSettings`. Kanál s vlastním „zapnuto"
+  ztlumený rozsah přebije a v přehledu není. Nastavení rozsahu, které přečíst nejde, se bere jako
+  zapnuté.
 - **Ověřeno na emulátoru bez modelu** (Gemma 4 E2B nebyla stažená): ztlumený kanál s počtem
   a náhledem, věta o chybějícím modelu, „Otevřít nastavení" vede do AI v zařízení, ťuknutí na
   kanál ho otevře. Skutečné shrnutí Gemmou a Gemini Nano ověřené není — jen testy s falešným
