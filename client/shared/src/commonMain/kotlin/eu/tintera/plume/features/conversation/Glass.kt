@@ -1,5 +1,8 @@
 package eu.tintera.plume.features.conversation
 
+import androidx.compose.ui.draw.drawBehind
+import eu.tintera.plume.core.ui.chatContainerGlassReveal
+import eu.tintera.plume.core.ui.chatContainerObstacle
 import androidx.compose.foundation.border
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -56,8 +59,10 @@ private fun glassStyle(color: Color, leak: Float, fallbackAlpha: Float): HazeBlu
      */
     val page = MaterialTheme.colorScheme.background
     val blur = LocalBackgroundBlurAllowed.current
-    return remember(color, leak, fallbackAlpha, blur, page) {
-        val backdrop = ColorFilter.colorMatrix(backdropMatrix(color, glassContrast(leak), GLASS_SATURATION))
+    // Za letu chatu ze seznamu sklo nic nepropouští, po dosednutí se rozsvítí (`chatContainerGlassReveal`).
+    val shownLeak = leak * chatContainerGlassReveal()
+    return remember(color, shownLeak, fallbackAlpha, blur, page) {
+        val backdrop = ColorFilter.colorMatrix(backdropMatrix(color, glassContrast(shownLeak), GLASS_SATURATION))
         HazeBlurStyle {
             backgroundColor(page)
             // Systém rozostření nechce („Omezit efekty rozmazání") — kreslí se náhradní plocha.
@@ -88,10 +93,29 @@ private fun glassStyle(color: Color, leak: Float, fallbackAlpha: Float): HazeBlu
  */
 @Composable
 internal fun pillGlassStyle(): HazeBlurStyle {
+    val dark = MaterialTheme.colorScheme.isDarkSurface()
+    return glassStyle(pillGlassColor(), if (dark) PILL_GLASS_LEAK else PILL_GLASS_LEAK_LIGHT, fallbackAlpha = 1f)
+}
+
+/** Barva skla pilulky ([pillGlassStyle]). */
+@Composable
+private fun pillGlassColor(): Color {
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.isDarkSurface()
-    val color = if (dark) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
-    return glassStyle(color, if (dark) PILL_GLASS_LEAK else PILL_GLASS_LEAK_LIGHT, fallbackAlpha = 1f)
+    return if (scheme.isDarkSurface()) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
+}
+
+/**
+ * Krycí plocha v barvě skla [color] za letu chatu ze seznamu (`chatContainerGlassReveal` pod 1).
+ *
+ * Sklo, které zrovna nemá obraz pod sebou, Haze nekreslí vůbec: na začátku návratu do seznamu
+ * hlavička i pruhy na pár snímků zprůhledněly a pod nimi byla ostře vidět vysoká bublina. Sklo
+ * s nulovým průsvitem má přesně barvu plochy, takže krycí plocha pod ním vypadá jako ono samo.
+ */
+@Composable
+private fun Modifier.flightPlate(color: Color): Modifier {
+    val reveal = chatContainerGlassReveal()
+    if (reveal >= 1f) return this
+    return drawBehind { drawRect(color, alpha = 1f - reveal) }
 }
 
 /** Tmavý motiv podle plochy — `ColorScheme` sám příznak nenese. */
@@ -100,7 +124,7 @@ private fun ColorScheme.isDarkSurface(): Boolean = surface.luminance() < 0.5f
 /** Sklo pilulky nad seznamem [source] — modifikátor pro `glass` plovoucích ploch. */
 @Composable
 internal fun pillGlass(source: HazeState): Modifier =
-    Modifier.hazeBlur(input = HazeInput.Sources(source), style = pillGlassStyle())
+    Modifier.flightPlate(pillGlassColor()).hazeBlur(input = HazeInput.Sources(source), style = pillGlassStyle())
 
 /**
  * Styl skla hlavičky konverzace (viz [glassStyle]), jen když leží v kartě — na telefonu a na
@@ -121,7 +145,7 @@ internal fun headerGlassStyle(): HazeBlurStyle {
 /** Sklo hlavičky nad seznamem [source] — pro `PaneHeader(glass = …)`. */
 @Composable
 internal fun headerGlass(source: HazeState): Modifier =
-    Modifier.hazeBlur(input = HazeInput.Sources(source), style = headerGlassStyle())
+    Modifier.flightPlate(MaterialTheme.colorScheme.surface).hazeBlur(input = HazeInput.Sources(source), style = headerGlassStyle())
 
 /** Styl pásu pod vstupním polem (viz [glassStyle]); plochu kreslí `surface` jako stránka. */
 @Composable
@@ -158,6 +182,9 @@ internal fun backdropMatrix(toward: Color, contrast: Float, saturation: Float): 
  * Světlá hrana skla: tenký okraj, nahoře světlejší a dolů mizí. Pod tmavou plochou v tmavém
  * motivu projíždí tmavý obsah a rozostření samo nemá co ukázat; hrana říká „sklo“ i tehdy.
  * Patří za `clip(tvar).then(glass)` uvnitř plochy, se stejným tvarem.
+ *
+ * Plochu zároveň ohlásí letu poslední zprávy ze seznamu chatů ([chatContainerObstacle]): bublina
+ * pod skleněné plochy zajíždí, takže je za letu nesmí překrýt.
  */
 @Composable
 internal fun Modifier.glassRim(shape: Shape): Modifier {
@@ -172,7 +199,7 @@ internal fun Modifier.glassRim(shape: Shape): Modifier {
             1f to light.copy(alpha = (if (dark) GLASS_RIM_ALPHA_DARK else GLASS_RIM_ALPHA_LIGHT) / 3),
         )
     }
-    return border(GLASS_RIM_WIDTH, brush, shape)
+    return chatContainerObstacle(shape).border(GLASS_RIM_WIDTH, brush, shape)
 }
 
 /**
