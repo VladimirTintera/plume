@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -30,6 +32,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -164,6 +167,7 @@ private fun WatchingGridBody(
                 modifier = width.padding(top = 48.dp),
             )
             else -> LazyVerticalGrid(
+                state = rememberTopStickyGridState(items.first().key),
                 columns = GridCells.Adaptive(CARD_MIN_WIDTH),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -173,6 +177,40 @@ private fun WatchingGridBody(
         }
     }
 }
+
+/**
+ * Stav mřížky, která na začátku seznamu ZŮSTANE na začátku, i když nahoru přibude karta.
+ *
+ * Mřížka je klíčovaná a drží pozici podle klíče první viditelné karty. Nejnověji sledované video
+ * jde nahoru, takže se vložilo NAD horní okraj: po návratu z prohlížeče s dalším videem
+ * (automaticky puštěným po dohrání) seznam vypadal, jako by v něm nové video nebylo, a ukázalo
+ * se až po restartu, kdy mřížka začala nahoře. Pravidlo seznamu je správné, jde jen o pozici.
+ *
+ * Když se změní první karta ([firstKey]) a mřížka byla úplně nahoře, požádá se o začátek.
+ * `requestScrollToItem` platí pro nejbližší přeměření, tedy pro tentýž layout, ve kterém se nová
+ * karta objeví — proto se volá v kompozici, ne v efektu (o snímek později by mřížka poskočila).
+ * Odscrollovaná mřížka se nehne: kdo čte níž, nemá mu seznam ujet. Totéž platí pro „Vrátit"
+ * po odebrání horní karty.
+ *
+ * Proč ne neviditelná kotva jako první položka: s `spacedBy` by za ní zbyla mezera a musela by
+ * mít `span` přes celý řádek; tohle je API, které Compose na vkládání nad viditelnou část má.
+ */
+@Composable
+private fun rememberTopStickyGridState(firstKey: String): LazyGridState {
+    val state = rememberLazyGridState()
+    val atTop by remember(state) {
+        derivedStateOf { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }
+    }
+    val shown = remember { TopKey(firstKey) }
+    if (firstKey != shown.key) {
+        if (atTop) state.requestScrollToItem(0)
+        shown.key = firstKey
+    }
+    return state
+}
+
+/** Klíč první karty z minulé kompozice; obyčejné pole, změna nemá spouštět rekompozici. */
+private class TopKey(var key: String)
 
 /**
  * Karta rozkoukaného videa: náhled 16 : 9 s proužkem zhlédnutého, pod ním chat, o čem video je
