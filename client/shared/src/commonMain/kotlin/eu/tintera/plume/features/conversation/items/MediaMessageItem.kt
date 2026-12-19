@@ -3,19 +3,17 @@ package eu.tintera.plume.features.conversation.items
 import eu.tintera.plume.ui.model.hasDetails
 import eu.tintera.plume.ui.model.messageCardParts
 import eu.tintera.plume.ui.model.hasMediaCaption
-import eu.tintera.plume.ui.components.SameWidthStack
+import eu.tintera.plume.ui.components.SectionedCard
+import eu.tintera.plume.core.ui.chatLastMessageSurfaceAlpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.ChatMessage
 import eu.tintera.plume.core.telegram.MessageMedia
@@ -27,8 +25,8 @@ import eu.tintera.plume.core.telegram.MessageMedia
  * Bublina kolem snímku nemá co ohraničovat — je to obrázek sám o sobě. **Popisek ale na plochu
  * nepatří**: text bez pozadí by se ztratil, takže dostane kontejner v barvě bubliny.
  *
- * **Snímek s popiskem je JEDNA KARTA**, jako v Google Zprávách a jako náhled odkazu: tvar
- * bubliny nese celá karta, uvnitř nejsou spáry ani vlastní zaoblení a **popisek má přesně šířku
+ * **Snímek s popiskem je JEDNA KARTA** ([SectionedCard] se snímkem jako kotvou), jako v Google
+ * Zprávách a jako náhled odkazu: tvar bubliny nese celá karta, uvnitř nejsou spáry ani vlastní zaoblení a **popisek má přesně šířku
  * snímku** — zalomí se do ní. Dřív byly snímek a popisek dva kusy se spárou a popisek byl široký
  * jako jeho text: u krátkého čouhalo zaoblené nároží a vypadal jako další, useknutá zpráva;
  * u dlouhého se roztáhl vedle zúžené fotky.
@@ -83,55 +81,62 @@ internal data class MediaMessageItem(
             // je jméno v ní (CardHeader).
             if (!hasHeader) SenderName(Modifier.padding(horizontal = MESSAGE_PADDING_H).padding(bottom = 2.dp))
 
-            SameWidthStack(
-                modifier = if (isCard) Modifier.clip(shape) else Modifier,
-                above = {
+            val media: @Composable () -> Unit = {
+                if (album != null) {
+                    Album(members = album, accent = surfaceAccent, shape = mediaShape)
+                } else {
+                    message.media?.let {
+                        Attachment(
+                            media = it,
+                            // Snímek leží na ploše, takže jeho akcent (průběh, ikony) patří k ní.
+                            accent = surfaceAccent,
+                            mediaShape = mediaShape,
+                            // Popisek má šířku fotky; s ním využije celou nabízenou šířku.
+                            // Mapa má šířku stálou — s názvem místa i bez něj stejně velká.
+                            // Soubor jen s textem zprávy: řádek s názvem má každý, a kvůli
+                            // němu by se roztahoval každý náhled.
+                            fillWidth = when (it) {
+                                is MessageMedia.Location -> false
+                                // Příběh je na výšku; přes celou šířku by z něj zbyl ořezaný pruh.
+                                is MessageMedia.Story -> false
+                                is MessageMedia.Document -> message.text.isNotBlank()
+                                else -> hasCaption
+                            },
+                        )
+                    }
+                }
+            }
+            if (!isCard) {
+                media()
+            } else {
+                val inset = insetColor
+                // Karta z dílů ([SectionedCard]): šířku dává snímek (kotva), hlavička a popisek
+                // se do ní zalomí. Plochy dílů se za letu ze seznamu dobarvují jako bublina.
+                SectionedCard(
+                    shape = shape,
+                    color = bubbleColor,
+                    backgroundAlpha = chatLastMessageSurfaceAlpha(frame.newestInChat),
+                ) {
                     if (hasHeader) {
-                        Column {
-                            quoted?.let { QuotePart(it, partnerName) }
-                            CardHeader(withName = true)
-                        }
+                        quoted?.let { quote -> section(inset) { QuotePart(quote, partnerName) } }
+                        section { CardHeader(withName = true) }
                     }
-                },
-                anchor = {
-                    if (album != null) {
-                        Album(members = album, accent = surfaceAccent, shape = mediaShape)
-                    } else {
-                        message.media?.let {
-                            Attachment(
-                                media = it,
-                                // Snímek leží na ploše, takže jeho akcent (průběh, ikony) patří k ní.
-                                accent = surfaceAccent,
-                                mediaShape = mediaShape,
-                                // Popisek má šířku fotky; s ním využije celou nabízenou šířku.
-                                // Mapa má šířku stálou — s názvem místa i bez něj stejně velká.
-                                // Soubor jen s textem zprávy: řádek s názvem má každý, a kvůli
-                                // němu by se roztahoval každý náhled.
-                                fillWidth = when (it) {
-                                    is MessageMedia.Location -> false
-                                    // Příběh je na výšku; přes celou šířku by z něj zbyl ořezaný pruh.
-                                    is MessageMedia.Story -> false
-                                    is MessageMedia.Document -> message.text.isNotBlank()
-                                    else -> hasCaption
-                                },
-                            )
-                        }
-                    }
-                },
-                below = {
+                    section(Color.Transparent, anchor = true, content = media)
                     if (hasCaption) {
-                        BubbleSurface {
-                            PaddedColumn {
-                                location?.let { LocationDetails(it, color = onBubbleColor, onStop = stopLiveLocation(), onProximityAlert = setProximityAlert()) }
-                                story?.let { StoryDetails(it, color = onBubbleColor) }
-                                document?.let { DocumentCaption(it, color = onBubbleColor) }
-                                if (message.text.isNotBlank()) MessageText(linkColor = accent)
-                                if (edited) EditedLabel(color = onBubbleColor, modifier = Modifier.align(Alignment.End))
+                        section {
+                            OnBubble {
+                                PaddedColumn {
+                                    location?.let { LocationDetails(it, color = onBubbleColor, onStop = stopLiveLocation(), onProximityAlert = setProximityAlert()) }
+                                    story?.let { StoryDetails(it, color = onBubbleColor) }
+                                    document?.let { DocumentCaption(it, color = onBubbleColor) }
+                                    if (message.text.isNotBlank()) MessageText(linkColor = accent)
+                                    if (edited) EditedLabel(color = onBubbleColor, modifier = Modifier.align(Alignment.End))
+                                }
                             }
                         }
                     }
-                },
-            )
+                }
+            }
             if (edited && !hasCaption) {
                 EditedLabel(
                     color = LocalContentColor.current,

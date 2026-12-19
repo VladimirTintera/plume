@@ -346,8 +346,9 @@ v `docs/navrh-sdilene-ui.md`.
 ## Karta z dílů: `SectionedCard`
 
 Karta rozdělená na díly pod sebou je **jedna komponenta pro všechny klienty**
-(`SectionedCard` v `:client:ui-components`, prosinec 2026): citace nad odpovědí a karta odkazu na
-telefonu, televizi i hodinkách a kanál se shrnutím v přehledu kanálů. Dřív to bylo sedm kopií na
+(`SectionedCard` v `:client:ui-components`, prosinec 2026): citace nad odpovědí, karta odkazu
+a snímek s hlavičkou a popiskem na telefonu, televizi i hodinkách, karta widgetu od bota
+a kanál se shrnutím v přehledu kanálů. Dřív to bylo sedm kopií na
 třech platformách a každá kreslila jinak (`drawBehind` s ručním dělením u citace na telefonu,
 `Surface` po dílech u karty odkazu, `background` na sloupci na televizi a hodinkách) — pravidlo
 „tvar nese karta, díly jsou rovné" se pak opravovalo kus po kusu (citace, náhled odkazu, digest).
@@ -360,7 +361,13 @@ třech platformách a každá kreslila jinak (`drawBehind` s ručním dělením 
   sám: material3, tv-material a wear mají každý vlastní `LocalContentColor` a sdílená komponenta
   žádný nezná. Díl bez plochy je `Color.Transparent` (fotka), `Color.Unspecified` = plocha karty.
   Díl s nulovou výškou (prázdný text) se nepočítá — nemá plochu ani spáru.
-- **Šířka se měří postupně shora**: díl dostane jako minimum šířku nejširšího dílu nad sebou a
+- **Snímek je kotva** (`section(anchor = true)`): změří se první, v přirozené šířce, a ostatní
+  díly dostanou jeho šířku napevno — popisek se zalomí do šířky fotky, místo aby se roztáhl
+  vedle ní. Je to pravidlo dřívějšího `SameWidthStack` (karty s fotkou ho používaly a zůstává
+  jen pro přepis pod kolečkem a hlasovkou, které nejsou karta z dílů), včetně toho, že kotva
+  se měří bez minimální šířky: v kartě s pevnou šířkou (hodinky) dává šířku dílům snímek.
+  Kotva je v kartě nejvýš jedna.
+- **Bez kotvy se šířka měří postupně shora**: díl dostane jako minimum šířku nejširšího dílu nad sebou a
   plochy se kreslí přes celou šířku karty. Intrinsicky měřit nejde (v dílech bývá
   `BoxWithConstraints`), takže **díl nad širším dílem se sám neroztáhne** — u dílu s vlastní
   plochou to nevadí (plochu kreslí karta), u fotky ano: fotka má být díl, který šířku určuje
@@ -377,10 +384,12 @@ třech platformách a každá kreslila jinak (`drawBehind` s ručním dělením 
   varianty, i náhled nad textem) pixel po pixelu shodná, bubliny s citací se liší v 0,03 %
   pixelů jen na hranách nároží (karta ořezává uvnitř ořezu bubliny, vyhlazení hrany dvakrát).
   Snímek obou stylů spoje je `sectioned-card` ve `SharedComponentsScreenshotTest`.
-- **Co na ni zatím nepřešlo**: karty s médiem, kde šířku určuje snímek (`SameWidthStack`:
-  fotka s hlavičkou a popiskem na telefonu, `MediaCard` na televizi, fotka v kartě na
-  hodinkách). Ty potřebují „kotvu" — díl změřený první, jehož šířku dostanou ostatní napevno —
-  a do té doby změnu stylu spoje nepřevezmou.
+- **Ověřeno převodem karet s fotkou**: fotka s dlouhým popiskem na emulátoru telefonu pixel po
+  pixelu shodná s dřívějším snímkem téže obrazovky; snímkový test fotky v kartě v jvmTest
+  nejde (načítání obrázku chce Koin, který scéna nemá).
+- **Díly už vlastní plochu nekreslí** (`QuotePart`, `CardHeader` na telefonu, `ReplyQuoteHeader`
+  na televizi, citace na hodinkách): všichni volající jsou díly karty. Kdo by je chtěl použít
+  mimo kartu, dá jim plochu sám.
 
 ## Každá zpráva se nějak ukáže (fáze 9)
 

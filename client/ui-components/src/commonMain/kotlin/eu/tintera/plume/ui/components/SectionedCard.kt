@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -64,8 +65,12 @@ interface SectionedCardScope {
      * žádná — fotka přes celou šířku). Barvu popředí si obsah dává sám: každá platforma má jiný
      * `LocalContentColor` (material3, tv-material, wear) a sdílená komponenta žádný nezná.
      * Díl, který nic nenakreslí (nulová výška), se nepočítá: nemá plochu ani spáru.
+     *
+     * [anchor] = **díl, který určuje šířku karty** (snímek s hlavičkou a popiskem): změří se
+     * první, v přirozené šířce, a ostatní díly dostanou jeho šířku napevno — dlouhý popisek se
+     * zalomí do šířky fotky, místo aby se roztáhl vedle ní. Kotva je v kartě nejvýš jedna.
      */
-    fun section(color: Color = Color.Unspecified, content: @Composable () -> Unit)
+    fun section(color: Color = Color.Unspecified, anchor: Boolean = false, content: @Composable () -> Unit)
 }
 
 /**
@@ -79,12 +84,15 @@ interface SectionedCardScope {
  *   v `docs/poznatky/konverzace-zobrazeni.md`). Ořez i plochy dílů kreslí karta; dřív to dělala
  *   každá z kopií po svém (`drawBehind` s ručním dělením, `Surface` po dílech, `background`
  *   na sloupci).
- * - **Šířka = nejširší díl, díly se roztáhnou na šířku těch nad sebou.** Měří se postupně shora:
- *   každý díl dostane jako minimum šířku nejširšího dílu nad sebou, plocha se kreslí přes celou
- *   šířku karty. Bez intrinsických měr — v dílech bývá `BoxWithConstraints` (fotka, náhled
- *   odkazu), který je neumí, a aplikace by spadla (viz „Gotchas" v CLAUDE.md). Kde intrinsické
- *   míry jdou, srovná všechny díly `Modifier.width(IntrinsicSize.Max)` na kartě; pevná šířka
- *   (`width`, `fillMaxWidth`) jinak.
+ * - **Šířka s kotvou = šířka kotvy** (`section(anchor = true)`, snímek): kotva se změří první
+ *   a ostatní díly dostanou její šířku napevno, zalomí se do ní.
+ * - **Šířka bez kotvy = nejširší díl, díly se roztáhnou na šířku těch nad sebou.** Měří se
+ *   postupně shora: každý díl dostane jako minimum šířku nejširšího dílu nad sebou, plocha se
+ *   kreslí přes celou šířku karty. Díl nad širším dílem se tedy sám neroztáhne — u dílu s vlastní
+ *   plochou to nevadí, u fotky ano (ta má být kotva). Bez intrinsických měr — v dílech bývá
+ *   `BoxWithConstraints` (fotka, náhled odkazu), který je neumí, a aplikace by spadla (viz
+ *   „Gotchas" v CLAUDE.md). Kde intrinsické míry jdou, srovná všechny díly
+ *   `Modifier.width(IntrinsicSize.Max)` na kartě; pevná šířka (`width`, `fillMaxWidth`) jinak.
  * - **[modifier] je vně ořezu** (velikost, okraj, prstenec fokusu na televizi), **[inner] uvnitř**
  *   (klikání: vlnka po ťuknutí nepřeteče přes tvar karty, ani přes spáry).
  * - [backgroundAlpha] ztlumí plochy dílů, ne obsah — bublina poslední zprávy se tak za letu ze
@@ -105,6 +113,7 @@ fun SectionedCard(
     // Spára jde jen s tvarem z rohů — jinak není z čeho odvodit tvar dílu.
     val seam = (join as? CardJoin.Seam)?.takeIf { shape is CornerBasedShape }
     val colors = sections.map { if (it.color == Color.Unspecified) color else it.color }
+    val anchor = sections.indexOfFirst { it.anchor }
     Layout(
         contents = sections.map { section -> { Box(propagateMinConstraints = true) { section.content() } } },
         modifier = modifier
@@ -125,19 +134,20 @@ fun SectionedCard(
                 }
             }
             .then(inner),
-        measurePolicy = remember(seam) { SectionedCardPolicy(seam, bands) },
+        measurePolicy = remember(seam, anchor) { SectionedCardPolicy(seam, anchor, bands) },
     )
 }
 
 /** Díl karty: plocha a obsah. */
 @Immutable
-private class CardSection(val color: Color, val content: @Composable () -> Unit)
+private class CardSection(val color: Color, val anchor: Boolean, val content: @Composable () -> Unit)
 
 private class SectionList : SectionedCardScope {
     val sections = mutableListOf<CardSection>()
 
-    override fun section(color: Color, content: @Composable () -> Unit) {
-        sections += CardSection(color, content)
+    override fun section(color: Color, anchor: Boolean, content: @Composable () -> Unit) {
+        require(!anchor || sections.none { it.anchor }) { "SectionedCard má nejvýš jednu kotvu." }
+        sections += CardSection(color, anchor, content)
     }
 }
 
@@ -179,19 +189,20 @@ private data class BandsShape(val card: CornerBasedShape, val seam: CardJoin.Sea
     }
 }
 
-private class SectionedCardPolicy(private val seam: CardJoin.Seam?, private val bands: CardBands) : MultiContentMeasurePolicy {
+/** Měření karty: s kotvou ([anchor] ≥ 0) její šířka pro všechny, bez ní postupně shora (viz [SectionedCard]). */
+private class SectionedCardPolicy(
+    private val seam: CardJoin.Seam?,
+    private val anchor: Int,
+    private val bands: CardBands,
+) : MultiContentMeasurePolicy {
     override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
         val gap = seam?.gap?.roundToPx() ?: 0
-        var width = constraints.minWidth
-        val placeables = measurables.map { section ->
-            section.firstOrNull()?.measure(
-                Constraints(
-                    minWidth = width.coerceAtMost(constraints.maxWidth),
-                    maxWidth = constraints.maxWidth,
-                    maxHeight = constraints.maxHeight,
-                ),
-            )?.also { width = maxOf(width, it.width) }
+        val placeables = if (anchor in measurables.indices) {
+            measureAroundAnchor(measurables, constraints)
+        } else {
+            measureTopDown(measurables, constraints)
         }
+        val width = placeables.maxOfOrNull { it?.width ?: 0 }?.coerceAtLeast(constraints.minWidth) ?: constraints.minWidth
         val drawn = placeables.withIndex().filter { (it.value?.height ?: 0) > 0 }
         var top = 0
         val laidOut = drawn.mapIndexed { order, (index, placeable) ->
@@ -205,13 +216,39 @@ private class SectionedCardPolicy(private val seam: CardJoin.Seam?, private val 
         }
     }
 
+    /** Každý díl dostane jako minimum šířku nejširšího dílu nad sebou. */
+    private fun measureTopDown(measurables: List<List<Measurable>>, constraints: Constraints): List<Placeable?> {
+        var width = constraints.minWidth
+        return measurables.map { section ->
+            section.firstOrNull()?.measure(
+                Constraints(
+                    minWidth = width.coerceAtMost(constraints.maxWidth),
+                    maxWidth = constraints.maxWidth,
+                    maxHeight = constraints.maxHeight,
+                ),
+            )?.also { width = maxOf(width, it.width) }
+        }
+    }
+
+    /** Kotva v přirozené šířce, ostatní díly přesně v její šířce. */
+    private fun measureAroundAnchor(measurables: List<List<Measurable>>, constraints: Constraints): List<Placeable?> {
+        // V přirozené šířce, jako dřív `SameWidthStack`: i v kartě s pevnou šířkou dává šířku dílům snímek.
+        val anchorPlaceable = measurables[anchor].firstOrNull()?.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val width = anchorPlaceable?.width ?: 0
+        val fixed = Constraints(minWidth = width, maxWidth = width, maxHeight = constraints.maxHeight)
+        return measurables.mapIndexed { index, section ->
+            if (index == anchor) anchorPlaceable else section.firstOrNull()?.measure(fixed)
+        }
+    }
+
     // Intrinsické míry pro `Modifier.width(IntrinsicSize.Max)` na kartě: šířka nejširšího dílu,
     // výška součet dílů se spárami. Jen pro díly, které intrinsické míry umí (viz KDoc karty).
+    // S kotvou šířka kotvy.
     override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<List<IntrinsicMeasurable>>, height: Int): Int =
-        measurables.maxOfOrNull { section -> section.maxOfOrNull { it.maxIntrinsicWidth(height) } ?: 0 } ?: 0
+        if (anchor in measurables.indices) measurables[anchor].maxOfOrNull { it.maxIntrinsicWidth(height) } ?: 0 else measurables.maxOfOrNull { section -> section.maxOfOrNull { it.maxIntrinsicWidth(height) } ?: 0 } ?: 0
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<List<IntrinsicMeasurable>>, height: Int): Int =
-        measurables.maxOfOrNull { section -> section.maxOfOrNull { it.minIntrinsicWidth(height) } ?: 0 } ?: 0
+        if (anchor in measurables.indices) measurables[anchor].maxOfOrNull { it.minIntrinsicWidth(height) } ?: 0 else measurables.maxOfOrNull { section -> section.maxOfOrNull { it.minIntrinsicWidth(height) } ?: 0 } ?: 0
 
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<List<IntrinsicMeasurable>>, width: Int): Int =
         stackedHeight(measurables) { it.maxIntrinsicHeight(width) }

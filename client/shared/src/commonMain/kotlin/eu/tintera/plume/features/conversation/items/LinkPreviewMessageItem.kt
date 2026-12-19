@@ -153,12 +153,12 @@ internal data class LinkPreviewMessageItem(
             modifier = modifier,
             backgroundAlpha = chatLastMessageSurfaceAlpha(frame.newestInChat),
         ) {
-            if (!messageFirst) section { CardHeader(withName = true, plate = false) }
+            if (!messageFirst) section { CardHeader(withName = true) }
             parts.forEachIndexed { index, part ->
                 val last = index == parts.lastIndex
                 when (part) {
                     LinkCardPart.Message -> section { MessagePart(withForward = messageFirst, last = last) }
-                    LinkCardPart.Photo -> largePhoto?.let { section(Color.Transparent, it) }
+                    LinkCardPart.Photo -> largePhoto?.let { section(Color.Transparent, content = it) }
                     LinkCardPart.Info -> section(insetColor) { InfoPart(thumbnail = thumbnail, last = last) }
                 }
             }

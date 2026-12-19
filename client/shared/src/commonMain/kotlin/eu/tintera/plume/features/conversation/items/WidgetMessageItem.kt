@@ -1,5 +1,6 @@
 package eu.tintera.plume.features.conversation.items
 
+import eu.tintera.plume.ui.components.SectionedCard
 import eu.tintera.plume.ui.model.messageCardParts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -8,15 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -64,43 +62,45 @@ internal data class WidgetMessageItem(
         Column(horizontalAlignment = if (message.isOutgoing) Alignment.End else Alignment.Start) {
             // Bez hlavičky stojí jméno nad kartou, odsazené i do strany (viz MediaMessageItem).
             if (!hasHeader) SenderName(Modifier.padding(horizontal = MESSAGE_PADDING_H).padding(bottom = 2.dp))
-            Column(
-                Modifier
-                    .then(if (widget.width > 0) Modifier.width(maxOf(widget.width, MIN_WIDGET_WIDTH).dp) else Modifier.fillMaxWidth())
-                    .clip(shape)
-                    .background(bubbleColor),
-            ) {
-                CardContent(hasHeader, hasCaption)
-            }
+            CardContent(
+                hasHeader,
+                hasCaption,
+                Modifier.then(if (widget.width > 0) Modifier.width(maxOf(widget.width, MIN_WIDGET_WIDTH).dp) else Modifier.fillMaxWidth()),
+            )
         }
     }
 
+    /** Díly karty ([SectionedCard]): citace, hlavička, popisek nad widgetem nebo pod ním a widget. */
     @Composable
-    private fun MessageBodyScope.CardContent(hasHeader: Boolean, hasCaption: Boolean) {
-        // Karta místo widgetu (nabídka, desktop) kreslí ikonu a text barvou popředí bubliny.
-        CompositionLocalProvider(LocalContentColor provides onBubbleColor) {
-            Column {
-                if (hasHeader) {
-                    quoted?.let { QuotePart(it, partnerName) }
-                    CardHeader(withName = true)
-                }
-                if (hasCaption && widget.captionAbove) Caption(last = false)
-                WidgetArea()
-                if (hasCaption && !widget.captionAbove) {
-                    Caption(last = true)
-                } else {
-                    // Čipy reakcí leží přes spodní hranu zprávy; tlačítko dole ve widgetu by překryly.
-                    Spacer(Modifier.height((contentBottom - MESSAGE_PADDING_V).coerceAtLeast(0.dp)))
+    private fun MessageBodyScope.CardContent(hasHeader: Boolean, hasCaption: Boolean, modifier: Modifier) {
+        val inset = insetColor
+        SectionedCard(shape = shape, color = bubbleColor, modifier = modifier) {
+            if (hasHeader) {
+                quoted?.let { quote -> section(inset) { QuotePart(quote, partnerName) } }
+                section { CardHeader(withName = true) }
+            }
+            if (hasCaption && widget.captionAbove) section { Caption(last = false) }
+            section {
+                // Karta místo widgetu (nabídka, desktop) kreslí ikonu a text barvou popředí bubliny.
+                OnBubble {
+                    Column {
+                        WidgetArea()
+                        // Čipy reakcí leží přes spodní hranu zprávy; tlačítko dole ve widgetu by překryly.
+                        if (!hasCaption || widget.captionAbove) {
+                            Spacer(Modifier.height((contentBottom - MESSAGE_PADDING_V).coerceAtLeast(0.dp)))
+                        }
+                    }
                 }
             }
+            if (hasCaption && !widget.captionAbove) section { Caption(last = true) }
         }
     }
 
     @Composable
     private fun MessageBodyScope.Caption(last: Boolean) {
-        BubbleSurface(Modifier.fillMaxWidth()) {
+        OnBubble {
             Column(
-                Modifier.padding(
+                Modifier.fillMaxWidth().padding(
                     start = MESSAGE_PADDING_H,
                     end = MESSAGE_PADDING_H,
                     top = MESSAGE_PADDING_V,

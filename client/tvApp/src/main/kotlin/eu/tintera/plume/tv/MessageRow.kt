@@ -339,7 +339,7 @@ internal fun MessageRow(
                     .width(IntrinsicSize.Max)
                     .focusRing(focused, shapes.ring),
             ) {
-                if (quote != null) section(colors.tertiaryContainer) { ReplyQuoteHeader(sender, quote, chatTitle, message.replyQuote, plate = false) }
+                if (quote != null) section(colors.tertiaryContainer) { ReplyQuoteHeader(sender, quote, chatTitle, message.replyQuote) }
                 section { Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     if (sender != null && quote == null) {
                         Text(sender, style = MaterialTheme.typography.labelLarge, color = colors.primary)
@@ -497,17 +497,16 @@ private val STICKER_SHAPE = RoundedCornerShape(16.dp)
 private val STICKER_RING_SHAPE = focusRingShape(16.dp)
 
 /**
- * Horní část karty odpovědi: citace v ploše `tertiaryContainer` přes celou šířku karty.
+ * Horní část karty odpovědi: citace v ploše `tertiaryContainer` (kreslí ji karta) přes celou šířku.
  * Má-li karta hlavičku, je jméno odesílatele [sender] v ní (jako na telefonu), ne nad odpovědí.
  */
 @Composable
-internal fun ReplyQuoteHeader(sender: String?, quote: ChatMessage, chatTitle: String, snippet: String?, plate: Boolean = true) {
+internal fun ReplyQuoteHeader(sender: String?, quote: ChatMessage, chatTitle: String, snippet: String?) {
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier
             .fillMaxWidth()
-            // V dílu [SectionedCard] plochu kreslí karta.
-            .then(if (plate) Modifier.background(colors.tertiaryContainer) else Modifier)
+            // Plochu `tertiaryContainer` kreslí karta ([SectionedCard]).
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
     ) {
         if (sender != null) {
