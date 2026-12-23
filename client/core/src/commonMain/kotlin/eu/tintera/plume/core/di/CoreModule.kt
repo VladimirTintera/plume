@@ -358,24 +358,7 @@ internal fun accountModule(slot: AccountSlot): Module = module {
         )
     }
 
-    // Eagerně ze stejného důvodu jako FileRepository: v konstruktoru se přihlašuje k odběru
-    // `connectionStateUpdates`. Kdyby vznikla až s první obrazovkou, prošvihla by přesně ty
-    // změny stavu, které se dějí při startu.
-    single<ConnectionRepository>(createdAtStart = true) {
-        TdlConnectionRepository(holder = get(), scope = get(named(APP_SCOPE)))
-    }
-
-    single {
-        ConnectionController(
-            connection = get(),
-            network = get(),
-            foreground = get(),
-            scope = get(named(APP_SCOPE)),
-            // Online jen účet, který seznam chatů ukazuje (filtr dodává aplikace, hodinky ne).
-            shown = getOrNull<AccountVisibility>()?.shown(slot) ?: flowOf(true),
-            watchingVideo = get<VideoWatching>().watching,
-        )
-    }
+    connection(slot)
 
     // Bezstavová — seznamy jsou toky nad updaty, drží se jen po dobu otevřeného výběru.
     single<StickerRepository> { TdlStickerRepository(holder = get()) }
@@ -457,3 +440,25 @@ internal expect fun corePlatformModule(): Module
 
 /** Platformní část [accountModule]: cesty TDLib a úložiště klíče databáze účtu [slot]. */
 internal expect fun accountPlatformModule(slot: AccountSlot): Module
+
+/** Stav spojení účtu a co o sobě hlásíme serveru: typ sítě a jestli jsme online. */
+private fun Module.connection(slot: AccountSlot) {
+    // Eagerně ze stejného důvodu jako FileRepository: v konstruktoru se přihlašuje k odběru
+    // `connectionStateUpdates`. Kdyby vznikla až s první obrazovkou, prošvihla by přesně ty
+    // změny stavu, které se dějí při startu.
+    single<ConnectionRepository>(createdAtStart = true) {
+        TdlConnectionRepository(holder = get(), scope = get(named(APP_SCOPE)))
+    }
+
+    single {
+        ConnectionController(
+            connection = get(),
+            network = get(),
+            foreground = get(),
+            scope = get(named(APP_SCOPE)),
+            // Online jen účet, který seznam chatů ukazuje (filtr dodává aplikace, hodinky ne).
+            shown = getOrNull<AccountVisibility>()?.shown(slot) ?: flowOf(true),
+            watchingVideo = get<VideoWatching>().watching,
+        )
+    }
+}

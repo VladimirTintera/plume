@@ -771,6 +771,10 @@ Jen nad Compose foundation, bere je telefon, TV i hodinky (barvy z `LocalPlumeCo
 
 - `WatchedBar` — Proužek zhlédnutého přes spodek náhledu videa ([fraction] 0–1, kam až uživatel dokoukal), jako na YouTube — na telefonu, desktopu, iOS i televizi (bublina, karta příspěvku, Rozkoukaná videa).
 
+### WatchingVideo.kt
+
+- `WatchingVideo` — Dokud je tohle v kompozici, uživatel se dívá na video a pro ostatní není online ([VideoWatching]). Skládá ho přehrávač telefonu i televize, jen když video hraje a je to hlavní věc na obrazovce — ne u zmenšeného okna, pod kterým se dá číst a…
+
 ### Waveform.kt
 
 - `Waveform` — Sloupce vlny hlasovky — telefon, televize i hodinky. Přehraná část ([progress]) v [played], zbytek v [unplayed]. Sloupec je 60 % svého dílu, nejnižší sloupec je stejně vysoký jako široký, takže ticho je řada teček.
