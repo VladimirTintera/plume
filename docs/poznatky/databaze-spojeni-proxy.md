@@ -213,6 +213,13 @@ chodit. Dokud se nesledovalo, vypadala nepřipojená aplikace úplně normálně
   (`AccountVisibility`; s víc účty v režimu Všechny účty všechny, jinak výchozí). Síť
   (`setNetworkType`) dostávají všechny účty bez ohledu na filtr (`docs/navrh-vice-uctu.md`,
   krok 18).
+- **U videa v prohlížeči online nejsme** (`VideoWatching`, prosinec 2026), i když je aplikace
+  v popředí: protějšky viděly online, psaly a čekaly na odpověď. Platí jen, dokud video HRAJE na
+  celé obrazovce nebo v okénku na Androidu; ne pro náhled vlastní přílohy, okénko na desktopu
+  a zmenšené okno na televizi (pod nimi se dá psát). Konec se hlásí o 10 s později (`GRACE`),
+  jinak by online probliklo při každém dočítání a přechodu na další video. Oddělené od
+  `AppForeground`: na popředí visí i zámek aplikace a obnova spojení. **Neověřeno na zařízení**,
+  hlavně rychlost updatů a plynulost streamu s `online = false`.
 - **Šum ze sítě se musí odfiltrovat, skutečná výměna ne.** Android posílá `onCapabilitiesChanged`
   i několikrát za minutu (kvalita signálu, ověření připojení) a vynucovat kvůli tomu znovuotevření
   všech spojení je horší než nedělat nic. Naopak přelezení mezi dvěma Wi-Fi je změna, kterou

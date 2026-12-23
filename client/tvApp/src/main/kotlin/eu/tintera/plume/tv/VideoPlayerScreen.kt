@@ -48,7 +48,9 @@ import eu.tintera.plume.resources.tv_seek_confirm_hint
 import eu.tintera.plume.resources.media_video_downloading_whole
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import eu.tintera.plume.ui.components.WatchingVideo
 import eu.tintera.plume.ui.model.videoCaption
+import org.koin.compose.koinInject
 
 /**
  * Stav obrazovky přehrávače, který platí pro celé sledování (ne pro jedno video): co je otevřené
@@ -116,6 +118,8 @@ fun VideoPlayerScreen(
     val ui = remember { PlayerUiState() }
     val firstAction = remember { FocusRequester() }
     val minimized = playback.minimized
+    // Zmenšené okno ne: aplikace pod ním se dá procházet a psát.
+    if (playing && !minimized) WatchingVideo(koinInject())
 
     // Nové video z fronty: co bylo otevřené u předchozího, se zavře (fokus jde zpátky na box).
     LaunchedEffect(session) {

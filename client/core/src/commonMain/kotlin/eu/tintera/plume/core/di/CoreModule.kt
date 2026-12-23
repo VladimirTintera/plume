@@ -8,6 +8,7 @@ import eu.tintera.plume.core.accounts.AccountVisibility
 import eu.tintera.plume.core.accounts.LockedChats
 import eu.tintera.plume.core.accounts.AccountSlot
 import eu.tintera.plume.core.accounts.Accounts
+import eu.tintera.plume.core.connectivity.VideoWatching
 import eu.tintera.plume.core.secrets.DatabaseKeyStore
 import eu.tintera.plume.core.telegram.AccountNotices
 import eu.tintera.plume.core.telegram.AccountRepository
@@ -215,6 +216,8 @@ internal fun coreGlobalModule(): Module = module {
     includes(corePlatformModule())
 
     single(named(APP_SCOPE)) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
+
+    single { VideoWatching() }
 }
 
 /**
@@ -370,6 +373,7 @@ internal fun accountModule(slot: AccountSlot): Module = module {
             scope = get(named(APP_SCOPE)),
             // Online jen účet, který seznam chatů ukazuje (filtr dodává aplikace, hodinky ne).
             shown = getOrNull<AccountVisibility>()?.shown(slot) ?: flowOf(true),
+            watchingVideo = get<VideoWatching>().watching,
         )
     }
 
