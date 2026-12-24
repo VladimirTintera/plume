@@ -48,7 +48,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import eu.tintera.plume.core.ui.HideSystemBars
-import eu.tintera.plume.core.ui.KeepScreenOn
 import eu.tintera.plume.core.ui.statusBarArea
 import eu.tintera.plume.core.ui.toggle
 import eu.tintera.plume.resources.lock_24dp
@@ -421,7 +420,7 @@ internal fun VideoPage(
     PageOutsideApp(player, session, inPip, active && loaded, leavesApp = pictureInPicture != null, media, caption, fullscreen?.skip)
 
     // Hrající video nenechá displej zhasnout, ani v okénku obrazu v obraze.
-    if (active && playing) KeepScreenOn()
+    if (active && playing) WhileVideoPlays(viewer = pictureInPicture != null)
 
     /*
      * Zámek proti dotykům: video hraje dál, ale tah nezavírá, ťuknutí nepřepíná a ovládání se

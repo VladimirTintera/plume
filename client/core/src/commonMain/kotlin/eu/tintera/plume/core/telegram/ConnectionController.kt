@@ -33,6 +33,8 @@ class ConnectionController(
      * chaty uživatel vidí; s jedním účtem pořád `true`.
      */
     private val shown: Flow<Boolean> = flowOf(true),
+    /** Dívá se uživatel na video (`VideoWatching`)? Pak online není, i když je aplikace v popředí. */
+    private val watchingVideo: Flow<Boolean> = flowOf(false),
 ) {
 
     private val logger = Logger.withTag("Telegram")
@@ -55,7 +57,7 @@ class ConnectionController(
         }
 
         scope.launch {
-            combine(foreground.isForeground, shown) { inForeground, visible -> inForeground && visible }
+            combine(foreground.isForeground, shown, watchingVideo, ::isOnline)
                 .distinctUntilChanged()
                 .collect { online -> connection.setOnline(online) }
         }
@@ -85,3 +87,7 @@ class ConnectionController(
         connection.networkChanged(lastNetwork.value)
     }
 }
+
+/** Online je jen účet v popředí, jehož chaty uživatel vidí — a u videa se na ně nedívá. */
+internal fun isOnline(inForeground: Boolean, accountShown: Boolean, watchingVideo: Boolean): Boolean =
+    inForeground && accountShown && !watchingVideo
