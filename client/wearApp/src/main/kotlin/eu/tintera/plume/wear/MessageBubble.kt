@@ -19,12 +19,10 @@ import eu.tintera.plume.core.telegram.CustomEmoji
 import eu.tintera.plume.ui.model.quoteLine
 import eu.tintera.plume.ui.model.quoteAuthor
 import androidx.compose.foundation.layout.height
-import eu.tintera.plume.ui.components.SameWidthStack
 import eu.tintera.plume.ui.components.originText
 import eu.tintera.plume.ui.model.MessageOrigin
 import eu.tintera.plume.ui.model.origins
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.draw.clip
 import eu.tintera.plume.resources.forward_24dp
 import eu.tintera.plume.resources.smart_toy_24dp
 import eu.tintera.plume.ui.components.TextLinkHandlers
@@ -54,7 +52,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.wear.compose.material3.Icon
 import org.jetbrains.compose.resources.painterResource
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -256,39 +253,38 @@ internal fun MessageBubble(
         val bubbleColor = if (outgoing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
         val shape = bubbleShape(outgoing, joinsPrevious, joinsNext)
         val click = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-        if (photo != null || video != null || isAlbum) {
-            // Hlavička a tělo přesně v šířce snímku (`SameWidthStack` z :client:ui-components).
-            SameWidthStack(
-                modifier = Modifier.fillMaxWidth(BUBBLE_WIDTH).clip(shape).background(bubbleColor).then(click),
-                // Citace je horní, tónový díl karty; jméno odesílatele (je-li) v něm, jako na telefonu.
-                above = { Column(Modifier.fillMaxWidth()) { if (quote != null) QuotePart(quote, sender, chatTitle, snippet = message.replyQuote); labels() } },
-                anchor = {
-                    if (isAlbum) AlbumGrid(album)
-                    if (photo != null) MessagePhoto(photo, shape = RectangleShape)
-                    if (video != null) MessageVideo(video, shape = RectangleShape)
-                },
-                below = body,
-            )
+        val media: (@Composable () -> Unit)? = if (photo != null || video != null || isAlbum) {
+            {
+                if (isAlbum) AlbumGrid(album)
+                if (photo != null) MessagePhoto(photo, shape = RectangleShape)
+                if (video != null) MessageVideo(video, shape = RectangleShape)
+            }
         } else {
-            PartsCard(
-                shape = shape,
-                color = bubbleColor,
-                inner = click,
-                quote = quote?.let { quoted -> { QuotePart(quoted, sender, chatTitle, snippet = message.replyQuote, plate = false) } },
-                message = { labels(); body() },
-                linkCard = linkCard,
-                onOpenLink = onOpenLink,
-            )
+            null
         }
+        PartsCard(
+            shape = shape,
+            color = bubbleColor,
+            inner = click,
+            // Citace je horní, tónový díl karty; jméno odesílatele (je-li) v něm, jako na telefonu.
+            quote = quote?.let { quoted -> { QuotePart(quoted, sender, chatTitle, snippet = message.replyQuote) } },
+            labels = labels,
+            media = media,
+            body = body,
+            linkCard = linkCard,
+            onOpenLink = onOpenLink,
+        )
         MessageMetaRow(meta, message.sendState)
     }
 }
 
 /**
- * Karta zprávy z dílů ([SectionedCard], jako telefon a televize): [quote] v tónové ploše, [message]
- * (značky a tělo) v barvě bubliny, u karty odkazu popis webu (díly a pořadí z `linkCardParts`
- * z :client:ui-model). Kompaktní karta odkazu je bez obrázku (displej je malý a obrázek by se musel
- * stahovat). Dřív byl popis webu tónovaný blok uvnitř bubliny (karta v kartě).
+ * Karta zprávy z dílů ([SectionedCard], jako telefon a televize): [quote] v tónové ploše, značky
+ * ([labels]) a tělo ([body]) v barvě bubliny. **Se snímkem** ([media]) je snímek kotva mezi
+ * značkami a tělem — oba díly mají přesně jeho šířku. **Bez něj** u karty odkazu popis webu (díly
+ * a pořadí z `linkCardParts` z :client:ui-model); kompaktní karta odkazu je bez obrázku (displej
+ * je malý a obrázek by se musel stahovat). Dřív byl popis webu tónovaný blok uvnitř bubliny
+ * (karta v kartě).
  */
 @Composable
 private fun PartsCard(
@@ -296,17 +292,25 @@ private fun PartsCard(
     color: Color,
     inner: Modifier,
     quote: (@Composable () -> Unit)?,
-    message: @Composable () -> Unit,
+    labels: @Composable () -> Unit,
+    media: (@Composable () -> Unit)?,
+    body: @Composable () -> Unit,
     linkCard: LinkPreview?,
     onOpenLink: (String) -> Unit,
 ) {
     val inset = MaterialTheme.colorScheme.tertiaryContainer
     SectionedCard(shape = shape, color = color, modifier = Modifier.fillMaxWidth(BUBBLE_WIDTH), inner = inner) {
-        if (quote != null) section(inset, quote)
+        if (quote != null) section(inset, content = quote)
+        if (media != null) {
+            section(content = labels)
+            section(Color.Transparent, anchor = true, content = media)
+            section(content = body)
+            return@SectionedCard
+        }
         val parts = if (linkCard != null) linkCardParts(linkCard, largePhoto = false, thumbnail = false) else listOf(LinkCardPart.Message)
         parts.forEach { part ->
             when (part) {
-                LinkCardPart.Message -> section(content = message)
+                LinkCardPart.Message -> section { labels(); body() }
                 LinkCardPart.Info -> linkCard?.let { preview -> section(inset) { LinkPreviewInfoPart(preview, onOpenLink) } }
                 // Velký obrázek hodinky nekreslí (`largePhoto = false`), do dílů se nedostane.
                 LinkCardPart.Photo -> Unit
@@ -451,7 +455,7 @@ private const val CUSTOM_REACTION_FALLBACK = "⭐"
  * počítat s barvou bubliny; tónový díl má vlastní plochu i popředí.
  */
 @Composable
-private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String, snippet: String?, plate: Boolean = true) {
+private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String, snippet: String?) {
     val colors = MaterialTheme.colorScheme
     // Autor a řádek citace: pravidla `quoteAuthor` a `quoteLine` z :client:ui-model (jako telefon
     // a televize); [snippet] je úryvek, který odpovídající vybral.
@@ -459,8 +463,7 @@ private fun QuotePart(quote: ChatMessage, sender: String?, chatTitle: String, sn
     Column(
         Modifier
             .fillMaxWidth()
-            // V dílu [SectionedCard] plochu kreslí karta.
-            .then(if (plate) Modifier.background(colors.tertiaryContainer) else Modifier)
+            // Plochu `tertiaryContainer` kreslí karta ([SectionedCard]).
             .padding(start = CARD_PADDING_H, end = CARD_PADDING_H, top = 6.dp, bottom = 6.dp),
     ) {
         if (sender != null) {

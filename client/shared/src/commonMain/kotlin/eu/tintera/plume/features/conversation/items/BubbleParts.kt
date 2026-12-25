@@ -371,17 +371,16 @@ private fun MessageBodyScope.ViaBotLabel(username: String) {
  * přidat hlavičku jen kvůli jménu by z fotky udělalo kartu.
  */
 @Composable
-internal fun MessageBodyScope.CardHeader(withName: Boolean, plate: Boolean = true) {
+internal fun MessageBodyScope.CardHeader(withName: Boolean) {
     val name = withName && showsSenderName
     if (!name && !message.hasOriginLabel) return
-    val header: @Composable () -> Unit = {
+    // Díl [eu.tintera.plume.ui.components.SectionedCard]: plochu kreslí karta.
+    OnBubble {
         Column(Modifier.fillMaxWidth().padding(start = MESSAGE_PADDING_H, end = MESSAGE_PADDING_H, top = 6.dp, bottom = 4.dp)) {
             if (name) SenderName(background = bubbleColor)
             OriginLabel()
         }
     }
-    // Bez vlastní plochy v dílu [eu.tintera.plume.ui.components.SectionedCard] — tam ji kreslí karta.
-    if (plate) BubbleSurface(content = header) else OnBubble(header)
 }
 
 /**

@@ -5,7 +5,7 @@ import eu.tintera.plume.ui.model.isSelfDestruct
 import androidx.compose.foundation.Image
 import eu.tintera.plume.ui.model.MessageOrigin
 import eu.tintera.plume.ui.model.origins
-import eu.tintera.plume.ui.components.SameWidthStack
+import eu.tintera.plume.ui.components.SectionedCard
 import eu.tintera.plume.ui.components.chatTitle
 import eu.tintera.plume.ui.model.formatDuration
 import androidx.compose.foundation.background
@@ -85,7 +85,7 @@ internal fun BareMedia(album: List<ChatMessage>, sender: String?, focused: Boole
  * původu), pod ní snímek od kraje ke kraji (bez vlastního zaoblení, ořezává karta) a pod ním
  * popisek. Čas a reakce jsou mimo kartu ([MessageWithMeta]).
  *
- * Hlavička a popisek mají přesně šířku snímku (`SameWidthStack` z :client:ui-components, jako
+ * Hlavička a popisek mají přesně šířku snímku ([SectionedCard] se snímkem jako kotvou, jako
  * telefon a hodinky), jinak by se dlouhý popisek roztáhl vedle úzké fotky. Dřív to tu dělalo
  * `IntrinsicSize.Min`, které stálo na tom, že snímek má pevnou šířku.
  */
@@ -104,16 +104,13 @@ internal fun MediaCard(
     shapes: BubbleShapes,
 ) {
     val colors = MaterialTheme.colorScheme
-    SameWidthStack(
-        modifier = Modifier
-            .focusRing(focused, shapes.ring)
-            .clip(shapes.bubble)
-            .background(container),
-        above = {
+    SectionedCard(shape = shapes.bubble, color = container, modifier = Modifier.focusRing(focused, shapes.ring)) {
+        if (quote != null) {
+            section(colors.tertiaryContainer) { ReplyQuoteHeader(sender, quote, chatTitle, album.firstNotNullOfOrNull { it.replyQuote }) }
+        }
+        section {
             Column(Modifier.fillMaxWidth()) {
-                if (quote != null) {
-                    ReplyQuoteHeader(sender, quote, chatTitle, album.firstNotNullOfOrNull { it.replyQuote })
-                } else if (sender != null) {
+                if (quote == null && sender != null) {
                     Text(
                         sender,
                         style = MaterialTheme.typography.labelLarge,
@@ -125,10 +122,10 @@ internal fun MediaCard(
                     OriginLabels(origins, content, Modifier.padding(start = 16.dp, end = 16.dp, top = if (sender != null && quote == null) 4.dp else 12.dp, bottom = 8.dp))
                 }
             }
-        },
-        anchor = { VisualMedia(album, selected = selected) },
-        below = {
-            if (caption.isNotBlank()) {
+        }
+        section(Color.Transparent, anchor = true) { VisualMedia(album, selected = selected) }
+        if (caption.isNotBlank()) {
+            section {
                 Text(
                     caption,
                     style = MaterialTheme.typography.bodyLarge,
@@ -136,8 +133,8 @@ internal fun MediaCard(
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
                 )
             }
-        },
-    )
+        }
+    }
 }
 
 /**
