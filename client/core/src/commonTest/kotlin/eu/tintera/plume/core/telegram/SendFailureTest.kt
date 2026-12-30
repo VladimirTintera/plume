@@ -1,7 +1,15 @@
 package eu.tintera.plume.core.telegram
 
+import dev.g000sha256.tdl.dto.Document
 import dev.g000sha256.tdl.dto.Error
+import dev.g000sha256.tdl.dto.File
+import dev.g000sha256.tdl.dto.FormattedText
+import dev.g000sha256.tdl.dto.InputFileId
+import dev.g000sha256.tdl.dto.InputMessageDocument
+import dev.g000sha256.tdl.dto.LocalFile
+import dev.g000sha256.tdl.dto.MessageDocument
 import dev.g000sha256.tdl.dto.MessageSendingStateFailed
+import dev.g000sha256.tdl.dto.RemoteFile
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.conversation_send_failed_unknown
@@ -10,6 +18,7 @@ import eu.tintera.plume.resources.error_slowmode_wait_seconds
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** Co se z neodeslané zprávy od TDLib dá poslat znovu a jakou větou se řekne proč. */
@@ -22,8 +31,9 @@ class SendFailureTest {
         needAnotherReplyQuote: Boolean = false,
         needDropReply: Boolean = false,
         stars: Long = 0,
+        code: Int = 400,
     ) = MessageSendingStateFailed(
-        error = Error(code = 400, message = message),
+        error = Error(code = code, message = message),
         canRetry = canRetry,
         needAnotherSender = needAnotherSender,
         needAnotherReplyQuote = needAnotherReplyQuote,
@@ -55,6 +65,43 @@ class SendFailureTest {
         assertFalse(failed(needAnotherReplyQuote = true).toSendFailure().canRetry)
         assertFalse(failed(stars = 10).toSendFailure().canRetry)
         assertFalse(failed(canRetry = false).toSendFailure().canRetry)
+    }
+
+    @Test
+    fun pribrzdeneNahravaniJdePoslatZnovuIKdyzHoTdlibOdmita() {
+        // TDLib u nahrávání přepíše kód 429 na 400, a opakování pak nepovolí.
+        val upload = failed("Too Many Requests: retry after 15", canRetry = false)
+        assertTrue(upload.toSendFailure(canSendAgain = true).canRetry)
+        assertFalse(upload.toSendFailure(canSendAgain = false).canRetry)
+        // Skutečná 429 bez opakování je třeba přeposlaná zpráva, jiná chyba 400 není limit.
+        assertFalse(failed("Too Many Requests: retry after 15", canRetry = false, code = 429).toSendFailure(canSendAgain = true).canRetry)
+        assertFalse(failed("FILE_PARTS_INVALID", canRetry = false).toSendFailure(canSendAgain = true).canRetry)
+    }
+
+    @Test
+    fun souborSeSloziZnovuZTehozSouboruISPopiskem() {
+        val caption = FormattedText(text = "Smlouva", entities = emptyArray())
+        val content = MessageDocument(
+            document = Document(
+                fileName = "smlouva.pdf",
+                mimeType = "application/pdf",
+                minithumbnail = null,
+                thumbnail = null,
+                document = File(
+                    id = 42,
+                    size = 10,
+                    expectedSize = 10,
+                    local = LocalFile("", false, false, false, false, 0, 0, 0),
+                    remote = RemoteFile("", "", false, false, 0),
+                ),
+            ),
+            caption = caption,
+        )
+        val again = assertIs<InputMessageDocument>(content.toUploadAgain(selfDestructType = null))
+        assertEquals(42, assertIs<InputFileId>(again.document.document).id)
+        assertEquals("Smlouva", again.caption?.text)
+        // Bez rozpoznávání typu: video poslané jako soubor zůstane souborem.
+        assertTrue(again.document.disableContentTypeDetection)
     }
 
     @Test

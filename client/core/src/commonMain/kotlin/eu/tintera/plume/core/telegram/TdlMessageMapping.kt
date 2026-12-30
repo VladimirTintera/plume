@@ -60,9 +60,13 @@ internal fun MessageSender.plainId(): Long = when (this) {
 /**
  * Proč zpráva neodešla. `needAnotherSender` a `needDropReply` opakování nebrání — TDLib při
  * něm sám vezme výchozího odesílatele, resp. zahodí odpověď (`MessagesManager::resend_messages`).
+ *
+ * [canSendAgain]: zprávu umíme složit znovu sami, když ji TDLib kvůli přibrzděnému nahrávání
+ * souboru opakovat odmítá ([MessageResend]).
  */
-internal fun MessageSendingStateFailed.toSendFailure(): SendFailure = SendFailure(
-    canRetry = canRetry && !needAnotherReplyQuote && requiredPaidMessageStarCount == 0L,
+internal fun MessageSendingStateFailed.toSendFailure(canSendAgain: Boolean = false): SendFailure = SendFailure(
+    canRetry = (canRetry && !needAnotherReplyQuote && requiredPaidMessageStarCount == 0L) ||
+        (canSendAgain && isUploadLimit()),
     reason = errorText(error.message, Res.string.conversation_send_failed_unknown),
 )
 
