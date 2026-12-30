@@ -568,23 +568,10 @@ class TdlConversationRepository(
     override suspend fun messageInfo(chatId: Long, messageId: Long): Result<MessageInfo> = reactions.messageInfo(chatId, messageId)
     override suspend fun messageActions(chatId: Long, messageId: Long): Result<MessageActions> = reactions.messageActions(chatId, messageId)
 
-    /**
-     * `quote` jde `null`: jinou citaci chce server jen u `needAnotherReplyQuote`, a taková zpráva
-     * se k opakování nenabízí ([toSendFailure]). Hvězdy taky ne — placené zprávy Plume neumí.
-     * Zpráva, kterou TDLib znovu poslat nedokázal, má ve výsledku `null`; když je to každá, je to
-     * neúspěch, jinak by ťuknutí nic neudělalo a nikdo by se nedozvěděl proč.
-     */
+    private val messageResend = MessageResend()
+
     override suspend fun resend(chatId: Long, messageIds: List<Long>): Result<Unit> =
-        client.resendMessages(
-            chatId = chatId,
-            messageIds = messageIds.sorted().toLongArray(),
-            quote = null,
-            paidMessageStarCount = 0,
-        )
-            .toResult()
-            .mapCatching { result ->
-                check(result.messages.any { it != null }) { "TDLib nic znovu neposlal: $messageIds" }
-            }
+        messageResend.resend(client, chatId, messageIds)
 
     override suspend fun deleteMessages(
         chatId: Long,

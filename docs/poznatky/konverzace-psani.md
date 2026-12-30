@@ -1840,6 +1840,13 @@ a zkus to znovu.", vzor Google Messages) a „Poslat znovu" je první položka n
   Plume k tomu přidává jen to, co samo neumí: jinou citaci (`needAnotherReplyQuote`) a hvězdy
   (`requiredPaidMessageStarCount`). Jiného odesílatele a zahození odpovědi udělá TDLib při
   opakování sám.
+- **Přibrzděné nahrávání souboru TDLib znovu poslat odmítne, i když je to 429.** Selže-li na
+  limitu nahrávání (víc souborů ve frontě), `FileManager::on_upload_error_impl` přepíše kód na
+  400 s týmž textem („Too Many Requests: retry after 15") a `can_resend_message` pouští jen 429,
+  takže přišlo `canRetry = false`. Pod bublinou pak bylo „Ťukni pro důvod" a důvod radil zkusit
+  to za 15 s, ale nebylo čím. Plume takovou zprávu složí znovu samo (`MessageResend`: týž soubor
+  přes `InputFileId`, popisek, odpověď, téma, plán) a starou smaže až po odeslání. Tiché odeslání
+  se nepřenese, zpráva od TDLib ho nenese. Ověřené ve zdroji TDLib a testem převodu, na zařízení ne.
 - **Nejběžnější skutečný případ je zpráva poslaná offline, která čekala přes den**
   (`MAX_RESEND_DELAY` = 86 400 s): TDLib ji po startu z binlogu automaticky neodešle
   a označí ji „příliš stará". Uložených zpráv se to netýká.

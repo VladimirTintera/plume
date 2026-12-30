@@ -38,7 +38,6 @@ import dev.g000sha256.tdl.dto.SuggestedPostStateDeclined
 import dev.g000sha256.tdl.dto.SuggestedPostStateApproved
 import dev.g000sha256.tdl.dto.SuggestedPostStatePending
 import dev.g000sha256.tdl.dto.SuggestedPostInfo
-import dev.g000sha256.tdl.dto.MessageSendingStateFailed
 import dev.g000sha256.tdl.dto.MessageText
 import dev.g000sha256.tdl.dto.ReactionTypePaid
 import dev.g000sha256.tdl.dto.Story
@@ -209,7 +208,7 @@ internal class TdlMessageConverter(
             schedule = schedulingState?.toSchedule(),
             hasTimestampedMedia = hasTimestampedMedia,
             sendState = if (outgoing) sendingState.toSendState() else null,
-            sendFailure = (sendingState as? MessageSendingStateFailed)?.toSendFailure(),
+            sendFailure = sendFailure(),
             // Odpověď mimo tenhle chat nese `externalReply` — v načtené historii citovaná zpráva
             // není, takže se na ni skákat nedá.
             replyToMessageId = (replyTo as? MessageReplyToMessage)

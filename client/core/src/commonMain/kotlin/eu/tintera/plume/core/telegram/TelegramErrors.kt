@@ -233,7 +233,7 @@ internal fun errorText(raw: String?, fallback: StringResource): UiText {
  * Počet sekund z hlášky o překročení limitu. Server posílá `FLOOD_WAIT_23`, vlastní omezovač
  * TDLib `Too Many Requests: retry after 23` (obojí ověřeno v knihovně) — pro uživatele je to totéž.
  */
-private fun floodWaitSeconds(raw: String): Int? = when {
+internal fun floodWaitSeconds(raw: String): Int? = when {
     raw.startsWith(FLOOD_WAIT_PREFIX) -> raw.removePrefix(FLOOD_WAIT_PREFIX).toIntOrNull()
     raw.startsWith(TOO_MANY_REQUESTS_PREFIX) -> raw.removePrefix(TOO_MANY_REQUESTS_PREFIX).trim().toIntOrNull()
     else -> null
