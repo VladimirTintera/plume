@@ -29,8 +29,11 @@ import dev.g000sha256.tdl.dto.SuggestedAction as TdlSuggestedAction
 import dev.g000sha256.tdl.toResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -42,6 +45,8 @@ import kotlinx.coroutines.launch
 class TdlAccountNotices(
     private val holder: TelegramClientHolder,
     scope: CoroutineScope,
+    /** [ChatRepository.resolveLink] — jestli Plume umí otevřít odkaz vlastní akce ([opensInPlume]). */
+    private val resolveLink: suspend (String) -> Result<InternalLink?>,
 ) : AccountNotices {
 
     private val logger = Logger.withTag("AccountNotices")
@@ -58,8 +63,15 @@ class TdlAccountNotices(
     private val _closeBirthdays = MutableStateFlow<List<CloseBirthday>>(emptyList())
     override val closeBirthdays: StateFlow<List<CloseBirthday>> = _closeBirthdays.asStateFlow()
 
+    /** Všechny akce od TDLib, i vlastní, u kterých se odkaz teprve ověřuje. */
     private val _suggestedActions = MutableStateFlow<List<SuggestedAction>>(emptyList())
-    override val suggestedActions: StateFlow<List<SuggestedAction>> = _suggestedActions.asStateFlow()
+
+    /** Vlastní akce s ověřeným odkazem. Ověřuje se mimo odběr, aby ostatní karty nečekaly na síť. */
+    private val openableActions = MutableStateFlow<Set<SuggestedAction>>(emptySet())
+    override val suggestedActions: StateFlow<List<SuggestedAction>> =
+        combine(_suggestedActions, openableActions) { actions, openable ->
+            actions.filter { it !is SuggestedAction.Custom || it in openable }
+        }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     private val _broadcastGroupSuggestions = MutableStateFlow<Set<Long>>(emptySet())
     override val broadcastGroupSuggestions: StateFlow<Set<Long>> = _broadcastGroupSuggestions.asStateFlow()
@@ -116,6 +128,7 @@ class TdlAccountNotices(
                 val added = update.addedActions.mapNotNull { tdl -> tdl.toDomain()?.also { tdlActions[it] = tdl } }
                 removed.forEach { tdlActions.remove(it) }
                 _suggestedActions.update { current -> (current - removed + added).distinct() }
+                added.filterIsInstance<SuggestedAction.Custom>().forEach { action -> scope.launch { verifyLink(action) } }
                 // Převod na gigaskupinu do karty nepatří (viz `toDomain`), drží se zvlášť po skupinách.
                 val addedGroups = update.addedActions.filterIsInstance<SuggestedActionConvertToBroadcastGroup>().map { it.supergroupId }
                 val removedGroups = update.removedActions.filterIsInstance<SuggestedActionConvertToBroadcastGroup>().map { it.supergroupId }
@@ -146,10 +159,20 @@ class TdlAccountNotices(
                 _termsOfService.value = null
                 _freeze.value = null
                 _suggestedActions.value = emptyList()
+                openableActions.value = emptySet()
                 _broadcastGroupSuggestions.value = emptySet()
                 _closeBirthdays.value = emptyList()
                 tdlActions.clear()
             }
+        }
+    }
+
+    /** Pustí vlastní akci do [suggestedActions], jen když její odkaz někam vede. */
+    private suspend fun verifyLink(action: SuggestedAction.Custom) {
+        if (action.opensInPlume(resolveLink)) {
+            openableActions.update { it + action }
+        } else {
+            logger.i { "Vlastní akce ${action.name} vynechána, odkaz Plume neumí: ${action.url.withoutLinkParameters()}" }
         }
     }
 

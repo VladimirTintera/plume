@@ -78,6 +78,13 @@ nahoře v hlavním seznamu (`SuggestedActionCard`) — **vždy jen první**, aby
   klient nemůže, viz `docs/poznatky/nastaveni.md`), převod skupiny na kanál a nápověda k fajfkám
   se vynechávají (`toDomain`, `when` bez `else` — nová akce v TDLib
   rozbije překlad a musí se rozhodnout, ne tiše zmizet).
+- **Vlastní akce (`Custom`) se ukáže, až když se ověří její odkaz** (`opensInPlume`). Telegram tak
+  o Vánocích 2026 poslal reklamu na dárky („Time to celebrate 🎄"): filtr podle typu ji pustil
+  a „Otevřít" skončilo na „Odkaz se nepodařilo otevřít". Karta zmizí, když `tg:` odkaz nevede
+  nikam, má jen vysvětlení od serveru, nebo by otevřel jen kořen Nastavení (náhrada za sekce,
+  které Plume nemá). Podle názvu ani textu se nefiltruje, server je mění. Webový odkaz a chyba
+  dotazu kartu nechají. Vynechaná karta i neznámý odkaz se zapíšou do logu, bez parametrů.
+  Skutečný odkaz té reklamy neznáme a na zařízení to ověřené není.
 - **„Teď ne", „Pamatuji", „Ano, je" schovají akci na serveru** (`hideSuggestedAction`), takže
   se neukáže ani v jiném klientovi. Ze seznamu ji vyřadí až update, který TDLib pošle potom —
   kdyby server schování odmítl, karta zůstane. `hideSuggestedAction` chce zpátky PŘESNĚ objekt
