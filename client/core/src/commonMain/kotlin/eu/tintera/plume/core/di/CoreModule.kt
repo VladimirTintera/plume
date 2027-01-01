@@ -294,7 +294,7 @@ internal fun accountModule(slot: AccountSlot): Module = module {
     // Eager ze stejného důvodu: zmrazení účtu a podmínky služby TDLib pošle hned po startu
     // a oznámení od služby jen jednou — odběr, který vznikne až s obrazovkou, by je minul.
     single<AccountNotices>(createdAtStart = true) {
-        TdlAccountNotices(holder = get(), scope = get(named(APP_SCOPE)))
+        TdlAccountNotices(holder = get(), scope = get(named(APP_SCOPE)), resolveLink = get<ChatRepository>()::resolveLink)
     }
 
     // Eager ze stejného důvodu: nové zprávy chodí updatem, ukládání do galerie je nesmí minout.

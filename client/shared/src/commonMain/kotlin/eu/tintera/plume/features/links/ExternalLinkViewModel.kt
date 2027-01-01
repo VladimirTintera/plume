@@ -26,6 +26,7 @@ import eu.tintera.plume.core.telegram.LinkUserNotFoundException
 import eu.tintera.plume.core.telegram.LoginLinkKind
 import eu.tintera.plume.core.telegram.ProxyRepository
 import eu.tintera.plume.core.telegram.UnsupportedProxyException
+import eu.tintera.plume.core.telegram.withoutLinkParameters
 import eu.tintera.plume.core.telegram.userMessage
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.core.ui.UrlOpener
@@ -146,6 +147,8 @@ class ExternalLinkViewModel(
         when (link) {
             // Druh, který Plume neumí (platby, dárky…): webový do prohlížeče, `tg://` nikam.
             null -> if (!url.isWebUrl() || !urlOpener.openInBrowser(url)) {
+                // Adresa webu do logu nepatří (kód smí být i v cestě), u `tg:` je to jen druh odkazu.
+                logger.w { "Odkaz neumíme otevřít: ${if (url.isWebUrl()) "web" else url.withoutLinkParameters()}" }
                 _state.update { it.copy(message = UiText(Res.string.conversation_link_failed)) }
             }
             is InternalLink.Chat -> {

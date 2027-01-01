@@ -32,7 +32,8 @@ interface AccountNotices {
 
     /**
      * Doporučené akce (`updateSuggestedActions`), v pořadí, v jakém přišly — jen ty, které Plume
-     * umí nabídnout ([SuggestedAction]). Nabídky Premium a hvězd se vynechávají.
+     * umí nabídnout ([SuggestedAction]). Nabídky Premium a hvězd se vynechávají,
+     * stejně jako vlastní akce s odkazem, který Plume neotevře (`opensInPlume`).
      */
     val suggestedActions: StateFlow<List<SuggestedAction>>
 
