@@ -1524,6 +1524,13 @@ jen s vlastními popisky a bez dvojitého odsazení — pod textem žádný pás
   a `MessageText`). Android výpustku na posledním řádku nad `maxLines` dělá ZÁMĚNOU znaku,
   i když se řádek vejde: „Radek20" se ukázal jako „Radek2…" a vypadal jako překlep.
   Pokračování ohlásí rozbalovač.
+- **Za ořezem na `maxLines` rozvržení není, ani když text pokračuje** (`laidOutRanges`
+  v `RichText`, test `RichTextCollapsedTest`). Citace dělí text na odstavce (`ParagraphStyle`)
+  a odstavce za ořezem Compose nevytvoří; `getLineForOffset` na znak v nich vyhodí
+  `IllegalArgumentException: Index … should be less or equal than last line's end …` při
+  kreslení. Sbalená zpráva s citací až pod dvacátým řádkem tak shodila aplikaci pokaždé, když
+  se ukázala (0.4.47, Crashlytics); totéž by udělalo hledané slovo za ořezem. Kdo kreslí podle
+  offsetů, ořízne je koncem posledního řádku, ne délkou textu.
 - **Rozbalení drží horní okraj zprávy a roste plynule** (`heldUntilScrolled` v `items/LongText.kt`).
   Seznam je obrácený a drží spodní hranu, takže zpráva roste NAHORU: v jednom snímku naskočil
   konec zprávy, řádek, u kterého čtení skončilo, odjel z obrazovky a seznam ho pak doroloval

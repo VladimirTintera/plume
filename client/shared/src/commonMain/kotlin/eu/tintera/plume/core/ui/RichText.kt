@@ -377,11 +377,9 @@ private fun DrawScope.drawQuoteBlocks(
     val bleedPx = style.bleed.toPx()
     val paddingPx = style.padding.toPx()
     val iconSize = QUOTE_ICON_SIZE.toPx()
-    ranges.forEach { range ->
-        val last = range.last.coerceAtMost(layout.layoutInput.text.length - 1)
-        if (last < range.first) return@forEach
+    layout.laidOutRanges(ranges).forEach { range ->
         val firstLine = layout.getLineForOffset(range.first)
-        val lastLine = layout.getLineForOffset(last)
+        val lastLine = layout.getLineForOffset(range.last)
         /*
          * Pás má svislé odsazení, aby text nesedel na jeho hraně. Uvnitř zprávy ho vezme
          * z prázdné řádky, kterou tam stejně nechává rozdělení na odstavce ([QUOTE_PADDING]) —
@@ -424,6 +422,17 @@ internal fun quoteRanges(text: String, entities: List<MessageEntity>): List<IntR
     }
 
 /**
+ * Úseky oříznuté na text, který je opravdu rozvržený; celé za ořezem na `maxLines` vypadnou.
+ *
+ * Citace dělí text na odstavce a odstavce za ořezem Compose vůbec nerozvrhne — dotaz na řádek
+ * znaku v nich skončí výjimkou při kreslení. Mez je proto konec posledního řádku, ne délka textu.
+ */
+private fun TextLayoutResult.laidOutRanges(ranges: List<IntRange>): List<IntRange> {
+    val end = minOf(getLineEnd(lineCount - 1), layoutInput.text.length)
+    return ranges.mapNotNull { range -> (range.first..minOf(range.last, end - 1)).takeUnless { it.isEmpty() } }
+}
+
+/**
  * Podklad zvýrazněných úseků: zaoblená pilulka za každým řádkem úseku. Hranaté obdélníky
  * `SpanStyle.background` v zaoblených (a u zvýrazněné zprávy zvlněných) bublinách působily
  * jako cizí prvek. Pilulka jde kousek do stran, aby písmo nedoléhalo k okraji.
@@ -432,12 +441,10 @@ private fun DrawScope.drawHighlightPills(layout: TextLayoutResult, ranges: List<
     val padding = HIGHLIGHT_PADDING.toPx()
     val inset = HIGHLIGHT_LINE_INSET.toPx()
     val radius = CornerRadius(HIGHLIGHT_RADIUS.toPx())
-    ranges.forEach { range ->
-        val last = range.last.coerceAtMost(layout.layoutInput.text.length - 1)
-        if (last < range.first) return@forEach
-        for (line in layout.getLineForOffset(range.first)..layout.getLineForOffset(last)) {
+    layout.laidOutRanges(ranges).forEach { range ->
+        for (line in layout.getLineForOffset(range.first)..layout.getLineForOffset(range.last)) {
             val start = maxOf(range.first, layout.getLineStart(line))
-            val end = minOf(last, layout.getLineEnd(line, visibleEnd = true) - 1)
+            val end = minOf(range.last, layout.getLineEnd(line, visibleEnd = true) - 1)
             if (end < start) continue
             val left = minOf(layout.getBoundingBox(start).left, layout.getBoundingBox(end).left)
             val right = maxOf(layout.getBoundingBox(start).right, layout.getBoundingBox(end).right)
