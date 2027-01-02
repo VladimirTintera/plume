@@ -462,6 +462,10 @@ dobu první a bublina ukazovala jen prázdné kolečko — nedalo se poznat, jes
 Teď soubor ve frontě nese odznak s pořadím u kolečka a pod ním „Ve frontě · 2." a „Čeká na
 „fronta1.bin" v chatu Uložené zprávy (45 %)" (`UploadIndicator`, `TransferMonitor.uploadQueue`).
 
+- **Velikost „42 MB z 235 MB" je u každého nahrávaného souboru** (`uploadSizeText`): pod kolečkem
+  (`UploadCaption`), v albu jen ona, u dokumentu v řádku místo velikosti. Když Telegram nahrávání
+  brzdí, průběh skáče asi po 4 MB a mezitím dlouho stojí, takže samotné kolečko vypadá zaseknutě.
+  Na zařízení neověřené.
 - **Proč po jednom (zdroj TDLib, master 12/2026):** všechna nahrávání sdílí rozpočet 4 MB
   rozpracovaných dílů (`MAX_UPLOAD_RESOURCE_LIMIT = 4 << 20` ve `FileUploadManager::start_up`)
   a `ResourceManager` v režimu `Greedy` (`Baseline` s `keep_media_order`) ho dává souboru, který

@@ -583,7 +583,7 @@ Komponenty nad Material 3 pro `:client:shared`.
 
 ### UploadProgress.kt
 
-- `rememberUploadProgress` — Průběh nahrávání souboru 0f–1f, nebo `null`, když se nenahrává.
+- `rememberUploadProgress` — Průběh nahrávání souboru, nebo `null`, když se nenahrává.
 
 ### UsernameMessage.kt
 

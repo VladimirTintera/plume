@@ -26,10 +26,10 @@ interface FileRepository {
     fun observe(fileId: Int): Flow<FileState>
 
     /**
-     * Průběh nahrávání souboru 0f–1f, nebo `null`, když se nenahrává. Na rozdíl od [file] nic
+     * Průběh nahrávání souboru, nebo `null`, když se nenahrává. Na rozdíl od [file] nic
      * nespouští — nahrávání začne samo odesláním zprávy.
      */
-    fun uploadProgress(fileId: Int): Flow<Float?>
+    fun uploadProgress(fileId: Int): Flow<UploadProgress?>
 
     /**
      * Vyžádá stažení znovu, i když se o soubor už jednou žádalo.

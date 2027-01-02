@@ -151,7 +151,7 @@ internal fun MessageAttachment(
                         }
 
                         if (file.uploading) {
-                            UploadIndicator(media.fileId, file.onCancelUpload, Modifier.align(Alignment.Center), caption = true)
+                            UploadIndicator(media.fileId, file.onCancelUpload, Modifier.align(Alignment.Center), caption = UploadCaption.Full)
                         }
                     }
                 }
@@ -183,7 +183,7 @@ internal fun MessageAttachment(
                 }
             }
             Text(
-                text = media.label.resolve(),
+                text = joinedQueueText(media.label.resolve(), uploadingFile?.let { rememberUploadSizeText(it) }),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

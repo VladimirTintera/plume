@@ -9,6 +9,7 @@ import eu.tintera.plume.core.telegram.AutosaveScope
 import eu.tintera.plume.core.telegram.AutosaveScopeSettings
 import eu.tintera.plume.core.telegram.AutosaveSettings
 import eu.tintera.plume.core.telegram.FileRepository
+import eu.tintera.plume.core.telegram.UploadProgress
 import eu.tintera.plume.core.telegram.FileState
 import eu.tintera.plume.core.telegram.MapRequest
 import eu.tintera.plume.core.ui.UiText
@@ -116,7 +117,7 @@ private class WorkerFiles(private val downloadResult: FileState) : FileRepositor
         return flowOf(FileState.Downloading(0.5f), downloadResult)
     }
     override fun observe(fileId: Int): Flow<FileState> = observed
-    override fun uploadProgress(fileId: Int): Flow<Float?> = flowOf(null)
+    override fun uploadProgress(fileId: Int): Flow<UploadProgress?> = flowOf(null)
     override suspend fun retryDownload(fileId: Int) = Unit
     override suspend fun cancelDownload(fileId: Int) = Unit
     override suspend fun downloadFrom(fileId: Int, offset: Long) = Unit

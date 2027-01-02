@@ -11,7 +11,7 @@ import eu.tintera.plume.core.ui.UiText
 open class UnimplementedFileRepository : FileRepository {
     override fun file(fileId: Int) : Flow<FileState> = error("file")
     override fun observe(fileId: Int) : Flow<FileState> = error("observe")
-    override fun uploadProgress(fileId: Int) : Flow<Float?> = error("uploadProgress")
+    override fun uploadProgress(fileId: Int) : Flow<UploadProgress?> = error("uploadProgress")
     override suspend fun retryDownload(fileId: Int): Unit = error("retryDownload")
     override suspend fun cancelDownload(fileId: Int): Unit = error("cancelDownload")
     override suspend fun downloadFrom(fileId: Int, offset: Long): Unit = error("downloadFrom")
