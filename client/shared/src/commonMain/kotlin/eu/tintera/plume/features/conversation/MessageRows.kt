@@ -147,7 +147,11 @@ internal fun albumFailure(messages: List<ChatMessage>): SendFailure? {
     if (failures.isEmpty()) return null
     // Důvod té, kvůli které to nejde — uživatel se ptá, proč album nejde poslat znovu.
     val blocking = failures.firstOrNull { !it.canRetry }
-    return SendFailure(canRetry = blocking == null, reason = (blocking ?: failures.first()).reason)
+    return SendFailure(
+        canRetry = blocking == null,
+        reason = (blocking ?: failures.first()).reason,
+        upload = failures.firstNotNullOfOrNull { it.upload },
+    )
 }
 
 /**

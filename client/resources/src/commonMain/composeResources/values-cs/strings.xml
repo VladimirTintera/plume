@@ -935,6 +935,9 @@
     <string name="conversation_not_sent_retry">Neodesláno. Ťukni a zkus to znovu.</string>
     <string name="conversation_not_sent_details">Neodesláno. Ťukni pro důvod.</string>
     <string name="conversation_send_failed_unknown">Telegram zprávu nepřijal.</string>
+    <string name="conversation_send_failed_upload_limit">Telegram teď nahrávání brzdí, připojením to není.</string>
+    <string name="conversation_send_failed_too_old">Dlouho nebylo připojení.</string>
+    <string name="conversation_upload_slowed">Telegram zpomalil nahrávání. Za chvíli bude pokračovat.</string>
     <string name="conversation_resend_failed">Zprávu se nepodařilo poslat znovu.</string>
     <string name="menu_resend">Poslat znovu</string>
     <string name="conversation_cancel_sending">Zrušit odesílání</string>

@@ -26,6 +26,9 @@ class TelegramClientHolder {
 
     private val _clients = MutableStateFlow(TdlClient.create().also(::configureTdlibLog))
 
+    /** Opakované odeslání; tady proto, že zámek a tiché zprávy musí být pro účet jedny. */
+    internal val messageResend = MessageResend()
+
     val client: TdlClient get() = _clients.value
 
     /** Nová instance po odhlášení. Starou už TDLib zavřel, takže nemá co uklízet. */

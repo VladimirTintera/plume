@@ -1,7 +1,9 @@
 package eu.tintera.plume.core.telegram
 
+import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.conversation_send_failed_unknown
+import eu.tintera.plume.resources.conversation_send_failed_upload_limit
 import dev.g000sha256.tdl.dto.InputTextQuote
 import dev.g000sha256.tdl.dto.TextEntityTypeBold
 import dev.g000sha256.tdl.dto.TextEntityTypeItalic
@@ -67,7 +69,12 @@ internal fun MessageSender.plainId(): Long = when (this) {
 internal fun MessageSendingStateFailed.toSendFailure(canSendAgain: Boolean = false): SendFailure = SendFailure(
     canRetry = (canRetry && !needAnotherReplyQuote && requiredPaidMessageStarCount == 0L) ||
         (canSendAgain && isUploadLimit()),
-    reason = errorText(error.message, Res.string.conversation_send_failed_unknown),
+    // Obecná hláška o limitu slibuje čas („zkus to za 15 s"), ten ale u nahrávání nic neříká.
+    reason = if (isUploadLimit()) {
+        UiText(Res.string.conversation_send_failed_upload_limit)
+    } else {
+        errorText(error.message, Res.string.conversation_send_failed_unknown)
+    },
 )
 
 internal fun MessageSendingState?.toSendState(): SendState = when (this) {

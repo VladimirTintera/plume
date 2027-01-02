@@ -912,6 +912,9 @@
     <string name="conversation_not_sent_retry">Not sent. Tap to try again.</string>
     <string name="conversation_not_sent_details">Not sent. Tap for the reason.</string>
     <string name="conversation_send_failed_unknown">Telegram didn't accept the message.</string>
+    <string name="conversation_send_failed_upload_limit">Telegram is holding uploads back right now. It isn't your connection.</string>
+    <string name="conversation_send_failed_too_old">There was no connection for a long time.</string>
+    <string name="conversation_upload_slowed">Telegram slowed down the upload. It will continue shortly.</string>
     <string name="conversation_resend_failed">Couldn't send the message again.</string>
     <string name="menu_resend">Send again</string>
     <string name="conversation_cancel_sending">Cancel sending</string>

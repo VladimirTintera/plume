@@ -8,6 +8,7 @@ import dev.g000sha256.tdl.dto.MessageAudio
 import dev.g000sha256.tdl.dto.MessageContent
 import dev.g000sha256.tdl.dto.MessageDocument
 import dev.g000sha256.tdl.dto.MessagePhoto
+import dev.g000sha256.tdl.dto.MessageSendingStateFailed
 import dev.g000sha256.tdl.dto.MessageSendingStatePending
 import dev.g000sha256.tdl.dto.MessageSticker
 import dev.g000sha256.tdl.dto.MessageVideo
@@ -24,6 +25,7 @@ import dev.g000sha256.tdl.dto.UpdateMessageSendSucceeded
 import dev.g000sha256.tdl.dto.UpdateNewMessage
 import dev.g000sha256.tdl.toResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * [TransferMonitor] nad `updateFile`: nahrávání i stahování se hlásí týmž updatem
@@ -53,7 +56,7 @@ import kotlinx.coroutines.sync.withLock
 class TdlTransferMonitor(
     private val holder: TelegramClientHolder,
     session: TelegramSession,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) : TransferMonitor {
 
     private val logger = Logger.withTag("Transfers")
@@ -66,6 +69,10 @@ class TdlTransferMonitor(
     override val downloads: StateFlow<TransferActivity> = _downloads.asStateFlow()
     private val _uploadQueue = MutableStateFlow<Map<Int, QueuedUpload>>(emptyMap())
     override val uploadQueue: StateFlow<Map<Int, QueuedUpload>> = _uploadQueue.asStateFlow()
+
+    private val retries = UploadRetries()
+    private val _retrying = MutableStateFlow<Set<FailedUpload>>(emptySet())
+    override val retrying: StateFlow<Set<FailedUpload>> = _retrying.asStateFlow()
 
     private val mutex = Mutex()
 
@@ -85,6 +92,8 @@ class TdlTransferMonitor(
         class Listed(val fileId: Int, val listed: Boolean) : Event
         class Sending(val message: Message) : Event
         class Sent(val chatId: Long, val messageIds: List<Long>) : Event
+        class Deleted(val chatId: Long, val messageIds: List<Long>) : Event
+        class Failed(val message: Message, val oldMessageId: Long) : Event
         data object Cleared : Event
     }
 
@@ -104,7 +113,10 @@ class TdlTransferMonitor(
     override suspend fun cancelUploads() {
         val targets = mutex.withLock {
             val active = uploadTracker.activeFileIds
-            sending.filterValues { files -> files.any { it in active } }.keys
+            val waiting = retries.cancellable
+            waiting.forEach(retries::finished)
+            publishUploads()
+            sending.filterValues { files -> files.any { it in active } }.keys + waiting.map { it.chatId to it.messageId }
         }
         logger.i { "Ruším odesílání, počet zpráv: ${targets.size}." }
         // Smazání zastaví nahrávání; zpráva zmizí z konverzace updatem jako po křížku u ní.
@@ -144,9 +156,16 @@ class TdlTransferMonitor(
                 publishUploads()
             }
 
-            is Event.Sent -> {
-                event.messageIds.forEach { id -> sending.remove(event.chatId to id)?.forEach(owners::remove) }
-                publishUploads()
+            is Event.Sent -> forget(event.chatId, event.messageIds)
+
+            is Event.Deleted -> {
+                event.messageIds.forEach { retries.deleted(FailedUpload(event.chatId, it)) }
+                forget(event.chatId, event.messageIds)
+            }
+
+            is Event.Failed -> {
+                scheduleRetry(event.message)
+                forget(event.message.chatId, listOf(event.oldMessageId))
             }
 
             Event.Cleared -> {
@@ -154,8 +173,46 @@ class TdlTransferMonitor(
                 uploadTracker.clear()
                 sending.clear()
                 owners.clear()
+                retries.clear()
                 publishUploads()
                 _downloads.value = downloadTracker.clear()
+            }
+        }
+    }
+
+    private fun forget(chatId: Long, messageIds: List<Long>) {
+        messageIds.forEach { id -> sending.remove(chatId to id)?.forEach(owners::remove) }
+        publishUploads()
+    }
+
+    /** Přibrzděné nahrávání po pauze, o kterou si server řekl, pošle znovu ([UploadRetries]). */
+    private fun scheduleRetry(message: Message) {
+        val failed = message.sendingState as? MessageSendingStateFailed ?: return
+        if (!failed.isUploadLimit() || !message.canRebuild()) return
+        val files = message.content.uploadedFiles()
+        val main = files.maxByOrNull { it.remote.uploadedSize } ?: return
+        val upload = FailedUpload(message.chatId, message.id)
+        val entry = UploadRetries.Entry(
+            file = main.local.path.ifEmpty { main.id.toString() },
+            transferred = main.remote.uploadedSize,
+            total = main.size.takeIf { it > 0 } ?: main.expectedSize,
+        )
+        val wait = retries.failed(upload, entry, floodWaitSeconds(failed.error.message) ?: 0)
+        if (wait == null) {
+            logger.w { "Nahrávání zprávy ${upload.messageId} se samo nezopakuje." }
+            return
+        }
+        logger.i { "Nahrávání zprávy ${upload.messageId} naváže za $wait s (${entry.transferred} z ${entry.total} B)." }
+        scope.launch {
+            delay(wait.seconds)
+            if (!mutex.withLock { retries.startResend(upload) }) return@launch
+            holder.messageResend.resend(holder.client, upload.chatId, listOf(upload.messageId))
+                // Nové nahrávání TDLib ohlásí až za chvíli; do té doby přenos drží tenhle záznam.
+                .onSuccess { delay(HANDOVER) }
+                .onFailure { logger.w(it) { "Nahrávání zprávy ${upload.messageId} nenavázalo." } }
+            mutex.withLock {
+                retries.finished(upload)
+                publishUploads()
             }
         }
     }
@@ -186,9 +243,17 @@ class TdlTransferMonitor(
         is UpdateFileDownload -> Event.Listed(fileId, listed = completeDate == 0)
         is UpdateFileRemovedFromDownloads -> Event.Listed(fileId, listed = false)
         is UpdateNewMessage -> Event.Sending(message)
-        is UpdateMessageSendSucceeded -> Event.Sent(message.chatId, listOf(oldMessageId))
-        is UpdateMessageSendFailed -> Event.Sent(message.chatId, listOf(oldMessageId))
-        is UpdateDeleteMessages -> Event.Sent(chatId, messageIds.toList())
+        is UpdateMessageSendSucceeded -> {
+            holder.messageResend.moved(message.chatId, oldMessageId, newId = null)
+            Event.Sent(message.chatId, listOf(oldMessageId))
+        }
+        is UpdateMessageSendFailed -> {
+            // Surová chyba jen do logu: podle ní se pozná limit od jiné chyby.
+            logger.w { "Zpráva $oldMessageId neodešla: ${error.code} ${error.message}" }
+            holder.messageResend.moved(message.chatId, oldMessageId, newId = message.id)
+            Event.Failed(message, oldMessageId)
+        }
+        is UpdateDeleteMessages -> Event.Deleted(chatId, messageIds.toList())
         else -> null
     }
 
@@ -197,7 +262,8 @@ class TdlTransferMonitor(
         val summary = uploadTracker.summary()
         val active = uploadTracker.activeFileIds
         val ofMessages = sending.values.flatten().toSet()
-        _uploads.value = summary.copy(cancellable = active.count { it in ofMessages })
+        _uploads.value = retries.summary(summary.copy(cancellable = active.count { it in ofMessages }))
+        _retrying.value = retries.waiting
         _uploadQueue.value = uploadTracker.queue().mapValues { (fileId, slot) ->
             QueuedUpload(
                 position = slot.position,
@@ -231,6 +297,7 @@ class TdlTransferMonitor(
 
     private companion object {
         const val PAGE_SIZE = 100
+        val HANDOVER = 5.seconds
     }
 }
 
@@ -238,15 +305,17 @@ class TdlTransferMonitor(
  * Soubory, které rozesílaná zpráva nahrává. Fotka nese všechny velikosti, nahrává se z nich jedna;
  * typ, který tu chybí, se jen nedá zrušit z notifikace (křížek u zprávy funguje dál).
  */
-private fun MessageContent.uploadedFileIds(): List<Int> = when (this) {
-    is MessagePhoto -> photo.sizes.filterNotNull().map { it.photo.id }
-    is MessageVideo -> listOf(video.video.id)
-    is MessageDocument -> listOf(document.document.id)
-    is MessageAudio -> listOf(audio.audio.id)
-    is MessageAnimation -> listOf(animation.animation.id)
-    is MessageVoiceNote -> listOf(voiceNote.voice.id)
-    is MessageVideoNote -> listOf(videoNote.video.id)
-    is MessageSticker -> listOf(sticker.sticker.id)
+private fun MessageContent.uploadedFileIds(): List<Int> = uploadedFiles().map { it.id }
+
+private fun MessageContent.uploadedFiles(): List<File> = when (this) {
+    is MessagePhoto -> photo.sizes.filterNotNull().map { it.photo }
+    is MessageVideo -> listOf(video.video)
+    is MessageDocument -> listOf(document.document)
+    is MessageAudio -> listOf(audio.audio)
+    is MessageAnimation -> listOf(animation.animation)
+    is MessageVoiceNote -> listOf(voiceNote.voice)
+    is MessageVideoNote -> listOf(videoNote.video)
+    is MessageSticker -> listOf(sticker.sticker)
     else -> emptyList()
 }
 

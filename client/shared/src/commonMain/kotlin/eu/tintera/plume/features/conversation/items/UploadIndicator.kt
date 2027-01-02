@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.tintera.plume.core.telegram.ConversationRepository
+import eu.tintera.plume.core.telegram.FailedUpload
 import eu.tintera.plume.core.telegram.QueuedUpload
 import eu.tintera.plume.core.telegram.TransferMonitor
 import eu.tintera.plume.core.telegram.UploadKind
@@ -166,6 +167,14 @@ internal fun rememberQueuedUpload(fileId: Int): QueuedUpload? {
     val monitor = koinInject<TransferMonitor>()
     val queue by monitor.uploadQueue.collectAsStateWithLifecycle()
     return queue[fileId]
+}
+
+/** Přibrzděné nahrávání se po pauze pošle znovu samo ([TransferMonitor.retrying]). */
+@Composable
+internal fun rememberUploadRetrying(upload: FailedUpload): Boolean {
+    val monitor = koinInject<TransferMonitor>()
+    val retrying by monitor.retrying.collectAsStateWithLifecycle()
+    return upload in retrying
 }
 
 /** „Ve frontě · 2." */

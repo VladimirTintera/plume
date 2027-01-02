@@ -12,13 +12,16 @@ import dev.g000sha256.tdl.dto.MessageSendingStateFailed
 import dev.g000sha256.tdl.dto.RemoteFile
 import eu.tintera.plume.core.ui.UiText
 import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.conversation_send_failed_too_old
 import eu.tintera.plume.resources.conversation_send_failed_unknown
+import eu.tintera.plume.resources.conversation_send_failed_upload_limit
 import eu.tintera.plume.resources.error_slowmode_wait_minutes
 import eu.tintera.plume.resources.error_slowmode_wait_seconds
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Co se z neodeslané zprávy od TDLib dá poslat znovu a jakou větou se řekne proč. */
@@ -73,6 +76,7 @@ class SendFailureTest {
         val upload = failed("Too Many Requests: retry after 15", canRetry = false)
         assertTrue(upload.toSendFailure(canSendAgain = true).canRetry)
         assertFalse(upload.toSendFailure(canSendAgain = false).canRetry)
+        assertEquals(UiText(Res.string.conversation_send_failed_upload_limit), upload.toSendFailure(canSendAgain = true).retryReason)
         // Skutečná 429 bez opakování je třeba přeposlaná zpráva, jiná chyba 400 není limit.
         assertFalse(failed("Too Many Requests: retry after 15", canRetry = false, code = 429).toSendFailure(canSendAgain = true).canRetry)
         assertFalse(failed("FILE_PARTS_INVALID", canRetry = false).toSendFailure(canSendAgain = true).canRetry)
@@ -102,6 +106,17 @@ class SendFailureTest {
         assertEquals("Smlouva", again.caption?.text)
         // Bez rozpoznávání typu: video poslané jako soubor zůstane souborem.
         assertTrue(again.document.disableContentTypeDetection)
+    }
+
+    @Test
+    fun duvodUVyzvyJenKdyzHoZname() {
+        assertEquals(
+            UiText(Res.string.conversation_send_failed_too_old),
+            failed("Message is too old to be re-sent automatically").toSendFailure().retryReason,
+        )
+        assertNull(failed("SOMETHING_NEW").toSendFailure().retryReason)
+        // Znovu poslat nejde: důvod řekne až ťuknutí.
+        assertNull(failed("SLOWMODE_WAIT_30", canRetry = false).toSendFailure().retryReason)
     }
 
     @Test

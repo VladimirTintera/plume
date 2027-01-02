@@ -13,6 +13,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,9 +32,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.tintera.plume.core.telegram.SendFailure
+import eu.tintera.plume.core.ui.resolve
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.conversation_not_sent_details
 import eu.tintera.plume.resources.conversation_not_sent_retry
+import eu.tintera.plume.resources.conversation_upload_slowed
 import eu.tintera.plume.resources.menu_resend
 import eu.tintera.plume.resources.check_24dp
 import eu.tintera.plume.resources.conversation_delivery_failed
@@ -94,7 +97,8 @@ internal fun DeliveryBadge(
     ) {
         lastShown?.let { shown ->
             if (shown == Delivery.Failed) {
-                FailedNote(failure = failure, onClick = onFailedClick)
+                val retrying = failure?.upload?.let { rememberUploadRetrying(it) } == true
+                if (retrying) RetryingNote() else FailedNote(failure = failure, onClick = onFailedClick)
             } else {
                 DeliveryIcon(shown)
             }
@@ -106,7 +110,8 @@ internal fun DeliveryBadge(
  * Neodeslaná zpráva: vykřičník a věta, co s tím. Samotný vykřičník byl slepá ulička — bylo vidět,
  * že zpráva neodešla, ale ne co dál. Jako v Google Messages je pod bublinou rovnou výzva
  * („Neodesláno. Ťukni a zkus to znovu."); u zprávy, kterou znovu poslat nejde, ťuknutí řekne
- * proč. Ťuká se na celý řádek, ne jen na ikonu — 14 dp by se netrefil nikdo.
+ * proč. U zprávy, kterou znovu poslat jde, je známý důvod hned pod výzvou: ťuknutí ji pošle,
+ * takže by se ho jinak nikdo nedozvěděl. Ťuká se na celý řádek, ne jen na ikonu — 14 dp by se netrefil nikdo.
  */
 @Composable
 private fun FailedNote(failure: SendFailure?, onClick: () -> Unit) {
@@ -121,12 +126,38 @@ private fun FailedNote(failure: SendFailure?, onClick: () -> Unit) {
             .padding(horizontal = FAILED_NOTE_PADDING, vertical = FAILED_NOTE_PADDING),
     ) {
         DeliveryIcon(Delivery.Failed)
+        Column {
+            Text(
+                text = stringResource(
+                    if (canRetry) Res.string.conversation_not_sent_retry else Res.string.conversation_not_sent_details,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            failure?.retryReason?.let { reason ->
+                Text(
+                    text = reason.resolve(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** Telegram přibrzdil nahrávání a po pauze se naváže samo: není to chyba, jen se čeká. */
+@Composable
+private fun RetryingNote() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FAILED_NOTE_GAP),
+        modifier = Modifier.padding(horizontal = FAILED_NOTE_PADDING, vertical = FAILED_NOTE_PADDING),
+    ) {
+        DeliveryIcon(Delivery.Sending)
         Text(
-            text = stringResource(
-                if (canRetry) Res.string.conversation_not_sent_retry else Res.string.conversation_not_sent_details,
-            ),
+            text = stringResource(Res.string.conversation_upload_slowed),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.error,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

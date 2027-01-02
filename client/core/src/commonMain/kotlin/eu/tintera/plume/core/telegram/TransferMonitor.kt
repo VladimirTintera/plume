@@ -27,6 +27,12 @@ interface TransferMonitor {
     val uploadQueue: StateFlow<Map<Int, QueuedUpload>>
 
     /**
+     * Zprávy, u nichž server přibrzdil nahrávání a které se po pauze pošlou znovu samy; nahrávání
+     * naváže tam, kde skončilo. Kdo tu není, čeká na uživatele ([SendFailure.canRetry]).
+     */
+    val retrying: StateFlow<Set<FailedUpload>>
+
+    /**
      * Zruší odesílání: smaže rozesílané zprávy, jejichž soubory se právě nahrávají — totéž jako
      * křížek u zprávy. Zprávy z minulého běhu, které TDLib rozesílá po startu, nezná (nepřišly
      * updatem), viz [TransferActivity.cancellable].

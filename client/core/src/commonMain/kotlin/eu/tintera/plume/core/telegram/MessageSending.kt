@@ -1,5 +1,7 @@
 package eu.tintera.plume.core.telegram
 
+import eu.tintera.plume.resources.Res
+import eu.tintera.plume.resources.conversation_send_failed_unknown
 import eu.tintera.plume.core.ui.UiText
 
 /**
@@ -135,7 +137,16 @@ data class SendFailure(
     val canRetry: Boolean,
     /** Proč neodešla — věta pro uživatele, ne hláška od TDLib. */
     val reason: UiText,
-)
+    /** Zpráva s přibrzděným nahráváním — jestli se pošle znovu sama, říká [TransferMonitor.retrying]. */
+    val upload: FailedUpload? = null,
+) {
+    /**
+     * Důvod k zobrazení rovnou u výzvy „zkus to znovu". `null`, když ho neznáme (obecná věta by
+     * nic neřekla) nebo když znovu poslat nejde — tam ho řekne ťuknutí.
+     */
+    val retryReason: UiText?
+        get() = reason.takeIf { canRetry && it != UiText(Res.string.conversation_send_failed_unknown) }
+}
 
 enum class SendState {
     /** Odesílá se; server ještě nepotvrdil. */
