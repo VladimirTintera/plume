@@ -229,6 +229,7 @@ private fun AlbumTile(
                         fileId = media.fileId,
                         onCancel = onCancelUpload,
                         modifier = Modifier.align(Alignment.Center),
+                        caption = UploadCaption.Size,
                     )
                 }
             }
@@ -276,6 +277,7 @@ private fun AlbumTile(
                     fileId = uploadingFile,
                     onCancel = onCancelUpload,
                     modifier = Modifier.align(Alignment.Center),
+                    caption = UploadCaption.Size,
                 )
             }
         }

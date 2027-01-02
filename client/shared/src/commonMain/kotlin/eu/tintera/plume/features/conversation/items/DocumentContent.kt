@@ -44,6 +44,7 @@ import eu.tintera.plume.core.ui.sharedNavElement
 import eu.tintera.plume.features.conversation.photoFrame
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.core.ui.fileSizeText
+import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.description_24dp
 import eu.tintera.plume.resources.image_24dp
 import eu.tintera.plume.resources.document_open
@@ -124,9 +125,10 @@ internal fun DocumentContent(
                 overflow = TextOverflow.MiddleEllipsis,
             )
             val queued = if (uploading) rememberQueuedUpload(document.fileId) else null
+            val sizeText = (if (uploading) rememberUploadSizeText(document.fileId) else null) ?: fileSizeText(size)
             Text(
-                text = queued?.let { joinedQueueText(uploadQueuePosition(it), fileSizeText(size)) } ?: fileSizeText(size),
-                style = MaterialTheme.typography.labelSmall,
+                text = queued?.let { joinedQueueText(uploadQueuePosition(it), sizeText) } ?: sizeText,
+                style = MaterialTheme.typography.labelSmall.tabularNumbers(),
             )
             // Na co soubor čeká, pod velikostí — v řádku vedle kolečka je místo jen na krátký text.
             queued?.let { uploadQueueWaiting(it) }?.let { waiting ->
@@ -193,7 +195,7 @@ internal fun LargeDocumentPreview(
                 modifier = Modifier.fillMaxSize(),
             )
             when {
-                uploading -> UploadIndicator(fileId = document.fileId, onCancel = onCancelUpload, caption = true)
+                uploading -> UploadIndicator(fileId = document.fileId, onCancel = onCancelUpload, caption = UploadCaption.Full)
                 progress != null -> Box(
                     Modifier.size(UPLOAD_INDICATOR_SIZE).clip(CircleShape)
                         .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f)),

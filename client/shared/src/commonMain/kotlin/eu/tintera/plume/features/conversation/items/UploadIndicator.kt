@@ -34,12 +34,15 @@ import eu.tintera.plume.core.telegram.FailedUpload
 import eu.tintera.plume.core.telegram.QueuedUpload
 import eu.tintera.plume.core.telegram.TransferMonitor
 import eu.tintera.plume.core.telegram.UploadKind
+import eu.tintera.plume.core.telegram.UploadProgress
+import eu.tintera.plume.core.ui.fileSizeText
 import eu.tintera.plume.core.ui.rememberUploadProgress
 import eu.tintera.plume.core.ui.tabularNumbers
 import eu.tintera.plume.resources.Res
 import eu.tintera.plume.resources.close_24dp
 import eu.tintera.plume.resources.conversation_cancel_sending
 import eu.tintera.plume.resources.saved_messages
+import eu.tintera.plume.resources.transfer_notification_progress
 import eu.tintera.plume.resources.upload_queue_animation
 import eu.tintera.plume.resources.upload_queue_audio
 import eu.tintera.plume.resources.upload_queue_document
@@ -60,6 +63,18 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
+/** Co se vypíše pod kolečkem nahrávání. */
+internal enum class UploadCaption {
+    /** Nic — text má řádek vedle kolečka. */
+    None,
+
+    /** Jen nahraná a celková velikost; na dlaždici alba se víc nevejde. */
+    Size,
+
+    /** Velikost, pořadí ve frontě a na co soubor čeká. */
+    Full,
+}
+
 /**
  * Průběh nahrávání odesílané přílohy, s křížkem, který odesílání zruší.
  *
@@ -67,16 +82,21 @@ import org.koin.compose.koinInject
  * závoj `scrim` a bílá, stejně jako ovládání v prohlížeči médií. Dokud TDLib nahrávání neohlásí
  * (připravuje soubor), točí se neurčitě; pak ukazuje skutečný podíl.
  *
- * Soubor, který čeká ve frontě ([QueuedUpload]), má u kolečka odznak s pořadím; s [caption] pod
- * kolečkem i štítek, na co čeká („Čeká na fotku v chatu Jana (45 %)"). Bez toho visel na nule
+ * Pod kolečkem je podle [caption] i „42 MB z 235 MB": když Telegram nahrávání brzdí, kolečko
+ * dlouho stojí a z něj samotného nejde poznat, kolik zbývá.
+ *
+ * Soubor, který čeká ve frontě ([QueuedUpload]), má u kolečka odznak s pořadím; s [UploadCaption.Full]
+ * pod kolečkem i štítek, na co čeká („Čeká na fotku v chatu Jana (45 %)"). Bez toho visel na nule
  * a nedalo se poznat, jestli se něco děje — TDLib nahrává po jednom souboru.
  *
  * Křížek uprostřed kruhu je zvyk z Telegramu i jiných klientů: celé kolečko je tlačítko. Klikání
  * je `clickable`, ne `combinedClickable` — dlouhý stisk nad průběhem nabídku otevírat nemusí.
  */
 @Composable
-internal fun UploadIndicator(fileId: Int, onCancel: () -> Unit, modifier: Modifier = Modifier, caption: Boolean = false) {
-    val progress = rememberUploadProgress(fileId)
+internal fun UploadIndicator(fileId: Int, onCancel: () -> Unit, modifier: Modifier = Modifier, caption: UploadCaption = UploadCaption.None) {
+    val upload = rememberUploadProgress(fileId)
+    val progress = upload?.fraction
+    val size = upload?.let { uploadSizeText(it) }
     val queued = rememberQueuedUpload(fileId)
     val position = queued?.let { uploadQueuePosition(it) }
     val waiting = queued?.let { uploadQueueWaiting(it) }
@@ -109,7 +129,8 @@ internal fun UploadIndicator(fileId: Int, onCancel: () -> Unit, modifier: Modifi
                 QueueBadge(queued.position, Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp))
             }
         }
-        if (caption && position != null) {
+        val first = if (caption == UploadCaption.Full && position != null) joinedQueueText(position, size) else size
+        if (caption != UploadCaption.None && first != null) {
             Column(
                 Modifier
                     .widthIn(max = 220.dp)
@@ -118,8 +139,8 @@ internal fun UploadIndicator(fileId: Int, onCancel: () -> Unit, modifier: Modifi
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                CaptionLine(position, maxLines = 1)
-                waiting?.let { CaptionLine(it, maxLines = 2) }
+                CaptionLine(first, maxLines = 1)
+                waiting?.takeIf { caption == UploadCaption.Full }?.let { CaptionLine(it, maxLines = 2) }
             }
         }
     }
@@ -136,6 +157,22 @@ private fun CaptionLine(text: String, maxLines: Int) {
         overflow = TextOverflow.Ellipsis,
     )
 }
+
+/** „42 MB z 235 MB"; dokud se nenahrálo nic, jen velikost, a `null`, když ji TDLib ještě nezná. */
+@Composable
+internal fun uploadSizeText(upload: UploadProgress): String? = when {
+    upload.totalBytes <= 0 -> null
+    upload.uploadedBytes <= 0 -> fileSizeText(upload.totalBytes)
+    else -> stringResource(
+        Res.string.transfer_notification_progress,
+        fileSizeText(upload.uploadedBytes.coerceAtMost(upload.totalBytes)),
+        fileSizeText(upload.totalBytes),
+    )
+}
+
+/** Totéž pro řádek vedle kolečka; `null`, když se soubor nenahrává. */
+@Composable
+internal fun rememberUploadSizeText(fileId: Int): String? = rememberUploadProgress(fileId)?.let { uploadSizeText(it) }
 
 /** Pořadí a na co se čeká v jedné větě — pro čtečku obrazovky a řádek souboru. */
 @Composable

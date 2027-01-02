@@ -56,7 +56,7 @@ class TdlFileRepository(
     private val outOfSpace = mutableSetOf<Int>()
 
     private val states = mutableMapOf<Int, MutableStateFlow<FileState>>()
-    private val uploads = mutableMapOf<Int, MutableStateFlow<Float?>>()
+    private val uploads = mutableMapOf<Int, MutableStateFlow<UploadProgress?>>()
     private val mutex = Mutex()
 
     /**
@@ -142,11 +142,11 @@ class TdlFileRepository(
             .onFailure { failure -> logger.w { "getFile($fileId) bez stahování selhalo: ${failure.message}" } }
     }
 
-    override fun uploadProgress(fileId: Int): Flow<Float?> = flow {
+    override fun uploadProgress(fileId: Int): Flow<UploadProgress?> = flow {
         emitAll(uploadStateOf(fileId).asStateFlow())
     }
 
-    private suspend fun uploadStateOf(fileId: Int): MutableStateFlow<Float?> =
+    private suspend fun uploadStateOf(fileId: Int): MutableStateFlow<UploadProgress?> =
         mutex.withLock { uploads.getOrPut(fileId) { MutableStateFlow(null) } }
 
     override suspend fun retryDownload(fileId: Int) {
@@ -370,13 +370,8 @@ class TdlFileRepository(
         val tracked = mutex.withLock { uploads[file.id] }
         if (uploading || tracked != null) {
             val total = file.size.takeIf { it > 0 } ?: file.expectedSize
-            uploadStateOf(file.id).value = if (uploading && total > 0) {
-                (remote.uploadedSize.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
-            } else if (uploading) {
-                0f
-            } else {
-                null
-            }
+            uploadStateOf(file.id).value =
+                if (uploading) UploadProgress(uploadedBytes = remote.uploadedSize, totalBytes = total) else null
         }
     }
 
