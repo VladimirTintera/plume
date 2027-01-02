@@ -568,10 +568,8 @@ class TdlConversationRepository(
     override suspend fun messageInfo(chatId: Long, messageId: Long): Result<MessageInfo> = reactions.messageInfo(chatId, messageId)
     override suspend fun messageActions(chatId: Long, messageId: Long): Result<MessageActions> = reactions.messageActions(chatId, messageId)
 
-    private val messageResend = MessageResend()
-
     override suspend fun resend(chatId: Long, messageIds: List<Long>): Result<Unit> =
-        messageResend.resend(client, chatId, messageIds)
+        holder.messageResend.resend(client, chatId, messageIds)
 
     override suspend fun deleteMessages(
         chatId: Long,
@@ -1065,8 +1063,8 @@ class TdlConversationRepository(
     ): Result<List<ChatMessage>> {
         val isGroup = isGroup(chatId)
         val replyTo = replyInput(chatId, replyToMessageId, quote)
-        if (contents.size == 1) {
-            return client.sendMessage(
+        val sent = if (contents.size == 1) {
+            client.sendMessage(
                 chatId = chatId,
                 topicId = topic,
                 replyTo = replyTo,
@@ -1074,14 +1072,14 @@ class TdlConversationRepository(
                 replyMarkup = null,
                 inputMessageContent = contents.single(),
             ).toResult().map { listOf(it.toChatMessage(isGroup)) }
-        }
-        return client.sendMessageAlbum(
+        } else client.sendMessageAlbum(
             chatId = chatId,
             topicId = topic,
             replyTo = replyTo,
             options = options.toTdl(),
             inputMessageContents = contents.toTypedArray(),
         ).toResult().map { sent -> sent.messages.filterNotNull().map { it.toChatMessage(isGroup) } }
+        return sent.onSuccess { messages -> if (options.silent) holder.messageResend.rememberSilent(chatId, messages.map { it.id }) }
     }
 
     private fun OutgoingAttachment.toInputContent(caption: FormattedText?): InputMessageContent {

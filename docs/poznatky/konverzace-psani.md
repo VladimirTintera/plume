@@ -1846,7 +1846,23 @@ a zkus to znovu.", vzor Google Messages) a „Poslat znovu" je první položka n
   takže přišlo `canRetry = false`. Pod bublinou pak bylo „Ťukni pro důvod" a důvod radil zkusit
   to za 15 s, ale nebylo čím. Plume takovou zprávu složí znovu samo (`MessageResend`: týž soubor
   přes `InputFileId`, popisek, odpověď, téma, plán) a starou smaže až po odeslání. Tiché odeslání
-  se nepřenese, zpráva od TDLib ho nenese. Ověřené ve zdroji TDLib a testem převodu, na zařízení ne.
+  zpráva od TDLib nenese, viz níž. Ověřené ve zdroji TDLib a testem převodu, na zařízení ne.
+- **„Too Many Requests: retry after N" u nahrávání není výpadek sítě.** TDLib ho vyrobí, když
+  čekání u jedné části souboru přeroste 60 s (`NetQueryDelayer`), a čeká jen na odpověď serveru:
+  `FLOOD_WAIT_N` / `FLOOD_PREMIUM_WAIT_N` (rychlost účtu bez Premium), nebo opakovanou chybu
+  serveru 500 (pak jde čekání 1, 2, 4 … 32). Část ztracenou při odpojení pošle znovu bez počítání.
+  Důvod je proto pod výzvou (`SendFailure.retryReason`) a surová chyba v logu (`Transfers`).
+- **Po přibrzdění se nahrávání naváže samo** (`UploadRetries` v `TdlTransferMonitor`). Účet bez
+  Premium server brzdí trvale a oficiální klient prostě čeká; TDLib to po minutě vzdá a velké
+  soubory tak padaly pořád dokola. Zpráva se po pauze, o kterou si server řekl (nejvýš 5 min),
+  pošle znovu, dokud se nahrávání hýbe (pět pokusů bez postupu = konec a ruční „zkus to znovu").
+  Po dobu čekání je pod bublinou „Telegram zpomalil nahrávání…" místo chyby a souhrn přenosů
+  není prázdný, aby neskončila služba v popředí. Zpráva se přitom posune na konec chatu. Jen za
+  běhu: po restartu zůstane ruční výzva. Na zařízení neověřené.
+- **Tiché odeslání si pamatuje `MessageResend`** (přílohy, jen za běhu), jinak by opakovaný
+  příspěvek v kanálu zazvonil odběratelům.
+- **Opakované nahrávání naváže, kde skončilo**, i když je zpráva nová: nahrané části drží TDLib
+  u souboru, ne u zprávy, a `MessageResend` posílá týž soubor.
 - **Nejběžnější skutečný případ je zpráva poslaná offline, která čekala přes den**
   (`MAX_RESEND_DELAY` = 86 400 s): TDLib ji po startu z binlogu automaticky neodešle
   a označí ji „příliš stará". Uložených zpráv se to netýká.

@@ -41,6 +41,8 @@ import dev.g000sha256.tdl.dto.MessageVideoNote
 import dev.g000sha256.tdl.dto.MessageVoiceNote
 import dev.g000sha256.tdl.dto.Thumbnail
 import dev.g000sha256.tdl.toResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -56,6 +58,21 @@ internal class MessageResend {
 
     /** Druhé ťuknutí počká a zprávu už nenajde — jinak by odešla dvakrát. */
     private val mutex = Mutex()
+
+    /** Zprávy poslané potichu. TDLib to u zprávy neprozradí a opakovaná by zazvonila. */
+    private val silent = MutableStateFlow<Set<FailedUpload>>(emptySet())
+
+    fun rememberSilent(chatId: Long, messageIds: List<Long>) {
+        silent.update { known -> known + messageIds.map { FailedUpload(chatId, it) } }
+    }
+
+    /** Neodeslaná zpráva dostala nové id; odeslané už stačí zapomenout ([newId] `null`). */
+    fun moved(chatId: Long, oldId: Long, newId: Long?) {
+        val old = FailedUpload(chatId, oldId)
+        silent.update { known ->
+            if (old !in known) known else known - old + setOfNotNull(newId?.let { FailedUpload(chatId, it) })
+        }
+    }
 
     suspend fun resend(client: TdlClient, chatId: Long, messageIds: List<Long>): Result<Unit> = mutex.withLock {
         val ids = messageIds.sorted()
@@ -95,7 +112,8 @@ internal class MessageResend {
         }
         val first = messages.first()
         val replyTo = first.replyTo?.toInput(chatId)
-        val options = first.resendOptions()
+        val quiet = FailedUpload(chatId, first.id) in silent.value
+        val options = first.resendOptions(quiet)
         val sent = if (contents.size == 1) {
             client.sendMessage(
                 chatId = chatId,
@@ -104,7 +122,7 @@ internal class MessageResend {
                 options = options,
                 replyMarkup = null,
                 inputMessageContent = contents.single(),
-            ).toResult().map { }
+            ).toResult().map { listOf(it.id) }
         } else {
             client.sendMessageAlbum(
                 chatId = chatId,
@@ -112,9 +130,10 @@ internal class MessageResend {
                 replyTo = replyTo,
                 options = options,
                 inputMessageContents = contents.toTypedArray(),
-            ).toResult().map { }
+            ).toResult().map { album -> album.messages.filterNotNull().map { it.id } }
         }
-        return sent.mapCatching {
+        return sent.mapCatching { newIds ->
+            if (quiet) rememberSilent(chatId, newIds)
             client.deleteMessages(
                 chatId = chatId,
                 messageIds = messages.map { it.id }.toLongArray(),
@@ -128,9 +147,12 @@ internal class MessageResend {
 internal fun Message.sendFailure(): SendFailure? {
     val failed = sendingState as? MessageSendingStateFailed ?: return null
     return failed.toSendFailure(
-        canSendAgain = canSendAgain() && content.toUploadAgain(selfDestructType) != null,
-    )
+        canSendAgain = canRebuild(),
+    ).copy(upload = FailedUpload(chatId, id).takeIf { failed.isUploadLimit() })
 }
+
+/** Zprávu umíme složit znovu z jejího obsahu. */
+internal fun Message.canRebuild(): Boolean = canSendAgain() && content.toUploadAgain(selfDestructType) != null
 
 /**
  * Server přibrzdil nahrávání souboru. Kód 400 s textem o limitu vyrábí jen nahrávání souboru;
@@ -270,12 +292,12 @@ private fun MessageReplyTo.toInput(chatId: Long): InputMessageReplyTo? = when (t
     is MessageReplyToStory -> InputMessageReplyToStory(storyPosterChatId = storyPosterChatId, storyId = storyId)
 }
 
-/** Plán a efekt zprávy. Tiché odeslání zpráva od TDLib nenese, opakovaná proto zazvoní. */
-private fun Message.resendOptions(): MessageSendOptions? {
-    if (schedulingState == null && effectId == 0L) return null
+/** Plán a efekt zprávy; tiché odeslání zpráva od TDLib nenese ([MessageResend.rememberSilent]). */
+private fun Message.resendOptions(silent: Boolean): MessageSendOptions? {
+    if (!silent && schedulingState == null && effectId == 0L) return null
     return MessageSendOptions(
         suggestedPostInfo = null,
-        disableNotification = false,
+        disableNotification = silent,
         fromBackground = false,
         protectContent = false,
         allowPaidBroadcast = false,

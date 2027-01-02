@@ -16,6 +16,7 @@ import eu.tintera.plume.resources.error_first_name_invalid
 import eu.tintera.plume.resources.error_username_invalid
 import eu.tintera.plume.resources.error_username_occupied
 import eu.tintera.plume.resources.error_usernames_active_too_much
+import eu.tintera.plume.resources.conversation_send_failed_too_old
 import eu.tintera.plume.resources.error_flood_wait_minutes
 import eu.tintera.plume.resources.error_invite_invalid
 import eu.tintera.plume.resources.error_flood_wait_seconds
@@ -149,6 +150,8 @@ internal fun errorText(raw: String?, fallback: StringResource): UiText {
         "Authentication code can't be resend" -> Res.string.error_code_resend_unavailable
         // `resendMessages` před uplynutím `retryAfter` (`MessagesManager::resend_messages`).
         "Message can't be re-sent yet" -> Res.string.error_resend_too_early
+        // Zpráva čekala na připojení přes den (`MessagesManager::continue_send_message`).
+        "Message is too old to be re-sent automatically" -> Res.string.conversation_send_failed_too_old
         // Ověření aplikace, které Plume odmítlo, protože ho udělat neumí (`declineVerification`
         // v `TdlTelegramSession`). Konstantu si TDLib píše sama (`NetQueryVerifier`).
         "VERIFICATION_FAILED" -> Res.string.error_verification_failed

@@ -3,7 +3,7 @@
 client/calls/src/jvmMain/kotlin/eu/tintera/plume/core/calls/DesktopCallMedia.kt 622
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlCallRepository.kt 761
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlChatRepository.kt 1340
-client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 2656
+client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlConversationRepository.kt 2654
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlStickerRepository.kt 740
 client/core/src/commonMain/kotlin/eu/tintera/plume/core/telegram/TdlTelegramSession.kt 773
 client/shared/src/androidMain/kotlin/eu/tintera/plume/core/ui/AttachmentPicker.android.kt 713
